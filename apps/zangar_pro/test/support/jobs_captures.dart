@@ -5,10 +5,10 @@ import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/estimate_editor_screen.dart';
 import 'package:zangar_pro/ui/estimate_detail_screen.dart';
 
+import 'pushed.dart';
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
-import 'fake_jobs.dart' as ui show job;
 
 void registerJobsCaptures() {
   testWidgets('capture estimate detail 43 44 45', skip: !shotsEnabled, (
@@ -27,7 +27,17 @@ void registerJobsCaptures() {
         EstimateLine(kind: EstimateLineKind.material, title: 'Уплотнительная лента', qty: 1, unit: 'шт.', unitPriceTenge: 1200),
       ],
     );
-    final j = ui.job(JobStatus.accepted, id: 'a', title: 'Ремонт смесителя на кухне');
+    final j = Job(
+      id: 'a',
+      status: JobStatus.accepted,
+      serviceTitle: 'Ремонт смесителя на кухне',
+      slot: DateTime(2026, 1, 30, 14),
+      slotEnd: DateTime(2026, 1, 30, 17),
+      street: 'Алматы, ул. Сатпаева, 90',
+      apartment: 'кв. 45',
+      version: 1,
+      orderNumber: 'ZP-01458',
+    );
     for (final (name, st) in [
       ('pro43d', EstimateStatus.proposed),
       ('pro44d', EstimateStatus.approved),
@@ -36,7 +46,59 @@ void registerJobsCaptures() {
       await captureScreen(
         t,
         name,
-        EstimateDetailScreen(estimate: est(st), job: j, onWithdraw: () async {}),
+        Pushed(EstimateDetailScreen(estimate: est(st), job: j, onWithdraw: () async {})),
+      );
+    }
+  });
+
+  testWidgets('capture estimate 320 dark', skip: !shotsEnabled, (t) async {
+    final api = tripApi();
+    final job = Job(
+      id: 'a',
+      status: JobStatus.accepted,
+      serviceTitle: 'Ремонт смесителя на кухне',
+      slot: DateTime(2026, 1, 30, 14),
+      slotEnd: DateTime(2026, 1, 30, 17),
+      street: 'Алматы, ул. Сатпаева, 90',
+      apartment: 'кв. 45',
+      version: 1,
+      orderNumber: 'ZP-01458',
+      customerName: 'Айгерім Н.',
+    );
+    const est = Estimate(
+      id: 'e1',
+      kind: EstimateKind.estimate,
+      title: 'Замена и подключение смесителя',
+      amountTenge: 36200,
+      status: EstimateStatus.rejected,
+      lines: [
+        EstimateLine(kind: EstimateLineKind.service, title: 'Демонтаж старого смесителя', qty: 1, unit: 'усл.', unitPriceTenge: 3000),
+        EstimateLine(kind: EstimateLineKind.material, title: 'Смеситель (кухонный)', qty: 1, unit: 'шт.', unitPriceTenge: 24000),
+      ],
+    );
+    for (final (suffix, size, mode) in [
+      ('_320', const Size(320, 640), ThemeMode.light),
+      ('_dark', const Size(412, 800), ThemeMode.dark),
+    ]) {
+      await captureScreen(
+        t,
+        'pro38$suffix',
+        Pushed(EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458')),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await addEstimateLine(t, 'line-kind-material', 'Смеситель кухонный', '35000');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await t.pumpAndSettle();
+        },
+      );
+      await captureScreen(
+        t,
+        'pro45d$suffix',
+        Pushed(EstimateDetailScreen(estimate: est, job: job)),
+        logical: size,
+        mode: mode,
       );
     }
   });
@@ -266,12 +328,26 @@ void registerJobsCaptures() {
     await captureScreen(
       t,
       'pro38',
-      EstimateEditorScreen(
-        api: api,
-        jobId: 'a',
-        initialTitle: 'Ремонт смесителя на кухне',
-        orderNumber: 'ZP-01458',
+      Pushed(
+        EstimateEditorScreen(
+          api: api,
+          jobId: 'a',
+          initialTitle: 'Ремонт смесителя на кухне',
+          orderNumber: 'ZP-01458',
+        ),
       ),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('est-note')),
+          'Демонтаж старого смесителя, установка нового, подключение и проверка на протечки.',
+        );
+        await addEstimateLine(t, 'line-kind-material', 'Смеситель кухонный', '35000');
+        await addEstimateLine(t, 'line-kind-service', 'Установка смесителя', '12000');
+        FocusManager.instance.primaryFocus?.unfocus();
+        t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+        await t.pumpAndSettle();
+      },
     );
   });
 

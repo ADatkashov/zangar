@@ -8,7 +8,7 @@ import '../amount_format.dart';
 import '../orders_screen.dart' show orderStatusKind, orderStatusLabel;
 import '../section_layout.dart';
 import '../strings.dart';
-import 'analytics_widgets.dart';
+import 'analytics_charts.dart';
 
 /// Overview tab (slots 088-089): KPIs, dynamics, status/category donuts, cities,
 /// top companies and the latest orders, all over the loaded newest-first samples.

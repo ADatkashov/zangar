@@ -6,6 +6,7 @@ import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/profile_help_screen.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
@@ -59,6 +60,7 @@ void registerWorkspaceCaptures() {
         bookingId: 'b1',
         orderNumber: 'Z-100147',
         serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 10, 9, 0),
         reason: 'quality',
         description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
         status: 'open',
@@ -76,6 +78,95 @@ void registerWorkspaceCaptures() {
         await t.pumpAndSettle();
       },
     );
+  });
+
+  testWidgets('capture reviews and dispute variants 61 62 65', skip: !shotsEnabled, (
+    t,
+  ) async {
+    final api = tripApi();
+    api.meData = const ProMe(
+      name: 'Тестовый мастер',
+      partnerName: 'Тестовая компания',
+      available: true,
+      ratingAvg: 4.7,
+      publishedReviews: 2,
+      totalReviews: 3,
+      completedJobs: 214,
+    );
+    api.reviewsData.addAll([
+      ProReview(
+        id: 'rv1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        rating: 5,
+        comment: 'Отличная работа! Мастер приехал вовремя, быстро нашёл причину протечки и аккуратно заменил смеситель.',
+        punctual: true,
+        quality: true,
+        tidy: false,
+        published: true,
+        createdAt: DateTime(2026, 12, 11, 16, 45),
+      ),
+      ProReview(
+        id: 'rv2',
+        bookingId: 'b2',
+        orderNumber: 'Z-100138',
+        serviceTitle: 'Установка розетки',
+        rating: 4,
+        comment: 'Качественно установил розетку.',
+        published: false,
+        createdAt: DateTime(2026, 12, 8, 12, 0),
+      ),
+    ]);
+    api.disputesData.add(
+      ProDispute(
+        id: 'dp1',
+        bookingId: 'b1',
+        orderNumber: 'Z-100147',
+        serviceTitle: 'Ремонт смесителя',
+        slot: DateTime(2026, 12, 10, 9, 0),
+        reason: 'quality',
+        description: 'Клиент считает, что проблема не решена — смеситель всё ещё подтекает.',
+        status: 'open',
+        createdAt: DateTime(2026, 12, 10, 14, 26),
+      ),
+    );
+    for (final (suffix, size, mode) in [
+      ('320', const Size(320, 800), ThemeMode.light),
+      ('dark', const Size(369, 800), ThemeMode.dark),
+    ]) {
+      await captureScreen(
+        t,
+        'pro61_$suffix',
+        ReviewsScreen(api: api),
+        logical: size,
+        mode: mode,
+      );
+      await captureScreen(
+        t,
+        'pro62_$suffix',
+        ReviewsScreen(api: api),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('review-rv1')));
+          await t.pumpAndSettle();
+        },
+      );
+      await captureScreen(
+        t,
+        'pro65_$suffix',
+        DisputesScreen(api: api),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('dispute-dp1')));
+          await t.pumpAndSettle();
+        },
+      );
+    }
   });
 
   testWidgets('capture lists', skip: !shotsEnabled, (t) async {
@@ -221,13 +312,18 @@ void registerWorkspaceCaptures() {
 
   testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
     const logical = Size(369, 800);
+    // Every state is captured light 369 dp, dark, and 320 dp / 2x text / kk.
+    Future<void> shot(String name, Widget Function() screen, {Future<void> Function(WidgetTester)? settle}) async {
+      await captureScreen(t, name, screen(), logical: logical, settle: settle);
+      await captureScreen(t, '${name}_dark', screen(), logical: logical, mode: ThemeMode.dark, settle: settle);
+      await captureScreen(t, '${name}_320', screen(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: settle);
+    }
+
     Future<void> ordersSeg(String name, String seg) async {
       final api = ui.FakeApi([]);
-      await captureScreen(
-        t,
+      await shot(
         name,
-        shell(api),
-        logical: logical,
+        () => shell(api),
         settle: (t) async {
           await selectOrderSegment(t, seg);
           final empty = find.byKey(const Key('jobs-empty'));
@@ -249,19 +345,12 @@ void registerWorkspaceCaptures() {
     await ordersSeg('pro81', 'seg-fresh');
     await ordersSeg('pro82', 'seg-active');
     await ordersSeg('pro83', 'seg-history');
-    await captureScreen(
-      t,
-      'pro85',
-      ReviewsScreen(api: ui.FakeApi([])),
-      logical: logical,
-    );
+    await shot('pro85', () => ReviewsScreen(api: ui.FakeApi([])));
     final offline = ui.FakeApi([])
       ..listError = const JobsApiException(0, 'offline');
-    await captureScreen(
-      t,
+    await shot(
       'pro86',
-      shell(offline),
-      logical: logical,
+      () => shell(offline),
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
@@ -269,22 +358,18 @@ void registerWorkspaceCaptures() {
     );
     final broken = ui.FakeApi([])
       ..listError = const JobsApiException(500, 'internal_error');
-    await captureScreen(
-      t,
+    await shot(
       'pro87',
-      shell(broken),
-      logical: logical,
+      () => shell(broken),
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
       },
     );
     final gated = tripApi()..listGate = Completer<void>();
-    await captureScreen(
-      t,
+    await shot(
       'pro88',
-      shell(gated),
-      logical: logical,
+      () => shell(gated),
       settle: (t) async {
         await t.pump(const Duration(milliseconds: 100));
       },
@@ -324,6 +409,7 @@ void registerWorkspaceCaptures() {
       );
     }
 
+    await profileTap('pro70', 'profile-app-settings');
     await profileTap('pro67', 'profile-data');
     await profileTap('pro68', 'profile-company');
     final specApi = tripApi();
@@ -372,6 +458,39 @@ void registerWorkspaceCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro77f',
+      SupportScreen(api: tripApi()),
+      logical: const Size(369, 800),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('support-message')),
+          'При попытке принять заказ появляется ошибка. Приложение обновлено, интернет стабильный.',
+        );
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'pro77n',
+      SupportScreen(api: tripApi()),
+      logical: const Size(320, 640),
+      mode: ThemeMode.dark,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('support-new')));
+        await t.pumpAndSettle();
+        await t.enterText(
+          find.byKey(const Key('support-message')),
+          'При попытке принять заказ появляется ошибка. Приложение обновлено, интернет стабильный.',
+        );
         await t.pumpAndSettle();
       },
     );
@@ -428,6 +547,25 @@ void registerWorkspaceCaptures() {
         await t.pumpAndSettle();
       },
     );
+    for (final (suffix, size, mode) in [
+      ('320', const Size(320, 800), ThemeMode.light),
+      ('dark', const Size(369, 800), ThemeMode.dark),
+    ]) {
+      await captureScreen(t, 'pro78_$suffix', SupportScreen(api: seeded), logical: size, mode: mode);
+      await captureScreen(
+        t,
+        'pro79_$suffix',
+        SupportScreen(api: seeded),
+        logical: size,
+        mode: mode,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(const Key('support-sr1')));
+          await t.pumpAndSettle();
+        },
+      );
+      await captureScreen(t, 'pro76_$suffix', ProfileHelpScreen(api: seeded), logical: size, mode: mode);
+    }
     // Ref 37: the reschedule decision reaches Pro as a support thread reply
     // (no structured result screen/endpoint exists) - captured as-is.
     final reschedule = tripApi();

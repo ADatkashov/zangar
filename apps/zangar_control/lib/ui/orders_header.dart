@@ -7,7 +7,10 @@ import 'strings.dart';
 /// In-page header of the monitoring screen (reference ref-164: title + subtitle). On the compact shell the AppBar
 /// already carries the section title, so only the subtitle is shown, wrapping to two lines.
 class OrdersHeader extends StatelessWidget {
-  const OrdersHeader({super.key});
+  const OrdersHeader({super.key, this.onRefresh});
+
+  /// Reloads the list from the server; the button is shown when set.
+  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -21,25 +24,39 @@ class OrdersHeader extends StatelessWidget {
         ZSpace.md,
         0,
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!compact)
-            Text(
-              s['ordMonitorTitle'],
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          Text(
-            s['ordMonitorSub'],
-            key: const Key('orders-subtitle'),
-            maxLines: sectionSubtitleLines(context),
-            overflow: TextOverflow.ellipsis,
-            style: t.bodyMedium?.copyWith(
-              color: ZangarColors.of(context).muted,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!compact)
+                  Text(
+                    s['ordMonitorTitle'],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                Text(
+                  s['ordMonitorSub'],
+                  key: const Key('orders-subtitle'),
+                  maxLines: sectionSubtitleLines(context),
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodyMedium?.copyWith(
+                    color: ZangarColors.of(context).muted,
+                  ),
+                ),
+              ],
             ),
           ),
+          if (onRefresh != null)
+            IconButton(
+              key: const Key('orders-refresh'),
+              tooltip: s['ordRefresh'],
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh),
+            ),
         ],
       ),
     );

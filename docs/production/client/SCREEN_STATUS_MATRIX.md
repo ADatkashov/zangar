@@ -11,7 +11,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 3 | Phone sign-in | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_VERIFIED (DEV guest capture) |
 | 4 | SMS code entry | AUDITED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 5 | Registration | BLOCKED | yes (existing API) | - | - | - | - | Blocked: BLOCKED (legal texts) |
-| 6 | City picker (photo grid, owner-selected) | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-06-city/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | headless: design/verification/client/screen-06-city | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 6 | City picker (photo grid, owner-selected) | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-06-city/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | headless: design/verification/client/screen-06-city | - | - | Carried over: DESIGN_IN_PROGRESS DEV capture 2026-12-23: run 51279421518, `design/verification/client/dev-2026-12-22/client-city-picker-*.png` (open, select; persistence not verified) |
 | 7 | Home | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-07-home/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
 | 8 | Catalog with category chips | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-08-catalog/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_VERIFIED / VERIFIED_ON_DEV |
 | 9 | Search results | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-09-search/` (round 1 + independent round 2 audit 2026-12-22: `round2-*` captures, COMPARISON.md) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
@@ -32,23 +32,23 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 24 | Review the master | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 25 | Open dispute | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 26 | Dispute details | VISUAL_VERIFIED (headless) | yes (existing API) | - | - | - | - | Transcript cards, «+N» photos, role rows, «Добавить сообщение» + «Отменить спор»; evidence `design/verification/client/screen-26-dispute-details/headless-after-2026-12-22.png` (2 rounds, COMPARISON.md). Kept deviations: role-icon avatars, no master name/verified tick, date format, functional two-way composer behind the button. DEV emulator capture pending |
-| 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 28 | Profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 27 | Notifications center | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-27-notifications/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 28 | Profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-28-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 29 | Edit profile | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-29-edit-profile/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 30 | My addresses | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
-| 32 | Settings hub | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 31 | Payment methods | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-31-payment-methods/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS / MOCK |
+| 32 | Settings hub | VISUAL_VERIFIED | no | `design/verification/client/screen-32-settings-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 33 | Language selection | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 34 | Theme selection (list variant; 36 = alternative) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 38 | Support hub | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 39 | Create appeal | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 40 | My appeals | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 41 | Appeal details | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 43 | Logged-out screen | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 35 | Security hub | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-35-security-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 36 | Passkey list | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-36-passkeys/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 37 | Active devices | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-37-active-devices/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 38 | Support hub | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-38-support-hub/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 39 | Create appeal | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-39-create-appeal/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 40 | My appeals | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-40-my-appeals/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 41 | Appeal details | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-41-appeal-details/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-42-logout-dialog/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
+| 43 | Logged-out screen | VISUAL_VERIFIED | no | `design/verification/client/screen-43-logged-out/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 44 | Delete account | BLOCKED | no | - | - | - | - | Blocked: BLOCKED (legal/retention) |
 | 45 | Offline state | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 46 | Empty / skeleton states (48, 51 refs) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: IMPLEMENTED |

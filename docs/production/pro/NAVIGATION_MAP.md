@@ -47,14 +47,26 @@ Push tap -> Notifications -> Job details
 | Unsaved-form guard | verified on problem, reschedule, estimate editor, estimate line, support request, availability |
 | Push / deep link target above the correct tab, Back returns to the tab, no duplicate, queued while signed out, expiry pops all | verified |
 | Profile scroll kept across tabs | verified (bug found and fixed: it reset to the top) |
+| Schedule scroll kept across tabs | verified |
+| Job-call dialog, photo preview, estimate preview, final report / completion: Back one level, no exit, no duplicate route | verified (widget tests) |
 
 ## Deliberate decisions
 - Job filter (`JobFilterScreen`) has no unsaved-changes guard on purpose: Back simply drops un-applied chip choices, like any filter sheet; Apply/Reset pop with the result.
 - Detail screens are pushed on the root navigator, so there is no per-tab stack: switching tabs is only possible from a tab root, and each tab keeps its own state (segment, scroll) because the shell keeps the selected tab mounted and restores scroll via `PageStorage`.
 
-## Open items
-- Schedule tab scroll restore is wired (`PageStorageKey`) but has no widget test (the Schedule screen belongs to another work stream).
-- Job-call dialog Back behaviour is untested (the call button needs a job with a callable customer, which the shared fixtures do not provide).
-- Photo preview (`_PhotoPreviewScreen`) and the in-flight photo upload Back behaviour need the picker fake; not covered.
-- Estimate preview/send, completion and final-report flows: Back not covered by the new suite.
+## Nested screens (`test/navigation_nested_test.dart`, real `ProShell` / `JobScreen` + `FakeApi`, `FakePicker`)
+- `Schedule tab: scroll offset survives a trip to another tab` - restored from `PageStorage`; Back from Schedule goes to Home, no exit.
+- `job-call dialog` - Back closes only the dialog, the job stays, reopening never stacks a second dialog, Close button works, then Back leaves the job once.
+- `photo preview` - Back and Delete leave only the preview, nothing is uploaded, no duplicate route.
+- `estimate preview` - Back returns to the editor with the draft intact and sends nothing; the editor then asks before leaving.
+- `completion flow` - final report and confirmation pop one level each (Back and the cancel button), Back never completes the job.
+Photo preview and estimate preview hold no input of their own, so they need no unsaved-form guard; the draft guard lives on the editor underneath.
+
+## Remaining (device-only or not covered)
 - iOS edge-swipe back and Android predictive-back animation: device-only checks, not verifiable in widget tests.
+- In-flight photo upload (progress) Back behaviour: the upload runs in the section state, not a route; only the route stack is covered.
+
+## Open items (tracked per section)
+Audit of remaining screens (job details sub-flows, availability, photos, map, profile sub-screens), guards for the filter and availability forms, scroll/state memory for Schedule and Profile tabs, iOS swipe-back check on a device, session-expiry and push-queue widget tests.
+
+Profile -> «Настройки приложения» (ref 70, `profile-app-settings`) -> Уведомления / Язык / Тема / О приложении / sign-out sheet.

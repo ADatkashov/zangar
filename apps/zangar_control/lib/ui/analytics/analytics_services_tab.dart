@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../analytics/analytics_sample.dart';
 import '../section_layout.dart';
 import '../strings.dart';
-import 'analytics_widgets.dart';
+import 'analytics_charts.dart';
 
 /// Services and categories tab (slot 093): active/featured services over the loaded catalog.
 class AnalyticsServicesTab extends StatelessWidget {

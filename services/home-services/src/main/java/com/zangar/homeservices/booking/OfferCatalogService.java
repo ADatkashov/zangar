@@ -1,6 +1,7 @@
 package com.zangar.homeservices.booking;
 
 import com.zangar.homeservices.booking.Dtos.*;
+import com.zangar.homeservices.booking.OfferDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import java.time.LocalTime;
 import java.util.List;
@@ -14,11 +15,16 @@ class OfferCatalogService {
     private final OfferCatalogRepository repo;
     private final BookingAccess access;
     private final ControlQueries queries;
+    private final OfferLifecycleRepository lifecycle;
+    private final boolean moderationRequired;
 
-    OfferCatalogService(OfferCatalogRepository repo, BookingAccess access, ControlQueries queries) {
+    OfferCatalogService(OfferCatalogRepository repo, BookingAccess access, ControlQueries queries, OfferLifecycleRepository lifecycle,
+                        @org.springframework.beans.factory.annotation.Value("${zangar.catalog.moderation-required:false}") boolean moderationRequired) {
         this.repo = repo;
         this.access = access;
         this.queries = queries;
+        this.lifecycle = lifecycle;
+        this.moderationRequired = moderationRequired;
     }
 
     public List<ServiceView> services(String city, UUID category) { return repo.activeOffers(city, category); }
@@ -27,12 +33,21 @@ class OfferCatalogService {
         return repo.activeOffer(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
+    /** The public detail read. Only a customer-side open counts as a view: the business's own browsing does not. */
+    @Transactional
+    public ServiceView viewService(UUID id, boolean countView) {
+        ServiceView v = service(id);
+        if (countView) lifecycle.recordView(id);
+        return v;
+    }
+
     @Transactional
     public ServiceView createOffer(String subject, CreateOffer req) {
         UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         OfferHours hours = OfferHours.checked(req.workStart(), req.workEnd(), req.slotMinutes());
         checkCategory(req.categoryId());
-        return service(repo.createOffer(partner, req, hours));
+        UUID id = repo.createOffer(partner, req, hours, moderationRequired ? "pending" : "approved");
+        return lifecycle.withAddons(repo.offerOf(partner, id).orElseThrow());
     }
 
     private void checkCategory(UUID categoryId) {
@@ -48,7 +63,11 @@ class OfferCatalogService {
     public ServiceView deactivateOffer(String subject, UUID id) {
         UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         repo.deactivateOffer(partner, id);
-        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        return partnerView(partner, id);
+    }
+
+    private ServiceView partnerView(UUID partner, UUID id) {
+        return repo.offerOf(partner, id).map(lifecycle::withAddons).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 
     /** The partner edits its own offer. Price, texts and the master change freely; working hours and the slot length only while no future request holds a slot. */
@@ -56,6 +75,7 @@ class OfferCatalogService {
     public ServiceView updateOffer(String subject, UUID id, UpdateOffer req) {
         UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
         ServiceView current = repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        if (current.archived()) throw new ApiException(HttpStatus.CONFLICT, "service_archived", "Restore the service before editing it");
         OfferHours hours = OfferHours.checked(req.workStart(), req.workEnd(), req.slotMinutes());
         boolean scheduleChanged = !hours.start().equals(LocalTime.parse(current.hours().start()))
                 || !hours.end().equals(LocalTime.parse(current.hours().end()))
@@ -65,18 +85,23 @@ class OfferCatalogService {
         }
         checkCategory(req.categoryId());
         repo.updateOffer(partner, id, req, hours);
-        return repo.offerOf(partner, id).orElseThrow();
+        return partnerView(partner, id);
     }
 
     /** Idempotent counterpart of deactivate. */
     @Transactional
     public ServiceView activateOffer(String subject, UUID id) {
         UUID partner = access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_WRITE);
+        if (repo.offerOf(partner, id).map(ServiceView::archived).orElse(false)) {
+            throw new ApiException(HttpStatus.CONFLICT, "service_archived", "Restore the service before activating it");
+        }
         repo.activateOffer(partner, id);
-        return repo.offerOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+        return partnerView(partner, id);
     }
 
-    public List<ServiceView> partnerOffers(String subject) { return repo.offersOf(access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_READ)); }
+    public List<ServiceView> partnerOffers(String subject) {
+        return lifecycle.withAddons(repo.offersOf(access.partner(subject, com.zangar.homeservices.security.Permission.OFFERS_READ)));
+    }
 
     public List<CategoryView> controlCategories() { return repo.categories(false); }
 

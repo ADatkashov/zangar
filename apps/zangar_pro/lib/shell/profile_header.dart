@@ -238,14 +238,15 @@ class ProfileVerifiedPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            verified ? Icons.check_circle : Icons.info_outline,
-            size: 13,
-            color: verified
-                ? const Color(0xFF067647)
-                : ZangarColors.of(context).muted,
-          ),
-          const SizedBox(width: 4),
+          // The mock's verified pill is text only; the info glyph marks the pending state.
+          if (!verified) ...[
+            Icon(
+              Icons.info_outline,
+              size: 13,
+              color: ZangarColors.of(context).muted,
+            ),
+            const SizedBox(width: 4),
+          ],
           Flexible(
             child: Text(
               verified ? s['verifiedYes'] : s['notVerified'],

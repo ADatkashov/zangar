@@ -344,7 +344,7 @@ class HttpJobsApi implements JobsApi {
     );
     return [
       for (final j in body as List<dynamic>)
-        _proDispute(j as Map<String, dynamic>),
+        ProDispute.fromJson(j as Map<String, dynamic>),
     ];
   }
 
@@ -649,21 +649,6 @@ class HttpJobsApi implements JobsApi {
     tidy: j['tidy'] as bool?,
     published: j['published'] as bool,
     createdAt: DateTime.parse(j['createdAt'] as String),
-  );
-
-  static ProDispute _proDispute(Map<String, dynamic> j) => ProDispute(
-    id: j['id'] as String,
-    bookingId: j['bookingId'] as String,
-    orderNumber: j['orderNumber'] as String?,
-    serviceTitle: j['serviceTitle'] as String,
-    reason: j['reason'] as String,
-    description: j['description'] as String,
-    status: j['status'] as String,
-    resolution: j['resolution'] as String?,
-    createdAt: DateTime.parse(j['createdAt'] as String),
-    resolvedAt: j['resolvedAt'] == null
-        ? null
-        : DateTime.parse(j['resolvedAt'] as String),
   );
 
   static ThreadMsg _threadMsg(Map<String, dynamic> j) => ThreadMsg(

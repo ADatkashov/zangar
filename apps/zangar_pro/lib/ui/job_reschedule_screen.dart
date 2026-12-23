@@ -202,10 +202,7 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    ProStatusPill(
-                      status: job.status,
-                      label: statusLabel(s, job.status),
-                    ),
+                    flexibleStatusPill(job.status, statusLabel(s, job.status)),
                   ],
                 ),
                 const SizedBox(height: ZSpace.sm),

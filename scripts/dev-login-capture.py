@@ -51,6 +51,47 @@ def adb(*args, payload=None, timeout=30, attempts=3):
         raise RuntimeError(f"Android emulator command failed: adb {' '.join(args[:5])} -> {result.returncode} {err}")
 
 
+DIAGNOSTICS_DIR = Path("dev-login-diagnostics")
+# Log tags worth keeping for a failed sign-in: the Flutter engine/Dart print (the sign-in diagnostic line), the HTTP stacks, crashes.
+LOGCAT_TAGS = ("flutter", "okhttp", "OkHttp", "chromium", "cronet", "System.err", "AndroidRuntime", "DartVM", "DEBUG", "libc", "NetworkSecurity")
+_LOGCAT_TAG_LINE = re.compile(r"\s[VDIWEF]\s+(?:" + "|".join(re.escape(t) for t in LOGCAT_TAGS) + r")\s*:")
+_LOGCAT_KEYED_VALUE = re.compile(r"(?i)\b(code|otp|token|secret|password|txn|verifier|challenge)(\W{1,4})[^\s,;)}\]]+")
+_LOGCAT_DIGITS = re.compile(r"\d{4,}")
+
+
+def redact_log_line(line):
+    """A log line safe to store: values of code/otp/token-like keys and every run of 4 or more digits (OTP, phone, ids) are removed."""
+    line = _LOGCAT_KEYED_VALUE.sub(lambda m: f"{m.group(1)}{m.group(2)}<redacted>", line)
+    return _LOGCAT_DIGITS.sub("<n>", line)
+
+
+def filter_logcat(text, package, limit=400):
+    """Only lines from the app package or the networking/Flutter tags, redacted, newest `limit` lines."""
+    kept = [
+        redact_log_line(line.rstrip())
+        for line in text.splitlines()
+        if package in line or _LOGCAT_TAG_LINE.search(line)
+    ]
+    return kept[-limit:]
+
+
+def dump_failure_diagnostics(role, package, error):
+    """Write the exception text and a filtered logcat next to the diagnostic screenshots.
+    Call only when the OTP was never typed: the workflow uploads this directory. Never raises."""
+    try:
+        DIAGNOSTICS_DIR.mkdir(parents=True, exist_ok=True)
+        lines = [f"role={role} package={package}", f"exception={type(error).__name__}: {redact_log_line(str(error))[:500]}", ""]
+        try:
+            raw = adb("logcat", "-d", "-v", "threadtime", timeout=60, attempts=1).decode("utf-8", "replace")
+            lines += filter_logcat(raw, package)
+        except Exception as log_error:  # a dead emulator must not hide the real failure
+            lines.append(f"logcat unavailable: {type(log_error).__name__}")
+        (DIAGNOSTICS_DIR / f"{role}-failure.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Wrote {DIAGNOSTICS_DIR / (role + '-failure.txt')}", flush=True)
+    except Exception as write_error:
+        print(f"diagnostics skipped: {type(write_error).__name__}", flush=True)
+
+
 def nodes(package):
     path = "/data/local/tmp/zangar-device-ui.xml"
     try:
@@ -525,7 +566,7 @@ def capture_control_sections(package, output):
                 _tap_tab(package, CONTROL_MORE, None, "Control more")
                 time.sleep(1)
                 tap(_swipe_drawer_until(package, lambda tree: labelled(tree, labels), name))
-                time.sleep(6)
+                time.sleep(14)  # DEV cold data loads take several seconds; a skeleton screen is not evidence
                 capture_png(shot(name, dark))
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
@@ -1607,6 +1648,11 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
     try:
+        adb("logcat", "-c")  # only this run's lines in the failure diagnostics
+    except RuntimeError:
+        pass
+    otp_entered = False
+    try:
         # Granted before the first launch so the post-sign-in notification dialog never appears: declining it was followed by the
         # emulator disappearing from adb in several runs (51061451302, 51074403397, 51145087085).
         adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
@@ -1695,6 +1741,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
             raise
         # Both OTP implementations autofocus the field. Never capture screen pixels while the OTP is visible.
+        otp_entered = True
         enter(otp)
         if role == "business":
             adb("shell", "input", "keyevent", "KEYCODE_ENTER")
@@ -1788,6 +1835,11 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         capture_png(output.with_name(output.stem + "-dark" + output.suffix))
         if role == "client" and verify_favorites:
             verify_client_favorites(package)
+    except Exception as error:
+        # Before the OTP was typed nothing secret can be in the log or on screen; afterwards nothing is dumped.
+        if not otp_entered and not verify_guest:
+            dump_failure_diagnostics(role, package, error)
+        raise
     finally:
         # Cleanup must never hide the real failure (a dead emulator would raise here instead).
         for cleanup in (("shell", "cmd", "uimode", "night", "auto"), ("shell", "pm", "clear", package)):

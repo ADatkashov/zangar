@@ -33,12 +33,13 @@ class EstimateRepository {
 
     List<EstimateView> estimates(UUID booking) {
         var rows = jdbc.sql("""
-                SELECT id, booking_id, kind, title, amount_tenge, note, status, created_at, decided_at
+                SELECT id, booking_id, kind, title, amount_tenge, note, status, created_at, decided_at, revision, revised_at
                 FROM estimate WHERE booking_id = :b ORDER BY created_at, id""")
                 .param("b", booking).query((rs, n) -> new EstimateView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7),
                         iso(rs.getObject(8, OffsetDateTime.class)),
-                        rs.getObject(9, OffsetDateTime.class) == null ? null : iso(rs.getObject(9, OffsetDateTime.class)), List.of())).list();
+                        rs.getObject(9, OffsetDateTime.class) == null ? null : iso(rs.getObject(9, OffsetDateTime.class)), List.of(), rs.getInt(10),
+                        rs.getObject(11, OffsetDateTime.class) == null ? null : iso(rs.getObject(11, OffsetDateTime.class)))).list();
         if (rows.isEmpty()) return rows;
         var lines = jdbc.sql("""
                 SELECT id, estimate_id, kind, title, qty, unit, unit_price_tenge, line_total_tenge, position
@@ -49,7 +50,7 @@ class EstimateRepository {
         java.util.Map<UUID, List<EstimateLineView>> byEstimate = new java.util.LinkedHashMap<>();
         for (var e : lines) byEstimate.computeIfAbsent(e.getKey(), k -> new java.util.ArrayList<>()).add(e.getValue());
         return rows.stream().map(e -> new EstimateView(e.id(), e.bookingId(), e.kind(), e.title(), e.amountTenge(), e.note(), e.status(),
-                e.createdAt(), e.decidedAt(), byEstimate.getOrDefault(e.id(), List.of()))).toList();
+                e.createdAt(), e.decidedAt(), byEstimate.getOrDefault(e.id(), List.of()), e.revision(), e.revisedAt())).toList();
     }
 
     /** Inserts the priced positions of a freshly proposed estimate, in request order. */
@@ -72,12 +73,12 @@ class EstimateRepository {
     }
 
     /** Consumer decision: only the owner of the booking, only while proposed. */
-    boolean decideEstimate(String consumer, UUID booking, UUID estimate, String to) {
+    boolean decideEstimate(String consumer, UUID booking, UUID estimate, String to, Integer expectedRevision) {
         return jdbc.sql("""
                 UPDATE estimate SET status = :to, decided_at = current_timestamp
-                WHERE id = :e AND booking_id = :b AND status = 'proposed'
+                WHERE id = :e AND booking_id = :b AND status = 'proposed' AND (CAST(:rev AS integer) IS NULL OR revision = :rev)
                   AND EXISTS (SELECT 1 FROM booking_request r WHERE r.id = :b AND r.consumer_subject = :c)""")
-                .param("to", to).param("e", estimate).param("b", booking).param("c", consumer).update() == 1;
+                .param("to", to).param("e", estimate).param("b", booking).param("c", consumer).param("rev", expectedRevision).update() == 1;
     }
 
     /** Only the proposing specialist can withdraw, only while proposed. */
@@ -86,5 +87,25 @@ class EstimateRepository {
                 UPDATE estimate SET status = 'withdrawn', decided_at = current_timestamp
                 WHERE id = :e AND booking_id = :b AND status = 'proposed' AND proposed_by = :s""")
                 .param("e", estimate).param("b", booking).param("s", specialist).update() == 1;
+    }
+
+    /** Revision of an open estimate: only while proposed; the revision counter makes the new version distinguishable for the consumer. */
+    boolean reviseEstimate(UUID booking, UUID estimate, String title, int amount, String note) {
+        return jdbc.sql("""
+                UPDATE estimate SET title = :t, amount_tenge = :a, note = :n, revision = revision + 1, revised_at = current_timestamp
+                WHERE id = :e AND booking_id = :b AND status = 'proposed'""")
+                .param("t", title).param("a", amount).param("n", note).param("e", estimate).param("b", booking).update() == 1;
+    }
+
+    /** The lines of an open estimate are replaced as a whole (same transaction as the revision). */
+    void replaceEstimateLines(UUID estimate, List<EstimateLineInput> lines) {
+        jdbc.sql("DELETE FROM estimate_line WHERE estimate_id = :e").param("e", estimate).update();
+        if (!lines.isEmpty()) insertEstimateLines(estimate, lines);
+    }
+
+    /** Current revision of an open estimate, or empty when it is missing or no longer open. */
+    java.util.Optional<Integer> openRevision(UUID booking, UUID estimate) {
+        return jdbc.sql("SELECT revision FROM estimate WHERE id = :e AND booking_id = :b AND status = 'proposed'")
+                .param("e", estimate).param("b", booking).query(Integer.class).optional();
     }
 }

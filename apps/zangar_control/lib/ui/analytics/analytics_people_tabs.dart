@@ -5,7 +5,7 @@ import '../../analytics/analytics_sample.dart';
 import '../../orders/orders_api.dart';
 import '../section_layout.dart';
 import '../strings.dart';
-import 'analytics_widgets.dart';
+import 'analytics_charts.dart';
 
 /// Clients tab (slot 090): aggregates over the loaded clients list.
 class AnalyticsClientsTab extends StatelessWidget {

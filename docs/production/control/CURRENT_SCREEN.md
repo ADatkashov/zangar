@@ -77,7 +77,7 @@
 
 ### Сквозные решения
 - Одна денежная функция `formatTenge(int?)` (`lib/ui/amount_format.dart`): NBSP-группировка, неразрывный пробел + `₸` в конце, `—` для null; заменены `financeMoney` (finance_display) и `_money` (analytics_screen). Тест `test/amount_format_test.dart`. Знак `₸` в референсах стоит ПЕРЕД суммой; в приложении везде суффикс (как OverviewInsights/Orders) — kept deviation, minor.
-- `analytics_screen.dart` 779 -> 208 строк; вкладки в `lib/ui/analytics/` (overview 260, people 160, services 60, finance 45, widgets 270).
+- `analytics_screen.dart` 779 -> 208 строк; вкладки в `lib/ui/analytics/` (overview 260, people 160, services 60, finance 45, charts 353).
 - Общая вкладка `SectionTab` (`lib/ui/section_tab.dart`): Semantics selected, 48 dp цель.
 
 ### 061 Платежи и транзакции (ref-096)
@@ -118,3 +118,175 @@
 
 ### Тесты и проверки (локально)
 `flutter analyze` — без замечаний; добавлены `test/amount_format_test.dart`, `test/finance_analytics_fidelity_test.dart` (KPI из списка, даты, отчёты, пустое/ошибка+retry, выплата как страница с Back, a11y selected, 320 dp/200% RU/KK/EN light+dark без overflow). Не проверено: реальный DEV-вид (лид), сравнение side-by-side на устройстве, TalkBack на железе.
+## Control backend: Marketing Center (081/082/085/087), 2026-12-22
+Проверка origin/main показала: бэкенд маркетинга уже есть (V45-V62: кампании, промокоды, push-рассылка, атрибуция, эксперименты, сегменты); матрица BACKEND_MISSING устарела для 081/082/085/087. Добавлены только недостающие read-модели (без миграций), все `ROLE_control`, лимит страницы 1..100, фильтры через bound-параметры, `%`/`_` в поиске экранируются:
+- `GET /control/marketing/dashboard?from&to` (081): KPI с предыдущим периодом (показы, клики баннеров, маркетинговые заказы, использования промокодов, конверсия), дневной ряд, источники (promo/campaign/other), эффективность баннеров, последние активности. Нет: заказов по баннерам (клики не привязаны к заказам), расходов на рекламу - возвращаются в `unavailable`.
+- `GET /control/marketing/promos/page` (085): статус active/scheduled/completed/disabled, счётчики вкладок, поиск, тип скидки, период, пагинация. У промокода в модели нет «названия» и нескольких услуг (только `serviceCode`) - в UI не имитировать. Редактирование не поддержано намеренно (денежные правила неизменяемы: деактивировать и создать новый); «активность» при создании всегда включена.
+- `GET /control/marketing/campaigns/page` (082): счётчики по статусам, итоги бюджета/расхода (расход = потраченный бюджет связанных промокодов), просмотры, заказы по связанным промокодам.
+- `GET /control/marketing/mailings` (087): push/email/sms-кампании, реальный журнал отправки (`mkt_push_send`), открытия (`push_opened`). Нет: «доставлено» (провайдер сообщает только принятие), email/SMS (провайдер не подключён, `deliverable=false`), вкладка «Шаблоны» (тексты лежат в creative кампании).
+- Flutter (только новые файлы): `apps/zangar_control/lib/marketing/marketing_center_api.dart` + `test/marketing_center_api_test.dart`. Подключить лиду: `HttpMarketingCenterApi` к экранам 081/082/085/087; создание промокода/кампании/рассылки уже есть в `POST /promos`, `POST /campaigns`, `POST /campaigns/{id}/push/dispatch`.
+Не проверено: сборка и тесты Home Services (Gradle недоступен локально) и Flutter (SDK нет) - ожидается CI.
+
+## Orders 036-048: проход по расхождениям (2026-12-22, ветка claude/control-orders-p2x)
+
+Источники: ref-164 (монитор), ref-101 (карточка/смета), DEV-снимок `design/verification/control/dev-51058475017-control-orders.png`, локальные снимки `docs/control/captures/ctrl-order*.png`. Backend проверен чтением `BookingControllers.java`/`Dtos.java` (не менялся): `GET /control/booking-requests` принимает только `status` и `specialistId`, отдаёт массив без пагинации; поля заказа — номер, услуга, партнёр, специалист, слот, адрес, координаты, цена, `city`, `categoryId`, `paymentIntentId`; данных клиента нет. `GET /control/order-history` пагинируется (offset/limit/q), но это другой вид (история по партнёру/специалисту).
+
+| Слот | Расхождение | Серьёзность | Статус |
+|---|---|---|---|
+| 036/037 | нет заголовка и подзаголовка на странице | major | исправлено (#837) |
+| 036/037 | фильтры Город/Услуга/Статус отсутствуют | major | исправлено: клиентские фильтры по загруженному списку (на сервере нет параметров city/service) |
+| 036/037 | нет пагинации и «Показывать по / Всего» | major | исправлено клиентски (10/25/50); серверная пагинация — BACKEND_MISSING; при крупном шрифте футер скрыт и показан весь список |
+| 036/037 | нет кнопки обновления | minor | исправлено (кнопка в шапке + pull-to-refresh) |
+| 036/037 | колонка «Клиент» | major | BACKEND_MISSING: control-контракт не отдаёт клиента |
+| 036/037 | индикатор «Онлайн-мониторинг» | minor | не реализован: realtime нет, имитировать нельзя |
+| 036/037 | меню действий «…», чекбоксы строк | minor | не реализованы: нет массовых действий в контракте |
+| 036/037 | аватары специалистов | minor | нет фото специалиста в списке заказов |
+| 036/037 | дельты KPI | minor | только «Выполнены сегодня» (есть база «вчера»); остальные нужны серверные периоды |
+| 036/037 | цвета KPI/дельты захардкожены | minor | исправлено: токены `primary`/`success` |
+| 036/037 | compact: сегменты и переключатель «Список/Карта» в двух строках | minor | исправлено: одна строка, переключатель иконками с tooltip |
+| 038 | «Проблемные» считаются на клиенте | minor | BACKEND_MISSING (серверного признака нет) |
+| 039 | дублирование номера в AppBar и в шапке | minor | исправлено: шапка ведёт с названием услуги |
+| 039 | блок «Клиент» (имя/телефон/звонок/чат) | major | BACKEND_MISSING |
+| 039 | кнопки «История/Сохранить», фото услуги | minor | не реализованы: нет данных/действий |
+| 040 | журнал событий | — | реализован (вкладка «Статусы»); без изменений |
+| 041 | правая колонка «Итог по смете», документы/PDF, «Изменить статус» | major/minor | итог есть во вкладке; PDF и правка сметы — BACKEND_MISSING/запрещено state machine |
+| 042 | рейтинг и фото исполнителя | minor | нет в контракте |
+| 043 | парные галереи до/после | minor | вкладка есть; визуальную сверку не повторял |
+| 044 | коммуникации | blocker (backend) | BACKEND_MISSING: честное blocked-состояние сохранено |
+| 045/046 | перенос и отмена | blocker (backend) | запрещены state machine для Control; остаются заблокированными |
+| 047 | карта | minor | на локальном рендере без тайлов; требуется DEV-проверка |
+| 048 | оплата | minor | суммы только серверные; без повторной визуальной сверки |
+
+Проверки: `flutter analyze` чисто; `flutter test apps/zangar_control` проходит (новые тесты: orders_filters_test, order_detail_header_test, orders_header_test; крупный шрифт 200 % на 320 dp, тёмная тема, RU/KK/EN). Не проверено: DEV-снимки после правок (нужен dev-app-login-capture role=control), TalkBack/VoiceOver на устройстве, визуальная сверка вкладок 041-043/048 на этом проходе, тёмная тема вкладок детали.
+## Specialists 026-035 and Reviews 076-080: design-fidelity round (2026-12-22, branch claude/control-spec-reviews-*)
+Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possible from this session; the lead runs the DEV capture after merge. Evidence used: real DEV phone captures (EN, light+dark) `control-sec-specialists[-dark].png`, `control-sec-reviews[-dark].png` as "before", owner references opened one by one. No side-by-side "after" capture exists yet, so no slot is raised.
+
+### Reference inventory and slot-to-image truth
+- **026 list**: `ref-121.png` is in fact the *applications queue* ("Заявки на подключение специалистов": tabs New/On review/Approved/Rejected, filters, table with photo, city, application date, Approve/Reject, export, invite). The image content wins: it is the reference of 027, not of the registry list. The list implementation keeps the registry (KPI, search, link filter, table/cards); there is no separate image of the registry.
+- **028 profile** `ref-025.png`: hero (photo, name, specialisation, Active/Verified/ID badges, rating, orders, success %), buttons Edit/Block/Deactivate, tabs (General, Orders, Rating, Schedule, Documents, History), contact data, metrics, skills, company binding, schedule, verification documents, extra info.
+- **076** `ref-090.png`: title + "Total" pill, five KPI cards (avg + 30-day delta, total, positive, neutral, negative with %), tabs with counts (All/Published/On moderation/Hidden), filter row (service, specialist/company, rating, status, period, search), table (checkbox, text with avatar, client + order, service + performer, date, stars, status, eye / more), page-size + numbered pagination, Export.
+- **077** `ref-120.png`: moderation workplace: tabs On review/Complaints/Approved/Hidden/Rejected, reason filter, per-row Approve/Hide/Reject, bulk bar, sort.
+- **078** `ref-125.png`: "Review R-000872" + status badge + prev/next, author + stars + date + channel, text, photo thumbnails (+N), service/order/specialist/business strip, replies thread, moderation card (status select, Edit, Hide, Delete) and moderation history timeline.
+- **080** `ref-124.png`: platform rating with delta, KPI row with % shares, 5-star distribution bars, rating/review-count trend chart, top performers, per-category table, donut by order outcome, period/city/category filters.
+
+### Discrepancy tables
+**026 list (phone capture)**
+| # | Discrepancy | Severity | Decision |
+|---|---|---|---|
+| 1 | KPI row scrolls sideways; "Linked" card is cut and "Unverified" is off-screen | major | fixed: three equal tiles in one row on compact (`SpecialistKpiRow`), cards on wide |
+| 2 | Subtitle clipped to one line ("document v…") | major | fixed: line budget from `sectionSubtitleLines`, wraps to two |
+| 3 | In-page title switch at 900 dp while the shell switches at 960 dp (double title 900-959) | minor | fixed: `isShellCompact` |
+| 4 | Card has no affordance for opening (no chevron) | minor | fixed: chevron, decorative avatar excluded from semantics |
+| 5 | Photo, city, application date/status, Approve/Reject, tabs with counts, export, invite | blocker for 027 only | not drawn: BACKEND_MISSING (no application entity) |
+
+**028 / 029 / 033 / 034 / 035 profile (was a flat fact list in a card)**
+| # | Discrepancy | Severity | Decision |
+|---|---|---|---|
+| 1 | No hero (avatar, name, specialisation, badges) | major | fixed: hero card with initials avatar, specialisation, company, phone, verification/restriction/on-shift badges |
+| 2 | One long card; company binding, controls, history, schedule not grouped | major | fixed: separate titled cards, two columns from 760 dp, stacked on phone; headings carry header semantics |
+| 3 | Link form only inside the facts card | minor | fixed: lives in the company card, hidden once linked |
+| 4 | Photo, e-mail, city, last activity, skills, document list/status, extra info, rating/orders/success % counters in hero, Edit/Block/Deactivate buttons, tabs | major | not drawn: BACKEND_MISSING. Block = existing restriction switch (027-adjacent ADR-011 rules unchanged); rating stays a drill-in to the performance screen |
+| 5 | Back button had no tooltip | minor | fixed |
+
+**076-078 reviews**
+| # | Discrepancy | Severity | Decision |
+|---|---|---|---|
+| 1 | KPI summary (average, total, positive/neutral/negative) only on screens >=1400 dp; phone shows none | major | fixed: compact card on phone with average, total, proportional sentiment bar and three counts from `GET /control/reviews/summary`; five cards on desktop; retry when the summary fails |
+| 2 | Rating filter shows only a star, selected value invisible | minor | fixed: shows "All"/"4" next to the star |
+| 3 | Detail header says only "Review details" | minor | fixed: "Review details <order>" with publication badge, prev/next, Back |
+| 4 | Detail stars/avatar without semantics | minor | fixed: "4/5" label, decorative avatar excluded |
+| 5 | Tabs with counts, period/service/performer filters, page size and numbered pages, client name+ID, avatar initials, channel, export | major | not drawn: BACKEND_MISSING (summary has no published/pending/hidden counts; list has no period/service filters; author hidden by contract) |
+| 6 | Criteria shown as Chips that look like filter chips | minor | kept, recorded |
+| 7 | Reject/Hide as separate states, reasons, complaints, bulk bar (077); replies, edit, delete (078) | major | not drawn: BACKEND_MISSING |
+
+### 079 / 080
+- **079 complaints**: no complaint entity or endpoint; not implemented, not faked.
+- **080 analytics**: `GET /control/reviews/summary` returns only `total, average, positive, neutral, negative` (no per-star distribution, period, trend, top performers, categories, outcome split). The only honest distribution is the three-way sentiment split, which is now drawn as the bar in the summary card. A separate analytics screen was not built (no data for 5 of 6 blocks, and the section has no navigation entry that this task may edit).
+
+### Code structure
+`reviews_screen.dart` 782 -> 591 lines (still above the 500 target: list card + toolbar + pager remain) (table, detail and summary extracted to `review_table.dart`, `review_detail_view.dart`, `review_summary_strip.dart`); `specialists_screen.dart` 732 -> 334 (list views and profile extracted to `specialist_list_views.dart`, `specialist_profile.dart`).
+
+### Tests
+`test/review_design_test.dart` (phone/desktop summary, empty, retry, dark/KK/RU, rating label, detail header/Back), `test/specialist_profile_test.dart` (counters inside 360 dp, hero/company/controls in 3 locales/themes/widths, restriction toggle), existing `reviews_test.dart` / `specialists_test.dart` adjusted for the new header text and scrolling.
+
+
+## Backend identity/RBAC 2026-12-23 (B3, B11, B12 решены; B4 DEV применён)
+- ADR-016 (операторские роли, администраторы, audit log) и ADR-017 (справочник клиентов, блокировка). Миграции V63 (`control_operator`, `control_audit_log`), V64 (`control_client_block`). Эндпоинты и Flutter-клиенты перечислены в BLOCKERS B11/B12.
+- Экраны 010–014 и 102–108 по-прежнему не повышены: нужны UI (лид подключает `AdminApi`/`ClientDirectoryApi`), DEV-деплой миграций и DEV-проверка с реальным снимком. Для 106/108 показывать честное отсутствие данных.
+- Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
+- Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
+
+## Control backend: Analytics 095/096 and Settings 112/115/117 (backend workstream)
+
+Backend (Home Services, migration V67, no existing table changed). Evidence is CI only; no DEV screenshots yet.
+
+- 095 `GET /api/v1/control/analytics/retention`: funnel, conversion/retention30/repeat/churn in basis points, daily series, six monthly cohorts (day 0/7/14/30/60/90, null while immature), definitions.
+- 096 `GET .../analytics/reports/preview` and `.../reports/export` (server CSV, UTF-8 BOM, formula-injection neutralised, 10,000 row cap with `X-Report-Truncated`, audited); `GET|POST .../reports/templates`, `DELETE .../templates/{id}` (max 50, unique name). Only `csv` exists: xlsx/pdf return 422 `unsupported_format` (honest absence).
+- Permission: ANALYTICS_READ (analyst, super_admin) through the operators RBAC.
+- 112 `GET /api/v1/control/settings/notifications`: channels by real wiring (push connected only when the FCM sender is enabled; sms/email are `not_configured`), the real push template catalog (read-only, texts stay in code), outbox delivery counts. No editable templates and no SMS/email toggles exist, so none are offered.
+- 115 `GET .../settings/integrations`: maps, payments, push, photo storage, identity, sms (external), email, api/webhooks (not_available). Never returns URLs or secrets.
+- 117 `GET .../settings/maintenance`, `PUT .../maintenance/mode`, `PUT|DELETE .../maintenance/window`, `POST .../maintenance/integrity-check`. While in force, `/api/v1/**` except `/api/v1/control/**` and `/api/v1/payments/webhooks/**` answers 503 `maintenance` with Retry-After (5 s cache, fails open). Changes need ADMINS_MANAGE and are audited. Backups, versions and cache clearing are not available and must be shown as such.
+
+Lead must wire (new files only so far): `lib/analytics/analytics_reports_api.dart` (`HttpAnalyticsReportsApi`) and `lib/settings/platform_settings_api.dart` (`HttpPlatformSettingsApi`) into screens 095, 096, 112, 115, 117; the CSV bytes go to the platform file-save mechanism.
+
+## Control backend: order actions 044/045/046 (backend workstream)
+
+ADR-018 (`architecture/adr/018-control-order-actions.md`), migration V68. Evidence is CI only.
+
+- 046 `POST /api/v1/control/booking-requests/{id}/cancel` (category + reason + `Idempotency-Key`), 045 `POST .../reschedule` (slot + reason + key): both use the existing order state machine with actor role `control`, so the client, business and specialist are notified by the existing order-event trigger. Audited in `control_configuration_event` (reason in the idempotency ledger); permission DISPUTES_RESOLVE (support, super_admin). 409 `invalid_state` outside allowed states, 409 `idempotency_conflict` for a reused key with another payload.
+- 044 `GET .../communications` (ORDERS_READ): order history, dispute and support threads, call requests, operator actions and internal notes, newest first, capped at 200. `POST .../notes` adds a control-only internal note. There is no in-order chat between client and specialist, so none is shown (honest absence); sending a message to a party goes through the dispute or support thread.
+- Cancel does not refund (same as the existing cancel path); the settings integrity check lists paid-but-cancelled orders without a refund.
+
+Lead must wire: `lib/order_actions/order_actions_api.dart` (`HttpOrderActionsApi`) into screens 044, 045, 046; generate one idempotency key per submit attempt and reuse it on retry.
+## DEV evidence, capture run 51279548752 (APK run 51240098945, main ec58aa4), 2026-12-23
+
+Phone captures of the compact layouts merged after the 2026-12-22 sweep (before: run 51146514533). Files: `design/verification/control/dev-51279548752-sec-{catalog,business,specialists-dark,finance-dark}.png`; the other 20 images of the run (12 sections light + dark) were reviewed but are not stored.
+
+Observed (real DEV data, no skeleton frames after the capture wait fix #847):
+- Single title (AppBar only) on all four; subtitles wrap to two lines instead of truncating.
+- Specialists: three equal KPI tiles in one row; "Unverified" counter visible (was off-screen).
+- Finance: tabs no longer clipped ("Reconciliation & rates" readable); KPI wraps to a second row instead of clipping.
+- Catalog: services list renders with real data; category chips scroll horizontally.
+- Business: KPI strip still scrolls sideways (second tile partly cut) - minor, open.
+- Catalog: "Reset" sits alone on its own row between filter rows - minor, open.
+
+Not done: side-by-side comparison against the owner reference per slot (needs reference images open next to each capture), wide layout, a11y on device. No status raised from this evidence.
+## UI Администраторы 102–108 и карточка клиента 010–014 (2026-12-23, локально, без DEV-проверки)
+Подключено к API из PR #840/#846: `GET /control/me` при входе (`ControlAccess`), `AdminApi`, `ClientDirectoryApi`. Статусы в матрице не меняются: нет DEV-деплоя и DEV-снимка.
+
+**Референсы (по SCREEN_MASTER_PLAN):** 102 ref-129, 107 ref-186, 009 ref-130; для 010–014 PNG нет (B9). Ref-129 (список): хлебные крошки, заголовок+подзаголовок, «Экспорт», «Добавить администратора», поиск, фильтры «Роль/Статус», таблица (чекбокс, аватар+имя+e-mail, роль-пилюля с иконкой, статус-точка, «Последняя активность», карандаш и «⋯»), «Показано 1–8 из 24», «10 на странице», номера страниц. Ref-186 (аудит): 4 KPI-плитки, фильтры (период, пользователь, действие, ресурс, поиск), «Сбросить/Экспорт», таблица (дата, пользователь, действие-бейдж, ресурс, описание, «⋯»), пагинация.
+
+**Таблица расхождений (раунд 1 → раунд 2, снимки `docs/control/captures/ctrl-{admins-list-wide,admins-list-phone,admins-audit-wide,admins-sessions-wide,client-card-wide,client-card-phone,client-blocked-wide,clients-list-blocked-wide}-local.png`, test harness `test/admin_clients_shots_test.dart`):**
+| Экран | Расхождение | Серьёзность | Решение |
+|---|---|---|---|
+| 102 | e-mail/телефон, «Последняя активность», аватары-фото, чекбоксы/массовые действия, «Экспорт» | major | API не отдаёт (в операторе только sub, имя, роль, статус, даты): честное отсутствие, вместо e-mail показан sub, вместо активности «Добавлен»; без мёртвых контролов |
+| 102 | статус «Заблокирован» (красный) | minor | в модели только active/inactive |
+| 102 | поле поиска обрезало подсказку | minor | исправлено в раунде 2 (340 dp) |
+| 102 | карандаш «Изменить» | minor | объединён с «⋯»: «Изменить роль», «Деактивировать/Активировать» |
+| 104/105 | профиль администратора и матрица ролей отдельными экранами | major | нет эндпоинтов профиля/матрицы: действия доступны из списка (роль, активация); матрица не показывается, чтобы не дублировать серверные права в клиенте |
+| 106/108 | сессии, события безопасности | blocker | данные в Keycloak, ADR-016 п.7: вкладки с текстом «Недоступно из этого сервиса», без выдуманных данных |
+| 107 | KPI-плитки, фильтр «Ресурс» и поиск по описанию, «Экспорт» | major | API: фильтры actor/action/targetType/targetId/from/to, нет агрегатов и экспорта; реализованы доступные фильтры + пагинация |
+| 107 | в таблице «Описание» | minor | вместо описания: действие, объект (тип: id), причина |
+| 010–014 | нет референсов | — | собственная композиция на токенах дизайн-системы: шапка (аватар, имя, бейдж «Заблокирован», кнопка), вкладки Обзор/Заказы/Адреса/Отзывы/Споры; телефон и e-mail не показываются (ADR-017) |
+| 010 | плитки разной высоты | minor | исправлено в раунде 2 (одинаковая высота) |
+| 009 | телефон, дата регистрации, город, действия-глаз/карандаш | major | прежнее ограничение контракта списка; добавлены тап по строке/карточке (открывает карточку) и бейдж «Заблокирован» |
+
+**Права и навигация.** Раздел «Администраторы» виден только при `ADMINS_MANAGE` или `AUDIT_READ`; вкладка «Операторы»/кнопка «Добавить» — `ADMINS_MANAGE`, «Журнал аудита» — `AUDIT_READ`; карточка клиента открывается при `CLIENTS_READ`, «Адреса» — `CLIENTS_ADDRESSES_READ` (при 403 всё равно «Нет прав на просмотр адресов»), блокировка — `CLIENTS_BLOCK`. Не загрузился `me()` — защищённые элементы скрыты. Без объекта доступа (сборка без API) раздел «Администраторы» остаётся прежней заглушкой. Back: стрелка и системная «Назад» из карточки/формы возвращают в список секции (`maybePop`), форма приглашения под `UnsavedChangesGuard`.
+
+**Не проверено:** DEV (деплой миграций V63/V64 и образа с эндпоинтами, DEV-снимок через `dev-app-login-capture.yml`), реальные данные, тёмная тема/KK на снимках (покрыты widget-тестами без оверфлоу, снимки только RU light + проверочные тёмный/KK локально). Ошибки: 403/404/409 (`operator_exists`, `self_change_forbidden`, `last_super_admin`, `bootstrap_subject`, `operator_subject`)/400-422 → сообщения RU/KK/EN (`lib/ui/localization/admin_{ru,kk,en}.dart`, `admin_errors.dart`).
+
+**Структура кода:** `lib/admin/access.dart` (права), `lib/clients/client_link.dart` (бейдж блокировки), `lib/ui/admins/*`, `lib/ui/client_card/*`, `lib/ui/paged_view.dart`; `control_shell.dart` 803 → 799 строк, `clients_screen.dart` 774 → 748 (KPI-плитка вынесена в `clients_kpi.dart`). Тесты: `admin_errors_test`, `admins_gating_test`, `admins_flow_test`, `client_card_test`.
+## Control backend workstream (catalog, specialists, reviews, geography, support SLA)
+
+Backend now exists (OpenAPI 1.94.0); screens previously `BACKEND_MISSING` can be wired by the lead. Flutter clients are new files only; not wired.
+
+| Slots | Endpoints | Flutter client |
+|---|---|---|
+| 054, 055, 060 | `POST /control/services`, `GET/PUT /control/services/{id}`, `GET/PUT /control/services/{id}/attributes` | `lib/catalog/service_editor_api.dart` |
+| 027, 032 | `GET /control/specialist-requests`, `POST .../{id}/decision`, `GET /control/specialist-services`, `PUT /control/specialists/{id}/services/{offerId}` | `lib/specialists/specialist_requests_api.dart` |
+| 028 | `GET/PUT /control/specialists/{id}/profile`, `PUT .../active` | none yet |
+| 079, 080 | `GET /control/review-complaints`, `POST .../{id}/decision`, `GET/POST /control/reviews/{id}/replies`, `GET /control/reviews/analytics`, list filters `from/to/offerId/specialistId`, publication `reason`; Business intake `POST /partner/reviews/{id}/complaints` | `lib/reviews/review_insights_api.dart` |
+| 099, 100, 101 | `/control/geo/zones` (list/create/get/put), `/control/geo/districts`, `GET /control/geo/coverage` | `lib/geo/geo_api.dart` |
+| 074, 075 | `GET /control/support/queue`, `GET /control/support/sla`, `PUT /control/support-requests/{id}/assignment`, `.../priority` | `lib/support/support_sla_api.dart` |
+
+Honest deviations from the references: no subcategory (only category); no specialist photos; no review author names (consumer identity is never exposed); no "on moderation" service state; review outcome analytics expose only `withDispute`; specialist documents are listed but their intake belongs to the Pro app (table `specialist_document` is empty until it exists); geography coverage is derived from zone configuration and orders with coordinates, not invented; zone polygons have no city bounding box because `city` has none. Verified: backend integration tests ran locally against PostgreSQL 16 (full `./gradlew test` passed on the geography branch). Not verified: Flutter code (no SDK in the session), real DEV behaviour, screenshots.

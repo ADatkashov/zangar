@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
 import 'amount_format.dart';
-import 'analytics/analytics_widgets.dart';
+import 'analytics/analytics_charts.dart';
 import 'section_layout.dart';
 import 'strings.dart';
 

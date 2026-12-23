@@ -31,49 +31,62 @@ class DisputeListCard extends StatelessWidget {
     return ZCard(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(ZSpace.md, 18, ZSpace.md, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.xs,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  d.orderNumber == null
-                      ? d.serviceTitle
-                      : '${s['orderNumberLabel']} №${d.orderNumber}',
-                  style: t.titleMedium?.copyWith(fontSize: 20, height: 26 / 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: ZSpace.sm,
+                    runSpacing: ZSpace.xs,
+                    children: [
+                      Text(
+                        d.orderNumber == null
+                            ? d.serviceTitle
+                            : '${s['orderNumberLabel']} №${d.orderNumber}',
+                        style: t.titleMedium?.copyWith(
+                          fontSize: 20,
+                          height: 26 / 20,
+                        ),
+                      ),
+                      ZStatusBadge(kind: badgeKind, label: badgeLabel),
+                    ],
+                  ),
                 ),
-                ZStatusBadge(kind: badgeKind, label: badgeLabel),
+                const SizedBox(height: ZSpace.sm),
+                Text(
+                  d.description,
+                  style: t.bodyLarge,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: ZSpace.sm),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 18,
+                      color: z.muted,
+                    ),
+                    const SizedBox(width: ZSpace.xs),
+                    Flexible(
+                      child: Text(
+                        when,
+                        style: t.bodyMedium?.copyWith(color: z.muted),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            d.description,
-            style: t.bodyLarge,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              Icon(Icons.calendar_today_outlined, size: 18, color: z.muted),
-              const SizedBox(width: ZSpace.xs),
-              Flexible(
-                child: Text(
-                  when,
-                  style: t.bodyMedium?.copyWith(color: z.muted),
-                ),
-              ),
-              const Spacer(),
-              Icon(Icons.chevron_right, size: 24, color: z.muted),
-            ],
-          ),
+          const SizedBox(width: ZSpace.xs),
+          Icon(Icons.chevron_right, size: 24, color: z.muted),
         ],
       ),
     );

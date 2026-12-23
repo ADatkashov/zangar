@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.91.0
+  version: 1.92.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -634,6 +634,10 @@ paths:
         - {name: published, in: query, required: false, schema: {type: boolean}}
         - {name: q, in: query, schema: {type: string, maxLength: 120}}
         - {name: rating, in: query, schema: {type: integer, minimum: 1, maximum: 5}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offerId, in: query, schema: {type: string, format: uuid}}
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 200}}
         - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
       responses:
@@ -706,6 +710,7 @@ paths:
                       properties:
                         published: {type: boolean}
                         createdAt: {type: string, format: date-time}
+                        reason: {type: [string, 'null'], maxLength: 300}
                   orderStatus: {type: string}
                   slot: {type: string, format: date-time}
                   street: {type: [string, 'null']}
@@ -738,6 +743,7 @@ paths:
               required: [published]
               properties:
                 published: {type: boolean}
+                reason: {type: string, maxLength: 300, description: Optional moderation reason kept in the history}
       responses:
         '204': {description: Publication updated}
         '400': {$ref: '#/components/responses/Error'}
@@ -1049,7 +1055,7 @@ paths:
   /api/v1/partner/services/{id}:
     put:
       operationId: updatePartnerService
-      summary: Edit an own offer (texts, price, master, included, hours). Hours and slot length are locked (409 schedule_locked) while future requests hold slots; city, rating and reviews are never edited
+      summary: Edit an own offer (texts, price, master, included, hours, type, visit fee; 409 service_archived while archived). Hours and slot length are locked (409 schedule_locked) while future requests hold slots; city, rating and reviews are never edited
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
@@ -1059,6 +1065,58 @@ paths:
         '404': {description: service_not_found}
         '409': {description: schedule_locked}
         '422': {description: invalid_hours}
+  /api/v1/partner/services/{id}/archive:
+    post:
+      operationId: archivePartnerService
+      summary: Soft delete (archive) of an own offer; hidden from the catalog and closed for new orders, history/reviews/stats/finances stay (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found (also for another tenant's service)}
+  /api/v1/partner/services/{id}/restore:
+    post:
+      operationId: restorePartnerService
+      summary: Restore an archived offer; it returns paused (inactive) and is published again with activate (idempotent)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
+  /api/v1/partner/services/{id}/addons:
+    put:
+      operationId: replacePartnerServiceAddons
+      summary: Replace the paid add-on options of an own offer as a whole (max 10)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AddonsInput'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
+        '404': {description: service_not_found}
+        '409': {description: service_archived}
+  /api/v1/partner/services/{id}/analytics:
+    get:
+      operationId: getPartnerServiceAnalytics
+      summary: Real views and order counters of an own service by day (views = customer detail opens recorded by the API)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: days, in: query, required: false, schema: {type: integer, enum: [7, 30, 90], default: 30}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceAnalytics'}}}}
+        '403': {description: not_a_partner}
+        '404': {description: service_not_found}
+        '422': {description: invalid_period}
+  /api/v1/control/services/{id}/moderation:
+    post:
+      operationId: controlModerateService
+      summary: Approve or reject a service waiting for moderation (a rejection needs a reason; audited)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ModerationDecision'}}}
+      responses:
+        '204': {description: Decided}
+        '404': {description: service_not_found}
+        '422': {description: reason_required}
   /api/v1/partner/services/{id}/activate:
     post:
       operationId: activatePartnerService
@@ -1123,6 +1181,20 @@ paths:
         '200': {description: "assigned", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
         '409': {description: "invalid_state | slot_taken | specialist_busy"}
+  /api/v1/partner/booking-requests/{id}/complete:
+    post:
+      operationId: partnerCompleteBookingRequest
+      summary: Completes an order in progress on behalf of the company (D6, ref 28). OWNER and roles holding BOOKINGS_COMPLETE only; the reason is mandatory and recorded on the audit event (action complete, role business). Idempotent for an order already completed this way.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/BusinessComplete'}}}
+      responses:
+        '200': {description: "completed", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
+        '400': {description: "validation (reason missing or longer than 240 characters)"}
+        '403': {description: "not_a_partner | insufficient_role"}
+        '404': {description: "booking_not_found (also for another tenant's request)"}
+        '409': {description: "invalid_state | estimate_pending"}
   /api/v1/partner/booking-requests/{id}/reschedule:
     post:
       operationId: partnerRescheduleBookingRequest
@@ -1353,6 +1425,16 @@ paths:
       summary: Control - every offer with its partner, including inactive ones
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlService'}}}}}
+    post:
+      operationId: controlCreateService
+      summary: Control - create a service on behalf of a partner (slot 054). The optional client id makes a repeat idempotent (the existing service is returned). Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: partner_not_found}
+        '409': {description: id_in_use}
+        '422': {description: partner_required | invalid_city | invalid_category}
   /api/v1/control/services/{id}/activate:
     post:
       operationId: controlActivateService
@@ -1492,6 +1574,295 @@ paths:
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
         '422': {description: invalid_events_query}
+  /api/v1/control/me:
+    get:
+      operationId: controlMe
+      summary: Control - the caller's own operator role and permissions (ADR-016)
+      description: Requires control role and zangar-control-api audience. role is null when the subject has no active operator assignment (it then has no fine-grained permission). The app shows or hides sections from permissions; the server enforces every call.
+      responses:
+        '200':
+          description: Operator role of the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subject, role, bootstrap, permissions]
+                properties:
+                  subject: {type: string}
+                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
+                  bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
+                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, CATALOG_WRITE, ANALYTICS_READ]}}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+  /api/v1/control/admins:
+    get:
+      operationId: controlListAdmins
+      summary: Control - operators with fine-grained roles (permission ADMINS_MANAGE, super_admin only)
+      description: Requires control role and zangar-control-api audience. bootstrapSubjects are deployment-configured super admins that exist without a row and cannot be edited here.
+      parameters:
+        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst]}}
+        - {name: active, in: query, schema: {type: boolean}}
+        - {name: q, in: query, description: Literal substring of subject or display name, schema: {type: string, maxLength: 128}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of operators
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlOperatorPage'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_admins_query}
+    post:
+      operationId: controlInviteAdmin
+      summary: Control - assign an operator role to a Keycloak subject (service-owned; does not grant the realm role control)
+      description: super_admin only. The subject must also hold the Keycloak realm role control to sign in; this call never touches the Keycloak admin plane. Audited as operator.invited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlInviteOperator'}
+      responses:
+        '201':
+          description: Operator created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlOperator'}
+        '400': {description: validation_failed}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '409': {description: operator_exists or bootstrap_subject}
+        '422': {description: unknown_role}
+  /api/v1/control/admins/{subject}/role:
+    put:
+      operationId: controlChangeAdminRole
+      summary: Control - change an operator's role (audited as operator.role_changed)
+      description: super_admin only. Self change, bootstrap subjects and demoting the last super admin are refused. Same role is a no-op without an audit row.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlChangeOperatorRole'}
+      responses:
+        '200':
+          description: Operator after the change
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlOperator'}
+        '400': {description: validation_failed}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: operator_not_found}
+        '409': {description: self_change_forbidden, bootstrap_subject or last_super_admin}
+        '422': {description: unknown_role}
+  /api/v1/control/admins/{subject}/deactivate:
+    post:
+      operationId: controlDeactivateAdmin
+      summary: Control - deactivate an operator (effective on the next request; audited as operator.deactivated)
+      description: super_admin only. Idempotent. Does not remove the Keycloak realm role control; legacy endpoints that only require control stay reachable until that role is removed in Identity.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlOperatorReason'}
+      responses:
+        '200':
+          description: Operator after the change
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlOperator'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: operator_not_found}
+        '409': {description: self_change_forbidden, bootstrap_subject or last_super_admin}
+  /api/v1/control/admins/{subject}/activate:
+    post:
+      operationId: controlActivateAdmin
+      summary: Control - reactivate an operator (audited as operator.activated)
+      description: super_admin only. Idempotent.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlOperatorReason'}
+      responses:
+        '200':
+          description: Operator after the change
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlOperator'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: operator_not_found}
+        '409': {description: self_change_forbidden or bootstrap_subject}
+  /api/v1/control/audit-log:
+    get:
+      operationId: controlAuditLog
+      summary: Control - append-only audit log, newest first (permission AUDIT_READ, super_admin only)
+      description: Requires control role and zangar-control-api audience. Rows hold actor, action, target and the changed non-personal fields only; no IP address, token or request body. Sessions and security events of operators live in Keycloak and are intentionally not exposed.
+      parameters:
+        - {name: actor, in: query, schema: {type: string, maxLength: 128}}
+        - {name: action, in: query, schema: {type: string, example: operator.role_changed}}
+        - {name: targetType, in: query, schema: {type: string, enum: [operator, client]}}
+        - {name: targetId, in: query, schema: {type: string, maxLength: 128}}
+        - {name: from, in: query, description: Inclusive ISO-8601 instant, schema: {type: string, format: date-time}}
+        - {name: to, in: query, description: Exclusive ISO-8601 instant, schema: {type: string, format: date-time}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of audit entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, items]
+                properties:
+                  total: {type: integer, format: int64}
+                  items: {type: array, items: {$ref: '#/components/schemas/ControlAuditEntry'}}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_audit_query}
+  /api/v1/control/clients/blocked:
+    get:
+      operationId: controlBlockedClients
+      summary: Control - clients blocked from placing orders (permission CLIENTS_READ)
+      description: Requires control role and zangar-control-api audience.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of blocked clients
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlBlockedPage'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}:
+    get:
+      operationId: controlClientOverview
+      summary: Control - client card (slot 010, permission CLIENTS_READ); each call is audited as client.viewed
+      description: Service-owned data only (display name snapshot, order/review/dispute counters, block state). No phone, e-mail, saved addresses or payment data. subject is the Keycloak sub from the client directory.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      responses:
+        '200':
+          description: Client overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlClientOverview'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: client_not_found}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}/orders:
+    get:
+      operationId: controlClientOrders
+      summary: Control - order history of one client, newest first (slot 011, permission CLIENTS_READ); audited as client.orders_viewed
+      description: No street, coordinates or notes; use the order screens for details.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlClientOrderPage'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: client_not_found}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}/addresses:
+    get:
+      operationId: controlClientAddresses
+      summary: Control - delivery addresses the client used in orders (slot 012, permission CLIENTS_ADDRESSES_READ); audited as client.addresses_viewed
+      description: Personal data, visible to super_admin and support only. Derived from orders (already visible to Control in order history); the client's saved address book is consumer-scope and is never exposed.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of distinct order addresses, most recently used first
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlClientAddressPage'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: client_not_found}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}/feedback:
+    get:
+      operationId: controlClientFeedback
+      summary: Control - reviews or disputes of one client (slot 013, permission CLIENTS_READ); audited as client.feedback_viewed
+      description: kind selects the list (reviews by default); the other list is empty. Dispute descriptions and messages stay in the dispute screens.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+        - {name: kind, in: query, schema: {type: string, enum: [reviews, disputes], default: reviews}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of the selected kind
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlClientFeedbackPage'}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: client_not_found}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}/block:
+    post:
+      operationId: controlBlockClient
+      summary: Control - block a client from placing new orders (slot 014, permission CLIENTS_BLOCK)
+      description: Service-side flag enforced on order creation (403 account_blocked); Keycloak is not touched and existing orders continue. Reason is mandatory and audited as client.blocked. Idempotent, an already blocked client returns the existing block without a new audit row. Operator accounts cannot be blocked.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlBlockClient'}
+      responses:
+        '200':
+          description: Current block
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ControlClientBlock'}
+        '400': {description: validation_failed}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '404': {description: client_not_found}
+        '409': {description: operator_subject}
+        '422': {description: invalid_clients_query}
+  /api/v1/control/clients/{subject}/unblock:
+    post:
+      operationId: controlUnblockClient
+      summary: Control - lift a client block (slot 014, permission CLIENTS_BLOCK); audited as client.unblocked
+      description: Idempotent; unblocking a client that is not blocked writes nothing.
+      parameters:
+        - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ControlOperatorReason'}
+      responses:
+        '204': {description: Not blocked (anymore)}
+        '401': {description: Unauthenticated}
+        '403': {description: Forbidden}
+        '422': {description: invalid_clients_query}
   /api/v1/control/dashboard/insights:
     get:
       operationId: controlDashboardInsights
@@ -1615,6 +1986,54 @@ paths:
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {description: booking_not_found}
+  /api/v1/control/booking-requests/{id}/cancel:
+    post:
+      operationId: controlCancelBooking
+      summary: Operator cancel (046, ADR-018) through the order state machine from pending..arrived; category and reason required, idempotent, audited; parties are notified by the order event (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 64, pattern: '^[A-Za-z0-9_-]{8,64}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: Cancelled or idempotent replay (replayed=true), content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '400': {description: invalid_idempotency_key}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | idempotency_conflict}
+        '422': {description: invalid_reason | invalid_category}
+  /api/v1/control/booking-requests/{id}/reschedule:
+    post:
+      operationId: controlRescheduleBooking
+      summary: Operator reschedule (045, ADR-018) to an available slot of the same service; reason required, idempotent, audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 64, pattern: '^[A-Za-z0-9_-]{8,64}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: Rescheduled or idempotent replay, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '400': {description: invalid_idempotency_key}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | slot_taken | idempotency_conflict}
+        '422': {description: invalid_reason | slot unavailable}
+  /api/v1/control/booking-requests/{id}/communications:
+    get:
+      operationId: controlBookingCommunications
+      summary: Communication feed of an order (044) from stored data only - order history, dispute and support threads, call requests, operator actions, internal notes; newest first, capped at 200 (role control AND audience zangar-control-api; permission ORDERS_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '404': {description: booking_not_found}
+  /api/v1/control/booking-requests/{id}/notes:
+    post:
+      operationId: controlBookingNoteCreate
+      summary: Internal operator note on an order (044); never shown to client, business or specialist; audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '404': {description: booking_not_found}
+        '422': {description: invalid_note}
   /api/v1/control/booking-requests/{id}/events:
     get:
       operationId: listBookingAudit
@@ -1663,19 +2082,25 @@ paths:
   /api/v1/booking-requests/{id}/estimates/{estimateId}/approve:
     post:
       operationId: approveEstimate
-      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/EstimateId'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
       responses:
         '200': {description: "approved", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
-        '409': {description: "invalid_state (already decided or withdrawn)"}
+        '409': {description: "invalid_state (already decided or withdrawn) | estimate_revised (the revision query no longer matches)"}
   /api/v1/booking-requests/{id}/estimates/{estimateId}/reject:
     post:
       operationId: rejectEstimate
-      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/EstimateId'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
       responses:
         '200': {description: "rejected", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
-        '409': {description: "invalid_state (already decided or withdrawn)"}
+        '409': {description: "invalid_state (already decided or withdrawn) | estimate_revised (the revision query no longer matches)"}
   /api/v1/partner/booking-requests/{id}/estimates:
     get:
       operationId: listPartnerEstimates
@@ -1685,6 +2110,122 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+  /api/v1/pro/jobs/{id}/estimates/{estimateId}:
+    put:
+      operationId: proReviseEstimate
+      summary: The assigned specialist revises an open (proposed) estimate; the consumer then sees the new revision. Only while the job is arrived or in_progress.
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReviseEstimate'}}}}
+      responses:
+        '200': {description: revised, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_specialist}
+        '404': {description: booking_not_found | estimate_not_found}
+        '409': {description: invalid_state (job not arrived/in_progress, or the estimate is no longer open)}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
+  /api/v1/partner/booking-requests/{id}/estimates/{estimateId}:
+    put:
+      operationId: partnerReviseEstimate
+      summary: OWNER/MANAGER (or the assigned STAFF member) revises an open estimate of the company's own order; VIEWER is refused
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/EstimateId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReviseEstimate'}}}}
+      responses:
+        '200': {description: revised, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant) | estimate_not_found}
+        '409': {description: invalid_state}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
+  /api/v1/pro/jobs/{id}/work-report:
+    get:
+      operationId: proWorkReport
+      summary: Work stages and the master comment of the specialist's own job
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '404': {description: booking_not_found}
+  /api/v1/booking-requests/{id}/work-report:
+    get:
+      operationId: consumerWorkReport
+      summary: Work stages and the master comment of the consumer's own request
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '404': {description: booking_not_found}
+  /api/v1/partner/booking-requests/{id}/work-report:
+    get:
+      operationId: partnerWorkReport
+      summary: Work stages and the master comment of the company's order (same read scope as the order)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/WorkReport'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+  /api/v1/pro/jobs/{id}/stages:
+    post:
+      operationId: proAddStage
+      summary: Adds a work stage (pending) to an order being executed (accepted..in_progress), at most 12; idempotent per optional Idempotency-Key
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 64}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AddStage'}}}}
+      responses:
+        '201': {description: added, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state | stage_limit}
+        '422': {description: invalid_stage}
+  /api/v1/pro/jobs/{id}/stages/{stageId}:
+    patch:
+      operationId: proUpdateStage
+      summary: Renames a stage or moves it forward (pending, in_progress, done); a repeated identical request is a no-op
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/StageId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateStage'}}}}
+      responses:
+        '200': {description: updated, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '404': {description: booking_not_found | stage_not_found}
+        '409': {description: invalid_state}
+        '422': {description: invalid_stage}
+  /api/v1/pro/jobs/{id}/master-comment:
+    put:
+      operationId: proSetMasterComment
+      summary: Sets the current master comment (replaces the previous one; every change is audited)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SetMasterComment'}}}}
+      responses:
+        '200': {description: saved, content: {application/json: {schema: {$ref: '#/components/schemas/MasterComment'}}}}
+        '404': {description: booking_not_found}
+        '409': {description: invalid_state}
+  /api/v1/partner/booking-requests/{id}/stages:
+    post:
+      operationId: partnerAddStage
+      summary: Adds a work stage on the company's order (OWNER/MANAGER, or the assigned STAFF member); same rules as the specialist
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 64}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AddStage'}}}}
+      responses:
+        '201': {description: added, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state | stage_limit}
+        '422': {description: invalid_stage}
+  /api/v1/partner/booking-requests/{id}/stages/{stageId}:
+    patch:
+      operationId: partnerUpdateStage
+      summary: Renames a stage or moves it forward on the company's order
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/StageId'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateStage'}}}}
+      responses:
+        '200': {description: updated, content: {application/json: {schema: {$ref: '#/components/schemas/Stage'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found | stage_not_found}
+        '409': {description: invalid_state}
+        '422': {description: invalid_stage}
+  /api/v1/partner/booking-requests/{id}/master-comment:
+    put:
+      operationId: partnerSetMasterComment
+      summary: Sets the master comment on the company's order
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SetMasterComment'}}}}
+      responses:
+        '200': {description: saved, content: {application/json: {schema: {$ref: '#/components/schemas/MasterComment'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state}
   /api/v1/pro/jobs/{id}/photos:
     get:
       operationId: proListPhotos
@@ -3377,6 +3918,184 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}}}}
+  /api/v1/control/analytics/retention:
+    get:
+      operationId: controlAnalyticsRetention
+      summary: "Conversion and retention (095): funnel, rates in basis points, daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
+      parameters:
+        - {name: from, in: query, required: false, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: false, schema: {type: string, format: date-time}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_period}
+  /api/v1/control/analytics/reports/preview:
+    get:
+      operationId: controlAnalyticsReportPreview
+      summary: Report preview (096) with metrics, previous-period values and series (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [orders, finance, business]}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: group, in: query, required: false, schema: {type: string, enum: [day, week, month]}}
+        - {name: city, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: array, items: {type: string}}}
+        - {name: paidOnly, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_report_type | invalid_period | invalid_status}
+  /api/v1/control/analytics/reports/export:
+    get:
+      operationId: controlAnalyticsReportExport
+      summary: Server-generated CSV export (096), capped at 10000 rows (header X-Report-Truncated), audited (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [orders, finance, business]}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: group, in: query, required: false, schema: {type: string, enum: [day, week, month]}}
+        - {name: city, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: partnerId, in: query, required: false, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: array, items: {type: string}}}
+        - {name: paidOnly, in: query, required: false, schema: {type: boolean}}
+        - {name: format, in: query, required: false, schema: {type: string, enum: [csv], default: csv}}
+      responses:
+        '200': {description: CSV file, content: {text/csv: {schema: {type: string}}}}
+        '422': {description: unsupported_format | invalid_*}
+  /api/v1/control/analytics/reports/templates:
+    get:
+      operationId: controlAnalyticsReportTemplates
+      summary: Saved report templates (role control AND audience zangar-control-api; ANALYTICS_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+    post:
+      operationId: controlAnalyticsReportTemplateCreate
+      summary: Save a report template; max 50, unique name (role control AND audience zangar-control-api; ANALYTICS_READ)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_*}
+  /api/v1/control/analytics/reports/templates/{id}:
+    delete:
+      operationId: controlAnalyticsReportTemplateDelete
+      summary: Delete a report template (role control AND audience zangar-control-api; ANALYTICS_READ)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Deleted}
+  /api/v1/control/settings/notifications:
+    get:
+      operationId: controlSettingsNotifications
+      summary: "Notification settings (112): channels by real wiring, push template catalog, delivery stats (role control AND audience zangar-control-api)"
+      parameters:
+        - {name: app, in: query, required: false, schema: {type: string, enum: [client, business, pro, control]}}
+        - {name: category, in: query, required: false, schema: {type: string, enum: [orders, reminders, support]}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 80}}
+        - {name: offset, in: query, required: false, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_app | invalid_category | invalid_query}
+  /api/v1/control/settings/integrations:
+    get:
+      operationId: controlSettingsIntegrations
+      summary: Integration status (115) from real configuration and activity; never exposes URLs or secrets (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance:
+    get:
+      operationId: controlSettingsMaintenance
+      summary: Maintenance state with change journal (117) (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance/mode:
+    put:
+      operationId: controlSettingsMaintenanceMode
+      summary: Switch maintenance mode; product API answers 503 maintenance, Control and PSP webhooks stay up; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_message}
+  /api/v1/control/settings/maintenance/window:
+    put:
+      operationId: controlSettingsMaintenanceWindow
+      summary: Schedule a maintenance window of at most 24h; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_window | invalid_reason}
+    delete:
+      operationId: controlSettingsMaintenanceWindowClear
+      summary: Clear the planned window; audited (role control AND audience zangar-control-api; ADMINS_MANAGE)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/maintenance/integrity-check:
+    post:
+      operationId: controlSettingsIntegrityCheck
+      summary: Read-only integrity checks (paid-but-cancelled without refund, dead push letters, stale pending orders, orders without events); audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/marketing/dashboard:
+    get:
+      operationId: controlMarketingDashboard
+      summary: Marketing dashboard (081) - KPIs with previous period, daily series, sources, banner efficiency, recent activity; real data only (role control AND audience zangar-control-api)
+      parameters: [{name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingDashboard'}}}}
+        '422': {description: invalid_period}
+  /api/v1/control/marketing/promos/page:
+    get:
+      operationId: controlMarketingPromosPage
+      summary: Promo codes page (085) with status counts, search and period filter (role control AND audience zangar-control-api; feature flag marketing.promo_codes)
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [active, scheduled, completed, disabled]}}
+        - {name: kind, in: query, schema: {type: string, enum: [fixed, percent]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromoPage'}}}}
+        '422': {description: invalid_status | invalid_kind | invalid_query}
+  /api/v1/control/marketing/campaigns/page:
+    get:
+      operationId: controlMarketingCampaignsPage
+      summary: Campaigns page (082) with status counts, totals, search and filters (role control AND audience zangar-control-api; feature flag marketing.campaigns)
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: channel, in: query, schema: {type: string}}
+        - {name: objective, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingCampaignPage'}}}}
+        '422': {description: invalid_status | invalid_channel | invalid_objective | invalid_query}
+  /api/v1/control/marketing/mailings:
+    get:
+      operationId: controlMarketingMailings
+      summary: Push / email / SMS mailings (087) from campaigns with real send ledger and opens; email and SMS are listed but not deliverable (role control AND audience zangar-control-api; feature flag marketing.campaigns)
+      parameters:
+        - {name: channel, in: query, schema: {type: string, enum: [push, sms, email]}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: q, in: query, schema: {type: string, maxLength: 80}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingMailingPage'}}}}
+        '422': {description: invalid_channel | invalid_status | invalid_query}
   /api/v1/me/marketing/promo/quote:
     post:
       operationId: marketingQuotePromo
@@ -3410,6 +4129,337 @@ paths:
       responses:
         '202': {description: Accepted}
         '422': {description: event_not_allowed | unknown_event}
+  /api/v1/control/services/{id}:
+    get:
+      operationId: controlGetService
+      summary: Control - one service with its partner, localised texts, flags and active attributes (slot 055)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '404': {description: service_not_found}
+    put:
+      operationId: controlUpdateService
+      summary: Control - edit a service (full replace of the editable fields; omitted booleans keep their value). Duration cannot change while future requests hold slots (409 schedule_locked). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlServiceDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: service_not_found}
+        '409': {description: schedule_locked}
+        '422': {description: invalid_city | invalid_category | invalid_hours | partner_immutable}
+  /api/v1/control/services/{id}/attributes:
+    get:
+      operationId: controlGetServiceAttributes
+      summary: Control - active attributes of a service (slot 060)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}}}}
+        '404': {description: service_not_found}
+    put:
+      operationId: controlReplaceServiceAttributes
+      summary: Control - replace the attribute set (listed codes are upserted in order, other codes are hidden, never deleted). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [items], properties: {items: {type: array, maxItems: 30, items: {type: object, required: [code, value], properties: {code: {type: string, pattern: '^[a-z][a-z0-9_]{1,39}$'}, value: {type: string, maxLength: 200}}}}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: service_not_found}
+        '422': {description: duplicate_attribute}
+  /api/v1/control/specialist-requests:
+    get:
+      operationId: controlListSpecialistRequests
+      summary: Control - specialist connection requests (slot 027). counts ignore the filters; total honours them.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [new, in_review, approved, rejected]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistRequestPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialist-requests/{id}/decision:
+    post:
+      operationId: controlDecideSpecialistRequest
+      summary: Control - take a request into review, approve (verifies the specialist) or reject (restricts the account; a reason is required). Idempotent for the same decision; a decided request is final (409 request_decided). Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [decision], properties: {decision: {type: string, enum: [in_review, approved, rejected]}, reason: {type: string, maxLength: 500}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistRequest'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: request_not_found}
+        '409': {description: request_decided}
+        '422': {description: reason_required}
+  /api/v1/control/specialist-services:
+    get:
+      operationId: controlListSpecialistServices
+      summary: Control - services performed by specialists with their published rating (slot 032)
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {type: string, enum: [active, inactive]}}
+        - {name: sort, in: query, schema: {type: string, enum: [title, specialist, price, duration, rating], default: title}}
+        - {name: descending, in: query, schema: {type: boolean, default: false}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistServicePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialists/{id}/services/{offerId}:
+    put:
+      operationId: controlSetSpecialistService
+      summary: Control - link or unlink a specialist to a service of the same partner (idempotent; unlinking keeps history). Audited.
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: offerId, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [active], properties: {active: {type: boolean}}}}}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: specialist_not_found | service_not_found}
+        '422': {description: partner_mismatch}
+  /api/v1/partner/reviews/{id}/complaints:
+    post:
+      operationId: partnerComplainAboutReview
+      summary: Business - complain about a review of one of the company's own orders (one open complaint per review; priority derives from the reason)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, enum: [inaccurate, abusive, not_real, not_order, extortion, other]}, comment: {type: string, maxLength: 500}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlReviewComplaint'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: review_not_found}
+        '409': {description: complaint_open}
+  /api/v1/control/review-complaints:
+    get:
+      operationId: controlListReviewComplaints
+      summary: Control - review complaints (slot 079). counts ignore the filters; total honours them.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [new, in_work, resolved, rejected]}}
+        - {name: reason, in: query, schema: {type: string, enum: [inaccurate, abusive, not_real, not_order, extortion, other]}}
+        - {name: priority, in: query, schema: {type: string, enum: [high, medium, low]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlReviewComplaintPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/review-complaints/{id}/decision:
+    post:
+      operationId: controlDecideReviewComplaint
+      summary: Control - take into work, resolve (optionally hiding the review, recorded in its moderation history) or reject. Resolve and reject need a resolution; a decided complaint is final. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [decision], properties: {decision: {type: string, enum: [in_work, resolved, rejected]}, resolution: {type: string, maxLength: 500}, hideReview: {type: boolean}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlReviewComplaint'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: complaint_not_found}
+        '409': {description: complaint_decided}
+        '422': {description: resolution_required | hide_needs_resolution}
+  /api/v1/control/reviews/{id}/replies:
+    get:
+      operationId: controlListReviewReplies
+      summary: Control - reply thread under a review (oldest first, at most 200)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlReviewReply'}}}}}
+        '404': {description: review_not_found}
+    post:
+      operationId: controlReplyToReview
+      summary: Control - add a reply to the thread under a review. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [body], properties: {body: {type: string, maxLength: 1000}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlReviewReply'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: review_not_found}
+  /api/v1/control/reviews/analytics:
+    get:
+      operationId: controlReviewAnalytics
+      summary: "Control - rating analytics over published reviews (slot 080): totals, distribution, timeline, top specialists, categories, moderation counts. Previous period is the equally long period before from"
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}, description: default now minus 30 days}
+        - {name: to, in: query, schema: {type: string, format: date-time}, description: default now; range at most 366 days}
+        - {name: city, in: query, schema: {type: string}}
+        - {name: categoryId, in: query, schema: {type: string, format: uuid}}
+        - {name: minReviews, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 20}}
+        - {name: top, in: query, schema: {type: integer, minimum: 1, maximum: 20, default: 5}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlReviewAnalytics'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/specialists/{id}/profile:
+    get:
+      operationId: controlGetSpecialistProfile
+      summary: Control - specialist profile with counters computed from real orders and reviews, and document statuses (slot 028)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistProfile'}}}}
+        '404': {description: specialist_not_found}
+    put:
+      operationId: controlEditSpecialistProfile
+      summary: Control - edit name, specialties and experience. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 120}, specialtyRu: {type: string, maxLength: 80}, specialtyKk: {type: string, maxLength: 80}, specialtyEn: {type: string, maxLength: 80}, experienceYears: {type: integer, minimum: 0, maximum: 60}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistProfile'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: specialist_not_found}
+  /api/v1/control/specialists/{id}/active:
+    put:
+      operationId: controlSetSpecialistActive
+      summary: Control - deactivate (refused with 409 has_open_jobs while live jobs exist) or reactivate a specialist. Idempotent, audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [active], properties: {active: {type: boolean}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSpecialistProfile'}}}}
+        '404': {description: specialist_not_found}
+        '409': {description: has_open_jobs}
+  /api/v1/control/geo/districts:
+    get:
+      operationId: controlListDistricts
+      summary: Control - districts of a city or of every city (at most 500)
+      parameters: [{name: city, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlDistrict'}}}}}
+    post:
+      operationId: controlCreateDistrict
+      summary: Control - create a district (unique per city by Russian name). Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrictInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrict'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: district_exists}
+        '422': {description: invalid_city}
+  /api/v1/control/geo/districts/{id}:
+    put:
+      operationId: controlUpdateDistrict
+      summary: Control - rename or hide a district of the given city. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrictInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDistrict'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: district_not_found}
+        '409': {description: district_exists}
+  /api/v1/control/geo/zones:
+    get:
+      operationId: controlListZones
+      summary: Control - service zones with their polygons, districts and categories (slot 099). active/inactive counters honour city and q only.
+      parameters:
+        - {name: city, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string, enum: [active, inactive]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZonePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: controlCreateZone
+      summary: Control - create a zone. The polygon (3-200 [lat, lon] vertices) must be simple, have area, and lie in the city geo box; the area is computed server-side. Audited.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZoneInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: zone_exists}
+        '422': {description: invalid_city | invalid_polygon | outside_city | categories_required | invalid_district | duplicate_district | invalid_category}
+  /api/v1/control/geo/zones/{id}:
+    get:
+      operationId: controlGetZone
+      summary: Control - one zone (slot 100)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '404': {description: zone_not_found}
+    put:
+      operationId: controlUpdateZone
+      summary: Control - replace a zone (polygon, districts, categories, status). The city cannot change. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZoneInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlZone'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: zone_not_found}
+        '409': {description: zone_exists}
+        '422': {description: city_immutable | invalid_polygon | outside_city | categories_required | invalid_district | duplicate_district | invalid_category}
+  /api/v1/control/geo/coverage:
+    get:
+      operationId: controlGeoCoverage
+      summary: Control - service coverage by district derived from active zones (slot 101). Orders count the city's orders of the period whose address lies in the district's zones.
+      parameters:
+        - {name: city, in: query, required: true, schema: {type: string}}
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: covered, in: query, schema: {type: boolean}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlGeoCoverage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support/queue:
+    get:
+      operationId: controlSupportQueue
+      summary: Control - support queue with SLA due time, overdue flag and assignee (slots 074, 075). Open requests first, most urgent due time first.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [open, answered]}}
+        - {name: priority, in: query, schema: {type: string, enum: [high, medium, low]}}
+        - {name: assignee, in: query, schema: {type: string, enum: [me, unassigned]}}
+        - {name: overdue, in: query, schema: {type: boolean}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueuePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support/sla:
+    get:
+      operationId: controlSupportSla
+      summary: Control - SLA metrics of requests created in the last N days (first response time = reply time; targets per priority 60/240/1440 minutes)
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportSla'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/support-requests/{id}/assignment:
+    put:
+      operationId: controlAssignSupportRequest
+      summary: Control - assign the request to the caller or an active Control operator; blank or missing assigneeSubject unassigns. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {assigneeSubject: {type: [string, 'null'], maxLength: 128}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueueItem'}}}}
+        '404': {description: support_not_found}
+        '422': {description: invalid_assignee}
+  /api/v1/control/support-requests/{id}/priority:
+    put:
+      operationId: controlSetSupportPriority
+      summary: Control - set the request priority, which selects its SLA target. Audited.
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [priority], properties: {priority: {type: string, enum: [high, medium, low]}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueueItem'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {description: support_not_found}
+  /api/v1/control/orders:
+    get:
+      operationId: controlOrdersPage
+      summary: Control - paged order list (page is 1-based) with filters and client identity (slots 036-038). problem=true keeps orders with an open dispute or a live order whose slot passed over two hours ago; problems counts them under the same filters.
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/Status'}}
+        - {name: city, in: query, schema: {type: string}}
+        - {name: offerId, in: query, schema: {type: string, format: uuid}}
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}, description: Created at or after}
+        - {name: to, in: query, schema: {type: string, format: date-time}, description: Created before}
+        - {name: problem, in: query, schema: {type: boolean}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}, description: Order number, service, address, specialist, company or client name}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 5000, default: 1}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlOrderPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -3418,9 +4468,184 @@ components:
     DisputeId: {name: disputeId, in: path, required: true, schema: {type: string, format: uuid}}
     PhotoId: {name: photoId, in: path, required: true, schema: {type: string, format: uuid}}
     EstimateId: {name: estimateId, in: path, required: true, schema: {type: string, format: uuid}}
+    StageId: {name: stageId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    ControlClientBlock:
+      type: object
+      required: [reason, blockedAt, blockedBy]
+      properties:
+        reason: {type: string}
+        blockedAt: {type: string, format: date-time}
+        blockedBy: {type: string}
+    ControlBlockClient:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}
+    ControlClientOverview:
+      type: object
+      required: [subject, orders, reviews, disputes]
+      properties:
+        subject: {type: string}
+        displayName: {type: string, nullable: true}
+        orders:
+          type: object
+          required: [total, byStatus]
+          properties:
+            total: {type: integer, format: int64}
+            byStatus: {type: object, additionalProperties: {type: integer, format: int64}}
+            firstOrderAt: {type: string, format: date-time, nullable: true}
+            lastOrderAt: {type: string, format: date-time, nullable: true}
+        reviews:
+          type: object
+          required: [total, published]
+          properties:
+            total: {type: integer, format: int64}
+            published: {type: integer, format: int64}
+            averageRating: {type: number, format: double, nullable: true}
+        disputes:
+          type: object
+          required: [total, open]
+          properties:
+            total: {type: integer, format: int64}
+            open: {type: integer, format: int64}
+        block: {nullable: true, allOf: [{$ref: '#/components/schemas/ControlClientBlock'}]}
+    ControlClientOrderPage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, orderNumber, status, serviceTitle, partnerName, slotStart, createdAt]
+            properties:
+              id: {type: string, format: uuid}
+              orderNumber: {type: string}
+              status: {type: string}
+              serviceTitle: {type: string}
+              partnerName: {type: string}
+              slotStart: {type: string, format: date-time}
+              createdAt: {type: string, format: date-time}
+              priceType: {type: string, nullable: true}
+              priceFrom: {type: integer, nullable: true}
+              currency: {type: string, nullable: true}
+    ControlClientAddressPage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [street, apartment, orders, lastUsedAt]
+            properties:
+              street: {type: string}
+              apartment: {type: string}
+              entrance: {type: string, nullable: true}
+              floor: {type: string, nullable: true}
+              orders: {type: integer, format: int64}
+              lastUsedAt: {type: string, format: date-time}
+    ControlClientFeedbackPage:
+      type: object
+      required: [kind, total, reviews, disputes]
+      properties:
+        kind: {type: string, enum: [reviews, disputes]}
+        total: {type: integer, format: int64}
+        reviews:
+          type: array
+          items:
+            type: object
+            required: [id, orderNumber, rating, published, createdAt]
+            properties:
+              id: {type: string, format: uuid}
+              orderNumber: {type: string}
+              rating: {type: integer, minimum: 1, maximum: 5}
+              comment: {type: string, nullable: true}
+              published: {type: boolean}
+              createdAt: {type: string, format: date-time}
+        disputes:
+          type: array
+          items:
+            type: object
+            required: [id, orderNumber, reason, status, createdAt]
+            properties:
+              id: {type: string, format: uuid}
+              orderNumber: {type: string}
+              reason: {type: string, enum: [price, quality, no_show, damage, other]}
+              status: {type: string, enum: [open, resolved, rejected]}
+              createdAt: {type: string, format: date-time}
+              resolvedAt: {type: string, format: date-time, nullable: true}
+    ControlBlockedPage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [subject, reason, blockedAt, blockedBy]
+            properties:
+              subject: {type: string}
+              displayName: {type: string, nullable: true}
+              reason: {type: string}
+              blockedAt: {type: string, format: date-time}
+              blockedBy: {type: string}
+    ControlOperator:
+      type: object
+      required: [subject, displayName, role, active, invitedBy, createdAt, updatedAt]
+      properties:
+        subject: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        active: {type: boolean}
+        invitedBy: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        deactivatedAt: {type: string, format: date-time, nullable: true}
+    ControlOperatorPage:
+      type: object
+      required: [total, items, bootstrapSubjects]
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlOperator'}}
+        bootstrapSubjects: {type: array, items: {type: string}}
+    ControlInviteOperator:
+      type: object
+      required: [subject, displayName, role]
+      properties:
+        subject: {type: string, maxLength: 128}
+        displayName: {type: string, maxLength: 80}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+    ControlChangeOperatorRole:
+      type: object
+      required: [role]
+      properties:
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        reason: {type: string, maxLength: 500}
+    ControlOperatorReason:
+      type: object
+      properties:
+        reason: {type: string, maxLength: 500}
+    ControlAuditEntry:
+      type: object
+      required: [id, actorSubject, actorRole, action, targetType, targetId, createdAt]
+      properties:
+        id: {type: integer, format: int64}
+        actorSubject: {type: string}
+        actorRole: {type: string}
+        action: {type: string}
+        targetType: {type: string, enum: [operator, client]}
+        targetId: {type: string}
+        before: {type: object, nullable: true, additionalProperties: true}
+        after: {type: object, nullable: true, additionalProperties: true}
+        reason: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
     PartnerInvitation:
       type: object
       properties:
@@ -4235,7 +5460,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         title: {type: string}
-        summary: {type: string}
+        summary: "{type: string}"
         priceFrom: {type: integer}
         currency: {type: string, example: KZT}
         city: {type: string}
@@ -4249,6 +5474,50 @@ components:
         categoryId: {type: [string, 'null'], format: uuid}
         active: {type: boolean, description: false once the partner removed the offer from the catalog (only the partner's own list shows such offers)}
         imageUrl: {type: [string, 'null'], description: Short-lived read URL of the cover (first available gallery image, else the legacy cover)}
+        archived: {type: boolean, description: Soft-deleted by the partner (never in the catalog; restorable)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, description: Visit fee in tenge (0 = none); informational, not added to a checkout price}
+        moderationState: {type: string, enum: [pending, approved, rejected], description: Only approved offers are in the catalog}
+        addons: {type: array, items: {$ref: '#/components/schemas/Addon'}, description: Filled in partner responses only}
+    Addon:
+      type: object
+      required: [title, price]
+      properties: {title: {type: string}, price: {type: integer}}
+    AddonsInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [title, price]
+            properties: {title: {type: string, maxLength: 120}, price: {type: integer, minimum: 0, maximum: 100000000}}
+    ServiceAnalytics:
+      type: object
+      required: [serviceId, days, views, orders, completed, cancelled, declined, revenueTenge, daily]
+      properties:
+        serviceId: {type: string, format: uuid}
+        days: {type: integer}
+        views: {type: integer, format: int64}
+        orders: {type: integer, format: int64, description: Requests created in the period}
+        completed: {type: integer, format: int64}
+        cancelled: {type: integer, format: int64}
+        declined: {type: integer, format: int64}
+        revenueTenge: {type: integer, format: int64, description: Sum of the price snapshots of requests created in the period that are completed}
+        daily:
+          type: array
+          items:
+            type: object
+            required: [date, views, orders]
+            properties: {date: {type: string, format: date}, views: {type: integer, format: int64}, orders: {type: integer, format: int64}}
+    ModerationDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: {type: string, enum: [approve, reject]}
+        reason: {type: string, maxLength: 300}
     PartnerGalleryImage:
       type: object
       required: [id, order, available]
@@ -4322,7 +5591,7 @@ components:
       required: [title, summary, priceFrom, masterName]
       properties:
         title: {type: string, maxLength: 120}
-        summary: {type: string, maxLength: 500}
+        summary: "{type: string, maxLength: 500}"
         priceFrom: {type: integer, minimum: 0, maximum: 100000000}
         masterName: {type: string, maxLength: 120}
         included: {type: array, maxItems: 12, items: {type: string, maxLength: 120}}
@@ -4330,6 +5599,8 @@ components:
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
         categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, minimum: 0, maximum: 100000000}
     Slot:
       type: object
       required: [start, available]
@@ -4528,6 +5799,10 @@ components:
       type: object
       required: [specialistId]
       properties: {specialistId: {type: string, format: uuid}}
+    BusinessComplete:
+      type: object
+      required: [reason]
+      properties: {reason: {type: string, minLength: 1, maxLength: 240}}
     DeclineRequest:
       type: object
       description: Optional reason taxonomy for a partner decline (B3). Both fields optional; unknown reason codes are refused.
@@ -4755,7 +6030,7 @@ components:
       properties:
         city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
         title: {type: string}
-        summary: {type: string}
+        summary: "{type: string}"
         priceFrom: {type: integer, minimum: 0}
         masterName: {type: string}
         masterPhotoUrl: {type: [string, 'null'], pattern: '^https://'}
@@ -4766,6 +6041,8 @@ components:
         workEnd: {type: string, example: '20:00'}
         slotMinutes: {type: integer, minimum: 15, maximum: 480}
         categoryId: {type: [string, 'null'], format: uuid, description: Must be an active category (422 invalid_category)}
+        serviceType: {type: string, enum: [home, office, both]}
+        visitFee: {type: integer, minimum: 0, maximum: 100000000}
     Estimate:
       type: object
       description: A price proposed by the specialist on site (kind estimate) or additional work (kind extra); the consumer decides.
@@ -4780,6 +6057,8 @@ components:
         status: {type: string, enum: [proposed, approved, rejected, withdrawn]}
         createdAt: {type: string, format: date-time}
         decidedAt: {type: [string, 'null'], format: date-time}
+        revision: {type: integer, minimum: 1, description: 'Starts at 1; incremented by every revision of the open estimate'}
+        revisedAt: {type: [string, 'null'], format: date-time}
         lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}, description: Priced positions; empty for a legacy single-amount proposal}
     EstimateLine:
       type: object
@@ -4812,6 +6091,56 @@ components:
         amountTenge: {type: integer, minimum: 1, maximum: 10000000}
         note: {type: string, maxLength: 500}
         lines: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/EstimateLineInput'}, description: When present, amountTenge must equal the sum of qty * unitPriceTenge (422 estimate_amount_mismatch otherwise)}
+    ReviseEstimate:
+      type: object
+      description: Full replacement of an open estimate (the kind never changes). With lines, amountTenge must equal the sum of qty * unitPriceTenge.
+      required: [title, amountTenge]
+      properties:
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: string, maxLength: 500}
+        lines: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/EstimateLineInput'}}
+    Stage:
+      type: object
+      required: [id, position, title, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        position: {type: integer, minimum: 1, maximum: 12}
+        title: {type: string, maxLength: 80}
+        status: {type: string, enum: [pending, in_progress, done]}
+        createdAt: {type: string, format: date-time}
+        startedAt: {type: [string, 'null'], format: date-time}
+        doneAt: {type: [string, 'null'], format: date-time}
+    MasterComment:
+      type: object
+      required: [comment, updatedBy, updatedAt]
+      properties:
+        comment: {type: string, maxLength: 500}
+        updatedBy: {type: string, enum: [pro, business]}
+        updatedAt: {type: string, format: date-time}
+    WorkReport:
+      type: object
+      description: Order execution report (ref 24). Photos are on the photo endpoints.
+      required: [stages]
+      properties:
+        stages: {type: array, items: {$ref: '#/components/schemas/Stage'}}
+        masterComment: {oneOf: [{$ref: '#/components/schemas/MasterComment'}, {type: 'null'}]}
+    AddStage:
+      type: object
+      required: [title]
+      properties:
+        title: {type: string, maxLength: 80}
+    UpdateStage:
+      type: object
+      description: At least one field. A stage only moves forward; a finished stage cannot be renamed.
+      properties:
+        title: {type: string, maxLength: 80}
+        status: {type: string, enum: [pending, in_progress, done]}
+    SetMasterComment:
+      type: object
+      required: [comment]
+      properties:
+        comment: {type: string, maxLength: 500}
     RequestPhoto:
       type: object
       required: [kind, contentType, sizeBytes]
@@ -5585,3 +6914,489 @@ components:
         bannerCtrBps: {type: [integer, 'null'], format: int64, description: "clicks per 10000 impressions; null without impressions"}
         hasData: {type: boolean}
         unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}
+
+    MarketingKpi:
+      type: object
+      properties: {value: {type: integer, format: int64}, previous: {type: integer, format: int64}}
+    MarketingDashboard:
+      type: object
+      properties:
+        from: {type: string}
+        to: {type: string}
+        kpis:
+          type: object
+          properties:
+            impressions: {$ref: '#/components/schemas/MarketingKpi'}
+            clicks: {$ref: '#/components/schemas/MarketingKpi'}
+            marketingOrders: {$ref: '#/components/schemas/MarketingKpi'}
+            promoUses: {$ref: '#/components/schemas/MarketingKpi'}
+            conversionBps: {type: [integer, 'null'], format: int64, description: "marketing orders per 10000 banner clicks; null without clicks"}
+            previousConversionBps: {type: [integer, 'null'], format: int64}
+        series: {type: array, items: {type: object, properties: {day: {type: string, format: date}, impressions: {type: integer, format: int64}, clicks: {type: integer, format: int64}, orders: {type: integer, format: int64}}}}
+        sources: {type: array, items: {type: object, properties: {key: {type: string, enum: [promo, campaign, other]}, orders: {type: integer, format: int64}}}}
+        banners: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, title: {type: string}, hasImage: {type: boolean}, impressions: {type: integer, format: int64}, clicks: {type: integer, format: int64}, ctrBps: {type: [integer, 'null'], format: int64}}}}
+        activities: {type: array, items: {type: object, properties: {at: {type: string, format: date-time}, type: {type: string, enum: [campaign, promo, banner]}, title: {type: string}, result: {type: string}}}}
+        definitions: {type: object, additionalProperties: {type: string}}
+        unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}
+    MarketingPromoPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              code: {type: string}
+              kind: {type: string, enum: [fixed, percent]}
+              value: {type: integer, format: int64}
+              audienceRule: {type: string}
+              serviceCode: {type: [string, 'null']}
+              minOrderTenge: {type: integer, format: int64}
+              totalLimit: {type: [integer, 'null']}
+              perUserLimit: {type: integer}
+              used: {type: integer, format: int64}
+              budgetTenge: {type: [integer, 'null'], format: int64}
+              spentTenge: {type: integer, format: int64}
+              startsAt: {type: string, format: date-time}
+              endsAt: {type: string, format: date-time}
+              status: {type: string, enum: [active, scheduled, completed, disabled]}
+        total: {type: integer, format: int64}
+        counts: {type: object, additionalProperties: {type: integer, format: int64}}
+        offset: {type: integer}
+        limit: {type: integer}
+    MarketingCampaignPage:
+      type: object
+      properties:
+        page:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+                  objective: {type: string}
+                  channel: {type: string}
+                  status: {type: string}
+                  approvalStatus: {type: string}
+                  startsAt: {type: [string, 'null'], format: date-time}
+                  endsAt: {type: [string, 'null'], format: date-time}
+                  budgetTotalTenge: {type: integer, format: int64}
+                  spentTenge: {type: integer, format: int64, description: "sum of spent promo budgets linked to the campaign; ad spend is not ingested"}
+                  views: {type: integer, format: int64}
+                  orders: {type: integer, format: int64}
+            total: {type: integer, format: int64}
+            counts: {type: object, additionalProperties: {type: integer, format: int64}}
+            offset: {type: integer}
+            limit: {type: integer}
+        totals: {type: object, properties: {budgetTotalTenge: {type: integer, format: int64}, spentTenge: {type: integer, format: int64}}}
+    MarketingMailingPage:
+      type: object
+      properties:
+        page:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  name: {type: string}
+                  channel: {type: string, enum: [push, sms, email]}
+                  status: {type: string}
+                  approvalStatus: {type: string}
+                  startsAt: {type: [string, 'null'], format: date-time}
+                  audience: {type: [string, 'null'], description: "segment name"}
+                  sent: {type: integer, format: int64, description: "accepted by the push provider"}
+                  failed: {type: integer, format: int64}
+                  noDevice: {type: integer, format: int64}
+                  opened: {type: integer, format: int64}
+                  deliverable: {type: boolean, description: "false for channels without a connected provider"}
+            total: {type: integer, format: int64}
+            counts: {type: object, additionalProperties: {type: integer, format: int64}}
+            offset: {type: integer}
+            limit: {type: integer}
+        totals: {type: object, properties: {sent: {type: integer, format: int64}, failed: {type: integer, format: int64}, opened: {type: integer, format: int64}, openRateBps: {type: [integer, 'null'], format: int64}}}
+        unavailable: {type: array, items: {type: string}}
+    ControlServiceAttribute:
+      type: object
+      required: [code, value, sortOrder]
+      properties:
+        code: {type: string}
+        value: {type: string}
+        sortOrder: {type: integer}
+    ControlServiceInput:
+      type: object
+      required: [city, title, summary, categoryId, priceFrom, durationMinutes]
+      properties:
+        id: {type: string, format: uuid, description: Create only - client-generated idempotency key}
+        partnerId: {type: string, format: uuid, description: Required on create; on update omitted or equal}
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        title: {type: string, maxLength: 120}
+        summary: {type: string, maxLength: 500}
+        titleKk: {type: [string, 'null'], maxLength: 120}
+        titleEn: {type: [string, 'null'], maxLength: 120}
+        summaryKk: {type: [string, 'null'], maxLength: 500}
+        summaryEn: {type: [string, 'null'], maxLength: 500}
+        categoryId: {type: string, format: uuid}
+        priceFrom: {type: integer, minimum: 0, maximum: 100000000}
+        priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+        durationMinutes: {type: integer, minimum: 15, maximum: 480}
+        active: {type: boolean}
+        featured: {type: boolean}
+        onlinePayment: {type: boolean}
+        requiresVisit: {type: boolean}
+        warrantyMonths: {type: [integer, 'null'], minimum: 1, maximum: 120}
+    ControlServiceDetail:
+      type: object
+      required: [id, partnerId, partnerName, city, title, summary, priceFrom, currency, priceType, durationMinutes, active, featured, onlinePayment, requiresVisit, imageCount, specialistCount, createdAt, attributes]
+      properties:
+        id: {type: string, format: uuid}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        city: {type: string}
+        title: {type: string}
+        summary: {type: string}
+        titleKk: {type: [string, 'null']}
+        titleEn: {type: [string, 'null']}
+        summaryKk: {type: [string, 'null']}
+        summaryEn: {type: [string, 'null']}
+        categoryId: {type: [string, 'null'], format: uuid}
+        priceFrom: {type: integer}
+        currency: {type: string}
+        priceType: {type: string}
+        durationMinutes: {type: integer}
+        active: {type: boolean}
+        featured: {type: boolean}
+        onlinePayment: {type: boolean}
+        requiresVisit: {type: boolean}
+        warrantyMonths: {type: [integer, 'null']}
+        imageCount: {type: integer, format: int64}
+        specialistCount: {type: integer, format: int64}
+        createdAt: {type: string, format: date-time}
+        attributes: {type: array, items: {$ref: '#/components/schemas/ControlServiceAttribute'}}
+    ControlSpecialistRequest:
+      type: object
+      required: [id, specialistId, name, partnerId, partnerName, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        specialistId: {type: string, format: uuid}
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        specialtyRu: {type: [string, 'null']}
+        specialtyKk: {type: [string, 'null']}
+        specialtyEn: {type: [string, 'null']}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        city: {type: [string, 'null']}
+        status: {type: string, enum: [new, in_review, approved, rejected]}
+        reason: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ControlSpecialistRequestPage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [created, inReview, approved, rejected]
+          properties:
+            created: {type: integer, format: int64, description: Requests in status new}
+            inReview: {type: integer, format: int64}
+            approved: {type: integer, format: int64}
+            rejected: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSpecialistRequest'}}
+    ControlSpecialistService:
+      type: object
+      required: [offerId, title, specialistId, specialistName, specialistVerified, reviews, priceFrom, currency, durationMinutes, status]
+      properties:
+        offerId: {type: string, format: uuid}
+        title: {type: string}
+        categoryId: {type: [string, 'null'], format: uuid}
+        categoryTitleRu: {type: [string, 'null']}
+        categoryTitleKk: {type: [string, 'null']}
+        categoryTitleEn: {type: [string, 'null']}
+        specialistId: {type: string, format: uuid}
+        specialistName: {type: string}
+        specialistVerified: {type: boolean}
+        rating: {type: [number, 'null'], description: Average of published reviews of completed jobs; null without reviews}
+        reviews: {type: integer, format: int64}
+        priceFrom: {type: integer}
+        currency: {type: string}
+        durationMinutes: {type: integer}
+        status: {type: string, enum: [active, inactive]}
+    ControlSpecialistServicePage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSpecialistService'}}
+    ControlReviewComplaint:
+      type: object
+      required: [id, number, reviewId, bookingId, orderNumber, rating, reviewPublished, partnerId, partnerName, reason, priority, status, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: string, description: 'C-000123'}
+        reviewId: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        rating: {type: integer}
+        reviewComment: {type: [string, 'null'], description: First 160 characters}
+        reviewPublished: {type: boolean}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string, description: The complaining business}
+        reason: {type: string}
+        priority: {type: string, enum: [high, medium, low]}
+        comment: {type: [string, 'null']}
+        status: {type: string, enum: [new, in_work, resolved, rejected]}
+        resolution: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ControlReviewComplaintPage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [created, inWork, resolved, rejected]
+          properties:
+            created: {type: integer, format: int64, description: Complaints in status new}
+            inWork: {type: integer, format: int64}
+            resolved: {type: integer, format: int64}
+            rejected: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlReviewComplaint'}}
+    ControlReviewReply:
+      type: object
+      required: [id, authorRole, body, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        authorRole: {type: string, enum: [control, business]}
+        body: {type: string}
+        createdAt: {type: string, format: date-time}
+    ControlReviewAnalytics:
+      type: object
+      required: [from, to, total, positive, neutral, negative, withDispute, bucket, distribution, timeline, topSpecialists, categories, moderation]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        total: {type: integer, format: int64}
+        average: {type: [number, 'null']}
+        previousAverage: {type: [number, 'null']}
+        delta: {type: [number, 'null']}
+        positive: {type: integer, format: int64}
+        neutral: {type: integer, format: int64}
+        negative: {type: integer, format: int64}
+        withDispute: {type: integer, format: int64, description: Reviews of orders that had a dispute}
+        bucket: {type: string, enum: [day, week]}
+        distribution: {type: array, items: {type: object, required: [stars, count], properties: {stars: {type: integer}, count: {type: integer, format: int64}}}}
+        timeline: {type: array, items: {type: object, required: [date, reviews], properties: {date: {type: string, format: date}, average: {type: [number, 'null']}, reviews: {type: integer, format: int64}}}}
+        topSpecialists: {type: array, items: {type: object, required: [specialistId, name, reviews], properties: {specialistId: {type: string, format: uuid}, name: {type: string}, specialtyRu: {type: [string, 'null']}, average: {type: [number, 'null']}, reviews: {type: integer, format: int64}}}}
+        categories: {type: array, items: {type: object, required: [reviews], properties: {categoryId: {type: [string, 'null'], format: uuid}, titleRu: {type: [string, 'null']}, titleKk: {type: [string, 'null']}, titleEn: {type: [string, 'null']}, average: {type: [number, 'null']}, reviews: {type: integer, format: int64}, delta: {type: [number, 'null']}}}}
+        moderation:
+          type: object
+          required: [published, hidden, pending]
+          properties:
+            published: {type: integer, format: int64}
+            hidden: {type: integer, format: int64, description: Unpublished after a moderation decision}
+            pending: {type: integer, format: int64, description: Not yet published and never moderated}
+    ControlSpecialistProfile:
+      type: object
+      required: [id, name, partnerId, partnerName, active, verified, restricted, available, createdAt, orders, completed, cancelled, reviews, documents]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        specialtyRu: {type: [string, 'null']}
+        specialtyKk: {type: [string, 'null']}
+        specialtyEn: {type: [string, 'null']}
+        experienceYears: {type: [integer, 'null']}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        city: {type: [string, 'null']}
+        active: {type: boolean}
+        verified: {type: boolean}
+        restricted: {type: boolean}
+        available: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        lastActivityAt: {type: [string, 'null'], format: date-time}
+        orders: {type: integer, format: int64}
+        completed: {type: integer, format: int64}
+        cancelled: {type: integer, format: int64}
+        successPercent: {type: [integer, 'null'], description: completed / (completed + cancelled)}
+        rating: {type: [number, 'null']}
+        reviews: {type: integer, format: int64}
+        documents: {type: array, items: {type: object, required: [id, kind, status, createdAt], properties: {id: {type: string, format: uuid}, kind: {type: string}, status: {type: string, enum: [pending, approved, rejected]}, createdAt: {type: string, format: date-time}, decidedAt: {type: [string, 'null'], format: date-time}}}}
+    ControlDistrict:
+      type: object
+      required: [id, city, nameRu, nameKk, nameEn, active]
+      properties:
+        id: {type: string, format: uuid}
+        city: {type: string}
+        nameRu: {type: string}
+        nameKk: {type: string}
+        nameEn: {type: string}
+        active: {type: boolean}
+    ControlDistrictInput:
+      type: object
+      required: [city, nameRu, nameKk, nameEn]
+      properties:
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        nameRu: {type: string, maxLength: 80}
+        nameKk: {type: string, maxLength: 80}
+        nameEn: {type: string, maxLength: 80}
+        active: {type: boolean}
+    ControlZoneInput:
+      type: object
+      required: [city, name, polygon]
+      properties:
+        city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
+        name: {type: string, maxLength: 80}
+        color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        active: {type: boolean}
+        allCategories: {type: boolean, description: Default true; otherwise categoryIds must not be empty}
+        categoryIds: {type: array, maxItems: 50, items: {type: string, format: uuid}}
+        districts: {type: array, maxItems: 50, items: {type: object, required: [districtId], properties: {districtId: {type: string, format: uuid}, partial: {type: boolean}}}}
+        polygon: {type: array, minItems: 3, maxItems: 200, items: {type: object, required: [lat, lon], properties: {lat: {type: number}, lon: {type: number}}}}
+    ControlZone:
+      type: object
+      required: [id, city, name, color, active, allCategories, areaKm2, polygon, categoryIds, districts, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        city: {type: string}
+        name: {type: string}
+        color: {type: string}
+        active: {type: boolean}
+        allCategories: {type: boolean}
+        areaKm2: {type: number}
+        polygon: {type: array, items: {type: object, required: [lat, lon], properties: {lat: {type: number}, lon: {type: number}}}}
+        categoryIds: {type: array, items: {type: string, format: uuid}}
+        districts: {type: array, items: {type: object, required: [districtId, nameRu, partial], properties: {districtId: {type: string, format: uuid}, nameRu: {type: string}, partial: {type: boolean}}}}
+        updatedAt: {type: string, format: date-time}
+    ControlZonePage:
+      type: object
+      required: [total, active, inactive, items]
+      properties:
+        total: {type: integer, format: int64}
+        active: {type: integer, format: int64}
+        inactive: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlZone'}}
+    ControlGeoCoverage:
+      type: object
+      required: [city, days, summary, total, items]
+      properties:
+        city: {type: string}
+        days: {type: integer}
+        summary:
+          type: object
+          required: [districts, services, averageCoveragePercent, specialists, companies]
+          properties:
+            districts: {type: integer, format: int64}
+            services: {type: integer, format: int64}
+            averageCoveragePercent: {type: number}
+            specialists: {type: integer, format: int64}
+            companies: {type: integer, format: int64}
+        total: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [districtId, nameRu, nameKk, nameEn, active, coveragePercent, partialOnly, services, specialists, companies, orders]
+            properties:
+              districtId: {type: string, format: uuid}
+              nameRu: {type: string}
+              nameKk: {type: string}
+              nameEn: {type: string}
+              active: {type: boolean}
+              coveragePercent: {type: number, description: Share of active categories served by active zones that include the district}
+              partialOnly: {type: boolean, description: Covered only by partial inclusions}
+              services: {type: integer, format: int64}
+              specialists: {type: integer, format: int64}
+              companies: {type: integer, format: int64}
+              orders: {type: integer, format: int64}
+    ControlSupportQueueItem:
+      type: object
+      required: [id, category, priority, status, message, createdAt, dueAt, overdue]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        priority: {type: string, enum: [high, medium, low]}
+        status: {type: string, enum: [open, answered]}
+        message: {type: string, description: First 200 characters}
+        orderNumber: {type: [string, 'null']}
+        assigneeSubject: {type: [string, 'null']}
+        assigneeName: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        dueAt: {type: string, format: date-time}
+        repliedAt: {type: [string, 'null'], format: date-time}
+        overdue: {type: boolean, description: Open and past its due time}
+        minutesLeft: {type: [integer, 'null'], format: int64, description: Open requests only; negative when overdue}
+    ControlSupportQueuePage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [open, answered, overdue, unassigned, mine]
+          properties:
+            open: {type: integer, format: int64}
+            answered: {type: integer, format: int64}
+            overdue: {type: integer, format: int64}
+            unassigned: {type: integer, format: int64, description: Open and unassigned}
+            mine: {type: integer, format: int64, description: Open and assigned to the caller}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlSupportQueueItem'}}
+    ControlSupportSla:
+      type: object
+      required: [days, total, open, answered, overdue, unassignedOpen, byPriority]
+      properties:
+        days: {type: integer}
+        total: {type: integer, format: int64}
+        open: {type: integer, format: int64}
+        answered: {type: integer, format: int64}
+        overdue: {type: integer, format: int64}
+        unassignedOpen: {type: integer, format: int64}
+        averageFirstResponseMinutes: {type: [integer, 'null'], format: int64}
+        withinSlaPercent: {type: [integer, 'null'], description: Answered requests whose first response met the target}
+        byPriority: {type: array, items: {type: object, required: [priority, slaMinutes, open, overdue], properties: {priority: {type: string}, slaMinutes: {type: integer}, open: {type: integer, format: int64}, overdue: {type: integer, format: int64}}}}
+    ControlOrderPage:
+      type: object
+      required: [page, size, total, problems, items]
+      properties:
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
+        problems: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, status, serviceTitle, offerId, partnerName, clientSubject, slot, createdAt, problem]
+            properties:
+              id: {type: string, format: uuid}
+              orderNumber: {type: [string, 'null']}
+              status: {$ref: '#/components/schemas/Status'}
+              serviceTitle: {type: string}
+              offerId: {type: string, format: uuid}
+              city: {type: [string, 'null']}
+              categoryId: {type: [string, 'null'], format: uuid}
+              partnerName: {type: string}
+              specialistId: {type: [string, 'null'], format: uuid}
+              specialistName: {type: [string, 'null']}
+              clientName: {type: [string, 'null'], description: Profile display name; null when the client has none}
+              clientSubject: {type: string}
+              slot: {type: string, format: date-time}
+              createdAt: {type: string, format: date-time}
+              street: {type: [string, 'null']}
+              apartment: {type: [string, 'null']}
+              latitude: {type: [number, 'null']}
+              longitude: {type: [number, 'null']}
+              priceFrom: {type: [integer, 'null']}
+              currency: {type: [string, 'null']}
+              problem: {type: boolean}
+              problemReason: {type: [string, 'null'], enum: [dispute, overdue, null]}

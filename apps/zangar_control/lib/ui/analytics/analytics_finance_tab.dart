@@ -5,7 +5,7 @@ import '../../analytics/analytics_sample.dart';
 import '../amount_format.dart';
 import '../section_layout.dart';
 import '../strings.dart';
-import 'analytics_widgets.dart';
+import 'analytics_charts.dart';
 
 /// Finance tab (slot 094): ledger totals (all settled payments) and payment statuses of the loaded list.
 class AnalyticsFinanceTab extends StatelessWidget {
