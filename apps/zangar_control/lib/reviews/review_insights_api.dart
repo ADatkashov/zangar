@@ -71,7 +71,26 @@ typedef ComplaintPage = ({
   List<ReviewComplaint> items,
 });
 
-/// Rating analytics over published reviews (slot 080).
+/// One message under a review: a Control or Business reply (`GET /control/reviews/{id}/replies`).
+class ReviewReply {
+  const ReviewReply({required this.id, required this.authorRole, required this.body, required this.createdAt});
+
+  factory ReviewReply.fromJson(Map<String, dynamic> j) => ReviewReply(
+    id: j['id'] as String,
+    authorRole: j['authorRole'] as String,
+    body: j['body'] as String,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
+
+  final String id;
+
+  /// control | business
+  final String authorRole;
+  final String body;
+  final DateTime createdAt;
+}
+
+/// Rating analytics over published reviews (slot 080). [categories] follow the platform categories with at least one review.
 typedef RatingAnalytics = ({
   int total,
   double? average,
@@ -86,6 +105,7 @@ typedef RatingAnalytics = ({
   List<({String id, String name, String? specialty, double? average, int reviews})>
   topSpecialists,
   ({int published, int hidden, int pending}) moderation,
+  List<({String? id, String? titleRu, String? titleKk, String? titleEn, double? average, int reviews, double? delta})> categories,
 });
 
 abstract interface class ReviewInsightsApi {
@@ -94,6 +114,8 @@ abstract interface class ReviewInsightsApi {
     String? reason,
     String? priority,
     String query = '',
+    DateTime? from,
+    DateTime? to,
     int limit = 20,
     int offset = 0,
   });
@@ -106,11 +128,21 @@ abstract interface class ReviewInsightsApi {
     bool hideReview = false,
   });
 
+  /// [from]/[to] default to the last 30 days on the server; [city] is an offer city slug.
   Future<RatingAnalytics> analytics({
     DateTime? from,
     DateTime? to,
+    String? city,
+    String? categoryId,
     int minReviews = 20,
+    int top = 5,
   });
+
+  /// Reply thread under a review, oldest first (404 `review_not_found`).
+  Future<List<ReviewReply>> replies(String reviewId);
+
+  /// Adds a Control reply of up to 1000 characters.
+  Future<ReviewReply> reply(String reviewId, String body);
 }
 
 class HttpReviewInsightsApi implements ReviewInsightsApi {
@@ -152,6 +184,8 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
     String? reason,
     String? priority,
     String query = '',
+    DateTime? from,
+    DateTime? to,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -163,6 +197,8 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
         'reason': ?reason,
         'priority': ?priority,
         if (query.trim().isNotEmpty) 'q': query.trim(),
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
         'limit': '$limit',
         'offset': '$offset',
       },
@@ -206,7 +242,10 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
   Future<RatingAnalytics> analytics({
     DateTime? from,
     DateTime? to,
+    String? city,
+    String? categoryId,
     int minReviews = 20,
+    int top = 5,
   }) async {
     final j = await _call(
       'GET',
@@ -214,7 +253,10 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
       query: {
         if (from != null) 'from': from.toUtc().toIso8601String(),
         if (to != null) 'to': to.toUtc().toIso8601String(),
+        'city': ?city,
+        'categoryId': ?categoryId,
         'minReviews': '$minReviews',
+        'top': '$top',
       },
     );
     List<Map<String, dynamic>> rows(String k) =>
@@ -256,6 +298,32 @@ class HttpReviewInsightsApi implements ReviewInsightsApi {
         hidden: m['hidden'] as int,
         pending: m['pending'] as int,
       ),
+      categories: [
+        for (final c in rows('categories'))
+          (
+            id: c['categoryId'] as String?,
+            titleRu: c['titleRu'] as String?,
+            titleKk: c['titleKk'] as String?,
+            titleEn: c['titleEn'] as String?,
+            average: (c['average'] as num?)?.toDouble(),
+            reviews: c['reviews'] as int,
+            delta: (c['delta'] as num?)?.toDouble(),
+          ),
+      ],
     );
   }
+
+  @override
+  Future<List<ReviewReply>> replies(String reviewId) async {
+    final out = await controlJson(send, timeout, () => _request('GET', '/api/v1/control/reviews/$reviewId/replies'));
+    return [for (final r in (out! as List<dynamic>).cast<Map<String, dynamic>>()) ReviewReply.fromJson(r)];
+  }
+
+  @override
+  Future<ReviewReply> reply(String reviewId, String body) async => ReviewReply.fromJson(
+    await _call('POST', '/api/v1/control/reviews/$reviewId/replies', body: {'body': body.trim()}),
+  );
+
+  http.Request _request(String method, String path) =>
+      http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
 }

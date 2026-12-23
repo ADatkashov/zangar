@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'admin/access.dart';
+import 'orders/orders_page_api.dart';
+import 'reviews/review_insights_api.dart';
+import 'specialists/specialist_profile_api.dart';
+import 'specialists/specialist_requests_api.dart';
 import 'admin/admin_api.dart';
 import 'applications/applications_api.dart';
 import 'clients/client_directory_api.dart';
@@ -87,6 +91,10 @@ Future<void> main() async {
       banners: banners,
       accountSecurity: accountSecurity,
       access: access,
+      ordersPage: HttpOrdersPageApi(baseUrl: baseUrl, send: send),
+      specialistRequests: HttpSpecialistRequestsApi(baseUrl: baseUrl, send: send),
+      specialistProfile: HttpSpecialistProfileApi(baseUrl: baseUrl, send: send),
+      reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
       settings: settings,
       push: push,
     ),

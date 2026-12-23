@@ -30,28 +30,28 @@ class OrdersKpiStrip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
       child: Row(
         children: [
-          _KpiTile(
+          OrdersKpiTile(
             tileKey: 'kpi-active',
             label: s['ordKpiActive'],
             value: orders.where((o) => o.isOpen).length,
             icon: Icons.shopping_bag_outlined,
             tint: accent,
           ),
-          _KpiTile(
+          OrdersKpiTile(
             tileKey: 'kpi-work',
             label: s['ordKpiWork'],
             value: orderSegmentCount('active', orders, problemIds),
             icon: Icons.schedule_outlined,
             tint: accent,
           ),
-          _KpiTile(
+          OrdersKpiTile(
             tileKey: 'kpi-scheduled',
             label: s['ordKpiScheduled'],
             value: orderSegmentCount('scheduled', orders, problemIds),
             icon: Icons.calendar_month_outlined,
             tint: accent,
           ),
-          _KpiTile(
+          OrdersKpiTile(
             tileKey: 'kpi-done',
             label: s['ordKpiDoneToday'],
             value: done.today,
@@ -59,7 +59,7 @@ class OrdersKpiStrip extends StatelessWidget {
             tint: z.success.fg,
             delta: done.delta,
           ),
-          _KpiTile(
+          OrdersKpiTile(
             tileKey: 'kpi-problems',
             label: s['ordSegProblems'],
             value: problemIds.length,
@@ -72,8 +72,10 @@ class OrdersKpiStrip extends StatelessWidget {
   }
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
+/// One KPI tile of the monitoring strip.
+class OrdersKpiTile extends StatelessWidget {
+  const OrdersKpiTile({
+    super.key,
     required this.tileKey,
     required this.label,
     required this.value,

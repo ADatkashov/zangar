@@ -11,7 +11,12 @@ import 'strings.dart';
 import 'specialist_history.dart';
 import 'specialist_list_views.dart';
 import 'specialist_profile.dart';
+import '../shell/control_backends.dart';
 import '../shell/shell_layout.dart';
+import 'admins/admin_parts.dart' show TopTab;
+import 'localization/wire_strings.dart';
+import 'specialist_requests_view.dart';
+import 'specialist_services_view.dart';
 
 /// Specialists section (slots 026, 028-029, 033-034): global list across all
 /// partner tenants with search/link filters; a row opens the specialist dialog
@@ -44,6 +49,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   String _query = '';
   int _linkFilter = 0; // 0 all, 1 linked, 2 unlinked
   final _search = TextEditingController();
+  int _tab = 0; // 0 specialists, 1 connection requests (027), 2 specialist services (032)
 
   @override
   void initState() {
@@ -100,6 +106,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
         builder: (_) => SpecialistProfileScreen(
           api: widget.api,
           orders: widget.orders,
+          profileApi: ControlBackends.maybeOf(context)?.specialistProfile,
           initial: g,
         ),
       ),
@@ -138,6 +145,7 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final all = _items;
+    final hub = ControlBackends.maybeOf(context)?.specialistRequests;
     final visible = [
       for (final g in all ?? const <GlobalSpecialist>[])
         if (_matches(g)) g,
@@ -188,8 +196,23 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
               ],
             ),
           ),
+          if (hub != null)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+              child: Row(
+                children: [
+                  for (final (i, key) in [(0, 'spTabList'), (1, 'spTabRequests'), (2, 'spTabServices')])
+                    TopTab(label: WireStrings.of(context)[key], selected: _tab == i, onTap: () => setState(() => _tab = i)),
+                ],
+              ),
+            ),
           Expanded(
-            child: _loading && all == null
+            child: hub != null && _tab == 1
+                ? SpecialistRequestsView(key: const Key('sp-requests'), api: hub)
+                : hub != null && _tab == 2
+                ? SpecialistServicesView(key: const Key('sp-services'), api: hub)
+                : _loading && all == null
                 ? ListView(
                     padding: const EdgeInsets.all(ZSpace.md),
                     children: [
