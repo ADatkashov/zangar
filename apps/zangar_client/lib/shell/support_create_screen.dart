@@ -145,6 +145,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                           borderRadius: BorderRadius.circular(u(24)),
                           onTap: _pickCategory,
                           child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
                             padding: EdgeInsets.all(u(22)),
                             decoration: BoxDecoration(
                               color: c.card,
