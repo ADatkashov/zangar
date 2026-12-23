@@ -9,6 +9,8 @@ import 'admins/operator_dialogs.dart' show showReasonDialog;
 import 'localization/wire_strings.dart';
 import 'review_replies_section.dart';
 import 'review_card.dart';
+import 'review_pager.dart';
+import 'review_toolbar.dart';
 import 'review_range_button.dart';
 import 'review_detail_view.dart';
 import 'review_summary_strip.dart';
@@ -236,9 +238,38 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> {
             ),
           ),
         ),
-        _toolbar(s),
+        ReviewToolbar(
+          controller: _search,
+          onSearch: _applySearch,
+          range: _range,
+          onRange: (r) {
+            _range = r;
+            _offset = 0;
+            _load();
+          },
+          rating: _rating,
+          showLabel: _desktop,
+          onRating: (value) {
+            _rating = value == 0 ? null : value;
+            _offset = 0;
+            _load();
+          },
+        ),
         Expanded(child: _content(s)),
-        if ((_items ?? []).isNotEmpty && (_offset > 0 || _hasNext)) _pager(s),
+        if ((_items ?? []).isNotEmpty && (_offset > 0 || _hasNext)) ReviewPager(
+            from: _offset + 1,
+            to: _offset + (_items?.length ?? 0),
+            canPrev: _offset != 0 && !_loading && _busyId == null,
+            canNext: _hasNext && !_loading && _busyId == null,
+            onPrev: () {
+              _offset -= _size;
+              _load();
+            },
+            onNext: () {
+              _offset += _size;
+              _load();
+            },
+          ),
       ],
     );
   }
@@ -293,112 +324,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> {
     );
   }
 
-  Widget _toolbar(Strings s) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              key: const Key('rv-search'),
-              controller: _search,
-              maxLength: 120,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _applySearch(),
-              decoration: InputDecoration(
-                isDense: true,
-                counterText: '',
-                hintText: s['rvSearch'],
-                suffixIcon: IconButton(
-                  onPressed: _applySearch,
-                  icon: const Icon(Icons.search),
-                  tooltip: s['rvSearch'],
-                ),
-              ),
-            ),
-          ),
-          ReviewRangeButton(
-            range: _range,
-            onChanged: (r) {
-              _range = r;
-              _offset = 0;
-              _load();
-            },
-          ),
-          PopupMenuButton<int>(
-            key: const Key('rv-rating'),
-            tooltip: s['rvRating'],
-            onSelected: (value) {
-              _rating = value == 0 ? null : value;
-              _offset = 0;
-              _load();
-            },
-            itemBuilder: (_) => [
-              for (var i = 0; i <= 5; i++)
-                PopupMenuItem(
-                  value: i,
-                  child: Text(i == 0 ? s['reviewsAll'] : '$i ★'),
-                ),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_desktop) Text('${s['rvRating']}  '),
-                  Text(
-                    _rating == null ? '${s['reviewsAll']} ' : '$_rating ',
-                    key: const Key('rv-rating-label'),
-                  ),
-                  const Icon(Icons.star, size: 18, color: Color(0xfff59e0b)),
-                  const Icon(Icons.expand_more, size: 18),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _applySearch() {
     _query = _search.text.trim();
     _offset = 0;
     _load();
-  }
-
-  Widget _pager(Strings s) {
-    final l = MaterialLocalizations.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Flexible(
-          child: Text('${_offset + 1}–${_offset + (_items?.length ?? 0)}'),
-        ),
-        IconButton(
-          key: const Key('rv-prev'),
-          tooltip: l.previousPageTooltip,
-          onPressed: _offset == 0 || _loading || _busyId != null
-              ? null
-              : () {
-                  _offset -= _size;
-                  _load();
-                },
-          icon: const Icon(Icons.chevron_left),
-        ),
-        IconButton(
-          key: const Key('rv-next'),
-          tooltip: l.nextPageTooltip,
-          onPressed: !_hasNext || _loading || _busyId != null
-              ? null
-              : () {
-                  _offset += _size;
-                  _load();
-                },
-          icon: const Icon(Icons.chevron_right),
-        ),
-      ],
-    );
   }
 
   Widget _content(Strings s) {
