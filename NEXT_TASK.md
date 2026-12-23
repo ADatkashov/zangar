@@ -363,3 +363,9 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 2026-12-23 handoff (Client chat): merged #834 (screen 26 rebuild, navigation-state tests, i18n audit, screens 6-12 audit, city-capture Home-tab fix; d2c69f06) and #843 (round-2 audit of screens 27-43, 35cd95fa). City capture on main with the Home-tab fix (run 51163004677, 20:39 UTC) failed: the emulator vanished ~1 minute after the SMS challenge was submitted, before any screen label dump (same runner instability as checkout runs 51061451302/51074403397/51145087085). Not retried to stay within 5 SMS/hour per phone; logins used 19:46 and 20:39 UTC. Next: one city run and one checkout tracking/restart run, spaced >=15 min; then a11y and states audits (agents a54031d3f1709a772 / a089e3c7bbf9f28e5 died on the weekly API limit; it resets 2026-12-24 14:00 UTC).
 
 2026-12-23 07:47 UTC: DEV city capture PASSED (run 51279421518): picker, selection and dark variant captured; evidence in dev-2026-12-22/. Remaining DEV checks: city persistence after restart, checkout tracking/restart, screen 26. Login used 07:51 UTC.
+
+
+## Business handoff 2026-12-23
+- PR #821 merged to main as 80d04b8 (service lifecycle V66, D6 complete via Business, work stages/estimate edit V65, services UI). Ops: re-run `ops/runtime-grants.sql` after migrating (new tables offer_addon, offer_view_daily, order_stage, order_work_note; estimate_line DELETE).
+- DEV capture: login works; run 51285221922 captured the Orders list then the emulator died (see MATRIX). Next: one more dispatch of `dev-app-login-capture.yml` (role=business, apk_run_id 51279506356, verify_business) when the emulator is stable; compare against references.
+- Not done: second-wave agent tasks (navigation audit, role gating tests, i18n/dark/responsive audit, reschedule reason ref 26, visual re-check) failed on an API rate limit and must be rerun; statuses remain DESIGN_IN_PROGRESS.
