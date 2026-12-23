@@ -5,3 +5,6 @@ Deltas (kept): "Ориентировочная стоимость" row omitted (
 
 ## Round 2 (compare-only, no code change)
 Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.
+
+## Round 3 (no code change)
+Re-captured on current main; the 22.2x title delta is the shared Pro sub-screen app bar (22 sp title on the back-arrow row, used by every pushed screen) - left unchanged because the shared chrome is out of this task's scope; recorded as kept. Price pill and service category/photo remain absent (no field in ProJob).

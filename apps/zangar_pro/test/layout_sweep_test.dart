@@ -28,6 +28,7 @@ import 'package:zangar_pro/ui/support_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show Feed, FeedItem;
 
 import 'support/capture_fixtures.dart';
+import 'support/dark_surface_scan.dart';
 import 'support/fake_jobs.dart' as ui show FakeApi;
 
 /// Layout / accessibility sweep over the main Pro screens: every screen is
@@ -459,7 +460,7 @@ final _extraScreens = <_Screen>[
         }),
       ),
       mapBuilder: (c, center, dark, lang, ready) =>
-          const ColoredBox(color: Color(0xFFF1EFE8)),
+          ColoredBox(color: Color(dark ? 0xFF1B2127 : 0xFFF1EFE8)),
     ),
   ),
   _Screen(
@@ -701,6 +702,9 @@ void main() {
         }
         for (final m in _drain(t)) {
           bad.add('[$v] $m');
+        }
+        if (v.dark && v.width == 450 && v.scale == 1) {
+          bad.addAll(scanLightSurfaces(t).map((m) => '[$v] dark: $m'));
         }
         if (v == variants.first ||
             (v.width == 450 && v.scale == 1 && !v.dark)) {

@@ -4,3 +4,8 @@ Matches: full-screen confirmation, order card (address with map button, planned 
 
 ## Round 2 (compare-only, no code change)
 Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.
+
+## Round 3 (code change)
+Captures: `after-round3.png`, `after-round3-320.png`, `after-round3-dark.png`, `compare-round3.png`.
+Fixed: code-drawn mirrored scene (van driving to a checkered-flag pin along a dotted route) replaces the car/flag icons.
+Kept: chat button absent (no messaging), client shown as masked first name + initial, subtitle row 'Алматы, Бостандыкский район' not in the contract.

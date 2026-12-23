@@ -65,17 +65,20 @@ class ProPushHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    final titleW = Text(
-      title,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      textAlign: centered ? TextAlign.center : TextAlign.start,
-      style: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: titleSize,
-        fontWeight: FontWeight.w700,
-        color: z.ink,
-        height: 1.15,
+    final titleW = Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: centered ? TextAlign.center : TextAlign.start,
+        style: TextStyle(
+          fontFamily: 'Manrope',
+          fontSize: titleSize,
+          fontWeight: FontWeight.w700,
+          color: z.ink,
+          height: 1.15,
+        ),
       ),
     );
     return SizedBox(

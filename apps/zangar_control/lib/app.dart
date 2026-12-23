@@ -25,6 +25,7 @@ import 'shell/control_shell.dart';
 import 'specialists/specialist_profile_api.dart';
 import 'specialists/specialist_requests_api.dart';
 import 'shell/destination_router.dart';
+import 'shell/destination_tracker.dart';
 import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
@@ -95,15 +96,29 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   /// kind + id only) and opened after the next sign-in.
   Future<void> _openFromPush(PushMessage m) => openDestination(ControlDestination.fromPush(m));
 
+  final _tracker = DestinationTracker();
+
+  /// An OS link (App Link / Universal Link / `zangar-control://open/...`) opens the same destinations as push, through the
+  /// same path (server-resolved, deduplicated, remembered across sign-in). The URI is never logged. Always handled here:
+  /// the app has no named routes, so letting the framework `pushNamed` an unknown link would throw; links that are not
+  /// Control destinations (including the OIDC callback) are simply ignored.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
+    final d = ControlDestination.fromLink(routeInformation.uri);
+    if (d.kind != ControlDestinationKind.home) unawaited(openDestination(d));
+    return true;
+  }
+
   Future<void> openDestination(ControlDestination d) async {
     if (widget.auth.phase != ControlAuthPhase.signedIn) {
       _pending.remember(d);
       return;
     }
     final nav = _navigator.currentState;
-    if (nav == null || DestinationRouter.isOnTop(nav, d)) return;
+    if (nav == null || await _tracker.reveal(nav, DestinationRouter.keyOf(d))) return;
     final route = await _router.resolve(d);
-    if (route != null && mounted && widget.auth.phase == ControlAuthPhase.signedIn && !DestinationRouter.isOnTop(nav, d)) await nav.push(route);
+    if (route == null || !mounted || widget.auth.phase != ControlAuthPhase.signedIn) return;
+    if (!await _tracker.reveal(nav, DestinationRouter.keyOf(d))) await nav.push(route);
   }
 
   void _onAuth() {
@@ -127,6 +142,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       listenable: _settings,
       builder: (context, _) => MaterialApp(
       navigatorKey: _navigator,
+      navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
       theme: zangarLightTheme(),

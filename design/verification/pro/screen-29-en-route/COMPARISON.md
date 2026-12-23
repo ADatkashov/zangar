@@ -4,3 +4,8 @@ Matches: status banner with ETA chip, 5-step stepper with real timestamps, map w
 
 ## Round 2 (compare-only, no code change)
 Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.
+
+## Round 3 (code change)
+Captures: `after-round3.png`, `after-round3-320.png` (stress capture: 200% text, KK), `after-round3-dark.png`, `compare-round3.png`.
+Fixed: the route block (taller map panel opening the real route screen) sits above the order card and is followed by an action row 'Открыть навигацию' + 'Позвонить'. Navigation uses the existing directions channel with the real street/coordinates; call uses the existing platform-mediated call session (no consumer phone is displayed). The duplicate text link in the details card is removed for this state. Row stacks vertically below 360 dp or at large text.
+Kept/absent: 'Написать' (no consumer chat in Pro MVP); live route polyline, ETA chip and distance in the status card (need device-location routing, not in the job contract: shown only on the route screen); map panel is a pin tile, not a rendered basemap; address/visit time/comment live in the order card below the fold and the primary 'Я на месте' action stays pinned at the bottom (state machine).

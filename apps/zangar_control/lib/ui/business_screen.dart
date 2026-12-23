@@ -86,9 +86,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   void _createPartner() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OnboardingScreen(api: widget.partners),
-      ),
+      OnboardingScreen.route(widget.partners),
     );
   }
 

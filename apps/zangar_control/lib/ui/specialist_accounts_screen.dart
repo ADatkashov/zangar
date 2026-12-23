@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
+import '../shell/unsaved_guard.dart';
 import 'strings.dart';
 
 class SpecialistAccountsScreen extends StatefulWidget {
@@ -80,7 +81,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _LinkDialog(api: widget.api, partner: partner, specialist: specialist),
+      builder: (_) => UnsavedChangesGuard(discardResult: null, child: _LinkDialog(api: widget.api, partner: partner, specialist: specialist)),
     );
     if (mounted && saved == true) _select(partner);
   }

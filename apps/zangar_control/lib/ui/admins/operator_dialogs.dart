@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../admin/admin_api.dart';
+import '../../shell/unsaved_guard.dart';
 import '../localization/admin_strings.dart';
 
 typedef RoleChoice = ({String role, String? reason});
@@ -24,7 +25,10 @@ Future<RoleChoice?> showRoleDialog(BuildContext context, Operator op) {
   String role = op.role;
   return showDialog<RoleChoice>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => UnsavedChangesGuard(
+      discardResult: null,
+      isDirty: () => role != op.role || reason.text.isNotEmpty,
+      child: StatefulBuilder(
       builder: (ctx, set) => AlertDialog(
         title: Text(s['adChangeRole']),
         content: SingleChildScrollView(
@@ -59,6 +63,7 @@ Future<RoleChoice?> showRoleDialog(BuildContext context, Operator op) {
         ],
       ),
     ),
+    ),
   );
 }
 
@@ -76,7 +81,9 @@ Future<String?> showReasonDialog(
   final reason = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => UnsavedChangesGuard(
+      discardResult: null,
+      child: StatefulBuilder(
       builder: (ctx, set) => AlertDialog(
         title: Text(title),
         content: SingleChildScrollView(
@@ -107,6 +114,7 @@ Future<String?> showReasonDialog(
           ),
         ],
       ),
+    ),
     ),
   );
 }

@@ -1,0 +1,26 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../strings.dart';
+import 'geo_zones_loc.dart';
+import 'marketing_center_loc.dart';
+import 'service_editor_loc.dart';
+
+const _own = <String, Map<String, String>>{
+  'ru': {...serviceEditorRu, ...geoZonesRu, ...marketingCenterRu},
+  'kk': {...serviceEditorKk, ...geoZonesKk, ...marketingCenterKk},
+  'en': {...serviceEditorEn, ...geoZonesEn, ...marketingCenterEn},
+};
+
+/// Lookup for the screens wired to the catalog editor, geography and marketing center APIs. Keys of those screens live in
+/// their own `localization/*_loc.dart` files; everything else falls through to the shared [Strings] (ru as last resort).
+class Loc {
+  Loc(this.base);
+
+  factory Loc.of(BuildContext context) => Loc(Strings.of(context));
+
+  final Strings base;
+
+  String get lang => base.lang;
+
+  String operator [](String key) => _own[lang]?[key] ?? _own['ru']![key] ?? base[key];
+}

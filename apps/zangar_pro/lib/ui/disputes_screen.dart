@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'dispute_details_screen.dart';
 import 'dispute_list_card.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 
 /// Disputes on the specialist's own jobs (refs 64–65). The specialist reads the thread and can
@@ -81,11 +82,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
       );
     }
     if (_error != null && _disputes == null) {
-      return ZErrorState(
+      return ProLoadErrorState(
         key: const Key('disputes-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
+        error: _error!,
         onRetry: _load,
       );
     }
