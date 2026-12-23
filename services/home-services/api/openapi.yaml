@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.94.0
+  version: 1.95.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -4216,6 +4216,24 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlSupportQueueItem'}}}}
         '400': {$ref: '#/components/responses/Error'}
         '404': {description: support_not_found}
+  /api/v1/control/orders:
+    get:
+      operationId: controlOrdersPage
+      summary: Control - paged order list (page is 1-based) with filters and client identity (slots 036-038). problem=true keeps orders with an open dispute or a live order whose slot passed over two hours ago; problems counts them under the same filters.
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/Status'}}
+        - {name: city, in: query, schema: {type: string}}
+        - {name: offerId, in: query, schema: {type: string, format: uuid}}
+        - {name: specialistId, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}, description: Created at or after}
+        - {name: to, in: query, schema: {type: string, format: date-time}, description: Created before}
+        - {name: problem, in: query, schema: {type: boolean}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}, description: Order number, service, address, specialist, company or client name}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 5000, default: 1}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlOrderPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -7012,3 +7030,39 @@ components:
         averageFirstResponseMinutes: {type: [integer, 'null'], format: int64}
         withinSlaPercent: {type: [integer, 'null'], description: Answered requests whose first response met the target}
         byPriority: {type: array, items: {type: object, required: [priority, slaMinutes, open, overdue], properties: {priority: {type: string}, slaMinutes: {type: integer}, open: {type: integer, format: int64}, overdue: {type: integer, format: int64}}}}
+    ControlOrderPage:
+      type: object
+      required: [page, size, total, problems, items]
+      properties:
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer, format: int64}
+        problems: {type: integer, format: int64}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, status, serviceTitle, offerId, partnerName, clientSubject, slot, createdAt, problem]
+            properties:
+              id: {type: string, format: uuid}
+              orderNumber: {type: [string, 'null']}
+              status: {$ref: '#/components/schemas/Status'}
+              serviceTitle: {type: string}
+              offerId: {type: string, format: uuid}
+              city: {type: [string, 'null']}
+              categoryId: {type: [string, 'null'], format: uuid}
+              partnerName: {type: string}
+              specialistId: {type: [string, 'null'], format: uuid}
+              specialistName: {type: [string, 'null']}
+              clientName: {type: [string, 'null'], description: Profile display name; null when the client has none}
+              clientSubject: {type: string}
+              slot: {type: string, format: date-time}
+              createdAt: {type: string, format: date-time}
+              street: {type: [string, 'null']}
+              apartment: {type: [string, 'null']}
+              latitude: {type: [number, 'null']}
+              longitude: {type: [number, 'null']}
+              priceFrom: {type: [integer, 'null']}
+              currency: {type: [string, 'null']}
+              problem: {type: boolean}
+              problemReason: {type: [string, 'null'], enum: [dispute, overdue, null]}
