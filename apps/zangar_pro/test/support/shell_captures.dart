@@ -17,14 +17,17 @@ import 'capture_fixtures.dart';
 /// Neutral stand-in for the native map (the real MapLibre view cannot render
 /// in a headless test). Used only by design captures.
 class _FakeMapPainter extends CustomPainter {
+  _FakeMapPainter({this.dark = false});
+  final bool dark;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFF1EFE8),
+      Paint()..color = Color(dark ? 0xFF1B2127 : 0xFFF1EFE8),
     );
     final road = Paint()
-      ..color = Colors.white
+      ..color = dark ? const Color(0xFF2A323A) : Colors.white
       ..strokeWidth = 5;
     for (var x = 0.0; x < size.width; x += 46) {
       canvas.drawLine(Offset(x, 0), Offset(x + 20, size.height), road);
@@ -73,7 +76,7 @@ void registerShellCaptures() {
         routeLoader: (d, l) async =>
             RouteLeg(origin: const GeoPoint(43.23, 76.88), route: route),
         mapBuilder: (c, center, dark, lang, ready) =>
-            CustomPaint(painter: _FakeMapPainter()),
+            CustomPaint(painter: _FakeMapPainter(dark: dark)),
       ),
     );
   });
@@ -581,7 +584,7 @@ void registerShellCaptures() {
         routeLoader: (d, l) async =>
             RouteLeg(origin: const GeoPoint(43.23, 76.88), route: route),
         mapBuilder: (c, center, dark, lang, ready) =>
-            CustomPaint(painter: _FakeMapPainter()),
+            CustomPaint(painter: _FakeMapPainter(dark: dark)),
       ),
     );
   });
