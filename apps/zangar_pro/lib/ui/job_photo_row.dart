@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
+import 'plural.dart';
 import 'strings.dart';
 
 class JobPhotoRow extends StatelessWidget {
@@ -63,7 +64,7 @@ class JobPhotoRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    s['photoCountN'].replaceAll('{n}', '${mine.length}'),
+                    s.plural('photoCount', mine.length),
                     style: TextStyle(fontSize: 13, color: z.muted),
                   ),
                 ],

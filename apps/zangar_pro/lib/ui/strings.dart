@@ -23,6 +23,12 @@ class Strings {
     return Strings(_t.containsKey(code) ? code : 'ru');
   }
 
+  /// One language's merged table (RU/KK/EN parity test).
+  static Map<String, String> table(String lang) => {
+    ...?proDesignStrings[lang],
+    ...?_t[lang],
+  };
+
   String operator [](String key) =>
       _t[lang]?[key] ??
       proDesignStrings[lang]?[key] ??

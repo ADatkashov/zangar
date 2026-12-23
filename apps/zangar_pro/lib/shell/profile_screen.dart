@@ -8,6 +8,7 @@ import '../jobs/models.dart';
 import '../ui/disputes_screen.dart';
 import '../ui/notifications_screen.dart';
 import '../ui/reviews_screen.dart' show ReviewsScreen;
+import '../ui/plural.dart';
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
 import 'app_settings.dart';
@@ -78,19 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  String _todayJobsLabel(Strings s) {
-    final n = _todayJobs ?? 0;
-    final key = s.lang == 'ru'
-        ? (n == 1
-              ? 'todayJobsOne'
-              : (n % 10 >= 2 &&
-                    n % 10 <= 4 &&
-                    !(n % 100 >= 12 && n % 100 <= 14))
-              ? 'todayJobsFew'
-              : 'todayJobsMany')
-        : (n == 1 ? 'todayJobsOne' : 'todayJobsMany');
-    return s[key].replaceAll('{n}', '$n');
-  }
+  String _todayJobsLabel(Strings s) => s.plural('todayJobs', _todayJobs ?? 0);
 
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(
