@@ -1,0 +1,68 @@
+package com.zangar.homeservices.control;
+
+import com.zangar.homeservices.control.ControlDisputeDtos.*;
+import com.zangar.homeservices.web.ApiException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+/** Control disputes 067-073: queue and history, card with evidence, decision with an optional refund. */
+@RestController
+@RequestMapping("/api/v1/control/dispute-cases")
+class ControlDisputeController {
+    private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+
+    record DecisionBody(@NotBlank @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(min = 5, max = 1000) String resolution,
+                        @Min(1) Integer refundTenge) {}
+
+    private final ControlDisputeService service;
+
+    ControlDisputeController(ControlDisputeService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @PreAuthorize(READ)
+    Page page(@RequestParam(required = false) String status, @RequestParam(required = false) String reason,
+              @RequestParam(required = false) UUID partnerId, @RequestParam(defaultValue = "") String q,
+              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+              @RequestParam(defaultValue = "newest") String sort, @RequestParam(defaultValue = "20") int limit,
+              @RequestParam(defaultValue = "0") int offset) {
+        return service.page(status, reason, partnerId, q, from, to, sort, limit, offset);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize(READ)
+    Detail detail(@PathVariable UUID id) {
+        return service.detail(id);
+    }
+
+    /**
+     * Decides an open dispute. {@code Idempotency-Key} (UUID) is mandatory; a retry with the same key and body replays the stored
+     * outcome without a second refund. {@code refundTenge} returns that amount of the order's payment in the same transaction.
+     */
+    @PostMapping("/{id}/decision")
+    @PreAuthorize(WRITE)
+    Decision decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
+                    @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody DecisionBody body) {
+        UUID k;
+        try {
+            k = UUID.fromString(key == null ? "" : key.strip());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
+        }
+        return service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge());
+    }
+}

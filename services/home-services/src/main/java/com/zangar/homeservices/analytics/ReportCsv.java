@@ -4,13 +4,17 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /** RFC 4180 CSV with a UTF-8 BOM (so Excel reads Cyrillic) and spreadsheet-formula neutralisation for text cells. */
-final class ReportCsv {
+public final class ReportCsv {
     private ReportCsv() {}
 
     static byte[] render(ReportService.Export export) {
+        return render(export.header(), export.rows());
+    }
+
+    public static byte[] render(List<String> header, List<List<Object>> rows) {
         StringBuilder sb = new StringBuilder("\uFEFF");
-        line(sb, export.header().stream().map(h -> (Object) h).toList());
-        for (List<Object> row : export.rows()) line(sb, row);
+        line(sb, header.stream().map(h -> (Object) h).toList());
+        for (List<Object> row : rows) line(sb, row);
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 

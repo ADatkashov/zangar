@@ -1,0 +1,115 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../disputes/disputes_api.dart';
+
+/// Promo code card, edit and re-activation (slots 085, 086) and banner order (083), over `/api/v1/control/marketing/promos/{id}`
+/// and `/api/v1/control/banners/order`. The code, funding, company and campaign cannot be edited; once the code was used the
+/// discount definition is frozen (409 `promo_locked`).
+class PromoEdit {
+  const PromoEdit({
+    required this.kind,
+    required this.value,
+    required this.startsAt,
+    required this.endsAt,
+    this.audienceRule,
+    this.serviceCode,
+    this.minOrderTenge,
+    this.maxDiscountTenge,
+    this.totalLimit,
+    this.perUserLimit,
+    this.budgetTenge,
+    this.stackable,
+  });
+
+  /// fixed | percent
+  final String kind;
+  final int value;
+  final DateTime startsAt;
+  final DateTime endsAt;
+
+  /// any | first_order | repeat_order
+  final String? audienceRule;
+  final String? serviceCode;
+  final int? minOrderTenge;
+  final int? maxDiscountTenge;
+  final int? totalLimit;
+  final int? perUserLimit;
+  final int? budgetTenge;
+  final bool? stackable;
+
+  /// The whole editable set is sent every time: a missing limit means unlimited, not unchanged.
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'value': value,
+    'startsAt': startsAt.toUtc().toIso8601String(),
+    'endsAt': endsAt.toUtc().toIso8601String(),
+    'audienceRule': ?audienceRule,
+    'serviceCode': serviceCode,
+    'minOrderTenge': minOrderTenge,
+    'maxDiscountTenge': maxDiscountTenge,
+    'totalLimit': totalLimit,
+    'perUserLimit': perUserLimit,
+    'budgetTenge': budgetTenge,
+    'stackable': stackable,
+  };
+}
+
+abstract class PromoEditApi {
+  /// The promo as the server returns it (same shape as the promo list row).
+  Future<Map<String, dynamic>> get(String id);
+
+  Future<Map<String, dynamic>> update(String id, PromoEdit edit);
+
+  Future<Map<String, dynamic>> activate(String id);
+
+  /// Sets the carousel order of the listed banners (10, 20, 30 ...); returns the ids in the stored order.
+  Future<List<String>> reorderBanners(List<String> ids);
+}
+
+class HttpPromoEditApi implements PromoEditApi {
+  HttpPromoEditApi({
+    required this.baseUrl,
+    required this.send,
+    this.timeout = const Duration(seconds: 20),
+  });
+
+  final String baseUrl;
+  final AuthorizedSend send;
+  final Duration timeout;
+
+  Future<Object?> _call(String method, String path, [Object? body]) =>
+      controlJson(send, timeout, () {
+        final r = http.Request(method, Uri.parse('$baseUrl$path'))
+          ..headers['Accept'] = 'application/json';
+        if (body != null) {
+          r.headers['Content-Type'] = 'application/json';
+          r.body = jsonEncode(body);
+        }
+        return r;
+      });
+
+  String _promo(String id) =>
+      '/api/v1/control/marketing/promos/${Uri.encodeComponent(id)}';
+
+  @override
+  Future<Map<String, dynamic>> get(String id) async =>
+      (await _call('GET', _promo(id)))! as Map<String, dynamic>;
+
+  @override
+  Future<Map<String, dynamic>> update(String id, PromoEdit edit) async =>
+      (await _call('PUT', _promo(id), edit.toJson()))! as Map<String, dynamic>;
+
+  @override
+  Future<Map<String, dynamic>> activate(String id) async =>
+      (await _call('POST', '${_promo(id)}/activate'))! as Map<String, dynamic>;
+
+  @override
+  Future<List<String>> reorderBanners(List<String> ids) async {
+    final out = await _call('PUT', '/api/v1/control/banners/order', {
+      'ids': ids,
+    });
+    return (out! as List<dynamic>).cast<String>();
+  }
+}

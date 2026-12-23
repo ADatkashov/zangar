@@ -243,3 +243,23 @@ Backend now exists (OpenAPI 1.94.0); screens previously `BACKEND_MISSING` can be
 | 074, 075 | `GET /control/support/queue`, `GET /control/support/sla`, `PUT /control/support-requests/{id}/assignment`, `.../priority` | `lib/support/support_sla_api.dart` |
 
 Honest deviations from the references: no subcategory (only category); no specialist photos; no review author names (consumer identity is never exposed); no "on moderation" service state; review outcome analytics expose only `withDispute`; specialist documents are listed but their intake belongs to the Pro app (table `specialist_document` is empty until it exists); geography coverage is derived from zone configuration and orders with coordinates, not invented; zone polygons have no city bounding box because `city` has none. Verified: backend integration tests ran locally against PostgreSQL 16 (full `./gradlew test` passed on the geography branch). Not verified: Flutter code (no SDK in the session), real DEV behaviour, screenshots.
+
+## Control backend gaps: finance, disputes, promo edit, banner order (2026-12-23)
+
+Backend audit against the real controllers (the matrix text predates #846-#855). Already present and NOT re-done: marketing dashboard/campaigns/promos page/mailings (081, 082, 085, 087), notification settings (112, template catalog is code, read-only), integrations/maintenance (115, 117), analytics 095/096. Evidence is CI only; statuses unchanged. OpenAPI 1.95.0 (428 operations), migration V75, permission FINANCE_WRITE (super_admin, finance; ADR-016 table).
+
+| Slots | Endpoints | Permission | Flutter client (new file, not wired) |
+|---|---|---|---|
+| 061, 062 | `GET /control/finance/payments` (filters status/provider/partnerId/q/period, totals over all matching rows), `GET .../payments/{id}` (order context, settlement legs, event timeline, refunds, `clientSubject` for the client card) | FINANCE_READ | `lib/finance/finance_api.dart` |
+| 063 | `POST .../payments/{id}/refund` (Idempotency-Key UUID and reason mandatory; replay moves no money twice; same key + other amount 409; audited `finance.refund`), `GET .../refunds` | FINANCE_WRITE / FINANCE_READ | same |
+| 064, 065 | `GET .../payouts` (per-company accrual for a period, paged), `GET .../payouts/{partnerId}` (paged ledger legs) | FINANCE_READ | same |
+| 066 | `GET .../export?kind=payments\|refunds\|payouts` CSV (20000 rows cap, `X-Report-Truncated`, formula-safe, audited `finance.export`) | FINANCE_READ | same |
+| 067, 071 | `GET /control/dispute-cases` (paged queue and history: status, reason, company, period, text, sort; counts per status; age, message and photo counts) | ORDERS_READ | `lib/disputes/dispute_cases_api.dart` |
+| 068, 069 | `GET /control/dispute-cases/{id}` (order and payment context, `clientSubject`, evidence list, repeat counts; open photos via the existing `/control/disputes/{id}/photos/{photoId}/view`) | ORDERS_READ | same |
+| 070 | `POST /control/dispute-cases/{id}/decision` (outcome, resolution >= 5 chars, optional `refundTenge`; refund and decision in ONE transaction, refund checked before the dispute is touched; Idempotency-Key UUID mandatory, ledger `control_dispute_decision` V75; audited `dispute.resolved\|rejected`) | DISPUTES_RESOLVE | same |
+| 085, 086 | `GET/PUT /control/marketing/promos/{id}`, `POST .../activate` (code, funding, company, personal target, campaign immutable; discount definition frozen after the first redemption, 409 `promo_locked`; limit/budget not below usage) | role control (as the other marketing endpoints) | `lib/marketing/promo_edit_api.dart` |
+| 083 | `PUT /control/banners/order` (whole carousel order in one call) | role control | same file |
+
+Fix found on the way: `home_banner` had `REVOKE UPDATE` and no INSERT grant for the runtime role in `ops/runtime-grants.sql`, so banner create/edit (existing endpoints) would be denied under the least-privilege role on DEV/PROD; V14/V49 banners now get `SELECT, INSERT, UPDATE`.
+
+Honest absences (no data, nothing invented): payouts are ledger accruals, the service stores no paid-out/transfer state and no bank statement; no client-specialist chat (disputes/support threads only, see 044); no SMS/e-mail delivery metrics or templates (push catalog only, 112); no backups; refund for a payment made through a real PSP is bounded by the provider adapter (only the mock provider is wired); dispute assignee/priority does not exist (support has it, disputes do not; needs a product decision); no refund reason on refunds made before this change (`reason` null). Legacy `GET /control/disputes`, `POST /control/disputes/{id}/resolve` and `POST /control/payments/{id}/refund` stay for compatibility; new screens should use the endpoints above.

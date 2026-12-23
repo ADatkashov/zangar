@@ -1,0 +1,30 @@
+package com.zangar.homeservices.control;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Control dispute screens 067-073. The client side is a subject (link to the client card), never a phone or e-mail. */
+final class ControlDisputeDtos {
+    private ControlDisputeDtos() {}
+
+    record Row(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
+               String reason, String status, String descriptionPreview, String createdAt, String resolvedAt, long ageHours,
+               long messages, long photos) {}
+
+    record Counts(long open, long resolved, long rejected, long cancelled) {}
+
+    record Page(long total, Counts counts, List<Row> items) {}
+
+    record Evidence(UUID photoId, UUID messageId, String authorRole, String contentType, int sizeBytes, String createdAt) {}
+
+    record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency) {}
+
+    record Detail(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
+                  String clientSubject, String reason, String description, String status, String resolution, String resolvedBy,
+                  String resolvedByName, String createdAt, String resolvedAt, String orderStatus, String priceType, Integer priceFrom,
+                  String currency, String slot, Payment payment, long messages, List<Evidence> evidence,
+                  long clientDisputes, long partnerDisputes) {}
+
+    /** Outcome of a decision. {@code refundedTenge} is the amount returned in the same transaction (0 when none). */
+    record Decision(Detail dispute, int refundedTenge, boolean replayed) {}
+}
