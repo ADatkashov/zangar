@@ -1,4 +1,7 @@
 const jobActionsRu = <String, String>{
+  'departStart': 'Начать выезд',
+  'openNavigation': 'Открыть навигацию',
+  'callAction': 'Позвонить',
   'acceptInvite': 'Принять приглашение компании',
   'accept': 'Принять заказ',
   'decline': 'Отказаться',
@@ -99,6 +102,9 @@ const jobActionsRu = <String, String>{
 };
 
 const jobActionsKk = <String, String>{
+  'departStart': 'Жолға шығу',
+  'openNavigation': 'Навигацияны ашу',
+  'callAction': 'Қоңырау шалу',
   'acceptInvite': 'Компания шақыруын қабылдау',
   'accept': 'Тапсырысты қабылдау',
   'decline': 'Бас тарту',
@@ -201,6 +207,9 @@ const jobActionsKk = <String, String>{
 };
 
 const jobActionsEn = <String, String>{
+  'departStart': 'Start trip',
+  'openNavigation': 'Open navigation',
+  'callAction': 'Call',
   'acceptInvite': 'Accept company invitation',
   'accept': 'Accept job',
   'decline': 'Decline',

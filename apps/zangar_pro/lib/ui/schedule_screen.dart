@@ -12,6 +12,7 @@ import 'schedule_month_view.dart';
 import 'schedule_orders_section.dart';
 import 'schedule_widgets.dart';
 import 'restricted_state.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 
 /// Schedule tab: own assigned jobs by week/month plus the availability switch.
@@ -168,11 +169,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (e is JobsApiException && e.restricted) {
         return RestrictedState(api: widget.api, onRetry: _load);
       }
-      return ZErrorState(
+      return ProLoadErrorState(
         key: const Key('schedule-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
+        error: e,
         onRetry: _load,
       );
     }

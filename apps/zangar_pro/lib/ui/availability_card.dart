@@ -81,8 +81,8 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
               end: Alignment.bottomRight,
               colors: _available
                   ? const [
-                      Color(0xFF0A8A5C),
-                      Color(0xFF0C8B5E),
+                      Color(0xFF08805A),
+                      Color(0xFF0A8160),
                       Color(0xFF087552),
                     ]
                   : const [
@@ -96,22 +96,24 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
             type: MaterialType.transparency,
             child: Row(
               children: [
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _available
-                            ? const Color(0xFF0A8A5C)
-                            : const Color(0xFF64748B),
-                        shape: BoxShape.circle,
+                ExcludeSemantics(
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _available
+                              ? const Color(0xFF0A8A5C)
+                              : const Color(0xFF64748B),
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ),
@@ -137,7 +139,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                       Text(
                         _available ? s['availableOn'] : s['availableOff'],
                         style: t.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: Colors.white.withValues(alpha: 0.95),
                           fontSize: 13.5,
                           height: 1.25,
                         ),
@@ -154,7 +156,9 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                   child: Center(
                     child: Transform.scale(
                       scale: 1.4,
-                      child: Switch(
+                      child: Semantics(
+                        label: s['availableForOrders'],
+                        child: Switch(
                         key: const Key('availability-switch'),
                         value: _available,
                         onChanged: _busy ? null : _toggle,
@@ -168,6 +172,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                           Colors.transparent,
                         ),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       ),
                     ),
                   ),

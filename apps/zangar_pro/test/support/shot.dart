@@ -46,6 +46,12 @@ Future<void> captureScreen(
   Future<void> Function(WidgetTester)? settle,
 }) async {
   await loadShotFonts();
+  // ZANGAR_DARK=1 re-renders every capture in dark mode (files get a _dark suffix).
+  final forceDark = Platform.environment['ZANGAR_DARK'] == '1';
+  if (forceDark) {
+    mode = ThemeMode.dark;
+    name = '${name}_dark';
+  }
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = logical * 2;
   addTearDown(t.view.reset);

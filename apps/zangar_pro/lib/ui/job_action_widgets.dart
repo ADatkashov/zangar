@@ -43,37 +43,6 @@ Widget actionFact(
   );
 }
 
-Widget actionIllustration(
-  BuildContext context,
-  IconData mainIcon,
-  IconData pinIcon,
-) {
-  final z = ZangarColors.of(context);
-  return Container(
-    width: double.infinity,
-    height: 132,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          z.primary.withValues(alpha: 0.06),
-          z.primary.withValues(alpha: 0.16),
-        ],
-      ),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(mainIcon, color: z.primary, size: 64),
-        const SizedBox(width: 28),
-        Icon(pinIcon, color: z.primary, size: 44),
-      ],
-    ),
-  );
-}
-
 Widget actionTile(BuildContext context, IconData icon) {
   final z = ZangarColors.of(context);
   final dark = Theme.of(context).brightness == Brightness.dark;
