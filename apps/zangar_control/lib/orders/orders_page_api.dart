@@ -34,8 +34,8 @@ class OrderRowDto {
     specialistName: j['specialistName'] as String?,
     clientName: j['clientName'] as String?,
     clientSubject: j['clientSubject'] as String,
-    slot: DateTime.parse(j['slot'] as String),
-    createdAt: DateTime.parse(j['createdAt'] as String),
+    slot: HttpDisputesApi.wall(j['slot'] as String),
+    createdAt: HttpDisputesApi.wall(j['createdAt'] as String),
     street: j['street'] as String?,
     apartment: j['apartment'] as String?,
     priceFrom: (j['priceFrom'] as num?)?.toInt(),
@@ -55,6 +55,7 @@ class OrderRowDto {
   /// Profile display name; null when the client has none (show an honest absence).
   final String? clientName;
   final String clientSubject;
+  /// Wall-clock times, read like the rest of the order screens.
   final DateTime slot;
   final DateTime createdAt;
   final String? street;

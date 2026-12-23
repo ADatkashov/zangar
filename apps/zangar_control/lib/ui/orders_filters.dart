@@ -59,7 +59,7 @@ class OrdersFilterBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
       child: Row(
         children: [
-          _Drop(
+          OrdersDropdown(
             fieldKey: 'filter-city',
             label: s['ordFilterCity'],
             allLabel: s['ordFilterAll'],
@@ -69,7 +69,7 @@ class OrdersFilterBar extends StatelessWidget {
             },
             onChanged: (v) => onChanged(filters.copyWith(city: v)),
           ),
-          _Drop(
+          OrdersDropdown(
             fieldKey: 'filter-service',
             label: s['ordFilterService'],
             allLabel: s['ordFilterAll'],
@@ -83,7 +83,7 @@ class OrdersFilterBar extends StatelessWidget {
             },
             onChanged: (v) => onChanged(filters.copyWith(service: v)),
           ),
-          _Drop(
+          OrdersDropdown(
             fieldKey: 'filter-status',
             label: s['ordFilterStatus'],
             allLabel: s['ordFilterAll'],
@@ -100,8 +100,10 @@ class OrdersFilterBar extends StatelessWidget {
   }
 }
 
-class _Drop extends StatelessWidget {
-  const _Drop({
+/// One labelled dropdown of the order filter row ("all" plus the given values).
+class OrdersDropdown extends StatelessWidget {
+  const OrdersDropdown({
+    super.key,
     required this.fieldKey,
     required this.label,
     required this.allLabel,
