@@ -169,6 +169,28 @@ Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possib
 - Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
 - Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
 
+## Control backend: Analytics 095/096 and Settings 112/115/117 (backend workstream)
+
+Backend (Home Services, migration V67, no existing table changed). Evidence is CI only; no DEV screenshots yet.
+
+- 095 `GET /api/v1/control/analytics/retention`: funnel, conversion/retention30/repeat/churn in basis points, daily series, six monthly cohorts (day 0/7/14/30/60/90, null while immature), definitions.
+- 096 `GET .../analytics/reports/preview` and `.../reports/export` (server CSV, UTF-8 BOM, formula-injection neutralised, 10,000 row cap with `X-Report-Truncated`, audited); `GET|POST .../reports/templates`, `DELETE .../templates/{id}` (max 50, unique name). Only `csv` exists: xlsx/pdf return 422 `unsupported_format` (honest absence).
+- Permission: ANALYTICS_READ (analyst, super_admin) through the operators RBAC.
+- 112 `GET /api/v1/control/settings/notifications`: channels by real wiring (push connected only when the FCM sender is enabled; sms/email are `not_configured`), the real push template catalog (read-only, texts stay in code), outbox delivery counts. No editable templates and no SMS/email toggles exist, so none are offered.
+- 115 `GET .../settings/integrations`: maps, payments, push, photo storage, identity, sms (external), email, api/webhooks (not_available). Never returns URLs or secrets.
+- 117 `GET .../settings/maintenance`, `PUT .../maintenance/mode`, `PUT|DELETE .../maintenance/window`, `POST .../maintenance/integrity-check`. While in force, `/api/v1/**` except `/api/v1/control/**` and `/api/v1/payments/webhooks/**` answers 503 `maintenance` with Retry-After (5 s cache, fails open). Changes need ADMINS_MANAGE and are audited. Backups, versions and cache clearing are not available and must be shown as such.
+
+Lead must wire (new files only so far): `lib/analytics/analytics_reports_api.dart` (`HttpAnalyticsReportsApi`) and `lib/settings/platform_settings_api.dart` (`HttpPlatformSettingsApi`) into screens 095, 096, 112, 115, 117; the CSV bytes go to the platform file-save mechanism.
+
+## Control backend: order actions 044/045/046 (backend workstream)
+
+ADR-018 (`architecture/adr/018-control-order-actions.md`), migration V68. Evidence is CI only.
+
+- 046 `POST /api/v1/control/booking-requests/{id}/cancel` (category + reason + `Idempotency-Key`), 045 `POST .../reschedule` (slot + reason + key): both use the existing order state machine with actor role `control`, so the client, business and specialist are notified by the existing order-event trigger. Audited in `control_configuration_event` (reason in the idempotency ledger); permission DISPUTES_RESOLVE (support, super_admin). 409 `invalid_state` outside allowed states, 409 `idempotency_conflict` for a reused key with another payload.
+- 044 `GET .../communications` (ORDERS_READ): order history, dispute and support threads, call requests, operator actions and internal notes, newest first, capped at 200. `POST .../notes` adds a control-only internal note. There is no in-order chat between client and specialist, so none is shown (honest absence); sending a message to a party goes through the dispute or support thread.
+- Cancel does not refund (same as the existing cancel path); the settings integrity check lists paid-but-cancelled orders without a refund.
+
+Lead must wire: `lib/order_actions/order_actions_api.dart` (`HttpOrderActionsApi`) into screens 044, 045, 046; generate one idempotency key per submit attempt and reuse it on retry.
 ## DEV evidence, capture run 51279548752 (APK run 51240098945, main ec58aa4), 2026-12-23
 
 Phone captures of the compact layouts merged after the 2026-12-22 sweep (before: run 51146514533). Files: `design/verification/control/dev-51279548752-sec-{catalog,business,specialists-dark,finance-dark}.png`; the other 20 images of the run (12 sections light + dark) were reviewed but are not stored.
