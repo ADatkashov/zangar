@@ -1,5 +1,6 @@
 package com.zangar.homeservices.booking;
 
+import com.zangar.homeservices.booking.OfferDtos.Addon;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -25,7 +26,13 @@ public final class Dtos {
     /** {@code imageUrl} is a short-lived read URL of the cover (first available gallery image, else the legacy cover), or null. */
     public record ServiceView(UUID id, String title, String summary, int priceFrom, String currency, String city,
                               Master master, List<String> included, Hours hours, int slotMinutes, boolean active, UUID categoryId,
-                              String imageUrl) {}
+                              String imageUrl, boolean archived, String serviceType, int visitFee, String moderationState,
+                              List<Addon> addons) {
+        ServiceView withAddons(List<Addon> a) {
+            return new ServiceView(id, title, summary, priceFrom, currency, city, master, included, hours, slotMinutes, active,
+                    categoryId, imageUrl, archived, serviceType, visitFee, moderationState, a);
+        }
+    }
 
     public record SlotView(String start, boolean available) {}
 
@@ -55,33 +62,6 @@ public final class Dtos {
             @Size(max = 20) String floor,
             @Size(max = 300) String addressComment,
             @Size(max = 5) List<@NotNull UUID> photoIds) {}
-
-    public record CreateOffer(
-            @NotBlank @Pattern(regexp = "^[a-z][a-z-]{1,39}$") String city,
-            @NotBlank @Size(max = 120) String title,
-            @NotBlank @Size(max = 500) String summary,
-            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
-            @NotBlank @Size(max = 120) String masterName,
-            @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
-            @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,
-            @Min(0) Integer reviews,
-            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
-            LocalTime workStart,
-            LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId) {}
-
-    /** Editable fields of an existing offer. The city, rating and review count are never edited by the partner. */
-    public record UpdateOffer(
-            @NotBlank @Size(max = 120) String title,
-            @NotBlank @Size(max = 500) String summary,
-            @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
-            @NotBlank @Size(max = 120) String masterName,
-            @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,
-            LocalTime workStart,
-            LocalTime workEnd,
-            @Min(15) @Max(480) Integer slotMinutes,
-            UUID categoryId) {}
 
     public record CategoryView(UUID id, String titleRu, String titleKk, String titleEn, int sortOrder, boolean active) {}
 
@@ -303,7 +283,7 @@ public final class Dtos {
     public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
 
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt, List<EstimateLineView> lines) {}
+                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt) {}
 
     public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
                                @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,

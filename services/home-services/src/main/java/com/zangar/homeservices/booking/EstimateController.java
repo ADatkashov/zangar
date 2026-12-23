@@ -42,20 +42,36 @@ class EstimateController {
         return service.withdraw(jwt.getSubject(), id, estimateId);
     }
 
+    @PutMapping("/pro/jobs/{id}/estimates/{estimateId}")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    EstimateView proRevise(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId,
+                           @Valid @RequestBody WorkReportDtos.ReviseEstimate body) {
+        return service.proRevise(jwt.getSubject(), id, estimateId, body);
+    }
+
+    @PutMapping("/partner/booking-requests/{id}/estimates/{estimateId}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    EstimateView partnerRevise(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId,
+                               @Valid @RequestBody WorkReportDtos.ReviseEstimate body) {
+        return service.partnerRevise(jwt.getSubject(), id, estimateId, body);
+    }
+
     @GetMapping("/booking-requests/{id}/estimates")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<EstimateView> consumerEstimates(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.consumerEstimates(jwt.getSubject(), id); }
 
     @PostMapping("/booking-requests/{id}/estimates/{estimateId}/approve")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    EstimateView approve(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId) {
-        return service.decideEstimate(jwt.getSubject(), id, estimateId, true);
+    EstimateView approve(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId,
+                         @RequestParam(required = false) Integer revision) {
+        return service.decideEstimate(jwt.getSubject(), id, estimateId, true, revision);
     }
 
     @PostMapping("/booking-requests/{id}/estimates/{estimateId}/reject")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    EstimateView reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId) {
-        return service.decideEstimate(jwt.getSubject(), id, estimateId, false);
+    EstimateView reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID estimateId,
+                        @RequestParam(required = false) Integer revision) {
+        return service.decideEstimate(jwt.getSubject(), id, estimateId, false, revision);
     }
 
     @GetMapping("/partner/booking-requests/{id}/estimates")

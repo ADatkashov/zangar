@@ -4,7 +4,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_deactivation.dart';
+import 'service_counters_card.dart';
+import 'service_extras_card.dart';
 import 'service_photos.dart';
+import 'service_type_row.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
@@ -55,8 +58,9 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   String? _error;
   Set<String> _invalid = {};
 
-  ServiceStats? _stats;
-  bool _statsFailed = false;
+  late final _visit = TextEditingController(text: (widget.existing?.visitFee ?? 0) > 0 ? '${widget.existing!.visitFee}' : '');
+  late ServiceType _type = widget.existing?.serviceType ?? ServiceType.home;
+  late List<ServiceAddon> _addons = widget.existing?.addons ?? const [];
 
   @override
   void initState() {
@@ -69,20 +73,6 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         .catchError((_) {
           // the category is optional: the form stays usable without the list
         });
-    if (widget.existing != null) _loadStats();
-  }
-
-  Future<void> _loadStats() async {
-    try {
-      final stats = await widget.api.serviceStats(widget.existing!.id);
-      if (!mounted) return;
-      setState(() {
-        _stats = stats;
-        _statsFailed = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _statsFailed = true);
-    }
   }
 
   @override
@@ -95,68 +85,11 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       _included,
       _start,
       _end,
+      _visit,
     ]) {
       c.dispose();
     }
     super.dispose();
-  }
-
-  /// Server order counters of this service. Views/conversion are not tracked server-side,
-  /// so only real booking counters are shown; a load failure never blocks saving the form.
-  Widget _serviceStatsCard(Strings s) {
-    final theme = Theme.of(context);
-    if (_statsFailed) {
-      return ZCard(
-        key: const Key('service-stats'),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                s['serviceStatsFailed'],
-                key: const Key('service-stats-failed'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: ZangarColors.of(context).danger,
-                ),
-              ),
-            ),
-            TextButton(
-              key: const Key('service-stats-retry'),
-              onPressed: _loadStats,
-              child: Text(s['retry']),
-            ),
-          ],
-        ),
-      );
-    }
-    final stats = _stats;
-    if (stats == null) {
-      return const ZSkeleton(key: Key('service-stats-loading'), height: 120);
-    }
-    Widget metric(String label, int value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          const SizedBox(width: ZSpace.sm),
-          Text('$value', style: theme.textTheme.titleMedium),
-        ],
-      ),
-    );
-    return ZCard(
-      key: const Key('service-stats'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['serviceStatsTitle'], style: theme.textTheme.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          metric(s['svcStatsTotal'], stats.ordersTotal),
-          metric(s['activeOrders'], stats.activeOrders),
-          metric(s['completedOrders'], stats.completedOrders),
-          metric(s['orderTabCancelled'], stats.cancelledOrders),
-          metric(s['sDeclined'], stats.declinedOrders),
-        ],
-      ),
-    );
   }
 
   OfferInput? _validated() {
@@ -168,6 +101,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     if (price == null || price < 0 || price > 100000000) bad.add('price');
     if (!_hhmm.hasMatch(_start.text.trim())) bad.add('start');
     if (!_hhmm.hasMatch(_end.text.trim())) bad.add('end');
+    final visit = parseVisitFee(_visit.text);
+    if (visit == null) bad.add('visit');
     final lines = [
       for (final l in _included.text.split('\n'))
         if (l.trim().isNotEmpty) l.trim(),
@@ -186,6 +121,8 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       workEnd: _end.text.trim(),
       slotMinutes: _slot,
       categoryId: _category,
+      serviceType: _type,
+      visitFee: visit!,
     );
   }
 
@@ -193,6 +130,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     if (_sending) return;
     final s = Strings.of(context);
     final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final input = _validated();
     if (input == null) return;
     setState(() {
@@ -207,13 +145,23 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       } else {
         await widget.api.update(e.id, input);
       }
+      final id = created?.id ?? e!.id;
+      if (_addons.isNotEmpty || (e?.addons.isNotEmpty ?? false)) {
+        try {
+          await widget.api.replaceAddons(id, _addons);
+        } catch (_) {
+          messenger.showSnackBar(SnackBar(content: Text(s['svcAddonsFailed'])));
+        }
+      }
       // A freshly created service is handed back so the caller can confirm publication.
       if (mounted) nav.pop(created);
     } on ServicesApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = e.scheduleLocked
+        _error = e.serviceArchived
+            ? s['svcArchivedLocked']
+            : e.scheduleLocked
             ? s['svcScheduleLocked']
             : e.invalidHours
             ? s['svcInvalidHours']
@@ -248,11 +196,11 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         _sending = false;
         _active = updated.active;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = s['svcSaveFailed'];
+        _error = e is ServicesApiException && e.serviceArchived ? s['svcArchivedLocked'] : s['svcSaveFailed'];
       });
     }
   }
@@ -262,7 +210,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
-    return UnsavedChangesGuard(controllers: [_title, _summary, _price, _master, _included, _start, _end], child: Scaffold(
+    return UnsavedChangesGuard(controllers: [_title, _summary, _price, _master, _included, _start, _end, _visit], extraDirty: _type != (widget.existing?.serviceType ?? ServiceType.home) || _addons.length != (widget.existing?.addons.length ?? 0), child: Scaffold(
       appBar: BizAppBar(
         title: Text(
           widget.existing == null ? s['svcAdd'] : s['svcEditingTitle'],
@@ -431,8 +379,11 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             ],
           ),
           const SizedBox(height: ZSpace.md),
+          ServiceTypeRow(type: _type, onChanged: (t) => setState(() => _type = t)),
           const SizedBox(height: ZSpace.lg),
-          if (widget.existing != null) ...[_serviceStatsCard(s)],
+          ServiceExtrasCard(visitFee: _visit, visitInvalid: _invalid.contains('visit'), addons: _addons, onAddons: (a) => setState(() => _addons = a)),
+          const SizedBox(height: ZSpace.lg),
+          if (widget.existing != null) ServiceCountersCard(api: widget.api, serviceId: widget.existing!.id),
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
             Text(

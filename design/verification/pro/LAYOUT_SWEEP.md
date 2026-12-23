@@ -1,6 +1,6 @@
 # Pro layout and accessibility sweep
 
-Test: `apps/zangar_pro/test/layout_sweep_test.dart` (about 30 s). Real Inter/Manrope fonts are loaded from `packages/zangar_design/fonts` (not Ahem), screens are built with the fake APIs from `test/support/capture_fixtures.dart`.
+Test: `apps/zangar_pro/test/layout_sweep_test.dart` (about 70 s, 42 screens). Real Inter/Manrope fonts are loaded from `packages/zangar_design/fonts` (not Ahem), screens are built with the fake APIs from `test/support/capture_fixtures.dart`.
 
 ## Variants per screen (18)
 
@@ -8,36 +8,37 @@ Width 320/369/450 dp x text scale 1.0/2.0 x light/dark (12 combinations, locale 
 
 ## Matrix
 
-| Screen | Overflow (18 variants) | Tap target >= 48 | IconButton tooltip | Notes |
-|---|---|---|---|---|
-| splash | pass | pass | pass | |
-| sign-in | pass | pass | pass | |
-| home (dashboard) | pass | fixed | pass | `next-job-open`, `assigned-details` were 46 dp high, now 48 |
-| orders | pass | pass | pass | |
-| schedule | pass | pass | pass | owned by another workstream, no failure found |
-| profile | pass | pass | pass | |
-| account waiting / restricted | pass | pass | pass | |
-| job (assigned / in progress / cancelled) | pass | pass | pass | |
-| reviews | pass | pass | pass | |
-| disputes | FAIL (recorded) | pass | pass | see below |
-| support | pass | pass | FAIL (recorded) | see below |
-| availability | pass | pass | pass | |
-| notifications | pass | pass | pass | |
+All screens below pass overflow (18 variants), tap target >= 48 (ButtonStyleButton, IconButton, ListTile rows) and IconButton tooltip, except where noted.
+
+| Screen | Status | Notes |
+|---|---|---|
+| splash, sign-in, OTP code entry (6 cells) | pass | OTP reached through the phone step with a fake challenge |
+| home, orders, schedule, profile, account waiting / restricted | pass | `next-job-open`, `assigned-details` were 46 dp, now 48 |
+| job (assigned / in progress / cancelled), job map | pass | map replaced by a flat stand-in widget |
+| estimate editor (with lines), line editor (new / edit), estimate preview, estimate detail (proposed / approved / rejected) | fixed | see Fixed |
+| photo kind (before / after, with uploaded photos) | pass | opened from the job screen |
+| decline, reschedule, problem report | fixed | status pill overflow (decline, reschedule) |
+| reviews, availability, notifications | pass | |
+| profile sub-screens: data, specialization, security, company, language, theme, help | pass | opened from the profile tab |
+| disputes list | pass | fixed on main (wrapping title/badge row) |
+| support list | fixed | `support-search-toggle` tooltip added (RU/KK/EN) |
+| completion report, final report | PASS (fixed 2026-12-23) | report_order_header, dispute_details_screen, support_screen |
+| dispute thread, support thread, support new | PASS (fixed 2026-12-23) | report_order_header, dispute_details_screen, support_screen |
 
 ## Fixed
 
-- `lib/ui/dashboard_cards.dart`: the two primary buttons `next-job-open` (in-progress card, assigned card) and `assigned-details` were `SizedBox(height: 46)`, below the 48 dp minimum. Now 48.
+- `lib/ui/dashboard_cards.dart`: `next-job-open`, `assigned-details` 46 -> 48 dp.
+- `lib/ui/support_screen.dart` + `localization/support.dart`: tooltip `supportSearchTooltip` on `support-search-toggle`.
+- `lib/ui/estimate_editor_screen.dart`: line row total wrapped in `Flexible(FittedBox)` (overflow up to 25 px at 320 dp x2); subtotal label `Expanded` (33 px).
+- `lib/ui/estimate_line_screen.dart`: sum in the total bar `Flexible(FittedBox)` (67 px); edit-mode title field 43 -> 51 dp so the clear IconButton is a full 48 dp target inside the 1.2 dp border (kept deviation: field is 8 dp taller than reference 40).
+- `lib/ui/job_decline_screen.dart`, `lib/ui/job_reschedule_screen.dart`: the order card status pill was a non-shrinking sibling of the title (30/78/46 px overflow); now `Flexible`, 2 lines.
 
-## Recorded, not fixed (files owned by other workstreams)
+## Recorded, not fixed
 
-- Disputes list (`lib/ui/disputes_screen.dart`): `RenderFlex overflowed by 31 px` (RU) / `11 px` (KK) on the right at 320 dp, text scale 2.0, light and dark. Most likely the status badge (`ZStatusBadge`, `packages/zangar_design`) next to the order title or the date row; the title is `Expanded` already, so the badge itself is wider than the row. Fix needs a wrapping or ellipsised badge label.
-- Support list (`lib/ui/support_screen.dart`, key `support-search-toggle`): the search `IconButton` in the app bar has no `tooltip`; add `tooltip: s['...']` (a localised search label).
-
-Both are listed in `_recorded` in the test, which filters only those messages for those screens. Remove the entry when the owner fixes it so the sweep guards the screen again.
+None: all earlier findings are fixed and `_recorded` in the test is empty. Remaining coverage gaps: completion success screen after confirm, tappable InkWell rows, screen-reader order, landscape/tablet.
 
 ## What remains
 
-- Screens not covered because they need richer fixtures or native views: job map (native map), estimate editor/lines/preview, photo flow (`photos_section`, owned elsewhere), job completion/final report, decline/reschedule/problem screens, dispute/support thread details, profile sub-screens, OTP entry. Extend `_screens` in the test with builders from the `*_captures.dart` files.
-- Tap-target check covers `ButtonStyleButton` and `IconButton`; tappable rows (`InkWell`/`ListTile`/custom taps) are not enumerated.
-- Screen-reader semantics beyond IconButton tooltips (focus order, headings) are not checked.
-- Landscape and large-tablet widths are not part of the sweep.
+- Post-confirm completion success state is not swept (the flow leaves async work behind the replaced app and produced "deactivated widget" test noise); covered by capture pro55.
+- Tap rows are checked for `ListTile` only; custom `InkWell`/`GestureDetector` rows are not enumerated.
+- Screen-reader semantics beyond IconButton tooltips are not checked; landscape and tablet widths are not part of the sweep.

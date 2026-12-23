@@ -22,7 +22,7 @@ BEGIN
   FOREACH target IN ARRAY ARRAY[
     'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate', 'estimate_line',
     'booking_photo', 'review', 'dispute', 'service_category', 'booking_event',
-    'service_offer_image', 'offer_work', 'offer_specialist'
+    'service_offer_image', 'offer_work', 'offer_specialist', 'offer_addon', 'offer_view_daily', 'order_stage', 'order_work_note'
   ] LOOP
     FOREACH privilege IN ARRAY ARRAY['SELECT', 'INSERT'] LOOP
       IF NOT has_table_privilege(app, target, privilege) THEN
@@ -31,7 +31,9 @@ BEGIN
     END LOOP;
     IF has_table_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
        has_any_column_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
-       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+       has_table_privilege(app, target, 'DELETE') <> (target = 'estimate_line'::regclass) OR
+       has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
+      -- estimate_line is the one DELETE exception: a revised proposed estimate replaces its own lines (V65).
       RAISE EXCEPTION 'unexpected runtime table privileges on %', target;
     END IF;
   END LOOP;

@@ -79,6 +79,11 @@ GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
+-- Order execution report (V65): stages and the master comment are updated in place; a revised estimate replaces its own lines.
+GRANT SELECT, INSERT, UPDATE ON order_stage, order_work_note TO :runtime_role;
+GRANT DELETE ON estimate_line TO :runtime_role;
+-- Service lifecycle (V66): add-ons are retired with active=false, view counters are upserted; nothing is deleted.
+GRANT SELECT, INSERT, UPDATE ON offer_addon, offer_view_daily TO :runtime_role;
 -- ADR-016 Control operators: roles are changed/deactivated by UPDATE (never deleted); the audit log is append-only.
 GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
 GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;

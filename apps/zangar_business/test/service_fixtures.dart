@@ -3,9 +3,19 @@ import 'dart:typed_data';
 import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/ui/service_photos.dart';
 
-OfferService offer({String id = 'o1', int price = 8000, bool active = true}) => OfferService(
+OfferService offer({
+  String id = 'o1',
+  int price = 8000,
+  bool active = true,
+  bool archived = false,
+  String moderation = 'approved',
+  String title = 'Электрик',
+  ServiceType type = ServiceType.home,
+  int visitFee = 0,
+  List<ServiceAddon> addons = const [],
+}) => OfferService(
   id: id,
-  title: 'Электрик',
+  title: title,
   summary: 'На дом',
   priceFrom: price,
   masterName: 'Ерлан',
@@ -14,12 +24,18 @@ OfferService offer({String id = 'o1', int price = 8000, bool active = true}) => 
   workEnd: '13:00',
   slotMinutes: 60,
   active: active,
+  archived: archived,
+  moderationState: moderation,
+  serviceType: type,
+  visitFee: visitFee,
+  addons: addons,
 );
 
 class FakeServices implements ServicesApi {
   FakeServices([List<OfferService>? items]) : items = items ?? [];
   List<OfferService> items;
   Object? listError;
+  OfferInput? lastInput;
   Object? saveError;
   Object? galleryError;
   final calls = <String>[];
@@ -52,11 +68,14 @@ class FakeServices implements ServicesApi {
     slotMinutes: i.slotMinutes,
     active: active,
     categoryId: i.categoryId,
+    serviceType: i.serviceType,
+    visitFee: i.visitFee,
   );
 
   @override
   Future<OfferService> create(OfferInput input) async {
     calls.add('create:${input.title}:${input.priceFrom}');
+    lastInput = input;
     if (saveError != null) throw saveError!;
     final o = _from('n${items.length + 1}', input, true);
     items = [...items, o];
@@ -66,7 +85,9 @@ class FakeServices implements ServicesApi {
   @override
   Future<OfferService> update(String id, OfferInput input) async {
     calls.add('update:$id:${input.priceFrom}:${input.workStart}:${input.categoryId}');
+    lastInput = input;
     if (saveError != null) throw saveError!;
+    if (items.firstWhere((x) => x.id == id).archived) throw const ServicesApiException(409, 'service_archived');
     final o = _from(id, input, items.firstWhere((x) => x.id == id).active);
     items = [for (final x in items) x.id == id ? o : x];
     return o;
@@ -127,20 +148,49 @@ class FakeServices implements ServicesApi {
     calls.add('active:$id:$active');
     if (saveError != null) throw saveError!;
     final old = items.firstWhere((x) => x.id == id);
-    final o = OfferService(
-      id: id,
-      title: old.title,
-      summary: old.summary,
-      priceFrom: old.priceFrom,
-      masterName: old.masterName,
-      included: old.included,
-      workStart: old.workStart,
-      workEnd: old.workEnd,
-      slotMinutes: old.slotMinutes,
-      active: active,
-    );
-    items = [for (final x in items) x.id == id ? o : x];
+    if (old.archived) throw const ServicesApiException(409, 'service_archived');
+    return _put(old.copyWith(active: active));
+  }
+
+  OfferService _put(OfferService o) {
+    items = [for (final x in items) x.id == o.id ? o : x];
     return o;
+  }
+
+  @override
+  Future<OfferService> archive(String id) async {
+    calls.add('archive:$id');
+    if (saveError != null) throw saveError!;
+    return _put(items.firstWhere((x) => x.id == id).copyWith(archived: true, active: false));
+  }
+
+  @override
+  Future<OfferService> restore(String id) async {
+    calls.add('restore:$id');
+    if (saveError != null) throw saveError!;
+    return _put(items.firstWhere((x) => x.id == id).copyWith(archived: false, active: false));
+  }
+
+  List<ServiceAddon>? addonsSaved;
+  Object? addonsError;
+
+  @override
+  Future<OfferService> replaceAddons(String id, List<ServiceAddon> list) async {
+    calls.add('addons:$id:${list.length}');
+    if (addonsError != null) throw addonsError!;
+    addonsSaved = list;
+    return _put(items.firstWhere((x) => x.id == id).copyWith(addons: list));
+  }
+
+  ServiceAnalytics? analyticsData;
+  Object? analyticsError;
+  final analyticsDays = <int>[];
+
+  @override
+  Future<ServiceAnalytics> analytics(String serviceId, {int days = 30}) async {
+    analyticsDays.add(days);
+    if (analyticsError != null) throw analyticsError!;
+    return analyticsData ?? ServiceAnalytics(serviceId: serviceId, days: days, views: 0, orders: 0, completed: 0, cancelled: 0, declined: 0, revenueTenge: 0, daily: const []);
   }
 }
 
