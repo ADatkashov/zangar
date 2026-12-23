@@ -81,7 +81,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(s['orLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
+            Text(s['payLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
             SizedBox(height: u(24)),
             GradientPill(key: const Key('payments-retry'), label: s['retry'], compact: true, onPressed: _load),
           ],

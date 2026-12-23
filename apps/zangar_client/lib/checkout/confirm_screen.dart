@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../booking/models.dart';
 import '../ui/strings.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
@@ -83,6 +84,33 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
         Icon(icon, size: u(44), color: c.accent),
         SizedBox(width: u(16)),
         Expanded(child: title),
+      ]),
+    );
+  }
+
+  /// Cost row: the price takes at most 45% of the row, so a big system font or a long translation wraps instead of overflowing.
+  Widget _estimateRow(BuildContext context, Strings s, ServiceOffer offer) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return LayoutBuilder(
+      builder: (context, box) => Row(children: [
+        SizedBox(width: u(56), child: Icon(Icons.account_balance_wallet_outlined, size: u(46), color: c.icon)),
+        SizedBox(width: u(22)),
+        Expanded(child: Text(s['coEstimateCost'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.25))),
+        InkWell(
+          key: const Key('confirm-price-info'),
+          onTap: () => _priceInfo(s['coPriceNote']),
+          customBorder: const CircleBorder(),
+          child: Padding(
+            padding: EdgeInsets.all(u(8)),
+            child: Icon(Icons.info_outline_rounded, size: u(40), color: c.hint),
+          ),
+        ),
+        SizedBox(width: u(8)),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+          child: Text(priceLabel(s, offer.priceType, offer.priceFromTenge), key: const Key('confirm-estimate'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+        ),
       ]),
     );
   }
@@ -232,22 +260,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        SizedBox(width: u(56), child: Icon(Icons.account_balance_wallet_outlined, size: u(46), color: c.icon)),
-                        SizedBox(width: u(22)),
-                        Expanded(child: Text(s['coEstimateCost'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.25))),
-                        InkWell(
-                          key: const Key('confirm-price-info'),
-                          onTap: () => _priceInfo(s['coPriceNote']),
-                          customBorder: const CircleBorder(),
-                          child: Padding(
-                            padding: EdgeInsets.all(u(8)),
-                            child: Icon(Icons.info_outline_rounded, size: u(40), color: c.hint),
-                          ),
-                        ),
-                        SizedBox(width: u(8)),
-                        Text(priceLabel(s, offer.priceType, offer.priceFromTenge), key: const Key('confirm-estimate'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                      ]),
+                      _estimateRow(context, s, offer),
                       SizedBox(height: u(8)),
                       Padding(
                         padding: EdgeInsets.only(left: u(78)),

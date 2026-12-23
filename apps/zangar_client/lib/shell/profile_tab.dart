@@ -14,6 +14,7 @@ import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'addresses_screen.dart';
+import '../legal/registration_screen.dart';
 import 'edit_profile_screen.dart';
 import 'guest_profile.dart';
 import 'logout_confirmation.dart';
@@ -63,7 +64,6 @@ class _ProfileTabState extends State<ProfileTab> {
 
   Future<void> _logout(BuildContext context) => showLogoutConfirmation(context, controller);
 
-  Future<void> _editName(BuildContext context, UserProfile profile) => showNameEditSheet(context, profile);
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +94,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           _autoOpened = true;
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (!context.mounted || c.phase != SignInPhase.signedIn || !profile.needsCompletion) return;
-                            _editName(context, profile);
+                            _push(context, RegistrationScreen(profile: profile));
                           });
                         }
                         return _IdentityRow(name: profile.fullName, onTap: () => _push(context, EditProfileScreen(profile: profile)));
