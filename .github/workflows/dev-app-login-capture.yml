@@ -150,6 +150,8 @@ jobs:
         if: failure()
         with:
           name: zangar-${{ inputs.role }}-before-code-entry-diagnostic
-          path: dev-login-diagnostics/*.png
+          path: |
+            dev-login-diagnostics/*.png
+            dev-login-diagnostics/*.txt
           retention-days: 3
           if-no-files-found: ignore

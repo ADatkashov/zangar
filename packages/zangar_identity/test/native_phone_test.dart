@@ -195,6 +195,16 @@ void main() {
     final r = FakeNative()..requestStatus = 429;
     expect((await failing(() => make(r).requestPhoneCode('+77010000001'))).kind,
         NativeSignInError.rateLimited);
+    // An unmapped status keeps its status and short error code in the diagnostic detail.
+    final bad = FakeNative()..requestStatus = 502;
+    final e502 = await failing(() => make(bad).requestPhoneCode('+77010000001'));
+    expect(e502.kind, NativeSignInError.network);
+    expect(e502.detail, 'status 502 rate_limited');
+    final malformed = FakeNative()..requestExtra = {'code_length': '6'};
+    final eMal = await failing(() => make(malformed).requestPhoneCode('+77010000001'));
+    expect(eMal.kind, NativeSignInError.network);
+    expect(eMal.detail, contains('code_length=String'));
+    expect(eMal.detail, isNot(contains('TTTT')), reason: 'the txn value must never be logged');
     final o = FakeNative()..offline = true;
     expect((await failing(() => make(o).requestPhoneCode('+77010000001'))).kind,
         NativeSignInError.network);
