@@ -1,3 +1,4 @@
+import 'admin/access.dart';
 import 'applications/applications_api.dart';
 import 'dart:async';
 
@@ -22,7 +23,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.push});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -33,6 +34,9 @@ class ControlApp extends StatefulWidget {
   final ReviewsApi? reviews;
   final BannersApi? banners;
   final AccountSecurityApi? accountSecurity;
+
+  /// Operator role/permissions (`GET /control/me`), loaded after sign-in; null in builds/tests without the admin API.
+  final ControlAccess? access;
 
   /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
   final PushService? push;
@@ -94,10 +98,12 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      unawaited(widget.access?.load());
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
     } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+      widget.access?.reset();
     }
     _phase = phase;
   }
@@ -120,10 +126,10 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       localeResolutionCallback: (l, supported) =>
           supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
       home: ListenableBuilder(
-        listenable: auth,
+        listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, settings: _settings, onSignOut: auth.signOut),
+          ControlAuthPhase.signedIn => ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),
