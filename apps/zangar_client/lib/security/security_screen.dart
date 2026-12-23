@@ -119,27 +119,28 @@ class _SecurityScreenState extends State<SecurityScreen> {
                                     children: [
                                       if (section != SecuritySection.signIn) _Lead(icon: section == SecuritySection.passkeys ? Icons.fingerprint_rounded : Icons.devices_outlined, text: section == SecuritySection.passkeys ? s['secPasskeyLead'] : s['secDevicesLead']),
                                       if (section == SecuritySection.signIn) ...[OrderSectionTitle(s['secSignInMethods']), _signInMethods(context, ctl)],
-                                      if (section == SecuritySection.passkeys) _signInMethods(context, ctl, passkeysOnly: true),
+                                      if (section == SecuritySection.passkeys) ...[_signInMethods(context, ctl, passkeysOnly: true), Padding(padding: EdgeInsets.fromLTRB(u(40), u(24), u(40), 0), child: _Note(s['secPasskeyNote'], key: const Key('security-passkey-note')))],
                                       if (section == SecuritySection.devices) ...[
                                       if (ctl.sessions.isEmpty)
                                         Padding(padding: EdgeInsets.symmetric(horizontal: u(45)), child: Text(s['secNoSessions'], key: const Key('security-no-sessions'), style: zHomeText(size: u(30), color: c.hint)))
                                       else
                                         for (final session in ctl.sessions) _SessionRow(key: Key('security-session-${session.id}'), session: session, acting: ctl.acting, onTerminate: () => _terminate(session)),
-                                        if (ctl.sessions.length > 1)
-                                          Padding(
-                                            padding: EdgeInsets.fromLTRB(u(40), u(24), u(40), 0),
-                                            child: GradientPill(
-                                              key: const Key('security-terminate-others'),
-                                              label: s['secTerminateOthers'],
-                                              busy: ctl.acting,
-                                              onPressed: ctl.acting ? null : _terminateOthers,
-                                            ),
-                                          ),
+                                        Padding(padding: EdgeInsets.fromLTRB(u(40), u(8), u(40), 0), child: _Note(s['secDevicesNote'], key: const Key('security-devices-note'))),
                                       ],
                                     ],
                                   ),
                                 ),
                 ),
+                if (section == SecuritySection.devices && !ctl.loading && !ctl.unavailable && !ctl.failed && ctl.sessions.length > 1)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(u(40), u(16), u(40), u(40)),
+                    child: GradientPill(
+                      key: const Key('security-terminate-others'),
+                      label: s['secTerminateOthers'],
+                      busy: ctl.acting,
+                      onPressed: ctl.acting ? null : _terminateOthers,
+                    ),
+                  ),
               ]),
             );
           }),
@@ -159,14 +160,14 @@ class _SecurityScreenState extends State<SecurityScreen> {
           padding: EdgeInsets.only(bottom: u(16)),
           child: Material(
             color: c.card,
-            borderRadius: BorderRadius.circular(u(32)),
+            borderRadius: BorderRadius.circular(u(24)),
             child: InkWell(
               key: Key(key),
-              borderRadius: BorderRadius.circular(u(32)),
+              borderRadius: BorderRadius.circular(u(24)),
               onTap: () => open(target),
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(26)),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder, width: 1.2)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(u(24)), border: Border.all(color: c.cardBorder, width: 1.2)),
                 child: Row(children: [
                   Icon(icon, color: c.accent, size: u(60)),
                   SizedBox(width: u(24)),
@@ -195,15 +196,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         row('security-row-passkeys', Icons.fingerprint_rounded, s['secPasskey'], s['secPasskeyRowSub'], SecuritySection.passkeys),
         row('security-row-devices', Icons.devices_outlined, s['secDevices'], s['secDevicesRowSub'], SecuritySection.devices),
         SizedBox(height: u(8)),
-        Container(
-          padding: EdgeInsets.all(u(26)),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.info_outline_rounded, size: u(44), color: c.accent),
-            SizedBox(width: u(18)),
-            Expanded(child: Text(s['secHubNote'], style: zHomeText(size: u(27), color: c.ink, height: 1.3))),
-          ]),
-        ),
+        _Note(s['secHubNote']),
       ],
     );
   }
@@ -220,6 +213,13 @@ class _SecurityScreenState extends State<SecurityScreen> {
         padding: EdgeInsets.all(u(28)),
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (passkeysOnly && passkeys.isNotEmpty) ...[
+            Row(children: [
+              Expanded(child: Text(s['secMyPasskeys'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink))),
+              Text('${passkeys.length}', key: const Key('security-passkey-count'), style: zHomeText(size: u(28), color: c.hint)),
+            ]),
+            SizedBox(height: u(20)),
+          ],
           if (hasPhone)
             Row(children: [
               Icon(Icons.phone_android_rounded, color: c.accent, size: u(52)),
@@ -234,7 +234,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           if (hasPhone && passkeys.isNotEmpty) SizedBox(height: u(20)),
           for (final p in passkeys) ...[
             Row(children: [
-              Icon(Icons.key_rounded, color: c.accent, size: u(52)),
+              Container(width: u(76), height: u(76), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(22))), child: Icon(Icons.key_rounded, color: c.accent, size: u(44))),
               SizedBox(width: u(20)),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -293,31 +293,69 @@ class _SessionRow extends StatelessWidget {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
+    final current = session.current;
+    final detail = zHomeText(size: u(25), color: c.hint, height: 1.3);
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), 0, u(40), u(16)),
+      padding: EdgeInsets.fromLTRB(u(40), 0, u(40), u(14)),
       child: Container(
-        padding: EdgeInsets.all(u(24)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
+        padding: EdgeInsets.symmetric(horizontal: u(22), vertical: u(20)),
+        decoration: BoxDecoration(
+          color: current ? c.tile : c.card,
+          borderRadius: BorderRadius.circular(u(22)),
+          border: Border.all(color: current ? c.accent : c.cardBorder.withValues(alpha: 0.55), width: current ? 1.4 : 1),
+        ),
         child: Row(children: [
-          Icon(session.current ? Icons.smartphone_rounded : Icons.devices_rounded, color: session.current ? c.accent : c.hint, size: u(56)),
+          Container(
+            width: u(76),
+            height: u(76),
+            decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(22))),
+            child: Icon(current ? Icons.smartphone_rounded : Icons.devices_rounded, color: current ? c.accent : c.hint, size: u(44)),
+          ),
           SizedBox(width: u(20)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                session.current ? s['secCurrent'] : (session.ipAddress ?? ''),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink),
-              ),
-              if (session.clients.isNotEmpty) Text(s['secClients'].replaceAll('{c}', session.clients.join(', ')), style: zHomeText(size: u(26), color: c.hint)),
-              if (session.lastAccessAt != null) Text(s['secLastAccess'].replaceAll('{d}', dateTimeText(s, session.lastAccessAt!)), style: zHomeText(size: u(26), color: c.hint)),
-              if (session.startedAt != null) Text(s['secStarted'].replaceAll('{d}', dateTimeText(s, session.startedAt!)), style: zHomeText(size: u(26), color: c.hint)),
+              Row(children: [
+                Flexible(child: Text(session.ipAddress ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink))),
+                if (current) ...[
+                  SizedBox(width: u(12)),
+                  Container(
+                    key: const Key('security-current-badge'),
+                    padding: EdgeInsets.symmetric(horizontal: u(14), vertical: u(4)),
+                    decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.accent.withValues(alpha: 0.5))),
+                    child: Text(s['secCurrent'], style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.accent)),
+                  ),
+                ],
+              ]),
+              if (session.clients.isNotEmpty) Text(s['secClients'].replaceAll('{c}', session.clients.join(', ')), style: detail),
+              if (session.lastAccessAt != null) Text(s['secLastAccess'].replaceAll('{d}', dateTimeText(s, session.lastAccessAt!)), style: detail),
+              if (session.startedAt != null) Text(s['secStarted'].replaceAll('{d}', dateTimeText(s, session.startedAt!)), style: detail),
             ]),
           ),
-          if (!session.current)
+          if (!current)
             TextButton(key: Key('security-terminate-${session.id}'), onPressed: acting ? null : onTerminate, child: Text(s['secTerminate'])),
         ]),
       ),
+    );
+  }
+}
+
+/// Info note of refs 38-40: circled "i" plus a short recommendation on a tinted rounded block.
+class _Note extends StatelessWidget {
+  const _Note(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    return Container(
+      padding: EdgeInsets.all(u(26)),
+      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline_rounded, size: u(44), color: c.accent),
+        SizedBox(width: u(18)),
+        Expanded(child: Text(text, style: zHomeText(size: u(27), color: c.ink, height: 1.3))),
+      ]),
     );
   }
 }

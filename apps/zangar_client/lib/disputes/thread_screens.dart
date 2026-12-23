@@ -186,11 +186,11 @@ class SupportThreadScreen extends StatelessWidget {
       header: Padding(
         padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
         child: Container(
-          padding: EdgeInsets.all(u(28)),
+          padding: EdgeInsets.all(u(22)),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(u(36)),
-            border: Border.all(color: c.cardBorder),
+            borderRadius: BorderRadius.circular(u(24)),
+            border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +234,7 @@ class SupportThreadScreen extends StatelessWidget {
                           key: const Key('support-thread-status'),
                           kind: request.answered
                               ? ZStatusKind.success
-                              : ZStatusKind.pending,
+                              : ZStatusKind.confirmed,
                           label: request.answered
                               ? s['supportAppealClosed']
                               : s['supportAppealOpen'],
