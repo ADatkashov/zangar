@@ -1,3 +1,5 @@
+export 'dispute_model.dart';
+
 /// Server state machine as the specialist sees it (services/home-services/api/openapi.yaml, `ProJob`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
 /// `cancelled` is last on purpose: progress comparisons use enum indexes.
@@ -264,36 +266,6 @@ class ProReview {
   final bool? tidy;
   final bool published;
   final DateTime createdAt;
-}
-
-/// A dispute on one of this specialist's jobs.
-class ProDispute {
-  const ProDispute({
-    required this.id,
-    required this.bookingId,
-    this.orderNumber,
-    required this.serviceTitle,
-    this.slot,
-    required this.reason,
-    required this.description,
-    required this.status,
-    this.resolution,
-    required this.createdAt,
-    this.resolvedAt,
-  });
-  final String id;
-  final String bookingId;
-  final String? orderNumber;
-  final String serviceTitle;
-
-  /// Booked slot start from the API (`slot`), absent on older payloads.
-  final DateTime? slot;
-  final String reason;
-  final String description;
-  final String status;
-  final String? resolution;
-  final DateTime createdAt;
-  final DateTime? resolvedAt;
 }
 
 /// One message of a dispute or support thread.
