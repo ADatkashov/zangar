@@ -54,7 +54,7 @@ class ControlSpecialistService {
         }
         status = status == null || status.isEmpty() ? null : status;
         String text = ControlQuery.text(q);
-        String where = """
+        String where = " " + """
                  WHERE (CAST(:st AS text) IS NULL OR r.status = :st)
                    AND (:q = '' OR strpos(lower(concat_ws(' ', s.name, s.phone, s.specialty_ru, p.name)), lower(:q)) > 0)""";
         var items = jdbc.sql(REQUEST_COLUMNS + where + " ORDER BY r.created_at DESC, r.id DESC LIMIT :limit OFFSET :offset")
@@ -115,7 +115,7 @@ class ControlSpecialistService {
             throw ControlQuery.invalid("Unknown sort");
         }
         String text = ControlQuery.text(q);
-        String from = """
+        String from = " " + """
                  FROM offer_specialist os
                  JOIN service_offer o ON o.id = os.offer_id
                  JOIN specialist s ON s.id = os.specialist_id
