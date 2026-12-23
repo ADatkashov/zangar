@@ -17,6 +17,10 @@ on:
         type: choice
         options: [migrate, verify, rotate]
         default: migrate
+      out_of_order:
+        description: "One-off DEV repair: let Flyway apply a pending migration whose version is lower than the latest applied (two PRs took numbers in parallel). Default false keeps strict ordering."
+        type: boolean
+        default: false
       neon_project_id:
         description: Neon DEV project id (home-services)
         type: string
@@ -41,6 +45,7 @@ jobs:
       PROJECT_ID: ${{ inputs.neon_project_id }}
       DIGEST: ${{ inputs.digest }}
       DB_MODE: ${{ inputs.mode }}
+      FLYWAY_OUT_OF_ORDER: ${{ inputs.out_of_order && 'true' || 'false' }}
       APP_ROLE: home_services_app
       DB_NAME: zangar_home_services
     steps:
@@ -86,7 +91,7 @@ jobs:
       - name: '2. Flyway as home_services_migrator, from the signed image (twice; the second run must be a no-op)'
         run: |
           for run in 1 2; do
-            docker run --rm -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$JDBC_URL" -e MIGRATION_USER="$MIG_USER" -e MIGRATION_PASSWORD="$MIG_PW" \
+            docker run --rm -e SPRING_PROFILES_ACTIVE=migrate -e SPRING_FLYWAY_OUT_OF_ORDER="$FLYWAY_OUT_OF_ORDER" -e DB_URL="$JDBC_URL" -e MIGRATION_USER="$MIG_USER" -e MIGRATION_PASSWORD="$MIG_PW" \
               "${IMAGE}@${DIGEST}" > flyway.log 2>&1 || { tail -n 40 flyway.log; exit 1; }
             grep -oE "Successfully applied [0-9]+ migration[s]?|is up to date|Migrating schema [^,]*" flyway.log | sort -u || true
           done

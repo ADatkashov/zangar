@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../auth/pro_auth.dart';
+import '../config.dart';
 import '../shell/app_settings.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
@@ -36,12 +38,28 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   late final PhoneSignInController _phone = PhoneSignInController(
-    requestCode:
-        widget.requestPhoneCode ?? widget.auth.session.requestPhoneCode,
+    requestCode: widget.requestPhoneCode ?? _warmThenRequest,
     verifyCode: widget.verifyPhoneCode ?? widget.auth.session.verifyPhoneCode,
     onSignedIn: widget.auth.completeNative,
     onBrowserFallback: widget.auth.signIn,
   );
+
+  IdentityWarmUp? _warmUp;
+
+  /// The first request of a session can hit a sleeping Identity and run into the 25 s request timeout (DEV capture: TimeoutException,
+  /// shown as "no connection"), so wake it with the bounded discovery probe first, as the Client app does. A failed probe never blocks the
+  /// request itself: the server answer, not the probe, decides the outcome.
+  Future<NativePhoneChallenge> _warmThenRequest(String phone) async {
+    final probe = AppConfig.warmUpProbe();
+    if (probe != null) {
+      try {
+        await (_warmUp ??= IdentityWarmUp(probe: probe)).ensureAwake();
+      } on IdentityUnavailableException {
+        // Fall through: the request below reports the real failure.
+      }
+    }
+    return widget.auth.session.requestPhoneCode(phone);
+  }
 
   /// In-app phone sign-in is on for this build.
   bool get _nativePhone => true;
