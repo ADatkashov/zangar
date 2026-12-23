@@ -13,6 +13,6 @@ Images: `dev/pro-{home,orders,schedule,profile}[-dark].jpg` (540x1200 downscale 
 No side-by-side comparison with the owner references was done on these frames, so **no matrix status is raised** (none is DEV_VERIFIED). Only four landing tabs were captured; job details, lifecycle, estimates, photos, reviews and the rest of the 88 screens have no DEV capture yet. Only light/dark at one device size (Pixel 6 emulator, ru locale).
 
 ## Findings from the frames (to compare against references next)
-1. Profile: the white "Профиль" title sits flush against the top edge of the green band right under the app bar (cramped); the company line is truncated ("… · …").
-2. Home and schedule show a page title under the app bar ("Главная", "Расписание на день") in addition to the logo bar; confirm against refs 7 and 56 whether the reference has both.
+1. Profile: the white "Профиль" title sat flush against the top edge of the green band. Fixed in code after this capture (top inset 2 -> 12 dp, header height unchanged; not re-captured on device). The company line is still truncated ("… · …").
+2. Closed: refs 7/10 also show the page title under the logo bar, so it is not a deviation.
 3. Home "today" counters are all 0 while the orders tab shows 17 completed fixture orders (all dated 9 Dec): consistent with "today", but DEV has no job for today, so the nearest-order card and the active states are not visible on DEV yet.

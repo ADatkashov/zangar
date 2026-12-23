@@ -35,9 +35,9 @@ class ProfileHeaderBand extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             ZSpace.md,
-            2,
+            ZSpace.sm + 4, // breathing room under the band edge (DEV frame 2026-12-23: title was flush)
             ZSpace.md,
-            ZSpace.md,
+            ZSpace.md - 6, // the header height stays the same
           ),
           child: Column(
             children: [
@@ -55,7 +55,7 @@ class ProfileHeaderBand extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Row(
                 children: [
                   // No licensed photo exists (no photo API, no fake people): a neutral silhouette in the ring of the mock.

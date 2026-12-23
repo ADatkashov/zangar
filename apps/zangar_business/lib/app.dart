@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
+import 'access/partner_access.dart';
 import 'auth/biz_auth.dart';
 import 'onboarding/onboarding_api.dart';
 import 'onboarding/onboarding_flow.dart';
@@ -107,11 +108,14 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
   final OnboardingApi? onboarding;
+
+  /// Reads `GET /partner/access` after sign-in so screens hide actions the role lacks (null in tests: everything stays visible).
+  final PartnerAccessApi? access;
 
   /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
   final PushService? push;
@@ -127,6 +131,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
+  PartnerPermissions _permissions = PartnerPermissions.open;
 
   @override
   void initState() {
@@ -153,11 +158,18 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      unawaited(_loadAccess());
       _replayPendingPush();
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+      _permissions = PartnerPermissions.open;
     }
     _phase = phase;
+  }
+
+  Future<void> _loadAccess() async {
+    final p = await widget.access?.load();
+    if (mounted && p != null) setState(() => _permissions = p);
   }
 
   PushMessage? _pendingPush;
@@ -197,6 +209,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
+      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: child ?? const SizedBox.shrink()),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

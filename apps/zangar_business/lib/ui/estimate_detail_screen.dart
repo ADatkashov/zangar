@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../orders/work_report.dart';
@@ -366,7 +367,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
             icon: const Icon(Icons.check),
             label: Text(s['estimateRefreshStatus']),
           ),
-          if (_canEdit) ...[
+          if (_canEdit && PartnerAccessScope.of(context).canWriteJob) ...[
             const SizedBox(height: ZSpace.sm),
             OutlinedButton.icon(
               key: const Key('estimate-edit'),

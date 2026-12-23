@@ -1,3 +1,4 @@
+import '../access/partner_access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -191,6 +192,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               ],
             ),
           ),
+          if (PartnerAccessScope.of(context).canWriteOffers)
           IconButton(
             key: editKey,
             tooltip: s['svcEditService'],
@@ -336,6 +338,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             ]),
           ),
         ],
+        if (PartnerAccessScope.of(context).canWriteOffers) ...[
         const SizedBox(height: ZSpace.md),
         if (_offer.archived)
           FilledButton.icon(
@@ -379,6 +382,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           icon: const Icon(Icons.power_settings_new),
           label: Text(_offer.active ? s['svcDeactivateService'] : s['svcActivateService']),
         ),
+        ],
         ],
       ]),
     );

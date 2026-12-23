@@ -286,6 +286,8 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-schedule')), 100);
+    await t.ensureVisible(find.byKey(const Key('employee-schedule')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-schedule')));
     await t.pumpAndSettle();
     expect(find.text('Рабочий график'), findsOneWidget);

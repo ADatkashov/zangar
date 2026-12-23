@@ -1,3 +1,4 @@
+import '../access/partner_access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -333,6 +334,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                           busy: _busy,
                           busyHere: _changingOffer == offer.id,
                           onOpen: () => _openDetails(offer),
+                          canWrite: PartnerAccessScope.of(context).canWriteOffers,
                           onEdit: () => _edit(offer),
                           onChangeVisibility: () => _changeVisibility(offer),
                           onArchive: () => _changeArchive(offer),
@@ -346,6 +348,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             ),
           ),
         ),
+        if (PartnerAccessScope.of(context).canWriteOffers)
         Padding(
           padding: const EdgeInsets.fromLTRB(
             ZSpace.md,
