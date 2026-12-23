@@ -1,2 +1,6 @@
 # Screen 50 - Photo upload progress
 Round 1 only (audit). Reference is a dedicated "Загрузка фотографий" screen with overall progress (3 of 6, %), file names/sizes, per-file status and "Продолжить после загрузки". The app shows each upload inline in the photo kind screen (spinner/progress per file). GAP (major): no dedicated queue screen, no file names/sizes/ETA. Status AUDITED.
+
+## Round 2 (queue implemented) - compare-round2.png
+New `photo_upload_queue.dart`: summary "Загружено N из M" + percent + bar + "X МБ из Y МБ", one row per real pending upload (thumbnail from in-memory bytes, size, "Загрузка… N%" with per-row progress, cancel X; failed rows keep inline error + Повторить/Убрать). All values derive from the real `_uploads` state and server-confirmed photos.
+Kept deviations (no data): file names (picker returns bytes only), time estimate "Осталось ~20 секунд", "В очереди" state (uploads run concurrently, no queue), "Продолжить после загрузки" button and the "..." menu on done rows (confirmed photos move into the photo grid). The queue is inline in the photo screen, not a separate route. Status stays DESIGN_IN_PROGRESS (major: not a dedicated screen).

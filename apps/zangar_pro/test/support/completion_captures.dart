@@ -241,6 +241,8 @@ void registerCompletionCaptures() {
           () => Future<void>.delayed(const Duration(milliseconds: 300)),
         );
         await t.pump();
+        await t.ensureVisible(find.byKey(const Key('photo-add-tile')));
+        await t.pump();
       },
     );
     await captureScreen(

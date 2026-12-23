@@ -1,2 +1,5 @@
 # Screen 87 - Server error
 Round 1 audit (capture pro87). Same composition: server illustration with alert, title, hint, Повторить; app keeps the orders header above; illustration simplified; reference shows a support (headset) icon in the header, not offered. Status stays AUDITED.
+
+# Illustration round (2026-12-22, lib/ui/state_illustrations.dart)
+The simplified glyph is replaced by a layered code-drawn illustration: server rack on a grey blob with a red alert triangle and red sparkles. Drawn with CustomPaint on ZangarColors tokens (light/dark safe, decorative, excluded from semantics). Captures: before `compare-illustrations-round1.png`, after `compare-illustrations-round2.png` / `after-illustrations.png` (two compare rounds; round 2 adjusted size, bell scale and crop). Dark and 320 dp (kk, 2x text) checked via `test/state_illustrations_test.dart` capture (no overflow). Remaining deviations: the reference artwork is a raster illustration, ours is a simplified vector with the same layers (blob, paper card, accents); app header/search above the state and 2-line title wrap (shared ProCenteredState, not changed). Status unchanged (needs owner visual sign-off).

@@ -11,7 +11,7 @@ import '../catalog/catalog_repository.dart' show CatalogService;
 import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
-import '../service_details/strings_details.dart' show groupedNumber;
+import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
 import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
 import '../shell/city_picker_screen.dart' show CityPickerScreen;
 import '../shell/scope.dart' show ShellScope;
@@ -288,16 +288,14 @@ class _SearchScreenState extends State<SearchScreen> {
                           : IconButton(
                               key: const Key('search-clear'),
                               tooltip: s['srClear'],
-                              onPressed: () {
-                                _text.clear();
-                                _ctl!.setQuery('');
-                              },
+                              onPressed: () { _text.clear(); _ctl!.setQuery(''); },
                               icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
                             ),
                       filled: true,
                       fillColor: c.card,
                       contentPadding: EdgeInsets.symmetric(vertical: u(20)),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: c.accent.withValues(alpha: 0.3), width: 1.5)),
+                      enabledBorder: _ring(u, 0.3), // explicit: the theme's focused ring is a heavy dark outline
+                      focusedBorder: _ring(u, 0.55),
                     ),
                     onChanged: _changed,
                   ),
@@ -313,6 +311,8 @@ class _SearchScreenState extends State<SearchScreen> {
       }),
     );
   }
+
+  OutlineInputBorder _ring(double Function(double) u, double alpha) => OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: ZHomeColors.of(context).accent.withValues(alpha: alpha), width: 1.5));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
@@ -480,15 +480,14 @@ String _priceOf(Strings s, CatalogService item) => switch (item.priceType) {
     };
 
 String _ratingOf(Strings s, double? rating, int reviewCount) =>
-    rating == null ? '' : '${rating.toStringAsFixed(1).replaceAll('.', ',')} (${groupedNumber(reviewCount)})';
+    rating == null ? '' : '${ratingLabel(s.lang, rating)} (${groupedNumber(reviewCount)})';
 
-/// «Найдено 12 услуг» for the services tab (Russian plural); other tabs/languages keep the generic label.
+/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 String _foundText(Strings s, CatalogSearchController ctl, int n) {
-  if (ctl.tab != SearchTab.services || s.lang != 'ru') return '${s['srFound']} $n';
-  final mod10 = n % 10;
-  final mod100 = n % 100;
-  final form = mod10 == 1 && mod100 != 11 ? 'услуга' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'услуги' : 'услуг';
-  return 'Найдено $n $form';
+  if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
+  final mod10 = n % 10, mod100 = n % 100;
+  final key = mod10 == 1 && mod100 != 11 ? 'srFoundSvcOne' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'srFoundSvcFew' : 'srFoundSvcMany';
+  return s[key].replaceAll('{n}', '$n');
 }
 
 Widget _image(String? url, String? cacheKey, double Function(double) u, ZHomeColors c) {

@@ -27,8 +27,20 @@ Push tap → `_openFromPush` pushes `OrderHistoryScreen`/`NotificationsScreen` o
 ## Open verification items (tracked per screen in the status matrix, column "Navigation")
 - Unsaved-changes warning: DONE for profile edit, review, open dispute, support appeal and the address editor via `UnsavedChangesGuard` (`lib/ui/unsaved_guard.dart`, tested in `test/unsaved_guard_test.dart`; Back/predictive back asks «Выйти без сохранения?», clean forms and iOS swipe-back on untouched forms are unaffected). DECIDED (no guard): checkout steps keep their input in the shared checkout controller, so Back inside the flow loses nothing and a warning per step would be noise; cancel/reschedule are selection forms in bottom sheets, where a swipe-down dismiss is the expected cancel.
 - iOS swipe-back: code audit done 2026-12-22 — no `PageRouteBuilder`/custom `pageTransitionsTheme` in `lib/`; all pushes use `MaterialPageRoute` (Cupertino swipe-back on iOS). Only photo viewers use `fullscreenDialog` by design. Guarded dirty forms block the swipe until confirmed (by design). Device check on iOS remains a release-gate item.
-- Scroll/filter preservation: tabs live in an `IndexedStack` (`lib/shell/home_shell.dart`) and every detail/search/order screen is a pushed route above them, so the catalog, search and orders keep their scroll position, filters and query when returning (code-level reasoning; not yet device- or test-verified, add a DEV capture check later).
-- No duplicate/cyclic routes: checkout → placed → order → back must not re-enter checkout.
+- Scroll/filter preservation: DONE (widget test). Tabs live in an `IndexedStack` and every detail/search/order screen is a pushed route above them; verified by `test/navigation_state_test.dart` (group 1): catalog category filter, search text and scroll offset, orders list scroll offset and selected orders tab survive a round trip through Profile/Home. A DEV capture check on a real device remains optional.
+- No duplicate/cyclic routes: DONE (widget test, group 5): a double tap on a service card, the favourites button and an order card opens one screen (one Back returns to the origin); checkout → placed → order → Back never re-enters a checkout step.
 
 ### DEV observation (2026-12-22, run 51046740666)
 Android Back on the Services tab with no keyboard open returns to the tab the catalog was opened from (here Profile), per `HomeShell` PopScope (Catalog → origin tab; Orders/Profile → Home; Home → exit). Confirmed on a real DEV emulator screenshot; the capture script had pressed Back by mistake.
+
+## Test coverage of the completion criteria (`test/navigation_state_test.dart`, run on every CI)
+| Criterion | Test (group) |
+|---|---|
+| Per-tab state kept when switching tabs (catalog filter + search + scroll, orders scroll + selected tab) | 1. `catalog filter and search text, catalog and orders scroll, orders tab survive switching tabs`; `Back from the catalog returns to the tab it came from…` |
+| Back from service details / checkout / address / favourites / dispute thread returns to the previous screen with state intact and never exits the app | 2. four tests (catalog→details→checkout→address and back with filter+query kept; catalog→favourites; profile→favourites; orders→order→dispute thread) — each Back asserts that `SystemNavigator.pop` was not called |
+| Unsaved-changes warning: review, dispute form, profile edit (clean: silent; dirty: asks, Stay keeps input, Leave closes) | 3. review / dispute form / profile edit tests (the generic guard itself: `test/unsaved_guard_test.dart`) |
+| Checkout draft is deliberately not guarded: Back inside the flow shows no dialog and keeps the draft | 3. `checkout draft: deliberately NOT guarded…` and 2. (draft text still shown after Back from the address step) |
+| Post-auth resume | 4. guest favourite resumes after sign-in and keeps the catalog query; cancelling the sign-in from the orders guard resumes nothing. Orders-tab resume: `test/guest_test.dart` |
+| No duplicate/cyclic screens | 5. double-tap on service card / favourites / order card; checkout→placed→order→Back; `test/route_guard_test.dart` for `pushOnce` |
+
+Gap (not a defect): the address editor and the support appeal are guarded (`UnsavedChangesGuard`) but covered only by the generic guard test, not by a per-screen navigation test.

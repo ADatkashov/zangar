@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
+import 'catalog_service_cards.dart';
+import 'section_layout.dart';
 import 'strings.dart';
 
 /// Catalog section (slots 049-053, 058) per ref-106: services table with
@@ -137,34 +139,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['catTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['catSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const Key('cat-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
+          SectionHeader(
+            title: s['catTitle'],
+            subtitle: s['catSubtitle'],
+            actions: [
+              IconButton(
+                key: const Key('cat-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -222,6 +211,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  /// Status chips plus Reset. Wraps onto a second line instead of clipping; at very large text scales
+  /// (where the page height is scarce) it becomes a single horizontally scrollable row.
+  Widget _statusRow(Strings s, bool hasFilters) {
+    final children = <Widget>[
+      _chip('cat-status-all', s['catAllStatuses'], _status == 'all', () => setState(() => _status = 'all')),
+      _chip('cat-status-active', s['catStPublished'], _status == 'active', () => setState(() => _status = 'active')),
+      _chip('cat-status-hidden', s['catStHidden'], _status == 'hidden', () => setState(() => _status = 'hidden')),
+      TextButton.icon(
+        key: const Key('cat-reset'),
+        onPressed: hasFilters ? _resetFilters : null,
+        icon: const Icon(Icons.restart_alt),
+        label: Text(s['catReset']),
+      ),
+    ];
+    if (MediaQuery.textScalerOf(context).scale(16) > 20) {
+      return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: children));
+    }
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: ZSpace.xs, children: children);
+  }
+
   Widget _servicesTab(Strings s) {
     final all = _services;
     if (_loading && all == null) {
@@ -259,29 +268,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 decoration: InputDecoration(hintText: s['catSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
               ),
               const SizedBox(height: ZSpace.xs),
-              Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _chip('cat-status-all', s['catAllStatuses'], _status == 'all', () => setState(() => _status = 'all')),
-                          _chip('cat-status-active', s['catStPublished'], _status == 'active', () => setState(() => _status = 'active')),
-                          _chip('cat-status-hidden', s['catStHidden'], _status == 'hidden', () => setState(() => _status = 'hidden')),
-                        ],
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    key: const Key('cat-reset'),
-                    onPressed: hasFilters ? _resetFilters : null,
-                    icon: const Icon(Icons.restart_alt),
-                    label: Text(s['catReset']),
-                  ),
-                ],
-              ),
+              _statusRow(s, hasFilters),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -304,7 +291,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   child: LayoutBuilder(
                     builder: (context, bounds) {
                       final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide ? _table(s, items) : _cards(s, items);
+                      return wide
+                          ? _table(s, items)
+                          : CatalogServiceCards(
+                              items: items,
+                              categoryTitle: (id) => _categoryTitle(id, s.lang),
+                              price: _money,
+                              busy: _busy,
+                              onOpen: _showService,
+                              onToggleActive: _toggleActive,
+                              featuredButton: (c) => _featuredButton(s, c),
+                            );
                     },
                   ),
                 ),
@@ -369,82 +366,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
         size: 20,
         color: c.featured ? const Color(0xFFF59E0B) : ZangarColors.of(context).muted,
       ),
-    );
-  }
-
-  Widget _cards(Strings s, List<CatalogService> items) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ListView.separated(
-      key: const Key('cat-services-list'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-      itemBuilder: (context, i) {
-        final c = items[i];
-        final cat = _categoryTitle(c.categoryId, s.lang);
-        return ZCard(
-          key: Key('service-${c.id}'),
-          onTap: () => _showService(c),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF7939E4).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.handyman_outlined, size: 21, color: Color(0xFF7939E4)),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.title, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        Text(
-                          '${c.partnerName} · ${c.city} · ${s['catFrom']} ${_money(c.priceFrom)} ₸',
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.xs),
-              if (cat != null)
-                Text(cat, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: z.muted)),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(
-                  kind: c.active ? ZStatusKind.success : ZStatusKind.declined,
-                  label: c.active ? s['catStPublished'] : s['catStHidden'],
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _featuredButton(s, c),
-                    Switch(
-                      key: Key('service-switch-${c.id}'),
-                      value: c.active,
-                      onChanged: _busy.contains(c.id) ? null : (_) => _toggleActive(c),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
