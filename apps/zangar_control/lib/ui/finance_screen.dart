@@ -227,50 +227,52 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ],
           ),
           const Divider(height: 1),
-          Expanded(
-            child: _finance != null && _topTab != 2
-                ? KeyedSubtree(
-                    key: ValueKey((_topTab, _reload)),
-                    child: switch (_topTab) {
-                      1 => PayoutsView(api: _finance),
-                      3 => RefundsView(api: _finance),
-                      _ => PaymentsView(api: _finance),
-                    },
-                  )
-                : _topTab == 2
-                ? (_loading && all == null
-                      ? const Center(child: CircularProgressIndicator())
-                      : (_error != null && all == null)
-                      ? _errorBody(s)
-                      : FinanceReports(api: widget.api, items: all ?? const []))
-                : _topTab == 1
-                ? FinancePayouts(
-                    api: widget.api,
-                    future: _payoutsFuture ??= widget.api.payouts(),
-                    search: _payoutSearch,
-                    query: _payoutQuery,
-                    onQuery: (v) => setState(() => _payoutQuery = v),
-                    onRetry: () => setState(() => _payoutsFuture = null),
-                  )
-                : _loading && all == null
-                ? ListView(
-                    padding: const EdgeInsets.all(ZSpace.md),
-                    children: [
-                      for (var i = 0; i < 3; i++)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: ZSpace.md),
-                          child: ZSkeleton(height: 64),
-                        ),
-                    ],
-                  )
-                : (_error != null && all == null)
-                ? _errorBody(s)
-                : _listBody(s, all ?? const [], visible),
-          ),
+          Expanded(child: _content(s, all, visible)),
         ],
       ),
     );
   }
+
+  /// The content of the selected tab.
+  Widget _content(Strings s, List<ControlPayment>? all, List<ControlPayment> visible) {
+    final finance = _finance;
+    if (finance != null && _topTab != 2) {
+      return KeyedSubtree(
+        key: ValueKey((_topTab, _reload)),
+        child: switch (_topTab) {
+          1 => PayoutsView(api: finance),
+          3 => RefundsView(api: finance),
+          _ => PaymentsView(api: finance),
+        },
+      );
+    }
+    if (_topTab == 1) {
+      return FinancePayouts(
+        api: widget.api,
+        future: _payoutsFuture ??= widget.api.payouts(),
+        search: _payoutSearch,
+        query: _payoutQuery,
+        onQuery: (v) => setState(() => _payoutQuery = v),
+        onRetry: () => setState(() => _payoutsFuture = null),
+      );
+    }
+    if (all == null) {
+      if (_loading) {
+        return _topTab == 2 ? const Center(child: CircularProgressIndicator()) : _skeletons();
+      }
+      if (_error != null) return _errorBody(s);
+    }
+    if (_topTab == 2) return FinanceReports(api: widget.api, items: all ?? const []);
+    return _listBody(s, all ?? const [], visible);
+  }
+
+  Widget _skeletons() => ListView(
+    padding: const EdgeInsets.all(ZSpace.md),
+    children: List.filled(
+      3,
+      const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64)),
+    ),
+  );
 
   Widget _errorBody(Strings s) {
     final e = _error;
