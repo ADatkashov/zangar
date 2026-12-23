@@ -13,7 +13,6 @@ import 'finance_screen.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import '../shell/shell_layout.dart';
-import '../shell/unsaved_guard.dart';
 import 'strings.dart';
 /// Business section (slots 015-017, 025): connected companies list with derived
 /// activity counters, onboarding applications, and partner creation on the existing
@@ -77,7 +76,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   void _createPartner() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => UnsavedChangesGuard(discardResult: null, child: OnboardingScreen(api: widget.partners))),
+      OnboardingScreen.route(widget.partners),
     );
   }
 
