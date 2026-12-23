@@ -336,9 +336,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ),
                   child: Row(
                     children: [
-                      clientKpiTile(
-                        context,
-                        width,
+                      clientKpiTile(context, width,
                         'kpi-clients-total',
                         s['cliTotal'],
                         !_remote && all.length >= 500
@@ -347,18 +345,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         Icons.people_outline,
                         const Color(0xFF7939E4),
                       ),
-                      clientKpiTile(
-                        context,
-                        width,
+                      clientKpiTile(context, width,
                         'kpi-clients-active',
                         s['cliActive30'],
                         '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
                         Icons.person_add_alt_1_outlined,
                         const Color(0xFF2FA46E),
                       ),
-                      clientKpiTile(
-                        context,
-                        width,
+                      clientKpiTile(context, width,
                         'kpi-clients-new',
                         s['cliNew7'],
                         '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
