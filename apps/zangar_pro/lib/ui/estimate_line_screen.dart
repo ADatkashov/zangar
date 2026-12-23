@@ -79,6 +79,44 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
     _ => s['unit_pcs'],
   };
 
+  Widget _totalBar(BuildContext context, Strings s) {
+    final z = ZangarColors.of(context);
+    final dark = ProKit.dark(context);
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.fromLTRB(15, 0, 22, 0),
+      decoration: BoxDecoration(color: ProKit.mintOf(context), borderRadius: BorderRadius.circular(22)),
+      child: Row(
+        children: [
+          ProIconTile(
+            icon: Icons.calculate_outlined,
+            size: 48,
+            circle: true,
+            iconSize: 30,
+            color: dark ? ProKit.mintDark : const Color(0xFFD5EFDF),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              s['lineTotal'],
+              style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
+            ),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                ProKit.money(_sum),
+                key: const Key('line-sum'),
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ProUnsavedGuard(
     listenable: Listenable.merge([_title, _qty, _price]),
@@ -431,39 +469,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: fields),
         ),
         const SizedBox(height: 27),
-        Container(
-          height: 72,
-          padding: const EdgeInsets.fromLTRB(15, 0, 22, 0),
-          decoration: BoxDecoration(color: ProKit.mintOf(context), borderRadius: BorderRadius.circular(22)),
-          child: Row(
-            children: [
-              ProIconTile(
-                icon: Icons.calculate_outlined,
-                size: 48,
-                circle: true,
-                iconSize: 30,
-                color: dark ? ProKit.mintDark : const Color(0xFFD5EFDF),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  s['lineTotal'],
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
-                ),
-              ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    ProKit.money(_sum),
-                    key: const Key('line-sum'),
-                    style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        _totalBar(context, s),
       ],
     );
   }

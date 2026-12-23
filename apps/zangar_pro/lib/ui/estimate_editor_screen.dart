@@ -176,6 +176,75 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     child: Text(text, style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
   );
 
+  Widget _lineRow(BuildContext context, int i, EstimateLineKind kind) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final dark = ProKit.dark(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        key: Key('est-line-$i'),
+        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: z.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: z.outline.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
+              child: Icon(
+                kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
+                color: z.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _lines[i].title,
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
+                  ),
+                  Text(
+                    '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
+                    style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  ProKit.money(_lines[i].totalTenge),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
+                ),
+              ),
+            ),
+            IconButton(
+              key: Key('est-line-edit-$i'),
+              tooltip: s['editLine'],
+              onPressed: () => _addLine(i),
+              icon: const Icon(Icons.edit_outlined, size: 22),
+            ),
+            IconButton(
+              key: Key('est-line-delete-$i'),
+              tooltip: s['deleteLine'],
+              onPressed: () => _deleteLine(i),
+              icon: const Icon(Icons.delete_outline, size: 22),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ProUnsavedGuard(
     listenable: Listenable.merge([_title, _note]),
@@ -298,69 +367,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             if (_lines.any((l) => l.kind == kind)) ...[
               for (var i = 0; i < _lines.length; i++)
                 if (_lines[i].kind == kind)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      key: Key('est-line-$i'),
-                      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-                      decoration: BoxDecoration(
-                        color: z.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: z.outline.withValues(alpha: 0.5)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                            child: Icon(
-                              kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
-                              color: z.primary,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _lines[i].title,
-                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                                ),
-                                Text(
-                                  '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
-                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                ProKit.money(_lines[i].totalTenge),
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            key: Key('est-line-edit-$i'),
-                            tooltip: s['editLine'],
-                            onPressed: () => _addLine(i),
-                            icon: const Icon(Icons.edit_outlined, size: 22),
-                          ),
-                          IconButton(
-                            key: Key('est-line-delete-$i'),
-                            tooltip: s['deleteLine'],
-                            onPressed: () => _deleteLine(i),
-                            icon: const Icon(Icons.delete_outline, size: 22),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _lineRow(context, i, kind),
               const SizedBox(height: 2),
             ],
           ],
