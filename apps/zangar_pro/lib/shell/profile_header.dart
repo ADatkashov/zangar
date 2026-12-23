@@ -41,15 +41,18 @@ class ProfileHeaderBand extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text(
-                s['tabProfile'],
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  height: 1.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  s['tabProfile'],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),

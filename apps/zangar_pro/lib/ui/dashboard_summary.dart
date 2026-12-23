@@ -83,9 +83,12 @@ class DashboardSummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final title = Text(
-      s['myJobsToday'],
-      style: style?.copyWith(fontWeight: FontWeight.w700),
+    final title = Semantics(
+      header: true,
+      child: Text(
+        s['myJobsToday'],
+        style: style?.copyWith(fontWeight: FontWeight.w700),
+      ),
     );
     if (onViewAll == null) return title;
     final link = TextButton(
