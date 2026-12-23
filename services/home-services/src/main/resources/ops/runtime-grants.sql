@@ -86,3 +86,13 @@ GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
 -- Control catalog editor and specialist connection requests (V64): attributes are upserted/deactivated, requests are decided by UPDATE; the
 -- open-request trigger inserts as the writing role. Never deleted.
 GRANT SELECT, INSERT, UPDATE ON service_offer_attribute, specialist_connection_request TO :runtime_role;
+-- Control review complaints, reply threads and specialist documents (V65): complaints are decided by UPDATE, replies are append-only,
+-- documents are read here (intake belongs to the Pro app).
+GRANT SELECT, INSERT, UPDATE ON review_complaint TO :runtime_role;
+GRANT USAGE ON SEQUENCE review_complaint_seq_seq TO :runtime_role;
+GRANT SELECT, INSERT ON review_reply TO :runtime_role;
+GRANT SELECT ON specialist_document TO :runtime_role;
+-- Control geography (V66): zones and districts are edited by UPDATE; the zone's district/category links are replaced wholesale on save
+-- (configuration only, no personal data), so these two link tables also get DELETE.
+GRANT SELECT, INSERT, UPDATE ON geo_district, geo_zone TO :runtime_role;
+GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime_role;
