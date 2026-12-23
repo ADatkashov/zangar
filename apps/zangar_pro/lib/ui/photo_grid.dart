@@ -53,7 +53,9 @@ class PhotoGrid extends StatelessWidget {
         final h = side * 0.78;
         Widget tile(JobPhoto p, {double? height}) => Semantics(
               button: true,
-              label: s['photoKind_${p.kind.name}'],
+              label: s['a11yPhoto']
+                  .replaceAll('{kind}', s['photoKind_${p.kind.name}'])
+                  .replaceAll('{n}', '${photos.where((o) => o.kind == p.kind).toList().indexOf(p) + 1}'),
               child: GestureDetector(
                 key: Key('photo-${p.id}'),
                 onTap: () => onOpen(p),

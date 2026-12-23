@@ -58,7 +58,9 @@ class ProfileGreenScaffold extends StatelessWidget {
                       children: [
                         BackButton(color: fg),
                         Expanded(
-                          child: Text(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
                             title,
                             textAlign: TextAlign.center,
                             maxLines: 2,
@@ -70,6 +72,7 @@ class ProfileGreenScaffold extends StatelessWidget {
                               color: fg,
                               height: 1.25,
                             ),
+                          ),
                           ),
                         ),
                         // Mirrors the back button so the title stays centered.

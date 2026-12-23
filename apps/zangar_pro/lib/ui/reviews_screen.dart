@@ -167,7 +167,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       selected: _ratingFilter == value,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _ratingFilter = value),
-                      label: Text(label),
+                      label: Text(
+                        label,
+                        semanticsLabel: value == null
+                            ? null
+                            : s['a11yRatingFilter']
+                                  .replaceAll(
+                                    '{n}',
+                                    value == 0 ? '1–2' : '$value',
+                                  )
+                                  .replaceAll('{count}', '${countFor(value)}'),
+                      ),
                       visualDensity: VisualDensity.compact,
                       labelStyle: TextStyle(
                         fontSize: 13,
@@ -214,18 +224,21 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   /// target screen in the Pro app and is not drawn.
   Widget _summary(Strings s, TextTheme t, ZangarColors z, ProMe me) {
     Widget cell(Widget value, String caption) => Expanded(
-      child: Column(
-        children: [
-          FittedBox(fit: BoxFit.scaleDown, child: value),
-          const SizedBox(height: 2),
-          Text(
-            caption,
-            textAlign: TextAlign.center,
-            style: t.bodySmall?.copyWith(color: z.muted),
-          ),
-        ],
+      child: MergeSemantics(
+        child: Column(
+          children: [
+            FittedBox(fit: BoxFit.scaleDown, child: value),
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              style: t.bodySmall?.copyWith(color: z.muted),
+            ),
+          ],
+        ),
       ),
     );
+    final average = me.ratingAvg!.toStringAsFixed(1).replaceAll('.', ',');
     final big = TextStyle(
       fontFamily: 'Manrope',
       fontSize: 28,
@@ -239,16 +252,18 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         child: Row(
           children: [
             cell(
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    me.ratingAvg!.toStringAsFixed(1).replaceAll('.', ','),
-                    style: big,
+              Semantics(
+                label: s['a11yRating'].replaceAll('{n}', average),
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(average, style: big),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.star, size: 24, color: reviewStarColor),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.star, size: 24, color: reviewStarColor),
-                ],
+                ),
               ),
               s['ratingAvgLabel'],
             ),

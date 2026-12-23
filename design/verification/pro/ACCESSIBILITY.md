@@ -43,17 +43,47 @@ Pro overrides `primaryContainer` (`#D1FAE5` light, `#064E3B` dark) so these pair
 screens that use the Pro theme; recorded for the package owner. Light `muted` on the Pro background
 is 4.52:1 (passes with 0.02 margin; any change of background must be re-checked).
 
+## Fixed (semantics, no visual change)
+
+Screen-reader-only strings are RU/KK/EN in `lib/ui/localization/a11y.dart`. The only user-visible text
+difference is the long-press tooltip of the schedule arrows and of the sign-out sheet close button.
+
+- Photos: grid tiles, job photo row, report before/after photos, the full-screen viewer, the
+  pre-upload preview and the upload queue are labelled by kind (numbered where the photo exists on the
+  server, e.g. "Before: photo 1"). A group without a photo gets no label.
+- Rating: stars are one spoken value ("Rating 4 out of 5") and the number beside them is not repeated
+  (review card, review details). The average in the reviews summary and profile band says the same.
+  Filter chips are spoken in words instead of the star glyph.
+- Review criteria chips say yes/no (previously only the check/minus glyph showed it).
+- Schedule: title, orders-section title and company-schedule title are headings; week and month days
+  speak weekday, date and number of orders once (month column letters excluded); previous/next arrows
+  are named (both used to say "Day"/"Week"/"Month"); company schedule rows read as one item.
+- Availability screen: title and section titles are headings; back control and switch are named.
+- Profile sub-screens: `ProfileGreenScaffold` title and help section titles are headings; language and
+  theme options expose the checked state; menu rows are buttons; the avatar initials are not read out.
+
+Asserted in the test: reading order of schedule (day view), reviews list, review details, profile
+band, help/company/my-data headings and language choice; labels of photos, arrows and day cells.
+
+## Findings in the app, not fixed (need a visual change)
+
+Profile band gradient, lightest stop `#059669` (white on it is 3.77:1; passes 3:1 for the large bold
+title and name only):
+
+- specialty line (white 85%) and completed-jobs line (white 90%) are small text below 4.5:1;
+- the white 12 px status text on the `#34D399` pill is below 3:1.
+
+The ratios are asserted as still failing in the test. The gradient and pill are reference colours, so
+changing them needs an owner decision. The count badge over photos (white on black 54%) passes even on
+a white photo.
+
 ## Remaining / not covered
 
-- Reading order and heading structure were verified on dashboard, job details, support only; schedule,
-  profile sub-screens, reviews not individually asserted (profile band and pushed headers covered
-  through shared widgets).
-- Photos (`Image.network` in job photo row, report photos, photo grid) have no semantic label; they
-  are evidence thumbnails without alt text from the API. Needs a product decision (e.g. "Before photo 1").
-- Rating stars (`starsRow`) are silent icons; the numeric rating text beside them is announced.
-- CustomPaint illustrations / brand mark: brand mark is labelled `ZANGAR`; state illustrations rely
-  on adjacent title text (decorative); not individually asserted.
-- Contrast of gradient overlays on the profile band and text over photos not computed.
+- Reading order of the remaining screens (week/month order below the day cells, disputes,
+  notifications, estimates, security/passkey/devices, app settings) is not individually asserted.
+- Subtitle on the `ProfileGreenScaffold` band and the caption pills over photos: contrast not computed.
+- Brand mark is labelled `ZANGAR` and the reviews state illustration is silent (asserted); other
+  illustrations are not individually asserted.
 - Device-only: TalkBack and VoiceOver focus order, swipe navigation, live-region behaviour of
   snackbars/errors, switch/button announcements per platform, Switch Access, font-scale 200% on a
   real device, Reduce Motion.

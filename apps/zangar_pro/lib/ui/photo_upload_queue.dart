@@ -150,6 +150,10 @@ class _Row extends StatelessWidget {
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
+                  semanticLabel: s['a11yPhotoNew'].replaceAll(
+                    '{kind}',
+                    s['photoKind_${item.kindKey}'],
+                  ),
                   errorBuilder: (_, _, _) =>
                       const SizedBox(width: 56, height: 56),
                 ),

@@ -179,7 +179,13 @@ class _PhotosSectionState extends State<PhotosSection> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          content: Image.network(url, key: const Key('photo-view'), fit: BoxFit.contain, errorBuilder: (_, _, _) => Text(s['photoViewFailed'])),
+          content: Semantics(
+            image: true,
+            label: s['a11yPhoto']
+                .replaceAll('{kind}', s['photoKind_${p.kind.name}'])
+                .replaceAll('{n}', '${_photos.where((o) => o.kind == p.kind && o.status == PhotoStatus.uploaded).map((o) => o.id).toList().indexOf(p.id) + 1}'),
+            child: Image.network(url, key: const Key('photo-view'), fit: BoxFit.contain, errorBuilder: (_, _, _) => Text(s['photoViewFailed'])),
+          ),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s['close']))],
         ),
       );
@@ -409,6 +415,10 @@ class _PhotoPreviewScreen extends StatelessWidget {
                       bytes,
                       key: const Key('photo-preview'),
                       fit: BoxFit.cover,
+                      semanticLabel: s['a11yPhotoNew'].replaceAll(
+                        '{kind}',
+                        s['photoKind_${kind.name}'],
+                      ),
                       errorBuilder: (_, _, _) => Center(
                         child: Text(
                           s['photoBadType'],

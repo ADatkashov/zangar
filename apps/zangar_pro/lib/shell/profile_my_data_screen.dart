@@ -42,14 +42,17 @@ class ProfileMyDataScreen extends StatelessWidget {
                 ),
                 shape: BoxShape.circle,
               ),
-              child: Center(
-                child: Text(
-                  _initials(me.name),
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: ZangarColors.of(context).primary,
+              // The initials repeat the name field below.
+              child: ExcludeSemantics(
+                child: Center(
+                  child: Text(
+                    _initials(me.name),
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: ZangarColors.of(context).primary,
+                    ),
                   ),
                 ),
               ),
