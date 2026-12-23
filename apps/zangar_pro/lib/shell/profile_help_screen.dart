@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../ui/pro_chrome.dart';
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
+import 'profile_green_scaffold.dart';
 
 /// Help page (ref 76): FAQ and the way to write to support.
 class ProfileHelpScreen extends StatelessWidget {
@@ -29,8 +30,8 @@ class ProfileHelpScreen extends StatelessWidget {
       7: Icons.person_outline,
       4: Icons.schedule_outlined,
     };
-    return Scaffold(
-      appBar: AppBar(title: Text(s['helpTitle'])),
+    return ProfileGreenScaffold(
+      title: s['helpTitle'],
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -81,13 +82,19 @@ class ProfileHelpScreen extends StatelessWidget {
           ZCard(
             child: Column(
               children: [
-                for (final n in [1, 5, 2, 3, 6, 7, 4])
+                for (final n in [1, 5, 2, 3, 6, 7, 4]) ...[
+                  // Ref 76: hairline between questions, compact rows.
+                  if (n != 1) Divider(height: 1, color: z.outline),
                   ExpansionTile(
                     key: Key('faq-$n'),
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    visualDensity: VisualDensity.compact,
                     leading: Icon(faqIcons[n], color: z.primary, size: 24),
                     title: Text(s['faq${n}Q']),
                     children: [ListTile(title: Text(s['faq${n}A']))],
                   ),
+                ],
               ],
             ),
           ),

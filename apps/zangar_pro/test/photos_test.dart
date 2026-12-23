@@ -81,7 +81,7 @@ void main() {
     expect(sniffImageType(Uint8List(0)), isNull);
   });
 
-  testWidgets('fixed-kind section lists uploaded photos as a 2-column grid with an N / 20 counter', (t) async {
+  testWidgets('fixed-kind section lists uploaded photos as a mosaic with an N / 20 counter', (t) async {
     PhotoThumb.provider = (_) => MemoryImage(png);
     addTearDown(() => PhotoThumb.provider = NetworkImage.new);
     final api = FakeApi([]);
@@ -107,10 +107,12 @@ void main() {
     final a1 = t.getTopLeft(find.byKey(const Key('photo-a1')));
     final a2 = t.getTopLeft(find.byKey(const Key('photo-a2')));
     final a3 = t.getTopLeft(find.byKey(const Key('photo-a3')));
-    expect(a2.dy, a1.dy); // second tile shares the first row
+    // mosaic (refs 49-52): first photo spans two rows, the next two stack beside it
+    expect(a2.dy, a1.dy);
     expect(a2.dx, greaterThan(a1.dx));
-    expect(a3.dy, greaterThan(a1.dy)); // third wraps to a new row
-    expect(a3.dx, a1.dx);
+    expect(a3.dy, greaterThan(a2.dy));
+    expect(a3.dx, a2.dx);
+    expect(t.getSize(find.byKey(const Key('photo-a1'))).height, greaterThan(t.getSize(find.byKey(const Key('photo-a2'))).height * 1.9));
   });
 
   testWidgets('pick, preview, upload with the server-reserved URL, confirm, and show it uploaded', (t) async {

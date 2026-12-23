@@ -499,6 +499,7 @@ void main() {
           bookingId: 'b1',
           orderNumber: 'Z-1002',
           serviceTitle: 'Ремонт смесителя',
+          slot: DateTime(2026, 12, 7, 9),
           reason: 'quality',
           description: 'Не устраивает качество',
           status: 'open',
@@ -508,6 +509,8 @@ void main() {
       await pumpScreen(t, api, DisputesScreen(api: api));
       await t.tap(find.byKey(const Key('dispute-d1')));
       await t.pumpAndSettle();
+      // The order card shows the booked slot the API sends (ref 65).
+      expect(find.byKey(const Key('dispute-slot')), findsOneWidget);
       for (var i = 0; i < 6; i++) {
         if (find.byKey(const Key('thread-input')).evaluate().isNotEmpty) break;
         await t.drag(find.byType(ListView).first, const Offset(0, -250));

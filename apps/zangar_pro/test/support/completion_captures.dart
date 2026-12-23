@@ -13,6 +13,7 @@ import 'package:zangar_pro/ui/estimate_editor_screen.dart';
 import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 
+import 'pushed.dart';
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
@@ -441,8 +442,22 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro60',
-      AvailabilityScreen(api: tripApi(), initialAvailable: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
+    );
+    await captureScreen(
+      t,
+      'pro60_320',
+      AvailabilityScreen(api: api, initialAvailable: true),
+      logical: const Size(320, 800),
+      textScale: 1.5,
+    );
+    await captureScreen(
+      t,
+      'pro60_dark',
+      AvailabilityScreen(api: api, initialAvailable: true),
+      logical: const Size(369, 800),
+      mode: ThemeMode.dark,
     );
   });
 
@@ -462,14 +477,16 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro41',
-      EstimateEditorScreen(
-        api: tripApi(),
-        jobId: 'r',
-        initialTitle: 'Ремонт смесителя на кухне',
-        orderNumber: 'ZP-01458',
-        job: job,
-        onCall: () {},
-        onDirections: () async {},
+      Pushed(
+        EstimateEditorScreen(
+          api: tripApi(),
+          jobId: 'r',
+          initialTitle: 'Ремонт смесителя на кухне',
+          orderNumber: 'ZP-01458',
+          job: job,
+          onCall: () {},
+          onDirections: () async {},
+        ),
       ),
       settle: (t) async {
         await t.pumpAndSettle();

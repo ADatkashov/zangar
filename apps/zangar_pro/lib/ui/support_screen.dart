@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'support_create_screen.dart';
 import 'strings.dart';
+import 'support_list_card.dart';
 import 'thread_view.dart';
 
 /// The specialist's support requests (refs 77–79): create by client-generated id, list, thread.
@@ -85,6 +86,7 @@ class _SupportScreenState extends State<SupportScreen> {
         actions: [
           IconButton(
             key: const Key('support-search-toggle'),
+            tooltip: s['supportSearchTooltip'],
             icon: const Icon(Icons.search),
             onPressed: () => setState(() {
               _searchOpen = !_searchOpen;
@@ -260,60 +262,13 @@ class _SupportScreenState extends State<SupportScreen> {
           for (final r in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
+              child: SupportListCard(
                 key: Key('support-${r.id}'),
+                request: r,
+                category: _catLabel(s, r.category),
+                title: _titleLine(r.message),
+                preview: _previewLine(r.message),
                 onTap: () => _open(r),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          _catLabel(s, r.category),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                        ),
-                        const Spacer(),
-                        Text(
-                          formatWhen(s.lang, r.createdAt),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _titleLine(r.message),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (_previewLine(r.message).isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        _previewLine(r.message),
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    const SizedBox(height: ZSpace.sm),
-                    Row(
-                      children: [
-                        ZStatusBadge(
-                          kind: r.status == 'answered'
-                              ? ZStatusKind.success
-                              : ZStatusKind.pending,
-                          label: r.status == 'answered'
-                              ? s['statusAnswered']
-                              : s['statusOpen'],
-                        ),
-                        const Spacer(),
-                        Icon(Icons.chevron_right, color: z.muted, size: 22),
-                      ],
-                    ),
-                  ],
-                ),
               ),
             ),
         ],
@@ -347,49 +302,43 @@ class _SupportScreenState extends State<SupportScreen> {
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
           appBar: AppBar(title: Text(s['requestDetailsTitle'])),
-          body: ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        Text(_catLabel(s, r.category), style: t.titleMedium),
-                        ZStatusBadge(
-                          kind: r.status == 'answered'
-                              ? ZStatusKind.success
-                              : ZStatusKind.pending,
-                          label: r.status == 'answered'
-                              ? s['statusAnswered']
-                              : s['statusOpen'],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(formatWhen(s.lang, r.createdAt), style: t.bodySmall),
-                    const SizedBox(height: ZSpace.sm),
-                    Text(_plainMessage(r.message), style: t.bodyLarge),
-                    if (r.reply != null && r.reply!.trim().isNotEmpty) ...[
-                      const Divider(height: ZSpace.lg),
-                      Text(s['supportReply'], style: t.titleSmall),
-                      Text(r.reply!, style: t.bodyMedium),
+          body: ThreadView(
+            load: () => widget.api.supportMessages(r.id),
+            post: (id, body) async {
+              await widget.api.postSupportMessage(r.id, id, body);
+            },
+            header: ZCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: ZSpace.sm,
+                    runSpacing: ZSpace.xs,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text(_catLabel(s, r.category), style: t.titleMedium),
+                      ZStatusBadge(
+                        kind: r.status == 'answered'
+                            ? ZStatusKind.success
+                            : ZStatusKind.pending,
+                        label: r.status == 'answered'
+                            ? s['statusAnswered']
+                            : s['statusOpen'],
+                      ),
                     ],
+                  ),
+                  const SizedBox(height: ZSpace.xs),
+                  Text(formatWhen(s.lang, r.createdAt), style: t.bodySmall),
+                  const SizedBox(height: ZSpace.sm),
+                  Text(_plainMessage(r.message), style: t.bodyLarge),
+                  if (r.reply != null && r.reply!.trim().isNotEmpty) ...[
+                    const Divider(height: ZSpace.lg),
+                    Text(s['supportReply'], style: t.titleSmall),
+                    Text(r.reply!, style: t.bodyMedium),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: ZSpace.md),
-              ThreadView(
-                load: () => widget.api.supportMessages(r.id),
-                post: (id, body) async {
-                  await widget.api.postSupportMessage(r.id, id, body);
-                },
-              ),
-            ],
+            ),
           ),
         ),
       ),

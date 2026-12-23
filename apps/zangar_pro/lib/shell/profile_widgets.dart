@@ -62,8 +62,8 @@ class ProfileMenuRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 28),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFF047857), size: 25),
-              const SizedBox(width: 15),
+              Icon(icon, color: const Color(0xFF047857), size: 22),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +71,7 @@ class ProfileMenuRow extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        fontSize: 15.5,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: z.ink,
                         height: 1.25,
@@ -83,7 +83,7 @@ class ProfileMenuRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           color: z.muted,
                           height: 1.2,
                         ),
@@ -108,14 +108,14 @@ class ProfileMenuRow extends StatelessWidget {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13.5, color: z.muted),
+                          style: TextStyle(fontSize: 13, color: z.muted),
                         ),
                       ),
                     if (onTap != null)
                       Icon(
                         Icons.chevron_right,
                         color: z.ink.withValues(alpha: 0.6),
-                        size: 24,
+                        size: 22,
                       ),
                   ],
                 ),

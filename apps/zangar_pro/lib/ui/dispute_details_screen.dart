@@ -35,6 +35,28 @@ class DisputeDetailsScreen extends StatelessWidget {
     _ => s['disputeReason'],
   };
 
+  /// Calendar line of the order card (ref 65), drawn only when the API gave `slot`.
+  Widget? _slotLine(Strings s, TextTheme t, ZangarColors z) {
+    final slot = dispute.slot;
+    if (slot == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(Icons.calendar_today_outlined, size: 16, color: z.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              formatWhen(s.lang, slot.toLocal()),
+              key: const Key('dispute-slot'),
+              style: t.bodyMedium?.copyWith(color: z.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Ref 65 review-status stepper, derived from the server status only (no invented timestamps):
   /// created is always done, review is current while open, all steps done once decided.
   Widget _statusSteps(Strings s, TextTheme t, ZangarColors z, ProDispute d) {
@@ -188,6 +210,7 @@ class DisputeDetailsScreen extends StatelessWidget {
                         style: t.bodyMedium?.copyWith(color: z.muted),
                       );
                 final badge = ZStatusBadge(kind: badgeKind, label: badgeLabel);
+                final slot = _slotLine(s, t, z);
                 // Narrow phones: the badge drops to the subtitle line (see reviews).
                 if (constraints.maxWidth < 380) {
                   return Column(
@@ -201,12 +224,22 @@ class DisputeDetailsScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(child: subtitle ?? const SizedBox.shrink()),
+                          if (subtitle != null)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: constraints.maxWidth * 0.6,
+                              ),
+                              child: subtitle,
+                            ),
                           badge,
                         ],
                       ),
+                      ?slot,
                     ],
                   );
                 }
@@ -218,7 +251,7 @@ class DisputeDetailsScreen extends StatelessWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [title, ?subtitle],
+                        children: [title, ?subtitle, ?slot],
                       ),
                     ),
                     const SizedBox(width: 8),
