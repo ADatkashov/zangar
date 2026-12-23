@@ -6,6 +6,7 @@ import '../orders/work_report.dart';
 import 'biz_chrome.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import 'unsaved_changes_guard.dart';
 
 class _Line {
   _Line(this.kind, {String title = '', int qty = 1, String? unit, int price = 0})
@@ -47,6 +48,7 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
     if (widget.estimate.lines.isEmpty) _Line('service', title: widget.estimate.title, price: widget.estimate.amountTenge),
   ];
   late final _note = TextEditingController(text: widget.estimate.note ?? '');
+  late final int _initialLines = _lines.length;
   bool _busy = false;
   String? _error;
 
@@ -166,7 +168,10 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
     final z = ZangarColors.of(context);
     final dark = theme.brightness == Brightness.dark;
     final number = widget.order.orderNumber;
-    return Scaffold(
+    return UnsavedChangesGuard(
+      controllers: [for (final l in _lines.take(_initialLines)) ...[l.title, l.qty, l.price], _note],
+      extraDirty: _lines.length != _initialLines,
+      child: Scaffold(
       appBar: BizAppBar(title: Text(s['estimateEditTitle']), subtitle: number.isEmpty ? null : '${s['orderWord']} №$number'),
       body: ListView(
         key: const Key('estimate-edit-form'),
@@ -216,6 +221,6 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
