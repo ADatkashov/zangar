@@ -3905,7 +3905,7 @@ paths:
   /api/v1/control/analytics/retention:
     get:
       operationId: controlAnalyticsRetention
-      summary: Conversion and retention (095): funnel, rates in basis points, daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)
+      summary: "Conversion and retention (095): funnel, rates in basis points, daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
       parameters:
         - {name: from, in: query, required: false, schema: {type: string, format: date-time}}
         - {name: to, in: query, required: false, schema: {type: string, format: date-time}}
@@ -3973,7 +3973,7 @@ paths:
   /api/v1/control/settings/notifications:
     get:
       operationId: controlSettingsNotifications
-      summary: Notification settings (112): channels by real wiring, push template catalog, delivery stats (role control AND audience zangar-control-api)
+      summary: "Notification settings (112): channels by real wiring, push template catalog, delivery stats (role control AND audience zangar-control-api)"
       parameters:
         - {name: app, in: query, required: false, schema: {type: string, enum: [client, business, pro, control]}}
         - {name: category, in: query, required: false, schema: {type: string, enum: [orders, reminders, support]}}
@@ -5059,7 +5059,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         title: {type: string}
-        summary: {type: string}
+        summary: "{type: string}"
         priceFrom: {type: integer}
         currency: {type: string, example: KZT}
         city: {type: string}
@@ -5190,7 +5190,7 @@ components:
       required: [title, summary, priceFrom, masterName]
       properties:
         title: {type: string, maxLength: 120}
-        summary: {type: string, maxLength: 500}
+        summary: "{type: string, maxLength: 500}"
         priceFrom: {type: integer, minimum: 0, maximum: 100000000}
         masterName: {type: string, maxLength: 120}
         included: {type: array, maxItems: 12, items: {type: string, maxLength: 120}}
@@ -5629,7 +5629,7 @@ components:
       properties:
         city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
         title: {type: string}
-        summary: {type: string}
+        summary: "{type: string}"
         priceFrom: {type: integer, minimum: 0}
         masterName: {type: string}
         masterPhotoUrl: {type: [string, 'null'], pattern: '^https://'}
