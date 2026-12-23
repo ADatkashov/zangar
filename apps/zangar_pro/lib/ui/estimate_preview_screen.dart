@@ -171,14 +171,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 58,
-        title: Text(
-          s['estimatePreviewTitle'],
-          maxLines: 2,
-          style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink, height: 1.15),
-        ),
-      ),
+      appBar: _previewAppBar(s['estimatePreviewTitle'], z.ink),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -397,21 +390,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          ZCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, color: z.muted, size: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    s['estimatePreviewNote'],
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _PreviewNote(s['estimatePreviewNote']),
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
             Semantics(
@@ -461,6 +440,36 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+AppBar _previewAppBar(String title, Color ink) => AppBar(
+  toolbarHeight: 58,
+  title: Text(
+    title,
+    maxLines: 2,
+    style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: ink, height: 1.15),
+  ),
+);
+
+/// Disclaimer card under the totals.
+class _PreviewNote extends StatelessWidget {
+  const _PreviewNote(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return ZCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: z.muted, size: 22),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.muted))),
+        ],
       ),
     );
   }
