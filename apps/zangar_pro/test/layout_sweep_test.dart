@@ -242,7 +242,14 @@ final _screens = <_Screen>[
   _Screen('support', () => SupportScreen(api: _richApi())),
   _Screen(
     'availability',
-    () => AvailabilityScreen(api: tripApi(), initialAvailable: true),
+    () => AvailabilityScreen(
+      api: tripApi()
+        ..scheduleData.addAll([
+          for (var d = 1; d <= 5; d++)
+            ProScheduleDay(weekday: d, start: '09:00', end: '18:00'),
+        ]),
+      initialAvailable: true,
+    ),
   ),
   _Screen(
     'notifications',

@@ -116,9 +116,12 @@ class ReviewCard extends StatelessWidget {
                 ),
                 if (r.orderNumber != null) ...[
                   const SizedBox(width: 8),
-                  Flexible(
+                  // Natural width (capped) so the service name is not squeezed to two lines.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
                     child: Text(
                       s['orderNumberTitle'].replaceAll('{n}', r.orderNumber!),
+                      textAlign: TextAlign.end,
                       style: t.bodySmall?.copyWith(color: z.muted),
                     ),
                   ),

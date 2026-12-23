@@ -108,21 +108,12 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
         children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))],
       );
     } else if (feed.items.isEmpty) {
-      body = Center(
+      body = ProCenteredState(
         key: const Key('notifications-empty'),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ExcludeSemantics(child: ProBellStateIllustration()),
-              const SizedBox(height: 18),
-              Text(s['ntfEmptyTitle'], textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink)),
-              const SizedBox(height: 8),
-              Text(s['ntfEmptyBody'], textAlign: TextAlign.center, style: TextStyle(fontSize: 16, height: 1.4, color: z.muted)),
-            ],
-          ),
-        ),
+        titleSize: 26,
+        illustration: const ProBellStateIllustration(),
+        title: s['ntfEmptyTitle'],
+        message: s['ntfEmptyBody'],
       );
     } else {
       final all = feed.items;

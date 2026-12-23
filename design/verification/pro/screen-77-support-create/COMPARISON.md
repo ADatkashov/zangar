@@ -17,3 +17,6 @@ Honest absences (no dead controls):
 - Status bar / home indicator in the reference are device chrome, not captured by the harness.
 
 Status stays PARTIAL (blocked on Pro photo endpoint and subject field).
+
+## Round 4 re-check (evidence compare-round3-recheck.png, after-round3.png)
+Re-captured against the exact reference: no further delta that the contract supports. Тема and Вложения remain honest absences (no subject field; no Pro photo endpoint); Категория lists the real enum.

@@ -267,8 +267,9 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
               onPressed: () => Navigator.pop(ctx, false),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
-                backgroundColor: z.skeleton,
+                backgroundColor: z.card,
                 foregroundColor: z.ink,
+                side: BorderSide(color: z.outline),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
