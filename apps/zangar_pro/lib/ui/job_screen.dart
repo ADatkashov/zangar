@@ -24,6 +24,7 @@ import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
 import 'job_route_strip.dart';
+import 'job_route_actions.dart';
 import 'estimate_detail_screen.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
@@ -385,6 +386,8 @@ class _JobScreenState extends State<JobScreen> {
             // the real route screen; the mock's live route line and ETA chip
             // need a device-location leg the job contract does not carry).
             JobRouteStrip(job: _job, onDirections: _openDirections, onCall: _callCustomer),
+            const SizedBox(height: ZSpace.sm),
+            JobRouteActions(job: _job, busy: _busy, onDirections: _openDirections, onCall: _callCustomer),
             const SizedBox(height: ZSpace.sm),
           ],
           JobRefCard(

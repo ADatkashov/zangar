@@ -104,10 +104,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                       s['declineTitle'],
                       style: TextStyle(
                         fontFamily: 'Manrope',
-                        fontSize: 21,
+                        fontSize: 25,
                         fontWeight: FontWeight.w800,
                         color: z.ink,
-                        height: 1.25,
+                        height: 1.2,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -283,6 +283,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                   minimumSize: const Size.fromHeight(54),
                   backgroundColor: z.danger,
                   foregroundColor: Colors.white,
+                  // Before a reason is chosen the button keeps the red identity of the
+                  // mock, muted: the reason stays required (backend contract).
+                  disabledBackgroundColor: z.danger.withValues(alpha: 0.4),
+                  disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -294,13 +298,14 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                 child: Text(_busy ? '…' : s['declineConfirmButton']),
               ),
               const SizedBox(height: ZSpace.sm),
-              FilledButton(
+              OutlinedButton(
                 key: const Key('decline-back'),
                 onPressed: _busy ? null : () => Navigator.pop(context),
-                style: FilledButton.styleFrom(
+                style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  backgroundColor: z.skeleton,
+                  backgroundColor: z.card,
                   foregroundColor: z.ink,
+                  side: BorderSide(color: z.outline.withValues(alpha: 0.8)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

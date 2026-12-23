@@ -186,9 +186,8 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ),
-        if ((job.status == JobStatus.accepted ||
-                job.status == JobStatus.enRoute) &&
-            job.street.trim().isNotEmpty)
+        // En route the same action sits in the route action row above the card (ref 29).
+        if (job.status == JobStatus.accepted && job.street.trim().isNotEmpty)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(

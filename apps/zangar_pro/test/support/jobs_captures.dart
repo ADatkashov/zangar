@@ -468,5 +468,25 @@ void registerJobsCaptures() {
       JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
       settle: (_) => openAction('action-decline'),
     );
+    // Round 3: the changed screens again at 320 dp and in dark mode.
+    for (final (suffix, size, mode) in [
+      ('_320', const Size(320, 640), ThemeMode.light),
+      ('_dark', const Size(412, 800), ThemeMode.dark),
+    ]) {
+      for (final (name, status, trigger) in [
+        ('pro23', JobStatus.assigned, 'action-decline'),
+        ('pro28', JobStatus.accepted, 'action-depart'),
+        ('pro30', JobStatus.enRoute, 'action-arrive'),
+      ]) {
+        await captureScreen(
+          t,
+          '$name$suffix',
+          JobScreen(job: rich(status), api: tripApi()),
+          logical: size,
+          mode: mode,
+          settle: (_) => openAction(trigger),
+        );
+      }
+    }
   });
 }
