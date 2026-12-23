@@ -38,12 +38,6 @@ class JobDetailsCard extends StatelessWidget {
 
   String _timeLine() => formatTimeRange(job.slot, job.slotEnd);
 
-  /// Booked slot length (ref 24 "Временной слот"); null when the server sent no end.
-  int? _slotMinutes() {
-    final m = job.slotEnd?.difference(job.slot).inMinutes;
-    return m == null || m <= 0 ? null : m;
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -143,18 +137,11 @@ class JobDetailsCard extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                    Text(
-                      _timeLine(),
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: z.muted,
-                        height: 1.3,
-                      ),
-                    ),
+                    Text(_timeLine(), style: TextStyle(fontSize: 15, color: z.muted, height: 1.3)),
                   ],
                 ),
               ),
-              if (_slotMinutes() != null) _SlotDuration(minutes: _slotMinutes()!),
+              _SlotDuration(job: job),
             ],
           ),
         ),
@@ -348,14 +335,15 @@ class JobDetailsCard extends StatelessWidget {
 
 /// Ref 24: the booked slot length next to the date ("Временной слот / 2 ч").
 class _SlotDuration extends StatelessWidget {
-  const _SlotDuration({required this.minutes});
-  final int minutes;
+  const _SlotDuration({required this.job});
+  final Job job;
 
   @override
   Widget build(BuildContext context) {
+    final minutes = job.slotEnd?.difference(job.slot).inMinutes ?? 0;
     // Narrow / enlarged-text layouts keep the date row readable instead.
     final mq = MediaQuery.of(context);
-    if (mq.size.width < 400 || mq.textScaler.scale(16) > 20) return const SizedBox.shrink();
+    if (minutes <= 0 || mq.size.width < 400 || mq.textScaler.scale(16) > 20) return const SizedBox.shrink();
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final h = minutes ~/ 60;
