@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../orders/orders_api.dart';
 
 /// Operator actions on an order (slots 044, 045, 046; ADR-018) over `/api/v1/control/booking-requests/{id}`.
 /// Every mutation needs an explicit reason and a client-generated idempotency key (reuse the same key when retrying the
@@ -140,10 +141,7 @@ class HttpOrderActionsApi implements OrderActionsApi {
       orderId,
       '/reschedule',
       idempotencyKey: idempotencyKey,
-      body: {
-        'slot': slot.toUtc().toIso8601String(),
-        'reason': reason.trim(),
-      },
+      body: {'slot': slot.toUtc().toIso8601String(), 'reason': reason.trim()},
     ),
   );
 
@@ -156,4 +154,18 @@ class HttpOrderActionsApi implements OrderActionsApi {
       parseCommunicationItem(
         await _call('POST', orderId, '/notes', body: {'body': body.trim()}),
       );
+}
+
+/// Implemented by fakes that carry their own [OrderActionsApi].
+abstract interface class OrderActionsProvider {
+  OrderActionsApi? get actions;
+}
+
+/// The operator-actions client for a [ControlOrdersApi]: the HTTP orders client shares its base URL and sender.
+OrderActionsApi? orderActionsOf(ControlOrdersApi api) {
+  if (api is OrderActionsProvider) return (api as OrderActionsProvider).actions;
+  if (api is HttpControlOrdersApi) {
+    return HttpOrderActionsApi(baseUrl: api.baseUrl, send: api.send);
+  }
+  return null;
 }
