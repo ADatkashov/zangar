@@ -125,7 +125,7 @@ const companyEn = <String, String>{
   'companyPhone': 'Phone',
   'companyWhatsapp': 'WhatsApp',
   'companyStatus': 'Status',
-  'companyStatusVerified': 'Active',
+  'companyStatusActive': 'Active',
   'companyLoadFailed': 'Could not load the company profile',
   'companyEmpty': 'Company details are unavailable.',
   'companyEditBlocked': 'Editing the company profile is not available yet.',
