@@ -8,6 +8,7 @@ import 'pro_chrome.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
 import 'plural.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 
 /// The specialist's own customer reviews (refs 61–63). The headline rating comes from /pro/me
@@ -83,11 +84,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     }
     if (_error != null && _reviews == null) {
-      return ZErrorState(
+      return ProLoadErrorState(
         key: const Key('reviews-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
+        error: _error!,
         onRetry: _load,
       );
     }
