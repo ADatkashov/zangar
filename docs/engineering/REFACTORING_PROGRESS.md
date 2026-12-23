@@ -319,6 +319,10 @@ The 914-line capture suite now has a 13-line entry point, five scenario modules 
 
 Replaced the 938-line ui_test.dart with workspace, order details and queue suites (191, 150 and 262 lines). Shared order and service fixtures no longer require imports from test entry points. All 34 distinct test titles in the two source suites preserved. Business analyzer clean, 136 passed and 64 skipped.
 
+## R11 — Checkout capture steps
+
+Shared slot selection and address entry with the functional checkout suite. Both optional checkout journeys now verify placement and tracking at 320 and 360 dp. Preserved 14 capture names. checkout_test.dart 456 → 433 lines, screenshots_test.dart 80 → 93, shared steps 29. Local analyzer clean and 24 checkout, screenshot and golden tests passed. No production changes.
+
 ## R11 — Pro empty history
 
 Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized empty titles. Two runs of 16 captures matched, only 83 changed from baseline. Analyzer clean, 59 passed, 26 skipped in the regular suite.

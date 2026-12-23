@@ -13,30 +13,7 @@ import 'booking_test.dart' show FakeBackend, electrician, lastOrders, pause, sig
 import 'checkout_fakes.dart';
 import 'orders_fakes.dart';
 
-Future<void> tapKey(WidgetTester t, String k) async {
-  await t.ensureVisible(find.byKey(Key(k)));
-  await t.pumpAndSettle();
-  await t.tap(find.byKey(Key(k)));
-  await pause(t);
-}
-
-/// Service list -> service details -> checkout details.
-Future<void> openCheckout(WidgetTester t) async {
-  await tapKey(t, 'service-el');
-  await tapKey(t, 'order-button');
-}
-
-Future<void> pickSlot(WidgetTester t, [String slot = '14:00']) async {
-  await tapKey(t, 'checkout-time');
-  await tapKey(t, 'slot-$slot');
-}
-
-Future<void> typeAddress(WidgetTester t, String street) async {
-  await tapKey(t, 'checkout-address-field');
-  await t.enterText(find.byKey(const Key('address-search')), street);
-  await t.pump(const Duration(milliseconds: 600));
-  await pause(t);
-}
+import 'checkout_steps.dart';
 
 void main() {
   late FakeBackend b;
