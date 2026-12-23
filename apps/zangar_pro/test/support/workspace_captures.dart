@@ -309,13 +309,18 @@ void registerWorkspaceCaptures() {
 
   testWidgets('capture empty states 81-88', skip: !shotsEnabled, (t) async {
     const logical = Size(369, 800);
+    // Every state is captured light 369 dp, dark, and 320 dp / 2x text / kk.
+    Future<void> shot(String name, Widget Function() screen, {Future<void> Function(WidgetTester)? settle}) async {
+      await captureScreen(t, name, screen(), logical: logical, settle: settle);
+      await captureScreen(t, '${name}_dark', screen(), logical: logical, mode: ThemeMode.dark, settle: settle);
+      await captureScreen(t, '${name}_320', screen(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: settle);
+    }
+
     Future<void> ordersSeg(String name, String seg) async {
       final api = ui.FakeApi([]);
-      await captureScreen(
-        t,
+      await shot(
         name,
-        shell(api),
-        logical: logical,
+        () => shell(api),
         settle: (t) async {
           await selectOrderSegment(t, seg);
           final empty = find.byKey(const Key('jobs-empty'));
@@ -337,19 +342,12 @@ void registerWorkspaceCaptures() {
     await ordersSeg('pro81', 'seg-fresh');
     await ordersSeg('pro82', 'seg-active');
     await ordersSeg('pro83', 'seg-history');
-    await captureScreen(
-      t,
-      'pro85',
-      ReviewsScreen(api: ui.FakeApi([])),
-      logical: logical,
-    );
+    await shot('pro85', () => ReviewsScreen(api: ui.FakeApi([])));
     final offline = ui.FakeApi([])
       ..listError = const JobsApiException(0, 'offline');
-    await captureScreen(
-      t,
+    await shot(
       'pro86',
-      shell(offline),
-      logical: logical,
+      () => shell(offline),
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
@@ -357,22 +355,18 @@ void registerWorkspaceCaptures() {
     );
     final broken = ui.FakeApi([])
       ..listError = const JobsApiException(500, 'internal_error');
-    await captureScreen(
-      t,
+    await shot(
       'pro87',
-      shell(broken),
-      logical: logical,
+      () => shell(broken),
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
       },
     );
     final gated = tripApi()..listGate = Completer<void>();
-    await captureScreen(
-      t,
+    await shot(
       'pro88',
-      shell(gated),
-      logical: logical,
+      () => shell(gated),
       settle: (t) async {
         await t.pump(const Duration(milliseconds: 100));
       },
