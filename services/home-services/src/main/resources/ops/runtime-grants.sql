@@ -83,3 +83,5 @@ GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
 GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
 GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
+-- ADR-017 client blocks: inserted by Control, removed on unblock (the audit log keeps the history).
+GRANT SELECT, INSERT, DELETE ON control_client_block TO :runtime_role;
