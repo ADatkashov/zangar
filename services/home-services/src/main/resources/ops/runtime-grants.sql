@@ -105,3 +105,5 @@ GRANT SELECT, INSERT, UPDATE ON geo_district, geo_zone TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime_role;
 -- Control support SLA policy (V71) is read-only configuration; priority and assignment live on support_request (already granted).
 GRANT SELECT ON support_sla_policy TO :runtime_role;
+-- Control dispute decision ledger (V75): append-only idempotency record of a decision with its optional refund.
+GRANT SELECT, INSERT ON control_dispute_decision TO :runtime_role;

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.92.0
+  version: 1.95.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -1591,7 +1591,7 @@ paths:
                   subject: {type: string}
                   role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
                   bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
-                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, CATALOG_WRITE, ANALYTICS_READ]}}
+                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, FINANCE_WRITE, CATALOG_WRITE, ANALYTICS_READ]}}
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
   /api/v1/control/admins:
@@ -4398,6 +4398,156 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlGeoCoverage'}}}}
         '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/finance/payments:
+    get:
+      operationId: controlFinancePayments
+      summary: "Control finance (061): paged payments with filters and totals over every matching row; consumer identity is never in a row (role control AND audience zangar-control-api; permission FINANCE_READ)"
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [created, processing, succeeded, failed, cancelled, refunded, partially_refunded]}}
+        - {name: provider, in: query, schema: {type: string, maxLength: 40}}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}, description: 'order number, service or company name'}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePaymentPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/finance/payments/{id}:
+    get:
+      operationId: controlFinancePayment
+      summary: "Control finance (062): payment card with order context, settlement legs, event timeline and refunds (role control AND audience zangar-control-api; FINANCE_READ)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePaymentDetail'}}}}
+        '404': {description: payment_not_found}
+  /api/v1/control/finance/payments/{id}/refund:
+    post:
+      operationId: controlFinanceRefund
+      summary: "Control finance (063): refund a succeeded payment, fully or partly. Idempotency-Key (UUID) and reason are mandatory; a retry with the same key and amount moves no money twice, the same key with another amount is 409. Audited (role control AND audience zangar-control-api; permission FINANCE_WRITE)"
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {amountTenge: {type: integer, minimum: 1, description: 'omitted means the whole remaining amount'}, reason: {type: string, minLength: 1, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePaymentDetail'}}}}
+        '400': {description: 'invalid_idempotency_key or validation_failed'}
+        '404': {description: payment_not_found}
+        '409': {description: 'invalid_state (not refundable, exceeds the charged amount, key reused with another amount)'}
+  /api/v1/control/finance/refunds:
+    get:
+      operationId: controlFinanceRefunds
+      summary: "Control finance (063): paged refunds from the payment event log with the operator and reason (role control AND audience zangar-control-api; FINANCE_READ)"
+      parameters:
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinanceRefundPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/finance/payouts:
+    get:
+      operationId: controlFinancePayouts
+      summary: "Control finance (064): per-company accrual from the settlement ledger for a period, paged. This is an accrual, NOT a bank transfer: the service stores no paid-out state (role control AND audience zangar-control-api; FINANCE_READ)"
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 120}, description: 'company name'}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePayoutPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/finance/payouts/{partnerId}:
+    get:
+      operationId: controlFinancePayout
+      summary: "Control finance (065): accrual of one company for a period with its paged ledger legs (role control AND audience zangar-control-api; FINANCE_READ)"
+      parameters:
+        - {name: partnerId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePayoutDetail'}}}}
+        '404': {description: partner_not_found}
+  /api/v1/control/finance/export:
+    get:
+      operationId: controlFinanceExport
+      summary: "Control finance (066): CSV export of payments, refunds or payouts for a period, capped at 20000 rows (header X-Report-Truncated), audited, spreadsheet-formula safe (role control AND audience zangar-control-api; FINANCE_READ)"
+      parameters:
+        - {name: kind, in: query, required: true, schema: {type: string, enum: [payments, refunds, payouts]}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+      responses:
+        '200': {description: 'CSV with a UTF-8 BOM', content: {text/csv: {schema: {type: string}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/dispute-cases:
+    get:
+      operationId: controlDisputeCases
+      summary: "Control disputes (067, 071): paged queue and history with status, reason, company, period and text filters, message and evidence counts, age (role control AND audience zangar-control-api; permission ORDERS_READ)"
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [open, resolved, rejected, cancelled]}}
+        - {name: reason, in: query, schema: {type: string, enum: [price, quality, no_show, damage, other]}}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+        - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest], default: newest}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
+        - {name: to, in: query, schema: {type: string, format: date}, description: 'last day inclusive; at most 366 days after from'}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDisputePage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/dispute-cases/{id}:
+    get:
+      operationId: controlDisputeCase
+      summary: "Control disputes (068, 069): dispute card with order and payment context, client subject, evidence photos (open them through GET /control/disputes/{id}/photos/{photoId}/view) and repeat counts (role control AND audience zangar-control-api; ORDERS_READ)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDisputeDetail'}}}}
+        '404': {description: dispute_not_found}
+  /api/v1/control/dispute-cases/{id}/decision:
+    post:
+      operationId: controlDisputeDecision
+      summary: "Control disputes (070): decide an open dispute and optionally refund part of the order payment in the same transaction. Idempotency-Key (UUID) is mandatory; a retry with the same key and body replays the outcome (replayed=true) without a second refund. Audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)"
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [outcome, resolution], properties: {outcome: {type: string, enum: [resolved, rejected]}, resolution: {type: string, minLength: 5, maxLength: 1000}, refundTenge: {type: integer, minimum: 1, description: 'only with outcome resolved'}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDisputeDecision'}}}}
+        '400': {description: 'invalid_idempotency_key or validation_failed'}
+        '404': {description: dispute_not_found}
+        '409': {description: 'invalid_state (already decided) or idempotency_conflict'}
+        '422': {description: 'refund_requires_resolution, no_refundable_payment or refund_exceeds_payment'}
+  /api/v1/control/marketing/promos/{id}:
+    get:
+      operationId: controlMarketingPromo
+      summary: "Promo code card (085) (role control AND audience zangar-control-api; feature flag marketing.promo_codes)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
+        '404': {description: promo_not_found}
+    put:
+      operationId: controlMarketingUpdatePromo
+      summary: "Edit a promo code (086). The code, funding, company, personal target and campaign are immutable; once the code has been used the discount definition is frozen (409 promo_locked) and the limit and budget cannot go below usage. A deactivated code must be activated first (role control AND audience zangar-control-api; feature flag marketing.promo_codes)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ControlPromoEdit'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
+        '404': {description: promo_not_found}
+        '409': {description: 'promo_locked or promo_inactive'}
+        '422': {description: 'invalid_period, invalid_promo, limit_below_usage or budget_below_usage'}
+  /api/v1/control/marketing/promos/{id}/activate:
+    post:
+      operationId: controlMarketingActivatePromo
+      summary: "Re-activate a deactivated promo code while its period has not ended; idempotent (role control AND audience zangar-control-api; feature flag marketing.promo_codes)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingPromo'}}}}
+        '404': {description: promo_not_found}
+        '422': {description: promo_expired}
   /api/v1/control/support/queue:
     get:
       operationId: controlSupportQueue
@@ -7336,6 +7486,240 @@ components:
         repliedAt: {type: [string, 'null'], format: date-time}
         overdue: {type: boolean, description: Open and past its due time}
         minutesLeft: {type: [integer, 'null'], format: int64, description: Open requests only; negative when overdue}
+    ControlFinancePaymentRow:
+      type: object
+      required: [intentId, orderId, orderNumber, serviceTitle, partnerId, partnerName, status, provider, amountTenge, commissionTenge, refundedTenge, currency, createdAt]
+      properties:
+        intentId: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        serviceTitle: {type: string}
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        status: {type: string, enum: [created, processing, succeeded, failed, cancelled, refunded, partially_refunded]}
+        provider: {type: string}
+        amountTenge: {type: integer}
+        commissionTenge: {type: integer}
+        refundedTenge: {type: integer}
+        currency: {type: string}
+        createdAt: {type: string, format: date-time}
+    ControlFinancePaymentPage:
+      type: object
+      required: [total, summary, items]
+      properties:
+        total: {type: integer, format: int64}
+        summary:
+          type: object
+          required: [payments, capturedTenge, commissionTenge, refundedTenge, byStatus]
+          properties:
+            payments: {type: integer, format: int64}
+            capturedTenge: {type: integer, format: int64, description: 'sum of succeeded, partially refunded and refunded payments'}
+            commissionTenge: {type: integer, format: int64}
+            refundedTenge: {type: integer, format: int64}
+            byStatus: {type: array, items: {type: object, required: [status, count], properties: {status: {type: string}, count: {type: integer, format: int64}}}}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlFinancePaymentRow'}}
+    ControlFinanceRefundRow:
+      type: object
+      required: [eventId, intentId, orderNumber, serviceTitle, partnerName, provider, paymentStatus, amountTenge, createdAt]
+      properties:
+        eventId: {type: string, format: uuid}
+        intentId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        serviceTitle: {type: string}
+        partnerName: {type: string}
+        provider: {type: string}
+        paymentStatus: {type: string}
+        amountTenge: {type: integer}
+        actorSubject: {type: [string, 'null']}
+        actorName: {type: [string, 'null'], description: 'display name of the Control operator when known'}
+        reason: {type: [string, 'null'], description: 'absent on refunds made before the reason was recorded'}
+        createdAt: {type: string, format: date-time}
+    ControlFinanceRefundPage:
+      type: object
+      required: [total, refundedTenge, items]
+      properties:
+        total: {type: integer, format: int64}
+        refundedTenge: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlFinanceRefundRow'}}
+    ControlFinancePaymentDetail:
+      type: object
+      required: [payment, clientSubject, partnerPayableTenge, platformCommissionTenge, refundableTenge, settlement, timeline, refunds]
+      properties:
+        payment: {$ref: '#/components/schemas/ControlFinancePaymentRow'}
+        clientSubject: {type: string, description: 'subject for the client card; no phone or e-mail'}
+        providerRef: {type: [string, 'null']}
+        partnerPayableTenge: {type: integer}
+        platformCommissionTenge: {type: integer}
+        refundableTenge: {type: integer}
+        settlement:
+          type: array
+          items:
+            type: object
+            required: [id, kind, amountTenge, provider, createdAt]
+            properties:
+              id: {type: string, format: uuid}
+              kind: {type: string}
+              amountTenge: {type: integer}
+              partnerId: {type: [string, 'null'], format: uuid}
+              provider: {type: string}
+              createdAt: {type: string, format: date-time}
+        timeline:
+          type: array
+          items:
+            type: object
+            required: [type, createdAt]
+            properties:
+              type: {type: string}
+              createdAt: {type: string, format: date-time}
+              amountTenge: {type: [integer, 'null']}
+              actor: {type: [string, 'null']}
+              reason: {type: [string, 'null']}
+        refunds: {type: array, items: {$ref: '#/components/schemas/ControlFinanceRefundRow'}}
+    ControlFinancePayoutRow:
+      type: object
+      required: [partnerId, partnerName, payableTenge, clawbackTenge, netTenge, legs]
+      properties:
+        partnerId: {type: string, format: uuid}
+        partnerName: {type: string}
+        payableTenge: {type: integer, format: int64}
+        clawbackTenge: {type: integer, format: int64}
+        netTenge: {type: integer, format: int64}
+        legs: {type: integer, format: int64}
+        lastAt: {type: [string, 'null'], format: date-time}
+    ControlFinancePayoutPage:
+      type: object
+      required: [total, payableTenge, clawbackTenge, netTenge, items]
+      properties:
+        total: {type: integer, format: int64}
+        payableTenge: {type: integer, format: int64}
+        clawbackTenge: {type: integer, format: int64}
+        netTenge: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlFinancePayoutRow'}}
+    ControlFinancePayoutDetail:
+      type: object
+      required: [partner, legsTotal, legs]
+      properties:
+        partner: {$ref: '#/components/schemas/ControlFinancePayoutRow'}
+        legsTotal: {type: integer, format: int64}
+        legs:
+          type: array
+          items:
+            type: object
+            required: [id, kind, amountTenge, provider, createdAt, intentId, orderNumber]
+            properties:
+              id: {type: string, format: uuid}
+              kind: {type: string, enum: [partner_payable, partner_clawback]}
+              amountTenge: {type: integer}
+              provider: {type: string}
+              createdAt: {type: string, format: date-time}
+              intentId: {type: string, format: uuid}
+              orderNumber: {type: string}
+    ControlDisputeRow:
+      type: object
+      required: [id, bookingId, orderNumber, serviceTitle, partnerName, reason, status, descriptionPreview, createdAt, ageHours, messages, photos]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        serviceTitle: {type: string}
+        partnerName: {type: string}
+        specialistName: {type: [string, 'null']}
+        reason: {type: string}
+        status: {type: string, enum: [open, resolved, rejected, cancelled]}
+        descriptionPreview: {type: string, maxLength: 160}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+        ageHours: {type: integer, format: int64, description: 'hours open, or until the decision'}
+        messages: {type: integer, format: int64}
+        photos: {type: integer, format: int64, description: 'photos attached to thread messages'}
+    ControlDisputePage:
+      type: object
+      required: [total, counts, items]
+      properties:
+        total: {type: integer, format: int64}
+        counts:
+          type: object
+          required: [open, resolved, rejected, cancelled]
+          properties:
+            open: {type: integer, format: int64}
+            resolved: {type: integer, format: int64}
+            rejected: {type: integer, format: int64}
+            cancelled: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlDisputeRow'}}
+    ControlDisputeDetail:
+      type: object
+      required: [id, bookingId, orderNumber, serviceTitle, partnerName, clientSubject, reason, description, status, createdAt, orderStatus, messages, evidence, clientDisputes, partnerDisputes]
+      properties:
+        id: {type: string, format: uuid}
+        bookingId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        serviceTitle: {type: string}
+        partnerName: {type: string}
+        specialistName: {type: [string, 'null']}
+        clientSubject: {type: string}
+        reason: {type: string}
+        description: {type: string}
+        status: {type: string}
+        resolution: {type: [string, 'null']}
+        resolvedBy: {type: [string, 'null']}
+        resolvedByName: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+        orderStatus: {type: string}
+        priceType: {type: [string, 'null']}
+        priceFrom: {type: [integer, 'null']}
+        currency: {type: [string, 'null']}
+        slot: {type: [string, 'null'], format: date-time}
+        payment:
+          type: [object, 'null']
+          description: latest captured payment of the order; null when the order was not paid
+          required: [intentId, status, provider, amountTenge, refundedTenge, refundableTenge, currency]
+          properties:
+            intentId: {type: string, format: uuid}
+            status: {type: string}
+            provider: {type: string}
+            amountTenge: {type: integer}
+            refundedTenge: {type: integer}
+            refundableTenge: {type: integer}
+            currency: {type: string}
+        messages: {type: integer, format: int64}
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [photoId, messageId, authorRole, contentType, sizeBytes, createdAt]
+            properties:
+              photoId: {type: string, format: uuid}
+              messageId: {type: string, format: uuid}
+              authorRole: {type: string, enum: [consumer, control]}
+              contentType: {type: string}
+              sizeBytes: {type: integer}
+              createdAt: {type: string, format: date-time}
+        clientDisputes: {type: integer, format: int64, description: 'all disputes opened by this client'}
+        partnerDisputes: {type: integer, format: int64, description: 'all disputes on orders of this company'}
+    ControlDisputeDecision:
+      type: object
+      required: [dispute, refundedTenge, replayed]
+      properties:
+        dispute: {$ref: '#/components/schemas/ControlDisputeDetail'}
+        refundedTenge: {type: integer}
+        replayed: {type: boolean, description: 'true when the same Idempotency-Key and body were already applied'}
+    ControlPromoEdit:
+      type: object
+      required: [kind, value, startsAt, endsAt]
+      properties:
+        kind: {type: string, enum: [fixed, percent]}
+        value: {type: integer, format: int64, minimum: 1}
+        audienceRule: {type: string, enum: [any, first_order, repeat_order]}
+        serviceCode: {type: [string, 'null'], pattern: '^[a-z][a-z-]{1,39}$'}
+        minOrderTenge: {type: [integer, 'null'], format: int64, minimum: 0}
+        maxDiscountTenge: {type: [integer, 'null'], format: int64, minimum: 1}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        totalLimit: {type: [integer, 'null'], minimum: 1}
+        perUserLimit: {type: [integer, 'null'], minimum: 1, maximum: 1000}
+        budgetTenge: {type: [integer, 'null'], format: int64, minimum: 1}
+        stackable: {type: [boolean, 'null']}
     ControlSupportQueuePage:
       type: object
       required: [total, counts, items]

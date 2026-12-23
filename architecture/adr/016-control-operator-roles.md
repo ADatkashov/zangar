@@ -18,6 +18,7 @@ ADR-007 keeps platform roles in Keycloak (`consumer`, `business`, `pro`, `contro
    | ORDERS_READ | yes | yes | yes | yes | yes |
    | DISPUTES_RESOLVE | yes | yes | - | - | - |
    | FINANCE_READ | yes | - | yes | - | - |
+   | FINANCE_WRITE (refunds) | yes | - | yes | - | - |
    | CATALOG_WRITE | yes | - | - | yes | - |
    | ANALYTICS_READ | yes | - | - | - | yes |
 3. **Assignment only by super_admin, inside the service.** Invite-by-subject, role change, deactivate and activate are service writes (`/api/v1/control/admins*`), never Keycloak admin calls. Granting the realm role `control` to a person remains an Identity/infrastructure action; the service table cannot grant access by itself, it only narrows it. An operator with the realm role but no active row has no fine-grained permission (deny by default on new endpoints) and sees an honest empty state.

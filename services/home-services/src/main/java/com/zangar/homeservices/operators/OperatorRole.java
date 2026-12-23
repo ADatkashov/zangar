@@ -11,7 +11,7 @@ import java.util.Set;
 public enum OperatorRole {
     SUPER_ADMIN("super_admin", EnumSet.allOf(OperatorPermission.class)),
     SUPPORT("support", EnumSet.of(CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE)),
-    FINANCE("finance", EnumSet.of(FINANCE_READ, ORDERS_READ, CLIENTS_READ)),
+    FINANCE("finance", EnumSet.of(FINANCE_READ, FINANCE_WRITE, ORDERS_READ, CLIENTS_READ)),
     CATALOG("catalog", EnumSet.of(CATALOG_WRITE, ORDERS_READ)),
     ANALYST("analyst", EnumSet.of(ANALYTICS_READ, ORDERS_READ, CLIENTS_READ));
 
