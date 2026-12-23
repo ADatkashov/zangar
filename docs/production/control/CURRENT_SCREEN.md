@@ -160,3 +160,16 @@ Status ceiling for this round: IMPLEMENTED_UNVERIFIED. No DEV capture was possib
 - Экраны 010–014 и 102–108 по-прежнему не повышены: нужны UI (лид подключает `AdminApi`/`ClientDirectoryApi`), DEV-деплой миграций и DEV-проверка с реальным снимком. Для 106/108 показывать честное отсутствие данных.
 - Лиду подключить: `GET /control/me` при старте (скрывать разделы по `permissions`); 102 список → `AdminApi.list`; 103 → `invite`; 104/105 → `changeRole`/`deactivate`/`activate`; 107 → `auditLog`; 010 → `ClientDirectoryApi.overview`; 011 → `orders`; 012 → `addresses` (403 → «нет прав»); 013 → `reviews`/`disputes`; 014 → `block`/`unblock`/`blocked`. Обработать коды 403, 404 `client_not_found`/`operator_not_found`, 409 `self_change_forbidden`/`last_super_admin`/`operator_exists`/`bootstrap_subject`/`operator_subject`, 422.
 - Старые Control-эндпоинты пока требуют только роль `control`; перевод на `@operators.can(...)` — поэтапный follow-up.
+
+## Control backend: Analytics 095/096 and Settings 112/115/117 (backend workstream)
+
+Backend (Home Services, migration V67, no existing table changed). Evidence is CI only; no DEV screenshots yet.
+
+- 095 `GET /api/v1/control/analytics/retention`: funnel, conversion/retention30/repeat/churn in basis points, daily series, six monthly cohorts (day 0/7/14/30/60/90, null while immature), definitions.
+- 096 `GET .../analytics/reports/preview` and `.../reports/export` (server CSV, UTF-8 BOM, formula-injection neutralised, 10,000 row cap with `X-Report-Truncated`, audited); `GET|POST .../reports/templates`, `DELETE .../templates/{id}` (max 50, unique name). Only `csv` exists: xlsx/pdf return 422 `unsupported_format` (honest absence).
+- Permission: ANALYTICS_READ (analyst, super_admin) through the operators RBAC.
+- 112 `GET /api/v1/control/settings/notifications`: channels by real wiring (push connected only when the FCM sender is enabled; sms/email are `not_configured`), the real push template catalog (read-only, texts stay in code), outbox delivery counts. No editable templates and no SMS/email toggles exist, so none are offered.
+- 115 `GET .../settings/integrations`: maps, payments, push, photo storage, identity, sms (external), email, api/webhooks (not_available). Never returns URLs or secrets.
+- 117 `GET .../settings/maintenance`, `PUT .../maintenance/mode`, `PUT|DELETE .../maintenance/window`, `POST .../maintenance/integrity-check`. While in force, `/api/v1/**` except `/api/v1/control/**` and `/api/v1/payments/webhooks/**` answers 503 `maintenance` with Retry-After (5 s cache, fails open). Changes need ADMINS_MANAGE and are audited. Backups, versions and cache clearing are not available and must be shown as such.
+
+Lead must wire (new files only so far): `lib/analytics/analytics_reports_api.dart` (`HttpAnalyticsReportsApi`) and `lib/settings/platform_settings_api.dart` (`HttpPlatformSettingsApi`) into screens 095, 096, 112, 115, 117; the CSV bytes go to the platform file-save mechanism.
