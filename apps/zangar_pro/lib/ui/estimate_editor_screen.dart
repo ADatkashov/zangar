@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'estimate_line_screen.dart';
+import 'estimate_line_tile.dart';
 import 'pro_chrome.dart';
 import 'estimate_preview_screen.dart';
 import 'pro_kit.dart';
@@ -295,68 +296,14 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
           ),
           _h(context, s['estimateLines']),
           for (var i = 0; i < _lines.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      key: Key('est-line-$i'),
-                      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-                      decoration: BoxDecoration(
-                        color: z.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: z.outline.withValues(alpha: 0.5)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                            child: Icon(
-                              _lines[i].kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
-                              color: z.primary,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _lines[i].title,
-                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                                ),
-                                Text(
-                                  '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
-                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                ProKit.money(_lines[i].totalTenge),
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
-                              ),
-                            ),
-                          ),
-                          PopupMenuButton<bool>(
-                            key: Key('est-line-menu-$i'),
-                            icon: Icon(Icons.more_horiz, color: z.muted, size: 24),
-                            onSelected: (edit) => edit ? _addLine(i) : _deleteLine(i),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(key: Key('est-line-edit-$i'), value: true, child: Text(s['editLine'])),
-                              PopupMenuItem(key: Key('est-line-delete-$i'), value: false, child: Text(s['deleteLine'])),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+            EstimateLineTile(
+              index: i,
+              line: _lines[i],
+              onEdit: () => _addLine(i),
+              onDelete: () => _deleteLine(i),
+            ),
           SizedBox(
-            height: 46,
+            height: 48,
             child: FilledButton.icon(
               key: const Key('est-add-line'),
               onPressed: _addLine,
