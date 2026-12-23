@@ -44,6 +44,11 @@ const scheduleRu = <String, String>{
   'scheduleMonth': 'Месяц',
   'closedDay': 'Выходной',
   'everyDayNote': 'Компания не задала отдельные дни: график по часам услуг.',
+  'myWorkSchedule': 'Мой рабочий график',
+  'workDaysTitle': 'Рабочие дни',
+  'workHoursTitle': 'Рабочие часы',
+  'workIntervalsTitle': 'Рабочие интервалы',
+  'workIntervalsHint': 'График задаёт компания в ZANGAR Business.',
 };
 
 const scheduleKk = <String, String>{
@@ -93,6 +98,11 @@ const scheduleKk = <String, String>{
   'closedDay': 'Демалыс күні',
   'everyDayNote':
       'Компания жеке күндерді белгілемеген: график қызмет сағаттары бойынша.',
+  'myWorkSchedule': 'Менің жұмыс кестем',
+  'workDaysTitle': 'Жұмыс күндері',
+  'workHoursTitle': 'Жұмыс уақыты',
+  'workIntervalsTitle': 'Жұмыс аралықтары',
+  'workIntervalsHint': 'Кестені компания ZANGAR Business-те белгілейді.',
 };
 
 const scheduleEn = <String, String>{
@@ -141,4 +151,9 @@ const scheduleEn = <String, String>{
   'closedDay': 'Closed',
   'everyDayNote':
       'The company set no specific days: the schedule follows service hours.',
+  'myWorkSchedule': 'My working schedule',
+  'workDaysTitle': 'Working days',
+  'workHoursTitle': 'Working hours',
+  'workIntervalsTitle': 'Working intervals',
+  'workIntervalsHint': 'Your company sets the schedule in ZANGAR Business.',
 };

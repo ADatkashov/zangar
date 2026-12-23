@@ -442,8 +442,22 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro60',
-      AvailabilityScreen(api: tripApi(), initialAvailable: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
+    );
+    await captureScreen(
+      t,
+      'pro60_320',
+      AvailabilityScreen(api: api, initialAvailable: true),
+      logical: const Size(320, 800),
+      textScale: 1.5,
+    );
+    await captureScreen(
+      t,
+      'pro60_dark',
+      AvailabilityScreen(api: api, initialAvailable: true),
+      logical: const Size(369, 800),
+      mode: ThemeMode.dark,
     );
   });
 

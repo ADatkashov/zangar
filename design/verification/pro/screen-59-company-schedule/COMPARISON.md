@@ -3,3 +3,7 @@ Round 1 audit (no code change). Reference is a dedicated screen with tabs Рас
 
 ## Round 2 (re-inspected, no code change)
 Reference = Расписание/Календарь/Доступность tabs, week strip, day timeline (work/break/unavailable), "Мой рабочий график" summary card. App = company working hours list per weekday (read-only, backed by the company schedule API) plus the availability toggle. The API provides weekday hours and days off only: no breaks, no per-day timeline of blocks, no calendar tabs inside this screen (tabs are the app-wide Расписание segments). Kept deviation, honest absence; no fake rows. Status stays AUDITED (GAP major vs reference, API-bound).
+
+## Round 3 (2026-12-23) - compare-round3-summary.png
+Code: new `schedule_summary.dart`; the company card is titled «Мой рабочий график» (reference) and starts with the read-only summary rows «Рабочие дни: Пн – Пт» and «Рабочие часы: 09:00 – 18:00» computed from the real company schedule (`/api/v1/pro/schedule`); shown only when the schedule has days. The per-weekday list and the Business-owned note stay below.
+Remaining (API-bound, honest absence): Перерыв row and «Недоступен 18:00-24:00» timeline blocks (no break data), the Расписание/Календарь/Доступность tabs inside the screen, dedicated route, info card «График установлен компанией» (the note text below carries the same fact). Status stays AUDITED.
