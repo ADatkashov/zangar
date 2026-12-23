@@ -83,7 +83,7 @@ class ControlReviewService {
         require(status, Set.of("new", "in_work", "resolved", "rejected"));
         require(reason, PRIORITY.keySet());
         require(priority, Set.of("high", "medium", "low"));
-        String where = """
+        String where = " " + """
                  WHERE (CAST(:st AS text) IS NULL OR c.status = :st) AND (CAST(:rs AS text) IS NULL OR c.reason = :rs)
                    AND (CAST(:pr AS text) IS NULL OR c.priority = :pr)
                    AND (CAST(:from AS timestamptz) IS NULL OR c.created_at >= :from)

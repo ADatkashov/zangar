@@ -45,20 +45,21 @@ class ControlReviewInsightsApiTest extends IntegrationBase {
                 .content("{\"published\":true,\"reason\":\"checked\"}")).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/control/reviews/" + review).with(BookingApiTest.control()))
                 .andExpect(jsonPath("$.moderationHistory[0].reason").value("checked"));
+        String tag = "Оскорбления-" + BookingApiTest.uid();
         String path = "/api/v1/partner/reviews/" + review + "/complaints";
         mvc.perform(post(path).with(BookingApiTest.as(h[0].business(), "business")).contentType("application/json").content("{\"reason\":\"nope\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post(path).with(BookingApiTest.as("biz-other", "business")).contentType("application/json").content("{\"reason\":\"abusive\"}"))
                 .andExpect(status().isForbidden());
         String id = BookingApiTest.JSON.readTree(mvc.perform(post(path).with(BookingApiTest.as(h[0].business(), "business"))
-                .contentType("application/json").content("{\"reason\":\"abusive\",\"comment\":\"Оскорбления\"}"))
+                .contentType("application/json").content("{\"reason\":\"abusive\",\"comment\":\"" + tag + "\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.priority").value("high")).andExpect(jsonPath("$.status").value("new"))
                 .andExpect(jsonPath("$.number").value(org.hamcrest.Matchers.startsWith("C-"))).andReturn().getResponse().getContentAsString())
                 .get("id").asString();
         mvc.perform(post(path).with(BookingApiTest.as(h[0].business(), "business")).contentType("application/json").content("{\"reason\":\"other\"}"))
                 .andExpect(status().isConflict());
 
-        mvc.perform(get("/api/v1/control/review-complaints").with(BookingApiTest.control()).param("status", "new").param("q", "Оскорбления"))
+        mvc.perform(get("/api/v1/control/review-complaints").with(BookingApiTest.control()).param("status", "new").param("q", tag))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].rating").value(2))
                 .andExpect(jsonPath("$.counts.created").isNumber());
         String decision = "/api/v1/control/review-complaints/" + id + "/decision";

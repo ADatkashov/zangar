@@ -18,10 +18,10 @@ final class ZoneGeometry {
                 return "A vertex is outside geographic bounds";
             }
         }
-        if (areaKm2(p) < 0.0001) {
-            return "The zone has no area";
+        if (selfIntersects(p)) {
+            return "The zone outline crosses itself";
         }
-        return selfIntersects(p) ? "The zone outline crosses itself" : null;
+        return areaKm2(p) < 0.0001 ? "The zone has no area" : null;
     }
 
     /** Equirectangular approximation around the centroid latitude: accurate to well under 1% for city-sized zones. */
