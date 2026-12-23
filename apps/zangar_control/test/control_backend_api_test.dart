@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:zangar_control/catalog/service_editor_api.dart';
 import 'package:zangar_control/disputes/models.dart';
+import 'package:zangar_control/reviews/review_insights_api.dart';
 import 'package:zangar_control/specialists/specialist_requests_api.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -13,6 +14,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
+  reviewInsightsTests();
   test('service editor sends the draft and parses the detail', () async {
     late http.Request seen;
     final api = HttpServiceEditorApi(
@@ -81,6 +83,58 @@ void main() {
       () => api.decide('r1', RequestStatus.approved),
       throwsA(isA<ControlApiException>().having((e) => e.code, 'code', 'request_decided')),
     );
+  });
+}
+
+void reviewInsightsTests() {
+  test('complaints and analytics parse the server contract', () async {
+    final urls = <String>[];
+    final api = HttpReviewInsightsApi(
+      baseUrl: 'https://x.test',
+      send: (build) async {
+        final r = build() as http.Request;
+        urls.add('${r.method} ${r.url.path}?${r.url.query} ${r.body}');
+        if (r.url.path.endsWith('analytics')) {
+          return _json({
+            'total': 3, 'average': 4.5, 'delta': null, 'positive': 2,
+            'neutral': 1, 'negative': 0, 'withDispute': 0, 'bucket': 'day',
+            'distribution': [
+              {'stars': 5, 'count': 2},
+            ],
+            'timeline': [
+              {'date': '2026-12-01', 'average': 4.5, 'reviews': 3},
+            ],
+            'topSpecialists': [],
+            'categories': [],
+            'moderation': {'published': 3, 'hidden': 1, 'pending': 2},
+          });
+        }
+        final c = {
+          'id': 'c1', 'number': 'C-000001', 'reviewId': 'r1',
+          'orderNumber': 'Z-1', 'rating': 1, 'reviewPublished': true,
+          'partnerName': 'P', 'reason': 'abusive', 'priority': 'high',
+          'status': 'new', 'createdAt': '2026-12-10T10:00:00Z',
+        };
+        return _json(
+          r.method == 'POST'
+              ? c
+              : {
+                  'total': 1,
+                  'counts': {'created': 1, 'inWork': 0, 'resolved': 0, 'rejected': 0},
+                  'items': [c],
+                },
+        );
+      },
+    );
+    final page = await api.complaints(status: 'new');
+    expect(page.items.single.number, 'C-000001');
+    await api.decide('c1', 'resolved', resolution: ' ok ', hideReview: true);
+    expect(urls.last, contains('"hideReview":true'));
+    expect(urls.last, contains('"resolution":"ok"'));
+    final a = await api.analytics();
+    expect(a.delta, isNull);
+    expect(a.moderation.hidden, 1);
+    expect(a.distribution.single.stars, 5);
   });
 }
 
