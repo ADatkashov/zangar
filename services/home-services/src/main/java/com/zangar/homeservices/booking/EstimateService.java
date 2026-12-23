@@ -42,15 +42,7 @@ public class EstimateService {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
         }
         var lines = req.lines() == null ? List.<EstimateLineInput>of() : req.lines();
-        if (!lines.isEmpty()) {
-            long sum = lines.stream().mapToLong(l -> (long) l.qty() * l.unitPriceTenge()).sum();
-            if (sum > 10_000_000L) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_estimate", "The estimate total exceeds the limit");
-            }
-            if (sum != req.amountTenge()) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "estimate_amount_mismatch", "The amount must equal the sum of the line items");
-            }
-        }
+        checkTotal(req.amountTenge(), lines);
         UUID eid = UUID.randomUUID();
         try {
             repo.insertEstimate(eid, id, req.kind(), req.title().strip(), req.amountTenge(), req.note(), sp);
@@ -60,6 +52,49 @@ public class EstimateService {
         if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
         events.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
         return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
+    }
+
+    /** With line items the announced amount must equal the sum of qty * unit price; the server never trusts a bare total next to lines. */
+    private static void checkTotal(int amount, List<EstimateLineInput> lines) {
+        if (lines.isEmpty()) return;
+        long sum = lines.stream().mapToLong(l -> (long) l.qty() * l.unitPriceTenge()).sum();
+        if (sum > 10_000_000L) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_estimate", "The estimate total exceeds the limit");
+        }
+        if (sum != amount) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "estimate_amount_mismatch", "The amount must equal the sum of the line items");
+        }
+    }
+
+    /** The assigned specialist revises their own open estimate (ref 25 «Изменить смету»). */
+    @Transactional
+    public EstimateView proRevise(String subject, UUID id, UUID estimateId, WorkReportDtos.ReviseEstimate req) {
+        UUID sp = access.specialist(subject);
+        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
+        return revise("pro", subject, id, estimateId, job.status(), req);
+    }
+
+    /** The company (OWNER/MANAGER, or the assigned STAFF member) revises an open estimate of its own order. */
+    @Transactional
+    public EstimateView partnerRevise(String subject, UUID id, UUID estimateId, WorkReportDtos.ReviseEstimate req) {
+        return revise("business", subject, id, estimateId, access.writableBooking(subject, id).status(), req);
+    }
+
+    private EstimateView revise(String role, String subject, UUID id, UUID estimateId, String seenStatus, WorkReportDtos.ReviseEstimate req) {
+        bookings.lockBooking(id);
+        String status = bookings.statusOf(BookingRepository.Scope.ofPartner(null), id).orElse(seenStatus);
+        if (!ESTIMATE_STATUSES.contains(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be revised only after arrival and before completion");
+        }
+        var lines = req.lines() == null ? List.<EstimateLineInput>of() : req.lines();
+        checkTotal(req.amountTenge(), lines);
+        if (!repo.reviseEstimate(id, estimateId, req.title().strip(), req.amountTenge(), req.note())) {
+            throw estimateConflict(id, estimateId);
+        }
+        repo.replaceEstimateLines(estimateId, lines);
+        EstimateView updated = repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
+        events.addEvent(id, role, subject, "estimate_revised", status, status, "rev " + updated.revision() + " " + updated.amountTenge());
+        return updated;
     }
 
     @Transactional
@@ -79,9 +114,12 @@ public class EstimateService {
     }
 
     @Transactional
-    public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve) {
+    public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve, Integer expectedRevision) {
         BookingView b = bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
-        if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected")) {
+        if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected", expectedRevision)) {
+            if (expectedRevision != null && repo.openRevision(id, estimateId).filter(r -> !r.equals(expectedRevision)).isPresent()) {
+                throw new ApiException(HttpStatus.CONFLICT, "estimate_revised", "The price was revised; review the new version");
+            }
             throw estimateConflict(id, estimateId);
         }
         events.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);

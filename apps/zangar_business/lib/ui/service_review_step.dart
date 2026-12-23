@@ -22,6 +22,9 @@ class ServiceReviewStep extends StatelessWidget {
     required this.master,
     required this.photos,
     required this.onEdit,
+    required this.type,
+    required this.visitFee,
+    required this.addons,
   });
   final List<ServiceCategory> categories;
   final String? category;
@@ -34,6 +37,9 @@ class ServiceReviewStep extends StatelessWidget {
   final String master;
   final List<PickedServicePhoto> photos;
   final ValueChanged<int> onEdit;
+  final ServiceType type;
+  final int visitFee;
+  final List<ServiceAddon> addons;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -47,6 +53,17 @@ class ServiceReviewStep extends StatelessWidget {
       ('slot', Icons.schedule, s['wizDuration'], '$slot ${s['svcMinutes']}', 1),
       ('hours', Icons.access_time, s['wizWorkHours'], '${start.trim()}–${end.trim()}', 1),
       ('master', Icons.person_outline, s['svcMaster'], master.trim(), 1),
+      ('type', Icons.work_outline, s['svcType'], s[switch (type) { ServiceType.home => 'svcTypeHome', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], 1),
+      (
+        'extras',
+        Icons.add_circle_outline,
+        s['svcExtras'],
+        [
+          if (visitFee > 0) '${s['svcVisit']} +${formatPrice(visitFee)}',
+          for (final a in addons) '${a.title} +${formatPrice(a.price)}',
+        ].join('\n'),
+        2,
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

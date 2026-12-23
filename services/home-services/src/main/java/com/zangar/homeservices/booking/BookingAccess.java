@@ -49,6 +49,17 @@ class BookingAccess {
         return b;
     }
 
+    /** A booking the caller may change on the job site: OWNER and MANAGER any of the company's, STAFF only their own assigned one; VIEWER 403. */
+    PartnerBookingView writableBooking(String subject, UUID id) {
+        var m = repo.requireMembership(subject);
+        boolean any = com.zangar.homeservices.security.PartnerAccess.callsAnyBooking(m);
+        var b = repo.partnerBooking(m.partnerId(), id).orElseThrow(BookingAccess::notFound);
+        if (!any && !repo.memberSpecialist(subject).map(sp -> sp.equals(b.specialistId())).orElse(false)) {
+            throw notFound();
+        }
+        return b;
+    }
+
     /** Which bookings the caller's disputes view covers: {@code null} = the whole company, otherwise only that specialist's (STAFF; unlinked STAFF sees none). */
     UUID readScope(String subject) {
         var m = repo.requireMembership(subject);
