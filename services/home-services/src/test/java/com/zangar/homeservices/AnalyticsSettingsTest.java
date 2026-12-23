@@ -57,9 +57,11 @@ class AnalyticsSettingsTest extends IntegrationBase {
         return partner.toString();
     }
 
-    private static String range() {
-        return "from=" + java.net.URLEncoder.encode(OffsetDateTime.now().minusDays(2).toString(), java.nio.charset.StandardCharsets.UTF_8)
-                + "&to=" + java.net.URLEncoder.encode(OffsetDateTime.now().plusDays(1).toString(), java.nio.charset.StandardCharsets.UTF_8);
+    /** Report request with real query parameters (a query string inside get(String) would be encoded twice). */
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder rq(String path, String... kv) {
+        var b = get(A + path).param("from", OffsetDateTime.now().minusDays(2).toString()).param("to", OffsetDateTime.now().plusDays(1).toString());
+        for (int i = 0; i < kv.length; i += 2) b = b.param(kv[i], kv[i + 1]);
+        return b;
     }
 
     @Test void analyticsNeedsAnalyticsPermission() throws Exception {
@@ -87,29 +89,29 @@ class AnalyticsSettingsTest extends IntegrationBase {
         seedOrders(city, "=HYPERLINK(\"x\"),Ltd", 3, "pending");
         seedOrders(city, "Normal Co", 1, "cancelled");
         var analyst = operator("analyst");
-        JsonNode p = body(mvc.perform(get(A + "/reports/preview?type=orders&" + range() + "&city=" + city).with(analyst)).andExpect(status().isOk()).andReturn());
+        JsonNode p = body(mvc.perform(rq("/reports/preview", "type", "orders", "city", city).with(analyst)).andExpect(status().isOk()).andReturn());
         assertThat(p.get("metrics").get(0).get("key").asString()).isEqualTo("orders");
         assertThat(p.get("metrics").get(0).get("value").asLong()).isEqualTo(4);
         assertThat(p.get("metrics").get(3).get("value").asLong()).isEqualTo(1);
-        JsonNode cancelledOnly = body(mvc.perform(get(A + "/reports/preview?type=orders&" + range() + "&city=" + city + "&status=cancelled").with(analyst)).andReturn());
+        JsonNode cancelledOnly = body(mvc.perform(rq("/reports/preview", "type", "orders", "city", city, "status", "cancelled").with(analyst)).andReturn());
         assertThat(cancelledOnly.get("metrics").get(0).get("value").asLong()).isEqualTo(1);
-        JsonNode paid = body(mvc.perform(get(A + "/reports/preview?type=orders&" + range() + "&city=" + city + "&paidOnly=true").with(analyst)).andReturn());
+        JsonNode paid = body(mvc.perform(rq("/reports/preview", "type", "orders", "city", city, "paidOnly", "true").with(analyst)).andReturn());
         assertThat(paid.get("metrics").get(0).get("value").asLong()).isZero();
 
-        MvcResult csv = mvc.perform(get(A + "/reports/export?type=orders&" + range() + "&city=" + city).with(analyst)).andExpect(status().isOk()).andReturn();
+        MvcResult csv = mvc.perform(rq("/reports/export", "type", "orders", "city", city).with(analyst)).andExpect(status().isOk()).andReturn();
         String text = csv.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(text).startsWith("\uFEFForder_id,created_at,status,city,category,partner,paid_tenge,is_paid");
         assertThat(text).contains("\"'=HYPERLINK(\"\"x\"\"),Ltd\"");
         assertThat(text.lines().count()).isEqualTo(5);
         assertThat(csv.getResponse().getHeader("X-Report-Truncated")).isEqualTo("false");
-        String biz = mvc.perform(get(A + "/reports/export?type=business&" + range() + "&city=" + city).with(analyst)).andReturn().getResponse().getContentAsString();
+        String biz = mvc.perform(rq("/reports/export", "type", "business", "city", city).with(analyst)).andReturn().getResponse().getContentAsString();
         assertThat(biz).contains("Normal Co");
         assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'analytics.report.export'").query(Long.class).single()).isPositive();
-        mvc.perform(get(A + "/reports/export?type=orders&format=xlsx&" + range()).with(analyst)).andExpect(status().isUnprocessableEntity())
+        mvc.perform(rq("/reports/export", "type", "orders", "format", "xlsx").with(analyst)).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("unsupported_format"));
-        mvc.perform(get(A + "/reports/preview?type=nope&" + range()).with(analyst)).andExpect(status().isUnprocessableEntity());
-        mvc.perform(get(A + "/reports/preview?type=orders&" + range() + "&status=hacked").with(analyst)).andExpect(status().isUnprocessableEntity());
-        mvc.perform(get(A + "/reports/preview?type=finance&" + range()).with(analyst)).andExpect(status().isOk());
+        mvc.perform(rq("/reports/preview", "type", "nope").with(analyst)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(rq("/reports/preview", "type", "orders", "status", "hacked").with(analyst)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(rq("/reports/preview", "type", "finance").with(analyst)).andExpect(status().isOk());
     }
 
     @Test void reportTemplatesCrud() throws Exception {
