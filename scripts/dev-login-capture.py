@@ -525,7 +525,7 @@ def capture_control_sections(package, output):
                 _tap_tab(package, CONTROL_MORE, None, "Control more")
                 time.sleep(1)
                 tap(_swipe_drawer_until(package, lambda tree: labelled(tree, labels), name))
-                time.sleep(6)
+                time.sleep(14)  # DEV cold data loads take several seconds; a skeleton screen is not evidence
                 capture_png(shot(name, dark))
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
