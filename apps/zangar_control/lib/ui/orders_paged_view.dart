@@ -8,6 +8,7 @@ import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import 'localization/wire_strings.dart';
+import 'order_detail_screen.dart';
 import 'orders_header.dart';
 import 'kpi_tiles.dart';
 import 'orders_list_views.dart';
