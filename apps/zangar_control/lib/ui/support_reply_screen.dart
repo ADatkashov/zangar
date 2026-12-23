@@ -3,6 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../support/support_api.dart';
+import '../support/support_sla_api.dart';
+import 'support_bubble.dart';
+import 'support_triage.dart';
 import 'strings.dart';
 
 import 'support_labels.dart';
@@ -10,7 +13,17 @@ import 'support_labels.dart';
 /// One support request thread (ref 030): facts, linked order, conversation bubbles with
 /// evidence photos, and the operator reply composer while the request is open.
 class SupportReplyScreen extends StatefulWidget {
-  const SupportReplyScreen({super.key, required this.request, required this.api});
+  const SupportReplyScreen({
+    super.key,
+    required this.request,
+    required this.api,
+    this.queueItem,
+    this.sla,
+  });
+
+  /// SLA/assignment state when opened from the SLA queue (slot 075); null shows no triage card.
+  final SupportQueueItem? queueItem;
+  final SupportSlaApi? sla;
   final SupportRequest request;
   final SupportApi api;
 
@@ -86,7 +99,9 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     }
   }
 
-  String get _shortId => widget.request.id.length > 8 ? widget.request.id.substring(0, 8) : widget.request.id;
+  String get _shortId => widget.request.id.length > 8
+      ? widget.request.id.substring(0, 8)
+      : widget.request.id;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +125,10 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(s['supStatus'], style: t.bodyMedium?.copyWith(color: z.muted)),
+                  child: Text(
+                    s['supStatus'],
+                    style: t.bodyMedium?.copyWith(color: z.muted),
+                  ),
                 ),
                 ZStatusBadge(kind: kind, label: badgeLabel),
               ],
@@ -126,12 +144,18 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
         children: [
           Text(s['supLinkedOrder'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
-          _row(s['supThOrder'], r.orderNumber.isEmpty ? (r.bookingId ?? '—') : r.orderNumber),
+          _row(
+            s['supThOrder'],
+            r.orderNumber.isEmpty ? (r.bookingId ?? '—') : r.orderNumber,
+          ),
           if (r.serviceTitle.isNotEmpty) _row(s['supService'], r.serviceTitle),
         ],
       ),
     );
-    final orderInfo = (r.orderNumber.isEmpty && r.serviceTitle.isEmpty && (r.specialistName ?? '').isEmpty)
+    final orderInfo =
+        (r.orderNumber.isEmpty &&
+            r.serviceTitle.isEmpty &&
+            (r.specialistName ?? '').isEmpty)
         ? null
         : ZCard(
             key: const Key('support-order-info'),
@@ -141,9 +165,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
                 Text(s['supOrderInfo'], style: t.titleMedium),
                 const SizedBox(height: ZSpace.sm),
                 _row(s['supThOrder'], r.orderNumber),
-                if (r.serviceTitle.isNotEmpty) _row(s['supService'], r.serviceTitle),
+                if (r.serviceTitle.isNotEmpty)
+                  _row(s['supService'], r.serviceTitle),
                 _row(s['supSpecialist'], r.specialistName ?? '—'),
-                if (r.slot != null) _row(s['odWhen'], formatWhen(s.lang, r.slot!)),
+                if (r.slot != null)
+                  _row(s['odWhen'], formatWhen(s.lang, r.slot!)),
               ],
             ),
           );
@@ -152,16 +178,30 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${s['supThTopic']}: ${r.message}', style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(
+            '${s['supThTopic']}: ${r.message}',
+            style: t.titleMedium,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: ZSpace.md),
-          _bubble(s, isClient: true, name: s['supClient'], time: r.createdAt, body: r.message, first: true),
+          SupportBubble(
+            isClient: true,
+            name: s['supClient'],
+            time: r.createdAt,
+            body: r.message,
+            first: true,
+          ),
           if (_threadFailed)
             Padding(
               padding: const EdgeInsets.only(top: ZSpace.sm),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(s['supThreadFailed'], style: TextStyle(color: z.danger)),
+                    child: Text(
+                      s['supThreadFailed'],
+                      style: TextStyle(color: z.danger),
+                    ),
                   ),
                   TextButton(onPressed: _loadThread, child: Text(s['retry'])),
                 ],
@@ -174,10 +214,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
             )
           else
             for (final m in _thread!)
-              _bubble(
-                s,
+              SupportBubble(
                 isClient: m.authorRole != 'control',
-                name: m.authorRole == 'control' ? s['supSupport'] : s['supClient'],
+                name: m.authorRole == 'control'
+                    ? s['supSupport']
+                    : s['supClient'],
                 time: m.createdAt,
                 body: m.body,
               ),
@@ -195,13 +236,20 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
               Text(
                 _error!,
                 key: const Key('reply-error'),
-                style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600),
+                style: t.bodyMedium?.copyWith(
+                  color: z.danger,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
             const SizedBox(height: ZSpace.sm),
             Align(
               alignment: Alignment.centerRight,
-              child: FilledButton(key: const Key('send-reply'), onPressed: _sending ? null : _send, child: Text(s['sendReply'])),
+              child: FilledButton(
+                key: const Key('send-reply'),
+                onPressed: _sending ? null : _send,
+                child: Text(s['sendReply']),
+              ),
             ),
           ] else if (_answeredMine && (r.reply ?? '').isNotEmpty) ...[
             const SizedBox(height: ZSpace.sm),
@@ -215,6 +263,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       ),
     );
     final evidence = _evidenceCard(s);
+    final item = widget.queueItem;
+    final slaApi = widget.sla;
+    final triage = item == null || slaApi == null
+        ? null
+        : SupportTriageCard(item: item, api: slaApi);
     return Scaffold(
       appBar: AppBar(title: Text('#$_shortId')),
       body: ListView(
@@ -228,7 +281,8 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
               Expanded(
                 child: Text(
                   [
-                    if (r.orderNumber.isNotEmpty) '${s['supThOrder']}: ${r.orderNumber}',
+                    if (r.orderNumber.isNotEmpty)
+                      '${s['supThOrder']}: ${r.orderNumber}',
                     formatWhen(s.lang, r.createdAt),
                   ].join(' · '),
                   style: t.bodyMedium?.copyWith(color: z.muted),
@@ -246,12 +300,22 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     facts,
+                    if (triage != null) ...[
+                      const SizedBox(height: ZSpace.md),
+                      triage,
+                    ],
                     const SizedBox(height: ZSpace.md),
                     threadCard,
-                    if (evidence != null) ...[const SizedBox(height: ZSpace.md), evidence],
+                    if (evidence != null) ...[
+                      const SizedBox(height: ZSpace.md),
+                      evidence,
+                    ],
                     const SizedBox(height: ZSpace.md),
                     linked,
-                    if (orderInfo != null) ...[const SizedBox(height: ZSpace.md), orderInfo],
+                    if (orderInfo != null) ...[
+                      const SizedBox(height: ZSpace.md),
+                      orderInfo,
+                    ],
                   ],
                 );
               }
@@ -264,6 +328,10 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         facts,
+                        if (triage != null) ...[
+                          const SizedBox(height: ZSpace.md),
+                          triage,
+                        ],
                         const SizedBox(height: ZSpace.md),
                         linked,
                       ],
@@ -278,7 +346,11 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ?orderInfo,
-                        if (evidence != null) ...[if (orderInfo != null) const SizedBox(height: ZSpace.md), evidence],
+                        if (evidence != null) ...[
+                          if (orderInfo != null)
+                            const SizedBox(height: ZSpace.md),
+                          evidence,
+                        ],
                       ],
                     ),
                   ),
@@ -313,62 +385,6 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     );
   }
 
-  Widget _bubble(
-    Strings s, {
-    required bool isClient,
-    required String name,
-    required DateTime time,
-    required String body,
-    bool first = false,
-  }) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: isClient ? const Color(0xFF7939E4).withValues(alpha: 0.14) : const Color(0xFF7939E4),
-            child: Icon(
-              isClient ? Icons.person_outline : Icons.support_agent_outlined,
-              size: 18,
-              color: isClient ? const Color(0xFF7939E4) : Colors.white,
-            ),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(name, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                    Text(formatWhen(s.lang, time), style: t.bodySmall?.copyWith(color: z.muted)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(ZSpace.sm),
-                  decoration: BoxDecoration(
-                    color: isClient ? const Color(0xFF7939E4).withValues(alpha: 0.08) : z.card,
-                    border: Border.all(color: z.outline.withValues(alpha: 0.6)),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(body, key: first ? const Key('support-message') : null, style: t.bodyMedium),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget? _evidenceCard(Strings s) {
     final photos = <ThreadPhoto>[];
     final seen = <String>{};
@@ -383,18 +399,24 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s['supEvidence'], style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            s['supEvidence'],
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: ZSpace.sm),
           EvidencePhotos(
             load: () async => [
               for (final p in photos)
                 EvidencePhoto(
                   id: p.id,
-                  kindLabel: p.contentType.startsWith('image/') ? s['photoEvidence'] : p.contentType,
+                  kindLabel: p.contentType.startsWith('image/')
+                      ? s['photoEvidence']
+                      : p.contentType,
                   sizeBytes: p.sizeBytes,
                 ),
             ],
-            viewUrl: (photoId) => widget.api.photoViewUrl(widget.request.id, photoId),
+            viewUrl: (photoId) =>
+                widget.api.photoViewUrl(widget.request.id, photoId),
             title: s['supEvidence'],
             emptyText: s['dspNoMessages'],
             errorText: s['dirFailed'],

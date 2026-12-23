@@ -1,4 +1,5 @@
 import 'admin/access.dart';
+import 'admin/access_scope.dart';
 import 'applications/applications_api.dart';
 import 'dart:async';
 
@@ -131,6 +132,10 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
       themeMode: _settings.themeMode,
+      builder: (context, child) {
+        final access = widget.access;
+        return access == null ? child! : AccessScope(access: access, child: child!);
+      },
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

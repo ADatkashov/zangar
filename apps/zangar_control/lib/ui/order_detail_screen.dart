@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
+import 'order_actions_bar.dart';
+import 'order_communications_tab.dart';
 import 'order_detail_tabs.dart';
 import 'order_estimate_tab.dart';
 import 'order_overview_tab.dart';
@@ -29,6 +32,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ('payment', 'odTabPayment'),
   ];
 
+  late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   List<AuditEvent>? _events;
   List<ControlEstimate>? _estimates;
   bool _failed = false;
@@ -89,6 +93,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OrderSummaryStrip(order: o),
+          if (_actions != null)
+            OrderActionsBar(
+              orderId: o.id,
+              status: o.status,
+              slot: o.slot,
+              api: _actions,
+              onDone: () => Navigator.of(context).maybePop(true),
+            ),
           SizedBox(
             height: 54,
             child: SingleChildScrollView(
@@ -129,12 +141,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ),
     'specialist' => OrderSpecialistTab(order: o),
     'photos' => OrderPhotosTab(order: o, api: widget.api),
-    'messages' => ZStateView(
-      key: const Key('messages-blocked'),
-      icon: Icons.chat_bubble_outline,
-      title: s['odTabMessages'],
-      message: s['odMessagesBlocked'],
-    ),
+    'messages' =>
+      _actions == null
+          ? ZStateView(
+              key: const Key('messages-blocked'),
+              icon: Icons.chat_bubble_outline,
+              title: s['odTabMessages'],
+              message: s['odMessagesBlocked'],
+            )
+          : OrderCommunicationsTab(orderId: o.id, api: _actions),
     'statuses' => OrderStatusesTab(
       events: _events,
       failed: _failed,

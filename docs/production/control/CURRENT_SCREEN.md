@@ -71,6 +71,39 @@
 
 **Раунд 2 (DEV capture 51058475017, APK run 51054948174, main dc0daf5):** `design/verification/control/dev-51058475017-control-{dashboard-insights,event-center,orders}.png`. Подтверждено: плитки 2×2, период в одну строку, карточка «Order statuses» на всю ширину, нижняя вкладка «Disputes» в одну строку, реальные события (Dispute resolved/opened, Review left, Work finished). Остаточные отклонения от ref-148/ref-060 — только по отсутствующим в API данным (см. выше). 006 и 007 → PARTIALLY_IMPLEMENTED (не DEV_VERIFIED: нет проверки тёмной темы и десктоп-раскладки на DEV). Capture-попытка 51057380819 упала на «No connection to the server» (холодный старт DEV), повтор 51058475017 успешен.
 
+
+## Споры и поддержка 067-075 и раздел Бизнес — per-slot fidelity round 1 (2026-12-22, IMPLEMENTED_UNVERIFIED)
+Референсы открыты изображением: ref-181, 019, 161, 176, 127, 177, 030, 190, 039. Сравнение «до» — реальные DEV-снимки телефона (EN, light+dark) `control-sec-disputes*.png`, `control-sec-business*.png`; «после» — только widget-тесты (RU/KK/EN, dark, 160-200 % текста). Side-by-side с DEV-снимком не выполнен: статусы не повышаются, DEV-capture после merge — за лидом.
+
+| Слот | Расхождение (до) | Важность | Решение |
+|---|---|---|---|
+| 067 список споров (ref-181) | Заголовок «Открытые споры», хотя список показывает все статусы; эталон — «Список споров» | major | исправлено (`dspListTitle`) |
+| 067 | На телефоне KPI — горизонтальная лента, видны 1,5 плитки из 4 | major | сетка 2×2 (`KpiGrid`), тест на границы viewport |
+| 067 | Чипы «Всего споров (n)» / «Тип спора» — подписи колонок вместо значений «Все» | minor | «Все споры», «Все типы» |
+| 067 | KPI «Просрочено», колонки «Клиент», «Срок решения», выбор периода/города/статуса, чекбоксы, «⋮», «Экспорт», «Создать спор», пагинация 1…125 | major/minor | **не реализовано**: нет полей в `GET /control/disputes` (срок решения, клиент скрыт по приватности), спор создаёт клиент, не Control; пагинации нет (честное «Показано: N») |
+| 068 карточка спора (ref-019) | Заголовок «Заказ: Z-…» вместо «Спор #id / По заказу … · Создан …»; AppBar «#id» | minor | «Спор #id», подзаголовок «По заказу … · Открыт …» |
+| 068 | Блок «Описание сторон» назван «Стороны спора» (дубль заголовка) | minor | `dspPositionsTitle` |
+| 068 | Нет блока «Финансовые данные» | major | добавлен `DisputeFinanceCard`: только реальная сумма заказа + честная заметка «комиссия, выплата и удержание не передаются» (нет payment-read) |
+| 068 | Кнопка «Запросить дополнительные данные» | minor | добавлена: переводит фокус в поле сообщения треда (реальный канал, без фиктивного флоу) |
+| 068 | «Назначить ответственным», «⋮», «Скачать всё», ссылка на заказ, имя/телефон клиента, % комиссии, статус удержания | major | **не реализовано**: BACKEND_MISSING / приватность (см. ниже) |
+| 068 (adaptive) | Плитка «Суть спора» переполнялась на 360 dp при шрифте 160 % (RenderFlex 44 px) | major | статус уходит под текст на узком экране/крупном шрифте |
+| 069 доказательства (ref-161) | Отдельного экрана с вкладками «Доказательства/Обсуждение/Решение/Аудит», разделение «клиента/исполнителя», комментарии под фото | major | не реализовано: фото в треде не имеют роли автора в контракте галереи; остаётся секция в карточке 068 |
+| 070 решение (ref-176) | Три исхода + «сумма компенсации» + «Сохранить черновик» + предупреждение «Важно» | major | оставлены два исхода контракта (`resolved/rejected`), пояснение обязательно, подтверждение/audit без изменений; частичная компенсация, сумма и черновик — BACKEND_MISSING |
+| 071 история (ref-127) | KPI возвратов/удержаний/срока, фильтры услуги/периода, колонки «Решил»/«Решение» | major | не реализовано: нет полей; остаются сегменты Решено/Отклонено/Отозван |
+| 072 список обращений (ref-177) | Чип «Категория» вместо «Все категории» | minor | исправлено |
+| 072 | Вкладки «Просрочены», колонки «Клиент», «Приоритет», «Ответственный», фильтры периода/статуса/приоритета/ответственного, «Создать обращение» | major | не реализовано: нет полей/действий (BACKEND_MISSING) |
+| 073 карточка (ref-030) | «Сменить статус», «Назначить», «Создать задачу», быстрые действия, внутренние заметки, вкладка «Внутренний комментарий», канал, приоритет | major | не реализовано (BACKEND_MISSING); экран остаётся с реальным тредом и ответом |
+| 074 SLA (ref-190) | Весь экран | blocker | честное отсутствие: заметка `support-sla-note` на списке обращений «приоритет, SLA, ответственный и просрочка пока не ведутся»; отдельного экрана и фейковых графиков нет |
+| 075 назначение | Весь экран | blocker | то же: нет assignee в контракте, управляющих элементов нет |
+| Бизнес 015 (нет эталона) | На телефоне KPI-лента обрезана (виден 1,5 из 3); бейдж на отдельной строке с пустым местом | major/minor | сетка KPI, бейдж в строке с названием |
+| Бизнес 015 | Бейдж «Активная» выводится из `servicesCount>0` — в контракте нет статуса партнёра, ярлык вводил в заблуждение | major | подпись «С услугами / Қызметтері бар / With services» |
+| Бизнес 020 (ref-039 — «Сотрудники компании») | Роли, приглашения, статусы сотрудников, «Роли компании» | major | не реализовано: BACKEND_MISSING (в API только специалисты партнёра) |
+| 016-019, 021-025 | Эталонов нет | — | вне объёма слотов с картинкой; структура не менялась |
+
+Файлы: `queue_screen.dart` 597→437 (таблица в `queue_parts.dart`), `dispute_screen.dart` 668→423 (карточки в `dispute_cards.dart`), `business_screen.dart` 560→483 (`business_parts.dart`), общий `kpi_tiles.dart`. Back (`section_back.dart`), RBAC, подтверждение/audit решения спора не менялись.
+Тесты: `disputes_fidelity_test.dart`, `business_fidelity_test.dart` (+ обновлён `ui_test.dart`).
+
+**BACKEND_MISSING:** срок решения/SLA и признак просрочки споров и обращений; приоритет, ответственный, канал, внутренние заметки обращений; назначение/смена статуса/создание задачи; финансы спора (комиссия, выплата, статус удержания); исход «частичная компенсация» и сумма компенсации, черновик решения; роль автора у фото-доказательств; скачивание доказательств «всё»; список сотрудников компании с ролями/приглашениями; статус партнёра (активна/приостановлена); итоговое количество и пагинация списков споров/обращений; тип документа (видео/PDF) в галерее.
 ## Control backend: Marketing Center (081/082/085/087), 2026-12-22
 Проверка origin/main показала: бэкенд маркетинга уже есть (V45-V62: кампании, промокоды, push-рассылка, атрибуция, эксперименты, сегменты); матрица BACKEND_MISSING устарела для 081/082/085/087. Добавлены только недостающие read-модели (без миграций), все `ROLE_control`, лимит страницы 1..100, фильтры через bound-параметры, `%`/`_` в поиске экранируются:
 - `GET /control/marketing/dashboard?from&to` (081): KPI с предыдущим периодом (показы, клики баннеров, маркетинговые заказы, использования промокодов, конверсия), дневной ряд, источники (promo/campaign/other), эффективность баннеров, последние активности. Нет: заказов по баннерам (клики не привязаны к заказам), расходов на рекламу - возвращаются в `unavailable`.
@@ -267,3 +300,9 @@ Wired by `ControlBackends` (`lib/shell/control_backends.dart`, provided in `app.
 | review list | period filter, publication reason, reply thread | `from/to` filter, optional reason dialog, replies section (`/control/reviews/{id}/replies`); `offerId`/`specialistId` supported by the client and by `ReviewsQueueView` constructor, no picker yet | minor |
 
 **Permissions:** these endpoints are guarded by `ROLE_control` only (no `@operators.can`), so there are no `Perm` codes to add to `ControlAccess`; a 403 renders the localized "no permission" state, and no control is drawn without data. **Back:** the profile edit form uses `pushFormPage` (unsaved-changes guard); lists keep filters when returning from an order. **Known gaps:** the order row has no payment intent / specialist id / map point, so opening an order resolves the full DTO from the legacy list (fallback: row data); the map view reads the legacy list for the current page only.
+### Round 2: wiring to the new backends (2026-12-23, IMPLEMENTED_UNVERIFIED)
+- **074/075 Support:** `SupportQueueScreen` uses `SupportSlaApi` (derived from `HttpSupportApi`, or a `SupportSlaProvider` fake): server filters (status, overdue, unassigned, mine, priority, search), «Показать ещё» pagination, SLA stats (open/overdue/avg first response/within SLA, by priority), priority badge, time left/overdue, assignee. Card of a request: `SupportTriageCard` (priority, assign to me / unassign). The old "not tracked" note remains only when no SLA backend exists.
+- **044-046 Order card:** `OrderActionsBar` (reschedule/cancel only for allowed statuses, with DISPUTES_RESOLVE), `OrderActionDialog` (reason 5-300, cancel category, slot picker, one Idempotency-Key per payload, reused on retry), `OrderCommunicationsTab` (feed, internal notes, honest «no client-specialist chat»; ORDERS_READ to read, DISPUTES_RESOLVE to write). Errors mapped: 403, invalid_state, slot_taken, invalid_reason.
+- **067-073 Disputes:** resolve / request data / message composer hidden without DISPUTES_RESOLVE (server remains the authority).
+- Permissions reach pushed screens via `AccessScope` (new `admin/access_scope.dart`, installed in `app.dart`) — `control_shell.dart` untouched.
+- Not done: operator picker for assignment (only me/unassign), dispute 069/070/071 composition beyond round 1, no DEV verification or side-by-side.

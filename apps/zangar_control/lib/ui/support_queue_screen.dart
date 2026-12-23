@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../shell/shell_layout.dart';
 import '../support/support_api.dart';
+import '../support/support_sla_api.dart';
+import 'support_sla_queue.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
 
@@ -16,10 +18,19 @@ export 'support_labels.dart' show categoryLabel, supportBadge;
 /// Support queue (ref 177): status segments with counts, search, category filter,
 /// desktop table and mobile cards over the fetched list (server cap applies).
 class SupportQueueScreen extends StatefulWidget {
-  const SupportQueueScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const SupportQueueScreen({
+    super.key,
+    required this.api,
+    this.sla,
+    this.onGoHome,
+    this.onGoSettings,
+  });
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
   final SupportApi api;
+
+  /// Server-side queue with SLA/assignment; defaults to the one derived from [api] (null: legacy client-side list).
+  final SupportSlaApi? sla;
 
   @override
   State<SupportQueueScreen> createState() => _SupportQueueScreenState();
@@ -36,10 +47,12 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
   String _query = '';
   final _search = TextEditingController();
 
+  late final SupportSlaApi? _slaApi = widget.sla ?? supportSlaOf(widget.api);
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_slaApi == null) _load();
   }
 
   @override
@@ -87,7 +100,9 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     if (_category != null && r.category != _category) return false;
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return '${r.orderNumber} ${r.serviceTitle} ${r.partnerName} ${r.message}'.toLowerCase().contains(q);
+    return '${r.orderNumber} ${r.serviceTitle} ${r.partnerName} ${r.message}'
+        .toLowerCase()
+        .contains(q);
   }
 
   @override
@@ -100,7 +115,12 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.md,
+              ZSpace.md,
+              0,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -112,7 +132,9 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                         s['supTitle'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        style: t.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       Text(
                         s['supSubtitle'],
@@ -126,13 +148,23 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                 IconButton(
                   key: const Key('support-refresh'),
                   tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
+                  onPressed: _slaApi != null || _loading ? null : _load,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
           ),
-          Expanded(child: _body(s)),
+          Expanded(
+            child: _slaApi != null
+                ? SupportSlaQueue(
+                    key: const Key('sla-queue'),
+                    sla: _slaApi,
+                    support: widget.api,
+                    onGoHome: widget.onGoHome,
+                    onGoSettings: widget.onGoSettings,
+                  )
+                : _body(s),
+          ),
         ],
       ),
     );
@@ -154,7 +186,11 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     final e = _error;
     if (e != null && _items == null) {
       if (e is ControlApiException && e.forbidden) {
-        return AccessDeniedScreen(key: const Key('support-forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
+        return AccessDeniedScreen(
+          key: const Key('support-forbidden'),
+          onHome: widget.onGoHome,
+          onSettings: widget.onGoSettings,
+        );
       }
       return ZErrorState(
         key: const Key('support-error'),
@@ -177,7 +213,10 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
           height: 50,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZSpace.md,
+              vertical: ZSpace.xs,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -200,7 +239,12 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+          padding: const EdgeInsets.fromLTRB(
+            ZSpace.md,
+            0,
+            ZSpace.md,
+            ZSpace.sm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -208,7 +252,11 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                 key: const Key('support-search'),
                 controller: _search,
                 onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(hintText: s['supSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+                decoration: InputDecoration(
+                  hintText: s['supSearchHint'],
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                ),
               ),
               const SizedBox(height: ZSpace.xs),
               SingleChildScrollView(
@@ -220,7 +268,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                       padding: const EdgeInsets.only(right: ZSpace.xs),
                       child: ChoiceChip(
                         key: const Key('sup-cat-all'),
-                        label: Text(s['supThCategory']),
+                        label: Text(s['supAllCategories']),
                         selected: _category == null,
                         onSelected: (_) => setState(() => _category = null),
                       ),
@@ -239,6 +287,22 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ZSpace.md,
+            0,
+            ZSpace.md,
+            ZSpace.sm,
+          ),
+          child: Text(
+            s['supNoSlaNote'],
+            key: const Key('support-sla-note'),
+            maxLines: MediaQuery.textScalerOf(context).scale(16) > 22 ? 1 : 3,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: ZangarColors.of(context).muted),
           ),
         ),
         Expanded(
