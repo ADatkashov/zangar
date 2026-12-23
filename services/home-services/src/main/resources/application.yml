@@ -29,6 +29,10 @@ zangar:
     # /v3/api-docs is public on DEV (deploy verification reads it anonymously). PROD MUST set
     # ZANGAR_API_DOCS_PUBLIC=false so the schema requires a valid token (audit P2-7).
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  control:
+    # ADR-016: comma-separated Keycloak subjects that are always super_admin (recovery path when no active super_admin row exists).
+    # Deployment configuration only, never data; empty by default.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
   payments:
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
     # Platform commission in basis points of the order amount (100 bps = 1%), snapshot on each intent.

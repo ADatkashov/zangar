@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'estimate_line_screen.dart';
+import 'estimate_line_tile.dart';
 import 'pro_chrome.dart';
 import 'estimate_preview_screen.dart';
 import 'pro_kit.dart';
@@ -195,7 +196,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       appBar: AppBar(
         toolbarHeight: 58,
         titleSpacing: 0,
-        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink)),
+        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -221,7 +222,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.build_outlined, color: z.primary, size: 24),
+                          child: Icon(Icons.handyman_outlined, color: z.primary, size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -294,73 +295,15 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             onSelectionChanged: (v) => setState(() => _kind = v.first),
           ),
           _h(context, s['estimateLines']),
-          for (final kind in EstimateLineKind.values) ...[
-            if (_lines.any((l) => l.kind == kind)) ...[
-              for (var i = 0; i < _lines.length; i++)
-                if (_lines[i].kind == kind)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      key: Key('est-line-$i'),
-                      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-                      decoration: BoxDecoration(
-                        color: z.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: z.outline.withValues(alpha: 0.5)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                            child: Icon(
-                              kind == EstimateLineKind.service ? Icons.handyman_outlined : Icons.layers_outlined,
-                              color: z.primary,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _lines[i].title,
-                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                                ),
-                                Text(
-                                  '${_lines[i].qty} ${_lines[i].unit} · ${ProKit.money(_lines[i].unitPriceTenge)}',
-                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            ProKit.money(_lines[i].totalTenge),
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: z.ink),
-                          ),
-                          IconButton(
-                            key: Key('est-line-edit-$i'),
-                            tooltip: s['editLine'],
-                            onPressed: () => _addLine(i),
-                            icon: const Icon(Icons.edit_outlined, size: 22),
-                          ),
-                          IconButton(
-                            key: Key('est-line-delete-$i'),
-                            tooltip: s['deleteLine'],
-                            onPressed: () => _deleteLine(i),
-                            icon: const Icon(Icons.delete_outline, size: 22),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              const SizedBox(height: 2),
-            ],
-          ],
+          for (var i = 0; i < _lines.length; i++)
+            EstimateLineTile(
+              index: i,
+              line: _lines[i],
+              onEdit: () => _addLine(i),
+              onDelete: () => _deleteLine(i),
+            ),
           SizedBox(
-            height: 50,
+            height: 48,
             child: FilledButton.icon(
               key: const Key('est-add-line'),
               onPressed: _addLine,
@@ -370,7 +313,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                 backgroundColor: ProPalette.tile(dark),
                 foregroundColor: z.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: t.labelLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                textStyle: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -392,11 +335,13 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            kind == EstimateLineKind.service
-                                ? s['subtotalWorks']
-                                : s['subtotalMaterials'],
-                            style: t.bodyMedium,
+                          Expanded(
+                            child: Text(
+                              kind == EstimateLineKind.service
+                                  ? s['subtotalWorks']
+                                  : s['subtotalMaterials'],
+                              style: t.bodyMedium,
+                            ),
                           ),
                           Text(
                             ProKit.money(_subtotal(kind)),
@@ -417,7 +362,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                     Text(
                       ProKit.money(_total),
                       key: const Key('est-total'),
-                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.primary),
+                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
                     ),
                   ],
                 ),

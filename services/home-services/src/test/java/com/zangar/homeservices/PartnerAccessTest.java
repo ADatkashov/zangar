@@ -26,7 +26,7 @@ class PartnerAccessTest {
     @Test
     void managerCannotWriteFinanceOrManageMembersOrEditProfile() {
         assertThat(granted(PartnerRole.MANAGER)).containsExactlyInAnyOrder(OFFERS_READ, OFFERS_WRITE, SCHEDULE_READ,
-                SCHEDULE_WRITE, SCHEDULE_WRITE_OWN, BOOKINGS_READ, BOOKINGS_READ_ALL, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED, DISPUTES_READ,
+                SCHEDULE_WRITE, SCHEDULE_WRITE_OWN, BOOKINGS_READ, BOOKINGS_READ_ALL, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED, BOOKINGS_COMPLETE, DISPUTES_READ,
                 DISPUTES_WRITE, FINANCE_READ, MEMBERS_INVITE_LOW, PROFILE_READ);
         assertThat(allows(PartnerRole.MANAGER, FINANCE_WRITE)).isFalse();
         assertThat(allows(PartnerRole.MANAGER, MEMBERS_MANAGE)).isFalse();

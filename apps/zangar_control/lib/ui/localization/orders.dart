@@ -1,4 +1,14 @@
 const ordersRu = <String, String>{
+  'ordFilterCity': 'Город',
+  'ordFilterService': 'Услуга',
+  'ordFilterStatus': 'Статус',
+  'ordFilterAll': 'Все',
+  'ordPerPage': 'Показывать по',
+  'ordTotal': 'Всего',
+  'ordPage': 'Страница',
+  'ordRefresh': 'Обновить',
+  'ordPrevPage': 'Предыдущая страница',
+  'ordNextPage': 'Следующая страница',
   'ordMonitorTitle': 'Мониторинг заказов',
   'ordMonitorSub': 'Оперативный контроль заказов всех партнёров по данным сервера',
   'ordMapTitle': 'Карта активных заказов',
@@ -103,6 +113,16 @@ const ordersRu = <String, String>{
 };
 
 const ordersKk = <String, String>{
+  'ordFilterCity': 'Қала',
+  'ordFilterService': 'Қызмет',
+  'ordFilterStatus': 'Мәртебе',
+  'ordFilterAll': 'Барлығы',
+  'ordPerPage': 'Бетте көрсету',
+  'ordTotal': 'Барлығы',
+  'ordPage': 'Бет',
+  'ordRefresh': 'Жаңарту',
+  'ordPrevPage': 'Алдыңғы бет',
+  'ordNextPage': 'Келесі бет',
   'ordMonitorTitle': 'Тапсырыстар мониторингі',
   'ordMonitorSub': 'Барлық серіктестер тапсырыстарын сервер деректері бойынша жедел бақылау',
   'ordMapTitle': 'Белсенді тапсырыстар картасы',
@@ -207,6 +227,16 @@ const ordersKk = <String, String>{
 };
 
 const ordersEn = <String, String>{
+  'ordFilterCity': 'City',
+  'ordFilterService': 'Service',
+  'ordFilterStatus': 'Status',
+  'ordFilterAll': 'All',
+  'ordPerPage': 'Rows per page',
+  'ordTotal': 'Total',
+  'ordPage': 'Page',
+  'ordRefresh': 'Refresh',
+  'ordPrevPage': 'Previous page',
+  'ordNextPage': 'Next page',
   'ordMonitorTitle': 'Orders monitoring',
   'ordMonitorSub': 'Operational control of orders of all partners from server data',
   'ordMapTitle': 'Active orders map',

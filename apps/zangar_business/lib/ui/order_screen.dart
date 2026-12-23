@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'estimates_section.dart';
@@ -21,6 +22,7 @@ import 'order_confirmation.dart';
 import 'order_cancellation_card.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
+import 'work_report_controller.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -47,12 +49,23 @@ class _OrderScreenState extends State<OrderScreen> {
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
   DateTime? _cancelledAt;
+  WorkReportController? _work;
 
   @override
   void initState() {
     super.initState();
     _loadExtras();
+    _work = WorkReportController.forOrder(widget.api, widget.order);
   }
+
+  @override
+  void dispose() {
+    _work?.dispose();
+    super.dispose();
+  }
+
+  /// Stages and the master comment can change from acceptance until the work is finished.
+  bool get _executing => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(_order.status);
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
   /// specialist's own profile fields and stats, plus stepper times from the server timeline.
@@ -285,6 +298,13 @@ class _OrderScreenState extends State<OrderScreen> {
                   busy: _busy,
                   onCall: _callSpecialist,
                 ),
+                OrderWorkBlock.stages(_work, _executing),
+                // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
+                if (_order.specialistId != null) ...[
+                  const SizedBox(height: ZSpace.md),
+                  _photos(context),
+                  OrderWorkBlock.comment(_work, _executing),
+                ],
                 const SizedBox(height: ZSpace.lg),
                 HistorySection(orderId: _order.id, api: widget.api, order: _order),
                 if (_order.specialistId != null) ...[
@@ -295,8 +315,6 @@ class _OrderScreenState extends State<OrderScreen> {
                     api: widget.api,
                     order: _order,
                   ),
-                  const SizedBox(height: ZSpace.lg),
-                  _photos(context),
                 ],
                 if (_order.status == OrderStatus.completed) ...[
                   const SizedBox(height: ZSpace.lg),
@@ -376,6 +394,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     ],
                     if (!_order.canDecide && OrderActionRow.shownFor(_order))
                       OrderActionRow(order: _order, busy: _busy, onReschedule: _reschedule, onAssign: _pick),
+                    OrderCompleteButton(api: widget.api, order: _order, busy: _busy, guard: _guard),
                     if (_order.canCancel && !_order.canDecide) ...[
                       const SizedBox(height: ZSpace.sm),
                       OutlinedButton(

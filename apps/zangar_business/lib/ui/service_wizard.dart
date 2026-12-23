@@ -10,6 +10,7 @@ import 'service_wizard_layout.dart';
 import 'service_category_step.dart';
 import 'service_details_step.dart';
 import 'service_price_step.dart';
+import 'service_extras_card.dart';
 import 'service_photo_step.dart';
 import 'service_review_step.dart';
 
@@ -39,6 +40,9 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   final _start = TextEditingController(text: '09:00');
   final _end = TextEditingController(text: '20:00');
   final _search = TextEditingController();
+  final _visit = TextEditingController();
+  ServiceType _type = ServiceType.home;
+  List<ServiceAddon> _addons = const [];
   int _slot = 60;
   int _step = 0;
   String? _category;
@@ -74,7 +78,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _search]) {
+    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _search, _visit]) {
       c.dispose();
     }
     super.dispose();
@@ -104,6 +108,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       case 2:
         final price = int.tryParse(_price.text.trim());
         if (price == null || price < 0 || price > 100000000) bad.add('price');
+        if (parseVisitFee(_visit.text) == null) bad.add('visit');
     }
     setState(() => _invalid = bad);
     return bad.isEmpty;
@@ -180,8 +185,17 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           workEnd: _end.text.trim(),
           slotMinutes: _slot,
           categoryId: _category,
+          serviceType: _type,
+          visitFee: parseVisitFee(_visit.text) ?? 0,
         ),
       );
+      if (_addons.isNotEmpty) {
+        try {
+          await widget.api.replaceAddons(created.id, _addons);
+        } catch (_) {
+          messenger.showSnackBar(SnackBar(content: Text(s['svcAddonsFailed'])));
+        }
+      }
       var failed = 0;
       for (final photo in _photos) {
         try {
@@ -279,9 +293,26 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                               category: _category,
                               invalid: _invalid,
                               onSlot: (v) => setState(() => _slot = v ?? _slot),
+                              type: _type,
+                              onType: (t) => setState(() => _type = t),
                             ),
                           ),
-                          2 => wizardCard(context, ServicePriceStep(price: _price, invalid: _invalid)),
+                          2 => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              wizardCard(context, ServicePriceStep(price: _price, invalid: _invalid)),
+                              const SizedBox(height: ZSpace.md),
+                              wizardCard(
+                                context,
+                                ServiceExtrasCard(
+                                  visitFee: _visit,
+                                  visitInvalid: _invalid.contains('visit'),
+                                  addons: _addons,
+                                  onAddons: (a) => setState(() => _addons = a),
+                                ),
+                              ),
+                            ],
+                          ),
                           3 => wizardCard(
                             context,
                             ServicePhotoStep(
@@ -304,6 +335,9 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                             master: _master.text,
                             photos: _photos,
                             onEdit: (step) => setState(() => _step = step),
+                            type: _type,
+                            visitFee: parseVisitFee(_visit.text) ?? 0,
+                            addons: _addons,
                           ),
                         },
                         if (_error != null) ...[

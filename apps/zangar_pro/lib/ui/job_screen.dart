@@ -408,6 +408,7 @@ class _JobScreenState extends State<JobScreen> {
                     onDirections: _openDirections,
                   ),
           ),
+          if (_job.status == JobStatus.cancelled) const JobBackToOrdersButton(),
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             Text(s['priceTitle'], style: t.titleMedium),

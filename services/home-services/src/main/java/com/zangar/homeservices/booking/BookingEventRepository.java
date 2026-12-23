@@ -49,4 +49,10 @@ class BookingEventRepository {
                 .param("b", booking).query((rs, n) -> new TimelineEntry(rs.getString(1), rs.getString(2),
                         BookingTime.iso(rs.getObject(3, OffsetDateTime.class)))).list();
     }
+
+    /** True when the latest completion of the booking was made by the business (idempotent replay of a business completion). */
+    boolean completedByBusiness(UUID booking) {
+        return jdbc.sql("SELECT actor_role FROM booking_event WHERE booking_id = :b AND action = 'complete' AND to_status = 'completed' ORDER BY id DESC LIMIT 1")
+                .param("b", booking).query(String.class).optional().map("business"::equals).orElse(false);
+    }
 }

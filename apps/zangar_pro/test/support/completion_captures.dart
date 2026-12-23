@@ -13,6 +13,7 @@ import 'package:zangar_pro/ui/estimate_editor_screen.dart';
 import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 
+import 'pushed.dart';
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
@@ -165,6 +166,133 @@ void registerCompletionCaptures() {
         await t.tap(find.byKey(const Key('action-confirm')));
         await t.pumpAndSettle();
       },
+    );
+  });
+
+  testWidgets('capture completion variants 53 54 55', skip: !shotsEnabled, (
+    t,
+  ) async {
+    final api = tripApi();
+    final job = api.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
+    api.estimates_.add(
+      const Estimate(
+        id: 'e1',
+        kind: EstimateKind.estimate,
+        title: 'Ремонт смесителя',
+        amountTenge: 6100,
+        status: EstimateStatus.approved,
+        lines: [
+          EstimateLine(
+            kind: EstimateLineKind.service,
+            title: 'Замена картриджа смесителя',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 0,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.material,
+            title: 'Картридж для смесителя (35 мм)',
+            qty: 1,
+            unit: 'шт',
+            unitPriceTenge: 5500,
+          ),
+          EstimateLine(
+            kind: EstimateLineKind.material,
+            title: 'Уплотнительное кольцо',
+            qty: 2,
+            unit: 'шт',
+            unitPriceTenge: 300,
+          ),
+        ],
+      ),
+    );
+    api.photos_.add(
+      const JobPhoto(
+        id: 'before1',
+        kind: PhotoKind.before,
+        status: PhotoStatus.uploaded,
+        sizeBytes: 1000,
+      ),
+    );
+    api.photos_.add(
+      const JobPhoto(
+        id: 'after1',
+        kind: PhotoKind.after,
+        status: PhotoStatus.uploaded,
+        sizeBytes: 1000,
+      ),
+    );
+    Future<void> toReport(WidgetTester t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-complete')));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> toConfirm(WidgetTester t) async {
+      await toReport(t);
+      await t.tap(find.byKey(const Key('final-continue')));
+      await t.pumpAndSettle();
+    }
+
+    await captureScreen(
+      t,
+      'pro53_tall',
+      JobScreen(job: job, api: api),
+      logical: const Size(400, 1100),
+      settle: toReport,
+    );
+    await captureScreen(
+      t,
+      'pro53_320',
+      JobScreen(job: job, api: api),
+      logical: const Size(320, 900),
+      settle: toReport,
+    );
+    await captureScreen(
+      t,
+      'pro53_dark',
+      JobScreen(job: job, api: api),
+      logical: const Size(400, 1100),
+      mode: ThemeMode.dark,
+      settle: toReport,
+    );
+    await captureScreen(
+      t,
+      'pro54_320',
+      JobScreen(job: job, api: api),
+      logical: const Size(320, 800),
+      settle: toConfirm,
+    );
+    await captureScreen(
+      t,
+      'pro54_dark',
+      JobScreen(job: job, api: api),
+      logical: const Size(400, 800),
+      mode: ThemeMode.dark,
+      settle: toConfirm,
+    );
+    final api2 = tripApi();
+    final job2 = api2.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
+    Future<void> toDone(WidgetTester t) async {
+      await toConfirm(t);
+      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.pumpAndSettle();
+    }
+
+    await captureScreen(
+      t,
+      'pro55_320',
+      JobScreen(job: job, api: api),
+      logical: const Size(320, 700),
+      settle: toDone,
+    );
+    await captureScreen(
+      t,
+      'pro55_dark',
+      JobScreen(job: job2, api: api2),
+      logical: const Size(450, 800),
+      mode: ThemeMode.dark,
+      settle: toDone,
     );
   });
 
@@ -335,14 +463,16 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro41',
-      EstimateEditorScreen(
-        api: tripApi(),
-        jobId: 'r',
-        initialTitle: 'Ремонт смесителя на кухне',
-        orderNumber: 'ZP-01458',
-        job: job,
-        onCall: () {},
-        onDirections: () async {},
+      Pushed(
+        EstimateEditorScreen(
+          api: tripApi(),
+          jobId: 'r',
+          initialTitle: 'Ремонт смесителя на кухне',
+          orderNumber: 'ZP-01458',
+          job: job,
+          onCall: () {},
+          onDirections: () async {},
+        ),
       ),
       settle: (t) async {
         await t.pumpAndSettle();

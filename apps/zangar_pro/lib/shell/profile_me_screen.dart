@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../ui/strings.dart';
+import 'profile_green_scaffold.dart';
 
 /// Read-only profile page that loads the specialist's server profile (`/pro/me`), shows a skeleton
 /// while loading and the shared retry state on failure; [builder] lays out the loaded profile.
@@ -48,8 +49,8 @@ class _ProfileMeScreenState extends State<ProfileMeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final me = _me;
-    return Scaffold(
-      appBar: AppBar(title: Text(s[widget.titleKey])),
+    return ProfileGreenScaffold(
+      title: s[widget.titleKey],
       body: _error != null
           ? ZErrorState(
               title: s['loadFailedTitle'],

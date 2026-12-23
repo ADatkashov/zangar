@@ -4,3 +4,8 @@ Round 1 (before): GAP - state existed only as a section of the job details (see 
 Round 2 (after): new EstimateDetailScreen opened from the estimate tile (Открыть смету): status banner, order row, estimate title/note, Состав сметы grouped Работы/Материалы with line qty x price = sum and subtotals, total, and Отменить смету for a pending estimate (existing withdraw).
 Kept deviations: the API has no rejection reason or client comment, so neither the 'Причина' text nor the comment link is shown (honest absence); editing lines in place and 'Отправить обновлённую смету' are not offered - the rule is withdraw/new estimate (Создать новую смету on the job); no per-line edit icons.
 Status DESIGN_LOCAL_VERIFIED (two compare rounds with real delta, but kept deviations below remain).
+
+## Round 2 (second compare, 2026-12-23)
+Capture `pro45d` (headless 512x768 at 2x, light) vs the exact reference; images `after-round2.png`, `compare-round2.png` (reference | capture | 50% overlay).
+Same changes as screen 43. The mock's rejected screen is an editable estimate (per-line edit icons, Добавить позицию, Отправить обновлённую смету) with rejection reason and client comment; the API has none of those and rejected estimates are replaced by a new one (Создать новую смету on the job). Kept as honest absence. Layout checked at 320 dp and dark (`after-320.png`, `after-dark.png`).
+Status stays DESIGN_LOCAL_VERIFIED (headless, not device/DEV); not VISUAL_VERIFIED.
