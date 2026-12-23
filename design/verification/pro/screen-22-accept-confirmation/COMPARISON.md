@@ -2,3 +2,6 @@
 Reference `WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg`; capture `capture confirm screens 22 28 30 32` (pro22), 450x800 headless render. ONE compare round, no code change: DESIGN_LOCAL_VERIFIED (re-audited).
 Matches: full-screen flow (not a dialog), intro text, order card with tile/number/title/pill, address and date rows, client comment block, Принять заказ + Отказаться.
 Deltas (kept): "Ориентировочная стоимость" row omitted (no prices/earnings in the Pro MVP data model); tile icon is the app's tool icon; buttons pinned to the bottom instead of directly under the card; category line absent.
+
+## Round 2 (compare-only, no code change)
+Re-captured on current main headless 512x768 and compared against the original reference (`compare-round2.png`: ref | capture | overlay). Remaining deltas, all kept with reason: shared brand header is larger than the mock (shared chrome); no bottom navigation inside pushed screens; illustrations/photos/avatars are icon placeholders or absent (no data / no fake art); chat buttons absent (no messaging in Pro MVP); client full name/phone/rating never reach Pro; real order numbers/addresses differ from the mock text. Status unchanged: DESIGN_LOCAL_VERIFIED where it was, IMPLEMENTED screens stay below verified.
