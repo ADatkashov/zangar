@@ -184,7 +184,7 @@ class HttpAdminApi implements AdminApi {
     int offset = 0,
   }) async => parseOperatorPage(
     await _get('/admins', {
-      if (role != null) 'role': role,
+      'role': ?role,
       if (active != null) 'active': '$active',
       if (q.isNotEmpty) 'q': q,
       'limit': '$limit',
