@@ -3,9 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
 import 'access_denied_screen.dart';
+import 'client_card/client_card_screen.dart';
+import 'clients_kpi.dart';
+import 'localization/admin_strings.dart';
 import 'strings.dart';
 
 /// Clients list (ref 130) over `GET /control/clients`: customers who placed orders,
@@ -17,8 +21,12 @@ class ClientsScreen extends StatefulWidget {
     required this.api,
     this.onGoHome,
     this.onGoSettings,
+    this.access,
   });
   final CatalogApi api;
+
+  /// Operator permissions; the client card and the blocked badge appear only when the operator may read clients.
+  final ControlAccess? access;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -64,11 +72,35 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   void initState() {
     super.initState();
+    widget.access?.addListener(_onAccess);
+    widget.access?.clientLink?.addListener(_onAccess);
+    _onAccess();
     _load();
   }
 
+  void _onAccess() {
+    widget.access?.clients?.ensureLoaded();
+    if (mounted) setState(() {});
+  }
+
+  bool _blocked(ClientRow c) => widget.access?.clients?.isBlocked(c.subject) ?? false;
+
+  VoidCallback? _open(ClientRow c) {
+    final access = widget.access;
+    if (access?.clients == null) return null;
+    return () => openClientCard(context, access!, c.subject, c.displayName);
+  }
+
+  (ZStatusKind, String) _badge(Strings s, ClientRow c, DateTime now) => _blocked(c)
+      ? (ZStatusKind.danger, AdminStrings.of(context)['cdBlockedBadge'])
+      : _isActive(c, now)
+      ? (ZStatusKind.success, s['cliStActive'])
+      : (ZStatusKind.neutral, s['cliStInactive']);
+
   @override
   void dispose() {
+    widget.access?.removeListener(_onAccess);
+    widget.access?.clientLink?.removeListener(_onAccess);
     _debounce?.cancel();
     _search.dispose();
     super.dispose();
@@ -304,7 +336,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ),
                   child: Row(
                     children: [
-                      _kpi(
+                      clientKpiTile(
+                        context,
                         width,
                         'kpi-clients-total',
                         s['cliTotal'],
@@ -314,7 +347,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         Icons.people_outline,
                         const Color(0xFF7939E4),
                       ),
-                      _kpi(
+                      clientKpiTile(
+                        context,
                         width,
                         'kpi-clients-active',
                         s['cliActive30'],
@@ -322,7 +356,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         Icons.person_add_alt_1_outlined,
                         const Color(0xFF2FA46E),
                       ),
-                      _kpi(
+                      clientKpiTile(
+                        context,
                         width,
                         'kpi-clients-new',
                         s['cliNew7'],
@@ -425,64 +460,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
     );
   }
 
-  Widget _kpi(
-    double width,
-    String key,
-    String label,
-    String value,
-    IconData icon,
-    Color tint,
-  ) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: width,
-        child: ZCard(
-          key: Key(key),
-          padding: EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: width > 290 ? 28 : 16,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      value,
-                      style: t.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _content(Strings s, List<ClientRow> visible, DateTime now) {
     if (_loading && _items == null) {
       return ListView(
@@ -568,9 +545,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
           );
         }
         final c = items[i];
-        final active = _isActive(c, now);
+        final badge = _badge(s, c, now);
         return ZCard(
           key: Key('client-${c.subject}'),
+          onTap: _open(c),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -618,10 +596,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               const SizedBox(height: ZSpace.xs),
               Align(
                 alignment: Alignment.centerRight,
-                child: ZStatusBadge(
-                  kind: active ? ZStatusKind.success : ZStatusKind.neutral,
-                  label: active ? s['cliStActive'] : s['cliStInactive'],
-                ),
+                child: ZStatusBadge(kind: badge.$1, label: badge.$2),
               ),
             ],
           ),
@@ -677,8 +652,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
         ),
         const Divider(height: 1),
         for (final c in items)
-          Padding(
+          InkWell(
             key: Key('client-${c.subject}'),
+            onTap: _open(c),
+            child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: ZSpace.sm,
               vertical: 10,
@@ -747,17 +724,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: ZStatusBadge(
-                      kind: _isActive(c, now)
-                          ? ZStatusKind.success
-                          : ZStatusKind.neutral,
-                      label: _isActive(c, now)
-                          ? s['cliStActive']
-                          : s['cliStInactive'],
+                      kind: _badge(s, c, now).$1,
+                      label: _badge(s, c, now).$2,
                     ),
                   ),
                 ),
               ],
             ),
+          ),
           ),
         const Divider(height: 1),
         Padding(
