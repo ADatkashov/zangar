@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/unsaved_guard.dart';
+
 /// Full-page host for the create/edit forms (the references show them as pages
 /// with a back arrow inside the shell, not as bottom sheets). Pops with the
 /// form's own result (`true` = saved).
 Future<bool?> pushFormPage(BuildContext context, Widget form) =>
-    Navigator.of(context).push<bool>(MaterialPageRoute<bool>(builder: (_) => _FormPage(form: form)));
+    Navigator.of(context).push<bool>(MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(child: _FormPage(form: form))));
 
 class _FormPage extends StatelessWidget {
   const _FormPage({required this.form});
@@ -24,7 +26,7 @@ class _FormPage extends StatelessWidget {
                   child: IconButton(
                     key: const Key('form-back'),
                     icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).maybePop(false),
                   ),
                 ),
               ),

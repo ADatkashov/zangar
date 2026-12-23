@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'app_settings.dart';
+import 'profile_green_scaffold.dart';
 
 /// Refs 71/72: language and theme are full screens (title + hint, selectable
 /// cards, [Подтвердить]); the choice is applied only on confirm.
@@ -15,6 +16,7 @@ class ProfileChoiceScreen<T> extends StatefulWidget {
     required this.current,
     required this.onConfirm,
     required this.confirmKey,
+    this.confirmLabel = 'confirm',
   });
 
   final String title;
@@ -23,6 +25,9 @@ class ProfileChoiceScreen<T> extends StatefulWidget {
   final T current;
   final void Function(T) onConfirm;
   final Key confirmKey;
+
+  /// Strings key of the confirm button label (ref 71 «Подтвердить», ref 72 «Сохранить»).
+  final String confirmLabel;
 
   @override
   State<ProfileChoiceScreen<T>> createState() => _ProfileChoiceScreenState<T>();
@@ -36,13 +41,12 @@ class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+    return ProfileGreenScaffold(
+      title: widget.title,
+      subtitle: widget.hint,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          Text(widget.hint, style: t.bodyMedium?.copyWith(color: z.muted)),
-          const SizedBox(height: ZSpace.md),
           for (final o in widget.options)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
@@ -87,7 +91,7 @@ class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
             ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
+      bottom: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
@@ -102,7 +106,7 @@ class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
               widget.onConfirm(_picked);
               Navigator.of(context).pop();
             },
-            child: Text(s['confirm']),
+            child: Text(s[widget.confirmLabel]),
           ),
         ),
       ),
@@ -135,10 +139,7 @@ Future<void> showProfileLanguageSheet(
 }
 
 /// Theme screen (ref 72); applies on [Подтвердить].
-Future<void> showProfileThemeSheet(
-  BuildContext context,
-  AppSettings settings,
-) {
+Future<void> showProfileThemeSheet(BuildContext context, AppSettings settings) {
   final s = Strings.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -147,6 +148,7 @@ Future<void> showProfileThemeSheet(
         hint: s['themeHint'],
         current: settings.themeMode,
         confirmKey: const Key('theme-confirm'),
+        confirmLabel: 'saveBtn',
         onConfirm: settings.setTheme,
         options: [
           (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
@@ -158,10 +160,16 @@ Future<void> showProfileThemeSheet(
   );
 }
 
+/// Build-time app version (`--dart-define=APP_VERSION`), shared by the profile list and settings.
+const profileAppVersion = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: '1.1.0',
+);
+
 /// About dialog with the app version.
 Future<void> showProfileAbout(BuildContext context) async {
   final s = Strings.of(context);
-  const version = String.fromEnvironment('APP_VERSION', defaultValue: '1.1.0');
+  const version = profileAppVersion;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -259,8 +267,9 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
               onPressed: () => Navigator.pop(ctx, false),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
-                backgroundColor: z.skeleton,
+                backgroundColor: z.card,
                 foregroundColor: z.ink,
+                side: BorderSide(color: z.outline),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),

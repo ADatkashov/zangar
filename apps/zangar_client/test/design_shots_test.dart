@@ -542,16 +542,20 @@ void main() {
     final threads = FakeThreadsApi()
       ..seed(const DisputeThreadRef('d1', 'd1'), [
         ThreadMessage(
+          id: 'm0',
+          authorRole: 'consumer',
+          body: 'Смеситель установлен, но протекает, вода капает под раковиной.',
+          photos: [for (var i = 0; i < 5; i++) ThreadPhotoRef(id: 'cp$i', contentType: 'image/png', sizeBytes: 100, status: 'uploaded')],
+          createdAt: DateTime(2026, 12, 12, 19, 10),
+        ),
+        ThreadMessage(
           id: 'm1',
           authorRole: 'consumer',
-          body: 'Смеситель протекает, прикрепляю фото.',
-          photos: const [
-            ThreadPhotoRef(id: 'tp1', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-            ThreadPhotoRef(id: 'tp2', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-            ThreadPhotoRef(id: 'tp3', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-          ],
+          body: 'Смеситель протекает, прикрепляю фото и видео.',
+          photos: const [],
           createdAt: DateTime(2026, 12, 12, 19, 12),
         ),
+        ThreadMessage(id: 'm1b', authorRole: 'pro', body: 'Понял. Готов приехать завтра и устранить проблему.', photos: const [], createdAt: DateTime(2026, 12, 12, 19, 35)),
         ThreadMessage(id: 'm2', authorRole: 'control', body: 'Спор принят. Мы рассмотрим его в течение 24 часов.', photos: const [], createdAt: DateTime(2026, 12, 12, 19, 40)),
       ]);
     final backend = FakeBackend(services: _svc)

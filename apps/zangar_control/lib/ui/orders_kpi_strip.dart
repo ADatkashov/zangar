@@ -24,7 +24,7 @@ class OrdersKpiStrip extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final done = ordersDoneToday(orders, now);
-    const accent = Color(0xFF7939E4);
+    final accent = z.primary;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
@@ -56,7 +56,7 @@ class OrdersKpiStrip extends StatelessWidget {
             label: s['ordKpiDoneToday'],
             value: done.today,
             icon: Icons.check_circle_outline,
-            tint: const Color(0xFF2FA46E),
+            tint: z.success.fg,
             delta: done.delta,
           ),
           _KpiTile(
@@ -134,7 +134,7 @@ class _KpiTile extends StatelessWidget {
                           Text(
                             delta!,
                             style: t.bodySmall?.copyWith(
-                              color: const Color(0xFF16A34A),
+                              color: z.success.fg,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

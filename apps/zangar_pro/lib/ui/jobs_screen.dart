@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
+import 'jobs_empty_state.dart';
 import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
@@ -296,7 +297,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   Widget _state(List<Widget> header, Widget state) => ListView(
     children: [
       ...header,
-      SizedBox(height: 420, child: state),
+      SizedBox(height: 540, child: state),
     ],
   );
 
@@ -338,7 +339,8 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           header,
           ProCenteredState(
             key: const Key('jobs-offline'),
-            illustration: const ProOfflineIllustration(),
+            titleSize: 27,
+            illustration: const ProOfflineStateIllustration(),
             title: s['offlineTitle'],
             message: s['offlineBody'],
             child: FilledButton.icon(
@@ -347,7 +349,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               icon: const Icon(Icons.refresh, size: 20),
               label: Text(s['retry']),
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
+                minimumSize: const Size(300, 52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
@@ -391,7 +393,8 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         header,
         ProCenteredState(
           key: const Key('jobs-error'),
-          illustration: const ProServerIllustration(),
+          titleSize: 28,
+          illustration: const ProServerStateIllustration(),
           title: s['serverErrorTitle'],
           message: s['serverErrorBody'],
           child: FilledButton.icon(
@@ -409,36 +412,14 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     }
     final jobs = _filter.select(_jobs ?? const <Job>[], _seg);
     if (jobs.isEmpty) {
-      final (title, body) = _filter.isActive
-          ? (s['jobsEmptyTitle'], s['jobsEmptyBody'])
-          : switch (_seg) {
-              JobSegment.all => (s['jobsEmptyTitle'], s['jobsEmptyBody']),
-              JobSegment.fresh => (s['noAssignedTitle'], s['noAssignedBody']),
-              JobSegment.active => (s['activeEmptyTitle'], s['activeEmptyBody']),
-              JobSegment.history => (s['historyEmptyTitle'], s['historyEmptyBody']),
-            };
       return _state(
         header,
-        ProCenteredState(
-          key: const Key('jobs-empty'),
-          illustration: const ProClipboardIllustration(),
-          title: title,
-          message: body,
-          child: Align(
-            alignment: Alignment.center,
-            child: FilledButton.icon(
-              key: const Key('jobs-empty-action'),
-              onPressed: _filter.isActive ? () => setState(() => _filter = const JobFilter()) : _load,
-              icon: const Icon(Icons.refresh, size: 20),
-              label: Text(_filter.isActive ? s['reset'] : s['refresh']),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(190, 50),
-                backgroundColor: ProPalette.tile(Theme.of(context).brightness == Brightness.dark),
-                foregroundColor: ZangarColors.of(context).primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
+        JobsEmptyState(
+          segment: _seg,
+          filterActive: _filter.isActive,
+          onReset: () => setState(() => _filter = const JobFilter()),
+          onRefresh: _load,
+          onGoToNew: () => setState(() => _seg = JobSegment.fresh),
         ),
       );
     }

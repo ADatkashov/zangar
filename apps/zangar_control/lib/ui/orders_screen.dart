@@ -4,8 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../shell/overview_stats.dart';
 import 'order_detail_screen.dart';
+import 'orders_filters.dart';
+import 'orders_header.dart';
 import 'orders_kpi_strip.dart';
 import 'orders_list_views.dart';
+import 'orders_pager.dart';
 import 'orders_segments.dart';
 import 'strings.dart';
 
@@ -28,6 +31,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String _segment = 'all';
   String _query = '';
   bool _mapView = false;
+  OrderFilters _filters = const OrderFilters();
+  int _page = 0;
+  int _pageSize = orderPageSizes.first;
   final _search = TextEditingController();
 
   @override
@@ -76,13 +82,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
         : [
             for (final o in all)
               if (orderInSegment(_segment, o, problemIds) &&
-                  orderMatchesQuery(o, _query))
+                  orderMatchesQuery(o, _query) &&
+                  _filters.matches(o))
                 o,
           ];
+    final page = _page.clamp(0, orderPageCount(visible.length, _pageSize) - 1);
+    // At large text the fixed page footer would eat the list: show the whole filtered list then.
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
+    final pageItems = largeText
+        ? visible
+        : orderPageSlice(visible, page, _pageSize);
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          OrdersHeader(onRefresh: _load),
           if (all != null)
             OrdersKpiStrip(orders: all, problemIds: problemIds, now: now),
           SizedBox(
@@ -96,6 +110,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  IconButton(
+                    key: const Key('ord-view-list'),
+                    tooltip: s['ordViewList'],
+                    isSelected: !_mapView,
+                    onPressed: () => setState(() => _mapView = false),
+                    icon: const Icon(Icons.view_list_outlined),
+                    selectedIcon: const Icon(Icons.view_list),
+                  ),
+                  IconButton(
+                    key: const Key('ord-view-map'),
+                    tooltip: s['ordViewMap'],
+                    isSelected: _mapView,
+                    onPressed: () => setState(() => _mapView = true),
+                    icon: const Icon(Icons.map_outlined),
+                    selectedIcon: const Icon(Icons.map),
+                  ),
+                  const SizedBox(width: ZSpace.xs),
                   for (final (id, labelKey) in orderSegments)
                     Padding(
                       padding: const EdgeInsets.only(right: ZSpace.xs),
@@ -105,38 +136,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           '${s[labelKey]} (${all == null ? 0 : orderSegmentCount(id, all, problemIds)})',
                         ),
                         selected: _segment == id,
-                        onSelected: (_) => setState(() => _segment = id),
+                        onSelected: (_) => setState(() {
+                          _segment = id;
+                          _page = 0;
+                        }),
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              0,
-              ZSpace.md,
-              ZSpace.xs,
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ChoiceChip(
-                    key: const Key('ord-view-list'),
-                    label: Text(s['ordViewList']),
-                    selected: !_mapView,
-                    onSelected: (_) => setState(() => _mapView = false),
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                  ChoiceChip(
-                    key: const Key('ord-view-map'),
-                    label: Text(s['ordViewMap']),
-                    selected: _mapView,
-                    onSelected: (_) => setState(() => _mapView = true),
-                  ),
                 ],
               ),
             ),
@@ -151,7 +156,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: TextField(
               key: const Key('orders-search'),
               controller: _search,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => setState(() {
+                _query = v;
+                _page = 0;
+              }),
               decoration: InputDecoration(
                 hintText: s['ordersSearchHint'],
                 prefixIcon: const Icon(Icons.search),
@@ -159,6 +167,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
             ),
           ),
+          if (all != null)
+            OrdersFilterBar(
+              orders: all,
+              filters: _filters,
+              onChanged: (f) => setState(() {
+                _filters = f;
+                _page = 0;
+              }),
+            ),
           Expanded(
             child: _failed
                 ? ZStateView(
@@ -188,13 +205,33 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     title: s['ordersEmptyTitle'],
                     message: s['ordersEmptyBody'],
                   )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: LayoutBuilder(
-                      builder: (context, bounds) => bounds.maxWidth >= 960
-                          ? OrdersTable(orders: visible, onOpen: _open)
-                          : OrdersCardList(orders: visible, onOpen: _open),
-                    ),
+                : Column(
+                    children: [
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: _load,
+                          child: LayoutBuilder(
+                            builder: (context, bounds) => bounds.maxWidth >= 960
+                                ? OrdersTable(orders: pageItems, onOpen: _open)
+                                : OrdersCardList(
+                                    orders: pageItems,
+                                    onOpen: _open,
+                                  ),
+                          ),
+                        ),
+                      ),
+                      if (!largeText)
+                        OrdersPager(
+                          total: visible.length,
+                          page: page,
+                          size: _pageSize,
+                          onPage: (p) => setState(() => _page = p),
+                          onSize: (n) => setState(() {
+                            _pageSize = n;
+                            _page = 0;
+                          }),
+                        ),
+                    ],
                   ),
           ),
         ],

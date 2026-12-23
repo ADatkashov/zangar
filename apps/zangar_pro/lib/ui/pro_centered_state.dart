@@ -5,12 +5,15 @@ import 'package:zangar_design/zangar_design.dart';
 /// title. The shared ZStateView scale (64dp icon, titleMedium) is too small for these
 /// mock screens, so Pro renders its states locally (other apps keep the shared widget).
 class ProCenteredState extends StatelessWidget {
-  const ProCenteredState({super.key, required this.illustration, required this.title, this.message, this.note, this.child});
+  const ProCenteredState({super.key, required this.illustration, required this.title, this.message, this.note, this.child, this.titleSize = 26});
   final Widget illustration;
   final String title;
   final String? message;
   final String? note;
   final Widget? child;
+
+  /// Title size: refs 81-85 use ~22 dp, the 86/87 error variants ~27-28 dp.
+  final double titleSize;
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +31,18 @@ class ProCenteredState extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ExcludeSemantics(child: illustration),
+                    ExcludeSemantics(child: FittedBox(fit: BoxFit.scaleDown, child: illustration)),
                     const SizedBox(height: 14),
                     Text(
                       title,
-                      style: const TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w800, height: 1.2),
+                      style: TextStyle(fontFamily: 'Manrope', fontSize: titleSize, fontWeight: FontWeight.w800, height: 1.2),
                       textAlign: TextAlign.center,
                     ),
                     if (message != null) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 14),
                       Text(
                         message!,
-                        style: t.bodyLarge?.copyWith(color: z.muted),
+                        style: t.bodyLarge?.copyWith(color: z.muted, fontSize: 15, height: 1.4),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -51,7 +54,7 @@ class ProCenteredState extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                     ],
-                    if (child != null) ...[const SizedBox(height: 14), child!],
+                    if (child != null) ...[const SizedBox(height: 32), child!],
                   ],
                 ),
               ),

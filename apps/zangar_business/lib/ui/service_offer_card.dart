@@ -14,6 +14,8 @@ class ServiceOfferCard extends StatelessWidget {
     required this.onOpen,
     required this.onEdit,
     required this.onChangeVisibility,
+    required this.onArchive,
+    required this.onRestore,
   });
   final OfferService offer;
   final bool busy;
@@ -21,6 +23,8 @@ class ServiceOfferCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onChangeVisibility;
+  final VoidCallback onArchive;
+  final VoidCallback onRestore;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -109,27 +113,47 @@ class ServiceOfferCard extends StatelessWidget {
                       tooltip: s['svcMenu'],
                       enabled: !busy,
                       icon: Icon(Icons.more_horiz, color: colors.muted),
-                      onSelected: (v) =>
-                          v == 'edit' ? onEdit() : onChangeVisibility(),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          key: Key('service-edit-${offer.id}'),
-                          value: 'edit',
-                          child: Text(s['svcEdit']),
-                        ),
-                        PopupMenuItem(
-                          key: Key('service-visibility-${offer.id}'),
-                          value: 'visibility',
-                          child: Text(
-                            offer.active
-                                ? s['svcDeactivate']
-                                : s['svcActivate'],
-                            style: offer.active
-                                ? TextStyle(color: colors.danger)
-                                : null,
-                          ),
-                        ),
-                      ],
+                      onSelected: (v) => switch (v) {
+                        'edit' => onEdit(),
+                        'archive' => onArchive(),
+                        'restore' => onRestore(),
+                        _ => onChangeVisibility(),
+                      },
+                      itemBuilder: (_) => offer.archived
+                          ? [
+                              PopupMenuItem(
+                                key: Key('service-restore-${offer.id}'),
+                                value: 'restore',
+                                child: Text(s['svcRestore']),
+                              ),
+                            ]
+                          : [
+                              PopupMenuItem(
+                                key: Key('service-edit-${offer.id}'),
+                                value: 'edit',
+                                child: Text(s['svcEdit']),
+                              ),
+                              PopupMenuItem(
+                                key: Key('service-visibility-${offer.id}'),
+                                value: 'visibility',
+                                child: Text(
+                                  offer.active
+                                      ? s['svcDeactivate']
+                                      : s['svcActivate'],
+                                  style: offer.active
+                                      ? TextStyle(color: colors.danger)
+                                      : null,
+                                ),
+                              ),
+                              PopupMenuItem(
+                                key: Key('service-archive-${offer.id}'),
+                                value: 'archive',
+                                child: Text(
+                                  s['svcArchive'],
+                                  style: TextStyle(color: colors.danger),
+                                ),
+                              ),
+                            ],
                     ),
                 ],
               ),
@@ -141,8 +165,16 @@ class ServiceOfferCard extends StatelessWidget {
   }
 
   Widget _statusPill(Strings s, OfferService offer, ZangarColors colors) {
-    final fg = offer.active ? const Color(0xFF1B8A4B) : colors.muted;
-    final bg = offer.active ? const Color(0xFFE3F5EA) : colors.skeleton;
+    // Lifecycle first: archived, then moderation, then the catalog switch.
+    final (label, fg, bg) = offer.archived
+        ? (s['svcStatusArchived'], colors.muted, colors.skeleton)
+        : offer.awaitsModeration
+        ? (s['svcStatusModeration'], const Color(0xFF8A5A00), const Color(0xFFFFF1D6))
+        : offer.rejected
+        ? (s['svcStatusRejected'], colors.danger, colors.danger.withValues(alpha: .12))
+        : offer.active
+        ? (s['svcStatusActive'], const Color(0xFF1B8A4B), const Color(0xFFE3F5EA))
+        : (s['svcStatusInactive'], colors.muted, colors.skeleton);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
       child: DecoratedBox(
@@ -153,7 +185,8 @@ class ServiceOfferCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           child: Text(
-            offer.active ? s['svcStatusActive'] : s['svcStatusInactive'],
+            label,
+            key: Key('service-pill-${offer.id}'),
             style: TextStyle(
               color: fg,
               fontSize: 12,

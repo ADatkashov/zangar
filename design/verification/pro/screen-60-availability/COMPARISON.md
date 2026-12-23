@@ -3,3 +3,7 @@ Round 1 audit (no code change). Reference has the availability toggle plus work-
 
 ## Round 2 (re-inspected, no code change)
 Reference has working-day chips, work intervals, exceptions and minimum-notice rows plus Сохранить изменения. The API supports only the availability on/off toggle (company owns the schedule per the reference's own copy), so the app shows the toggle card with an info note and Сохранить; headers/titles differ (Доступность vs Управление доступностью, brand header kept). Adding day/interval editors would be fake controls, so they stay absent until the API exists. Status stays AUDITED (BLOCKED_BY_BACKEND for the editors).
+
+## Round 3 (2026-12-23) - compare-round3-readonly-days.png, after-320-x1.5.png, after-dark.png
+Code: the availability screen now loads the real company schedule and shows read-only «Рабочие дни» chips (filled = working weekday) and «Рабочие интервалы» rows (distinct start-end intervals) with the hint that the company owns the schedule. They are not controls (no delete, no «Добавить интервал»): editing is company-owned (Business) and the API has no endpoint. Hidden when the schedule is empty/unavailable. Narrow screens (< 340 dp): smaller titles, calendar illustration dropped so words no longer break mid-word (verified at 320 dp x1.5 text and dark).
+Remaining: «Дополнительно» (Исключения, Минимальное уведомление) - no API; reference toggle row style (ours keeps the app's large hero card, pre-existing ref-12 design); green brand header. Status stays AUDITED (BLOCKED_BY_BACKEND for editors).

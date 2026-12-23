@@ -1,4 +1,14 @@
 const evidenceRu = <String, String>{
+  'photoQueueCount': 'Загружено {n} из {total}',
+  'photoQueueOf': 'из',
+  'unitMb': 'МБ',
+  'decimalSep': ',',
+  'photoUploadingPct': 'Загрузка… {p}%',
+  'photoCancel': 'Отмена',
+  'photoUploadFailTitle': 'Не удалось загрузить фото',
+  'photoNoStableConnection': 'Нет стабильного соединения',
+  'photoAddTile': 'Добавить фото',
+  'photoAddTileHint': '(до {max} фотографий)',
   'photosListTitle': 'Фотографии',
   'photoDropTitle': 'Добавьте фото',
   'photoCounter': '{n} из {max}',
@@ -54,6 +64,16 @@ const evidenceRu = <String, String>{
 };
 
 const evidenceKk = <String, String>{
+  'photoQueueCount': '{n} / {total} жүктелді',
+  'photoQueueOf': '/',
+  'unitMb': 'МБ',
+  'decimalSep': ',',
+  'photoUploadingPct': 'Жүктелуде… {p}%',
+  'photoCancel': 'Бас тарту',
+  'photoUploadFailTitle': 'Фотоны жүктеу мүмкін болмады',
+  'photoNoStableConnection': 'Тұрақты байланыс жоқ',
+  'photoAddTile': 'Фото қосу',
+  'photoAddTileHint': '({max} фотоға дейін)',
   'photosListTitle': 'Фотолар',
   'photoDropTitle': 'Фото қосыңыз',
   'photoCounter': '{n} / {max}',
@@ -111,6 +131,16 @@ const evidenceKk = <String, String>{
 };
 
 const evidenceEn = <String, String>{
+  'photoQueueCount': 'Uploaded {n} of {total}',
+  'photoQueueOf': 'of',
+  'unitMb': 'MB',
+  'decimalSep': '.',
+  'photoUploadingPct': 'Uploading… {p}%',
+  'photoCancel': 'Cancel',
+  'photoUploadFailTitle': 'Could not upload the photo',
+  'photoNoStableConnection': 'No stable connection',
+  'photoAddTile': 'Add a photo',
+  'photoAddTileHint': '(up to {max} photos)',
   'photosListTitle': 'Photos',
   'photoDropTitle': 'Add a photo',
   'photoCounter': '{n} of {max}',

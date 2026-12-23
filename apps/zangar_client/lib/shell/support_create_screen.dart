@@ -142,14 +142,14 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         label: supportCategoryLabel(s, _category),
                         child: InkWell(
                           key: const Key('support-category-field'),
-                          borderRadius: BorderRadius.circular(u(32)),
+                          borderRadius: BorderRadius.circular(u(24)),
                           onTap: _pickCategory,
                           child: Container(
-                            padding: EdgeInsets.all(u(28)),
+                            padding: EdgeInsets.all(u(22)),
                             decoration: BoxDecoration(
                               color: c.card,
-                              borderRadius: BorderRadius.circular(u(32)),
-                              border: Border.all(color: c.cardBorder, width: 1.2),
+                              borderRadius: BorderRadius.circular(u(24)),
+                              border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
                             ),
                             child: Row(
                               children: [
@@ -179,7 +179,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         padding: EdgeInsets.fromLTRB(u(30), u(24), u(30), u(18)),
                         decoration: BoxDecoration(
                           color: c.card,
-                          borderRadius: BorderRadius.circular(u(32)),
+                          borderRadius: BorderRadius.circular(u(24)),
                           border: Border.all(color: _error != null ? const Color(0xFFD92D20) : c.cardBorder, width: _error != null ? 1.8 : 1.2),
                         ),
                         child: Column(
@@ -194,6 +194,8 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                               onChanged: (_) => _error != null ? setState(() => _error = null) : null,
                               style: zHomeText(size: u(30), color: c.ink, height: 1.35),
                               decoration: InputDecoration(
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
@@ -252,7 +254,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                       SizedBox(height: u(28)),
                       Container(
                         padding: EdgeInsets.all(u(28)),
-                        decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+                        decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

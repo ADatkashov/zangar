@@ -7,6 +7,7 @@ import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'report_order_header.dart';
 import 'report_photos.dart';
 import 'job_completion_screen.dart';
 
@@ -144,48 +145,41 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    borderRadius: BorderRadius.circular(12),
+            ReportOrderHeader(
+              tile: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: ProPalette.tile(dark),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.build_outlined, color: z.primary, size: 26),
+              ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    orderTitle,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: z.ink,
+                      height: 1.25,
+                    ),
                   ),
-                  child: Icon(Icons.build_outlined, color: z.primary, size: 26),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        orderTitle,
-                        style: TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.25,
-                        ),
-                      ),
-                      Text(
-                        job.serviceTitle,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
+                  Text(
+                    job.serviceTitle,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // The pill shows the real server status; the mock's «Выполнен»
-                // would claim a completion the server has not recorded yet.
-                ProStatusPill(
-                  status: job.status,
-                  label: statusLabel(s, job.status),
-                ),
-              ],
+                ],
+              ),
+              // The pill shows the real server status; the mock's «Выполнен»
+              // would claim a completion the server has not recorded yet.
+              pill: ProStatusPill(
+                status: job.status,
+                label: statusLabel(s, job.status),
+              ),
             ),
             factRow(
               Icons.calendar_today_outlined,
@@ -241,7 +235,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
             _sectionTitle(
               context,
               Icons.photo_library_outlined,
-              s['photosTitle'],
+              s['photosListTitle'],
               z,
             ),
             const SizedBox(height: ZSpace.sm),
@@ -251,7 +245,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                 reportPhotoGroup(
                   context,
                   s,
-                  s['photosBefore'],
+                  s['photosBeforeWork'],
                   beforeCount,
                   _beforeUrl,
                 ),
@@ -259,7 +253,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                 reportPhotoGroup(
                   context,
                   s,
-                  s['photosAfter'],
+                  s['photosAfterWork'],
                   afterCount,
                   _afterUrl,
                 ),
@@ -297,15 +291,22 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                   child: Row(
                     children: [
                       Expanded(child: Text(l.title, style: t.bodyMedium)),
-                      Text(
-                        '${l.qty} ${l.unit}',
-                        style: t.bodySmall?.copyWith(color: z.muted),
+                      SizedBox(
+                        width: 52,
+                        child: Text(
+                          '${l.qty} ${l.unit}',
+                          textAlign: TextAlign.end,
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        ProKit.money(l.totalTenge),
-                        style: t.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      SizedBox(
+                        width: 76,
+                        child: Text(
+                          ProKit.money(l.totalTenge),
+                          textAlign: TextAlign.end,
+                          style: t.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],

@@ -1,4 +1,10 @@
 const scheduleRu = <String, String>{
+  'scheduleWeekTitle': 'Расписание на неделю',
+  'scheduleMonthTitle': 'Календарь заказов',
+  'ordersOnDay': 'Заказы на {date}',
+  'ordersCountOne': '{n} заказ',
+  'ordersCountFew': '{n} заказа',
+  'ordersCountMany': '{n} заказов',
   'rescheduleAtTime': 'в',
   'legendMine': 'Мои заказы',
   'legendPlanned': 'Запланированы',
@@ -38,9 +44,20 @@ const scheduleRu = <String, String>{
   'scheduleMonth': 'Месяц',
   'closedDay': 'Выходной',
   'everyDayNote': 'Компания не задала отдельные дни: график по часам услуг.',
+  'myWorkSchedule': 'Мой рабочий график',
+  'workDaysTitle': 'Рабочие дни',
+  'workHoursTitle': 'Рабочие часы',
+  'workIntervalsTitle': 'Рабочие интервалы',
+  'workIntervalsHint': 'График задаёт компания в ZANGAR Business.',
 };
 
 const scheduleKk = <String, String>{
+  'scheduleWeekTitle': 'Аптаның кестесі',
+  'scheduleMonthTitle': 'Тапсырыстар күнтізбесі',
+  'ordersOnDay': '{date} тапсырыстары',
+  'ordersCountOne': '{n} тапсырыс',
+  'ordersCountFew': '{n} тапсырыс',
+  'ordersCountMany': '{n} тапсырыс',
   'rescheduleAtTime': 'сағат',
   'legendMine': 'Менің тапсырыстарым',
   'legendPlanned': 'Жоспарланған',
@@ -81,9 +98,20 @@ const scheduleKk = <String, String>{
   'closedDay': 'Демалыс күні',
   'everyDayNote':
       'Компания жеке күндерді белгілемеген: график қызмет сағаттары бойынша.',
+  'myWorkSchedule': 'Менің жұмыс кестем',
+  'workDaysTitle': 'Жұмыс күндері',
+  'workHoursTitle': 'Жұмыс уақыты',
+  'workIntervalsTitle': 'Жұмыс аралықтары',
+  'workIntervalsHint': 'Кестені компания ZANGAR Business-те белгілейді.',
 };
 
 const scheduleEn = <String, String>{
+  'scheduleWeekTitle': 'Week schedule',
+  'scheduleMonthTitle': 'Orders calendar',
+  'ordersOnDay': 'Jobs on {date}',
+  'ordersCountOne': '{n} job',
+  'ordersCountFew': '{n} jobs',
+  'ordersCountMany': '{n} jobs',
   'rescheduleAtTime': 'at',
   'legendMine': 'My jobs',
   'legendPlanned': 'Planned',
@@ -123,4 +151,9 @@ const scheduleEn = <String, String>{
   'closedDay': 'Closed',
   'everyDayNote':
       'The company set no specific days: the schedule follows service hours.',
+  'myWorkSchedule': 'My working schedule',
+  'workDaysTitle': 'Working days',
+  'workHoursTitle': 'Working hours',
+  'workIntervalsTitle': 'Working intervals',
+  'workIntervalsHint': 'Your company sets the schedule in ZANGAR Business.',
 };

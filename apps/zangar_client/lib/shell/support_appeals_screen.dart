@@ -201,24 +201,24 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
       key: Key('support-request-${r.id}'),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(u(32)),
-        border: Border.all(color: c.cardBorder, width: 1.2),
+        borderRadius: BorderRadius.circular(u(22)),
+        border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(u(22)),
         onTap: () => _openThread(r),
         child: Padding(
-          padding: EdgeInsets.all(u(28)),
+          padding: EdgeInsets.symmetric(horizontal: u(22), vertical: u(20)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: u(96),
-                height: u(96),
+                width: u(84),
+                height: u(84),
                 decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(28))),
-                child: Icon(supportCategoryIcon(r.category), size: u(50), color: c.accent),
+                child: Icon(supportCategoryIcon(r.category), size: u(44), color: c.accent),
               ),
-              SizedBox(width: u(24)),
+              SizedBox(width: u(20)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +234,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
                           ),
                         ),
                         ZStatusBadge(
-                          kind: r.answered ? ZStatusKind.success : ZStatusKind.pending,
+                          kind: r.answered ? ZStatusKind.success : ZStatusKind.confirmed,
                           label: r.answered ? s['supportAppealClosed'] : s['supportAppealOpen'],
                         ),
                       ],
@@ -251,7 +251,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
                       r.message,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: zHomeText(size: u(28), color: c.hint, height: 1.3),
+                      style: zHomeText(size: u(26), color: c.hint, height: 1.25),
                     ),
                     SizedBox(height: u(8)),
                     Text(

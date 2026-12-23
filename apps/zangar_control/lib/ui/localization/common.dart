@@ -1,4 +1,8 @@
 const commonRu = <String, String>{
+  'unsavedTitle': 'Отменить изменения?',
+  'unsavedBody': 'Несохранённые изменения будут потеряны.',
+  'unsavedStay': 'Остаться',
+  'unsavedDiscard': 'Отменить изменения',
   'cancel': "Отмена",
   'save': 'Сохранить',
   'wholeNumber': 'Введите целое число',
@@ -55,6 +59,10 @@ const commonRu = <String, String>{
 };
 
 const commonKk = <String, String>{
+  'unsavedTitle': 'Өзгерістерден бас тарту керек пе?',
+  'unsavedBody': 'Сақталмаған өзгерістер жоғалады.',
+  'unsavedStay': 'Қалу',
+  'unsavedDiscard': 'Өзгерістерден бас тарту',
   'cancel': "Бас тарту",
   'save': 'Сақтау',
   'wholeNumber': 'Бүтін сан енгізіңіз',
@@ -111,6 +119,10 @@ const commonKk = <String, String>{
 };
 
 const commonEn = <String, String>{
+  'unsavedTitle': 'Discard changes?',
+  'unsavedBody': 'Unsaved changes will be lost.',
+  'unsavedStay': 'Stay',
+  'unsavedDiscard': 'Discard',
   'cancel': "Cancel",
   'save': 'Save',
   'wholeNumber': 'Enter a whole number',

@@ -215,6 +215,7 @@ void main() {
     await t.tap(find.byKey(const Key('job-jc2')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-cancel-category')), findsOneWidget);
+    expect(find.byKey(const Key('job-back-to-orders')), findsOneWidget);
     expect(find.textContaining('Изменились планы'), findsWidgets);
   });
 

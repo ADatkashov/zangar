@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'admin/access.dart';
+import 'admin/admin_api.dart';
 import 'applications/applications_api.dart';
+import 'clients/client_directory_api.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -67,6 +70,10 @@ Future<void> main() async {
   final reviews = HttpReviewsApi(baseUrl: baseUrl, send: send);
   final banners = HttpBannersApi(baseUrl: baseUrl, send: send);
   final accountSecurity = HttpAccountSecurityApi(baseUrl: baseUrl, send: send);
+  final access = ControlAccess(
+    admin: HttpAdminApi(baseUrl: baseUrl, send: send),
+    directory: HttpClientDirectoryApi(baseUrl: baseUrl, send: send),
+  );
   runApp(
     ControlApp(
       applications: applications,
@@ -79,6 +86,7 @@ Future<void> main() async {
       reviews: reviews,
       banners: banners,
       accountSecurity: accountSecurity,
+      access: access,
       settings: settings,
       push: push,
     ),

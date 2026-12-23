@@ -1,4 +1,7 @@
 const accountRu = <String, String>{
+  'appSettingsTitle': 'Настройки приложения',
+  'notificationsSubtitle': 'Заказы, сообщения, изменения',
+  'signOutAccount': 'Выйти из аккаунта',
   'languageScreenTitle': 'Выбор языка',
   'themeScreenTitle': 'Выбор темы',
   'languageHint': 'Выберите язык приложения',
@@ -71,6 +74,7 @@ const accountRu = <String, String>{
   'deviceCurrent': 'Текущее',
   'passkeyHeroBody':
       'Входите в аккаунт с помощью отпечатка, Face ID или кода устройства.',
+  'passkeySubtitle': 'Вход без пароля — быстро и безопасно',
   'passkeyHowTitle': 'Как это работает?',
   'logoutTitle': 'Выйти из аккаунта?',
   'logoutBody': 'Вы выйдете из ZANGAR Pro на этом устройстве. Для повторного входа потребуется номер телефона и код из SMS.',
@@ -78,6 +82,9 @@ const accountRu = <String, String>{
 };
 
 const accountKk = <String, String>{
+  'appSettingsTitle': 'Қолданба баптаулары',
+  'notificationsSubtitle': 'Тапсырыстар, хабарламалар, өзгерістер',
+  'signOutAccount': 'Аккаунттан шығу',
   'languageScreenTitle': 'Тілді таңдау',
   'themeScreenTitle': 'Тақырыпты таңдау',
   'languageHint': 'Қолданба тілін таңдаңыз',
@@ -148,6 +155,7 @@ const accountKk = <String, String>{
   'deviceCurrent': 'Ағымдағы',
   'passkeyHeroBody':
       'Аккаунтқа саусақ ізі, Face ID немесе құрылғы коды арқылы кіріңіз.',
+  'passkeySubtitle': 'Құпия сөзсіз кіру — жылдам әрі қауіпсіз',
   'passkeyHowTitle': 'Бұл қалай жұмыс істейді?',
   'logoutTitle': 'Аккаунттан шығу керек пе?',
   'logoutBody': 'Сіз осы құрылғыда ZANGAR Pro-дан шығасыз. Қайта кіру үшін телефон нөмірі мен SMS коды қажет болады.',
@@ -155,6 +163,9 @@ const accountKk = <String, String>{
 };
 
 const accountEn = <String, String>{
+  'appSettingsTitle': 'App settings',
+  'notificationsSubtitle': 'Orders, messages, changes',
+  'signOutAccount': 'Sign out of account',
   'languageScreenTitle': 'Choose language',
   'themeScreenTitle': 'Choose theme',
   'languageHint': 'Choose the app language',
@@ -226,6 +237,7 @@ const accountEn = <String, String>{
   'thisDevice': 'This device',
   'deviceCurrent': 'Current',
   'passkeyHeroBody': 'Sign in with your fingerprint, Face ID or device PIN.',
+  'passkeySubtitle': 'Passwordless sign-in: fast and secure',
   'passkeyHowTitle': 'How does it work?',
   'logoutTitle': 'Sign out?',
   'logoutBody': 'You will sign out of ZANGAR Pro on this device. Signing in again needs your phone number and an SMS code.',

@@ -1,4 +1,5 @@
 const supportRu = <String, String>{
+  'supportSearchTooltip': 'Поиск по обращениям',
   'threadSend': 'Отправить',
   'ratingFilterAll': 'Все',
   'supportTitle': 'Помощь',
@@ -26,6 +27,11 @@ const supportRu = <String, String>{
   'disputesTitle': 'Мои споры',
   'disputesSubtitle': 'Споры по моим заказам',
   'disputeDetailsTitle': 'Детали спора',
+  'disputeReasonText_price': 'Не устраивает цена',
+  'disputeReasonText_quality': 'Не устраивает качество работы',
+  'disputeReasonText_no_show': 'Мастер не явился на заказ',
+  'disputeReasonText_damage': 'Повреждение имущества',
+  'disputeReasonText_other': 'Другая причина',
   'disputeReason': 'Причина спора',
   'disputeStatusTitle': 'Статус рассмотрения',
   'disputeStepCreated': 'Спор создан',
@@ -80,10 +86,13 @@ const supportRu = <String, String>{
   'supportReplyNote': 'Ответим в рабочее время',
   'ratingLabel': 'Рейтинг',
   'reviewsCount': 'Отзывов',
+  'ratingAvgLabel': 'Средний рейтинг',
+  'reviewsLower': 'отзывов',
   'disputeDecidedByControl': 'Решение по спору принимает поддержка ZANGAR после рассмотрения материалов.',
 };
 
 const supportKk = <String, String>{
+  'supportSearchTooltip': 'Өтініштерді іздеу',
   'threadSend': 'Жіберу',
   'ratingFilterAll': 'Барлығы',
   'supportTitle': 'Көмек',
@@ -111,6 +120,11 @@ const supportKk = <String, String>{
   'disputesTitle': 'Менің дауларым',
   'disputesSubtitle': 'Менің тапсырыстарым бойынша даулар',
   'disputeDetailsTitle': 'Дау мәліметі',
+  'disputeReasonText_price': 'Баға қанағаттандырмайды',
+  'disputeReasonText_quality': 'Жұмыс сапасы қанағаттандырмайды',
+  'disputeReasonText_no_show': 'Шебер тапсырысқа келмеді',
+  'disputeReasonText_damage': 'Мүлікке зиян келтірілді',
+  'disputeReasonText_other': 'Басқа себеп',
   'disputeReason': 'Дау себебі',
   'disputeStatusTitle': 'Қарау мәртебесі',
   'disputeStepCreated': 'Дау құрылды',
@@ -166,10 +180,13 @@ const supportKk = <String, String>{
   'supportReplyNote': 'Жұмыс уақытында жауап береміз',
   'ratingLabel': 'Рейтинг',
   'reviewsCount': 'Пікірлер',
+  'ratingAvgLabel': 'Орташа рейтинг',
+  'reviewsLower': 'пікір',
   'disputeDecidedByControl': 'Дау бойынша шешімді ZANGAR қолдауы материалдарды қарағаннан кейін қабылдайды.',
 };
 
 const supportEn = <String, String>{
+  'supportSearchTooltip': 'Search requests',
   'threadSend': 'Send',
   'ratingFilterAll': 'All',
   'supportTitle': 'Help',
@@ -197,6 +214,11 @@ const supportEn = <String, String>{
   'disputesTitle': 'My disputes',
   'disputesSubtitle': 'Disputes on my orders',
   'disputeDetailsTitle': 'Dispute details',
+  'disputeReasonText_price': 'Unhappy with the price',
+  'disputeReasonText_quality': 'Unhappy with the quality of work',
+  'disputeReasonText_no_show': 'The specialist did not show up',
+  'disputeReasonText_damage': 'Property damage',
+  'disputeReasonText_other': 'Other reason',
   'disputeReason': 'Dispute reason',
   'disputeStatusTitle': 'Review status',
   'disputeStepCreated': 'Dispute created',
@@ -252,6 +274,8 @@ const supportEn = <String, String>{
   'supportReplyNote': 'We reply during working hours',
   'ratingLabel': 'Rating',
   'reviewsCount': 'Reviews',
+  'ratingAvgLabel': 'Average rating',
+  'reviewsLower': 'reviews',
   'disputeDecidedByControl':
       'ZANGAR support decides the dispute after reviewing the materials.',
 };

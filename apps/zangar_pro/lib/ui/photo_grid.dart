@@ -50,20 +50,28 @@ class PhotoGrid extends StatelessWidget {
       builder: (context, c) {
         const gap = ZSpace.sm;
         final side = (c.maxWidth - gap) / 2;
+        final h = side * 0.78;
+        Widget tile(JobPhoto p, {double? height}) => Semantics(
+              button: true,
+              label: s['photoKind_${p.kind.name}'],
+              child: GestureDetector(
+                key: Key('photo-${p.id}'),
+                onTap: () => onOpen(p),
+                child: PhotoThumb(load: () => viewUrl(p), size: side, height: height ?? h, radius: 14),
+              ),
+            );
+        // Mosaic of the references: the first photo spans two rows, the next
+        // two are stacked beside it; further photos continue as a plain grid.
+        final mosaic = photos.length >= 3;
         return Wrap(
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final p in photos)
-              Semantics(
-                button: true,
-                label: s['photoKind_${p.kind.name}'],
-                child: GestureDetector(
-                  key: Key('photo-${p.id}'),
-                  onTap: () => onOpen(p),
-                  child: PhotoThumb(load: () => viewUrl(p), size: side, height: side * 0.78, radius: 14),
-                ),
-              ),
+            if (mosaic) ...[
+              tile(photos[0], height: h * 2 + gap),
+              Column(children: [tile(photos[1]), const SizedBox(height: gap), tile(photos[2])]),
+            ],
+            for (final p in photos.skip(mosaic ? 3 : 0)) tile(p),
           ],
         );
       },

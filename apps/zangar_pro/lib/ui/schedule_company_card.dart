@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'schedule_summary.dart';
 import 'strings.dart';
 
 /// Read-only corporate working schedule (the company owns it in ZANGAR Business).
@@ -25,8 +26,12 @@ class ScheduleCompanyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s['workingScheduleTitle'], style: t.titleMedium),
+          Text(s['myWorkSchedule'], style: t.titleMedium),
           const SizedBox(height: ZSpace.sm),
+          if (days != null && days.isNotEmpty) ...[
+            WorkScheduleSummary(days: days),
+            const Divider(height: ZSpace.md),
+          ],
           if (days == null)
             Text(s['workScheduleNote'], style: t.bodyMedium)
           else if (days.isEmpty)

@@ -4,11 +4,17 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
+import 'pro_unsaved_guard.dart';
+import 'schedule_summary.dart';
 import 'strings.dart';
 
 /// «Доступность» (ref 12): the switch is local until «Сохранить»; the server stays the authority.
 class AvailabilityScreen extends StatefulWidget {
-  const AvailabilityScreen({super.key, required this.api, required this.initialAvailable});
+  const AvailabilityScreen({
+    super.key,
+    required this.api,
+    required this.initialAvailable,
+  });
   final JobsApi api;
   final bool initialAvailable;
 
@@ -19,6 +25,18 @@ class AvailabilityScreen extends StatefulWidget {
 class _AvailabilityScreenState extends State<AvailabilityScreen> {
   late bool _on = widget.initialAvailable;
   bool _busy = false;
+  List<ProScheduleDay>? _days;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api
+        .companySchedule()
+        .then((d) {
+          if (mounted) setState(() => _days = d);
+        })
+        .catchError((_) {});
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -37,12 +55,23 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     }
   }
 
+  /// Back asks before dropping an unsaved switch change; save/failed-save pops are programmatic and never blocked.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    isDirty: () => _on != widget.initialAvailable && !_busy,
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final heading = TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, color: z.ink);
+    final narrow = MediaQuery.sizeOf(context).width < 340;
+    final heading = TextStyle(
+      fontFamily: 'Manrope',
+      fontWeight: FontWeight.w800,
+      color: z.ink,
+    );
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 58,
@@ -73,7 +102,10 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               Expanded(
                 child: MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.25,
-                  child: Text(s['availabilityTitle'], style: heading.copyWith(fontSize: 30, height: 1.2)),
+                  child: Text(
+                    s['availabilityTitle'],
+                    style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
+                  ),
                 ),
               ),
             ],
@@ -91,56 +123,93 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                     : const [Color(0xFFE3F6EB), Color(0xFFCDEEDC)],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _on ? s['availableForOrders'] : s['unavailCardTitle'],
-                        style: heading.copyWith(fontSize: 30, height: 1.2),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.25,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _on ? s['availableForOrders'] : s['unavailCardTitle'],
+                          style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 76,
-                      height: 46,
-                      child: Center(
-                        child: Transform.scale(
-                          scale: 1.4,
-                          child: Switch(
-                            key: const Key('availability-screen-switch'),
-                            value: _on,
-                            onChanged: _busy ? null : (v) => setState(() => _on = v),
-                            thumbColor: const WidgetStatePropertyAll(Colors.white),
-                            trackColor: WidgetStatePropertyAll(_on ? const Color(0xFF047857) : Colors.black26),
-                            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 76,
+                        height: 46,
+                        child: Center(
+                          child: Transform.scale(
+                            scale: 1.4,
+                            child: Switch(
+                              key: const Key('availability-screen-switch'),
+                              value: _on,
+                              onChanged: _busy
+                                  ? null
+                                  : (v) => setState(() => _on = v),
+                              thumbColor: const WidgetStatePropertyAll(
+                                Colors.white,
+                              ),
+                              trackColor: WidgetStatePropertyAll(
+                                _on ? const Color(0xFF047857) : Colors.black26,
+                              ),
+                              trackOutlineColor: const WidgetStatePropertyAll(
+                                Colors.transparent,
+                              ),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _on ? s['availabilityOnBody'] : s['unavailCardBody'],
-                        style: TextStyle(fontSize: 19, height: 1.35, color: z.muted),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _on ? s['availabilityOnBody'] : s['unavailCardBody'],
+                          style: TextStyle(
+                            fontSize: 19,
+                            height: 1.35,
+                            color: z.muted,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    ProCalendarIllustration(available: _on, size: 170),
-                  ],
-                ),
-              ],
+                      // the picture needs room: on narrow cards the text keeps the full width
+                      if (MediaQuery.sizeOf(context).width >= 340) ...[
+                        const SizedBox(width: 8),
+                        ProCalendarIllustration(available: _on, size: 170),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
+          if (_days case final days? when days.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(s['workDaysTitle'], style: heading.copyWith(fontSize: 18)),
+            const SizedBox(height: 10),
+            WorkDayChips(days: days),
+            const SizedBox(height: 18),
+            Text(
+              s['workIntervalsTitle'],
+              style: heading.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              s['workIntervalsHint'],
+              style: TextStyle(fontSize: 14, color: z.muted),
+            ),
+            const SizedBox(height: 10),
+            WorkIntervalsList(days: days),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(16),
@@ -154,7 +223,16 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               children: [
                 Icon(Icons.info_outline, size: 28, color: z.primary),
                 const SizedBox(width: 14),
-                Expanded(child: Text(s['availabilityInfo'], style: TextStyle(fontSize: 16.5, height: 1.35, color: z.ink))),
+                Expanded(
+                  child: Text(
+                    s['availabilityInfo'],
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      height: 1.35,
+                      color: z.ink,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -167,8 +245,11 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF047857),
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               child: Text(_busy ? '…' : s['saveBtn']),
             ),

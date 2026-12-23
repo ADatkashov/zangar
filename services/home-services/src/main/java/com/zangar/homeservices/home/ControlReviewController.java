@@ -57,6 +57,10 @@ class ControlReviewController {
     List<ControlReview> controlReviews(@RequestParam(required = false) Boolean published,
                                        @RequestParam(required = false) Integer rating,
                                        @RequestParam(defaultValue = "") String q,
+                                       @RequestParam(required = false) java.time.OffsetDateTime from,
+                                       @RequestParam(required = false) java.time.OffsetDateTime to,
+                                       @RequestParam(required = false) UUID offerId,
+                                       @RequestParam(required = false) UUID specialistId,
                                        @RequestParam(defaultValue = "200") int limit,
                                        @RequestParam(defaultValue = "0") int offset) {
         if ((rating != null && (rating < 1 || rating > 5)) || q.length() > 120 || limit < 1 || limit > 200 || offset < 0) {
@@ -71,11 +75,16 @@ class ControlReviewController {
                 JOIN partner p ON p.id = o.partner_id
                 WHERE (CAST(:published AS boolean) IS NULL OR r.published = :published)
                   AND (CAST(:rating AS integer) IS NULL OR r.rating = :rating)
+                  AND (CAST(:from AS timestamptz) IS NULL OR r.created_at >= :from)
+                  AND (CAST(:to AS timestamptz) IS NULL OR r.created_at < :to)
+                  AND (CAST(:offer AS uuid) IS NULL OR b.offer_id = :offer)
+                  AND (CAST(:spec AS uuid) IS NULL OR b.specialist_id = :spec)
                   AND (:q = '' OR strpos(lower(concat_ws(' ', r.comment, b.order_number, o.title, p.name)), lower(:q)) > 0)
                 ORDER BY r.created_at DESC, r.id DESC
                 LIMIT :limit OFFSET :offset
                 """)
                 .param("published", published).param("rating", rating).param("q", q.strip())
+                .param("from", from).param("to", to).param("offer", offerId).param("spec", specialistId)
                 .param("limit", limit).param("offset", offset)
                 .query((rs, i) -> new ControlReview(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getString(7),
@@ -85,7 +94,7 @@ class ControlReviewController {
     }
 
     record ControlReviewPhoto(UUID id, long sizeBytes) {}
-    record ModerationEvent(boolean published, String createdAt) {}
+    record ModerationEvent(boolean published, String createdAt, String reason) {}
 
     /** Full review with its order context for Control (slot 078); still no consumer identity. */
     record ControlReviewDetail(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
@@ -103,10 +112,10 @@ class ControlReviewController {
                 """).param("id", id)
                 .query((rs, i) -> new ControlReviewPhoto(rs.getObject(1, UUID.class), rs.getLong(2))).list();
         List<ModerationEvent> history = jdbc.sql("""
-                SELECT published, created_at FROM review_moderation_event
+                SELECT published, created_at, reason FROM review_moderation_event
                 WHERE review_id = :id ORDER BY id DESC LIMIT 20
                 """).param("id", id)
-                .query((rs, i) -> new ModerationEvent(rs.getBoolean(1), rs.getObject(2, java.time.OffsetDateTime.class).toString()))
+                .query((rs, i) -> new ModerationEvent(rs.getBoolean(1), rs.getObject(2, java.time.OffsetDateTime.class).toString(), rs.getString(3)))
                 .list();
         return jdbc.sql("""
                 SELECT r.id, r.booking_id, b.order_number, o.title, p.name, r.rating, r.comment,
@@ -128,7 +137,7 @@ class ControlReviewController {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "review_not_found", "Review not found"));
     }
 
-    record Publication(@NotNull Boolean published) {}
+    record Publication(@NotNull Boolean published, @jakarta.validation.constraints.Size(max = 300) String reason) {}
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")
     @PreAuthorize("hasAuthority('ROLE_control')")
@@ -142,9 +151,10 @@ class ControlReviewController {
             jdbc.sql("UPDATE review SET published = :published WHERE id = :id")
                     .param("published", publication.published()).param("id", id).update();
             jdbc.sql("""
-                    INSERT INTO review_moderation_event (review_id, actor_subject, published)
-                    VALUES (:id, :actor, :published)
-                    """).param("id", id).param("actor", jwt.getSubject()).param("published", publication.published()).update();
+                    INSERT INTO review_moderation_event (review_id, actor_subject, published, reason)
+                    VALUES (:id, :actor, :published, nullif(btrim(CAST(:reason AS text)), ''))
+                    """).param("id", id).param("actor", jwt.getSubject()).param("published", publication.published())
+                    .param("reason", publication.reason()).update();
         }
         return ResponseEntity.noContent().build();
     }

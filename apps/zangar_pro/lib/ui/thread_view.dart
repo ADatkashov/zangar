@@ -17,10 +17,15 @@ class ThreadView extends StatefulWidget {
     required this.load,
     required this.post,
     this.readOnly = false,
+    this.header,
   });
   final ThreadLoader load;
   final ThreadPoster post;
   final bool readOnly;
+
+  /// When set, the view fills its parent (ref 79): [header] and the messages scroll
+  /// and the composer stays pinned to the bottom edge.
+  final Widget? header;
 
   @override
   State<ThreadView> createState() => _ThreadViewState();
@@ -91,22 +96,37 @@ class _ThreadViewState extends State<ThreadView> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final header = widget.header;
+    Widget wrap(Widget body) => header == null
+        ? body
+        : ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: [
+              header,
+              const SizedBox(height: ZSpace.md),
+              body,
+            ],
+          );
     if (_loading && _messages == null) {
-      return const Padding(
-        padding: EdgeInsets.all(ZSpace.md),
-        child: ZSkeleton(height: 72),
+      return wrap(
+        const Padding(
+          padding: EdgeInsets.all(ZSpace.md),
+          child: ZSkeleton(height: 72),
+        ),
       );
     }
     if (_error != null && _messages == null) {
-      return ZErrorState(
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
+      return wrap(
+        ZErrorState(
+          title: s['loadFailedTitle'],
+          message: s['loadFailedBody'],
+          retryLabel: s['retry'],
+          onRetry: _load,
+        ),
       );
     }
     final messages = _messages ?? const <ThreadMsg>[];
-    return Column(
+    final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(s['thread'], style: t.titleSmall),
@@ -115,35 +135,63 @@ class _ThreadViewState extends State<ThreadView> {
           Text(s['threadEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
         else
           ThreadBubbles(messages: messages),
+      ],
+    );
+    if (header != null) {
+      return Column(
+        children: [
+          Expanded(child: wrap(list)),
+          if (!widget.readOnly)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ZSpace.md,
+                  ZSpace.xs,
+                  ZSpace.md,
+                  ZSpace.sm,
+                ),
+                child: _composer(s),
+              ),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        list,
         if (!widget.readOnly) ...[
           const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('thread-input'),
-                  controller: _controller,
-                  decoration: InputDecoration(hintText: s['writeMessage']),
-                  onSubmitted: (_) => _send(),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              IconButton.filled(
-                key: const Key('thread-send'),
-                tooltip: s['threadSend'],
-                onPressed: _sending ? null : _send,
-                icon: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.send_rounded),
-              ),
-            ],
-          ),
+          _composer(s),
         ],
       ],
     );
   }
+
+  Widget _composer(Strings s) => Row(
+    children: [
+      Expanded(
+        child: TextField(
+          key: const Key('thread-input'),
+          controller: _controller,
+          decoration: InputDecoration(hintText: s['writeMessage']),
+          onSubmitted: (_) => _send(),
+        ),
+      ),
+      const SizedBox(width: ZSpace.sm),
+      IconButton.filled(
+        key: const Key('thread-send'),
+        tooltip: s['threadSend'],
+        onPressed: _sending ? null : _send,
+        icon: _sending
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.send_rounded),
+      ),
+    ],
+  );
 }

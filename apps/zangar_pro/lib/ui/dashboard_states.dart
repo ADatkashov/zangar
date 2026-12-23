@@ -8,56 +8,70 @@ import 'pro_chrome.dart';
 import 'strings.dart';
 import 'support_screen.dart';
 
-/// Ref 88: hero block, four stat tiles, then list rows (square + bars) while the first load runs.
+/// Ref 88: rounded hero block with a pill bar, four icon tiles with captions, then list rows on
+/// soft cards (thumbnail + three bars) while the first load runs.
 class DashboardLoadingSkeleton extends StatelessWidget {
   const DashboardLoadingSkeleton({super.key});
 
+  static Widget _block(Color c, {double? w, required double h, double r = 10}) =>
+      Container(width: w, height: h, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(r)));
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        const ZSkeleton(height: 150),
-        const SizedBox(height: ZSpace.md),
-        Row(
-          children: [
-            for (var i = 0; i < 4; i++) ...[
-              Expanded(
-                child: Column(
-                  children: [
-                    const ZSkeleton(height: 84),
-                    const SizedBox(height: 6),
-                    const ZSkeleton(width: 56, height: 12),
-                  ],
-                ),
-              ),
-              if (i < 3) const SizedBox(width: ZSpace.sm),
-            ],
-          ],
-        ),
-        const SizedBox(height: ZSpace.md),
-        for (var i = 0; i < 3; i++) ...[
+    final z = ZangarColors.of(context);
+    final c = z.skeleton;
+    return ExcludeSemantics(
+      child: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [
+          Container(
+            height: 134,
+            padding: const EdgeInsets.all(ZSpace.md),
+            alignment: Alignment.bottomLeft,
+            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(20)),
+            child: _block(z.card.withValues(alpha: 0.5), w: 130, h: 16, r: 8),
+          ),
+          const SizedBox(height: ZSpace.lg),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const ZSkeleton(width: 64, height: 64),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              for (var i = 0; i < 4; i++)
+                Column(
                   children: [
-                    ZSkeleton(width: i == 0 ? 170 : 130, height: 16),
-                    const SizedBox(height: ZSpace.sm),
-                    const ZSkeleton(width: 100, height: 14),
-                    const SizedBox(height: ZSpace.sm),
-                    const ZSkeleton(width: 64, height: 14),
+                    _block(c, w: 52, h: 52, r: 16),
+                    const SizedBox(height: 8),
+                    _block(c, w: 48, h: 10, r: 5),
                   ],
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.lg),
+          for (var i = 0; i < 3; i++)
+            Container(
+              margin: const EdgeInsets.only(bottom: ZSpace.md),
+              padding: const EdgeInsets.all(ZSpace.md),
+              decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(16)),
+              child: Row(
+                children: [
+                  _block(c, w: 64, h: 64, r: 14),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _block(c, h: 14, r: 7),
+                        const SizedBox(height: ZSpace.sm),
+                        _block(c, w: 100, h: 12, r: 6),
+                        const SizedBox(height: ZSpace.sm),
+                        _block(c, w: 56, h: 12, r: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -73,7 +87,8 @@ class DashboardOfflineState extends StatelessWidget {
     final s = Strings.of(context);
     return ProCenteredState(
       key: const Key('dashboard-offline'),
-      illustration: const ProOfflineIllustration(),
+      titleSize: 27,
+      illustration: const ProOfflineStateIllustration(),
       title: s['offlineTitle'],
       message: s['offlineBody'],
       child: FilledButton.icon(
@@ -82,7 +97,7 @@ class DashboardOfflineState extends StatelessWidget {
         icon: const Icon(Icons.refresh, size: 20),
         label: Text(s['retry']),
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size(300, 52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

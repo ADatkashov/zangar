@@ -15,3 +15,10 @@ Delta (final):
 - Not matching (unchanged, outside this task): green "ZANGAR Pro" header variant and the order card with status badge/tap icon are not on this screen; the dashed "Добавить фото (до 20 фотографий)" tile is shown only in the empty state, with camera and gallery buttons below the grid instead; the bottom button says "Продолжить" instead of "Перейти к итоговому отчёту".
 - Photos in the capture are synthetic gradients, not the reference faucet pictures.
 Status stays AUDITED (full screen not yet matching).
+
+## Round 4 (add tile) - compare-round4-add-tile.png
+New `photo_add_tile.dart`: dashed "Добавить фото (до 20 фотографий)" tile under the grid on the dedicated screen when photos exist, uploads are allowed and the 20-photo cap is not reached; tap opens the camera (Сделать фото / Выбрать из галереи remain below). Empty state keeps `photo-dropzone`. Remaining: tile sits outside the reference's white photo card (capture harness uses a different screen chrome), no delete badge (no API).
+
+## Round 5 (mosaic, 2026-12-23) - compare-round5-mosaic.png
+Code: `PhotoGrid` renders the reference mosaic when 3+ photos exist: the first photo spans two rows on the left, the next two stack on the right; further photos continue as a 2-column grid. Test updated (photos_test).
+Closed: mosaic tile arrangement (was minor delta). Remaining: no delete badge (no delete API - would be a dead control); bottom button stays «Продолжить» (it returns to the completion screen, not a distinct report route, so «Перейти к итоговому отчёту» would be inaccurate); order card with status/address and the green header are shell/other-screen chrome; capture harness shows the screen scrolled and tiles are gradient fixtures. Status stays AUDITED.
