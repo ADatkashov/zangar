@@ -17,5 +17,8 @@ class AppConfig {
   /// `zangar-pro`, redirect `zangar-pro://callback` (exactly as registered in the realm, no wildcard).
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.pro, issuer: issuer);
 
+  /// Public OIDC discovery document: probed before the first phone-code request so a sleeping Identity wakes up first.
+  static Uri? warmUpProbe() => issuer.isEmpty ? null : Uri.parse('$issuer/.well-known/openid-configuration');
+
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
 }
