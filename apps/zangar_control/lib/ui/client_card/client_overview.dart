@@ -16,16 +16,18 @@ class ClientOverviewTab extends StatelessWidget {
     final muted = ZangarColors.of(context).muted;
     return SizedBox(
       width: 240,
-      height: 128,
       child: ZCard(
         key: Key(key),
-        child: Column(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 96),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: t.bodySmall?.copyWith(color: muted)),
             Text(value, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             if (hint != null) Text(hint, style: t.bodySmall?.copyWith(color: muted)),
           ],
+        ),
         ),
       ),
     );
