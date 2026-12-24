@@ -565,6 +565,7 @@ void registerShellCaptures() {
       status: JobStatus.inProgress,
       serviceTitle: 'Ремонт смесителя',
       slot: DateTime(2026, 12, 15, 14),
+      slotEnd: DateTime(2026, 12, 15, 16),
       street: 'Алматы, ул. Абая, 150',
       apartment: 'кв. 45',
       note: 'Протекает смеситель на кухне, нужен ремонт или замена.',
