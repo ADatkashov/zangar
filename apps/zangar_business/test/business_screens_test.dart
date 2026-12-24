@@ -110,6 +110,18 @@ void main() {
     expect(find.byKey(const Key('action-assign')), findsOneWidget);
   });
 
+  testWidgets('today: an attention row names the service category when the catalog has it', (t) async {
+    final api = FakeApi([
+      Order(id: 'n', orderNumber: 'Z-1', status: OrderStatus.pending, serviceId: 's1', serviceTitle: 'Замена розетки', slot: DateTime(2026, 12, 8, 10), street: '-', apartment: '-', version: 1),
+    ]);
+    final services = FakeServices(const [
+      OfferService(id: 's1', title: 'Замена розетки', summary: '', priceFrom: 1, masterName: '', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
+    ]);
+    await pumpScreen(t, TodayScreen(api: api, services: services, now: today));
+    await t.scrollUntilVisible(find.byKey(const Key('today-attention-n')), 200);
+    expect(find.text('Электрика · Замена розетки'), findsOneWidget);
+  });
+
   testWidgets('today: an empty day is explicit and a failed load retries', (t) async {
     final api = FakeApi([])..listError = const OrdersApiException(502, 'http_502');
     await pumpScreen(t, TodayScreen(api: api, now: today));

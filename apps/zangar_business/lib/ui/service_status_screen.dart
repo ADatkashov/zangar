@@ -8,6 +8,7 @@ import 'price_format.dart';
 import 'service_archive.dart';
 import 'service_cover.dart';
 import 'service_deactivation.dart';
+import 'service_field.dart';
 import 'service_stats_screen.dart';
 import 'strings.dart';
 
@@ -138,7 +139,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
         key: const Key('service-status-screen'),
         padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
         children: [
-          ZCard(
+          SoftCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -175,9 +176,9 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                       const SizedBox(height: ZSpace.xs),
                       Text(formatPrice(_offer.priceFrom), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: ZSpace.sm),
-                      ZStatusBadge(
+                      ServiceStatePill(
                         key: const Key('svc-status-pill'),
-                        kind: active && !pending && !_offer.rejected ? ZStatusKind.success : ZStatusKind.neutral,
+                        live: active && !pending && !_offer.rejected,
                         label: archived
                             ? s['svcStatusArchived']
                             : pending
@@ -197,7 +198,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          ZCard(
+          SoftCard(
             child: Row(
               children: [
                 const Icon(Icons.power_settings_new, color: Color(0xFF7025EF), size: 26),
@@ -220,7 +221,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.sm),
-          ZCard(
+          SoftCard(
             key: const Key('svc-status-period'),
             child: Row(
               children: [
@@ -239,28 +240,36 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          Text(s['svcResults30'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              _tile(s, Icons.visibility_outlined, s['svcViews'], _stats == null ? '—' : '${_stats!.views}', const Key('svc-status-views')),
-              const SizedBox(width: ZSpace.sm),
-              _tile(s, Icons.ads_click_outlined, s['svcTransitions'], '—', const Key('svc-status-transitions')),
-              const SizedBox(width: ZSpace.sm),
-              _tile(s, Icons.shopping_cart_outlined, s['svcOrdersTile'], _stats == null ? '—' : '${_stats!.orders}', const Key('svc-status-orders')),
-            ],
-          ),
-          const SizedBox(height: ZSpace.xs),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              key: const Key('svc-status-open-stats'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => ServiceStatsScreen(api: widget.api, offer: _offer, categoryName: widget.categoryName)),
-              ),
-              icon: const Icon(Icons.chevron_right),
-              iconAlignment: IconAlignment.end,
-              label: Text(s['svcStatsOpen']),
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.md, ZSpace.sm + 2, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s['svcResults30'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.sm),
+                Row(
+                  children: [
+                    _tile(s, Icons.visibility_outlined, s['svcViews'], _stats == null ? '—' : '${_stats!.views}', const Key('svc-status-views')),
+                    const SizedBox(width: ZSpace.sm),
+                    _tile(s, Icons.ads_click_outlined, s['svcTransitions'], '—', const Key('svc-status-transitions')),
+                    const SizedBox(width: ZSpace.sm),
+                    _tile(s, Icons.shopping_cart_outlined, s['svcOrdersTile'], _stats == null ? '—' : '${_stats!.orders}', const Key('svc-status-orders')),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.xs),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    key: const Key('svc-status-open-stats'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => ServiceStatsScreen(api: widget.api, offer: _offer, categoryName: widget.categoryName)),
+                    ),
+                    icon: const Icon(Icons.chevron_right),
+                    iconAlignment: IconAlignment.end,
+                    label: Text(s['svcStatsOpen']),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: ZSpace.sm),

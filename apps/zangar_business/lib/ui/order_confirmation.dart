@@ -35,6 +35,19 @@ Future<bool> confirmOrderAction(BuildContext context, OrderAction action, {Order
   return yes == true;
 }
 
+/// The localized sentence with the order number set in bold.
+TextSpan _boldNumber(String template, String number) {
+  final parts = template.split('{number}');
+  return TextSpan(
+    children: [
+      for (var i = 0; i < parts.length; i++) ...[
+        if (i > 0) TextSpan(text: number, style: const TextStyle(fontWeight: FontWeight.w700)),
+        TextSpan(text: parts[i]),
+      ],
+    ],
+  );
+}
+
 /// Ref-19 acceptance sheet: violet check emblem, the order number in the
 /// body, and a lilac tile with the execution deadline (slot end) and cost.
 class _ConfirmAcceptSheet extends StatelessWidget {
@@ -58,8 +71,8 @@ class _ConfirmAcceptSheet extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 120,
-                height: 120,
+                width: 132,
+                height: 132,
                 decoration: BoxDecoration(
                   color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
                   shape: BoxShape.circle,
@@ -82,14 +95,17 @@ class _ConfirmAcceptSheet extends StatelessWidget {
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 26),
             ),
             const SizedBox(height: ZSpace.sm),
-            Text(
-              s['confirmBodyOrder'].replaceAll('{number}', order.orderNumber),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+              child: Text.rich(
+                _boldNumber(s['confirmBodyOrder'], order.orderNumber),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(color: colors.ink, fontSize: 18, height: 1.5),
+              ),
             ),
             const SizedBox(height: ZSpace.md),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.md),
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.lg),
               decoration: BoxDecoration(
                 color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
                 borderRadius: BorderRadius.circular(16),
@@ -112,12 +128,14 @@ class _ConfirmAcceptSheet extends StatelessWidget {
                     const SizedBox(width: ZSpace.md),
                     const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF7025EF), size: 22),
                     const SizedBox(width: ZSpace.sm),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['confirmCost'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                        Text(price, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s['confirmCost'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+                          Text(price, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        ],
+                      ),
                     ),
                   ],
                 ],
@@ -127,14 +145,14 @@ class _ConfirmAcceptSheet extends StatelessWidget {
             FilledButton(
               key: const Key('confirm-confirm'),
               onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 18)),
               child: Text(s['confirmAccept']),
             ),
             const SizedBox(height: ZSpace.sm),
             OutlinedButton(
               key: const Key('confirm-cancel'),
               onPressed: () => Navigator.pop(context, false),
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 18)),
               child: Text(s['cancel']),
             ),
           ],

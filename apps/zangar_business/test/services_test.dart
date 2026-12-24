@@ -50,6 +50,8 @@ void main() {
     expect(find.textContaining('8 000 ₸'), findsNWidgets(2));
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('svc-details-edit')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('svc-price')), '9500');
@@ -134,7 +136,7 @@ void main() {
     expect(api.calls, ['create:Сантехник:12000']);
     // Ref 39: publication is confirmed on its own screen before the list reloads.
     expect(find.byKey(const Key('svc-published')), findsOneWidget);
-    expect(find.text('Услуга опубликована'), findsWidgets);
+    expect(t.widget<Text>(find.byKey(const Key('svc-published-title'))).data, 'Услуга успешно опубликована!');
     expect(t.widget<Text>(find.byKey(const Key('svc-published-offer'))).data, 'Сантехник');
     expect(find.textContaining('000 ₸'), findsOneWidget); // formatPrice groups with a non-breaking space
     await t.scrollUntilVisible(find.byKey(const Key('svc-published-done')), 120);
@@ -149,6 +151,8 @@ void main() {
     final api = FakeServices([offer()]);
     await pump(t, api);
     await t.tap(find.byKey(const Key('service-o1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();

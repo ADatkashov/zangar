@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/onboarding/onboarding_api.dart';
+import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
@@ -13,6 +15,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'support/shot.dart';
 import 'capture_fixtures.dart';
+import 'service_fixtures.dart' show FakeServices;
 
 void registerWorkspaceCaptures() {
   testWidgets('capture splash', skip: !shotsEnabled, (t) async {
@@ -34,7 +37,11 @@ void registerWorkspaceCaptures() {
       await captureScreen(
         t,
         'tab_$tab',
-        HomeShell(api: captureOrdersApi(), services: captureServicesApi(), onSignOut: () {}),
+        HomeShell(
+          api: captureOrdersApi()..statsData = const SpecialistStats(specialistId: 'sp1', completedOrders: 28, activeOrders: 1, publishedReviews: 12, ratingAvg: 4.9),
+          services: captureServicesApi(),
+          onSignOut: () {},
+        ),
         settle: (t) async {
           await t.pumpAndSettle();
           await t.tap(find.byKey(Key('tab-$tab')));
@@ -109,7 +116,13 @@ void registerWorkspaceCaptures() {
       t,
       'company_edit',
       CompanyEditScreen(
-        api: OnboardingApi(baseUrl: 'https://invalid.test', send: (_) async => throw StateError('no network in capture')),
+        api: OnboardingApi(
+          baseUrl: 'https://invalid.test',
+          send: (build) async {
+            if (!build().url.path.endsWith('/business-onboarding')) throw StateError('no network in capture');
+            return http.Response('{"company":{"legalForm":"LLP","registrationNumber":"220540012345"}}', 200);
+          },
+        ),
         initial: const CompanyProfile(
           tradeName: 'ZANGAR Services',
           legalName: 'ТОО «ZANGAR Services»',
@@ -125,12 +138,35 @@ void registerWorkspaceCaptures() {
   });
 
   testWidgets('capture home', skip: !shotsEnabled, (t) async {
+    final now = DateTime.now();
+    Order order(String id, OrderStatus status, String number, String title, int hour, int minute) => Order(
+      id: id,
+      status: status,
+      serviceId: 'svc',
+      serviceTitle: title,
+      slot: DateTime(now.year, now.month, now.day, hour, minute),
+      street: '-',
+      apartment: '-',
+      version: 1,
+      orderNumber: number,
+    );
+    final api = captureOrdersApi()
+      ..financeData = const PartnerFinance(currency: 'KZT', todayRevenueTenge: 156000, totalPayableTenge: 0, succeededPayments: 3, refundedTenge: 0);
+    api.orders
+      ..clear()
+      ..addAll([
+        order('h1', OrderStatus.inProgress, 'HS-45821', 'Замена розетки', 14, 20),
+        order('h2', OrderStatus.pending, 'HS-45820', 'Установка розетки', 13, 5),
+        order('h3', OrderStatus.completed, 'HS-45819', 'Замена автомата', 11, 30),
+      ]);
     await captureScreen(
       t,
       'home',
       OverviewScreen(
-        api: captureOrdersApi(),
-        services: captureServicesApi(),
+        api: api,
+        services: FakeServices(const [
+          OfferService(id: 'svc', title: 'Замена розетки', summary: '', priceFrom: 8000, masterName: 'Ерлан', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
+        ]),
         openQueue: () {},
         openServices: () {},
         openTeam: () {},

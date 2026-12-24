@@ -28,16 +28,33 @@ class EmployeeToggleSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                key: const Key('employee-toggle-close'),
-                tooltip: s['close'],
-                onPressed: () => Navigator.pop(context, false),
-                icon: Icon(Icons.close, color: colors.muted),
-              ),
+            // Ref 56: the close button shares the emblem row under the drag handle.
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  height: 48,
+                  width: 56,
+                  child: deactivate
+                      ? Stack(
+                          children: [
+                            Icon(Icons.person_outline, size: 46, color: accent),
+                            Positioned(right: 0, bottom: 0, child: Icon(Icons.block, size: 24, color: accent)),
+                          ],
+                        )
+                      : Icon(Icons.how_to_reg_outlined, size: 44, color: accent),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    key: const Key('employee-toggle-close'),
+                    tooltip: s['close'],
+                    onPressed: () => Navigator.pop(context, false),
+                    icon: Icon(Icons.close, color: colors.muted),
+                  ),
+                ),
+              ],
             ),
-            Center(child: Icon(deactivate ? Icons.person_off_outlined : Icons.how_to_reg_outlined, size: 44, color: accent)),
             const SizedBox(height: ZSpace.sm),
             Text(
               deactivate ? s['employeeDeactivateTitle'] : s['employeeActivateTitle'],
@@ -48,7 +65,7 @@ class EmployeeToggleSheet extends StatelessWidget {
             Text(
               (deactivate ? s['empToggleDeactivateBody'] : s['empToggleActivateBody']).replaceAll('{name}', specialist.name),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+              style: theme.textTheme.bodyLarge?.copyWith(color: colors.ink),
             ),
             const SizedBox(height: ZSpace.md),
             Container(
@@ -69,7 +86,13 @@ class EmployeeToggleSheet extends StatelessWidget {
                         for (final b in bullets)
                           Padding(
                             padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                            child: Text('•  $b', style: theme.textTheme.bodyMedium),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('•  ', style: theme.textTheme.bodyMedium),
+                                Expanded(child: Text(b, style: theme.textTheme.bodyMedium)),
+                              ],
+                            ),
                           ),
                       ],
                     ),
@@ -94,7 +117,7 @@ class EmployeeToggleSheet extends StatelessWidget {
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
                 backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                foregroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: colors.ink,
               ),
               child: Text(s['cancel']),
             ),

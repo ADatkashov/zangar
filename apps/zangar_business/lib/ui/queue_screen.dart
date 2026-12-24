@@ -7,6 +7,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'decline_screen.dart';
+import 'order_filters.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart';
 import 'notifications_screen.dart';
@@ -28,15 +29,13 @@ class QueueScreen extends StatefulWidget {
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
-enum _OrderFilter { all, newOrders, active, completed, cancelled }
-
 class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
   Timer? _autoTimer;
   List<Order>? _orders;
   Object? _error;
   bool _loading = true;
   bool _working = false;
-  _OrderFilter _filter = _OrderFilter.all;
+  OrderFilter _filter = OrderFilter.all;
   String _query = '';
   final _search = TextEditingController();
 
@@ -63,19 +62,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     _load(silent: true);
   }
 
-  bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ??
-      _filter) {
-    _OrderFilter.all => true,
-    _OrderFilter.newOrders => order.status == OrderStatus.pending,
-    _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
-    _OrderFilter.completed => order.status == OrderStatus.completed,
-    _OrderFilter.cancelled =>
-      order.status == OrderStatus.cancelled ||
-          order.status == OrderStatus.declined,
-  };
-
-  int _filterCount(List<Order> orders, _OrderFilter filter) =>
-      orders.where((o) => _matchesFilter(o, filter)).length;
+  int _filterCount(List<Order> orders, OrderFilter filter) =>
+      orders.where((o) => matchesOrderFilter(o, filter)).length;
 
   bool _matchesQuery(Order order) {
     final q = _query.trim().toLowerCase();
@@ -246,11 +234,12 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
   Widget _filters(Strings s) {
     final orders = _orders!;
     final labels = {
-      _OrderFilter.all: s['orderTabAll'],
-      _OrderFilter.newOrders: s['orderTabNew'],
-      _OrderFilter.active: s['orderTabActive'],
-      _OrderFilter.completed: s['orderTabCompleted'],
-      _OrderFilter.cancelled: s['orderTabCancelled'],
+      OrderFilter.all: s['orderTabAll'],
+      OrderFilter.newOrders: s['orderTabNew'],
+      OrderFilter.inWork: s['orderTabInWork'],
+      OrderFilter.waiting: s['orderTabWaiting'],
+      OrderFilter.completed: s['orderTabCompleted'],
+      OrderFilter.cancelled: s['orderTabCancelled'],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,7 +257,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final filter in _OrderFilter.values) ...[
+              for (final filter in OrderFilter.values) ...[
                 _FilterPill(
                   key: Key('orders-filter-${filter.name}'),
                   label: labels[filter]!,
@@ -340,7 +329,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
       );
     }
     final visible = orders
-        .where((o) => _matchesFilter(o) && _matchesQuery(o))
+        .where((o) => matchesOrderFilter(o, _filter) && _matchesQuery(o))
         .toList();
     if (visible.isEmpty) {
       return ZEmptyState(

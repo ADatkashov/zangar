@@ -17,7 +17,7 @@ void main() {
     Order o(String id, OrderStatus st, String num, String title, String street, int price, DateTime slot) => Order(
         id: id, status: st, serviceId: 'svc', serviceTitle: title, slot: slot, street: street, apartment: '-', version: 1,
         orderNumber: num, priceType: 'fixed', priceFrom: price, currency: 'KZT');
-    final svc = FakeServices(const [OfferService(id: 's1', title: 'Замена смесителя', summary: '', priceFrom: 8000, masterName: 'Ерлан', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1')]);
+    final svc = FakeServices(const [OfferService(id: 'svc', title: 'Замена смесителя', summary: '', priceFrom: 8000, masterName: 'Ерлан', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1')]);
     final a = FakeApi([
       o('l1', OrderStatus.pending, 'HS-45828', 'Замена смесителя', 'Алматы, ул. Абая, 150', 18000, today.add(const Duration(hours: 14, minutes: 20))),
       o('l2', OrderStatus.inProgress, 'HS-45824', 'Установка розетки', 'Алматы, ул. Сатпаева, 45', 12000, today.add(const Duration(hours: 13, minutes: 5))),
@@ -25,7 +25,8 @@ void main() {
       o('l4', OrderStatus.completed, 'HS-45817', 'Устранение протечки', 'Алматы, ул. Навои, 23', 15000, today.subtract(const Duration(hours: 4, minutes: 50))),
       o('l5', OrderStatus.completed, 'HS-45816', 'Замена автомата', 'Алматы, ул. Жандосова, 77', 22000, today.subtract(const Duration(hours: 6, minutes: 20))),
     ]);
-    await captureScreen(t, 'today', TodayScreen(api: a, now: now));
+    a.financeData = const PartnerFinance(currency: 'KZT', todayRevenueTenge: 156000, totalPayableTenge: 0, succeededPayments: 12, refundedTenge: 0);
+    await captureScreen(t, 'today', TodayScreen(api: a, services: svc, now: now));
     await captureScreen(t, 'tab_overview', HomeShell(api: a, services: svc, onSignOut: () {}), settle: (t) async => t.pumpAndSettle());
     await captureScreen(t, 'orders_list', HomeShell(api: a, services: svc, onSignOut: () {}), settle: (t) async {
       await t.pumpAndSettle();

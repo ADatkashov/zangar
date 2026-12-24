@@ -80,7 +80,7 @@ const catalogRu = <String, String>{
   'svcAlways': 'Всегда активна',
   'svcResults30': 'Результаты за 30 дней',
   'svcViews': 'Просмотры',
-  'svcTransitions': 'Переходы в заказ',
+  'svcTransitions': 'Переходы',
   'svcStatusNote': 'Если нужно временно скрыть услугу от клиентов, деактивируйте её. Все предыдущие заказы сохранятся.',
   'svcActiveNote': 'Услуга активна и доступна клиентам в ZANGAR Client.',
   'svcHiddenNote': 'Услуга скрыта из каталога клиентов.',
@@ -185,7 +185,7 @@ const catalogKk = <String, String>{
   'svcAlways': 'Әрдайым белсенді',
   'svcResults30': '30 күн нәтижелері',
   'svcViews': 'Көрулер',
-  'svcTransitions': 'Тапсырысқа өтулер',
+  'svcTransitions': 'Өтулер',
   'svcStatusNote': 'Қызметті клиенттерден уақытша жасыру қажет болса, оны өшіріңіз. Барлық алдыңғы тапсырыстар сақталады.',
   'svcActiveNote':
       'Қызмет белсенді және ZANGAR Client-те клиенттерге қолжетімді.',
@@ -291,7 +291,7 @@ const catalogEn = <String, String>{
   'svcAlways': 'Always active',
   'svcResults30': 'Results for 30 days',
   'svcViews': 'Views',
-  'svcTransitions': 'Orders started',
+  'svcTransitions': 'Click-throughs',
   'svcStatusNote': 'To hide the service from customers temporarily, deactivate it. All previous orders are preserved.',
   'svcActiveNote':
       'The service is active and available to customers in ZANGAR Client.',

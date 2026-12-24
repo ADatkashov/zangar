@@ -411,7 +411,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -422,7 +422,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   status: widget.status,
                   resolution: widget.resolution,
                 ),
-                const SizedBox(height: ZSpace.md),
+                const SizedBox(height: ZSpace.sm),
                 DisputeTabs(
                   current: _tab,
                   messageCount: _messages?.length,

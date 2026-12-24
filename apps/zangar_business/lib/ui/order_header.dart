@@ -90,7 +90,8 @@ class OrderHeader extends StatelessWidget {
                 ),
               ],
               // Ref 30: a cancelled/declined order has no lifecycle to show, the header stays title-only.
-              if (!closed) ...[
+              // Ref 24: during execution the stepper is a card in the body.
+              if (!closed && !inExecution) ...[
                 const SizedBox(height: ZSpace.md),
                 _stepper(context, s),
               ],
