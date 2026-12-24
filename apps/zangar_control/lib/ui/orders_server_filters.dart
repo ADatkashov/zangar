@@ -12,7 +12,7 @@ const orderStatuses = ['pending', 'confirmed', 'declined', 'cancelled', 'assigne
 
 /// Filters of the server-paged order list; every field maps to a query parameter of `GET /control/orders`.
 class OrderServerFilters {
-  const OrderServerFilters({this.status, this.city, this.offerId, this.range, this.problem = false, this.query = ''});
+  const OrderServerFilters({this.status, this.city, this.offerId, this.range, this.problem = false, this.query = '', this.group});
 
   final String? status;
 
@@ -25,12 +25,15 @@ class OrderServerFilters {
   final bool problem;
   final String query;
 
+  /// Status group of a monitoring tab (new, assigned, in_work, cancelled).
+  final String? group;
+
   DateTime? get from => range == null ? null : DateTime(range!.start.year, range!.start.month, range!.start.day);
 
   /// Exclusive upper bound: the start of the day after the last selected day.
   DateTime? get to => range == null ? null : DateTime(range!.end.year, range!.end.month, range!.end.day + 1);
 
-  bool get active => status != null || city != null || offerId != null || range != null || problem || query.isNotEmpty;
+  bool get active => status != null || city != null || offerId != null || range != null || problem || group != null || query.isNotEmpty;
 
   OrderServerFilters copyWith({
     Object? status = _keep,
@@ -39,7 +42,9 @@ class OrderServerFilters {
     Object? range = _keep,
     bool? problem,
     String? query,
+    Object? group = _keep,
   }) => OrderServerFilters(
+    group: identical(group, _keep) ? this.group : group as String?,
     status: identical(status, _keep) ? this.status : status as String?,
     city: identical(city, _keep) ? this.city : city as String?,
     offerId: identical(offerId, _keep) ? this.offerId : offerId as String?,
@@ -59,7 +64,10 @@ class OrdersServerFilterBar extends StatelessWidget {
     required this.onChanged,
     this.cities = const {},
     this.services = const {},
+    this.padding = const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
   });
+
+  final EdgeInsets padding;
 
   final OrderServerFilters filters;
   final ValueChanged<OrderServerFilters> onChanged;
@@ -88,7 +96,7 @@ class OrdersServerFilterBar extends StatelessWidget {
     final range = filters.range;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+      padding: padding,
       child: Row(
         children: [
           OrdersDropdown(
@@ -98,7 +106,7 @@ class OrdersServerFilterBar extends StatelessWidget {
             allLabel: s['ordFilterAll'],
             value: filters.status,
             values: {for (final v in orderStatuses) v: orderStatusLabel(s, v)},
-            onChanged: (v) => onChanged(filters.copyWith(status: v)),
+            onChanged: (v) => onChanged(filters.copyWith(status: v, group: null)),
           ),
           if (cities.isNotEmpty)
             OrdersDropdown(

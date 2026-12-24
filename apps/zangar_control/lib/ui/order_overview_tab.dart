@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
+import '../orders/orders_page_api.dart';
 import 'control_order_map.dart';
+import 'localization/wire_strings.dart';
+import 'order_info_card.dart';
 import 'order_parts.dart';
 import 'order_presentation.dart';
 import 'order_stepper.dart';
+import 'orders_rows_views.dart' show SpecialistRating;
 import 'strings.dart';
 
 /// Overview tab: address and map, service, assigned specialist, the status stepper and the key facts.
@@ -14,7 +19,17 @@ class OrderOverviewTab extends StatelessWidget {
     super.key,
     required this.order,
     required this.events,
+    this.extras,
+    this.extrasError,
+    this.settlement,
   });
+
+  /// Customer note, client name and specialist rating; null until loaded or without the backend / permission.
+  final OrderExtras? extras;
+  final Object? extrasError;
+
+  /// Payment state of the order's latest intent; null without a payment.
+  final OrderSettlement? settlement;
 
   final ControlOrder order;
   final List<AuditEvent>? events;
@@ -22,6 +37,7 @@ class OrderOverviewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final w = WireStrings.of(context);
     final o = order;
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -102,6 +118,20 @@ class OrderOverviewTab extends StatelessWidget {
                   o.specialistName ?? s['noSpecialist'],
                   style: t.titleSmall,
                 ),
+                if (extras?.specialistRating case final rating?)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SpecialistRating(rating: rating),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          w.count('odReviews', extras!.specialistReviews),
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -119,48 +149,47 @@ class OrderOverviewTab extends StatelessWidget {
         ],
       ),
     );
+    final forbidden = extrasError is ControlApiException && (extrasError! as ControlApiException).forbidden;
+    final clientCard = ZCard(
+      key: const Key('detail-client'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OrderSectionTitle(Icons.person_outline, w['ordThClient']),
+          const SizedBox(height: ZSpace.sm),
+          Row(
+            children: [
+              OrderInitialAvatar(name: extras?.clientName, radius: 21, fontSize: 16),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                child: Text(
+                  extras == null ? (forbidden ? w['odNoAccess'] : '—') : (extras!.clientName ?? w['ordClientNone']),
+                  style: t.titleSmall,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
     final factsCard = ZCard(
       key: const Key('detail-facts'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Fact(
-            Icons.calendar_month_outlined,
-            s['odWhen'],
-            orderVisitTime(s, o),
-          ),
-          _Fact(
-            Icons.schedule_outlined,
-            s['odDuration'],
-            orderDuration(s, o.slotMinutes),
-          ),
-          _Fact(Icons.payments_outlined, s['odCost'], orderPrice(s, o)),
-          _Fact(Icons.business_outlined, s['odCompany'], o.partnerName),
-          Padding(
-            padding: const EdgeInsets.only(top: ZSpace.sm),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.flag_outlined,
-                  size: 19,
-                  color: Color(0xFF7939E4),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Text(
-                    s['odTabStatuses'],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ),
-                ZStatusBadge(
-                  kind: orderStatusKind(o.status),
-                  label: orderStatusLabel(s, o.status),
-                ),
-              ],
+          Text(w['odDetailsTitle'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.xs),
+          OrderFactRow(Icons.notes_outlined, w['odNote'], (extras?.note ?? '').isEmpty ? (forbidden ? w['odNoAccess'] : '—') : extras!.note!),
+          OrderFactRow(Icons.calendar_month_outlined, s['odWhen'], orderVisitTime(s, o)),
+          OrderFactRow(Icons.schedule_outlined, s['odDuration'], orderDuration(s, o.slotMinutes)),
+          OrderFactRow(Icons.payments_outlined, s['odCost'], orderPrice(s, o)),
+          if (settlement != null)
+            OrderFactRow(
+              Icons.credit_card_outlined,
+              s['payStatus'],
+              paymentStatusLabel(s, settlement!.status),
             ),
-          ),
+          OrderFactRow(Icons.business_outlined, s['odCompany'], o.partnerName),
         ],
       ),
     );
@@ -174,6 +203,8 @@ class OrderOverviewTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   stepperCard,
+                  const SizedBox(height: ZSpace.md),
+                  clientCard,
                   const SizedBox(height: ZSpace.md),
                   addressCard,
                   const SizedBox(height: ZSpace.md),
@@ -193,6 +224,8 @@ class OrderOverviewTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      clientCard,
+                      const SizedBox(height: ZSpace.md),
                       addressCard,
                       const SizedBox(height: ZSpace.md),
                       serviceCard,
@@ -218,40 +251,6 @@ class OrderOverviewTab extends StatelessWidget {
           },
         ),
       ],
-    );
-  }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact(this.icon, this.label, this.value);
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 19, color: orderAccent),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

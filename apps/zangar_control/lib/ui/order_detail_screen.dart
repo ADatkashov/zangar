@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
+import '../orders/orders_page_api.dart';
+import 'control_tabs.dart';
 import 'order_actions_bar.dart';
 import 'order_communications_tab.dart';
 import 'order_detail_tabs.dart';
@@ -13,7 +16,10 @@ import 'order_presentation.dart';
 import 'strings.dart';
 
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({super.key, required this.order, required this.api});
+  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi});
+
+  /// Customer note, client name and specialist rating; screens without it show an honest absence.
+  final OrderExtrasApi? extrasApi;
   final ControlOrder order;
   final ControlOrdersApi api;
 
@@ -38,12 +44,43 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _failed = false;
   bool _estimatesFailed = false;
   int _tab = 0;
+  OrderExtras? _extras;
+  Object? _extrasError;
+  OrderSettlement? _settlement;
 
   @override
   void initState() {
     super.initState();
     _load();
     _loadEstimates();
+    _loadExtras();
+    _loadSettlement();
+  }
+
+  Future<void> _loadExtras() async {
+    final api = widget.extrasApi;
+    if (api == null) return;
+    try {
+      final e = await api.extras(widget.order.id);
+      if (!mounted) return;
+      setState(() {
+        _extras = e;
+        _extrasError = null;
+      });
+    } on Object catch (e) {
+      if (mounted) setState(() => _extrasError = e);
+    }
+  }
+
+  Future<void> _loadSettlement() async {
+    final intent = widget.order.paymentIntentId;
+    if (intent == null) return;
+    try {
+      final st = await widget.api.settlement(intent);
+      if (mounted) setState(() => _settlement = st);
+    } on Object {
+      // the overview then simply omits the payment status; the payment tab reports the failure itself
+    }
   }
 
   Future<void> _load() async {
@@ -78,6 +115,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               : '${s['orderDetails']} ${o.orderNumber}',
         ),
         actions: [
+          if (o.orderNumber.isNotEmpty)
+            IconButton(
+              key: const Key('detail-copy-number'),
+              tooltip: MaterialLocalizations.of(context).copyButtonLabel,
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => Clipboard.setData(ClipboardData(text: o.orderNumber)),
+            ),
+          IconButton(
+            key: const Key('detail-history'),
+            icon: const Icon(Icons.history),
+            tooltip: s['odTabStatuses'],
+            onPressed: () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'statuses')),
+          ),
           IconButton(
             key: const Key('detail-refresh'),
             icon: const Icon(Icons.refresh),
@@ -85,6 +135,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             onPressed: () {
               _load();
               _loadEstimates();
+              _loadExtras();
+              _loadSettlement();
             },
           ),
         ],
@@ -101,29 +153,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               api: _actions,
               onDone: () => Navigator.of(context).maybePop(true),
             ),
-          SizedBox(
-            height: 54,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.md,
-                vertical: ZSpace.xs,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < _tabs.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: ZSpace.xs),
-                      child: ChoiceChip(
-                        key: Key('tab-${_tabs[i].$1}'),
-                        label: Text(s[_tabs[i].$2]),
-                        selected: _tab == i,
-                        onSelected: (_) => setState(() => _tab = i),
-                      ),
-                    ),
-                ],
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
+            child: UnderlineTabs(
+              selected: _tabs[_tab].$1,
+              onSelect: (id) => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == id)),
+              items: [for (final (id, label) in _tabs) TabItem(id, s[label])],
             ),
           ),
           Expanded(child: _tabContent(s, o)),
@@ -138,6 +173,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       items: _estimates,
       failed: _estimatesFailed,
       onRetry: _loadEstimates,
+      extras: _extras,
     ),
     'specialist' => OrderSpecialistTab(order: o),
     'photos' => OrderPhotosTab(order: o, api: widget.api),
@@ -155,8 +191,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       failed: _failed,
       onRetry: _load,
     ),
-    'payment' => OrderPaymentTab(order: o, api: widget.api),
-    _ => OrderOverviewTab(order: o, events: _events),
+    'payment' => OrderPaymentTab(order: o, api: widget.api, extras: _extras),
+    _ => OrderOverviewTab(order: o, events: _events, extras: _extras, extrasError: _extrasError, settlement: _settlement),
   };
 }
 
