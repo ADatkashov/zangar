@@ -155,6 +155,8 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
+          # Pinned to 36.4.10: with 37.3.10 the Business capture kept losing the emulator (RenderThread segfault).
+          emulator-build: 15004761
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }} ${{ inputs.verify_control && '--verify-control' || '' }} ${{ inputs.verify_control_sections && '--verify-control-sections' || '' }} ${{ inputs.client_tour != 'none' && format('--client-tour {0}', inputs.client_tour) || '' }}
