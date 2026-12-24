@@ -397,6 +397,10 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 - Blocker (DEV): `dev-app-login-capture.yml` verify_business failed twice at the same point (runs 51285221922, 51414180806): orders list captured, then the emulator disappears before order detail (`adb: device 'emulator-5554' not found`). Cause unknown; next step is to capture logcat/emulator log for that step or try a larger emulator RAM, not to re-dispatch unchanged.
 - Open: services extras card, service status screen and finance screen are not yet gated by role in the app (server does enforce); major visual gaps listed in MATRIX (mostly missing backend data, ref 53 day timeline).
 
+## Business handoff 2026-12-24
+- #879 and #885 merged (reschedule reason V76, role gating, navigation guards, i18n fixes, visual re-check fixes).
+- DEV capture: runs 51285221922, 51414180806, 51423411319 all lost the emulator right after the orders list, around opening an order with the native KUNDE map (cause not proven). The Business tour now runs the order detail last so the other screens are captured regardless. Next: dispatch once, compare the captured screens with references, then investigate the map on software GPU separately (KUNDE itself must not be modified).
+
 ## Client batch (2026-12-23/24): registration, account deletion, states, large text, a11y
 
 Merged: #880 (`b09cc10f`) screens 5 and 44, payment error text and silent payment-method delete fixed, 29 data-state tests, large-text overflow fix on checkout confirmation; #889 (`a0033a93`) 48dp tap targets on shell and home plus guideline test. Screens 5 and 44 are headless-verified only; no DEV capture (the capture script has no flags for them).
@@ -404,4 +408,3 @@ Merged: #880 (`b09cc10f`) screens 5 and 44, payment error text and silent paymen
 Owner must replace before PROD: agreement and privacy DRAFT texts (`apps/zangar_client/lib/legal/strings_legal.dart`, KK needs review); decide retention and a real deletion endpoint (screen 44 only files a support request); consent is not recorded server-side.
 
 Open: DEV checkout capture loses the emulator about 60s after "SMS challenge submitted" (run 51373731873 and earlier ones); needs logcat/emulator diagnostics in the shared `dev-app-login-capture.yml`. Unverified on DEV: checkout tracking and restart, city persistence after restart, screen 26. CI: Business emulator smoke once hung on `adb emu kill` until the job timeout (run 51423411479, passed on re-run).
-

@@ -772,8 +772,7 @@ def _business_flow(package, output):
         )
 
     def open_first_order():
-        # The with_point fixture is urgent and carries coordinates (the map carrier), but the queue
-        # sorts by slot time, so prefer the Urgent badge card when one is listed.
+        # Prefer the Urgent card (the with_point fixture, which carries the map); the queue sorts by slot time.
         card = None
         for urgent_label in ("Urgent", "Срочный", "Шұғыл"):
             try:
@@ -823,23 +822,6 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
-    open_first_order()
-    time.sleep(3)
-    _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
-    time.sleep(2)
-    capture_png(screen("order-detail"))
-    # B2 call-through (mock on DEV): the button exists only when the customer has a masked name.
-    # The history swipe above may have scrolled it away, so scroll back toward the facts first.
-    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
-    time.sleep(1)
-    try:
-        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
-        time.sleep(2)
-        capture_png(screen("call-session"))
-        back()  # dismiss the dialog
-    except RuntimeError as error:
-        print(f"Business call-through step skipped: {error}", flush=True)
-    back()
     _tap_tab(
         package,
         {"Профиль", "Profile"},
@@ -1007,6 +989,24 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
     time.sleep(3)
     capture_png(screen("orders", dark=True))
+    # Order detail runs last: its native map has coincided with the emulator dying, which must not cost other screens.
+    adb("shell", "cmd", "uimode", "night", "no")
+    _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
+    open_first_order()
+    time.sleep(3)
+    _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
+    time.sleep(2)
+    capture_png(screen("order-detail"))
+    # B2 call-through (mock on DEV, needs a masked name): scroll back up to the button the history swipe passed.
+    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+    time.sleep(1)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
+        time.sleep(2)
+        capture_png(screen("call-session"))
+        back()  # dismiss the dialog
+    except RuntimeError as error:
+        print(f"Business call-through step skipped: {error}", flush=True)
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
