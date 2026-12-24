@@ -466,7 +466,7 @@ class _JobScreenState extends State<JobScreen> {
               ),
             ),
           ],
-          if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.cancelled) ...[
+          if (_job.status.index >= JobStatus.arrived.index && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[
             const SizedBox(height: ZSpace.md),
             // Refs 46/52: photo evidence opens per-kind dedicated screens
             // (capturing/uploading there); this card shows the counts and

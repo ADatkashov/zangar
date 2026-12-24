@@ -219,6 +219,16 @@ void main() {
     expect(find.textContaining('Изменились планы'), findsWidgets);
   });
 
+  testWidgets('a cancelled job keeps earlier photos viewable and offers no upload', (t) async {
+    final api = FakeApi([job(JobStatus.cancelled, id: 'jc3')])
+      ..photos_.add(const JobPhoto(id: 'p1', kind: PhotoKind.before, status: PhotoStatus.uploaded, sizeBytes: 1));
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-jc3')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('job-photos-entry')), findsOneWidget);
+    expect(find.byKey(const Key('photo-camera')), findsNothing);
+  });
+
   testWidgets(
     'walks the whole job: accept, depart, arrive, start, complete; every step is a server call',
     (t) async {
