@@ -35,9 +35,9 @@ Future<void> pump(WidgetTester t, Widget child, {ControlBackends Function(Widget
 class FakePage implements OrdersPageApi {
   final calls = <Map<String, Object?>>[];
   @override
-  Future<OrderRowsPage> page({String? status, String? city, String? offerId, String? specialistId, DateTime? from, DateTime? to, bool? problem, String query = '', int page = 1, int size = 20}) async {
+  Future<OrderRowsPage> page({String? status, String? city, String? offerId, String? specialistId, DateTime? from, DateTime? to, bool? problem, String query = '', int page = 1, int size = 20, String? group}) async {
     calls.add({'status': status, 'problem': problem, 'q': query, 'page': page, 'size': size});
-    return (
+    return OrderRowsPage(
       page: page,
       size: size,
       total: 25,
@@ -167,7 +167,7 @@ void main() {
       expect(find.byKey(const Key('order-problem-o1')), findsOneWidget);
       expect(find.byKey(const Key('order-problem-o2')), findsNothing);
       expect(find.text('sub-1'), findsNothing); // the opaque subject is never shown
-      expect(find.text('Проблемные (3)'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('seg-problems')), matching: find.text('3')), findsOneWidget);
 
       await t.tap(find.byKey(const Key('seg-problems')));
       await t.pumpAndSettle();
@@ -353,7 +353,7 @@ ControlReview _review(String id) => ControlReview(
 class _Failing extends FakePage {
   bool fail = true;
   @override
-  Future<OrderRowsPage> page({String? status, String? city, String? offerId, String? specialistId, DateTime? from, DateTime? to, bool? problem, String query = '', int page = 1, int size = 20}) {
+  Future<OrderRowsPage> page({String? status, String? city, String? offerId, String? specialistId, DateTime? from, DateTime? to, bool? problem, String query = '', int page = 1, int size = 20, String? group}) {
     if (fail) throw const ControlApiException(500, 'http_500');
     return super.page(page: page, size: size);
   }

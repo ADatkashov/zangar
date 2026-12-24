@@ -170,6 +170,11 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF NOT has_table_privilege(app, 'control_order_policy', 'SELECT') OR NOT has_table_privilege(app, 'control_order_policy', 'UPDATE') OR
+     has_table_privilege(app, 'control_order_policy', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

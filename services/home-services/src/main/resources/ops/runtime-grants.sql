@@ -117,3 +117,5 @@ GRANT SELECT, UPDATE ON platform_maintenance TO :runtime_role;
 GRANT SELECT, INSERT ON control_order_action, booking_control_note TO :runtime_role;
 -- Internal support notes (V78) are append-only: no UPDATE or DELETE for the runtime role.
 GRANT SELECT, INSERT ON control_support_note TO :runtime_role;
+-- Control order settings (V77): one seeded row changed by UPDATE only.
+GRANT SELECT, UPDATE ON control_order_policy TO :runtime_role;

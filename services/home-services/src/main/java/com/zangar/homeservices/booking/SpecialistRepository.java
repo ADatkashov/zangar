@@ -28,14 +28,18 @@ class SpecialistRepository {
     List<ControlSpecialistView> controlSpecialists() {
         return jdbc.sql("""
                 SELECT s.id, s.name, s.partner_id, p.name, s.subject IS NOT NULL, s.active, s.verified, s.restricted,
-                       s.created_at, s.phone, s.specialty_ru, s.specialty_kk, s.specialty_en, s.available
+                       s.created_at, s.phone, s.specialty_ru, s.specialty_kk, s.specialty_en, s.available,
+                       (SELECT min(o.city) FROM service_offer o WHERE o.partner_id = s.partner_id), rt.rating, coalesce(rt.n, 0)
                 FROM specialist s JOIN partner p ON p.id = s.partner_id
+                LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b
+                                   JOIN review r ON r.booking_id = b.id AND r.published WHERE b.specialist_id = s.id) rt ON true
                 ORDER BY s.created_at DESC, s.id DESC LIMIT 500""")
                 .query((rs, n) -> new ControlSpecialistView(rs.getObject(1, UUID.class), rs.getString(2),
                         rs.getObject(3, UUID.class), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6),
                         rs.getBoolean(7), rs.getBoolean(8), BookingRepository.iso(rs.getObject(9, OffsetDateTime.class)),
                         rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
-                        rs.getBoolean(14))).list();
+                        rs.getBoolean(14), rs.getString(15), rs.getObject(16) == null ? null : rs.getDouble(16),
+                        rs.getLong(17))).list();
     }
 
     Optional<String> specialistName(UUID specialist) {

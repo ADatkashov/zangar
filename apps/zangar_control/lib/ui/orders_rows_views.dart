@@ -42,6 +42,20 @@ extension OrderRowView on OrderRowDto {
   }
 }
 
+/// Second line under the visit time (ref-164): problem, waiting for a specialist, or time left. Nothing is invented:
+/// only the slot, the status and the server's problem flag are read.
+String? orderTimeHint(WireStrings w, OrderRowDto row, DateTime now) {
+  if (row.problem) return w['ordNeedsAttention'];
+  const open = {'pending', 'confirmed', 'assigned', 'accepted'};
+  if (!open.contains(row.status)) return null;
+  if (row.specialistName == null) return w['ordAwaiting'];
+  final left = row.slot.difference(now);
+  if (left.isNegative || left.inHours >= 24) return null;
+  final h = left.inHours;
+  final m = left.inMinutes % 60;
+  return w.count('ordStartsIn', h == 0 ? '$m ${w['ordMinShort']}' : '$h ${w['ordHourShort']} $m ${w['ordMinShort']}');
+}
+
 String _slotLabel(DateTime t) {
   String p(int n) => n.toString().padLeft(2, '0');
   return '${p(t.day)}.${p(t.month)} ${p(t.hour)}:${p(t.minute)}';
@@ -173,8 +187,9 @@ class OrderRowsTable extends StatelessWidget {
               head(s['ordersThAddress'], 24),
               head(s['ordersThSpecialist'], 18),
               head(s['ordersThStatus'], 18),
-              head(s['ordersThTime'], 13),
+              head(s['ordersThTime'], 17),
               head(s['ordersThSum'], 12, align: TextAlign.right),
+              const SizedBox(width: 28),
             ],
           ),
         ),
@@ -232,7 +247,15 @@ class OrderRowsTable extends StatelessWidget {
                       children: [
                         OrderInitialAvatar(name: o.specialistName, radius: 13, fontSize: 11),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(o.specialistName ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(o.specialistName ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                              if (o.specialistRating != null) SpecialistRating(rating: o.specialistRating!),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -243,8 +266,25 @@ class OrderRowsTable extends StatelessWidget {
                       child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
                     ),
                   ),
-                  cell(_slotLabel(o.slot), 13),
+                  Expanded(
+                    flex: 17,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_slotLabel(o.slot), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                        if (orderTimeHint(w, o, DateTime.now()) case final hint?)
+                          Text(
+                            hint,
+                            key: Key('order-hint-${o.id}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodySmall?.copyWith(color: o.problem ? z.danger : z.muted),
+                          ),
+                      ],
+                    ),
+                  ),
                   cell(o.priceLabel, 12, align: TextAlign.right, weight: FontWeight.w600),
+                  SizedBox(width: 28, child: Icon(Icons.chevron_right, size: 18, color: z.muted)),
                 ],
               ),
             ),
@@ -253,4 +293,20 @@ class OrderRowsTable extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Star and average of the specialist's published reviews.
+class SpecialistRating extends StatelessWidget {
+  const SpecialistRating({super.key, required this.rating});
+  final double rating;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(Icons.star, size: 13, color: Color(0xFFF59E0B)),
+      const SizedBox(width: 2),
+      Text(rating.toStringAsFixed(1), style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
 }

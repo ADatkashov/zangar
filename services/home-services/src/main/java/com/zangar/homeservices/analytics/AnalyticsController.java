@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Control analytics: conversion and retention (095) and reports with export and templates (096). Role control only. */
+/** Control analytics: period overview (088-090, 094), conversion and retention (095) and reports with export and templates (096). Role control only. */
 @RestController
 @RequestMapping("/api/v1/control/analytics")
 class AnalyticsController {
@@ -36,12 +36,15 @@ class AnalyticsController {
 
     private final RetentionService retention;
     private final ReportService reports;
+    private final OverviewService overviews;
     private final ReportTemplateService templates;
     private final JdbcClient jdbc;
 
-    AnalyticsController(RetentionService retention, ReportService reports, ReportTemplateService templates, JdbcClient jdbc) {
+    AnalyticsController(RetentionService retention, ReportService reports, ReportTemplateService templates, JdbcClient jdbc,
+                        OverviewService overviews) {
         this.retention = retention;
         this.reports = reports;
+        this.overviews = overviews;
         this.templates = templates;
         this.jdbc = jdbc;
     }
@@ -51,6 +54,13 @@ class AnalyticsController {
     RetentionService.Retention retention(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to) {
         OffsetDateTime end = to == null ? OffsetDateTime.now().plusDays(1) : to;
         return retention.retention(from == null ? end.minus(Duration.ofDays(30)) : from, end);
+    }
+
+    @GetMapping("/overview")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
+    OverviewService.Overview overview(@RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
+                                      @RequestParam(required = false) String city, @RequestParam(required = false) UUID categoryId) {
+        return overviews.overview(ReportFilter.of("orders", from, to, null, city, categoryId, null, null, false));
     }
 
     @GetMapping("/reports/preview")

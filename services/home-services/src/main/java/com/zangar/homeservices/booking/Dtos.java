@@ -183,7 +183,7 @@ public final class Dtos {
                                         boolean linked, boolean active, boolean verified, boolean restricted,
                                         String createdAt, String phone,
                                         String specialtyRu, String specialtyKk, String specialtyEn,
-                                        boolean available) {}
+                                        boolean available, String city, Double rating, long reviews) {}
 
     public record SpecialistView(UUID id, String name, boolean linked, boolean active, boolean available,
                                  String phone, String specialtyRu, String specialtyKk, String specialtyEn, Integer experienceYears,
