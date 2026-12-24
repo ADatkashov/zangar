@@ -27,11 +27,15 @@ Owner actions (Apple, Firebase, App Store Connect): [IOS_OWNER_ACTIONS.md](IOS_O
 - `ios-testflight-prod.yml`: manual, approval-gated, TestFlight only. Nothing submits to the public App Store.
 
 ## Status (2026-12-24)
-| App | iOS build on macOS | Simulator launch | Signed IPA | TestFlight | Push on device | Verified on iPhone |
-|---|---|---|---|---|---|---|
-| Client | not yet run | not yet run | no (secrets missing) | no | no (no Firebase iOS config) | no |
-| Business | not yet run | not yet run | no | no | no | no |
-| Pro | not yet run | not yet run | no | no | no | no |
-| Control | not yet run | not yet run | no | no | no | no |
+Evidence: `iOS build` run 51665701727 on PR #927 (head 49d96eb, macos-26): unsigned release device build, simulator build, install and launch in light and dark; screenshots are the run's `zangar-<app>-ios-simulator` artifacts (30 days).
 
-Visual parity with the owner references has not been compared on iOS; no screen status changes from this work.
+| App | Unsigned release build | Simulator launch (first screen) | Signed IPA | TestFlight | Push on device | Verified on iPhone |
+|---|---|---|---|---|---|---|
+| Client | passed | passed (welcome) | no (Apple secrets missing) | no | no (no Firebase iOS config) | no |
+| Business | passed | passed (sign-in) | no | no | no | no |
+| Pro | passed | passed (sign-in) | no | no | no | no |
+| Control | passed | passed (sign-in) | no | no | no | no |
+
+Not verified on iOS: anything behind sign-in, OTP round trip, camera, gallery, location, maps, share, swipe back and keyboard by touch. Visual parity with the owner references has not been compared on iOS; no screen status changes from this work.
+
+Open for the owner: the app icons are derived from each app's splash mark (Control: its shield), while the Pro and Control sign-in screens show a different Z logo. Say which mark should be the icon if not these.
