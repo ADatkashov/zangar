@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/services")
 class ControlCatalogController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     private final ControlCatalogService service;
 
     ControlCatalogController(ControlCatalogService service) {
@@ -32,7 +34,7 @@ class ControlCatalogController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<ServiceDetail> create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody ServiceInput body) {
         ServiceDetail created = service.create(actor, body);
         return ResponseEntity.status(HttpStatus.CREATED).location(URI.create("/api/v1/control/services/" + created.id())).body(created);
@@ -45,7 +47,7 @@ class ControlCatalogController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ServiceDetail update(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ServiceInput body) {
         return service.update(actor, id, body);
     }
@@ -57,7 +59,7 @@ class ControlCatalogController {
     }
 
     @PutMapping("/{id}/attributes")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     List<AttributeView> replaceAttributes(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                                           @Valid @RequestBody AttributesInput body) {
         return service.replaceAttributes(actor, id, body.items());

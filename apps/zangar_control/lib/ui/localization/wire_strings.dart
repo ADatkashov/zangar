@@ -37,6 +37,12 @@ String wireStamp(DateTime t) {
   return '${p(l.day)}.${p(l.month)}.${l.year} ${p(l.hour)}:${p(l.minute)}';
 }
 
+/// [wireStamp] of a raw server timestamp; an unreadable value is shown as it came.
+String wireIsoStamp(String iso) {
+  final t = DateTime.tryParse(iso);
+  return t == null ? iso : wireStamp(t);
+}
+
 String wireDate(DateTime t) {
   String p(int n) => n.toString().padLeft(2, '0');
   final l = t.toLocal();

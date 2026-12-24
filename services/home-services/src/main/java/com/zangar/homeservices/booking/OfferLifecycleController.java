@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class OfferLifecycleController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     private final OfferLifecycleService service;
     private final JdbcClient jdbc;
 
@@ -48,7 +50,7 @@ class OfferLifecycleController {
     }
 
     @PostMapping("/control/services/{id}/moderation")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void moderate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ModerationDecision body) {

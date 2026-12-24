@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/access/partner_access.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/service_details_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
@@ -73,6 +74,15 @@ void main() {
       await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServicesScreen(key: UniqueKey(), api: FakeServices([offer()])));
       expect(find.byKey(const Key('add-service')), findsOneWidget);
       expect(find.byKey(const Key('service-menu-o1')), findsOneWidget);
+    });
+
+    testWidgets('status screen: VIEWER gets a read-only switch and no actions; MANAGER keeps them', (t) async {
+      await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
+      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
+      expect(find.byKey(const Key('svc-status-toggle')), findsNothing);
+      expect(find.byKey(const Key('svc-status-archive')), findsNothing);
+      await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
+      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNotNull);
     });
 
     testWidgets('details: VIEWER sees no edit, toggle or restore; MANAGER does', (t) async {

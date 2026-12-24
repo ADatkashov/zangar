@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'price_format.dart';
@@ -118,6 +119,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final canWrite = PartnerAccessScope.of(context).canWriteOffers;
     final archived = _offer.archived;
     final active = _offer.active && !archived;
     final pending = _offer.awaitsModeration;
@@ -212,7 +214,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                 Switch(
                   key: const Key('svc-status-switch'),
                   value: active,
-                  onChanged: _busy || archived ? null : _toggle,
+                  onChanged: _busy || archived || !canWrite ? null : _toggle,
                 ),
               ],
             ),
@@ -278,7 +280,9 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.lg),
-          if (archived)
+          if (!canWrite)
+            const SizedBox.shrink()
+          else if (archived)
             FilledButton.icon(
               key: const Key('svc-status-restore'),
               onPressed: _busy ? null : _archiveOrRestore,
