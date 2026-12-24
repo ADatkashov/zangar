@@ -18,6 +18,7 @@ class ProfileHelpScreen extends StatelessWidget {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Ref 76 order: orders, payment, estimate, photos, schedule, profile,
     // availability. Icons mirror the mock's per-question glyphs.
@@ -32,6 +33,7 @@ class ProfileHelpScreen extends StatelessWidget {
     };
     return ProfileGreenScaffold(
       title: s['helpTitle'],
+      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -133,6 +135,7 @@ class ProfileHelpScreen extends StatelessWidget {
                         style: t.labelLarge?.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
+                          color: onPrimary,
                         ),
                       ),
                       Text(
@@ -140,7 +143,7 @@ class ProfileHelpScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: onPrimary.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
@@ -150,8 +153,6 @@ class ProfileHelpScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          Text(s['helpBody']),
-          const SizedBox(height: ZSpace.sm),
           Text(s['supportBody'], key: const Key('support-body')),
         ],
       ),

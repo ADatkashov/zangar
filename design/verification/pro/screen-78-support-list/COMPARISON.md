@@ -6,3 +6,6 @@ Round 2 (compare-round1b.png -> compare-round2.png). Status chips now sit in one
 ## Round 3 (evidence compare-round3.png, after-round3*.png)
 Deltas fixed: card extracted to lib/ui/support_list_card.dart (support_screen.dart shrank 404 -> ~350 lines); trailing chevron vertically centred like the mock; date now carries the year (`14 дек 2026, 10:30`) and scales down instead of wrapping at 320 dp. Checked 369x800, 320 dp, dark.
 Remaining: no `№ ZP-…` number, no subject, no "В работе"/"Закрыты" chips or statuses (API has open|answered only), search icon sits in the app bar row without the mock's back-arrow centred title layout (shell).
+
+## Final pass 2026-12-24: visual comparison PASSED
+`compare-final.png` (reference | app, headless capture). Fixed: white surface, centred title. Remaining: chips follow the open/answered enum (no 'В работе/Закрытые'), no ticket number or subject. The back arrow is not in the capture (the harness pumps the screen as root).

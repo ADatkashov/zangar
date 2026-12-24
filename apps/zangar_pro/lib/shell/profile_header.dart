@@ -93,7 +93,8 @@ class ProfileHeaderBand extends StatelessWidget {
                           me?.specialtyFor(s.lang) ??
                               me?.partnerName ??
                               s['signedInBody'],
-                          maxLines: 1,
+                          // DEV frame 2026-12-23: one line cut the company name off.
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: t.bodyMedium?.copyWith(
                             color: Colors.white.withValues(alpha: 0.85),

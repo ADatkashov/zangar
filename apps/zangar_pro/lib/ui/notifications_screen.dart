@@ -119,7 +119,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     } else if (feed.items.isEmpty) {
       body = ProCenteredState(
         key: const Key('notifications-empty'),
-        titleSize: 26,
+        titleSize: 22,
         illustration: const ProBellStateIllustration(),
         title: s['ntfEmptyTitle'],
         message: s['ntfEmptyBody'],

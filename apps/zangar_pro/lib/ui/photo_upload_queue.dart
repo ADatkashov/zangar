@@ -49,7 +49,11 @@ class UploadQueue extends StatelessWidget {
     required this.items,
     required this.uploaded,
     required this.uploadedBytes,
+    this.done = const [],
   });
+
+  /// Rows of already confirmed photos (dedicated screen), shown above the pending ones.
+  final List<Widget> done;
 
   final List<UploadQueueItem> items;
 
@@ -117,6 +121,8 @@ class UploadQueue extends StatelessWidget {
           style: t.bodySmall?.copyWith(color: z.muted),
         ),
         const SizedBox(height: ZSpace.sm),
+        for (final row in done)
+          Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: row),
         for (final i in items)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
@@ -229,6 +235,40 @@ class _Row extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Ref 50 row of a photo the server already confirmed: thumbnail, size, «Загружено».
+class UploadedRow extends StatelessWidget {
+  const UploadedRow({super.key, required this.thumbnail, required this.sizeBytes});
+  final Widget thumbnail;
+  final int sizeBytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    return ZCard(
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(width: 56, height: 56, child: thumbnail),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Text(formatMegabytes(sizeBytes, s), style: t.bodyMedium),
+          ),
+          Icon(Icons.check_circle, color: z.primary, size: 20),
+          const SizedBox(width: 6),
+          Text(
+            s['photoUploaded'],
+            style: t.bodyMedium?.copyWith(color: z.primary, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

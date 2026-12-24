@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/schedule_summary.dart';
+import 'package:zangar_pro/ui/work_schedule_screen.dart';
 
 import 'support/fake_jobs.dart' show FakeApi;
 
@@ -44,5 +45,51 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byKey(const Key('work-day-chips')), findsNothing);
+  });
+
+  testWidgets('work schedule screen shows hours, after-hours block and tabs', (t) async {
+    final days = _days([1, 2, 3, 4, 5, 6, 7]);
+    final api = FakeApi([])..scheduleData.addAll(days);
+    String? mode = 'unset';
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () async => mode = await openWorkScheduleScreen(
+              c,
+              api: api,
+              me: api.meData,
+              days: days,
+              onMeChanged: (_) {},
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('work-block-hours')), findsOneWidget);
+    expect(find.text('18:00 – 24:00'), findsOneWidget);
+    await t.tap(find.byKey(const Key('schedule-mode-availability')));
+    await t.pumpAndSettle();
+    expect(find.text('Manage availability'), findsOneWidget);
+    await t.tap(find.byKey(const Key('availability-back')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('schedule-mode-calendar')));
+    await t.pumpAndSettle();
+    expect(mode, 'month');
+  });
+
+  testWidgets('work schedule screen is honest when the schedule did not load', (t) async {
+    final api = FakeApi([]);
+    await t.pumpWidget(
+      MaterialApp(
+        home: WorkScheduleScreen(api: api, me: api.meData, days: null, onMeChanged: (_) {}),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('work-schedule-empty')), findsOneWidget);
+    expect(find.byKey(const Key('work-block-hours')), findsNothing);
   });
 }

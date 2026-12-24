@@ -19,10 +19,12 @@ class ThreadView extends StatefulWidget {
     required this.post,
     this.readOnly = false,
     this.header,
+    this.titleKey = 'thread',
   });
   final ThreadLoader load;
   final ThreadPoster post;
   final bool readOnly;
+  final String titleKey;
 
   /// When set, the view fills its parent (ref 79): [header] and the messages scroll
   /// and the composer stays pinned to the bottom edge.
@@ -124,7 +126,7 @@ class _ThreadViewState extends State<ThreadView> {
     final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s['thread'], style: t.titleSmall),
+        Text(s[widget.titleKey], style: t.titleSmall),
         const SizedBox(height: ZSpace.sm),
         if (messages.isEmpty)
           Text(s['threadEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))

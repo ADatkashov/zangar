@@ -427,6 +427,9 @@ void registerShellCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(Key(mode)));
         await t.pumpAndSettle();
+        // the reference frames start at the top of the page
+        await t.drag(find.byType(Scrollable).first, const Offset(0, 600));
+        await t.pumpAndSettle();
       }
 
       await captureScreen(t, name, shell(data()), logical: size, settle: go);
@@ -565,6 +568,7 @@ void registerShellCaptures() {
       status: JobStatus.inProgress,
       serviceTitle: 'Ремонт смесителя',
       slot: DateTime(2026, 12, 15, 14),
+      slotEnd: DateTime(2026, 12, 15, 16),
       street: 'Алматы, ул. Абая, 150',
       apartment: 'кв. 45',
       note: 'Протекает смеситель на кухне, нужен ремонт или замена.',

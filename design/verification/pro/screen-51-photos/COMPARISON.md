@@ -6,3 +6,8 @@ New `photo_upload_error_dialog.dart`: shown automatically on a real failed uploa
 
 ## Round 4 re-inspection (2026-12-23, compare-round4.png, no code change)
 Modal composition, icon, title, connection row, Повторить / Отмена match. Deltas (minor): dialog body is the real server error text (longer than the reference sentence); no info icon on the connection row (nothing to show). Status DESIGN_IN_PROGRESS.
+
+## Round 2026-12-24 (compare-final.png: reference | capture | 50% overlay)
+Fixed: white dialog surface; the upload screen (banner no longer claims an upload in progress after failure) with rows sits behind it.
+Remaining (minor): body is the real error text; no info icon on the connection row (nothing to show); failed row keeps inline Повторить / Убрать under the dialog.
+Verdict: PASSED visual comparison with the recorded deviations.

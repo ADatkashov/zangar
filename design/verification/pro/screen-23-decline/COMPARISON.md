@@ -10,3 +10,9 @@ Re-captured on current main headless 512x768 and compared against the original r
 Round-3 captures: before (`before-round3.png`), after (`after-round3.png`, `after-round3-320.png`, `after-round3-dark.png`), side by side `compare-round3.png` (ref | capture | overlay). Two rounds: first capture exposed the title and button deltas, second capture after the fix confirms them.
 Fixed: hero title 21 -> 25 sp (matches the mock's weight/size); the red decline button now keeps the red identity of the mock when a reason is not chosen yet (muted red, still disabled - the reason stays required by the backend contract) and is full red once a reason is chosen; Cancel is a white outlined button like the mock instead of a filled grey one.
 Kept: comment limit 240 (server limit, counter shows 0 / 240, the mock's 500 is not copied); shared brand header and missing bottom navigation; order card keeps the real status pill and white card; no photo/avatar data.
+
+## Final pass
+Reference vs current headless 512x768 capture (not a device/DEV run): `compare-final.png` (ref | capture | overlay).
+PASSED headless visual comparison (with the deviations below).
+Fixed (minor): grey order card with compact address/date lines as on the reference; shorter reason field; order number and service wrap instead of truncating at 320 dp / 200 %.
+Kept: no outer white card around the whole form; taller comment field; 240 limit (server); confirm stays disabled until a reason is chosen; no bell/bottom navigation.

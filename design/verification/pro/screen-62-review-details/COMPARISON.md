@@ -8,3 +8,8 @@ Checked: 369x800, 320 dp, dark.
 
 ## Round 3 (evidence compare-round3.png)
 Re-captured and compared with the exact reference: no new delta that the contract supports. Remaining as in round 2: reviewer name/avatar, review photos, "Мой ответ" and "Написать клиенту" (no fields/endpoints); status badge shows the real order status instead of the mock's "Завершён".
+
+## Round 4 (2026-12-24, evidence compare-round4.png: reference | capture | overlay)
+Only change: empty stars are solid grey (shared widget). Compared again at 738x1600.
+Verdict: PASSED visual comparison with recorded deviations.
+Remaining: reviewer name/avatar, review photos, «Мой ответ», «Написать клиенту» (no contract); at 369 dp the status pill sits on the subtitle line so the order number is not cut; criteria chips are real data the mock lacks; app header/tabs.

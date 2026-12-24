@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'estimate_pending_card.dart';
 import 'job_estimate_banner.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
@@ -15,10 +16,14 @@ class EstimateDetailScreen extends StatelessWidget {
     required this.estimate,
     required this.job,
     this.onWithdraw,
+    this.onRevise,
   });
   final Estimate estimate;
   final Job job;
   final Future<void> Function()? onWithdraw;
+
+  /// Ref 45: opens the editor for a new estimate after a rejection.
+  final VoidCallback? onRevise;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +33,23 @@ class EstimateDetailScreen extends StatelessWidget {
     final e = estimate;
     final works = e.lines.where((l) => l.kind == EstimateLineKind.service);
     final mats = e.lines.where((l) => l.kind == EstimateLineKind.material);
+    final groups = <Widget>[
+      if (works.isNotEmpty)
+        _Group(
+          s['estWorks'],
+          Icons.build_outlined,
+          works.toList(),
+          s['estSubtotalWorks'],
+        ),
+      if (mats.isNotEmpty)
+        _Group(
+          s['estMaterials'],
+          Icons.inventory_2_outlined,
+          mats.toList(),
+          s['estSubtotalMaterials'],
+        ),
+    ];
+    final pending = e.status == EstimateStatus.proposed;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 58,
@@ -48,81 +70,146 @@ class EstimateDetailScreen extends StatelessWidget {
           JobEstimateBanner(estimate: e),
           const SizedBox(height: ZSpace.sm),
           _OrderCard(job: job),
-          const SizedBox(height: ZSpace.md),
-          Text(
-            e.title,
-            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          if (e.note != null && e.note!.isNotEmpty)
-            Text(e.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
           const SizedBox(height: ZSpace.sm),
-          Text(
-            s['estComposition'],
-            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: ZSpace.xs),
-          if (works.isNotEmpty)
-            _Group(
-              s['estWorks'],
-              Icons.build_outlined,
-              works.toList(),
-              s['estSubtotalWorks'],
+          if (pending)
+            EstimatePendingCard(estimate: e, details: groups)
+          else ...[
+            Text(
+              s['estComposition'],
+              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
-          if (mats.isNotEmpty)
-            _Group(
-              s['estMaterials'],
-              Icons.inventory_2_outlined,
-              mats.toList(),
-              s['estSubtotalMaterials'],
-            ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: ProPalette.tile(
-                Theme.of(context).brightness == Brightness.dark,
+            Text(e.title, style: t.bodyMedium?.copyWith(color: z.muted)),
+            if (e.note != null && e.note!.isNotEmpty)
+              Text(e.note!, style: t.bodyMedium?.copyWith(color: z.muted)),
+            const SizedBox(height: ZSpace.xs),
+            ...groups,
+            _TotalBand(e.amountTenge),
+            if (e.status == EstimateStatus.approved &&
+                job.customerName != null) ...[
+              const SizedBox(height: ZSpace.sm),
+              _ClientTile(job.customerName!),
+            ],
+          ],
+        ],
+      ),
+      bottomNavigationBar: _actions(context, s),
+    );
+  }
+
+  /// The pinned action of refs 43 (cancel) and 45 (new estimate).
+  Widget? _actions(BuildContext context, Strings s) {
+    final Widget button;
+    if (estimate.status == EstimateStatus.proposed && onWithdraw != null) {
+      button = OutlinedButton(
+        key: const Key('estimate-detail-cancel'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(50),
+        ),
+        onPressed: () async {
+          final nav = Navigator.of(context);
+          await onWithdraw!();
+          nav.pop();
+        },
+        child: Text(s['estCancel']),
+      );
+    } else if (estimate.status == EstimateStatus.rejected && onRevise != null) {
+      button = FilledButton.icon(
+        key: const Key('estimate-detail-revise'),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(54),
+          backgroundColor: ProKit.ctaOf(context),
+          foregroundColor: ProKit.onCtaOf(context),
+        ),
+        onPressed: onRevise,
+        icon: const Icon(Icons.edit_outlined, size: 22),
+        label: Text(s['newEstimateAfterReject']),
+      );
+    } else {
+      return null;
+    }
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: button,
+      ),
+    );
+  }
+}
+
+class _TotalBand extends StatelessWidget {
+  const _TotalBand(this.amountTenge);
+  final int amountTenge;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: ProPalette.tile(Theme.of(context).brightness == Brightness.dark),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              s['estTotalSum'],
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: z.ink,
               ),
-              borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+          ),
+          Text(
+            ProKit.money(amountTenge),
+            key: const Key('estimate-detail-total'),
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: z.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ref 44: who approved. The approval time has no contract field.
+class _ClientTile extends StatelessWidget {
+  const _ClientTile(this.name);
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: z.skeleton,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.person_outline, color: z.primary, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    s['estTotalSum'],
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: z.ink,
-                    ),
-                  ),
-                ),
                 Text(
-                  ProKit.money(e.amountTenge),
-                  key: const Key('estimate-detail-total'),
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: z.ink,
-                  ),
+                  s['customer'],
+                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
+                Text(name, style: t.bodySmall),
               ],
             ),
           ),
-          if (e.status == EstimateStatus.proposed && onWithdraw != null) ...[
-            const SizedBox(height: ZSpace.md),
-            OutlinedButton(
-              key: const Key('estimate-detail-cancel'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(46),
-              ),
-              onPressed: () async {
-                final nav = Navigator.of(context);
-                await onWithdraw!();
-                nav.pop();
-              },
-              child: Text(s['estCancel']),
-            ),
-          ],
         ],
       ),
     );
@@ -230,6 +317,8 @@ class _Group extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth >= 340;
+          final roomy = box.maxWidth >= 440;
+          final text = roomy ? body : body.copyWith(fontSize: 12.5);
           Widget row(
             Widget name,
             String qty,
@@ -238,34 +327,34 @@ class _Group extends StatelessWidget {
             Color? bg,
           }) => Container(
             color: bg,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(child: name),
                 if (wide) ...[
                   SizedBox(
-                    width: 56,
+                    width: roomy ? 56 : 52,
                     child: cell(
                       qty,
-                      body.copyWith(color: z.ink),
+                      text.copyWith(color: z.ink),
                       TextAlign.center,
                     ),
                   ),
                   SizedBox(
-                    width: 78,
+                    width: roomy ? 78 : 66,
                     child: cell(
                       price,
-                      body.copyWith(color: z.ink),
+                      text.copyWith(color: z.ink),
                       TextAlign.right,
                     ),
                   ),
                 ],
                 SizedBox(
-                  width: 84,
+                  width: roomy ? 84 : 70,
                   child: cell(
                     sum,
-                    body.copyWith(color: z.ink, fontWeight: FontWeight.w700),
+                    text.copyWith(color: z.ink, fontWeight: FontWeight.w700),
                     TextAlign.right,
                   ),
                 ),
@@ -315,7 +404,7 @@ class _Group extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(l.title, style: body.copyWith(color: z.ink)),
+                              Text(l.title, style: text.copyWith(color: z.ink)),
                               if (!wide)
                                 Text(
                                   '${l.qty} ${l.unit} × ${ProKit.money(l.unitPriceTenge)}',
@@ -339,7 +428,7 @@ class _Group extends StatelessWidget {
                         color: ProPalette.tile(dark),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 10,
+                          vertical: 8,
                         ),
                         child: Row(
                           children: [

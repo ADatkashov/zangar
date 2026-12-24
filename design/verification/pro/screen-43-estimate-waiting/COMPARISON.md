@@ -11,3 +11,9 @@ Deltas found (before): no back arrow in the capture; banner compact (40 dp icon,
 Fixed: order link card (handyman tile, Заказ №..., service, chevron back to the job; number only when the job has one); Работы/Материалы as tables (Наименование / Кол-во / Цена / Сумма, grey header band, tinted subtotal band; below 340 dp qty x price folds under the name); tinted total band with ink value; banner 48 dp icon, 18/14.5 sp; AppBar title 19 sp. Tests: scroll to the cancel button, new 320 dp / 200 % / dark layout test.
 Kept (data absent): estimate number, sent time, timeline, items expander, Редактировать, clipboard illustration; Отменить смету stays in the page flow (no pinned bar).
 Status stays DESIGN_LOCAL_VERIFIED (headless, not device/DEV); not VISUAL_VERIFIED.
+
+## Finishing pass
+Finishing pass (2026-12-24): headless capture (not device/DEV) compared with the exact reference; image `compare-finish.png` (reference | capture | 50% overlay).
+Pending state rebuilt to the mock order: banner, order card, summary card (pill, sum, expander, steps, note), pinned cancel.
+Remaining deviations: No estimate number, sent times, menu, Редактировать (no endpoint) or illustration. Cream background is the app theme.
+Verdict of the headless visual comparison: PASSED. Matrix status unchanged.

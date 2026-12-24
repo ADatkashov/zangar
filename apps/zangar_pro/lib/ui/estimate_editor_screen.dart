@@ -61,8 +61,6 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
   }
 
   int get _total => _lines.fold(0, (a, l) => a + l.totalTenge);
-  int _subtotal(EstimateLineKind k) =>
-      _lines.where((l) => l.kind == k).fold(0, (a, l) => a + l.totalTenge);
 
   Future<void> _addLine([int? index]) async {
     final result = await Navigator.of(context).push<Object>(
@@ -161,7 +159,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
 
   InputDecoration _fieldDeco(BuildContext context) => InputDecoration(
     isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: ZangarColors.of(context).outline.withValues(alpha: 0.7)),
@@ -173,7 +171,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
   );
 
   Widget _h(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 8),
+    padding: const EdgeInsets.only(top: 8, bottom: 6),
     child: Text(text, style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
   );
 
@@ -258,7 +256,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             controller: _title,
             decoration: _fieldDeco(context),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           _label(context, s['estNoteLabel']),
           TextField(
             key: const Key('est-note'),
@@ -276,7 +274,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               style: TextStyle(fontSize: 12.5, color: z.muted),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           SegmentedButton<EstimateKind>(
             segments: [
               ButtonSegment(
@@ -317,54 +315,25 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: z.card,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: z.outline.withValues(alpha: 0.5)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                for (final kind in EstimateLineKind.values)
-                  if (_lines.any((l) => l.kind == kind)) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              kind == EstimateLineKind.service
-                                  ? s['subtotalWorks']
-                                  : s['subtotalMaterials'],
-                              style: t.bodyMedium,
-                            ),
-                          ),
-                          Text(
-                            ProKit.money(_subtotal(kind)),
-                            style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                if (_lines.isNotEmpty) Divider(height: 18, color: z.outline.withValues(alpha: 0.6)),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(s['estGrandTotal'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
-                    ),
-                    Text(
-                      ProKit.money(_total),
-                      key: const Key('est-total'),
-                      style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
-                    ),
-                  ],
+                Expanded(
+                  child: Text(s['estTotalShort'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
+                ),
+                Text(
+                  ProKit.money(_total),
+                  key: const Key('est-total'),
+                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
                 ),
               ],
             ),

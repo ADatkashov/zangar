@@ -7,7 +7,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
-import 'job_fact.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
 
@@ -125,9 +124,8 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: z.card,
+              color: z.skeleton.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: z.outline.withValues(alpha: 0.55)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,16 +157,12 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                                     '{n}',
                                     job.orderNumber!,
                                   ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: t.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
                             job.serviceTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: t.bodyMedium?.copyWith(color: z.muted),
                           ),
                         ],
@@ -179,12 +173,9 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                   ],
                 ),
                 const SizedBox(height: ZSpace.sm),
-                JobFact(icon: Icons.location_on_outlined, value: job.address),
+                _OrderLine(Icons.location_on_outlined, job.address),
                 const SizedBox(height: ZSpace.xs),
-                JobFact(
-                  icon: Icons.calendar_today_outlined,
-                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
-                ),
+                _OrderLine(Icons.calendar_today_outlined, formatSlotRange(s.lang, job.slot, job.slotEnd)),
               ],
             ),
           ),
@@ -221,7 +212,7 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                 ),
             ],
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: z.card,
                 borderRadius: BorderRadius.circular(12),
@@ -277,4 +268,21 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
       ),
     );
   }
+}
+
+/// Ref 23: a compact icon + value line of the grey order card.
+class _OrderLine extends StatelessWidget {
+  const _OrderLine(this.icon, this.value);
+  final IconData icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 18, color: ZangarColors.of(context).muted),
+      const SizedBox(width: ZSpace.sm),
+      Expanded(child: Text(value)),
+    ],
+  );
 }

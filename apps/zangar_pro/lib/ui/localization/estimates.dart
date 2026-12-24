@@ -63,6 +63,13 @@ const estimatesRu = <String, String>{
   'estColPrice': 'Цена',
   'estColSum': 'Сумма',
   'estOpen': 'Открыть смету',
+  'estPendingPill': 'На согласовании',
+  'estSumLabel': 'Сумма сметы',
+  'estStepCreated': 'Смета создана',
+  'estStepSent': 'Отправлена клиенту',
+  'estStepDecision': 'Согласование клиентом',
+  'estStepWaiting': 'Ожидаем ответ',
+  'estNotifyNote': 'Клиент получит уведомление и сможет согласовать смету в приложении.',
   'estCancel': 'Отменить смету',
 };
 
@@ -131,6 +138,13 @@ const estimatesKk = <String, String>{
   'estColPrice': 'Бағасы',
   'estColSum': 'Сомасы',
   'estOpen': 'Сметаны ашу',
+  'estPendingPill': 'Келісуде',
+  'estSumLabel': 'Смета сомасы',
+  'estStepCreated': 'Смета жасалды',
+  'estStepSent': 'Клиентке жіберілді',
+  'estStepDecision': 'Клиенттің келісуі',
+  'estStepWaiting': 'Жауап күтеміз',
+  'estNotifyNote': 'Клиент хабарлама алып, сметаны қосымшада келісе алады.',
   'estCancel': 'Сметаны болдырмау',
 };
 
@@ -199,5 +213,12 @@ const estimatesEn = <String, String>{
   'estColPrice': 'Price',
   'estColSum': 'Sum',
   'estOpen': 'Open estimate',
+  'estPendingPill': 'Awaiting approval',
+  'estSumLabel': 'Estimate amount',
+  'estStepCreated': 'Estimate created',
+  'estStepSent': 'Sent to the customer',
+  'estStepDecision': 'Customer approval',
+  'estStepWaiting': 'Waiting for a reply',
+  'estNotifyNote': 'The customer gets a notification and can approve the estimate in the app.',
   'estCancel': 'Cancel estimate',
 };

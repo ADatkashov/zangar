@@ -80,10 +80,10 @@ class ProfileSpecializationScreen extends StatelessWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       color: ProPalette.tile(dark),
-                      borderRadius: BorderRadius.circular(14),
+                      shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.handyman_outlined,
+                      Icons.build_outlined,
                       color: z.primary,
                       size: 28,
                     ),

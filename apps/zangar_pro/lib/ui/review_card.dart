@@ -8,6 +8,9 @@ import 'strings.dart';
 /// Gold used by the rating stars of refs 61/62.
 const reviewStarColor = Color(0xFFF59E0B);
 
+/// Unfilled stars of refs 61/62 (solid grey, not an outline).
+const emptyStarColor = Color(0xFFC4C9CF);
+
 Widget starsRow(Strings s, int rating, {double size = 18}) => Semantics(
   label: s['a11yRating'].replaceAll('{n}', '$rating'),
   child: ExcludeSemantics(
@@ -16,9 +19,9 @@ Widget starsRow(Strings s, int rating, {double size = 18}) => Semantics(
       children: [
         for (var i = 1; i <= 5; i++)
           Icon(
-            i <= rating ? Icons.star : Icons.star_border,
+            Icons.star,
             size: size,
-            color: reviewStarColor,
+            color: i <= rating ? reviewStarColor : emptyStarColor,
           ),
       ],
     ),
@@ -62,7 +65,7 @@ class ReviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Flexible(
+              Expanded(
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 2,
@@ -91,7 +94,8 @@ class ReviewCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
                 child: Text(
                   reviewDate(s.lang, r.createdAt),
                   textAlign: TextAlign.end,

@@ -8,3 +8,9 @@ Round-2 deltas found: white bordered banner with small title (major); reason as 
 Fixed: red-tinted banner with large red title and icon, separate red-tinted "Причина отмены" block (structured category only), "Вернуться к заказам" outlined button (`job-back-to-orders`), alpha lowered after the first re-capture (tint was stronger than the mock).
 Kept: no cancelled-at timestamp, category line, client phone/name or chat button (not in the Pro API; consumer name/phone never reach Pro); reason block sits above the order card, the exit button below the card (scrolls).
 Status unchanged: DESIGN_LOCAL_VERIFIED.
+
+## Final pass
+Reference vs current headless 512x768 capture (not a device/DEV run): `compare-final.png` (ref | capture | overlay).
+PASSED headless visual comparison (with the deviations below).
+Fixed (major): reason block moved inside the order card under the address; "Back to orders" pinned at the bottom and visible; description, materials and photo rows are not shown for a cancelled order (not on the reference; photo actions cannot work there); map icon in the address row.
+Kept: no cancelled-at time, category, phone or chat (not in the Pro API); status pill instead of the date on the right; date cell above the address (reference has the opposite order, minor).

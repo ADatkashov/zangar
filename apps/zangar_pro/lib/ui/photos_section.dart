@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -9,9 +8,11 @@ import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'photo_add_tile.dart';
 import 'photo_grid.dart';
+import 'photo_hint.dart';
+import 'photo_preview_screen.dart';
+import 'photo_thumb.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
-import 'pro_chrome.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
 
@@ -38,6 +39,7 @@ class PhotosSection extends StatefulWidget {
     required this.uploader,
     this.fixedKind,
     this.onVisibleCountChanged,
+    this.onQueueChanged,
   });
   final String jobId;
   final JobStatus status;
@@ -51,6 +53,9 @@ class PhotosSection extends StatefulWidget {
 
   /// Called with the uploaded count of the current kind after every load.
   final ValueChanged<int>? onVisibleCountChanged;
+
+  /// Dedicated screens only: true while the upload queue replaces the photo list (ref 50).
+  final ValueChanged<bool>? onQueueChanged;
 
   @override
   State<PhotosSection> createState() => _PhotosSectionState();
@@ -120,12 +125,13 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => _PhotoPreviewScreen(bytes: picked!.bytes, kind: _kind),
+        builder: (_) => PhotoPreviewScreen(bytes: picked!.bytes, kind: _kind),
       ),
     );
     if (ok != true || !mounted) return;
     final u = _Upload(_nextId++, _kind, picked);
     setState(() => _uploads.add(u));
+    _queueChanged();
     await _run(u);
   }
 
@@ -147,7 +153,7 @@ class _PhotosSectionState extends State<PhotosSection> {
       });
       await widget.api.confirmPhoto(id, r.photo.id);
       if (!mounted) return;
-      setState(() => _uploads.remove(u));
+      _remove(u);
       await _load();
     } on JobsApiException catch (e) {
       if (e.photoExpired || e.notUploaded) u.reservation = null; // next retry reserves a fresh slot and sends the bytes again
@@ -171,6 +177,18 @@ class _PhotosSectionState extends State<PhotosSection> {
     }));
   }
 
+  Future<void> _chooseSource() async {
+    final source = await showPhotoSourceSheet(context);
+    if (source != null && mounted) await _add(source);
+  }
+
+  void _queueChanged() => widget.onQueueChanged?.call(_uploads.isNotEmpty);
+
+  void _remove(_Upload u) {
+    setState(() => _uploads.remove(u));
+    _queueChanged();
+  }
+
   Future<void> _view(JobPhoto p) async {
     final s = Strings.of(context);
     try {
@@ -188,6 +206,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
   }
 
+  Widget? _hint(bool uploading, bool empty) {
+    if (uploading) return const PhotoUploadingHint();
+    return _canAdd && empty ? PhotoHint(kind: _kind) : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -201,75 +224,22 @@ class _PhotosSectionState extends State<PhotosSection> {
         )
         .toList();
     if (!_canAdd && visible.isEmpty) return const SizedBox.shrink();
+    final queueOnly = widget.fixedKind != null && _uploads.isNotEmpty;
+    final uploading = _uploads.any((u) => u.phase == _Phase.uploading);
+    // the ref 52 tile replaces the two source buttons once photos exist
+    final showTile = visible.isNotEmpty && !queueOnly && _canAdd && widget.fixedKind != null && _photos.length + _uploads.length < maxPhotosPerJob;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PhotosHeader(
-          title: widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle'],
+        // Ref 46: on a dedicated stage screen the hint sits above the counter.
+        if (widget.fixedKind != null) ?_hint(queueOnly && uploading, visible.isEmpty),
+        if (!queueOnly) PhotosHeader(
+          title: widget.fixedKind != null ? s['photosList_${widget.fixedKind!.name}'] : s['photosTitle'],
           count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
           max: widget.fixedKind != null ? maxPhotosPerJob : null,
         ),
         const SizedBox(height: ZSpace.sm),
-        if (_canAdd)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: z.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.photo_camera_outlined,
-                      color: z.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _kind == PhotoKind.before
-                              ? s['photoHintBeforeTitle']
-                              : s['photoHintAfterTitle'],
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: z.ink,
-                            height: 1.25,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _kind == PhotoKind.before
-                              ? s['photoHintBeforeBody']
-                              : s['photoHintAfterBody'],
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: z.ink,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        if (widget.fixedKind == null) ?_hint(false, true),
         if (_loadError != null)
           Row(children: [
             Expanded(child: Text(s[_loadError!], style: t.bodyMedium?.copyWith(color: z.danger))),
@@ -279,7 +249,7 @@ class _PhotosSectionState extends State<PhotosSection> {
           widget.fixedKind != null && _canAdd
               ? _dropZone(s, t, z)
               : Text(s['photosEmpty'], style: t.bodyMedium?.copyWith(color: z.muted)),
-        if (visible.isNotEmpty)
+        if (visible.isNotEmpty && !queueOnly)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
             child: PhotoGrid(photos: visible, viewUrl: (p) => widget.api.photoViewUrl(widget.jobId, p.id), onOpen: _view),
@@ -295,18 +265,26 @@ class _PhotosSectionState extends State<PhotosSection> {
                   progress: u.progress,
                   errorKey: u.phase == _Phase.failed ? u.errorKey : null,
                   onRetry: () => _run(u),
-                  onDrop: () => setState(() => _uploads.remove(u)),
+                  onDrop: () => _remove(u),
                 ),
+            ],
+            done: [
+              if (queueOnly)
+                for (final p in visible)
+                  UploadedRow(
+                    thumbnail: PhotoThumb(load: () => widget.api.photoViewUrl(widget.jobId, p.id)),
+                    sizeBytes: p.sizeBytes,
+                  ),
             ],
             uploaded: visible.length,
             uploadedBytes: visible.fold(0, (a, p) => a + p.sizeBytes),
           ),
-        if (visible.isNotEmpty && _canAdd && widget.fixedKind != null && _photos.length + _uploads.length < maxPhotosPerJob)
+        if (showTile)
           Padding(
             padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: PhotoAddTile(max: maxPhotosPerJob, onTap: () => _add(PhotoSource.camera)),
+            child: PhotoAddTile(max: maxPhotosPerJob, onTap: _chooseSource),
           ),
-        if (_canAdd) ...[
+        if (_canAdd && !showTile && !(queueOnly && uploading)) ...[
           const SizedBox(height: ZSpace.xs),
           if (widget.fixedKind == null) ...[
             SegmentedButton<PhotoKind>(
@@ -347,15 +325,14 @@ class _PhotosSectionState extends State<PhotosSection> {
         ),
       );
 
-  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Container(
+  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+        child: CustomPaint(
         key: const Key('photo-dropzone'),
+        painter: DashedBorderPainter(z.primary.withValues(alpha: 0.5)),
+        child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        margin: const EdgeInsets.only(bottom: ZSpace.sm),
-        decoration: BoxDecoration(
-          border: Border.all(color: z.primary.withValues(alpha: 0.4), width: 1.2),
-          borderRadius: BorderRadius.circular(16),
-        ),
         child: Column(children: [
           Icon(Icons.photo_camera_outlined, color: z.primary, size: 34),
           const SizedBox(height: 8),
@@ -363,151 +340,8 @@ class _PhotosSectionState extends State<PhotosSection> {
           const SizedBox(height: 4),
           Text(s['photoDropBody'], textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: z.muted)),
         ]),
+        ),
+        ),
       );
 }
 
-/// Ref 49: full-screen photo preview before uploading - the picked photo with
-/// its kind pill, [Удалить] discards it, [Использовать фото] continues to the
-/// reserve/upload/confirm flow in the section below. Keys are kept from the
-/// previous confirm dialog (photo-preview/photo-send/photo-discard).
-class _PhotoPreviewScreen extends StatelessWidget {
-  const _PhotoPreviewScreen({required this.bytes, required this.kind});
-
-  final Uint8List bytes;
-  final PhotoKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          s['photoPreviewTitle'],
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontFamily: 'Manrope',
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Column(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.memory(
-                      bytes,
-                      key: const Key('photo-preview'),
-                      fit: BoxFit.cover, semanticLabel: newPhotoLabel(s, kind.name),
-                      errorBuilder: (_, _, _) => Center(
-                        child: Text(
-                          s['photoBadType'],
-                          style: t.bodyMedium?.copyWith(color: z.danger),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: z.primary,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.check,
-                              color: Colors.white,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              s['photoKind_${kind.name}'],
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: ZSpace.md),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    key: const Key('photo-discard'),
-                    onPressed: () => Navigator.pop(context, false),
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    label: Text(s['photoDelete']),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(54),
-                      backgroundColor: ProPalette.tile(dark),
-                      foregroundColor: z.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      textStyle: t.labelLarge?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  flex: 3,
-                  child: FilledButton.icon(
-                    key: const Key('photo-send'),
-                    onPressed: () => Navigator.pop(context, true),
-                    icon: const Icon(Icons.check, size: 20),
-                    label: Text(
-                      s['photoUse'],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(54),
-                      backgroundColor: const Color(0xFF028156),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      textStyle: t.labelLarge?.copyWith(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

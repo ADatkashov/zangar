@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
+import '../config.dart';
 import '../ui/notifications_screen.dart';
 import '../ui/strings.dart';
 import '../jobs/jobs_api.dart';
@@ -37,6 +38,13 @@ class ProfileAppSettingsScreen extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
+  /// Ref 70 names the environment next to the version («1.1.0 (DEV)»).
+  String _versionValue(Strings s) {
+    final version = s['versionLabel'].replaceAll('{v}', profileAppVersion);
+    const env = AppConfig.environmentLabel;
+    return env.isEmpty ? version : '$version (${env.toUpperCase()})';
+  }
+
   Future<void> _signOut(BuildContext context) async {
     if (await confirmProfileSignOut(context)) {
       if (context.mounted) Navigator.of(context).pop();
@@ -61,6 +69,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               children: [
                 ProfileMenuRow(
                   key: const Key('settings-notifications'),
+                  verticalPadding: 16,
                   icon: Icons.notifications_outlined,
                   label: s['notificationsTitle'],
                   subtitle: s['notificationsSubtitle'],
@@ -73,6 +82,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               children: [
                 ProfileMenuRow(
                   key: const Key('settings-language'),
+                  verticalPadding: 12,
                   icon: Icons.language_rounded,
                   label: s['language'],
                   value: switch (s.lang) {
@@ -89,8 +99,9 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               children: [
                 ProfileMenuRow(
                   key: const Key('settings-theme'),
+                  verticalPadding: 12,
                   icon: Icons.dark_mode_outlined,
-                  label: s['theme'],
+                  label: s['themeRow'],
                   value: switch (settings.themeMode) {
                     ThemeMode.light => s['themeLight'],
                     ThemeMode.dark => s['themeDark'],
@@ -105,9 +116,10 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               children: [
                 ProfileMenuRow(
                   key: const Key('settings-about'),
+                  verticalPadding: 10,
                   icon: Icons.info_outline,
                   label: s['aboutApp'],
-                  value: s['versionLabel'].replaceAll('{v}', profileAppVersion),
+                  value: _versionValue(s),
                   onTap: () => showProfileAbout(context),
                 ),
               ],

@@ -19,7 +19,6 @@ class ProfileSecurityScreen extends StatelessWidget {
   ) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return ZCard(
       child: InkWell(
         key: key,
@@ -29,14 +28,9 @@ class ProfileSecurityScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: ProPalette.tile(dark),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: z.primary, size: 24),
+              SizedBox.square(
+                dimension: 40,
+                child: Icon(icon, color: z.primary, size: 30),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -73,7 +67,7 @@ class ProfileSecurityScreen extends StatelessWidget {
     // SDK exposes no session list here - so only the real Passkey/devices
     // info rows are shown, restyled as separate cards. Nothing is faked.
     return ProfileGreenScaffold(
-      title: s['securityTitle'],
+      title: s['securityScreenTitle'],
       light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -85,7 +79,7 @@ class ProfileSecurityScreen extends StatelessWidget {
             const Key('security-passkey'),
             Icons.fingerprint,
             s['passkeyTitle'],
-            s['passkeyBody'],
+            s['passkeyRowSub'],
             () => _push(context, const ProfilePasskeyScreen()),
           ),
           const SizedBox(height: ZSpace.sm),
@@ -94,7 +88,7 @@ class ProfileSecurityScreen extends StatelessWidget {
             const Key('security-devices'),
             Icons.devices_outlined,
             s['devicesTitle'],
-            s['devicesBody'],
+            s['devicesRowSub'],
             () => _push(context, const ProfileDevicesScreen()),
           ),
         ],
@@ -153,7 +147,7 @@ class ProfilePasskeyScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s['passkeyTitle'], style: t.titleMedium),
+                      Text('Passkey', style: t.titleMedium),
                       const SizedBox(height: 2),
                       Text(s['passkeyHeroBody'], style: t.bodyMedium),
                     ],
@@ -163,24 +157,50 @@ class ProfilePasskeyScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          ZCard(
+          _TintedNote(title: s['passkeyHowTitle'], body: s['passkeyBody']),
+        ],
+      ),
+    );
+  }
+}
+
+/// The shield note closing refs 74 and 75: tinted card, icon disc, title and text.
+class _TintedNote extends StatelessWidget {
+  const _TintedNote({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ProPalette.tile(dark),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: z.card,
+            child: Icon(Icons.verified_user_outlined, color: z.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.shield_outlined, color: z.primary, size: 22),
-                    const SizedBox(width: 8),
-                    Text(
-                      s['passkeyHowTitle'],
-                      style: t.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                Text(
+                  title,
+                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: ZSpace.sm),
-                Text(s['passkeyBody'], style: t.bodyMedium),
+                const SizedBox(height: ZSpace.xs),
+                Text(body, style: t.bodyMedium),
               ],
             ),
           ),
@@ -197,43 +217,68 @@ class ProfileDevicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     return ProfileGreenScaffold(
       title: s['devicesTitle'],
       light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          ZCard(
-            key: const Key('device-current'),
-            child: Row(
+          const _CurrentDeviceCard(),
+          const SizedBox(height: ZSpace.md),
+          _TintedNote(title: s['securityScreenTitle'], body: s['devicesBody']),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ref 75: the current device on a tinted card with a filled pill. Model name, location
+/// and last activity need a sessions API, so only "this device" is shown.
+class _CurrentDeviceCard extends StatelessWidget {
+  const _CurrentDeviceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final t = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const Key('device-current'),
+      padding: const EdgeInsets.all(ZSpace.md),
+      decoration: BoxDecoration(
+        color: ProPalette.tile(dark),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.smartphone_outlined, color: scheme.primary, size: 40),
+          const SizedBox(width: ZSpace.md),
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ZSpace.sm,
+              runSpacing: ZSpace.xs,
               children: [
+                Text(s['thisDevice'], style: t.titleMedium),
                 Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(
-                      Theme.of(context).brightness == Brightness.dark,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
                   ),
-                  child: Icon(
-                    Icons.smartphone_outlined,
-                    color: ZangarColors.of(context).primary,
-                    size: 24,
+                  decoration: ShapeDecoration(
+                    color: scheme.primary,
+                    shape: const StadiumBorder(),
                   ),
-                ),
-                const SizedBox(width: ZSpace.md),
-                Expanded(child: Text(s['thisDevice'], style: t.titleMedium)),
-                ZStatusBadge(
-                  kind: ZStatusKind.success,
-                  label: s['deviceCurrent'],
+                  child: Text(
+                    s['deviceCurrent'],
+                    style: t.labelMedium?.copyWith(color: scheme.onPrimary),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
-          Text(s['devicesBody']),
         ],
       ),
     );

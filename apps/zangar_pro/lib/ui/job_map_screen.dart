@@ -9,6 +9,7 @@ import '../jobs/models.dart';
 import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'job_route_bar.dart';
 
 /// A road route from the specialist to the customer point.
 class RouteLeg {
@@ -155,7 +156,8 @@ class _JobMapScreenState extends State<JobMapScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final point = _point;
     return Scaffold(
-      appBar: AppBar(title: Text(s['mapAddressTitle'])),
+      appBar: proSubAppBar(context, s['mapAddressTitle']),
+      bottomNavigationBar: point == null ? null : BuildRouteBar(onPressed: widget.onDirections),
       body: point == null
           ? ListView(
               padding: const EdgeInsets.all(ZSpace.md),
@@ -180,38 +182,18 @@ class _JobMapScreenState extends State<JobMapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _orderHeaderCard(context, s, z),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _mapCard(s, z, dark, point, mapHeight),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _addressCard(context, s, z),
                       if (widget.job.customerName != null) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _clientCard(context, s, z),
                       ],
                       if (note.isNotEmpty) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _commentCard(context, s, z, note),
                       ],
-                      const SizedBox(height: ZSpace.lg),
-                      SizedBox(
-                        height: 56,
-                        child: FilledButton.icon(
-                          key: const Key('route-start'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: z.primary,
-                            foregroundColor: z.onPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: widget.onDirections,
-                          icon: const Icon(Icons.navigation_outlined, size: 26),
-                          label: Text(s['buildRoute']),
-                        ),
-                      ),
                     ],
                   ),
                 );
@@ -351,7 +333,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
               children: [
                 Icon(Icons.calendar_today_outlined, size: 20, color: z.muted),
                 const SizedBox(width: 10),
-                Expanded(child: Text(formatWhen(s.lang, job.slot), style: t.bodyLarge)),
+                Expanded(child: Text(formatSlotRange(s.lang, job.slot, job.slotEnd), style: t.bodyLarge)),
               ],
             ),
           ],

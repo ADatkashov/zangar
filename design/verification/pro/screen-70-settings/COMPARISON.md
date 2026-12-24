@@ -16,3 +16,8 @@ Recorded deviations / honest absence:
 - Sign-out tint is a primary 12 % tint over the page background (minor colour delta).
 - Dark / 320 dp / 200 % text: covered by a widget layout test (no overflow); no dark PNG captured.
 Status stays AUDITED until the owner confirms the omissions.
+
+## Round 3 (2026-12-24, evidence compare-round3.png: reference | capture | overlay)
+Fixed: row heights closer to the mock, «Тема оформления», version shows the build environment («(DEV)») when ZANGAR_ENV is set (not set in the headless capture).
+Verdict: NOT passed: «Геолокация», «Фото и камера» and «Работа в офлайн» switches are absent (no permission plugin, no offline mode).
+Remaining: «Как в системе» wording; no «ZANGAR Pro» status-bar line.

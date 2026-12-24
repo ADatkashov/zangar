@@ -67,6 +67,20 @@ void registerWorkspaceCaptures() {
         createdAt: DateTime(2026, 12, 10, 14, 26),
       ),
     );
+    api.disputeMsgs['dp1'] = [
+      ThreadMsg(
+        id: 'd1',
+        authorRole: 'control',
+        body: 'Приняли спор в работу. Опишите, пожалуйста, что было сделано.',
+        createdAt: DateTime(2026, 12, 10, 14, 30),
+      ),
+      ThreadMsg(
+        id: 'd2',
+        authorRole: 'pro',
+        body: 'Здравствуйте. Готов приехать повторно сегодня вечером и устранить проблему.',
+        createdAt: DateTime(2026, 12, 10, 14, 40),
+      ),
+    ];
     await captureScreen(
       t,
       'pro65',
@@ -218,6 +232,26 @@ void registerWorkspaceCaptures() {
       ReviewsScreen(api: api),
       logical: const Size(369, 800),
     );
+    for (final (suffix, size, mode, scale) in [
+      ('', const Size(369, 800), ThemeMode.light, 1.0),
+      ('_320', const Size(320, 800), ThemeMode.light, 2.0),
+      ('_dark', const Size(369, 800), ThemeMode.dark, 1.0),
+    ]) {
+      await captureScreen(
+        t,
+        'pro63$suffix',
+        ReviewsScreen(api: api),
+        logical: size,
+        mode: mode,
+        textScale: scale,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.byKey(const Key('my-rating')));
+          await t.tap(find.byKey(const Key('my-rating')));
+          await t.pumpAndSettle();
+        },
+      );
+    }
     final disputesApi = tripApi();
     disputesApi.disputesData.addAll([
       ProDispute(
@@ -366,6 +400,9 @@ void registerWorkspaceCaptures() {
         await tab(t, 'tab-orders');
       },
     );
+    // Refs 86/87 compose as the home tab: brand header and the state only.
+    await shot('pro86home', () => shell(offline));
+    await shot('pro87home', () => shell(broken));
     final gated = tripApi()..listGate = Completer<void>();
     await shot(
       'pro88',

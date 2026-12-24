@@ -1,4 +1,8 @@
 const accountRu = <String, String>{
+  'myScheduleRow': 'Мой график',
+  'themeAppRow': 'Тема приложения',
+  'themeRow': 'Тема оформления',
+  'companyLinkedShort': 'Подключена',
   'appSettingsTitle': 'Настройки приложения',
   'notificationsSubtitle': 'Заказы, сообщения, изменения',
   'signOutAccount': 'Выйти из аккаунта',
@@ -66,6 +70,9 @@ const accountRu = <String, String>{
   'specialization': 'Моя специализация',
   'specializationsPlural': 'Мои специализации',
   'specNote': 'Специализацию мастера задаёт компания при создании специалиста. В приложении это только просмотр данных профиля.',
+  'securityScreenTitle': 'Безопасность',
+  'passkeyRowSub': 'Вход отпечатком, Face ID или кодом устройства',
+  'devicesRowSub': 'Это устройство и его сессия',
   'passkeyTitle': 'Управление Passkey',
   'passkeyBody': 'Passkey предлагает ZANGAR Identity при входе: отпечаток пальца, Face ID или код устройства. Приложение не хранит реестр ключей.',
   'devicesTitle': 'Активные устройства',
@@ -82,6 +89,10 @@ const accountRu = <String, String>{
 };
 
 const accountKk = <String, String>{
+  'myScheduleRow': 'Менің кестем',
+  'themeAppRow': 'Қолданба тақырыбы',
+  'themeRow': 'Безендіру тақырыбы',
+  'companyLinkedShort': 'Қосылған',
   'appSettingsTitle': 'Қолданба баптаулары',
   'notificationsSubtitle': 'Тапсырыстар, хабарламалар, өзгерістер',
   'signOutAccount': 'Аккаунттан шығу',
@@ -147,6 +158,9 @@ const accountKk = <String, String>{
   'specialization': 'Менің мамандануым',
   'specializationsPlural': 'Менің мамандануым',
   'specNote': 'Шебер мамандануын компания маманды жасағанда орнатады. Қолданбада бұл тек профиль деректерін көру.',
+  'securityScreenTitle': 'Қауіпсіздік',
+  'passkeyRowSub': 'Саусақ ізі, Face ID немесе құрылғы кодымен кіру',
+  'devicesRowSub': 'Осы құрылғы және оның сессиясы',
   'passkeyTitle': 'Passkey басқару',
   'passkeyBody': 'Passkey-ді кіру кезінде ZANGAR Identity ұсынады: саусақ ізі, Face ID немесе құрылғы коды. Қолданба кілттер реестрін сақтамайды.',
   'devicesTitle': 'Белсенді құрылғылар',
@@ -163,6 +177,10 @@ const accountKk = <String, String>{
 };
 
 const accountEn = <String, String>{
+  'myScheduleRow': 'My schedule',
+  'themeAppRow': 'App theme',
+  'themeRow': 'Appearance',
+  'companyLinkedShort': 'Linked',
   'appSettingsTitle': 'App settings',
   'notificationsSubtitle': 'Orders, messages, changes',
   'signOutAccount': 'Sign out of account',
@@ -230,6 +248,9 @@ const accountEn = <String, String>{
   'specialization': 'My specialization',
   'specializationsPlural': 'My specializations',
   'specNote': 'The company sets the specialist specialization when creating the specialist. In the app this is view-only profile data.',
+  'securityScreenTitle': 'Security',
+  'passkeyRowSub': 'Sign in with fingerprint, Face ID or device PIN',
+  'devicesRowSub': 'This device and its session',
   'passkeyTitle': 'Passkey management',
   'passkeyBody': 'ZANGAR Identity offers a passkey at sign-in: fingerprint, Face ID or device PIN. The app does not store a key registry.',
   'devicesTitle': 'Active devices',

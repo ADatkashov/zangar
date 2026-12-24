@@ -18,13 +18,12 @@ import 'job_status_banner.dart';
 import 'job_client_screen.dart';
 import 'assigned_job_card.dart';
 import 'completed_job_screen.dart';
-import 'job_photo_row.dart';
+import 'job_screen_cards.dart';
+import 'job_active_summary.dart';
 import 'job_final_report_screen.dart';
 import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
-import 'job_route_strip.dart';
-import 'job_route_actions.dart';
 import 'estimate_detail_screen.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
@@ -118,8 +117,9 @@ class _JobScreenState extends State<JobScreen> {
   /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
   /// refreshes the counts (final-report card included) on return.
   Future<void> _openPhotoKind(PhotoKind kind) async {
-    await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
-    if (mounted) await _loadEstimates();
+    final report = await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
+    if (!mounted) return;
+    await (report == true ? _confirmThenRun(JobAction.complete) : _loadEstimates());
   }
 
   /// Ref 34: the customer sub-card opens the dedicated about-the-customer screen.
@@ -312,6 +312,7 @@ class _JobScreenState extends State<JobScreen> {
           estimate: e,
           job: _job,
           onWithdraw: () => _withdraw(e),
+          onRevise: _priceStage && !_hasOpen ? () { Navigator.of(context).pop(); _propose(); } : null,
         ),
       ),
     );
@@ -330,6 +331,16 @@ class _JobScreenState extends State<JobScreen> {
     }
     await _loadEstimates();
     if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _photosCard() => JobPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl);
+
+  String _title(Strings s) {
+    final number = _job.orderNumber;
+    if (_job.status == JobStatus.assigned) return s['jobDetailsNew'];
+    if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
+    if (number == null || !JobActiveSummary.covers(_job.status)) return s['jobDetails'];
+    return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
   @override
@@ -356,7 +367,7 @@ class _JobScreenState extends State<JobScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Semantics(header: true, child: Text(
-                  _job.status == JobStatus.assigned ? s['jobDetailsNew'] : s['jobDetails'],
+                  _title(s),
                   style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
                 )),
               ),
@@ -364,54 +375,55 @@ class _JobScreenState extends State<JobScreen> {
           ),
           const SizedBox(height: 6),
           if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
-          if (_job.status != JobStatus.accepted && _job.status != JobStatus.completed && _job.status != JobStatus.cancelled) ...[
-            JobStatusBanner(status: _job.status, s: s, startedAt: _job.startedAt),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          if (_job.status != JobStatus.assigned && _job.status != JobStatus.cancelled) ...[
-            JobProgress(
-              status: _job.status,
-              strings: s,
-              stepTimes: {
-                if (_job.acceptedAt != null) JobStatus.accepted: _job.acceptedAt!,
-                if (_job.enRouteAt != null) JobStatus.enRoute: _job.enRouteAt!,
-                if (_job.arrivedAt != null) JobStatus.arrived: _job.arrivedAt!,
-                if (_job.startedAt != null) JobStatus.inProgress: _job.startedAt!,
-              },
+          if (JobActiveSummary.covers(_job.status))
+            JobActiveSummary(
+              job: _job,
+              estimates: _estimates,
+              busy: _busy,
+              onClient: _openClient,
+              onCall: _callCustomer,
+              onDirections: _openDirections,
+              onEstimate: _openEstimate,
+            )
+          else ...[
+            if (_job.status == JobStatus.assigned) ...[
+              JobStatusBanner(status: _job.status, s: s, startedAt: _job.startedAt),
+              const SizedBox(height: ZSpace.sm),
+            ],
+            if (_job.status == JobStatus.completed) ...[
+              JobProgress(
+                status: _job.status,
+                strings: s,
+                stepTimes: {
+                  JobStatus.accepted: ?_job.acceptedAt,
+                  JobStatus.enRoute: ?_job.enRouteAt,
+                  JobStatus.arrived: ?_job.arrivedAt,
+                  JobStatus.inProgress: ?_job.startedAt,
+                },
+              ),
+              const SizedBox(height: ZSpace.sm),
+            ],
+            JobRefCard(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              // Ref 21: a fresh assignment is one single card (client/date/address/map/
+              // description + in-card actions); other states keep the multi-card layout.
+              child: _job.status == JobStatus.assigned
+                  ? AssignedJobCard(
+                      job: _job,
+                      busy: _busy,
+                      onDirections: _openDirections,
+                      onCall: _callCustomer,
+                    )
+                  : JobDetailsCard(
+                      job: _job,
+                      busy: _busy,
+                      onClient: _openClient,
+                      onCall: _callCustomer,
+                      onDirections: _openDirections,
+                    ),
             ),
-            const SizedBox(height: ZSpace.sm),
           ],
-          if (_job.status == JobStatus.enRoute) ...[
-            // Ref 29: the route map panel under the stepper (a pin tile opening
-            // the real route screen; the mock's live route line and ETA chip
-            // need a device-location leg the job contract does not carry).
-            JobRouteStrip(job: _job, onDirections: _openDirections, onCall: _callCustomer),
-            const SizedBox(height: ZSpace.sm),
-            JobRouteActions(job: _job, busy: _busy, onDirections: _openDirections, onCall: _callCustomer),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          JobRefCard(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            // Ref 21: a fresh assignment is one single card (client/date/address/map/
-            // description + in-card actions); lifecycle states keep the multi-card layout.
-            child: _job.status == JobStatus.assigned
-                ? AssignedJobCard(
-                    job: _job,
-                    busy: _busy,
-                    onAccept: () => _confirmThenRun(JobAction.accept),
-                    onDecline: _confirmDecline,
-                    onDirections: _openDirections,
-                    onCall: _callCustomer,
-                  )
-                : JobDetailsCard(
-                    job: _job,
-                    busy: _busy,
-                    onClient: _openClient,
-                    onCall: _callCustomer,
-                    onDirections: _openDirections,
-                  ),
-          ),
-          if (_job.status == JobStatus.cancelled) const JobBackToOrdersButton(),
+          if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             Text(s['priceTitle'], style: t.titleMedium),
@@ -438,57 +450,19 @@ class _JobScreenState extends State<JobScreen> {
             const SizedBox(height: ZSpace.md),
             JobReportCard(estimates: _estimates, photos: _photos),
           ],
-          if (_job.status == JobStatus.assigned ||
-              _job.status == JobStatus.accepted ||
-              _job.status == JobStatus.enRoute ||
-              _job.status == JobStatus.arrived ||
-              _job.status == JobStatus.inProgress) ...[
+          if (_job.status.index < JobStatus.completed.index) ...[
             const SizedBox(height: ZSpace.md),
-            ZCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_job.status == JobStatus.assigned || _job.status == JobStatus.accepted) ...[
-                    OutlinedButton.icon(
-                      key: const Key('job-reschedule-request'),
-                      onPressed: _busy ? null : _requestReschedule,
-                      icon: const Icon(Icons.date_range_outlined),
-                      label: Text(s['requestReschedule']),
-                    ),
-                    const SizedBox(height: ZSpace.sm),
-                  ],
-                  OutlinedButton.icon(
-                    key: const Key('job-problem-report'),
-                    onPressed: _busy ? null : _reportProblem,
-                    icon: const Icon(Icons.warning_amber_outlined),
-                    label: Text(s['reportProblem']),
-                  ),
-                ],
-              ),
-            ),
+            JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
           ],
-          if (_job.status.index >= JobStatus.arrived.index) ...[
+          if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.inProgress && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[
             const SizedBox(height: ZSpace.md),
-            // Refs 46/52: photo evidence opens per-kind dedicated screens
-            // (capturing/uploading there); this card shows the counts and
-            // thumbnails like the ref-33 photo strip.
-            ZCard(
-              key: const Key('job-photos-entry'),
-              child: Column(
-                children: [
-                  for (var i = 0; i < PhotoKind.values.length; i++) ...[
-                    if (i > 0) Divider(color: z.outline.withValues(alpha: 0.5)),
-                    JobPhotoRow(photos: _photos, kind: PhotoKind.values[i], onOpen: _openPhotoKind, thumbnail: _thumbUrl),
-                  ],
-                ],
-              ),
-            ),
+            _photosCard(),
           ],
         ],
       ),
-      bottomNavigationBar: actions.isEmpty && _message == null
-          ? null
-          : _job.status == JobStatus.assigned && _message == null
+      bottomNavigationBar: _job.status == JobStatus.cancelled
+          ? const JobBackToOrdersButton()
+          : actions.isEmpty && _message == null
           ? null
           : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline),
     );

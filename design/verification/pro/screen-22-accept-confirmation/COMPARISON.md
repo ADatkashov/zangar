@@ -8,3 +8,8 @@ Re-captured on current main headless 512x768 and compared against the original r
 
 ## Round 3 (no code change)
 Re-captured on current main; the 22.2x title delta is the shared Pro sub-screen app bar (22 sp title on the back-arrow row, used by every pushed screen) - left unchanged because the shared chrome is out of this task's scope; recorded as kept. Price pill and service category/photo remain absent (no field in ProJob).
+
+## Final pass
+Reference vs current headless 512x768 capture (not a device/DEV run): `compare-final.png` (ref | capture | overlay).
+PASSED headless visual comparison (with the deviations below). No code change.
+Kept: no price row (no field); intro paragraph is not indented under the title and sits a little lower (minor, layout shared with screens 28/30/32); buttons pinned to the bottom; category line absent; tool icon instead of the faucet; no bell/bottom navigation on pushed screens.

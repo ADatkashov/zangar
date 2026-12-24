@@ -7,6 +7,7 @@ import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
 import 'job_cards.dart';
+import 'job_cancellation_card.dart';
 
 class JobDetailsCard extends StatelessWidget {
   const JobDetailsCard({
@@ -76,9 +77,9 @@ class JobDetailsCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Divider(height: 1, color: z.outline.withValues(alpha: 0.5)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
@@ -113,7 +114,7 @@ class JobDetailsCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         JobSubCard(
           child: Row(
             children: [
@@ -140,7 +141,7 @@ class JobDetailsCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         JobSubCard(
           child: InkWell(
             key: const Key('job-map-open'),
@@ -175,25 +176,16 @@ class JobDetailsCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right, color: z.muted, size: 26),
+                  _AddressTrailing(job: job, onDirections: onDirections),
                 ],
               ),
             ),
           ),
         ),
-        // En route the same action sits in the route action row above the card (ref 29).
-        if (job.status == JobStatus.accepted && job.street.trim().isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('job-directions'),
-              onPressed: onDirections,
-              icon: const Icon(Icons.directions_outlined),
-              label: Text(s['openDirections']),
-            ),
-          ),
+        if (job.status == JobStatus.cancelled && job.cancelReasonCategory != null)
+          JobCancelReason(category: job.cancelReasonCategory!),
         if (job.customerName != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           JobSubCard(
             key: const Key('job-customer-card'),
             onTap: onClient,
@@ -248,8 +240,8 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ],
-        if (job.note != null && job.note!.trim().isNotEmpty) ...[
-          const SizedBox(height: 10),
+        if (job.status != JobStatus.cancelled && job.note != null && job.note!.trim().isNotEmpty) ...[
+          const SizedBox(height: 8),
           JobSubCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,8 +276,8 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ],
-        if (job.materialsNeeded) ...[
-          const SizedBox(height: 10),
+        if (job.status != JobStatus.cancelled && job.materialsNeeded) ...[
+          const SizedBox(height: 8),
           JobSubCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,10 +297,9 @@ class JobDetailsCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
+                      // The contract carries only a flag, not a list: never repeat the note as one.
                       Text(
-                        job.note != null && job.note!.trim().isNotEmpty
-                            ? job.note!
-                            : s['materialsClarify'],
+                        s['materialsClarify'],
                         style: TextStyle(
                           fontSize: 15,
                           color: z.ink,
@@ -324,6 +315,29 @@ class JobDetailsCard extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+/// Refs 24/25: chevron to the map; an accepted job keeps one-tap directions there.
+class _AddressTrailing extends StatelessWidget {
+  const _AddressTrailing({required this.job, required this.onDirections});
+  final Job job;
+  final Future<void> Function() onDirections;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    // En route the same action sits in the route action row above the card (ref 29).
+    if (job.status == JobStatus.accepted && job.street.trim().isNotEmpty) {
+      return IconButton(
+        key: const Key('job-directions'),
+        tooltip: Strings.of(context)['openDirections'],
+        onPressed: onDirections,
+        icon: Icon(Icons.directions_outlined, color: z.primary),
+      );
+    }
+    final icon = job.status == JobStatus.cancelled ? Icons.map_outlined : Icons.chevron_right;
+    return Icon(icon, color: z.muted, size: 26);
   }
 }
 

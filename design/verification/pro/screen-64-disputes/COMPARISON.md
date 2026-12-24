@@ -8,3 +8,8 @@ Kept deviations: status badge stays the shared ZStatusBadge (outlined with icon:
 
 ## Round 3 (evidence compare-round3.png)
 Delta fixed: the trailing chevron is now vertically centred on the card's right edge like the mock (was on the date row). Remaining: shared outlined status badge with icon, ZCard outline vs the mock shadow, back/title/bottom nav belong to the app shell.
+
+## Round 4 (2026-12-24, evidence compare-round4.png: reference | capture | overlay)
+Re-captured and compared again; no code change.
+Verdict: PASSED visual comparison with recorded deviations.
+Remaining: shared outlined status badge with icon (status is never colour-only); card outline instead of shadow; title alignment; back arrow and bottom nav come from the shell (the capture renders the screen as root).

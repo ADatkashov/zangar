@@ -3,11 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
-import 'job_fact.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
 import 'job_done_medallion.dart';
-import 'report_order_header.dart';
 
 class CompletedJobScreen extends StatelessWidget {
   const CompletedJobScreen({
@@ -36,31 +34,39 @@ class CompletedJobScreen extends StatelessWidget {
           const SizedBox(height: ZSpace.lg),
           const Center(child: JobDoneMedallion(key: Key('job-done-icon'))),
           const SizedBox(height: ZSpace.md),
-          Text(
-            s['jobDoneTitle'],
-            key: const Key('job-done-title'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 31,
-              fontWeight: FontWeight.w800,
-              color: z.ink,
-              height: 1.2,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg),
+            child: Text(
+              s['jobDoneTitle'],
+              key: const Key('job-done-title'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: z.ink,
+                height: 1.2,
+              ),
             ),
           ),
           const SizedBox(height: ZSpace.sm),
-          Text(
-            s['jobDoneBody'],
-            textAlign: TextAlign.center,
-            style: t.bodyMedium?.copyWith(color: z.muted),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+            child: Text(
+              s['jobDoneBody'],
+              textAlign: TextAlign.center,
+              style: t.bodyLarge?.copyWith(color: z.ink, height: 1.35),
+            ),
           ),
           const SizedBox(height: ZSpace.lg),
           ZCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ReportOrderHeader(
-                  tile: Container(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
@@ -75,7 +81,20 @@ class CompletedJobScreen extends StatelessWidget {
                       color: z.primary,
                     ),
                   ),
-                  title: Column(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // The pill drops under the title when narrow.
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                            spacing: ZSpace.sm,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.spaceBetween,
+                            children: [
+                              Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -96,7 +115,7 @@ class CompletedJobScreen extends StatelessWidget {
                         ),
                     ],
                   ),
-                  pill: Container(
+                              Container(
                     key: const Key('job-done-pill'),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -124,13 +143,19 @@ class CompletedJobScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                JobFact(icon: Icons.location_on_outlined, value: job.address),
-                const SizedBox(height: ZSpace.xs),
-                JobFact(
-                  icon: Icons.calendar_today_outlined,
-                  value: formatWhen(s.lang, job.slot),
+                            ],
+                          ),
+                          ),
+                          const SizedBox(height: ZSpace.sm),
+                          _DoneFact(Icons.location_on_outlined, job.address),
+                          _DoneFact(
+                            Icons.calendar_today_outlined,
+                            formatWhen(s.lang, job.slot),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 if (estimates.any(
                   (e) => e.status == EstimateStatus.approved,
@@ -204,6 +229,31 @@ class CompletedJobScreen extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain icon line of the completed order card (ref 55).
+class _DoneFact extends StatelessWidget {
+  const _DoneFact(this.icon, this.value);
+  final IconData icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: z.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),

@@ -341,7 +341,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
           header,
           ProCenteredState(
             key: const Key('jobs-offline'),
-            titleSize: 27,
+            titleSize: 24,
             illustration: const ProOfflineStateIllustration(),
             title: s['offlineTitle'],
             message: s['offlineBody'],
@@ -393,29 +393,18 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
       }
       return _state(
         header,
-        ProCenteredState(
+        ProServerErrorState(
           key: const Key('jobs-error'),
-          titleSize: 28,
-          illustration: const ProServerStateIllustration(),
-          title: s['serverErrorTitle'],
-          message: s['serverErrorBody'],
-          child: FilledButton.icon(
-            key: const Key('jobs-error-retry'),
-            onPressed: _load,
-            icon: const Icon(Icons.refresh, size: 20),
-            label: Text(s['retry']),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
+          retryKey: const Key('jobs-error-retry'),
+          onRetry: _load,
         ),
       );
     }
     final jobs = _filter.select(_jobs ?? const <Job>[], _seg);
     if (jobs.isEmpty) {
+      // Refs 81-83: title, segments and the state; search returns with a filter.
       return _state(
-        header,
+        _filter.isActive ? header : header.sublist(0, 3),
         JobsEmptyState(
           segment: _seg,
           filterActive: _filter.isActive,

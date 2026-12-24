@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'job_card.dart' show hhmm;
 import 'job_status.dart' show statusLabel;
 import 'schedule_job_title_row.dart';
+import 'schedule_time_rail.dart';
 import 'strings.dart';
 
 import 'schedule_widgets.dart';
@@ -141,52 +141,12 @@ class ScheduleDayTimeline extends StatelessWidget {
             ),
           )
         else
-          for (var i = 0; i < jobs.length; i++) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 46,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: ZSpace.sm),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        hhmm(jobs[i].slot),
-                        maxLines: 1,
-                        style: t.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Column(
-                  children: [
-                    Container(
-                      width: 11,
-                      height: 11,
-                      margin: const EdgeInsets.only(top: 14),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: tint(jobs[i].status).$3,
-                      ),
-                    ),
-                    if (i < jobs.length - 1)
-                      Container(
-                        width: 2,
-                        height: 64,
-                        color: z.outline.withValues(alpha: 0.7),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                    child: Material(
+          for (var i = 0; i < jobs.length; i++)
+            ScheduleTimeRail(
+              time: jobs[i].slot,
+              color: tint(jobs[i].status).$3,
+              last: i == jobs.length - 1,
+              child: Material(
                       color: tint(jobs[i].status).$1,
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
@@ -294,11 +254,7 @@ class ScheduleDayTimeline extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
             ),
-          ],
         const SizedBox(height: ZSpace.md),
         SizedBox(
           height: 52,

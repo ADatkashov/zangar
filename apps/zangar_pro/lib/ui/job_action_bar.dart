@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'assigned_job_card.dart';
 import 'strings.dart';
 
 class JobActionBar extends StatelessWidget {
@@ -33,19 +34,10 @@ class JobActionBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (message != null)
-              Padding(
-                padding: EdgeInsets.only(bottom: actions.isEmpty ? 0 : ZSpace.sm),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    message!,
-                    key: const Key('job-message'),
-                    style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            if (actions.isNotEmpty && job.status != JobStatus.assigned) ...[
+            if (message != null) _message(context, actions.isEmpty),
+            if (job.status == JobStatus.assigned)
+              AssignedActions(busy: busy, onAccept: () => onAction(JobAction.accept), onDecline: onDecline)
+            else if (actions.isNotEmpty) ...[
               if (next != null) _primary(context, next, s),
               if (next != null && canDecline) const SizedBox(height: ZSpace.xs),
               if (canDecline)
@@ -66,6 +58,24 @@ class JobActionBar extends StatelessWidget {
     );
   }
 
+  static const _labels = {
+    JobAction.depart: 'departStart',
+    JobAction.start: 'startConfirmButton',
+    JobAction.complete: 'completeWorkAction',
+  };
+
+  Widget _message(BuildContext context, bool alone) => Padding(
+    padding: EdgeInsets.only(bottom: alone ? 0 : ZSpace.sm),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message!,
+        key: const Key('job-message'),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+
   /// One dominant full-width CTA (ref 24); starting the trip carries the navigation icon.
   Widget _primary(BuildContext context, JobAction next, Strings s) {
     final depart = next == JobAction.depart;
@@ -83,7 +93,7 @@ class JobActionBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (depart && !busy) ...[const Icon(Icons.near_me_outlined, size: 24), const SizedBox(width: 10)],
-          Flexible(child: Text(busy ? '…' : s[depart ? 'departStart' : next.name], textAlign: TextAlign.center)),
+          Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
         ],
       ),
     );

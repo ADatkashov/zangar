@@ -140,15 +140,18 @@ class ScheduleModeSwitch extends StatelessWidget {
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
-                      e.value,
-                      key: Key('schedule-mode-${e.key}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: mode == e.key ? Colors.white : z.ink,
+                    // large text shrinks to fit: «Расписание» must never be cut
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        e.value,
+                        key: Key('schedule-mode-${e.key}'),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: mode == e.key ? Colors.white : z.ink,
+                        ),
                       ),
                     ),
                   ),

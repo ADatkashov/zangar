@@ -74,7 +74,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
   Widget _reasonRow(BuildContext context, String code, Strings s) {
     final z = ZangarColors.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 4),
       child: InkWell(
         key: Key('problem-reason-$code'),
         borderRadius: BorderRadius.circular(12),
@@ -82,7 +82,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: 8,
+            vertical: 6,
           ),
           decoration: BoxDecoration(
             color: _reason == code
@@ -98,8 +98,8 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
           child: Row(
             children: [
               Container(
-                width: 22,
-                height: 22,
+                width: 18,
+                height: 18,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
@@ -110,8 +110,8 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                 child: _reason == code
                     ? Center(
                         child: Container(
-                          width: 10,
-                          height: 10,
+                          width: 8,
+                          height: 8,
                           decoration: BoxDecoration(
                             color: z.primary,
                             shape: BoxShape.circle,
@@ -124,7 +124,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
               Expanded(
                 child: Text(
                   s['reason_$code'],
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 13.5),
                 ),
               ),
             ],
@@ -143,7 +143,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
     return Scaffold(
       appBar: proSubAppBar(context, s['problemScreenTitle']),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
         children: [
           ZCard(
             child: Column(
@@ -199,17 +199,13 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: ZSpace.sm),
-                JobFact(
-                  icon: Icons.calendar_today_outlined,
-                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                JobFact(icon: Icons.location_on_outlined, value: job.address),
+                const SizedBox(height: 4),
+                JobLine(icon: Icons.calendar_today_outlined, value: formatSlotRange(s.lang, job.slot, job.slotEnd)),
+                JobLine(icon: Icons.location_on_outlined, value: job.address),
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.sm),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -263,12 +259,12 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.sm),
           Text(
             s['problemReason'],
             style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: ZSpace.xs),
+          const SizedBox(height: 4),
           for (final code in const [
             'materials',
             'volume',
@@ -281,17 +277,18 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             s['problemComment'],
             style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: ZSpace.xs),
+          const SizedBox(height: 4),
           TextField(
             key: const Key('problem-comment'),
             controller: _comment,
-            maxLines: 3,
+            maxLines: 2,
             maxLength: 500,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: s['problemCommentHint'],
               errorText: _error,
               counterText: '',
+              isDense: true,
             ),
           ),
           Align(
@@ -301,7 +298,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
               style: t.bodySmall?.copyWith(color: z.muted),
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 4),
           FilledButton.icon(
             key: const Key('problem-send'),
             onPressed: _busy ? null : _submit,

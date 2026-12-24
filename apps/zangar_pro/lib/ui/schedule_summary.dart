@@ -80,7 +80,7 @@ class WorkDayChips extends StatelessWidget {
               label: '${weekdayShort(s.lang, wd)}: ${on.contains(wd) ? s['workDaysTitle'] : s['closedDay']}',
               child: ExcludeSemantics(
                 child: Container(
-                  height: 40,
+                  height: 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: on.contains(wd) ? const Color(0xFF047857) : z.card,
@@ -89,9 +89,18 @@ class WorkDayChips extends StatelessWidget {
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      weekdayShort(s.lang, wd),
-                      style: TextStyle(fontWeight: FontWeight.w700, color: on.contains(wd) ? Colors.white : z.muted),
+                    child: Column(
+                      children: [
+                        Text(
+                          weekdayShort(s.lang, wd),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: on.contains(wd) ? Colors.white : z.muted),
+                        ),
+                        Icon(
+                          on.contains(wd) ? Icons.check_circle : Icons.circle_outlined,
+                          size: 16,
+                          color: on.contains(wd) ? Colors.white : z.muted,
+                        ),
+                      ],
                     ),
                   ),
                 ),

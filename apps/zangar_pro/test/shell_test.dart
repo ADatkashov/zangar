@@ -196,7 +196,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История пуста'), findsOneWidget);
+    expect(find.text('История заказов пуста'), findsOneWidget);
   });
 
   testWidgets(
@@ -220,7 +220,8 @@ void main() {
       expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
       Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), 200, scrollable: find.byType(Scrollable).first);
+      // The theme row sits above the help row: scroll back up to it.
+      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), -200, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.byKey(const Key('profile-theme')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-theme')));

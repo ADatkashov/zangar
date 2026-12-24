@@ -20,3 +20,6 @@ Status stays PARTIAL (blocked on Pro photo endpoint and subject field).
 
 ## Round 4 re-check (evidence compare-round3-recheck.png, after-round3.png)
 Re-captured against the exact reference: no further delta that the contract supports. Тема and Вложения remain honest absences (no subject field; no Pro photo endpoint); Категория lists the real enum.
+
+## Final pass 2026-12-24: visual comparison NOT PASSED
+`compare-final.png` (reference | app, headless capture). No change in this pass. 'Тема' and 'Вложения' blocks are absent: the Pro create request has no subject field and there is no Pro photo upload endpoint. Category values are the real enum.

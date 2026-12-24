@@ -237,7 +237,7 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
                   color: dark
                       ? const Color(0xFF3A1A20)
                       : const Color(0xFFFDE6E4),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Icon(Icons.logout, color: z.danger, size: 30),
               ),
@@ -246,7 +246,7 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
             Text(
               s['logoutTitle'],
               textAlign: TextAlign.center,
-              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: ZSpace.sm),
             Text(
