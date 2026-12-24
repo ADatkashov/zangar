@@ -25,9 +25,12 @@ class OrderHeader extends StatelessWidget {
     };
     final specialTitle = order.status == OrderStatus.cancelled
         ? s['cancelledOrderTitle']
+        : order.status == OrderStatus.declined
+        ? s['declinedOrderTitle']
         : inExecution
         ? s['executionTitle']
         : null;
+    final closed = order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
     final title =
         specialTitle ?? (order.orderNumber.isNotEmpty ? '${s['orderDetails']} №${order.orderNumber}' : s['orderDetails']);
     return Container(
@@ -41,7 +44,8 @@ class OrderHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
+          // Ref 30: without a stepper the summary card follows the subtitle closely.
+          padding: EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, closed ? ZSpace.xs : ZSpace.md),
           child: Column(
             children: [
               Row(
@@ -86,7 +90,7 @@ class OrderHeader extends StatelessWidget {
                 ),
               ],
               // Ref 30: a cancelled/declined order has no lifecycle to show, the header stays title-only.
-              if (order.status != OrderStatus.cancelled && order.status != OrderStatus.declined) ...[
+              if (!closed) ...[
                 const SizedBox(height: ZSpace.md),
                 _stepper(context, s),
               ],

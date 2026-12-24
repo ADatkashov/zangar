@@ -370,3 +370,15 @@ Discrepancies found: blocker - week mode opened the 7-column grid (ref 65), the 
 Fixed: «Неделя» shows week strip, hour-axis day timeline (bookings from `slot` + `slotMinutes`, free slots inside the specialist schedule, else the company schedule) and three tiles on one screen; «⋯» switches to the ref-65 grid and back and reloads; a grid day header opens that day; no free slot or load figure when a duration is unknown.
 
 Remaining deviations: no break row (no break field in the schedule contract, so free time is 3 h 30 min and load 65 %, not 3 h and 75 %); free slots have a clock icon instead of «+» and are not tappable (the partner cannot create a booking); initials instead of a photo (no photo API); service icons come from title keywords; fixture week is 14-20 and 16 December 2026 is a Wednesday (the mock labels it Tuesday); header is taller (shared component); mode bar, strip and navigation are not wrapped in one card; card borders instead of shadows; no status bar in the harness. Ref 65 is not re-verified here and still has no «Настроить график» button.
+
+## 2026-12-24 ref 30
+
+Ref 30 «Отменённый заказ» (cancelled, and the same layout for declined orders). Block order now follows the mock: compact summary (price, status pill), reason / initiator / cancel time as the first card, inline chronology with the closing event highlighted, then the rows «Детали заказа», «Смета», «Комментарии». Data: `GET /partner/booking-requests/{id}/events` and `/estimates`; a missing cancel event shows «Нет данных», a failed load offers retry. Other order states are unchanged. Two compare rounds on the local harness (800x1600, fixtures shaped like the mock, not DEV data). Evidence: `ref30_timeline_before.png`, `ref30_timeline_after.png`, `ref30_timeline_cmp.jpg`, `test/closed_order_test.dart`. Status stays DESIGN_IN_PROGRESS: no DEV device capture yet.
+
+Remaining deviations (minor):
+- Summary shows the service title only: the partner contract has no category, so no «Сантехник» line and a generic service icon.
+- Reason is the structured category («Изменились планы»), not the mock sentence; free-text reasons never reach the partner. Declined orders have no reason field, so only auto-decline is named, otherwise «Нет данных».
+- Chronology subtitles are actor roles (the latest assignment shows the specialist name), not per-event sentences.
+- No «…» menu: a closed order has no action to put there.
+- The three bottom rows open in place (chevron turns down) instead of navigating; «Детали заказа» holds address, map, executor, stages, photos and master comment. «Смета» and «Комментарии» appear only when an estimate or a customer note exists.
+- Header is about 15 dp taller and does not overlap the summary card; side margins follow the 16 dp token; the mock status bar is absent in the harness.
