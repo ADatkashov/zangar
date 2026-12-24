@@ -259,6 +259,13 @@ class FakeCases implements DisputeCasesApi {
   final decisions = <(String, String, int?)>[];
   Object? decideError;
   DisputeCaseDetail current = caseDetail();
+  final exports = <(String?, String?, String)>[];
+
+  @override
+  Future<String> exportCsv({String? status, String? reason, String q = '', DateTime? from, DateTime? to}) async {
+    exports.add((status, reason, q));
+    return 'id;status';
+  }
 
   @override
   Future<DisputeCasePage> page({
@@ -359,9 +366,10 @@ void main() {
     await t.pumpWidget(_app(FinanceScreen(api: FakeOrders(), finance: api)));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('kpi-fin-commission')), findsOneWidget);
-    expect(find.text('1–20 из 25'), findsOneWidget);
+    expect(find.text('Показано 1–20 из 25'), findsOneWidget);
     await _tap(t, 'ops-next');
     expect(api.queries.last, (null, '', 20));
+    await _tap(t, 'fin-status-menu');
     await _tap(t, 'fin-status-refunded');
     expect(api.queries.last, ('refunded', '', 0));
     await t.enterText(find.byType(TextField).first, 'Z-1');
@@ -495,8 +503,12 @@ void main() {
     final cases = FakeCases();
     await t.pumpWidget(_app(QueueScreen(api: FakeApi([]), cases: cases)));
     await t.pumpAndSettle();
-    expect(find.text('Все споры (14)'), findsOneWidget);
+    expect(find.textContaining('Все споры (14)'), findsOneWidget);
+    await _tap(t, 'disputes-export');
+    expect(cases.exports.single, (null, null, ''));
+    await _tap(t, 'seg-menu');
     await _tap(t, 'seg-resolved');
+    await _tap(t, 'disputes-reason-menu');
     await _tap(t, 'disputes-reason-quality');
     await _tap(t, 'disputes-sort');
     expect(cases.queries.last, ('resolved', 'quality', true));

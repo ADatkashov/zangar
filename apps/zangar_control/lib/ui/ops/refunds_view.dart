@@ -3,10 +3,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../finance/finance_api.dart';
 import '../amount_format.dart';
-import '../finance_display.dart';
+import '../kpi_tiles.dart';
 import '../localization/loc.dart';
-import '../section_layout.dart';
 import '../strings.dart';
+import '../table/table_kit.dart';
+import '../table/table_strings.dart';
 import 'ops_parts.dart';
 import 'payment_card.dart';
 import 'server_list.dart';
@@ -41,66 +42,91 @@ class _RefundsViewState extends State<RefundsView> {
       ),
       total: (p) => p.total,
       count: (p) => p.items.length,
-      header: (context, page) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          KpiStrip(
-            children: [
-              financeKpi(
-                context,
-                'kpi-ref-total',
-                l['op.refundsTotal'],
-                page == null ? '—' : '${page.total}',
-                Icons.replay,
-                const Color(0xFF7939E4),
-              ),
-              financeKpi(
-                context,
-                'kpi-ref-sum',
-                l['op.refundsSum'],
-                formatTenge(page?.refundedTenge),
-                Icons.money_off_outlined,
-                const Color(0xFFF59E0B),
-              ),
+      header: (context, page) => KpiGrid(
+        tiles: [
+          KpiTile(
+            key: const Key('kpi-ref-total'),
+            label: l['op.refundsTotal'],
+            value: page == null ? '—' : '${page.total}',
+            icon: Icons.replay,
+            tint: const Color(0xFF7939E4),
+          ),
+          KpiTile(
+            key: const Key('kpi-ref-sum'),
+            label: l['op.refundsSum'],
+            value: formatTenge(page?.refundedTenge),
+            icon: Icons.money_off_outlined,
+            tint: const Color(0xFFF59E0B),
+          ),
+        ],
+      ),
+      filters: (context, page) => FilterRow(
+        search: OpsSearch(hint: s['finSearchHint'], onChanged: (v) => setState(() => _q = v)),
+        filters: [OpsPeriod(range: _range, onChanged: (v) => setState(() => _range = v))],
+      ),
+      body: (context, page) => LayoutBuilder(
+        builder: (context, c) => wideTable(context, c.maxWidth) ? _table(context, page.items) : _cards(context, page.items),
+      ),
+    );
+  }
+
+  void _open(FinanceRefund r) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => PaymentCardScreen(api: widget.api, intentId: r.intentId)),
+  );
+
+  Widget _table(BuildContext context, List<FinanceRefund> items) {
+    final s = Strings.of(context);
+    final l = Loc.of(context);
+    final ts = TableStrings.of(context);
+    return ZTable(
+      bordered: false,
+      columns: [
+        ZColumn(ts['when'], 18),
+        ZColumn(ts['order'], 22),
+        ZColumn(s['spThCompany'], 22),
+        ZColumn(l['op.reason'], 24),
+        ZColumn(l['op.by'], 16),
+        ZColumn(s['finThAmount'], 14),
+        const ZColumn('', 6),
+      ],
+      rows: [
+        for (final r in items)
+          ZRow(
+            key: Key('refund-${r.eventId}'),
+            onTap: () => _open(r),
+            cells: [
+              CellText(formatWhen(s.lang, r.createdAt.toLocal())),
+              CellText(r.orderNumber, sub: r.serviceTitle, strong: true, color: ZangarColors.of(context).primary),
+              CellText(r.partnerName),
+              CellText((r.reason ?? '').isEmpty ? l['op.noReason'] : r.reason!),
+              CellText((r.actorName ?? '').isEmpty ? '—' : r.actorName!),
+              CellText(formatTenge(r.amountTenge), strong: true),
+              RowMenu(id: 'refund-menu-${r.eventId}', onOpen: () => _open(r)),
             ],
           ),
-          const SizedBox(height: ZSpace.sm),
-          OpsSearch(
-            hint: s['finSearchHint'],
-            onChanged: (v) => setState(() => _q = v),
+      ],
+    );
+  }
+
+  Widget _cards(BuildContext context, List<FinanceRefund> items) {
+    final s = Strings.of(context);
+    final l = Loc.of(context);
+    return Column(
+      children: [
+        for (final r in items)
+          OpsRow(
+            key: Key('refund-${r.eventId}'),
+            title: '${r.orderNumber} · ${r.serviceTitle}',
+            trailing: formatTenge(r.amountTenge),
+            lines: [
+              r.partnerName,
+              '${l['op.reason']}: ${(r.reason ?? '').isEmpty ? l['op.noReason'] : r.reason}',
+              if ((r.actorName ?? '').isNotEmpty) '${l['op.by']}: ${r.actorName}',
+              formatWhen(s.lang, r.createdAt.toLocal()),
+            ],
+            onTap: () => _open(r),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OpsPeriod(
-              range: _range,
-              onChanged: (v) => setState(() => _range = v),
-            ),
-          ),
-        ],
-      ),
-      body: (context, page) => Column(
-        children: [
-          for (final r in page.items)
-            OpsRow(
-              key: Key('refund-${r.eventId}'),
-              title: '${r.orderNumber} · ${r.serviceTitle}',
-              trailing: formatTenge(r.amountTenge),
-              lines: [
-                r.partnerName,
-                '${l['op.reason']}: ${(r.reason ?? '').isEmpty ? l['op.noReason'] : r.reason}',
-                if ((r.actorName ?? '').isNotEmpty)
-                  '${l['op.by']}: ${r.actorName}',
-                formatWhen(s.lang, r.createdAt.toLocal()),
-              ],
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      PaymentCardScreen(api: widget.api, intentId: r.intentId),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -92,6 +92,29 @@ class OpsPeriod extends StatelessWidget {
   }
 }
 
+/// Search taking the free width with dropdown filters beside it; stacked on a phone (refs 096, 181).
+class FilterRow extends StatelessWidget {
+  const FilterRow({super.key, required this.search, required this.filters});
+  final Widget search;
+  final List<Widget> filters;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final row = c.maxWidth >= 900 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+      return Wrap(
+        spacing: ZSpace.sm,
+        runSpacing: ZSpace.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(width: row ? 360 : c.maxWidth, child: search),
+          ...filters,
+        ],
+      );
+    },
+  );
+}
+
 /// Horizontally scrolling single-choice chips; a null value is «all».
 class OpsChips extends StatelessWidget {
   const OpsChips({

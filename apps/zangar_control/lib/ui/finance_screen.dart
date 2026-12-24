@@ -10,6 +10,7 @@ import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'amount_format.dart';
 import 'strings.dart';
+import 'table/table_strings.dart';
 
 import 'finance_display.dart';
 import 'payment_details.dart';
@@ -135,22 +136,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: s['tabFinance'],
+            title: _finance == null || _topTab == 2
+                ? s['tabFinance']
+                : TableStrings.of(context)[switch (_topTab) { 1 => 'payoutTitle', 3 => 'refundTitle', _ => 'finTitle' }],
             subtitle: s['finSubtitle'],
             actions: [
               if (_finance != null)
-                IconButton(
-                  key: const Key('fin-export'),
-                  tooltip: Loc.of(context)['op.export'],
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => FinanceExportDialog(
-                      api: _finance,
-                      initialKind: switch (_topTab) { 1 => 'payouts', 3 => 'refunds', _ => 'payments' },
-                    ),
-                  ),
-                  icon: const Icon(Icons.download_outlined),
-                )
+                _exportButton(context, _finance)
               else if (_topTab == 0)
                 IconButton(
                   key: const Key('fin-export'),
@@ -230,6 +222,28 @@ class _FinanceScreenState extends State<FinanceScreen> {
           Expanded(child: _content(s, all, visible)),
         ],
       ),
+    );
+  }
+
+  /// Labelled like ref 096; an icon on a phone.
+  Widget _exportButton(BuildContext context, FinanceApi finance) {
+    final label = Loc.of(context)['op.export'];
+    void open() => showDialog<void>(
+      context: context,
+      builder: (_) => FinanceExportDialog(
+        api: finance,
+        initialKind: switch (_topTab) { 1 => 'payouts', 3 => 'refunds', _ => 'payments' },
+      ),
+    );
+    if (isCompactWidth(context)) {
+      return IconButton(key: const Key('fin-export'), tooltip: label, onPressed: open, icon: const Icon(Icons.download_outlined));
+    }
+    return OutlinedButton.icon(
+      key: const Key('fin-export'),
+      style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+      onPressed: open,
+      icon: const Icon(Icons.download_outlined),
+      label: Text(label),
     );
   }
 
