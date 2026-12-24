@@ -4,7 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Control orders list (036-038): server-side paging, filters, client identity and the problem flag. */
+/** Control orders list (036-039): server-side paging, filters, client identity, the problem flag, tab counters and order details. */
 final class ControlOrderDtos {
     private ControlOrderDtos() {}
 
@@ -12,7 +12,19 @@ final class ControlOrderDtos {
     record OrderRow(UUID id, String orderNumber, String status, String serviceTitle, UUID offerId, String city, UUID categoryId,
                     String partnerName, UUID specialistId, String specialistName, String clientName, String clientSubject,
                     OffsetDateTime slot, OffsetDateTime createdAt, String street, String apartment, Double latitude, Double longitude,
-                    Integer priceFrom, String currency, boolean problem, String problemReason) {}
+                    Integer priceFrom, String currency, boolean problem, String problemReason,
+                    Double specialistRating, long specialistReviews) {}
 
-    record OrderPage(int page, int size, long total, long problems, List<OrderRow> items) {}
+    record OrderPage(int page, int size, long total, long problems, OrderSummary summary, List<OrderRow> items) {}
+
+    /**
+     * Tab and tile counters under the city, service, specialist, period and search filters; status, group and problem are
+     * ignored so every tab keeps its number. "Today" is the Asia/Almaty calendar day.
+     */
+    record OrderSummary(long all, long created, long assigned, long inWork, long completed, long cancelled, long problems,
+                        long completedToday, long cancelledToday) {}
+
+    /** What the list does not spread: the customer's note and the specialist's review aggregate (audited read). */
+    record OrderDetails(UUID id, String note, String clientName, String clientSubject, UUID specialistId,
+                        Double specialistRating, long specialistReviews) {}
 }
