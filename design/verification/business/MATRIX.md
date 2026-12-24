@@ -478,3 +478,7 @@ Tabs: «Информация» (contacts, main info, specializations, statistics
 Also fixed: the schedule appeared twice on one screen; a linked Pro account showed the first step of the linking instructions.
 Kept: rating under the name (ref 49 identity card) instead of the right-hand badge; initials instead of a photo.
 Evidence (local headless harness): `ref56_tabs_cmp.jpg`, `ref56_tabs_all.png`.
+
+## 2026-12-24 — team list, long names (ref 47)
+On a 412dp phone a long name was cut (DEV run 51667012880). The name now takes up to three lines; when its longest word would not fit beside the status, the status and Pro link move under the name. Short names keep the reference layout.
+Evidence (local headless harness): `ref47_long_name_cmp.jpg`.
