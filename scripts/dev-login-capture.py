@@ -876,49 +876,7 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
-    _tap_tab(
-        package,
-        {"Профиль", "Profile"},
-        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
-        "Business profile",
-    )
-    time.sleep(2)
-    # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
-    with _optional_step(package, "company edit"):
-        for part in ("button", "menu item"):
-            tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit " + part, 60))
-            time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None, "Business company edit form", 60)
-        time.sleep(2)
-        capture_png(screen("company-edit"))
-        back()
-    with _optional_step(package, "disputes"):
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry"))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: any(_any_text_startswith(tree, t) is not None for t in ("All", "Все", "Барл"))
-            or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
-            "Business disputes screen",
-            60,
-        )
-        time.sleep(3)
-        capture_png(screen("disputes"))
-        back()
-    with _optional_step(package, "services"):
-        _tap_tab(
-            package,
-            {"Услуги", "Services", "Қызметтер"},
-            lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
-            or containing(tree, "· DEV") is not None,
-            "Business services",
-        )
-        time.sleep(3)
-        capture_png(screen("services"))
-        tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
-        time.sleep(5)
-        capture_png(screen("service-details"))  # gallery row, price and duration
-        back()
+    # Team runs right after the orders list: the emulator has kept dying on a later step (run 51663881304).
     # Team list and the first specialist's profile with its server statistics card (best effort:
     # fixture specialist names are seed data, so a miss skips the step instead of failing the tour).
     employee_opened = False
@@ -1030,6 +988,53 @@ def _business_flow(package, output):
     finally:
         if employee_opened:
             back()
+    for _ in range(3):  # a skipped team step can leave a nested screen open
+        if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+            break
+        back()
+    _tap_tab(
+        package,
+        {"Профиль", "Profile"},
+        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
+        "Business profile",
+    )
+    time.sleep(2)
+    # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
+    with _optional_step(package, "company edit"):
+        for part in ("button", "menu item"):
+            tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit " + part, 60))
+            time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None, "Business company edit form", 60)
+        time.sleep(2)
+        capture_png(screen("company-edit"))
+        back()
+    with _optional_step(package, "disputes"):
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry"))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: any(_any_text_startswith(tree, t) is not None for t in ("All", "Все", "Барл"))
+            or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
+            "Business disputes screen",
+            60,
+        )
+        time.sleep(3)
+        capture_png(screen("disputes"))
+        back()
+    with _optional_step(package, "services"):
+        _tap_tab(
+            package,
+            {"Услуги", "Services", "Қызметтер"},
+            lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
+            or containing(tree, "· DEV") is not None,
+            "Business services",
+        )
+        time.sleep(3)
+        capture_png(screen("services"))
+        tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
+        time.sleep(5)
+        capture_png(screen("service-details"))  # gallery row, price and duration
+        back()
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
