@@ -23,3 +23,11 @@ Captures: headless render (`test/account_shots_test.dart`), 852x1846 like the re
 | minor | Theme shows "Системная" | The actual setting of the fixture |
 | minor | No status bar | Headless canvas |
 | minor | Trash and card glyphs differ slightly | Material icon set |
+
+## DEV verification (2026-12-24)
+Image `sha256:ad948159…` (main bc3181d9): DB run 51649955666 (V79 and grants), deploy run 51650487208, APK run 51648842879. Captures in `dev/`, synthetic DEV account.
+- Profile run 51651496109: profile (light and dark) with the Keycloak-verified phone, unread dot, my reviews with real data, favourites, addresses, payment methods.
+- Settings run 51652722767: settings, notifications (push and marketing), privacy, language; Android Back from settings landed on the profile.
+- Account runs 51653909120 and 51655141419: theme captured; the emulator died both times when the tour went on to active devices.
+
+Not verified on DEV: active devices, security hub, passkeys, sign-out dialog, account deletion, photo upload (the tour is read-only and storage was not exercised).
