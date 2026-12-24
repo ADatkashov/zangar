@@ -439,6 +439,8 @@ void registerCompletionCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-schedule');
+        await t.tap(find.byKey(const Key('schedule-mode-week')));
+        await t.pumpAndSettle();
         for (var i = 0; i < 8; i++) {
           if (find.byKey(const Key('company-schedule')).evaluate().isNotEmpty) {
             break;
