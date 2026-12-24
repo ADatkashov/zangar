@@ -64,7 +64,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   void initState() {
     super.initState();
     // Ref 21 preselects the first candidate; loaders below may mark them busy.
-    _selected = widget.specialists.where((s) => s.available).firstOrNull;
+    _selected = widget.specialists.where((s) => s.available && s.id != widget.assignedId).firstOrNull;
     final api = widget.api;
     final slot = widget.slot;
     if (api != null && slot != null) _loadAvailability(api, slot);
@@ -149,7 +149,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   void _fixSelection() {
     final selected = _selected;
     if (selected != null && _isBusy(selected)) {
-      _selected = widget.specialists.where((s) => !_isBusy(s)).firstOrNull;
+      _selected = widget.specialists.where((s) => s.id != widget.assignedId && !_isBusy(s)).firstOrNull;
     }
   }
 
@@ -166,9 +166,6 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order!;
     final price = priceText(s, order);
     final pillText = order.status == OrderStatus.pending
@@ -304,43 +301,58 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     if (current == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final replace = FilledButton.icon(
+      key: const Key('pick-current-replace'),
+      onPressed: () {
+        final firstFree = widget.specialists.where((x) => x.id != widget.assignedId && !_isBusy(x)).firstOrNull;
+        if (firstFree != null) setState(() => _selected = firstFree);
+      },
+      // The theme stretches buttons to the full width, which a Row cannot give.
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+        foregroundColor: dark ? const Color(0xFFCDB8FF) : const Color(0xFF7025EF),
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
+      ),
+      icon: const Icon(Icons.swap_horiz, size: 18),
+      label: Text(s['replaceShort']),
+    );
+    final identity = Row(
+      children: [
+        _avatar(current.name),
+        const SizedBox(width: ZSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(current.name, key: const Key('pick-current-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              _ratingLine(s, current),
+              Row(children: [
+                Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A))),
+                const SizedBox(width: 6),
+                Flexible(child: Text(s['pickInWork'], maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted))),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.md),
       child: ZCard(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _avatar(current.name),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(current.name, key: const Key('pick-current-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  _ratingLine(s, current),
-                  Row(children: [
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A))),
-                    const SizedBox(width: 6),
-                    Flexible(child: Text(s['pickInWork'], maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted))),
-                  ]),
-                ],
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            OutlinedButton.icon(
-              key: const Key('pick-current-replace'),
-              onPressed: () {
-                final firstFree = widget.specialists.where((x) => !_isBusy(x)).firstOrNull;
-                if (firstFree != null) setState(() => _selected = firstFree);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF7025EF),
-                side: const BorderSide(color: Color(0xFF7025EF)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
-              ),
-              icon: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(s['replace']),
-            ),
+            Text(s['currentMaster'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: ZSpace.sm),
+            if (stacked) ...[
+              identity,
+              const SizedBox(height: ZSpace.sm),
+              replace,
+            ] else
+              Row(children: [Expanded(child: identity), const SizedBox(width: ZSpace.sm), replace]),
           ],
         ),
       ),
@@ -382,10 +394,11 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     final s = Strings.of(context);
     final colors = ZangarColors.of(context);
     final theme = Theme.of(context);
-    final freeCount = widget.specialists.where((x) => !_isBusy(x)).length;
-    final busyCount = widget.specialists.length - freeCount;
+    final candidates = [for (final x in widget.specialists) if (x.id != widget.assignedId) x];
+    final freeCount = candidates.where((x) => !_isBusy(x)).length;
+    final busyCount = candidates.length - freeCount;
     final visible = [
-      for (final specialist in widget.specialists)
+      for (final specialist in candidates)
         if ((_filter == _PickFilter.all || (_filter == _PickFilter.free) == !_isBusy(specialist)) &&
             (_query.isEmpty || specialist.name.toLowerCase().contains(_query.toLowerCase())))
           specialist,
@@ -411,8 +424,6 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
             const SizedBox(height: ZSpace.md),
           ],
           if (_replaceMode) ...[
-            Text(s['currentMaster'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: ZSpace.sm),
             _currentCard(s),
           ],
           Text(_replaceMode ? s['pickChooseNew'] : s['pickSpecialist'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
@@ -434,13 +445,13 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
-              _filterPill(s, _PickFilter.all, s['disputeAll'], widget.specialists.length, const Key('pick-filter-all')),
+              _filterPill(s, _PickFilter.all, s['disputeAll'], candidates.length, const Key('pick-filter-all')),
               _filterPill(s, _PickFilter.free, s['pickFreePlural'], freeCount, const Key('pick-filter-free')),
               _filterPill(s, _PickFilter.busy, s['pickBusyPlural'], busyCount, const Key('pick-filter-busy')),
             ]),
           ),
           const SizedBox(height: ZSpace.md),
-          if (widget.specialists.isEmpty)
+          if (candidates.isEmpty)
             Text(s['noSpecialists'], key: const Key('no-specialists'))
           else if (visible.isEmpty)
             Text(s['noSpecialists'], key: const Key('pick-none'))

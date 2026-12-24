@@ -161,8 +161,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
+                Expanded(
                   child: Text(
                     value,
                     textAlign: TextAlign.end,
