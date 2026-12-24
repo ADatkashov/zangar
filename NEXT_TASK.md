@@ -1,5 +1,11 @@
 # Next task
 
+## Control — состояние на 2026-12-24
+- Влиты #881–#883, #887, #888, #895, #898; DEV backend задеплоен (digest sha256:246a2b17…, DB run 51517233110 применил недостающие runtime-права).
+- DEV-захват разделов: run 51520168657. Ни один экран не DEV_VERIFIED.
+- Блокер B-RBAC-DEV (нет операторской роли у тестового аккаунта), B-BANNER (запись баннеров) — решения владельца.
+- Следующий шаг: попарное сравнение слотов с референсами по этим снимкам (light и dark), затем исправления; после снятия B-RBAC-DEV — захват финансов, споров и администраторов.
+
 ## Pro screen-by-screen programme (started 2026-12-21)
 
 Plan, matrix, current screen, criteria, blockers and history: [docs/production/pro/](docs/production/pro/). Baseline re-verified on main b9164dc: `flutter analyze` clean, Pro suite 61 passed / 26 skipped (Flutter 3.50.1 installed locally from the official repo; no Gradle/JVM work). All 88 matrix rows were re-set to AUDITED; old DESIGN_* statuses are only carried over, not trusted.
