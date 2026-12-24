@@ -9,3 +9,9 @@ Re-captured on current main headless 512x768 and compared against the original r
 Captures: `after-round3.png`, `after-round3-320.png`, `after-round3-dark.png`, `compare-round3.png`.
 Fixed: the icon placeholder hero is replaced by code-drawn art (lib/ui/trip_illustration.dart: skyline, hills, trees, van, route curve and pin on design-system primary tints, no raster asset, light/dark safe).
 Kept: no distance/time value (the route screen computes it from the device location, the job contract has none: the row keeps its 'Открыть маршрут' action only); the art is stylised, not the photo-like render of the mock.
+
+## Round 4 (2026-12-24)
+`compare-round4.png`: reference | headless 512x768 capture (not device/DEV). Visual comparison: **PASSED**. This section supersedes the notes above where they differ.
+Changed: Added the service title under the order number, row hairlines and a heavier question line.
+Remaining: Distance and travel time are absent (not in the contract; the row keeps Открыть маршрут); illustration is code-drawn, not the mock render.
+Deviations common to these screens: shared brand header is larger than the mock; pushed screens have no bottom navigation, overflow menu or bell; no district line (not in the job contract); no chat or WhatsApp (no messaging in the Pro MVP).
