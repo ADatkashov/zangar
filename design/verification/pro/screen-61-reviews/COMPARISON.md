@@ -9,3 +9,8 @@ Checked: 369x800, 320 dp, dark.
 ## Round 3 (evidence compare-round3.png, after-round3*.png)
 Delta fixed: the footer strip of a review card no longer squeezes the service name to two lines ("Ремонт смесителя" wrapped at 369 dp) because the order number now takes its natural width (capped at 150 dp, wraps only at very large text). Checked 369x800 and 320 dp.
 Remaining: reviewer name/avatar (identity hidden), "Мой рейтинг" chip (no target), the mock writes "Заказ Z-100147" while the app uses the shared "Заказ №…" string (other Pro references use №, first variant kept), rating tile typography larger than the mock (global theme).
+
+## Round 4 (2026-12-24, evidence compare-round4.png: reference | capture | overlay)
+Fixed: the third summary cell «Мой рейтинг >» now exists and opens ref 63 (it drops under the figures on narrow/large text); chips have gold stars and all five fit at 369 dp; empty star is solid grey; date is flush right.
+Verdict: PASSED visual comparison with recorded deviations.
+Remaining: reviewer name/avatar (identity hidden by rule); per-service icons (no category art); app header, «Отзывы» tab (4-tab rule); larger type scale; «Заказ №» string.

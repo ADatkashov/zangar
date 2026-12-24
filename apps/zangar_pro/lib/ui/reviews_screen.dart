@@ -7,7 +7,8 @@ import 'job_screen.dart';
 import 'pro_chrome.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
-import 'plural.dart';
+import 'rating_screen.dart';
+import 'review_summary.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 
@@ -118,7 +119,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     }
     final me = _me;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final published = reviews.where((r) => r.published).toList();
     // Ref 61 rating chips: per-star counts are only honest when the loaded list
     // is the complete published set (the endpoint caps at 200) - hidden otherwise.
@@ -126,11 +126,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         me != null &&
         me.publishedReviews > 0 &&
         published.length == me.publishedReviews;
-    int countFor(int? rating) => rating == null
-        ? published.length
-        : published
-              .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
-              .length;
+    int countFor(int rating) => published
+        .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
+        .length;
     final shown = _ratingFilter == null
         ? reviews
         : reviews
@@ -147,56 +145,15 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       child: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          if (me != null && me.ratingAvg != null) _summary(s, t, z, me),
+          if (me != null && me.ratingAvg != null)
+            ReviewSummaryCard(me: me, onOpenRating: () => _openRating(me)),
           const SizedBox(height: ZSpace.md),
           if (showChips) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (value, label) in <(int?, String)>[
-                    (null, '${s['ratingFilterAll']} (${me.publishedReviews})'),
-                    (5, '5 ★ (${countFor(5)})'),
-                    (4, '4 ★ (${countFor(4)})'),
-                    (3, '3 ★ (${countFor(3)})'),
-                    (0, '1–2 ★ (${countFor(0)})'),
-                  ]) ...[
-                    ChoiceChip(
-                      key: Key('review-filter-${value ?? 'all'}'),
-                      selected: _ratingFilter == value,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _ratingFilter = value),
-                      label: Text(
-                        label,
-                        semanticsLabel: value == null
-                            ? null
-                            : s['a11yRatingFilter']
-                                  .replaceAll(
-                                    '{n}',
-                                    value == 0 ? '1–2' : '$value',
-                                  )
-                                  .replaceAll('{count}', '${countFor(value)}'),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      labelStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _ratingFilter == value ? z.primary : z.ink,
-                      ),
-                      selectedColor: ProPalette.tile(dark),
-                      backgroundColor: z.card,
-                      side: BorderSide(
-                        color: _ratingFilter == value
-                            ? z.primary
-                            : z.outline.withValues(alpha: 0.5),
-                        width: _ratingFilter == value ? 1.4 : 1,
-                      ),
-                      shape: const StadiumBorder(),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            ReviewFilterChips(
+              total: me.publishedReviews,
+              countFor: countFor,
+              selected: _ratingFilter,
+              onSelected: (value) => setState(() => _ratingFilter = value),
             ),
             const SizedBox(height: ZSpace.md),
           ],
@@ -218,58 +175,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     );
   }
 
-  /// Ref 61 rating summary: server average with a star, the published review
-  /// count, separated by a divider. The mock's «Мой рейтинг» link has no
-  /// target screen in the Pro app and is not drawn.
-  Widget _summary(Strings s, TextTheme t, ZangarColors z, ProMe me) {
-    Widget cell(Widget value, String caption) => Expanded(
-      child: MergeSemantics(
-        child: Column(
-          children: [
-            FittedBox(fit: BoxFit.scaleDown, child: value),
-            const SizedBox(height: 2),
-            Text(
-              caption,
-              textAlign: TextAlign.center,
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-          ],
-        ),
-      ),
-    );
-    final average = me.ratingAvg!.toStringAsFixed(1).replaceAll('.', ',');
-    final big = TextStyle(
-      fontFamily: 'Manrope',
-      fontSize: 28,
-      fontWeight: FontWeight.w800,
-      color: z.ink,
-      height: 1.1,
-    );
-    return ZCard(
-      key: const Key('rating-summary'),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            cell(
-              Semantics(
-                label: s['a11yRating'].replaceAll('{n}', average),
-                child: ExcludeSemantics(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(average, style: big),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.star, size: 24, color: reviewStarColor),
-                    ],
-                  ),
-                ),
-              ),
-              s['ratingAvgLabel'],
-            ),
-            VerticalDivider(width: ZSpace.md, color: z.outline),
-            cell(Text('${me.publishedReviews}', style: big), s.plural('reviewsLower', me.publishedReviews)),
-          ],
-        ),
+  /// Ref 63: rating breakdown over the already loaded reviews.
+  void _openRating(ProMe me) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RatingScreen(me: me, reviews: _reviews ?? const []),
       ),
     );
   }

@@ -47,7 +47,8 @@ class DisputeDetailsScreen extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              formatWhen(s.lang, slot.toLocal()),
+              formatWhen(s.lang, slot.toLocal())
+                  .replaceFirst(',', ' ${slot.toLocal().year},'),
               key: const Key('dispute-slot'),
               style: t.bodyMedium?.copyWith(color: z.muted),
             ),
@@ -312,6 +313,7 @@ class DisputeDetailsScreen extends StatelessWidget {
           ],
           const SizedBox(height: ZSpace.md),
           ThreadView(
+            titleKey: 'disputeThread',
             load: () => api.disputeMessages(d.id),
             post: (id, body) async {
               await api.postDisputeMessage(d.id, id, body);

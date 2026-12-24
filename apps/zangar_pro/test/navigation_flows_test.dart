@@ -68,7 +68,11 @@ class _Rig {
   Future<void> tap(String key, {bool scroll = true}) async {
     final f = find.byKey(Key(key));
     if (scroll && f.evaluate().isEmpty) {
-      await t.scrollUntilVisible(f, 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).last);
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).last;
+      // The row may sit above the current offset: search downwards from the top.
+      await t.drag(list, const Offset(0, 3000));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(f, 200, scrollable: list);
     }
     await t.ensureVisible(f);
     await t.pumpAndSettle();
