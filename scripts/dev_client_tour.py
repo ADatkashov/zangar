@@ -146,7 +146,7 @@ def _completed_orders(t, limit=6):
 
 def orders(t):
     t.tab("Главная")
-    t.shot("home")
+    t.shot("home-tab")
     t.step("orders-active", lambda: _managed_order(t))
     t.step("orders-completed", lambda: _completed_orders(t))
 
@@ -160,24 +160,30 @@ def profile(t):
     def addresses():
         t.open("Мои адреса")
         t.expect("Мои адреса", "addresses")
-        t.visit("add-address", "Добавить адрес", "Указать на карте", backs=2)
+        t.back()
     t.step("addresses", addresses)
 
 
-def settings_screens(t):
-    """Separate from [profile]: the CI emulator does not survive one long run."""
+def _open_settings(t):
     t.tab("Профиль")
+    t.open("Настройки")
+    t.expect("Настройки", "settings")
 
-    def settings():
-        t.open("Настройки")
-        t.expect("Настройки", "settings")
-        for name, row, title in (
-            ("notifications", "Уведомления", "Уведомления"),
-            ("language", "Язык", "Язык"),
-            ("theme", "Тема", "Тема"),
-            ("devices", "Активные устройства", "Активные устройства"),
-        ):
-            t.visit(name, row, title)
+
+# The CI emulator does not survive one long run, so each of these parts is a short separate login.
+def settings_screens(t):
+    def screens():
+        _open_settings(t)
+        t.visit("notifications", "Уведомления", "Уведомления")
+        t.visit("language", "Язык", "Язык")
+    t.step("settings", screens)
+
+
+def account(t):
+    def screens():
+        _open_settings(t)
+        t.visit("theme", "Тема", "Тема")
+        t.visit("devices", "Активные устройства", "Активные устройства")
 
         def security():
             t.open("Безопасность")
@@ -186,28 +192,35 @@ def settings_screens(t):
             t.back()
         t.step("security", security)
 
-        def support():
-            t.open("Поддержка")
-            t.expect("Мои обращения", "support")
-            t.visit("support-create", "Создать обращение", "Создать обращение", backs=2)
-            if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
-                raise RuntimeError("support hub lost after the create form")
-            t.open("Мои обращения")
-            t.expect("Мои обращения", "appeals")
-            t.visit("appeal-details", "Открыто", "Обращение")
-            t.back()
-            t.back()
-        t.step("support", support)
-
         def logout():
             t.open("Выйти из аккаунта")
             t.expect("Выйти", "logout-dialog")
             t.back()  # closes the dialog; the session stays signed in
         t.step("logout-dialog", logout)
-    t.step("settings", settings)
+    t.step("account", screens)
 
 
-PARTS = {"orders": orders, "profile": profile, "settings": settings_screens}
+def support(t):
+    def screens():
+        t.tab("Профиль")
+        t.open("Поддержка")
+        t.expect("Мои обращения", "support")
+        t.visit("support-create", "Создать обращение", "Создать обращение", backs=2)
+        if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
+            raise RuntimeError("support hub lost after the create form")
+        t.open("Мои обращения")
+        t.expect("Мои обращения", "appeals")
+        t.visit("appeal-details", "Открыто", "Обращение")
+    t.step("support", screens)
+
+    def add_address():
+        t.tab("Профиль")
+        t.open("Мои адреса")
+        t.visit("add-address", "Добавить адрес", "Этаж")
+    t.step("add-address", add_address)
+
+
+PARTS = {"orders": orders, "profile": profile, "settings": settings_screens, "account": account, "support": support}
 
 
 def run(h, package, output, part):
