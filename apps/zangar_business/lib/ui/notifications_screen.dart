@@ -13,8 +13,8 @@ enum _NtfFilter { all, orders, company, system }
 /// (Все / Заказы / Компания / Система), day sections (Сегодня/Вчера/дата),
 /// kind-tinted cards with medallion icons, HH:mm times and unread dots.
 /// The partner feed carries only booking events, so Компания/Система are
-/// honest empty tabs (no such source exists server-side); order numbers and
-/// payment amounts from the mock are likewise absent from the contract.
+/// honest empty tabs (no such source exists server-side); payment amounts from the
+/// mock are likewise absent from the contract. Order numbers come with the feed.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.api, this.openBookingId});
 

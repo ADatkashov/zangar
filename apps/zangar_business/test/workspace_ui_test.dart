@@ -136,7 +136,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
     expect(find.text('Новый заказ'), findsOneWidget);
-    expect(find.text('Электрик'), findsWidgets);
+    expect(find.text('Услуга: Электрик'), findsOneWidget);
     expect(find.byKey(const Key('notifications-mark-all')), findsOneWidget);
     expect(api.feedRead, isTrue);
     await t.tap(find.byKey(const Key('ntf-filter-company')));
@@ -145,6 +145,26 @@ void main() {
     await t.tap(find.byKey(const Key('ntf-filter-all')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
+  });
+
+  testWidgets('notifications with an order number put it in the title; a client confirmation says so', (t) async {
+    FeedItem item(int id, String action, String number) => FeedItem(
+      id: id,
+      bookingId: 'o$id',
+      orderNumber: number,
+      serviceTitle: 'Электрик',
+      action: action,
+      status: 'pending',
+      at: DateTime(2026, 12, 8, 10),
+      read: true,
+    );
+    final api = FakeApi([])..feedData = Feed(unread: 0, items: [item(1, 'create', 'HS-1'), item(2, 'completion_confirmed', 'HS-2')]);
+    await pump(t, api, openQueue: false);
+    await t.tap(find.byKey(const Key('tab-notifications')));
+    await t.pumpAndSettle();
+    expect(find.text('Новый заказ №HS-1'), findsOneWidget);
+    expect(find.text('Заказ завершён №HS-2'), findsOneWidget);
+    expect(find.text('Клиент подтвердил выполнение'), findsOneWidget);
   });
 
   testWidgets('team tab lists specialists with the linked state; empty state is explicit', (t) async {

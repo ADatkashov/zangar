@@ -174,7 +174,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
 
   void _openToday() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api)),
+      MaterialPageRoute<void>(builder: (_) => TodayScreen(api: widget.api, services: widget.services)),
     );
   }
 
@@ -355,8 +355,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                       child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Row(
+                        children: [
                     Flexible(
-                      flex: 3,
                       child: Text(
                         companyName,
                         maxLines: 1,
@@ -367,8 +369,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                     ),
                     if (isActive) ...[
                       const SizedBox(width: ZSpace.sm),
-                      Flexible(
-                        flex: 2,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 110),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
@@ -390,7 +392,9 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                         ),
                       ),
                     ],
-                    const Spacer(),
+                        ],
+                      ),
+                    ),
                     const Icon(Icons.chevron_right, color: Colors.white),
                   ],
                 ),
@@ -455,8 +459,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         children: [
           _sectionHeader(context, s['homeTodayOverview'], t.titleMedium?.copyWith(fontWeight: FontWeight.w700), s['detailsMore'], _openToday),
           const SizedBox(height: ZSpace.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          IntrinsicHeight(child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _kpiTile(
@@ -503,7 +507,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 ),
               ),
             ],
-          ),
+          )),
         ],
       ),
     );

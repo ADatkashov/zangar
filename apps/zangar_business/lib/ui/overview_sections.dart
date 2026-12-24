@@ -43,16 +43,6 @@ class OverviewQuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = label.split(' ');
-    Widget line(String text) => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
-      ),
-    );
     return Semantics(
       button: true,
       label: label,
@@ -74,7 +64,14 @@ class OverviewQuickAction extends StatelessWidget {
                 children: [
                   Icon(icon, color: _violet, size: 34),
                   const SizedBox(height: ZSpace.sm),
-                  for (final word in words) line(word),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label.replaceAll(' ', '\n'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
+                    ),
+                  ),
                 ],
               ),
             ),

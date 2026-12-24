@@ -175,6 +175,9 @@ void main() {
         if (path.endsWith('/setup')) {
           return http.Response.bytes(utf8.encode(jsonEncode(_setup)), 200);
         }
+        if (request.method == 'GET') {
+          return http.Response.bytes(utf8.encode(jsonEncode(_application)), 200);
+        }
         putPath = path;
         putBody = jsonDecode(utf8.decode((request as http.Request).bodyBytes)) as Map<String, dynamic>;
         return http.Response.bytes(utf8.encode(jsonEncode(_partnerProfile)), 200);
@@ -205,6 +208,9 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    // Ref 63 legal card: the registration number is shown read-only and never sent back.
+    expect(find.text('123456789012'), findsOneWidget);
+    expect(find.text('БИН'), findsOneWidget);
     await t.enterText(find.byKey(const Key('company-trade-name')), 'Новое название');
     await t.scrollUntilVisible(find.byKey(const Key('company-save')), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('company-save'))); // the shorter form (no built-in counters) leaves the button at the edge
@@ -215,6 +221,7 @@ void main() {
     expect(putBody?['tradeName'], 'Новое название');
     expect(putBody?['city'], 'almaty');
     expect(putBody!.containsKey('legalName'), isFalse); // legal identity is never sent
+    expect(putBody!.containsKey('registrationNumber'), isFalse);
     expect(putBody!.containsKey('sector'), isFalse);
   });
 

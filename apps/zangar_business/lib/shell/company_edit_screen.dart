@@ -177,9 +177,10 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
       children: [
         Icon(icon, color: const Color(0xFF7025EF), size: 20),
         const SizedBox(width: ZSpace.sm),
-        Expanded(child: Text(label, style: t.bodySmall?.copyWith(color: colors.muted))),
-        Flexible(
-          flex: 2,
+        Flexible(flex: 2, child: Text(label, style: t.bodySmall?.copyWith(color: colors.muted))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(
+          flex: 3,
           child: Text(
             value,
             key: key,
@@ -280,6 +281,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                   key: const Key('company-description'),
                   controller: _description,
                   maxLength: 300,
+                  minLines: 2,
                   maxLines: 3,
                   decoration: _box(),
                 ),

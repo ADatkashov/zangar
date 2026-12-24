@@ -3,6 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../services/services_api.dart';
+import 'overview_sections.dart' show serviceCategoryTitles;
 import 'order_screen.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
@@ -13,9 +15,12 @@ import 'strings.dart';
 /// completion rate) and the orders that need a decision. Every figure comes from the partner
 /// lists / finance summary; unavailable finance renders as an em dash, never an invented sum.
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, required this.api, this.now});
+  const TodayScreen({super.key, required this.api, this.services, this.now});
 
   final OrdersApi api;
+
+  /// Names the category of each attention row's service; rows show the service alone without it.
+  final ServicesApi? services;
 
   /// Injected in tests; the app uses the device clock.
   final DateTime? now;
@@ -33,6 +38,25 @@ class _TodayScreenState extends State<TodayScreen> {
   PartnerFinance? _finance;
   bool _failed = false;
   bool _loading = false;
+  Map<String, String> _categories = const {};
+
+  Future<void> _loadCategories() async {
+    final services = widget.services;
+    if (services == null) return;
+    final lang = Strings.of(context).lang;
+    try {
+      final list = await services.list();
+      final titles = serviceCategoryTitles(list, await services.categories(), lang);
+      if (mounted) setState(() => _categories = titles);
+    } catch (_) {
+      // Best effort: the category is a caption, never a reason to fail the summary.
+    }
+  }
+
+  String _serviceLine(Order order) {
+    final category = _categories[order.serviceId];
+    return category == null ? order.serviceTitle : '$category · ${order.serviceTitle}';
+  }
 
   DateTime get _today => widget.now ?? DateTime.now();
 
@@ -47,6 +71,7 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCategories());
   }
 
   Future<void> _load() async {
@@ -662,7 +687,7 @@ class _TodayScreenState extends State<TodayScreen> {
                               Text(
                                 order.orderNumber.isEmpty
                                     ? formatWhen(s.lang, order.slot)
-                                    : order.serviceTitle,
+                                    : _serviceLine(order),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: text.bodyMedium?.copyWith(
