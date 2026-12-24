@@ -47,3 +47,5 @@ The device is 411 dp wide; the headless comparisons used 512 dp, so they miss na
 No screen is raised to DEV_VERIFIED by this run.
 
 Re-capture, run 51644389488 (APK run 51642446318, after #918): the order card shows two columns on device, 3 whole cards and the start of a fourth. The "История" chip and search placeholder remain as recorded; the reviews step still takes the emulator down.
+
+Schedule and profile re-capture, run 51665287215 (APK run 51663635983, main ed5df321): the day view ends at "Добавить доступное время" (#920 confirmed on device), light and dark; profile unchanged. The work-schedule screen opened by «Мой график» (#923) is not part of the capture script.
