@@ -10,7 +10,7 @@ PRODUCTION_READY here**: DEV evidence exists for several flows (tours listed in 
 RU/KK/EN × light/dark device check and the owner gates (Maven mirror, ruleset) are open. Visual status is whatever the design matrix
 says; `DESIGN_IN_PROGRESS` means rebuilt and compared on the local headless harness, not device.
 
-`DESIGN_LOCAL_VERIFIED` (2026-12-24): compared in its section pass and again in the 2026-12-23 re-verification (`design/verification/business/MATRIX.md`), only minor differences left, all recorded. Local headless harness only; it is not DEV_VERIFIED.
+`DESIGN_LOCAL_VERIFIED` (2026-12-24): compared in its section pass and again in the 2026-12-23 re-verification (`design/verification/business/MATRIX.md`), only minor differences left, all recorded. Rows 11-15, 47, 56 and 63 rest instead on the «2026-12-24 home/team/company review» section of that file, which also lists their recorded absences and deviations. Local headless harness only; it is not DEV_VERIFIED.
 
 | # | File suffix | Screen | Functional | Visual (local harness) | Flutter / API (abridged) |
 |---|---|---|---|---|---|
@@ -24,11 +24,11 @@ says; `DESIGN_IN_PROGRESS` means rebuilt and compared on the local headless harn
 | 08 | `11.19.31 (4).jpeg` | Application submitted (status timeline) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | pending step; ref-08 pass (2026-12-16): vertical timeline w… ; `POST /submit`, application status |
 | 09 | `11.19.32.jpeg` | Application rejected (correction list) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | rejected step, returns to the saved draft; ref-09 pass (202… ; `POST /edit`, corrections list |
 | 10 | `11.19.32 (1).jpeg` | Company connected (success) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | active step; ref-10 pass (2026-12-16): stacked summary (Ком… ; `ACTIVE` application + partner |
-| 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | UI_IMPLEMENTED | DESIGN_IN_PROGRESS | `ui/overview_screen.dart` + `ui/home_shell.dart` ; `GET /partner/booking-requests`, `/partner/services`, `/par… |
-| 12 | `11.19.32 (3).jpeg` | Home dashboard — variant B | — | DESIGN_IN_PROGRESS | same screen ; same |
-| 13 | `11.19.33.jpeg` | Home dashboard — variant C | — | DESIGN_IN_PROGRESS | same screen ; same |
-| 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | UI_IMPLEMENTED | DESIGN_IN_PROGRESS | `ui/today_screen.dart` ; partner lists + `GET /partner/finance/summary` (API 1.44.0) |
-| 15 | `11.19.33 (2).jpeg` | Notifications | BACKEND_INTEGRATED | DESIGN_IN_PROGRESS | Business-local `ui/notifications_screen.dart` (2026-12-15; … ; `GET /partner/notifications`, `POST /partner/notifications/… |
+| 11 | `11.19.32 (2).jpeg` | Home dashboard — variant A (first) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/overview_screen.dart` + `ui/home_shell.dart` ; `GET /partner/booking-requests`, `/partner/services`, `/par… |
+| 12 | `11.19.32 (3).jpeg` | Home dashboard — variant B | — | DESIGN_LOCAL_VERIFIED | merged into 11 (variant only; first variant wins) ; same |
+| 13 | `11.19.33.jpeg` | Home dashboard — variant C | — | DESIGN_LOCAL_VERIFIED | merged into 11 (variant only; first variant wins) ; same |
+| 14 | `11.19.33 (1).jpeg` | Today summary (KPIs, needs attention) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/today_screen.dart` ; partner lists + `GET /partner/finance/summary` (API 1.44.0) |
+| 15 | `11.19.33 (2).jpeg` | Notifications | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | Business-local `ui/notifications_screen.dart` (2026-12-15; … ; `GET /partner/notifications`, `POST /partner/notifications/… |
 | 16 | `11.19.33 (3).jpeg` | Orders list | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/queue_screen.dart` ; `GET /partner/booking-requests` |
 | 17 | `11.19.33 (4).jpeg` | New order incoming (accept/decline, timer) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/incoming_order_screen.dart` (ref-17 composition: bolt h… ; `PartnerBookingRequest.decisionDeadline` (API 1.43.0), mask… |
 | 18 | `11.19.34.jpeg` | Order detail (incoming) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/order_screen.dart` with a KUNDE Maps order-location sec… ; partner order view (+`latitude`/`longitude`, combined API 1… |
@@ -60,7 +60,7 @@ says; `DESIGN_IN_PROGRESS` means rebuilt and compared on the local headless harn
 | 44 | `11.19.39 (1).jpeg` | Deactivate service confirmation | UI_IMPLEMENTED | DESIGN_IN_PROGRESS | `_DeactivateServiceSheet` (pause icon, reference copy, conf… ; `POST /partner/services/{id}/deactivate` (unchanged) |
 | 45 | `11.19.39 (2).jpeg` | Categories list | BACKEND_INTEGRATED | DESIGN_IN_PROGRESS | `ui/service_categories_screen.dart` (this branch) ; `GET /partner/categories` + `GET /partner/services` (counts… |
 | 46 | `11.19.39 (3).jpeg` | Services in category | BACKEND_INTEGRATED | DESIGN_IN_PROGRESS | `ui/service_categories_screen.dart` category detail (this b… ; same; "add service" prefills the category |
-| 47 | `11.19.39 (4).jpeg` | Team (employees list) | BACKEND_INTEGRATED | DESIGN_IN_PROGRESS | `ui/team_screen.dart` ; `GET /partner/specialists` |
+| 47 | `11.19.39 (4).jpeg` | Team (employees list) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/team_screen.dart` ; `GET /partner/specialists` |
 | 48 | `11.19.40.jpeg` | Add employee | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `SpecialistFormScreen` full-screen flow (2026-12-15; was a … ; `POST /partner/specialists` (optional profile fields, combi… |
 | 49 | `11.19.40 (1).jpeg` | Employee profile | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/employee_screen.dart` + statistics card (stats batch) ; `GET/PUT /partner/specialists/{id}`, `GET /partner/booking-… |
 | 50 | `11.19.40 (2).jpeg` | Edit employee profile | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `SpecialistFormScreen` full-screen flow opened from the emp… ; `PUT /partner/specialists/{id}` (optional profile fields; n… |
@@ -69,12 +69,12 @@ says; `DESIGN_IN_PROGRESS` means rebuilt and compared on the local headless harn
 | 53 | `11.19.41.jpeg` | Employee activity calendar | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `ui/employee_activity_screen.dart` from the employee profil… ; `GET /partner/booking-requests` (incl. `slotMinutes` durati… |
 | 54 | `11.19.41 (1).jpeg` | Employee orders | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/employee_screen.dart` orders screen: identity card, cou… ; `GET /partner/booking-requests` filtered by `specialistId`;… |
 | 55 | `11.19.41 (2).jpeg` | Employee reviews (rating breakdown) | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | `ui/employee_reviews_screen.dart` from the employee profile… ; `GET /partner/booking-requests`, then `GET /partner/booking… |
-| 56 | `11.19.41 (3).jpeg` | Employee actions + deactivate sheet | UI_IMPLEMENTED | DESIGN_IN_PROGRESS | employee profile actions: edit, deactivate/activate bottom … ; `PUT /partner/specialists/{id}` (`active`) |
+| 56 | `11.19.41 (3).jpeg` | Employee actions + deactivate sheet | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | employee profile actions: edit, deactivate/activate bottom … ; `PUT /partner/specialists/{id}` (`active`) |
 | 65 | `11.19.45 (3).jpeg` | Employee week schedule (calendar grid) | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | same editor as ref 51 (`ui/specialist_schedule_screen.dart`… ; same as ref 51 |
 | 66 | `11.19.46.jpeg` | Pro account linking status | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | linking card in the employee profile opening the dedicated … ; `linked` flag on `Specialist`; refresh reloads the list |
 | 67 | `11.19.47.jpeg` | Activate employee confirmation | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | ref-67 activation bottom sheet on the employee profile (nam… ; `PUT /partner/specialists/{id}` |
 | 68 | `11.19.47 (1).jpeg` | Invite employee | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | Team app-bar invite (`SpecialistForm` invite mode) + pendin… ; `POST /partner/specialists/invite`, `POST /partner/speciali… |
-| 63 | `11.19.45 (1).jpeg` | Edit company | BACKEND_INTEGRATED | DESIGN_IN_PROGRESS | `shell/company_edit_screen.dart` ref-63 rebuild (2026-12-15… ; `PUT /partner/profile` (API 1.36.0): partner columns + ACTI… |
+| 63 | `11.19.45 (1).jpeg` | Edit company | BACKEND_INTEGRATED | DESIGN_LOCAL_VERIFIED | `shell/company_edit_screen.dart` ref-63 rebuild (2026-12-15… ; `PUT /partner/profile` (API 1.36.0): partner columns + ACTI… |
 | 64 | `11.19.45 (2).jpeg` | Company profile hub | UI_IMPLEMENTED | DESIGN_LOCAL_VERIFIED | hub at the top of the profile tab (`shell/profile_screen.da… ; `GET /partner/profile` preferred (fallback `GET /business-o… |
 | 57 | `11.19.41 (4).jpeg` | Consumer catalog — Plumbing |  | NOT_AUDITED | Not a Business screen ; Cross-app view of the Client catalog; tracked in `docs/clie… |
 | 58 | `11.19.43.jpeg` | Consumer catalog — Climate |  | NOT_AUDITED | Not a Business screen ; Same. |

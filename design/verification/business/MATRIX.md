@@ -432,3 +432,17 @@ Kept deviations (minor, or data the backend does not give):
 | 24 | Customer row with call button stays in the summary | working function |
 | 26 | Button «Перенести заказ», shorter note | there is no customer confirmation step |
 | 32 | Title shows the order number, not a dispute number; no customer name | contract has neither |
+
+
+## 2026-12-24 home/team/company review
+
+Local headless harness with test fixtures (not device or DEV evidence). Rounds: before, after, and a third pass for refs 11, 14 and 56; every compare image listed below was opened. Refs 12 and 13 are variants of ref 11 (other quick-action set, a fourth «completed» tile, no promo, different nav labels): the first variant wins and they are merged into 11.
+
+| Ref | Found (severity) | Fixed | Left (recorded) | Verdict | Evidence |
+|---|---|---|---|---|---|
+| 11 (12, 13) | tall quick actions and one-line labels (major); «latest orders» rows without number, category, category icon (major); hero, promo and card proportions (minor); company name truncated (major, found in round 2) | all; widgets moved to `ui/overview_sections.dart` | nav «Команда/Профиль» vs «Специалисты/Ещё»; trophy for crown; status badges keep icon and app wording; unread dot only when unread exists | DESIGN_LOCAL_VERIFIED | `ref11_review2_cmp.jpg` |
+| 14 | header edge, delta arrow, tile shadow (minor); attention rows without category (major) | all; category from the service catalog | no «overdue» row (no contract semantics); waiting minutes only when the order has a decision deadline; figures are fixture values | DESIGN_LOCAL_VERIFIED | `ref14_review2_cmp.jpg` |
+| 15 | titles without order number, weak subtitle, filter pills not full width (major/minor) | all | no rows for payments, company approval, new specialist, app update (no feed source); no category in the subtitle (feed has no service id); duplicated back arrow of the mock dropped | DESIGN_LOCAL_VERIFIED | `ref15_review2_cmp.jpg` |
+| 47 | status shown as generic badge (minor) | dot pill: active, off shift, inactive | initials instead of photos (no photo in the contract); no white sheet behind search and filters | DESIGN_LOCAL_VERIFIED | `ref47_review2_cmp.jpg` |
+| 56 | sheet emblem, close position, text and cancel styles (minor); actions were four loose outlined buttons (major) | all; actions are one icon-row card (`ui/employee_action_list.dart`, also visible on ref 49) | no «Информация/График/Заказы/Действия» tabs: the first profile variant (ref 49, one scrolling profile) wins; edit and deactivate stay the ref-49 bottom buttons | DESIGN_LOCAL_VERIFIED | `ref56_review2_cmp.jpg`, `ref56_review2_actions_cmp.jpg` |
+| 63 | camera badge that did nothing (major, dead control); no БИН row (major); extra fields mixed into the main card; save not pinned (minor) | all; БИН/ИИН is read-only from the application view and never sent | no email (not in the profile contract); no logo upload or «…» menu (no action for an active company); city, address and WhatsApp in an extra card; description limit 300 (server) vs 200 | DESIGN_LOCAL_VERIFIED | `ref63_review2_cmp.jpg` |

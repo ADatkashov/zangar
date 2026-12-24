@@ -66,8 +66,8 @@ void main() {
     );
     await pump(t, api, openQueue: false, size: const Size(400, 1200));
     expect(find.text('Добро пожаловать!'), findsOneWidget);
-    expect(find.text('Добавить услугу'), findsOneWidget);
-    expect(find.text('График работы'), findsOneWidget);
+    expect(find.text('Добавить\nуслугу'), findsOneWidget);
+    expect(find.text('График\nработы'), findsOneWidget);
     expect(find.text('Специалисты'), findsWidgets);
     expect(find.text('Аналитика'), findsOneWidget);
     for (final key in ['qa-add-service', 'qa-schedule', 'qa-team', 'qa-today']) {

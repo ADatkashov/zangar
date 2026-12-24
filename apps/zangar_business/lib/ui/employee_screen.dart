@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
+import 'employee_action_list.dart';
 import 'employee_activity_screen.dart';
 import 'employee_reviews_screen.dart';
 import 'pro_link_screen.dart';
@@ -379,6 +380,16 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                   ),
                 ),
                 const SizedBox(height: ZSpace.md),
+                EmployeeActionList(
+                  enabled: !_busy,
+                  actions: [
+                    (key: const Key('employee-orders'), icon: Icons.receipt_long_outlined, label: s['employeeOrders'], onTap: _openOrders),
+                    (key: const Key('employee-reviews'), icon: Icons.star_outline, label: s['employeeReviewsTitle'], onTap: _openReviews),
+                    (key: const Key('employee-activity'), icon: Icons.calendar_month_outlined, label: s['employeeActivityTitle'], onTap: _openActivity),
+                    (key: const Key('employee-schedule'), icon: Icons.schedule_outlined, label: s['specialistScheduleTitle'], onTap: _openSchedule),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.md),
                 FilledButton.icon(
                   key: const Key('employee-edit'),
                   onPressed: _busy ? null : _edit,
@@ -392,34 +403,6 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                   onPressed: _busy ? null : _toggle,
                   icon: Icon(_specialist.active ? Icons.pause_circle_outline : Icons.play_circle_outline),
                   label: Text(_specialist.active ? s['employeeDeactivate'] : s['employeeActivate']),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                OutlinedButton.icon(
-                  key: const Key('employee-orders'),
-                  onPressed: _busy ? null : _openOrders,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(s['employeeOrders']),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                OutlinedButton.icon(
-                  key: const Key('employee-reviews'),
-                  onPressed: _busy ? null : _openReviews,
-                  icon: const Icon(Icons.star_outline),
-                  label: Text(s['employeeReviewsTitle']),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                OutlinedButton.icon(
-                  key: const Key('employee-activity'),
-                  onPressed: _busy ? null : _openActivity,
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: Text(s['employeeActivityTitle']),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                OutlinedButton.icon(
-                  key: const Key('employee-schedule'),
-                  onPressed: _busy ? null : _openSchedule,
-                  icon: const Icon(Icons.schedule_outlined),
-                  label: Text(s['specialistScheduleTitle']),
                 ),
                 if (_specialist.inviteStatus != null) ...[
                   const SizedBox(height: ZSpace.sm),

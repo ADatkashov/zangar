@@ -3,19 +3,26 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../services/services_api.dart';
+import 'overview_sections.dart' show serviceCategoryTitles;
 import 'order_screen.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import 'today_attention_card.dart';
+import 'today_card.dart';
 
 /// Today's real numbers (reference 14): violet header, the day's order count with its delta
 /// to yesterday, four pastel state tiles, key metrics (ledger revenue, average check,
 /// completion rate) and the orders that need a decision. Every figure comes from the partner
 /// lists / finance summary; unavailable finance renders as an em dash, never an invented sum.
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, required this.api, this.now});
+  const TodayScreen({super.key, required this.api, this.services, this.now});
 
   final OrdersApi api;
+
+  /// Names the category of each attention row's service; rows show the service alone without it.
+  final ServicesApi? services;
 
   /// Injected in tests; the app uses the device clock.
   final DateTime? now;
@@ -33,6 +40,25 @@ class _TodayScreenState extends State<TodayScreen> {
   PartnerFinance? _finance;
   bool _failed = false;
   bool _loading = false;
+  Map<String, String> _categories = const {};
+
+  Future<void> _loadCategories() async {
+    final services = widget.services;
+    if (services == null) return;
+    final lang = Strings.of(context).lang;
+    try {
+      final list = await services.list();
+      final titles = serviceCategoryTitles(list, await services.categories(), lang);
+      if (mounted) setState(() => _categories = titles);
+    } catch (_) {
+      // Best effort: the category is a caption, never a reason to fail the summary.
+    }
+  }
+
+  String _serviceLine(Order order) {
+    final category = _categories[order.serviceId];
+    return category == null ? order.serviceTitle : '$category · ${order.serviceTitle}';
+  }
 
   DateTime get _today => widget.now ?? DateTime.now();
 
@@ -47,6 +73,7 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCategories());
   }
 
   Future<void> _load() async {
@@ -107,7 +134,18 @@ class _TodayScreenState extends State<TodayScreen> {
             left: 0,
             right: 0,
             height: topInset + 150,
-            child: _gradient(),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.55, 1],
+                  colors: [Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0), Theme.of(context).scaffoldBackgroundColor],
+                ),
+              ),
+              child: _gradient(),
+            ),
           ),
           Column(
             children: [
@@ -280,7 +318,11 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             )
           else
-            _attentionCard(s, attention),
+            TodayAttentionCard(
+              attention: attention,
+              serviceLine: _serviceLine,
+              onOpen: _open,
+            ),
         ],
       ),
     );
@@ -292,7 +334,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final delta = yesterday == 0
         ? null
         : ((orders - yesterday) * 100 / yesterday).round();
-    return _RefCard(
+    return TodayCard(
       key: const Key('today-summary'),
       child: Row(
         children: [
@@ -341,13 +383,22 @@ class _TodayScreenState extends State<TodayScreen> {
                           color: const Color(0xFFE8F8EE),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
-                          style: const TextStyle(
-                            color: Color(0xFF067647),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (delta != 0)
+                              Icon(delta > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: const Color(0xFF067647)),
+                            Flexible(
+                              child: Text(
+                                '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
+                                style: const TextStyle(
+                                  color: Color(0xFF067647),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                   ],
@@ -450,9 +501,9 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x262A0C8C),
-            blurRadius: 14,
-            offset: Offset(0, 5),
+            color: Color(0x142A0C8C),
+            blurRadius: 12,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -513,7 +564,7 @@ class _TodayScreenState extends State<TodayScreen> {
       height: 52,
       color: colors.outline.withValues(alpha: 0.7),
     );
-    return _RefCard(
+    return TodayCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -547,131 +598,6 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _attentionCard(
-    Strings s,
-    List<({Order order, String reason})> attention,
-  ) {
-    final text = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return _RefCard(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.sm,
-              ZSpace.md,
-              ZSpace.sm,
-            ),
-            child: Text(
-              '${s['todayAttention']} (${attention.length})',
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
-          for (var i = 0; i < attention.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 68,
-                color: colors.outline.withValues(alpha: 0.6),
-              ),
-            Builder(
-              builder: (context) {
-                final order = attention[i].order;
-                final pending = order.status == OrderStatus.pending;
-                final icon = order.urgent
-                    ? Icons.warning_amber_outlined
-                    : (pending
-                          ? Icons.schedule_outlined
-                          : Icons.event_available_outlined);
-                final iconColor = order.urgent
-                    ? const Color(0xFFD92D20)
-                    : (pending ? const Color(0xFFDC6803) : _violet);
-                final bg = order.urgent
-                    ? (dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC))
-                    : (pending
-                          ? (dark
-                                ? const Color(0xFF3A2A14)
-                                : const Color(0xFFFFF1E6))
-                          : (dark
-                                ? const Color(0xFF2E2350)
-                                : const Color(0xFFF1EBFF)));
-                return InkWell(
-                  key: Key('today-attention-${order.id}'),
-                  onTap: () => _open(order),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ZSpace.md,
-                      vertical: ZSpace.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: bg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, color: iconColor, size: 28),
-                        ),
-                        const SizedBox(width: ZSpace.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.orderNumber.isEmpty
-                                    ? order.serviceTitle
-                                    : order.orderNumber,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                order.orderNumber.isEmpty
-                                    ? formatWhen(s.lang, order.slot)
-                                    : order.serviceTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium?.copyWith(
-                                  color: colors.ink,
-                                ),
-                              ),
-                              Text(
-                                attention[i].reason,
-                                style: text.bodyMedium?.copyWith(
-                                  color: pending || order.urgent
-                                      ? colors.danger
-                                      : colors.muted,
-                                  fontWeight: pending || order.urgent
-                                      ? FontWeight.w600
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: ZSpace.xs),
-                        Icon(Icons.chevron_right, color: colors.muted),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
         ],
       ),
     );
@@ -712,29 +638,5 @@ class _TodayScreenState extends State<TodayScreen> {
     }
     rows.sort((a, b) => a.order.slot.compareTo(b.order.slot));
     return rows;
-  }
-}
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(ZSpace.md),
-  });
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
-    );
   }
 }
