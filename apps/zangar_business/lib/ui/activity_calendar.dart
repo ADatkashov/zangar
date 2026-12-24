@@ -41,7 +41,10 @@ class ActivityWeekStrip extends StatelessWidget {
                         : !working
                         ? (dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC))
                         : colors.card,
-                    borderRadius: BorderRadius.circular(14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: selected || !working ? BorderSide.none : BorderSide(color: colors.outline),
+                    ),
                     child: InkWell(
                       key: Key('activity-week-day-$keyDate'),
                       borderRadius: BorderRadius.circular(14),

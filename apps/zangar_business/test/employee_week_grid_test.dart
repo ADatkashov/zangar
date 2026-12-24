@@ -32,11 +32,23 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    // Ref 53 day is the default; the «⋯» menu opens the ref-65 grid.
+    expect(find.byKey(const Key('activity-week-grid')), findsNothing);
+    await t.tap(find.byKey(const Key('activity-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('activity-toggle-view')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('activity-week-grid')), findsOneWidget);
     final a = t.getRect(find.byKey(const Key('week-grid-order-a')));
     final b = t.getRect(find.byKey(const Key('week-grid-order-b')));
     expect(a.height, closeTo(2 * b.height + 2, 2), reason: 'a 2 h booking is twice as tall as a 1 h one');
     expect(a.left, lessThan(b.left), reason: 'Wednesday column is left of Thursday');
     expect(b.top, greaterThan(a.top));
+    // A day header returns to that day's timeline.
+    await t.tap(find.byKey(const Key('activity-week-day-2026-12-17')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('activity-week-grid')), findsNothing);
+    expect(find.byKey(const Key('activity-timeline-title')), findsOneWidget);
+    expect(find.byKey(const Key('activity-order-b')), findsOneWidget);
   });
 }

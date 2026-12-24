@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../access/partner_access.dart';
@@ -20,7 +19,7 @@ import 'order_comment_card.dart';
 import 'order_header.dart';
 import 'order_specialist_card.dart';
 import 'order_confirmation.dart';
-import 'order_cancellation_card.dart';
+import 'closed_order_body.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
 import 'work_report_controller.dart';
@@ -49,7 +48,6 @@ class _OrderScreenState extends State<OrderScreen> {
   Specialist? _executor;
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
-  DateTime? _cancelledAt;
   WorkReportController? _work;
 
   @override
@@ -91,6 +89,7 @@ class _OrderScreenState extends State<OrderScreen> {
         // informational only
       }
     }
+    if (isClosedWithoutWork(_order)) return; // the ref-30 body loads its own timeline
     try {
       final events = await widget.api.events(_order.id);
       if (!mounted || events.isEmpty) return;
@@ -104,9 +103,6 @@ class _OrderScreenState extends State<OrderScreen> {
       }
 
       setState(() {
-        for (final e in events) {
-          if (e.toStatus == 'cancelled') _cancelledAt = e.at;
-        }
         _stepTimes[0] = hhmm(firstAt);
         final started = statusAt('in_progress') ?? statusAt('accepted');
         if (started != null) _stepTimes[1] = hhmm(started);
@@ -117,17 +113,6 @@ class _OrderScreenState extends State<OrderScreen> {
       });
     } catch (_) {
       // stepper labels render without times
-    }
-  }
-
-  Future<void> _callSpecialist() async {
-    final phone = _executor?.phone;
-    if (phone == null || phone.isEmpty) return;
-    final uri = Uri(scheme: 'tel', path: phone.replaceAll(' ', ''));
-    try {
-      await launchUrl(uri);
-    } catch (_) {
-      // no dialer on this device: the number stays visible on the card
     }
   }
 
@@ -280,6 +265,19 @@ class _OrderScreenState extends State<OrderScreen> {
 
   Widget _photos(BuildContext context) => OrderInlinePhotos(key: ValueKey('photos-${_order.id}'), api: widget.api, order: _order);
 
+  Widget _summary({bool heading = true}) => OrderSummaryCard(
+    order: _order,
+    mapKey: _mapKey,
+    busy: _busy,
+    onCall: _callCustomer,
+    callMessage: _callMessage,
+    orderMapBuilder: widget.orderMapBuilder,
+    showHeading: heading,
+  );
+
+  Widget _specialist() => OrderSpecialistCard(
+      order: _order, specialist: _executor, stats: _executorStats, busy: _busy, onCall: () => dialSpecialist(_executor?.phone));
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -294,60 +292,59 @@ class _OrderScreenState extends State<OrderScreen> {
             child: ListView(
               padding: const EdgeInsets.all(ZSpace.md),
               children: [
-                OrderSummaryCard(
-                  order: _order,
-                  mapKey: _mapKey,
-                  busy: _busy,
-                  onCall: _callCustomer,
-                  callMessage: _callMessage,
-                  orderMapBuilder: widget.orderMapBuilder,
-                ),
-                // Ref 30: a cancelled order explains itself in its own card —
-                // structured reason category, initiator role and, when the timeline
-                // carries it, the cancellation time. Free-text reasons never show.
-                if (_order.status == OrderStatus.cancelled) ...[
-                  const SizedBox(height: ZSpace.md),
-                  OrderCancellationCard(order: _order, cancelledAt: _cancelledAt),
-                ],
-                if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.md),
-                  OrderCommentCard(note: _order.note!),
-                ],
-                const SizedBox(height: ZSpace.md),
-                OrderSpecialistCard(
-                  order: _order,
-                  specialist: _executor,
-                  stats: _executorStats,
-                  busy: _busy,
-                  onCall: _callSpecialist,
-                ),
-                OrderWorkBlock.stages(_work, writable),
-                // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
-                if (_order.specialistId != null) ...[
-                  const SizedBox(height: ZSpace.md),
-                  _photos(context),
-                  OrderWorkBlock.comment(_work, writable),
-                ],
-                const SizedBox(height: ZSpace.lg),
-                HistorySection(orderId: _order.id, api: widget.api, order: _order),
-                if (_order.specialistId != null) ...[
-                  const SizedBox(height: ZSpace.lg),
-                  EstimatesSection(
-                    key: ValueKey('estimates-${_order.id}-${_order.status.name}'),
-                    orderId: _order.id,
-                    api: widget.api,
+                if (isClosedWithoutWork(_order))
+                  ClosedOrderBody(
+                    key: ValueKey('closed-${_order.id}-${_order.status.name}'),
                     order: _order,
-                  ),
-                ],
-                if (_order.status == OrderStatus.completed) ...[
-                  const SizedBox(height: ZSpace.lg),
-                  FeedbackSection(
-                    orderId: _order.id,
                     api: widget.api,
-                    orderNumber: _order.orderNumber,
-                    serviceTitle: _order.serviceTitle,
-                    priceLabel: priceText(s, _order),
-                  ),
+                    details: [
+                      _summary(heading: false),
+                      const SizedBox(height: ZSpace.md),
+                      _specialist(),
+                      OrderWorkBlock.stages(_work, false),
+                      if (_order.specialistId != null) ...[
+                        const SizedBox(height: ZSpace.md),
+                        _photos(context),
+                        OrderWorkBlock.comment(_work, false),
+                      ],
+                    ],
+                  )
+                else ...[
+                  _summary(),
+                  if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
+                    const SizedBox(height: ZSpace.md),
+                    OrderCommentCard(note: _order.note!),
+                  ],
+                  const SizedBox(height: ZSpace.md),
+                  _specialist(),
+                  OrderWorkBlock.stages(_work, writable),
+                  // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
+                  if (_order.specialistId != null) ...[
+                    const SizedBox(height: ZSpace.md),
+                    _photos(context),
+                    OrderWorkBlock.comment(_work, writable),
+                  ],
+                  const SizedBox(height: ZSpace.lg),
+                  HistorySection(orderId: _order.id, api: widget.api, order: _order),
+                  if (_order.specialistId != null) ...[
+                    const SizedBox(height: ZSpace.lg),
+                    EstimatesSection(
+                      key: ValueKey('estimates-${_order.id}-${_order.status.name}'),
+                      orderId: _order.id,
+                      api: widget.api,
+                      order: _order,
+                    ),
+                  ],
+                  if (_order.status == OrderStatus.completed) ...[
+                    const SizedBox(height: ZSpace.lg),
+                    FeedbackSection(
+                      orderId: _order.id,
+                      api: widget.api,
+                      orderNumber: _order.orderNumber,
+                      serviceTitle: _order.serviceTitle,
+                      priceLabel: priceText(s, _order),
+                    ),
+                  ],
                 ],
                 if (_message != null) ...[
                   const SizedBox(height: ZSpace.md),

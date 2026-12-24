@@ -3,15 +3,17 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'orders_scope.dart';
 import 'price_format.dart';
 import 'service_cover.dart';
+import 'service_recent_orders.dart';
 import 'service_views_chart.dart';
 import 'strings.dart';
 
-/// Service statistics (ref 41), all numbers from `GET /partner/services/{id}/analytics`:
-/// views, orders, completed, revenue and the daily views series for 7/30/90 days.
-/// Not in the contract and therefore not shown: «Сегодня»/custom ranges, order-start
-/// clicks, previous-period deltas and the recent-orders list.
+/// Service statistics (ref 41): views, orders, completed, revenue and the daily views
+/// series for 7/30/90 days from `GET /partner/services/{id}/analytics`, then the latest
+/// partner bookings of this service. Not in the contract and therefore not shown:
+/// «Сегодня»/custom ranges, order-start clicks and previous-period deltas.
 class ServiceStatsScreen extends StatefulWidget {
   const ServiceStatsScreen({super.key, required this.api, required this.offer, this.categoryName});
   final ServicesApi api;
@@ -54,7 +56,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
     return Expanded(
       child: Container(
         key: key,
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
         decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: z.outline.withValues(alpha: .6))),
         child: Row(
           children: [
@@ -83,6 +85,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
     final o = widget.offer;
     final d = _data;
     String? num(int? v) => v == null ? null : formatCount(v);
+    final orders = OrdersScope.maybeOf(context);
     final label = o.archived
         ? s['svcStatusArchived']
         : o.awaitsModeration
@@ -99,7 +102,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
           ZCard(
             child: Row(
               children: [
-                ServiceCover(url: o.imageUrl, size: 92),
+                ServiceCover(url: o.imageUrl, size: 104),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
@@ -110,7 +113,13 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
                       ZStatusBadge(kind: o.active && !o.archived && !o.awaitsModeration ? ZStatusKind.success : ZStatusKind.neutral, label: label),
                       if (widget.categoryName != null) ...[
                         const SizedBox(height: ZSpace.xs),
-                        Text(widget.categoryName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: z.muted)),
+                        Row(
+                          children: [
+                            Icon(Icons.layers_outlined, color: z.primary, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(child: Text(widget.categoryName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: z.muted))),
+                          ],
+                        ),
                       ],
                       const SizedBox(height: ZSpace.xs),
                       Text(formatPrice(o.priceFrom), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
@@ -130,7 +139,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
                     selected: _days == p,
                     showCheckmark: false,
                     label: SizedBox(width: double.infinity, child: Text(s['svcDays$p'], textAlign: TextAlign.center)),
-                    labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _days == p ? Colors.white : z.ink),
+                    labelStyle: TextStyle(fontWeight: FontWeight.w600, color: _days == p ? theme.colorScheme.onPrimary : z.ink),
                     selectedColor: z.primary,
                     backgroundColor: z.card,
                     side: BorderSide(color: _days == p ? Colors.transparent : z.outline),
@@ -154,13 +163,13 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
               children: [
                 _tile(Icons.visibility_outlined, s['svcViews'], num(d?.views), const Key('svc-stats-views')),
                 const SizedBox(width: ZSpace.sm),
-                _tile(Icons.shopping_cart_outlined, s['svcOrdersTile'], num(d?.orders), const Key('svc-stats-orders')),
+                _tile(Icons.task_alt, s['svcCompleted'], num(d?.completed), const Key('svc-stats-completed')),
               ],
             ),
             const SizedBox(height: ZSpace.sm),
             Row(
               children: [
-                _tile(Icons.task_alt, s['svcCompleted'], num(d?.completed), const Key('svc-stats-completed')),
+                _tile(Icons.event_available_outlined, s['svcOrdersTile'], num(d?.orders), const Key('svc-stats-orders')),
                 const SizedBox(width: ZSpace.sm),
                 _tile(Icons.payments_outlined, s['svcRevenue'], d == null ? null : formatPrice(d.revenueTenge), const Key('svc-stats-revenue')),
               ],
@@ -174,7 +183,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
                   Text(s['svcViewsByDay'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: ZSpace.sm),
                   if (d == null)
-                    const ZSkeleton(height: 180)
+                    const ZSkeleton(height: 150)
                   else ...[
                     ServiceViewsChart(daily: d.daily),
                     if (d.views == 0) ...[
@@ -185,6 +194,10 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
                 ],
               ),
             ),
+          ],
+          if (orders != null) ...[
+            const SizedBox(height: ZSpace.md),
+            ServiceRecentOrders(api: orders, serviceId: o.id),
           ],
           const SizedBox(height: ZSpace.md),
           Container(

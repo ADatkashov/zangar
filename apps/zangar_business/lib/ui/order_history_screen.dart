@@ -5,7 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'estimate_detail_screen.dart';
-import 'order_presentation.dart' show actorLabel, eventActionLabel, kindOf, priceText, statusLabel;
+import 'order_presentation.dart' show actorLabel, eventActionLabel, historyEventTitle, kindOf, priceText, statusLabel;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
@@ -118,17 +118,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
   }
 
-  /// Ref-29 lifecycle titles; other actions keep the shared event labels.
-  String _eventTitle(Strings s, OrderEvent e) => switch (e.action) {
-        'create' => s['histCreated'],
-        'confirm' => s['histAcceptedByCompany'],
-        'assign' => s['histMasterAssigned'],
-        'estimate_approved' => s['histEstimateAgreed'],
-        'complete' => s['histWorkDone'],
-        'completion_confirmed' => s['histCompletedTitle'],
-        _ => eventActionLabel(s, e.action),
-      };
-
   Widget _timeline(Strings s, List<OrderEvent> events) {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
@@ -166,7 +155,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_eventTitle(s, events[i]), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(historyEventTitle(s, events[i]), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       Text(actorLabel(s, events[i].actorRole), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
                     ],
                   ),

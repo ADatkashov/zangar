@@ -20,7 +20,11 @@ class OrderSummaryCard extends StatelessWidget {
     required this.onCall,
     required this.callMessage,
     required this.orderMapBuilder,
+    this.showHeading = true,
   });
+
+  /// False where the service, price and status are already shown above (ref 30).
+  final bool showHeading;
   final Order order;
   final GlobalKey mapKey;
   final bool busy;
@@ -87,67 +91,69 @@ class OrderSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                  shape: BoxShape.circle,
+          if (showHeading) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 26),
                 ),
-                child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 26),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order.serviceTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    if (order.urgent || order.materialsNeeded) ...[
-                      const SizedBox(height: ZSpace.xs),
-                      Wrap(
-                        spacing: ZSpace.xs,
-                        runSpacing: ZSpace.xs,
-                        children: [
-                          if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
-                          if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (priceText(s, order) != null)
+                const SizedBox(width: ZSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        priceText(s, order)!,
-                        key: const Key('order-price'),
-                        maxLines: 1,
-                        softWrap: false,
+                        order.serviceTitle,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                    const SizedBox(height: ZSpace.xs),
-                    ZStatusBadge(key: const Key('order-status'), kind: kindOf(order.status), label: statusLabel(s, order.status)),
-                  ],
+                      if (order.urgent || order.materialsNeeded) ...[
+                        const SizedBox(height: ZSpace.xs),
+                        Wrap(
+                          spacing: ZSpace.xs,
+                          runSpacing: ZSpace.xs,
+                          children: [
+                            if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
+                            if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
-          const SizedBox(height: ZSpace.sm),
+                const SizedBox(width: ZSpace.sm),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (priceText(s, order) != null)
+                        Text(
+                          priceText(s, order)!,
+                          key: const Key('order-price'),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      const SizedBox(height: ZSpace.xs),
+                      ZStatusBadge(key: const Key('order-status'), kind: kindOf(order.status), label: statusLabel(s, order.status)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: ZSpace.md),
+            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
+            const SizedBox(height: ZSpace.sm),
+          ],
           _factRow(context, s, Icons.location_on_outlined, s['address'], orderAddress(s, order), trailing: _mapButton(context, s)),
           if (order.latitude != null && order.longitude != null) ...[
             const SizedBox(height: ZSpace.sm),

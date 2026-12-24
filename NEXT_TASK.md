@@ -1,5 +1,10 @@
 # Next task
 
+## Business — finishing built screens, 2026-12-24
+- Refs 53 (day view in the employee calendar), 30 (cancelled order with inline chronology), 48/50/54/68 (employee forms and orders), 41 (service statistics) and 06 (company information) finished against their references; local headless compares only. Local checks on the combined tree: Business analyze clean, 235 passed / 89 skipped, architecture and complexity gates pass.
+- Statuses in docs/production/business/SCREEN_STATUS_MATRIX.md updated to DESIGN_LOCAL_VERIFIED where only minor deviations remain. No screen is DEV_VERIFIED.
+- Next: remaining DESIGN_IN_PROGRESS screens; DEV verification still blocked by the emulator dying (see the capture status section below).
+
 ## Control — состояние на 2026-12-24
 - Влиты #881–#883, #887, #888, #895, #898; DEV backend задеплоен (digest sha256:246a2b17…, DB run 51517233110 применил недостающие runtime-права).
 - DEV-захват разделов: run 51520168657. Ни один экран не DEV_VERIFIED.

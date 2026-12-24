@@ -20,7 +20,7 @@ class ActivityIdentityCard extends StatelessWidget {
     final hours = uniform ?? '—';
     final specialty = specialist.specialtyFor(s.lang);
     final avatar = CircleAvatar(
-      radius: 30,
+      radius: 40,
       backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
       child: Text(
         specialistInitials(specialist.name),
@@ -82,6 +82,7 @@ class ActivityIdentityCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF2E2350) : const Color(0xFFF4F1FE),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: dark ? const Color(0xFF4A3A7A) : const Color(0xFFDDD3F8)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -93,12 +94,8 @@ class ActivityIdentityCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(s['activityScheduleShort'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-              Text(
-                range,
-                key: const Key('activity-schedule-range'),
-                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              Text(hours, key: const Key('activity-schedule-hours'), style: theme.textTheme.bodySmall),
+              Text(range, key: const Key('activity-schedule-range'), style: theme.textTheme.bodyMedium),
+              Text(hours, key: const Key('activity-schedule-hours'), style: theme.textTheme.bodyMedium),
             ],
           ),
         ],

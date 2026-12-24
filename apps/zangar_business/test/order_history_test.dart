@@ -73,8 +73,8 @@ void main() {
     expect(find.byKey(const Key('order-price')), findsOneWidget);
     expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
     expect(find.text('Отменён клиентом'), findsWidgets);
-    expect(find.text('История заказа'), findsOneWidget);
-    expect(find.byKey(const Key('history-event-0')), findsOneWidget);
+    expect(find.text('Хронология заказа'), findsOneWidget); // ref 30: inline on a cancelled order
+    expect(find.byKey(const Key('history-timeline-0')), findsOneWidget);
     expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
   });

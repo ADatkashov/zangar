@@ -169,7 +169,7 @@ void main() {
     await t.tap(find.byKey(const Key('decline-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('decline:o1:other:Все заняты'));
-    expect(find.text('Отклонена'), findsOneWidget);
+    expect(find.text('Отклонён'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('order-o2')));
@@ -178,7 +178,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('cancel-confirm')));
     await t.pumpAndSettle();
-    expect(find.text('Отменена'), findsOneWidget);
+    expect(find.text('Отменён'), findsOneWidget); // ref 30 pill
     expect(find.byKey(const Key('action-cancel')), findsNothing);
   });
 
@@ -259,6 +259,6 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('order-message')), 200);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-message')), findsOneWidget);
-    expect(find.text('Отменена'), findsOneWidget);
+    expect(find.text('Отменён'), findsOneWidget); // ref 30 pill
   });
 }

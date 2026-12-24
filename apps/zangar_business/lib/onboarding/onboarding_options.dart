@@ -7,6 +7,12 @@ class OnboardingOptions {
   List<OnboardingData> items(String name) =>
       (setup?[name] as List? ?? const []).cast<OnboardingData>();
 
+  /// The slug when the catalogue offers exactly one choice, otherwise null: nothing is guessed.
+  String? onlySlug(String name) {
+    final entries = items(name);
+    return entries.length == 1 ? entries.single['slug'] as String? : null;
+  }
+
   String nameOf(OnboardingData option) {
     return option[switch (languageCode) {
           'kk' => 'nameKk',
