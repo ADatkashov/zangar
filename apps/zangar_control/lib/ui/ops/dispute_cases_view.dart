@@ -8,6 +8,8 @@ import '../kpi_tiles.dart';
 import '../localization/loc.dart';
 import '../queue_parts.dart';
 import '../strings.dart';
+import '../table/csv_export_button.dart';
+import '../table/table_kit.dart';
 import 'ops_parts.dart';
 import 'server_list.dart';
 
@@ -135,54 +137,55 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
                 ),
               ],
             ),
-            const SizedBox(height: ZSpace.sm),
-            OpsChips(
-              keyPrefix: 'seg',
-              options: [
-                (null, '${s['dspAllStatus']} (${n(all)})'),
-                ('open', '${s['dspOpen']} (${n(c?.open)})'),
-                ('resolved', '${s['dspResolved']} (${n(c?.resolved)})'),
-                ('rejected', '${s['dspRejected']} (${n(c?.rejected)})'),
-                ('cancelled', '${s['dspCancelled']} (${n(c?.cancelled)})'),
-              ],
-              selected: _status,
-              onSelected: (v) => setState(() => _status = v),
-            ),
-            const SizedBox(height: ZSpace.xs),
-            OpsSearch(
-              key: const Key('disputes-search'),
-              hint: s['dspSearchHint'],
-              onChanged: (v) => setState(() => _q = v),
-            ),
-            const SizedBox(height: ZSpace.xs),
-            OpsChips(
-              keyPrefix: 'disputes-reason',
-              options: [
-                (null, s['dspAllTypes']),
-                for (final r in _reasons) (r, reasonLabel(s, r)),
-              ],
-              selected: _reason,
-              onSelected: (v) => setState(() => _reason = v),
-            ),
-            Wrap(
-              spacing: ZSpace.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OpsPeriod(
-                  range: _range,
-                  onChanged: (v) => setState(() => _range = v),
-                ),
-                ActionChip(
-                  key: const Key('disputes-sort'),
-                  avatar: const Icon(Icons.swap_vert, size: 16),
-                  label: Text(
-                    _oldest ? l['op.dsp.oldest'] : l['op.dsp.newest'],
-                  ),
-                  onPressed: () => setState(() => _oldest = !_oldest),
-                ),
-              ],
-            ),
           ],
+        );
+      },
+      filters: (context, page) {
+        final c = page?.counts;
+        String n(int? v) => v == null ? '—' : '$v';
+        return FilterRow(
+        search: OpsSearch(
+          key: const Key('disputes-search'),
+          hint: s['dspSearchHint'],
+          onChanged: (v) => setState(() => _q = v),
+        ),
+        filters: [
+          OpsPeriod(range: _range, onChanged: (v) => setState(() => _range = v)),
+          FilterMenu(
+            prefix: 'seg',
+            label: s['tableStatus'],
+            options: [
+              (null, '${s['dspAllStatus']} (${n(c == null ? null : c.open + c.resolved + c.rejected + c.cancelled)})'),
+              ('open', '${s['dspOpen']} (${n(c?.open)})'),
+              ('resolved', '${s['dspResolved']} (${n(c?.resolved)})'),
+              ('rejected', '${s['dspRejected']} (${n(c?.rejected)})'),
+              ('cancelled', '${s['dspCancelled']} (${n(c?.cancelled)})'),
+            ],
+            selected: _status,
+            onSelected: (v) => setState(() => _status = v),
+          ),
+          FilterMenu(
+            prefix: 'disputes-reason',
+            label: s['dspThType'],
+            options: [
+              (null, s['dspAllTypes']),
+              for (final r in _reasons) (r, reasonLabel(s, r)),
+            ],
+            selected: _reason,
+            onSelected: (v) => setState(() => _reason = v),
+          ),
+          ActionChip(
+            key: const Key('disputes-sort'),
+            avatar: const Icon(Icons.swap_vert, size: 16),
+            label: Text(_oldest ? l['op.dsp.oldest'] : l['op.dsp.newest']),
+            onPressed: () => setState(() => _oldest = !_oldest),
+          ),
+          CsvExportButton(
+            key: const Key('disputes-export'),
+            filename: 'zangar-control-disputes.csv',
+            fetch: () => widget.api.exportCsv(status: _status, reason: _reason, q: _q, from: _range?.start, to: _range?.end),
+          ),
+        ],
         );
       },
       body: (context, page) => LayoutBuilder(

@@ -4,9 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../finance/finance_api.dart';
 import '../amount_format.dart';
 import '../finance_display.dart';
+import '../kpi_tiles.dart';
 import '../localization/loc.dart';
-import '../section_layout.dart';
 import '../strings.dart';
+import '../table/table_kit.dart';
+import '../table/table_strings.dart';
 import 'ops_parts.dart';
 import 'payment_card.dart';
 import 'server_list.dart';
@@ -69,18 +71,18 @@ class _PaymentsViewState extends State<PaymentsView> {
       count: (p) => p.items.length,
       header: (context, page) {
         final sum = page?.summary;
-        Widget kpi(
+        KpiTile kpi(
           String key,
           String label,
           String value,
           IconData icon,
           Color tint,
-        ) => financeKpi(context, key, label, value, icon, tint);
+        ) => KpiTile(key: Key(key), label: label, value: value, icon: icon, tint: tint);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            KpiStrip(
-              children: [
+            KpiGrid(
+              tiles: [
                 kpi(
                   'kpi-fin-total',
                   s['finTotal'],
@@ -111,32 +113,29 @@ class _PaymentsViewState extends State<PaymentsView> {
                 ),
               ],
             ),
-            const SizedBox(height: ZSpace.sm),
-            OpsSearch(
-              key: const Key('fin-search'),
-              hint: s['finSearchHint'],
-              onChanged: (v) => setState(() => _q = v),
-            ),
-            const SizedBox(height: ZSpace.xs),
-            OpsChips(
-              keyPrefix: 'fin-status',
-              options: [
-                (null, l['op.statusAll']),
-                for (final st in _statuses) (st, paymentStatusLabel(s, st)),
-              ],
-              selected: _status,
-              onSelected: (v) => setState(() => _status = v),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OpsPeriod(
-                range: _range,
-                onChanged: (v) => setState(() => _range = v),
-              ),
-            ),
           ],
         );
       },
+      filters: (context, page) => FilterRow(
+        search: OpsSearch(
+          key: const Key('fin-search'),
+          hint: s['finSearchHint'],
+          onChanged: (v) => setState(() => _q = v),
+        ),
+        filters: [
+          OpsPeriod(range: _range, onChanged: (v) => setState(() => _range = v)),
+          FilterMenu(
+            prefix: 'fin-status',
+            label: s['catThStatus'],
+            options: [
+              (null, l['op.statusAll']),
+              for (final st in _statuses) (st, paymentStatusLabel(s, st)),
+            ],
+            selected: _status,
+            onSelected: (v) => setState(() => _status = v),
+          ),
+        ],
+      ),
       body: (context, page) => LayoutBuilder(
         builder: (context, c) =>
             c.maxWidth >= 700 &&
@@ -165,64 +164,45 @@ class _PaymentsViewState extends State<PaymentsView> {
     );
   }
 
-  Widget _table(BuildContext context, Strings s, List<FinancePayment> items) =>
-      Column(
-        key: const Key('fin-table'),
-        children: [
-          Row(
-            children: [
-              financeHeading(context, s['catThCreated'], 18),
-              financeHeading(context, s['ordersThNumber'], 14),
-              financeHeading(context, s['catThService'], 26),
-              financeHeading(context, s['spThCompany'], 20),
-              financeHeading(context, s['finThAmount'], 14),
-              financeHeading(context, s['finThCommission'], 12),
-              financeHeading(context, s['catThStatus'], 16),
+  Widget _table(BuildContext context, Strings s, List<FinancePayment> items) {
+    final ts = TableStrings.of(context);
+    final z = ZangarColors.of(context);
+    return ZTable(
+      key: const Key('fin-table'),
+      bordered: false,
+      columns: [
+        ZColumn(ts['when'], 18),
+        ZColumn(ts['opType'], 18),
+        ZColumn(ts['order'], 22),
+        ZColumn(ts['parties'], 24),
+        ZColumn(s['finThAmount'], 14),
+        ZColumn(s['finThCommission'], 12),
+        ZColumn(s['catThStatus'], 16),
+        const ZColumn('', 6),
+      ],
+      rows: [
+        for (final p in items)
+          ZRow(
+            key: Key('payment-${p.intentId}'),
+            onTap: () => _open(p),
+            cells: [
+              CellText(formatWhen(s.lang, p.createdAt.toLocal())),
+              Row(
+                children: [
+                  Icon(Icons.credit_card, size: 18, color: z.muted),
+                  const SizedBox(width: ZSpace.xs),
+                  Flexible(child: CellText(ts['opPayment'])),
+                ],
+              ),
+              CellText(p.orderNumber, sub: p.serviceTitle, strong: true, color: z.primary),
+              CellText('${ts['client']} → ${p.partnerName}'),
+              CellText(formatTenge(p.amountTenge), strong: true),
+              CellText(formatTenge(p.commissionTenge)),
+              ZStatusBadge(kind: paymentStatusKind(p.status), label: paymentStatusLabel(s, p.status)),
+              RowMenu(id: 'payment-menu-${p.intentId}', onOpen: () => _open(p)),
             ],
           ),
-          const Divider(),
-          for (final p in items)
-            InkWell(
-              key: Key('payment-${p.intentId}'),
-              onTap: () => _open(p),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
-                  children: [
-                    financeCell(
-                      context,
-                      formatWhen(s.lang, p.createdAt.toLocal()),
-                      18,
-                    ),
-                    financeCell(
-                      context,
-                      p.orderNumber,
-                      14,
-                      weight: FontWeight.w600,
-                    ),
-                    financeCell(context, p.serviceTitle, 26),
-                    financeCell(context, p.partnerName, 20),
-                    financeCell(
-                      context,
-                      formatTenge(p.amountTenge),
-                      14,
-                      weight: FontWeight.w600,
-                    ),
-                    financeCell(context, formatTenge(p.commissionTenge), 12),
-                    Expanded(
-                      flex: 16,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ZStatusBadge(
-                          kind: paymentStatusKind(p.status),
-                          label: paymentStatusLabel(s, p.status),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      );
+      ],
+    );
+  }
 }
