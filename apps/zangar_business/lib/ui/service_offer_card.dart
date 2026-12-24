@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'biz_chrome.dart' show serviceGlyph;
 import 'price_format.dart';
 import 'strings.dart';
 
@@ -9,6 +10,7 @@ class ServiceOfferCard extends StatelessWidget {
   const ServiceOfferCard({
     super.key,
     required this.offer,
+    this.orders,
     required this.busy,
     required this.busyHere,
     required this.onOpen,
@@ -19,6 +21,9 @@ class ServiceOfferCard extends StatelessWidget {
     required this.onRestore,
   });
   final OfferService offer;
+
+  /// All-time order count from `GET /partner/services/{id}/stats`; null result = unknown.
+  final Future<int?>? orders;
   final bool busy;
   final bool busyHere;
   final VoidCallback onOpen;
@@ -82,17 +87,13 @@ class ServiceOfferCard extends StatelessWidget {
                       style: text.bodySmall?.copyWith(color: colors.muted),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      '${s['svcFrom']} ${formatPrice(offer.priceFrom)}',
-                      style: text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    FutureBuilder<int?>(
+                      future: orders,
+                      builder: (context, count) => Text(
+                        '${orderCountText(s.lang, count.data)}  •  ${s['svcFrom']} ${formatPrice(offer.priceFrom)}',
+                        key: Key('service-orders-${offer.id}'),
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                       ),
-                    ),
-                    Text(
-                      '${offer.masterName} · ${offer.workStart}–${offer.workEnd}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: colors.muted),
                     ),
                   ],
                 ),
@@ -214,7 +215,7 @@ class ServiceOfferCard extends StatelessWidget {
         borderRadius: radius,
       ),
       child: Icon(
-        Icons.home_repair_service_outlined,
+        serviceGlyph(offer.title),
         color: colors.primary,
         size: 32,
       ),

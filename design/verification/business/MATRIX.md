@@ -446,3 +446,27 @@ Local headless harness with test fixtures (not device or DEV evidence). Rounds: 
 | 47 | status shown as generic badge (minor) | dot pill: active, off shift, inactive | initials instead of photos (no photo in the contract); no white sheet behind search and filters | DESIGN_LOCAL_VERIFIED | `ref47_review2_cmp.jpg` |
 | 56 | sheet emblem, close position, text and cancel styles (minor); actions were four loose outlined buttons (major) | all; actions are one icon-row card (`ui/employee_action_list.dart`, also visible on ref 49) | no «Информация/График/Заказы/Действия» tabs: the first profile variant (ref 49, one scrolling profile) wins; edit and deactivate stay the ref-49 bottom buttons | DESIGN_LOCAL_VERIFIED | `ref56_review2_cmp.jpg`, `ref56_review2_actions_cmp.jpg` |
 | 63 | camera badge that did nothing (major, dead control); no БИН row (major); extra fields mixed into the main card; save not pinned (minor) | all; БИН/ИИН is read-only from the application view and never sent | no email (not in the profile contract); no logo upload or «…» menu (no action for an active company); city, address and WhatsApp in an extra card; description limit 300 (server) vs 200 | DESIGN_LOCAL_VERIFIED | `ref63_review2_cmp.jpg` |
+
+
+## 2026-12-24 services review
+
+Refs 33-40 and 42-46 compared with their references at least twice in the local headless harness
+(`apps/zangar_business/test/service_review_capture_test.dart`), evidence `ref<NN>_review2_cmp.jpg`.
+Not DEV_VERIFIED. Photo areas show placeholders because the harness cannot load the server image URLs.
+The shared `BizAppBar` header (back arrow in the brand row, root captures have none) is unchanged.
+
+| Ref | Fixed | Remaining (minor or honest absence) |
+|---|---|---|
+| 33 | order count and price line from `GET .../stats`, glyph fallback | no «…»; category/refresh actions; chip count badge is plain text |
+| 34 | card around the list, icon colours, chevron on the selected row | no «…» menu |
+| 35 | three cards, labelled fields, duration row, category banner under parameters | no «Требуется выезд» contract field; description limit 500; required master/hours/included; third type «Везде» |
+| 36 | labelled price, visit fee row, add-on rows | fixed/range price cards absent: `PUT .../content` is a full replacement with no partner read side; no commission claim |
+| 37 | heading, limits pill, selected count, dashed area, round remove button | no drag-and-drop; 2 MB, WebP allowed |
+| 38 | description/type/duration labels and icons | extra hours, master and add-on rows |
+| 39 | full-screen gradient; an offer held for moderation is no longer reported as published | vector badge instead of the 3D illustration |
+| 40 | «…» menu (status, edit), cards, type wording | icon tiles; gallery strip does not stretch |
+| 42 | labelled fields, price and duration side by side, type dropdown, gallery card with badge and add tile | category is optional (no star); extra required fields; smaller tiles |
+| 43 | cards, state pill, results card | «Переходы» has no source; no scheduling chevron; archive instead of delete (owner decision) |
+| 44 | sheet proportions | none beyond type metrics |
+| 45 | archived offers excluded from counts, larger rows | Material category icons; refresh instead of «…» |
+| 46 | cover size, state pill aware of moderation, archived hidden | cover smaller than the mock; refresh instead of «…» |

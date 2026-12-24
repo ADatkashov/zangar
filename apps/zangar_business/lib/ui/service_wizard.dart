@@ -279,9 +279,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                               _invalid = {};
                             }),
                           ),
-                          1 => wizardCard(
-                            context,
-                            ServiceDetailsStep(
+                          1 => ServiceDetailsStep(
                               title: _title,
                               summary: _summary,
                               master: _master,
@@ -295,7 +293,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                               onSlot: (v) => setState(() => _slot = v ?? _slot),
                               type: _type,
                               onType: (t) => setState(() => _type = t),
-                            ),
                           ),
                           2 => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

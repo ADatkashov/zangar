@@ -6,8 +6,8 @@ import 'biz_chrome.dart';
 import 'service_deactivation.dart';
 import 'service_counters_card.dart';
 import 'service_extras_card.dart';
+import 'service_field.dart';
 import 'service_photos.dart';
-import 'service_type_row.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
@@ -232,7 +232,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
               picker: widget.photoPicker,
               uploader: widget.photoUploader,
             ),
-            const SizedBox(height: ZSpace.lg),
+            const SizedBox(height: ZSpace.md),
           ] else ...[
             Text(
               s['svcPhotosTitle'],
@@ -242,111 +242,103 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             Text(s['svcPhotosAfterCreate'], style: TextStyle(color: z.muted)),
             const SizedBox(height: ZSpace.md),
           ],
-          TextField(
-            key: const Key('svc-title'),
-            controller: _title,
-            maxLength: 120,
-            decoration: InputDecoration(
-              labelText: s['svcName'],
-              errorText: err('title', 'svcRequired'),
-            ),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          if (_categories.isNotEmpty) ...[
-            DropdownButtonFormField<String?>(
-              key: const Key('svc-category'),
-              initialValue: _categories.any((c) => c.id == _category)
-                  ? _category
-                  : null,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: s['svcCategory'],
-                prefixIcon: const Icon(
-                  Icons.layers_outlined,
-                  color: Color(0xFF7025EF),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LabeledField(
+                  label: s['wizNameLabel'],
+                  isRequired: true,
+                  child: TextField(key: const Key('svc-title'), controller: _title, maxLength: 120, decoration: InputDecoration(errorText: err('title', 'svcRequired'))),
                 ),
-              ),
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(s['svcNoCategory']),
-                ),
-                for (final c in _categories)
-                  DropdownMenuItem<String?>(
-                    value: c.id,
-                    child: Text(c.title(s.lang)),
+                if (_categories.isNotEmpty) ...[
+                  LabeledField(
+                    label: s['svcCategory'],
+                    child: DropdownButtonFormField<String?>(
+                      key: const Key('svc-category'),
+                      initialValue: _categories.any((c) => c.id == _category) ? _category : null,
+                      isExpanded: true,
+                      decoration: InputDecoration(prefixIcon: Icon(Icons.layers_outlined, color: z.primary)),
+                      items: [
+                        DropdownMenuItem<String?>(value: null, child: Text(s['svcNoCategory'])),
+                        for (final c in _categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.title(s.lang))),
+                      ],
+                      onChanged: (v) => setState(() => _category = v),
+                    ),
                   ),
-              ],
-              onChanged: (v) => setState(() => _category = v),
-            ),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          TextField(
-            key: const Key('svc-summary'),
-            controller: _summary,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: s['svcSummary'],
-              errorText: err('summary', 'svcRequired'),
-            ),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          // Ref 42: cost and duration side by side.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('svc-price'),
-                  controller: _price,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: s['svcPrice'],
-                    suffixText: '₸',
-                    errorText: err('price', 'svcPriceInvalid'),
-                  ),
+                  const SizedBox(height: ZSpace.md),
+                ],
+                LabeledField(
+                  label: s['svcDescriptionLabel'],
+                  isRequired: true,
+                  child: TextField(key: const Key('svc-summary'), controller: _summary, maxLength: 500, maxLines: 3, decoration: InputDecoration(errorText: err('summary', 'svcRequired'))),
                 ),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  key: const Key('svc-slot'),
-                  initialValue: _slot,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: s['svcSlot']),
-                  items: [
-                    for (final m in {...slotChoices, _slot}.toList()..sort())
-                      DropdownMenuItem(
-                        value: m,
-                        child: Text(formatServiceDuration(s, m)),
+                // Ref 42: cost and duration side by side.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: LabeledField(
+                        label: s['svcPriceLabel'],
+                        isRequired: true,
+                        child: TextField(
+                          key: const Key('svc-price'),
+                          controller: _price,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(prefixText: '${s['svcFrom']} ', suffixText: '₸', errorText: err('price', 'svcPriceInvalid')),
+                        ),
                       ),
+                    ),
+                    const SizedBox(width: ZSpace.md),
+                    Expanded(
+                      child: LabeledField(
+                        label: s['svcDurationLabel'],
+                        isRequired: true,
+                        child: DropdownButtonFormField<int>(
+                          key: const Key('svc-slot'),
+                          initialValue: _slot,
+                          isExpanded: true,
+                          items: [for (final m in {...slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text(formatServiceDuration(s, m)))],
+                          onChanged: (v) => setState(() => _slot = v ?? _slot),
+                        ),
+                      ),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _slot = v ?? _slot),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          TextField(
-            key: const Key('svc-master'),
-            controller: _master,
-            maxLength: 120,
-            decoration: InputDecoration(
-              labelText: s['svcMaster'],
-              errorText: err('master', 'svcRequired'),
+                const SizedBox(height: ZSpace.md),
+                LabeledField(
+                  label: s['svcType'],
+                  isRequired: true,
+                  child: DropdownButtonFormField<ServiceType>(
+                    key: const Key('svc-type'),
+                    initialValue: _type,
+                    isExpanded: true,
+                    decoration: InputDecoration(prefixIcon: Icon(Icons.home_outlined, color: z.primary)),
+                    items: [
+                      for (final (type, label) in const [(ServiceType.home, 'svcTypeHomeVisit'), (ServiceType.office, 'svcTypeOffice'), (ServiceType.both, 'svcTypeBoth')])
+                        DropdownMenuItem(value: type, child: Text(s[label], key: Key('svc-type-${type.name}'), overflow: TextOverflow.ellipsis)),
+                    ],
+                    onChanged: (v) => setState(() => _type = v ?? _type),
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: ZSpace.md),
+          LabeledField(
+            label: s['svcMaster'],
+            isRequired: true,
+            child: TextField(key: const Key('svc-master'), controller: _master, maxLength: 120, decoration: InputDecoration(errorText: err('master', 'svcRequired'))),
+          ),
           const SizedBox(height: ZSpace.sm),
-          TextField(
-            key: const Key('svc-included'),
-            controller: _included,
-            minLines: 2,
-            maxLines: 6,
-            decoration: InputDecoration(
-              labelText: s['svcIncluded'],
-              helperText: s['svcIncludedHelp'],
-              errorText: err('included', 'svcIncludedInvalid'),
+          LabeledField(
+            label: s['svcIncluded'],
+            child: TextField(
+              key: const Key('svc-included'),
+              controller: _included,
+              minLines: 2,
+              maxLines: 6,
+              decoration: InputDecoration(helperText: s['svcIncludedHelp'], errorText: err('included', 'svcIncludedInvalid')),
             ),
           ),
           const SizedBox(height: ZSpace.md),
@@ -354,32 +346,20 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextField(
-                  key: const Key('svc-start'),
-                  controller: _start,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: s['svcFromTime'],
-                    errorText: err('start', 'svcTimeInvalid'),
-                  ),
+                child: LabeledField(
+                  label: s['svcFromTime'],
+                  child: TextField(key: const Key('svc-start'), controller: _start, keyboardType: TextInputType.datetime, decoration: InputDecoration(errorText: err('start', 'svcTimeInvalid'))),
                 ),
               ),
               const SizedBox(width: ZSpace.md),
               Expanded(
-                child: TextField(
-                  key: const Key('svc-end'),
-                  controller: _end,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: s['svcToTime'],
-                    errorText: err('end', 'svcTimeInvalid'),
-                  ),
+                child: LabeledField(
+                  label: s['svcToTime'],
+                  child: TextField(key: const Key('svc-end'), controller: _end, keyboardType: TextInputType.datetime, decoration: InputDecoration(errorText: err('end', 'svcTimeInvalid'))),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: ZSpace.md),
-          ServiceTypeRow(type: _type, onChanged: (t) => setState(() => _type = t)),
           const SizedBox(height: ZSpace.lg),
           ServiceExtrasCard(visitFee: _visit, visitInvalid: _invalid.contains('visit'), addons: _addons, onAddons: (a) => setState(() => _addons = a)),
           const SizedBox(height: ZSpace.lg),
