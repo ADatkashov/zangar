@@ -382,3 +382,16 @@ Remaining deviations (minor):
 - No «…» menu: a closed order has no action to put there.
 - The three bottom rows open in place (chevron turns down) instead of navigating; «Детали заказа» holds address, map, executor, stages, photos and master comment. «Смета» and «Комментарии» appear only when an estimate or a customer note exists.
 - Header is about 15 dp taller and does not overlap the summary card; side margins follow the 16 dp token; the mock status bar is absent in the harness.
+
+## 2026-12-24 team forms (refs 48, 50, 54, 68)
+
+Local headless harness (`test/team_forms_capture_test.dart`, 800x1600), before and two compare rounds; final evidence `ref{48,50,54,68}_finish_cmp.jpg`. Tests: `test/team_forms_test.dart`. Not checked on a DEV device; statuses unchanged.
+
+| ref | done | remaining deviations |
+|---|---|---|
+| 48 add | specialization is a drop-down of `GET /api/v1/partner/categories` with free text kept; phone starts with +7; specialization in its own card | no photo and no role cards (no API fields); no country selector; specialization not required; extra experience field; Pro toggle off by default; button follows the content instead of the screen bottom; shared outlined field style |
+| 50 edit | stored phone is read-only with a lock (editable while none is stored); specialization drop-down; schedule as title + row opening the editor | initials instead of photo; no employment type or schedule-kind tabs (no API fields); experience and status switches kept, so the save button is below the fold |
+| 68 invite | phone first with +7, then name, specialization, experience; send icon; Pro toggle removed from this route; number normalized and format checked before sending | no flag or contact picker; no employment type; no schedule row (the specialist does not exist yet, so there is nothing to open); experience kept |
+| 54 orders | shared header (correct brand mark); status marker with check/dot; price, number and slot range from the order; four filter chips fit on the canvas | service tile instead of photo; status names are the real order statuses (no «На паузе»); refresh instead of the overflow menu; fewer cards per screen |
+
+Behavior notes: the lock is a client rule (the API still accepts a new phone), so a mistyped stored number cannot be corrected in this app. A category picked from the drop-down is saved in RU, KK and EN; typed text is saved in the current language only.

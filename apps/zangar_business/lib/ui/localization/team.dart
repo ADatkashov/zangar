@@ -1,4 +1,6 @@
 const teamRu = <String, String>{
+  'specialtyPick': 'Выберите или введите специализацию',
+  'specialistPhoneFormat': 'Проверьте номер: например, +7 701 123 45 67',
   'specialistPhoneTaken': 'Сотрудник с таким номером уже есть в компании',
   'employeeFormAddTitle': 'Добавление сотрудника',
   'employeeFormEditTitle': 'Редактировать профиль',
@@ -70,6 +72,8 @@ const teamRu = <String, String>{
 };
 
 const teamKk = <String, String>{
+  'specialtyPick': 'Мамандықты таңдаңыз немесе жазыңыз',
+  'specialistPhoneFormat': 'Нөмірді тексеріңіз: мысалы, +7 701 123 45 67',
   'specialistPhoneTaken': 'Осындай нөмірлі қызметкер компанияда бұрыннан бар',
   'employeeFormAddTitle': 'Қызметкер қосу',
   'employeeFormEditTitle': 'Профильді өңдеу',
@@ -141,6 +145,8 @@ const teamKk = <String, String>{
 };
 
 const teamEn = <String, String>{
+  'specialtyPick': 'Pick or type a specialization',
+  'specialistPhoneFormat': 'Check the number, e.g. +7 701 123 45 67',
   'specialistPhoneTaken':
       'A specialist with this number already exists in the company',
   'employeeFormAddTitle': 'Add employee',
