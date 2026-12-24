@@ -28,6 +28,8 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
   late final _whatsapp = TextEditingController(text: widget.initial.whatsapp ?? '');
   String? _city;
   List<(String slug, String label)>? _cities;
+  /// Registration number of the approved application: shown read-only, never sent.
+  (String label, String number)? _registration;
   bool _busy = false;
   String? _error;
 
@@ -53,6 +55,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     if (!_citiesRequested) {
       _citiesRequested = true;
       _loadCities();
+      _loadRegistration();
     }
   }
 
@@ -82,6 +85,18 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
       setState(() => _cities = cities);
     } catch (_) {
       if (mounted) setState(() => _cities = const []); // falls back to a slug text field below
+    }
+  }
+
+  Future<void> _loadRegistration() async {
+    try {
+      final company = (await widget.api.load())['company'];
+      if (company is! Map) return;
+      final number = company['registrationNumber']?.toString().trim() ?? '';
+      if (!mounted || number.isEmpty) return;
+      setState(() => _registration = (company['legalForm'] == 'SOLE_TRADER' ? 'companyIin' : 'companyBin', number));
+    } catch (_) {
+      // Not the representative's account or an older server: the row stays absent.
     }
   }
 
@@ -155,9 +170,38 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     );
   }
 
+  Widget _legalRow(IconData icon, String label, String value, Key key) {
+    final t = Theme.of(context).textTheme;
+    final colors = ZangarColors.of(context);
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF7025EF), size: 20),
+        const SizedBox(width: ZSpace.sm),
+        Flexible(flex: 2, child: Text(label, style: t.bodySmall?.copyWith(color: colors.muted))),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(
+          flex: 3,
+          child: Text(
+            value,
+            key: key,
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: ZSpace.xs),
+        Icon(Icons.lock_outline, size: 16, color: colors.muted),
+      ],
+    );
+  }
+
   InputDecoration _box({IconData? prefix}) => InputDecoration(
         prefixIcon: prefix == null ? null : Icon(prefix, color: const Color(0xFF7025EF)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFA98CF5))),
         isDense: true,
         counterText: '', // the live counter below the field is the only one (ref 63)
       );
@@ -182,29 +226,14 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Icon(Icons.apartment_outlined, color: Color(0xFF7025EF), size: 40),
-                        ),
-                        Positioned(
-                          right: -6,
-                          bottom: -6,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: const BoxDecoration(color: Color(0xFF7025EF), shape: BoxShape.circle),
-                            child: const Icon(Icons.photo_camera_outlined, size: 14, color: Colors.white),
-                          ),
-                        ),
-                      ],
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(Icons.apartment_outlined, color: Color(0xFF7025EF), size: 40),
                     ),
                     const SizedBox(width: ZSpace.md),
                     Expanded(
@@ -246,18 +275,74 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                   maxLength: 120,
                   decoration: _box(),
                 ),
-                _counter(_tradeName.text.trim().length, 120),
-                const SizedBox(height: ZSpace.sm),
+                const SizedBox(height: ZSpace.md),
                 _label(s, s['companyActivity']),
                 TextField(
                   key: const Key('company-description'),
                   controller: _description,
                   maxLength: 300,
+                  minLines: 2,
                   maxLines: 3,
                   decoration: _box(),
                 ),
                 _counter(_description.text.trim().length, 300),
                 const SizedBox(height: ZSpace.sm),
+                _label(s, s['companyPhone'], required: true),
+                TextField(
+                  key: const Key('company-phone'),
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: _box(prefix: Icons.call_outlined),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          // Legal identity is server-owned: shown read-only with a lock.
+          Container(
+            key: const Key('company-legal-card'),
+            padding: const EdgeInsets.all(ZSpace.md),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s['companyLegalTitle'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.sm),
+                _legalRow(Icons.apartment_outlined, s['companyLegalName'], widget.initial.legalName ?? '—', const Key('company-legal-name')),
+                if (_registration case (final label, final number)) ...[
+                  const SizedBox(height: ZSpace.sm),
+                  _legalRow(Icons.badge_outlined, s[label], number, const Key('company-registration-number')),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          Container(
+            padding: const EdgeInsets.all(ZSpace.md),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                const SizedBox(width: ZSpace.sm),
+                Expanded(child: Text(s['companyLegalNote'], style: t.bodyMedium)),
+              ],
+            ),
+          ),
+          const SizedBox(height: ZSpace.md),
+          // Editable fields the mock omits; the server contract requires city and address.
+          ZCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s['companyMoreContacts'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.md),
                 _label(s, s['companyCity']),
                 if (_cities != null && _cities!.isNotEmpty)
                   DropdownButtonFormField<String>(
@@ -282,15 +367,6 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                   maxLength: 240,
                   decoration: _box(),
                 ),
-                _counter(_address.text.trim().length, 240),
-                const SizedBox(height: ZSpace.sm),
-                _label(s, s['companyPhone'], required: true),
-                TextField(
-                  key: const Key('company-phone'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: _box(prefix: Icons.call_outlined),
-                ),
                 const SizedBox(height: ZSpace.md),
                 _label(s, s['companyWhatsapp']),
                 TextField(
@@ -302,74 +378,32 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
-          // Legal identity is server-owned: shown read-only with a lock.
-          Container(
-            key: const Key('company-legal-card'),
-            padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(s['companyLegalTitle'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: ZSpace.sm),
-                Row(
-                  children: [
-                    const Icon(Icons.apartment_outlined, color: Color(0xFF7025EF), size: 20),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(child: Text(s['companyLegalName'], style: t.bodySmall?.copyWith(color: colors.muted))),
-                    Flexible(
-                      child: Text(
-                        widget.initial.legalName ?? '—',
-                        key: const Key('company-legal-name'),
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.xs),
-                    Icon(Icons.lock_outline, size: 16, color: colors.muted),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          Container(
-            padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(s['companyLegalNote'], style: t.bodyMedium)),
-              ],
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: ZSpace.md),
-            Text(
-              _error!,
-              key: const Key('company-edit-error'),
-              style: t.bodyMedium?.copyWith(color: colors.danger),
-            ),
-          ],
-          const SizedBox(height: ZSpace.lg),
-          FilledButton(
-            key: const Key('company-save'),
-            onPressed: _busy ? null : _save,
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-            child: Text(s['companySaveChanges']),
-          ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  key: const Key('company-edit-error'),
+                  style: t.bodyMedium?.copyWith(color: colors.danger),
+                ),
+                const SizedBox(height: ZSpace.sm),
+              ],
+              FilledButton(
+                key: const Key('company-save'),
+                onPressed: _busy ? null : _save,
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+                child: Text(s['companySaveChanges']),
+              ),
+            ],
+          ),
+        ),
       ),
     ));
   }

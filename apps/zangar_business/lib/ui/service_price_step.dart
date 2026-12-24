@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
 
+import 'service_field.dart';
 import 'service_wizard_layout.dart';
 
 class ServicePriceStep extends StatelessWidget {
@@ -40,14 +41,18 @@ class ServicePriceStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: ZSpace.md),
-        TextField(
-          key: const Key('svc-price'),
-          controller: price,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: s['wizFixedPriceHint'],
-            suffixText: '₸',
-            errorText: invalid.contains('price') ? s['svcPriceInvalid'] : null,
+        LabeledField(
+          label: s['svcPriceLabel'],
+          isRequired: true,
+          child: TextField(
+            key: const Key('svc-price'),
+            controller: price,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              hintText: s['wizFixedPriceHint'],
+              suffixText: '₸',
+              errorText: invalid.contains('price') ? s['svcPriceInvalid'] : null,
+            ),
           ),
         ),
         const SizedBox(height: ZSpace.md),

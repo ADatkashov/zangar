@@ -24,12 +24,16 @@ class OrderSpecialistCard extends StatelessWidget {
     required this.stats,
     required this.busy,
     required this.onCall,
+    this.onOpen,
   });
   final Order order;
   final Specialist? specialist;
   final SpecialistStats? stats;
   final bool busy;
   final VoidCallback onCall;
+
+  /// Opens the employee profile (ref 18 chevron); null while the specialist record is not loaded.
+  final VoidCallback? onOpen;
 
   String _executorInitials() {
     final name = (order.specialistName ?? '').trim();
@@ -88,7 +92,10 @@ class OrderSpecialistCard extends StatelessWidget {
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
-                  child: Column(
+                  child: InkWell(
+                    key: const Key('order-specialist-open'),
+                    onTap: onOpen,
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -120,6 +127,7 @@ class OrderSpecialistCard extends StatelessWidget {
                         ),
                     ],
                   ),
+                  ),
                 ),
                 if (specialist?.phone != null && specialist!.phone!.isNotEmpty)
                   IconButton(
@@ -134,6 +142,8 @@ class OrderSpecialistCard extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
+                if (onOpen != null)
+                  ExcludeSemantics(child: InkWell(onTap: onOpen, child: Icon(Icons.chevron_right, color: z.muted))),
               ],
             ),
         ],

@@ -8,6 +8,7 @@ import 'biz_chrome.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'specialist_form.dart';
+import 'specialist_status_pill.dart';
 import 'strings.dart';
 import 'team_stats_screen.dart';
 
@@ -326,11 +327,6 @@ class _TeamScreenState extends State<TeamScreen> {
     final theme = Theme.of(context);
     final stats = _stats[p.id];
     final specialty = p.specialtyFor(s.lang);
-    final (stKind, stLabel) = !p.active
-        ? (ZStatusKind.neutral, s['teamStInactive'])
-        : p.available
-        ? (ZStatusKind.confirmed, s['teamStActive'])
-        : (ZStatusKind.pending, s['offShift']);
     final initials = p.name.trim().isEmpty
         ? '?'
         : p.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
@@ -402,7 +398,7 @@ class _TeamScreenState extends State<TeamScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: ZStatusBadge(kind: stKind, label: stLabel),
+                        child: SpecialistStatusPill(person: p),
                       ),
                     ),
                     const SizedBox(height: 6),

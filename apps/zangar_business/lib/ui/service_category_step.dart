@@ -26,6 +26,13 @@ class ServiceCategoryStep extends StatelessWidget {
   final ValueChanged<String> onSelect;
   IconData _categoryIcon(ServiceCategory c) => serviceCategoryIcon('${c.titleRu} ${c.titleEn}');
 
+  /// Ref 34: electrics are orange, the garden green, the rest violet.
+  Color _categoryColor(IconData icon, ZangarColors z) => icon == Icons.bolt_outlined
+      ? const Color(0xFFF59E0B)
+      : icon == Icons.yard_outlined
+      ? const Color(0xFF16A34A)
+      : z.primary;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -35,7 +42,7 @@ class ServiceCategoryStep extends StatelessWidget {
       for (final c in categories)
         if (q.isEmpty || c.title(s.lang).toLowerCase().contains(q)) c,
     ];
-    return Column(
+    return wizardCard(context, Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         wizardHeading(context, s['wizPickCategory']),
@@ -67,7 +74,7 @@ class ServiceCategoryStep extends StatelessWidget {
             style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
           ),
       ],
-    );
+    ));
   }
 
   Widget _categoryTile(BuildContext context, ServiceCategory c, ZangarColors z, Strings s) {
@@ -88,7 +95,7 @@ class ServiceCategoryStep extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm + 2),
           child: Row(
             children: [
-              Icon(_categoryIcon(c), color: z.primary, size: 26),
+              Icon(_categoryIcon(c), color: _categoryColor(_categoryIcon(c), z), size: 28),
               const SizedBox(width: ZSpace.md),
               Expanded(
                 child: Text(
@@ -96,7 +103,8 @@ class ServiceCategoryStep extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              selected ? Icon(Icons.check_circle, color: z.primary) : Icon(Icons.chevron_right, color: z.muted),
+              if (selected) ...[Icon(Icons.check_circle, color: z.primary), const SizedBox(width: ZSpace.sm)],
+              Icon(Icons.chevron_right, color: z.ink),
             ],
           ),
         ),

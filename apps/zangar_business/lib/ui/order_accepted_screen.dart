@@ -59,10 +59,13 @@ class OrderAcceptedScreen extends StatelessWidget {
                 style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: ZSpace.sm),
-              Text(
-                s['acceptedBody'].replaceAll('{number}', order.orderNumber),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted, fontSize: 17),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ZSpace.xl),
+                child: Text(
+                  s['acceptedBody'].replaceAll('{number}', order.orderNumber),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(color: colors.ink, fontSize: 17, height: 1.5),
+                ),
               ),
               const SizedBox(height: ZSpace.lg),
               ZCard(
@@ -110,7 +113,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                         Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes), style: theme.textTheme.bodyLarge)),
                       ],
                     ),
-                    const SizedBox(height: ZSpace.sm),
+                    _rowDivider(colors),
                     Row(
                       children: [
                         const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
@@ -119,7 +122,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                       ],
                     ),
                     if (order.customerName != null) ...[
-                      const SizedBox(height: ZSpace.sm),
+                      _rowDivider(colors),
                       Row(
                         children: [
                           const Icon(Icons.person_outline, color: Color(0xFF7025EF), size: 22),
@@ -146,7 +149,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                               icon: const Icon(Icons.call_outlined, color: Color(0xFF7025EF)),
                               style: IconButton.styleFrom(
                                 backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                shape: const CircleBorder(),
                               ),
                             ),
                         ],
@@ -155,7 +158,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: ZSpace.lg),
+              const SizedBox(height: ZSpace.xl),
               FilledButton.icon(
                 key: const Key('accepted-assign'),
                 onPressed: () async {
@@ -181,6 +184,11 @@ class OrderAcceptedScreen extends StatelessWidget {
   }
 }
 
+Widget _rowDivider(ZangarColors colors) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+  child: Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
+);
+
 /// Ref 20 emblem: green scalloped seal with a white check and confetti
 /// triangles, drawn (no image asset exists for it).
 class _AcceptedSeal extends StatelessWidget {
@@ -188,8 +196,8 @@ class _AcceptedSeal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-    width: 170,
-    height: 118,
+    width: 210,
+    height: 124,
     child: CustomPaint(painter: _SealPainter()),
   );
 }
@@ -200,17 +208,17 @@ class _SealPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.height / 2 * 0.92;
+    final radius = size.height / 2 * 0.86;
     // Scalloped seal: 12 bumps around the circle.
     final seal = Path();
-    const bumps = 12;
+    const bumps = 10;
     for (var i = 0; i < bumps; i++) {
       final a0 = (i / bumps) * 2 * math.pi;
       final a1 = ((i + 1) / bumps) * 2 * math.pi;
       final amid = (a0 + a1) / 2;
       final p0 = center + Offset(math.cos(a0) * radius, math.sin(a0) * radius);
       final p1 = center + Offset(math.cos(a1) * radius, math.sin(a1) * radius);
-      final pc = center + Offset(math.cos(amid) * radius * 1.09, math.sin(amid) * radius * 1.09);
+      final pc = center + Offset(math.cos(amid) * radius * 1.22, math.sin(amid) * radius * 1.22);
       if (i == 0) {
         seal.moveTo(p0.dx, p0.dy);
       } else {
@@ -241,12 +249,12 @@ class _SealPainter extends CustomPainter {
     }
 
     final w = size.width, h = size.height;
-    tri([Offset(w * 0.16, h * 0.38), Offset(w * 0.21, h * 0.33), Offset(w * 0.19, h * 0.45)], const Color(0xFF2563EB));
-    tri([Offset(w * 0.13, h * 0.55), Offset(w * 0.19, h * 0.52), Offset(w * 0.17, h * 0.62)], const Color(0xFFFACC15));
-    tri([Offset(w * 0.18, h * 0.72), Offset(w * 0.23, h * 0.68), Offset(w * 0.22, h * 0.78)], const Color(0xFF2563EB));
-    tri([Offset(w * 0.79, h * 0.30), Offset(w * 0.84, h * 0.36), Offset(w * 0.78, h * 0.38)], const Color(0xFF2563EB));
-    tri([Offset(w * 0.83, h * 0.42), Offset(w * 0.89, h * 0.46), Offset(w * 0.83, h * 0.52)], const Color(0xFFFACC15));
-    tri([Offset(w * 0.80, h * 0.58), Offset(w * 0.85, h * 0.56), Offset(w * 0.84, h * 0.64)], const Color(0xFF8B5CF6));
+    tri([Offset(w * 0.07, h * 0.38), Offset(w * 0.12, h * 0.33), Offset(w * 0.10, h * 0.45)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.04, h * 0.55), Offset(w * 0.10, h * 0.52), Offset(w * 0.08, h * 0.62)], const Color(0xFFFACC15));
+    tri([Offset(w * 0.09, h * 0.72), Offset(w * 0.14, h * 0.68), Offset(w * 0.13, h * 0.78)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.88, h * 0.30), Offset(w * 0.93, h * 0.36), Offset(w * 0.87, h * 0.38)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.92, h * 0.42), Offset(w * 0.98, h * 0.46), Offset(w * 0.92, h * 0.52)], const Color(0xFFFACC15));
+    tri([Offset(w * 0.89, h * 0.58), Offset(w * 0.94, h * 0.56), Offset(w * 0.93, h * 0.64)], const Color(0xFF8B5CF6));
     // White check.
     final check = Path()
       ..moveTo(center.dx - radius * 0.38, center.dy + radius * 0.02)

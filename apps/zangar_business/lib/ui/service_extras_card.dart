@@ -38,6 +38,25 @@ class _ServiceExtrasCardState extends State<ServiceExtrasCard> {
     if (added != null) widget.onAddons([...widget.addons, added]);
   }
 
+  void _setVisit(bool on) => setState(() {
+    _visit = on;
+    if (!on) widget.visitFee.clear();
+  });
+
+  Widget _visitField(Strings s, ZangarColors z) => TextField(
+    key: const Key('svc-visit-fee'),
+    controller: widget.visitFee,
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    decoration: InputDecoration(
+      isDense: true,
+      hintText: s['svcVisitFee'],
+      prefixText: '+ ',
+      suffixText: '₸',
+      errorText: widget.visitInvalid ? s['svcVisitInvalid'] : null,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -48,63 +67,56 @@ class _ServiceExtrasCardState extends State<ServiceExtrasCard> {
       children: [
         Text(s['svcExtras'], style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20)),
         const SizedBox(height: ZSpace.xs),
-        InkWell(
-          key: const Key('svc-visit-check'),
-          onTap: () => setState(() {
-            _visit = !_visit;
-            if (!_visit) widget.visitFee.clear();
-          }),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-            child: Row(
-              children: [
-                Checkbox(
-                  value: _visit,
-                  onChanged: (v) => setState(() {
-                    _visit = v ?? false;
-                    if (!_visit) widget.visitFee.clear();
-                  }),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const Key('svc-visit-check'),
+                onTap: () => _setVisit(!_visit),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
+                  child: Row(
+                    children: [
+                      Checkbox(value: _visit, onChanged: (v) => _setVisit(v ?? false)),
+                      Expanded(child: Text(s['svcVisit'], style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                    ],
+                  ),
                 ),
-                Expanded(child: Text(s['svcVisit'], style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-              ],
+              ),
             ),
-          ),
+            if (_visit && !widget.visitInvalid)
+              SizedBox(width: 128, child: _visitField(s, z)),
+          ],
         ),
-        if (_visit)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: TextField(
-              key: const Key('svc-visit-fee'),
-              controller: widget.visitFee,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: s['svcVisitFee'], suffixText: '₸', errorText: widget.visitInvalid ? s['svcVisitInvalid'] : null),
-            ),
-          ),
-        for (var i = 0; i < widget.addons.length; i++)
+        // An invalid sum needs the full width for its message.
+        if (_visit && widget.visitInvalid) _visitField(s, z),
+        for (var i = 0; i < widget.addons.length; i++) ...[
+          const Divider(height: 1),
           Padding(
             key: Key('svc-addon-$i'),
             padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.addons[i].title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                      Text('+${formatPrice(widget.addons[i].price)}', style: TextStyle(color: z.primary, fontWeight: FontWeight.w600)),
-                    ],
+                Checkbox(value: true, onChanged: (_) => widget.onAddons([...widget.addons]..removeAt(i))),
+                Expanded(child: Text(widget.addons[i].title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                DecoratedBox(
+                  decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(999)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Text('+${formatPrice(widget.addons[i].price)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ),
                 IconButton(
                   key: Key('svc-addon-remove-$i'),
                   tooltip: s['svcAddonRemove'],
+                  visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.close, color: z.muted),
                   onPressed: () => widget.onAddons([...widget.addons]..removeAt(i)),
                 ),
               ],
             ),
           ),
+        ],
         const SizedBox(height: ZSpace.xs),
         OutlinedButton.icon(
           key: const Key('svc-addon-add'),

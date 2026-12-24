@@ -1,5 +1,10 @@
 # Next task
 
+## Business — screen review finished, 2026-12-24
+- Refs 11-16, 18-20, 22-27, 32-40, 42-47, 56, 63 reviewed against their references and raised to DESIGN_LOCAL_VERIFIED (local headless harness only). No Business reference is left in DESIGN_IN_PROGRESS; kept deviations are in design/verification/business/MATRIX.md.
+- Combined tree: analyze clean, 246 passed / 103 skipped, architecture and complexity gates pass.
+- Next: DEV verification (blocked, emulator dies during the capture tour). No screen is DEV_VERIFIED.
+
 ## Business — finishing built screens, 2026-12-24
 - Refs 53 (day view in the employee calendar), 30 (cancelled order with inline chronology), 48/50/54/68 (employee forms and orders), 41 (service statistics) and 06 (company information) finished against their references; local headless compares only. Local checks on the combined tree: Business analyze clean, 235 passed / 89 skipped, architecture and complexity gates pass.
 - Statuses in docs/production/business/SCREEN_STATUS_MATRIX.md updated to DESIGN_LOCAL_VERIFIED where only minor deviations remain. No screen is DEV_VERIFIED.
@@ -10,13 +15,13 @@
 - DEV: образ main `3bf5a481` (digest `sha256:8355205565…`), миграции V77/V78 и grants — DB run 51605998462, deploy run 51606313550 (оба success).
 - Съёмка run 51607039081 (APK run 51604991607): 28 снимков секций. Admins не снят: пункт скрыт в меню у аккаунта без прав (`access.showAdmins`); Finance и Disputes — «недостаточно прав».
 - Не сделано: сравнение новых экранов с референсами не проводилось, статусы не повышены. Экран заказов и широкие (desktop) таблицы этим прогоном не проверены.
-- Блокер: B-RBAC-DEV — тестовому DEV-аккаунту Control нужна роль оператора; выдача только с разрешения владельца.
+- B-RBAC-DEV снят: с разрешения владельца выдана роль `super_admin` тестовому DEV-аккаунту (run 51634731993, отзыв `mode=revoke`). Захват run 51636212760: Finance, Disputes, Administrators открываются с данными; с референсами не сравнивались.
 - Следующий шаг: раунды сравнения по DESIGN_MISMATCH, начиная с секций из этого прогона.
 
 ## Control — состояние на 2026-12-24
 - Влиты #881–#883, #887, #888, #895, #898; DEV backend задеплоен (digest sha256:246a2b17…, DB run 51517233110 применил недостающие runtime-права).
 - DEV-захват разделов: run 51520168657. Ни один экран не DEV_VERIFIED.
-- Блокер B-RBAC-DEV (нет операторской роли у тестового аккаунта), B-BANNER (запись баннеров) — решения владельца.
+- B-RBAC-DEV (снят 2026-12-24, см. выше), B-BANNER (запись баннеров) — решения владельца.
 - Следующий шаг: попарное сравнение слотов с референсами по этим снимкам (light и dark), затем исправления; после снятия B-RBAC-DEV — захват финансов, споров и администраторов.
 
 ## Pro screen-by-screen programme (started 2026-12-21)

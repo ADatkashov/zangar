@@ -158,10 +158,14 @@ def profile(t):
     t.visit("payment-methods", "Способы оплаты", "Способы оплаты")
 
     def addresses():
-        t.open("Адреса")
+        t.open("Мои адреса")
         t.expect("Мои адреса", "addresses")
         t.visit("add-address", "Добавить адрес", "Указать на карте", backs=2)
     t.step("addresses", addresses)
+
+
+def settings_screens(t):
+    """Separate from [profile]: the CI emulator does not survive one long run."""
     t.tab("Профиль")
 
     def settings():
@@ -203,7 +207,7 @@ def profile(t):
     t.step("settings", settings)
 
 
-PARTS = {"orders": orders, "profile": profile}
+PARTS = {"orders": orders, "profile": profile, "settings": settings_screens}
 
 
 def run(h, package, output, part):

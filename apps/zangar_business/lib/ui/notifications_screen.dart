@@ -13,8 +13,8 @@ enum _NtfFilter { all, orders, company, system }
 /// (Все / Заказы / Компания / Система), day sections (Сегодня/Вчера/дата),
 /// kind-tinted cards with medallion icons, HH:mm times and unread dots.
 /// The partner feed carries only booking events, so Компания/Система are
-/// honest empty tabs (no such source exists server-side); order numbers and
-/// payment amounts from the mock are likewise absent from the contract.
+/// honest empty tabs (no such source exists server-side); payment amounts from the
+/// mock are likewise absent from the contract. Order numbers come with the feed.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.api, this.openBookingId});
 
@@ -99,10 +99,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   String _title(Strings s, FeedItem n) => switch (n.action) {
-        'create' => s['newOrderTitle'],
+        'create' => _numbered(s['newOrderTitle'], n),
         'confirm' => s['ntfTitleNeedsSpecialist'],
-        'complete' || 'completion_confirmed' => s['ntfTitleCompleted'],
+        'complete' || 'completion_confirmed' => _numbered(s['ntfTitleCompleted'], n),
         _ => describeFeedItem(n, (k) => s[k]),
+      };
+
+  /// Ref 15 puts the order number in the title of the new and completed cards.
+  String _numbered(String title, FeedItem n) => n.orderNumber == null ? title : '$title №${n.orderNumber}';
+
+  String _subtitle(Strings s, FeedItem n) => switch (n.action) {
+        'create' => s['ntfSubService'].replaceAll('{title}', n.serviceTitle),
+        'completion_confirmed' => s['ntfSubClientConfirmed'],
+        _ when n.action == 'complete' || n.orderNumber == null => n.serviceTitle,
+        _ => '№${n.orderNumber} · ${n.serviceTitle}',
       };
 
   ({IconData icon, Color medallionBg, Color iconColor, Color? cardBg}) _kind(FeedItem n) {
@@ -186,14 +196,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _filtersBar(Strings s) {
     final hasUnread = (_feed?.items ?? const []).any(_isUnread);
-    return SingleChildScrollView(
+    // Ref 15 spreads the pills over the full width; narrow or large-text screens scroll.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: [
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: constraints.maxWidth),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         _pill(s, _NtfFilter.all, s['disputeAll'], const Key('ntf-filter-all')),
         _pill(s, _NtfFilter.orders, s['ntfFilterOrders'], const Key('ntf-filter-orders'), unreadDot: hasUnread),
         _pill(s, _NtfFilter.company, s['ntfFilterCompany'], const Key('ntf-filter-company')),
         _pill(s, _NtfFilter.system, s['ntfFilterSystem'], const Key('ntf-filter-system')),
       ]),
+      ),
+    ),
     );
   }
 
@@ -227,8 +243,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title(s, n), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(n.orderNumber == null ? n.serviceTitle : '№${n.orderNumber} · ${n.serviceTitle}', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                    Text(_title(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(_subtitle(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colors.ink)),
                   ],
                 ),
               ),

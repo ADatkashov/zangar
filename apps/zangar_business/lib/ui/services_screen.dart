@@ -41,6 +41,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
   bool _failed = false;
   bool _loading = false;
   String? _changingOffer;
+  final _orderCounts = <String, Future<int?>>{};
+
+  /// Asked once per visible card; a failure (or a role without access) stays an honest «—».
+  Future<int?> _ordersOf(String id) => _orderCounts[id] ??= widget.api
+      .serviceStats(id)
+      .then<int?>((stats) => stats.ordersTotal)
+      .catchError((Object _) => null);
 
   @override
   void initState() {
@@ -59,7 +66,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
     try {
       final offers = await widget.api.list();
       if (!mounted) return;
-      setState(() => _list = offers);
+      setState(() {
+        _orderCounts.clear();
+        _list = offers;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
@@ -331,6 +341,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         final offer = shown[i];
                         return ServiceOfferCard(
                           offer: offer,
+                          orders: _ordersOf(offer.id),
                           busy: _busy,
                           busyHere: _changingOffer == offer.id,
                           onOpen: () => _openDetails(offer),

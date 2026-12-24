@@ -346,7 +346,9 @@ void main() {
     await pumpWidgetUnder(t, ServiceFormScreen(api: api, existing: existing), size: const Size(400, 1800));
     expect(t.widget<TextField>(find.byKey(const Key('svc-visit-fee'))).controller!.text, '700');
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
-    await tapKey(t, 'svc-type-home');
+    await tapKey(t, 'svc-type');
+    await t.tap(find.byKey(const Key('svc-type-home')).last);
+    await t.pumpAndSettle();
     await tapKey(t, 'svc-addon-remove-0');
     await tapKey(t, 'svc-save');
     expect(api.lastInput!.serviceType, ServiceType.home);
