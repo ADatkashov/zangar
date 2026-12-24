@@ -65,6 +65,8 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-name')), findsOneWidget); // the card opens the employee profile
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 100);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-edit')));
@@ -85,6 +87,8 @@ void main() {
     await t.pumpAndSettle();
     api.updateError = const OrdersApiException(409, 'has_live_jobs');
     await t.tap(find.byKey(const Key('specialist-sp2')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
