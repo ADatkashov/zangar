@@ -70,6 +70,50 @@ class OnboardingFrame extends StatelessWidget {
   /// Refs 05-10: smaller mark, tighter header than the sign-in steps.
   final bool compact;
 
+  bool get _backBesideMark => compact && onBack != null && trailing == null;
+
+  Widget _back() => BackButton(onPressed: onBack, color: const Color(0xFF6419E8));
+
+  /// Refs 02-10: clover mark over the wordmark, pill under it.
+  Widget _brand(ThemeData theme) => Center(
+    child: Column(
+      children: [
+        _CloverMark(size: compact ? 40 : 70),
+        SizedBox(height: compact ? 4 : 8),
+        Text(
+          'ZANGAR',
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            fontSize: compact ? 27 : 32,
+            height: compact ? 1.15 : null,
+            letterSpacing: 1,
+          ),
+        ),
+        SizedBox(height: compact ? 3 : 5),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF6419E8),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 16 : 38,
+              vertical: compact ? 1 : 5,
+            ),
+            child: Text(
+              'BUSINESS',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: Colors.white,
+                fontSize: compact ? 10 : null,
+                letterSpacing: 3.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -99,56 +143,28 @@ class OnboardingFrame extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 children: [
-                  if (onBack != null || trailing != null)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  if (!_backBesideMark) ...[
+                    if (onBack != null || trailing != null)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (onBack != null) _back() else const SizedBox.shrink(),
+                          ?trailing,
+                        ],
+                      ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Refs 05-10: the back arrow shares the row with the brand mark.
+                  if (_backBesideMark)
+                    Stack(
                       children: [
-                        if (onBack != null)
-                          BackButton(onPressed: onBack, color: const Color(0xFF6419E8))
-                        else
-                          const SizedBox.shrink(),
-                        ?trailing,
+                        _brand(theme),
+                        PositionedDirectional(start: -8, top: 0, child: _back()),
                       ],
-                    ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Column(
-                      children: [
-                        // Refs 02-10: clover mark over the wordmark, pill under it.
-                        _CloverMark(size: compact ? 42 : 70),
-                        const SizedBox(height: 8),
-                        Text(
-                          'ZANGAR',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 32,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6419E8),
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: compact ? 30 : 38,
-                              vertical: compact ? 2 : 5,
-                            ),
-                            child: Text(
-                              'BUSINESS',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: Colors.white,
-                                letterSpacing: 3.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: compact ? 16 : 36),
+                    )
+                  else
+                    _brand(theme),
+                  SizedBox(height: compact ? 14 : 36),
                   Semantics(
                     header: true,
                     child: Text(
@@ -162,13 +178,16 @@ class OnboardingFrame extends StatelessWidget {
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      subtitle!,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.35),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: compact ? 36 : 0),
+                      child: Text(
+                        subtitle!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(fontSize: compact ? 16 : 17, height: 1.35),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 26),
+                  SizedBox(height: compact ? 14 : 26),
                   ...children,
                 ],
               ),

@@ -161,7 +161,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
       _legalForm = section?['legalForm'] as String? ?? 'LLP';
       _sector = section?['sector'] as String?;
     }
-    if (step == OnboardingStep.profile) _city = section?['city'] as String?;
+    if (step == OnboardingStep.profile) _city = section?['city'] as String? ?? OnboardingOptions(_setup, 'ru').onlySlug('cities');
   }
 
   TextEditingController _controller(String key) =>

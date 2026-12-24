@@ -45,6 +45,12 @@ const serviceLifecycleRu = <String, String>{
   'svcStatsLoadFailed': 'Не удалось загрузить статистику',
   'svcStatsNote': 'Просмотры — открытия карточки услуги клиентами. Выручка — завершённые заказы, созданные за период.',
   'svcStatsNoViews': 'За период просмотров не было',
+  'svcRecentOrders': 'Последние заказы',
+  'svcAllOrders': 'Все заказы',
+  'svcRecentEmpty': 'Заказов по этой услуге пока нет',
+  'svcRecentFailed': 'Не удалось загрузить заказы',
+  'svcToday': 'Сегодня',
+  'svcYesterday': 'Вчера',
 };
 
 const serviceLifecycleKk = <String, String>{
@@ -94,6 +100,12 @@ const serviceLifecycleKk = <String, String>{
   'svcStatsLoadFailed': 'Статистиканы жүктеу мүмкін болмады',
   'svcStatsNote': 'Қаралымдар — клиенттердің қызмет карточкасын ашуы. Түсім — кезеңде жасалған аяқталған тапсырыстар.',
   'svcStatsNoViews': 'Кезеңде қаралым болған жоқ',
+  'svcRecentOrders': 'Соңғы тапсырыстар',
+  'svcAllOrders': 'Барлық тапсырыстар',
+  'svcRecentEmpty': 'Бұл қызмет бойынша тапсырыс әлі жоқ',
+  'svcRecentFailed': 'Тапсырыстарды жүктеу мүмкін болмады',
+  'svcToday': 'Бүгін',
+  'svcYesterday': 'Кеше',
 };
 
 const serviceLifecycleEn = <String, String>{
@@ -143,4 +155,10 @@ const serviceLifecycleEn = <String, String>{
   'svcStatsLoadFailed': 'Could not load statistics',
   'svcStatsNote': 'Views are customer opens of the service card. Revenue is completed orders created in the period.',
   'svcStatsNoViews': 'No views in this period',
+  'svcRecentOrders': 'Recent orders',
+  'svcAllOrders': 'All orders',
+  'svcRecentEmpty': 'No orders for this service yet',
+  'svcRecentFailed': 'Could not load orders',
+  'svcToday': 'Today',
+  'svcYesterday': 'Yesterday',
 };
