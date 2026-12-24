@@ -27,7 +27,6 @@ class _DeactivateServiceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),

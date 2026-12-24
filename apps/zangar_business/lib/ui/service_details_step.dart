@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'service_field.dart';
 import 'strings.dart';
 
 import 'service_type_row.dart';
@@ -87,6 +88,7 @@ class ServiceDetailsStep extends StatelessWidget {
           const Divider(height: ZSpace.lg),
           ServiceTypeRow(type: type, onChanged: onType),
         ]),
+        if (cat != null) ...[const SizedBox(height: ZSpace.md), wizardInfo(context, s['wizShownInCategory'].replaceAll('{name}', cat.title(s.lang)))],
         const SizedBox(height: ZSpace.md),
         // Not in the mock, but required by `POST /partner/services`.
         card([
@@ -126,7 +128,6 @@ class ServiceDetailsStep extends StatelessWidget {
             ),
           ),
         ]),
-        if (cat != null) ...[const SizedBox(height: ZSpace.md), wizardInfo(context, s['wizShownInCategory'].replaceAll('{name}', cat.title(s.lang)))],
       ],
     );
   }

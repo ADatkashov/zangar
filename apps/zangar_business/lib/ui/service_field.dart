@@ -106,3 +106,73 @@ class DashedBorderPainter extends CustomPainter {
   @override
   bool shouldRepaint(DashedBorderPainter old) => old.color != color;
 }
+
+/// Dashed «add photo» square (ref 42).
+class AddPhotoTile extends StatelessWidget {
+  const AddPhotoTile({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: CustomPaint(
+          painter: DashedBorderPainter(color: z.primary.withValues(alpha: .6), radius: 14),
+          child: SizedBox(
+            width: 104,
+            height: 104,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add, color: z.primary, size: 30),
+                Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: z.primary, fontSize: 13, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White round «×» on a photo (refs 37, 42).
+class RemovePhotoButton extends StatelessWidget {
+  const RemovePhotoButton({super.key, required this.tooltip, required this.onTap});
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: const Padding(padding: EdgeInsets.all(5), child: Icon(Icons.close, size: 18, color: Color(0xFF1B1B3A))),
+      ),
+    ),
+  );
+}
+
+/// «Главное» badge of the first photo.
+class MainPhotoBadge extends StatelessWidget {
+  const MainPhotoBadge({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: ZangarColors.of(context).primary, borderRadius: BorderRadius.circular(8)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+    ),
+  );
+}

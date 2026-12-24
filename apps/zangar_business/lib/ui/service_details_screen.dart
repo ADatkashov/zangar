@@ -332,7 +332,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
               _row(s, Icons.schedule_outlined, s['svcDurationLabel'], formatServiceDuration(s, _offer.slotMinutes), const Key('svc-details-edit-duration')),
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-              _row(s, Icons.work_outline, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
+              _row(s, Icons.location_on_outlined, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
             ],
           ),
         ),

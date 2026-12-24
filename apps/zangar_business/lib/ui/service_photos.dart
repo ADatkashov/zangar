@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'service_field.dart';
 import 'strings.dart';
 
 /// The gallery contract accepts JPEG, PNG or WebP up to 2 MiB (`ImageSpec`); the server re-checks both.
@@ -283,60 +284,36 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
     final s = Strings.of(context);
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    return Column(
+    final existing = _existingLoaded ? _visibleExisting() : const <GalleryImage>[];
+    return SoftCard(
       key: const Key('svc-photos'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(s['svcPhotosTitle'], style: theme.textTheme.titleMedium),
-        const SizedBox(height: ZSpace.sm),
-        if (_existingLoaded && _visibleExisting().isNotEmpty) ...[
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
-            children: [for (final image in _visibleExisting()) _existingTile(s, colors, image)],
-          ),
-          const SizedBox(height: ZSpace.sm),
-        ],
-        if (_photos.isNotEmpty) ...[
+      padding: const EdgeInsets.all(ZSpace.sm + 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Wrap(
             spacing: ZSpace.sm,
             runSpacing: ZSpace.sm,
             children: [
-              for (var i = 0; i < _photos.length; i++)
-                _tile(s, colors, i, _photos[i]),
+              for (final (i, image) in existing.indexed) _existingTile(s, colors, image, main: i == 0),
+              for (var i = 0; i < _photos.length; i++) _tile(s, colors, i, _photos[i]),
+              AddPhotoTile(key: const Key('svc-photos-add'), label: s['svcPhotosAdd'], onTap: _busy ? null : _add),
             ],
           ),
-          const SizedBox(height: ZSpace.sm),
-        ],
-        if (_error != null) ...[
-          Text(
-            _error!,
-            key: const Key('svc-photos-error'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.danger,
-              fontWeight: FontWeight.w600,
+          if (_error != null) ...[
+            const SizedBox(height: ZSpace.sm),
+            Text(_error!, key: const Key('svc-photos-error'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger, fontWeight: FontWeight.w600)),
+          ],
+          if (_hasPending || _busy) ...[
+            const SizedBox(height: ZSpace.sm),
+            FilledButton(
+              key: const Key('svc-photos-upload'),
+              onPressed: _busy || !_hasPending ? null : _upload,
+              child: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s['svcPhotosUpload']),
             ),
-          ),
-          const SizedBox(height: ZSpace.sm),
+          ],
         ],
-        OutlinedButton.icon(
-          key: const Key('svc-photos-add'),
-          onPressed: _busy ? null : _add,
-          icon: const Icon(Icons.photo_library_outlined),
-          label: Text(s['svcPhotosAdd']),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        FilledButton(
-          key: const Key('svc-photos-upload'),
-          onPressed: _busy || !_hasPending ? null : _upload,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(s['svcPhotosUpload']),
-        ),
-      ],
+      ),
     );
   }
 
@@ -348,7 +325,7 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
     ];
   }
 
-  Widget _existingTile(Strings s, ZangarColors colors, GalleryImage image) {
+  Widget _existingTile(Strings s, ZangarColors colors, GalleryImage image, {required bool main}) {
     return SizedBox(
       key: Key('svc-gallery-${image.id}'),
       width: 104,
@@ -376,15 +353,11 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
                     ),
                   ),
           ),
+          if (main) Positioned(left: 6, bottom: 6, child: MainPhotoBadge(label: s['wizPhotoMain'])),
           Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              key: Key('svc-gallery-delete-${image.id}'),
-              tooltip: s['svcGalleryDelete'],
-              onPressed: _busy ? null : () => _deleteExisting(image),
-              icon: const Icon(Icons.delete_outlined),
-            ),
+            top: 4,
+            right: 4,
+            child: RemovePhotoButton(key: Key('svc-gallery-delete-${image.id}'), tooltip: s['svcGalleryDelete'], onTap: _busy ? null : () => _deleteExisting(image)),
           ),
         ],
       ),
@@ -434,14 +407,9 @@ class _ServicePhotosSectionState extends State<ServicePhotosSection> {
               ),
               if (item.status != _PhotoStatus.uploaded)
                 Positioned(
-                  top: 0,
-                  right: 0,
-                  child: IconButton(
-                    key: Key('svc-photo-remove-$index'),
-                    tooltip: s['svcPhotosRemove'],
-                    onPressed: _busy ? null : () => _remove(item),
-                    icon: const Icon(Icons.close),
-                  ),
+                  top: 4,
+                  right: 4,
+                  child: RemovePhotoButton(key: Key('svc-photo-remove-$index'), tooltip: s['svcPhotosRemove'], onTap: _busy ? null : () => _remove(item)),
                 ),
             ],
           ),

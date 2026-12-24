@@ -403,3 +403,26 @@ Local harness, not a device capture; statuses are unchanged (DESIGN_IN_PROGRESS)
 **Ref 41 service statistics.** Service-titled card (cover, name, pill, category, price), 7/30/90 pills, 2x2 tiles with orders/revenue in the reference positions, daily chart with round axis, per-day dates and a latest-day bubble, «Последние заказы» from `GET /partner/booking-requests` filtered by `serviceId` (two rows, «Все заказы» lists the rest, a row opens the order). Kept deviations: no «Сегодня»/custom period (`analytics?days` is 7/30/90 only, 90 kept instead); «Переходы в заказ» has no source (the tile is «Завершено»); no previous-period deltas; default period stays 30 days (capture selects 7); order rows show the booked slot, not the creation time (not in the partner list), and the list is capped by the server at 200 bookings ordered by urgency then slot; status badges use design-system colours, icons and wording («Выполнен»); no «⋯» (no action behind it) and no card chevron; the definitions note stays at the bottom; fixture has no cover photo; no back arrow because the screen is the capture root.
 
 **Ref 06 company information.** Back arrow beside a smaller brand mark (compact onboarding steps 05-10), two-line subtitle, dashed logo tile, lavender compact fields, counter inside the description, «Дополнительный контакт (WhatsApp)»; the whole form and «Продолжить» fit the 800x1600 canvas. City is preselected only from the saved profile or when `/setup` offers exactly one active city. Kept deviations: no address locate button (no geolocation in onboarding); the format hint keeps the real rule («рекомендуем», not «минимум»); generic chat glyph instead of the WhatsApp logo; fields are 44 dp high (tap target) so the button sits about 40 px higher than in the mock.
+
+## 2026-12-24 services review
+
+Refs 33-40 and 42-46 compared with their references at least twice in the local headless harness
+(`apps/zangar_business/test/service_review_capture_test.dart`), evidence `ref<NN>_review2_cmp.jpg`.
+Not DEV_VERIFIED. Photo areas show placeholders because the harness cannot load the server image URLs.
+The shared `BizAppBar` header (back arrow in the brand row, root captures have none) is unchanged.
+
+| Ref | Fixed | Remaining (minor or honest absence) |
+|---|---|---|
+| 33 | order count and price line from `GET .../stats`, glyph fallback | no «…»; category/refresh actions; chip count badge is plain text |
+| 34 | card around the list, icon colours, chevron on the selected row | no «…» menu |
+| 35 | three cards, labelled fields, duration row, category banner under parameters | no «Требуется выезд» contract field; description limit 500; required master/hours/included; third type «Везде» |
+| 36 | labelled price, visit fee row, add-on rows | fixed/range price cards absent: `PUT .../content` is a full replacement with no partner read side; no commission claim |
+| 37 | heading, limits pill, selected count, dashed area, round remove button | no drag-and-drop; 2 MB, WebP allowed |
+| 38 | description/type/duration labels and icons | extra hours, master and add-on rows |
+| 39 | full-screen gradient; an offer held for moderation is no longer reported as published | vector badge instead of the 3D illustration |
+| 40 | «…» menu (status, edit), cards, type wording | icon tiles; gallery strip does not stretch |
+| 42 | labelled fields, price and duration side by side, type dropdown, gallery card with badge and add tile | category is optional (no star); extra required fields; smaller tiles |
+| 43 | cards, state pill, results card | «Переходы» has no source; no scheduling chevron; archive instead of delete (owner decision) |
+| 44 | sheet proportions | none beyond type metrics |
+| 45 | archived offers excluded from counts, larger rows | Material category icons; refresh instead of «…» |
+| 46 | cover size, state pill aware of moderation, archived hidden | cover smaller than the mock; refresh instead of «…» |

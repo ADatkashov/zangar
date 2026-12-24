@@ -142,15 +142,15 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           const Align(alignment: Alignment.centerLeft, child: BizBrand()),
-          const SizedBox(height: ZSpace.xl),
+          const SizedBox(height: ZSpace.xl * 2.5),
           Center(
             child: CustomPaint(
               key: const Key('svc-published-badge'),
-              size: const Size(190, 150),
+              size: const Size(210, 170),
               painter: _PublishedBadgePainter(),
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.lg),
           Text(
             s[pending ? 'svcModerationTitle' : 'svcPublishedSuccessTitle'],
             key: const Key('svc-published-title'),

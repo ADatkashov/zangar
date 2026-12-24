@@ -106,32 +106,11 @@ class ServicePhotoStep extends StatelessWidget {
           errorBuilder: (_, _, _) => const SizedBox(width: 96, height: 96, child: Icon(Icons.image_outlined)),
         ),
       ),
-      if (i == 0)
-        Positioned(
-          left: 6,
-          bottom: 6,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: ZangarColors.of(context).primary, borderRadius: BorderRadius.circular(8)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(
-                s['wizPhotoMain'],
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ),
+      if (i == 0) Positioned(left: 6, bottom: 6, child: MainPhotoBadge(label: s['wizPhotoMain'])),
       Positioned(
-        right: 2,
-        top: 2,
-        child: InkWell(
-          key: Key('wiz-photo-remove-$i'),
-          onTap: () => onRemove(i),
-          child: Tooltip(
-            message: s['svcPhotosRemove'],
-            child: const CircleAvatar(radius: 12, backgroundColor: Colors.white, child: Icon(Icons.close, size: 16)),
-          ),
-        ),
+        right: 4,
+        top: 4,
+        child: RemovePhotoButton(key: Key('wiz-photo-remove-$i'), tooltip: s['svcPhotosRemove'], onTap: () => onRemove(i)),
       ),
     ],
   );

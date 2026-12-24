@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'service_photos.dart';
-import 'price_format.dart' show formatPrice, formatServiceDuration;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
 import 'service_wizard_layout.dart';

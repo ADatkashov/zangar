@@ -363,7 +363,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                                 ),
                               ],
                             ),
-                            Text(formatPrice(offer.priceFrom), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(formatPrice(offer.priceFrom), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                             const SizedBox(height: ZSpace.xs),
                             Row(
                               children: [
