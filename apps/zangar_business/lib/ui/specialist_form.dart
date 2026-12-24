@@ -30,7 +30,8 @@ class SpecialistForm extends StatefulWidget {
 class _SpecialistFormState extends State<SpecialistForm> {
   late final TextEditingController _name = TextEditingController(text: widget.existing?.name ?? '');
   late final TextEditingController _phone = TextEditingController(text: widget.existing?.phone ?? (widget.existing == null ? specialistPhonePrefix : ''));
-  late final bool _phoneLocked = widget.existing?.phone?.isNotEmpty ?? false;
+  // Locked only once the number is the Pro account link; a mistyped one can still be fixed before that.
+  late final bool _phoneLocked = (widget.existing?.linked ?? false) && (widget.existing?.phone?.isNotEmpty ?? false);
   List<ServiceCategory> _categories = const [];
   String _storedSpecialty = '';
   late final TextEditingController _specialty = TextEditingController();
