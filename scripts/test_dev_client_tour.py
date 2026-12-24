@@ -45,7 +45,8 @@ class ClientTourTest(unittest.TestCase):
     def test_profile_part_names_each_capture_after_its_screen(self):
         ui = FakeUi()
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
-        self.assertIn("client-settings.png", ui.shots)
+        self.assertIn("client-add-address.png", ui.shots)
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "settings")
         self.assertIn("client-logout-dialog.png", ui.shots)
         self.assertEqual(len(ui.shots), len(set(ui.shots)))
 
@@ -53,7 +54,7 @@ class ClientTourTest(unittest.TestCase):
         ui = FakeUi(missing={"Избранное", "Оплатить заказ"})
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
         self.assertNotIn("client-favorites.png", ui.shots)
-        self.assertIn("client-settings.png", ui.shots)
+        self.assertIn("client-payment-methods.png", ui.shots)
         ui = FakeUi(missing={"Оплатить заказ"})
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "orders")
         self.assertNotIn("client-payment.png", ui.shots)

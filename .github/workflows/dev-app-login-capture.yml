@@ -57,9 +57,9 @@ on:
         options: [none, ru, kk]
         default: none
       client_tour:
-        description: Client role - read-only sweep of the order screens or of the profile/settings screens
+        description: Client role - read-only sweep of the order, profile or settings screens
         type: choice
-        options: [none, orders, profile]
+        options: [none, orders, profile, settings]
         default: none
       verify_new_screens:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)
