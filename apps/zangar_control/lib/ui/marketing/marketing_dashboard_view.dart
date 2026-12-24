@@ -74,7 +74,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
   }
 
   Widget _kpi(String key, String label, String value, IconData icon, String? delta, Loc l) =>
-      zKpiTile(context, key, label, delta == null ? value : '$value  $delta', icon, const Color(0xFF7939E4));
+      zKpiTile(context, key, label, value, icon, const Color(0xFF7939E4), note: delta);
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +91,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
     final z = ZangarColors.of(context);
     final conv = x.conversionBps == null
         ? null
-        : (x.previousConversionBps == null ? null : '${((x.conversionBps! - x.previousConversionBps!) / 100).toStringAsFixed(1)} п.п.');
+        : (x.previousConversionBps == null ? null : '${((x.conversionBps! - x.previousConversionBps!) / 100).toStringAsFixed(1)} ${l['mcPoints']}');
     final series = [for (final p in x.series) switch (_metric) { 'impressions' => p.impressions, 'clicks' => p.clicks, _ => p.orders }];
     final totalSources = x.sources.values.fold<int>(0, (a, b) => a + b);
     return RefreshIndicator(
@@ -121,7 +121,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
                   ChoiceChip(key: Key('mc-metric-$k'), label: Text(label), selected: _metric == k, onSelected: (_) => setState(() => _metric = k)),
               ]),
               const SizedBox(height: ZSpace.sm),
-              if (series.isEmpty)
+              if (series.every((v) => v == 0))
                 SizedBox(height: 80, child: Center(child: Text(l['mcSeriesEmpty'], key: const Key('mc-series-empty'))))
               else
                 SizedBox(height: 140, child: CustomPaint(painter: _BarsPainter(series, const Color(0xFF7939E4)))),
@@ -154,9 +154,8 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
               for (final b in x.banners)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    Expanded(child: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                    const SizedBox(width: ZSpace.sm),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text('${l['mcThImpressions']}: ${spaced(b.impressions)} · ${l['mcThClicks']}: ${spaced(b.clicks)} · ${l['mcThCtr']}: ${b.ctrBps == null ? '—' : bps(b.ctrBps!)}', key: Key('mc-banner-${b.id}'), style: t.bodySmall),
                   ]),
                 ),
@@ -172,7 +171,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
               for (final a in x.activities)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text('${dateTime(a.at)} · ${a.type} · ${a.title} · ${a.result}', style: t.bodySmall),
+                  child: Text('${dateTime(a.at)} · ${codeLabel(l, 'mcType', a.type)} · ${a.title} · ${codeLabel(l, 'mcSt', a.result)}', style: t.bodySmall),
                 ),
             ]),
           ),

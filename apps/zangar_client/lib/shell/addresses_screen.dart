@@ -570,7 +570,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               key: const Key('checkout-back'),
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent)),
+              child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent))),
             ),
           ),
           Expanded(
