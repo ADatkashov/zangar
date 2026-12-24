@@ -99,6 +99,10 @@ def client_account(token, reviewed_order, other_token):
         s, pr = call("GET", "/api/v1/me/profile", token); expect(s == 200 and pr["avatarUrl"] is None, f"avatar must be gone {s}")
         step("avatar", uploaded=True, readback="identical", removed=True)
 
+    s, sessions = call("GET", "/api/v1/me/security/sessions", token)
+    expect(s == 200 and any("zangar-client" in x["clients"] for x in sessions), f"sessions must name the app, not an internal id {s}")
+    step("sessions", named=True)
+
     path = "/api/v1/me/account-deletion"
     s, r = call("GET", path, token); expect(s == 200 and r["status"] == "none", f"no request yet {s} {r}")
     s, r = call("POST", path, token, {"confirm": False}); expect(s == 400, f"unconfirmed request must be refused {s}")

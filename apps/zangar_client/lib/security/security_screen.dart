@@ -326,7 +326,7 @@ class _SessionRow extends StatelessWidget {
                   ),
                 ],
               ]),
-              if (session.clients.isNotEmpty) Text(s['secClients'].replaceAll('{c}', session.clients.join(', ')), style: detail),
+              if (appNames(session.clients).isNotEmpty) Text(s['secClients'].replaceAll('{c}', appNames(session.clients).join(', ')), style: detail),
               if (session.lastAccessAt != null) Text(s['secLastAccess'].replaceAll('{d}', dateTimeText(s, session.lastAccessAt!)), style: detail),
               if (session.startedAt != null) Text(s['secStarted'].replaceAll('{d}', dateTimeText(s, session.startedAt!)), style: detail),
             ]),
