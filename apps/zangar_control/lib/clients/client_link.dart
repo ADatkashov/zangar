@@ -12,7 +12,12 @@ class ClientDirectoryLink extends ChangeNotifier {
   bool _loaded = false;
   bool _loading = false;
 
+  int? _total;
+
   bool isBlocked(String subject) => _blocked.contains(subject);
+
+  /// Number of blocked clients on the server; null until it has been read.
+  int? get blockedTotal => _total;
 
   /// Loads the blocked subjects once (up to 100 most recent; the badge is a hint, the card is authoritative).
   Future<void> ensureLoaded() async {
@@ -23,6 +28,7 @@ class ClientDirectoryLink extends ChangeNotifier {
       _blocked
         ..clear()
         ..addAll(page.items.map((b) => b.subject));
+      _total = page.total;
       _loaded = true;
     } on Object {
       // The badge is optional: on failure the list simply shows no indicator.
@@ -33,12 +39,15 @@ class ClientDirectoryLink extends ChangeNotifier {
 
   void setBlocked(String subject, bool blocked) {
     if (blocked ? _blocked.add(subject) : _blocked.remove(subject)) {
+      final total = _total;
+      if (total != null) _total = total + (blocked ? 1 : -1);
       notifyListeners();
     }
   }
 
   void reset() {
     _blocked.clear();
+    _total = null;
     _loaded = false;
   }
 }

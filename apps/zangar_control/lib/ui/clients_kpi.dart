@@ -1,60 +1,55 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-/// KPI tile of the clients list header (extracted from `ClientsScreen`).
-Widget clientKpiTile(
-  BuildContext context,
-  double width,
-  String key,
-  String label,
-  String value,
-  IconData icon,
-  Color tint,
-) {
-  final t = Theme.of(context).textTheme;
-  final z = ZangarColors.of(context);
-  return Padding(
-    padding: const EdgeInsets.only(right: ZSpace.md),
-    child: SizedBox(
-      width: width,
-      child: ZCard(
-        key: Key(key),
-        padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: width > 290 ? 28 : 16,
+import 'kpi_tiles.dart';
+import 'localization/admin_strings.dart';
+import 'strings.dart';
+
+/// KPI header of the clients list, in the order of ref 130: total, active, blocked, new.
+/// [blocked] is null without the client directory permission, and the tile is then absent.
+class ClientKpis extends StatelessWidget {
+  const ClientKpis({super.key, required this.total, required this.active, required this.recent, this.blocked});
+  final String total;
+  final String active;
+  final String recent;
+  final int? blocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    return KpiGrid(
+      tiles: [
+        KpiTile(
+          key: const Key('kpi-clients-total'),
+          label: s['cliTotal'],
+          value: total,
+          icon: Icons.people_outline,
+          tint: z.primary,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 21, color: tint),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: t.bodySmall?.copyWith(color: z.muted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    value,
-                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        KpiTile(
+          key: const Key('kpi-clients-active'),
+          label: s['cliActive30'],
+          value: active,
+          icon: Icons.person_add_alt_1_outlined,
+          tint: z.success.fg,
         ),
-      ),
-    ),
-  );
+        if (blocked != null)
+          KpiTile(
+            key: const Key('kpi-clients-blocked'),
+            label: AdminStrings.of(context)['cdBlockedKpi'],
+            value: '$blocked',
+            icon: Icons.block_outlined,
+            tint: z.danger,
+          ),
+        KpiTile(
+          key: const Key('kpi-clients-new'),
+          label: s['cliNew7'],
+          value: recent,
+          icon: Icons.auto_awesome_outlined,
+          tint: z.primary,
+        ),
+      ],
+    );
+  }
 }

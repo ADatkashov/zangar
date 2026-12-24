@@ -14,6 +14,7 @@ import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import '../shell/shell_layout.dart';
 import 'business_parts.dart';
+import 'company_card_screen.dart';
 import 'kpi_tiles.dart';
 import 'strings.dart';
 
@@ -94,148 +95,29 @@ class _BusinessScreenState extends State<BusinessScreen> {
   Partner? _historyFor;
 
   Future<void> _showFacts(Partner p) async {
-    final s = Strings.of(context);
-    final action = await showDialog<_CompanyAction>(
-      context: context,
-      builder: (_) => AlertDialog(
-        scrollable: true,
-        title: Text(s['bizFacts']),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                p.tradeName?.trim().isNotEmpty == true ? p.tradeName! : p.name,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: ZSpace.sm),
-              _factRow(s['bizThCity'], p.city ?? '—'),
-              _factRow(s['bizThServices'], '${p.servicesCount}'),
-              _factRow(s['bizThOrders'], '${p.ordersCount}'),
-              _factRow(s['bizThSpecialists'], '${p.specialistsCount}'),
-              if (p.createdAt != null)
-                _factRow(s['bizThCreated'], formatWhen(s.lang, p.createdAt!)),
-              if ((p.phone ?? '').isNotEmpty) _factRow(s['bizPhone'], p.phone!),
-              const Divider(height: 18),
-              Text(
-                s['bizThSpecialists'],
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: ZSpace.xs),
-              FutureBuilder<List<Specialist>>(
-                future: widget.partners.specialists(p.id),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const ZSkeleton(height: 48);
-                  }
-                  final team = snapshot.data ?? const <Specialist>[];
-                  if (snapshot.hasError) return Text(s['dirFailed']);
-                  if (team.isEmpty) return Text(s['specialistNoTeam']);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final sp in team)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Row(
-                            children: [
-                              Icon(
-                                sp.linked ? Icons.link : Icons.link_off,
-                                size: 16,
-                                color: const Color(0xFF7939E4),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  sp.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Flexible(
-                                child: Text(
-                                  sp.linked
-                                      ? s['onbLinked']
-                                      : s['onbNotLinked'],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+    final action = await Navigator.of(context).push<CompanyAction>(
+      MaterialPageRoute<CompanyAction>(
+        builder: (_) => CompanyCardScreen(
+          partner: p,
+          partners: widget.partners,
+          actions: {
+            if (widget.orders is PartnerAccrualApi) CompanyAction.accrual,
+            if (widget.orders is OrderHistoryApi) CompanyAction.orders,
+            if (widget.partners is PerformanceApi) CompanyAction.rating,
+          },
         ),
-        actions: [
-          if (widget.orders is PartnerAccrualApi)
-            TextButton.icon(
-              key: const Key('biz-accrual'),
-              onPressed: () =>
-                  Navigator.of(context).pop(_CompanyAction.accrual),
-              icon: const Icon(Icons.payments_outlined),
-              label: Text(s['finPayoutDetails']),
-            ),
-          if (widget.orders is OrderHistoryApi)
-            TextButton.icon(
-              key: const Key('biz-orders'),
-              onPressed: () => Navigator.of(context).pop(_CompanyAction.orders),
-              icon: const Icon(Icons.history),
-              label: Text(s['spOrdersHistory']),
-            ),
-          if (widget.partners is PerformanceApi)
-            TextButton.icon(
-              key: const Key('biz-performance'),
-              onPressed: () => Navigator.of(context).pop(_CompanyAction.rating),
-              icon: const Icon(Icons.star_outline),
-              label: Text(s['perfTitle']),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(s['close']),
-          ),
-        ],
       ),
     );
     if (!mounted) return;
-    if (action == _CompanyAction.accrual &&
+    if (action == CompanyAction.accrual &&
         widget.orders is PartnerAccrualApi) {
       await showPartnerAccrual(context, widget.orders!, p.id);
       return;
     }
     setState(() {
-      _performanceFor = action == _CompanyAction.rating ? p : null;
-      _historyFor = action == _CompanyAction.orders ? p : null;
+      _performanceFor = action == CompanyAction.rating ? p : null;
+      _historyFor = action == CompanyAction.orders ? p : null;
     });
-  }
-
-  Widget _factRow(String label, String value) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   bool _isNew(Partner p, DateTime now) =>
@@ -478,4 +360,3 @@ class _BusinessScreenState extends State<BusinessScreen> {
   }
 }
 
-enum _CompanyAction { orders, rating, accrual }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/control_destination.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import '../shell/control_backends.dart';
@@ -73,9 +74,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   void _open(ControlOrder o) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderDetailScreen(order: o, api: widget.api),
-      ),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api)),
     );
   }
 

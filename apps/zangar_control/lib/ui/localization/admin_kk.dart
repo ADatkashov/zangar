@@ -111,6 +111,7 @@ const adminKk = <String, String>{
   'cdOpen': 'ашық',
   'cdByStatus': 'Күйлер бойынша тапсырыстар',
   'cdBlockedBadge': 'Бұғатталған',
+  'cdBlockedKpi': 'Бұғатталғандар',
   'cdBlockedBy': 'Бұғаттаған',
   'cdBlockedAt': 'Қашан',
   'cdReason': 'Себебі',

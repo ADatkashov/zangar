@@ -111,6 +111,7 @@ const adminEn = <String, String>{
   'cdOpen': 'open',
   'cdByStatus': 'Orders by status',
   'cdBlockedBadge': 'Blocked',
+  'cdBlockedKpi': 'Blocked',
   'cdBlockedBy': 'Blocked by',
   'cdBlockedAt': 'When',
   'cdReason': 'Reason',

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/control_destination.dart';
 import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import '../partners/partners_api.dart';
@@ -387,9 +388,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
 
   void _open(ControlOrder order) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderDetailScreen(order: order, api: widget.api),
-      ),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute(order.id), builder: (_) => OrderDetailScreen(order: order, api: widget.api)),
     );
   }
 }

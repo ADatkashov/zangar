@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/control_destination.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import 'localization/wire_strings.dart';
 import 'order_detail_screen.dart';
 import 'orders_header.dart';
-import 'orders_kpi_strip.dart';
+import 'kpi_tiles.dart';
 import 'orders_list_views.dart';
 import 'orders_pager.dart';
 import 'orders_rows_views.dart';
@@ -145,7 +146,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     if (!mounted) return;
     setState(() => _opening = false);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api)),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute((full ?? row.toOrder()).id), builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api)),
     );
   }
 
@@ -219,7 +220,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             return LoadFailure(error: snap.error!, onRetry: () => setState(() => _legacy = null));
           }
           final ids = {for (final r in data.items) r.id};
-          return OrdersMapView(orders: [for (final o in snap.requireData) if (ids.contains(o.id)) o], onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(order: o, api: widget.api))));
+          return OrdersMapView(orders: [for (final o in snap.requireData) if (ids.contains(o.id)) o], onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api))));
         },
       );
     }
@@ -266,22 +267,21 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OrdersHeader(onRefresh: () => _load(reload: true)),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              children: [
-                OrdersKpiTile(
-                  tileKey: 'kpi-total',
+            child: KpiGrid(
+              tiles: [
+                KpiTile(
+                  key: const Key('kpi-total'),
                   label: _filters.active ? w['ordKpiFiltered'] : w['ordKpiTotal'],
-                  value: data?.total ?? 0,
+                  value: '${data?.total ?? 0}',
                   icon: Icons.shopping_bag_outlined,
                   tint: ZangarColors.of(context).primary,
                 ),
-                OrdersKpiTile(
-                  tileKey: 'kpi-problems',
+                KpiTile(
+                  key: const Key('kpi-problems'),
                   label: s['ordSegProblems'],
-                  value: data?.problems ?? 0,
+                  value: '${data?.problems ?? 0}',
                   icon: Icons.warning_amber_outlined,
                   tint: ZangarColors.of(context).danger,
                 ),
