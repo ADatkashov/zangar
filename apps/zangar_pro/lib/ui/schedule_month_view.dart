@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'schedule_format.dart';
 import 'strings.dart';
 import 'schedule_widgets.dart';
 
@@ -42,17 +43,27 @@ class ScheduleMonthGrid extends StatelessWidget {
       }
       final date = DateTime(first.year, first.month, dayNum);
       final isSelected = date == selected;
-      final hasJobs = jobsOnDay(jobs, date).isNotEmpty;
+      final dayJobs = jobsOnDay(jobs, date).length;
+      final hasJobs = dayJobs > 0;
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.all(1),
-          child: AspectRatio(
+          child: Semantics(
+            container: true,
+            button: true,
+            selected: isSelected,
+            label: [
+              formatWeekdayDate(s.lang, date),
+              if (hasJobs) formatOrdersCount(s, dayJobs),
+            ].join(', '),
+            child: AspectRatio(
             aspectRatio: 1.12,
             child: InkWell(
               key: Key('schedule-month-day-$dayNum-${first.month}'),
               borderRadius: BorderRadius.circular(ZSpace.radius),
               onTap: () => onSelect(date),
-              child: Container(
+              child: ExcludeSemantics(
+                child: Container(
                 constraints: const BoxConstraints(minHeight: ZSpace.minTarget),
                 decoration: BoxDecoration(
                   color: isSelected
@@ -95,8 +106,10 @@ class ScheduleMonthGrid extends StatelessWidget {
                       ),
                   ],
                 ),
+                ),
               ),
             ),
+          ),
           ),
         ),
       );
@@ -108,7 +121,7 @@ class ScheduleMonthGrid extends StatelessWidget {
           children: [
             IconButton(
               key: const Key('month-prev'),
-              tooltip: s['scheduleMonth'],
+              tooltip: s['a11yPrevMonth'],
               onPressed: () => onCursor(DateTime(first.year, first.month - 1)),
               icon: const Icon(Icons.chevron_left),
             ),
@@ -126,25 +139,27 @@ class ScheduleMonthGrid extends StatelessWidget {
             ),
             IconButton(
               key: const Key('month-next'),
-              tooltip: s['scheduleMonth'],
+              tooltip: s['a11yNextMonth'],
               onPressed: () => onCursor(DateTime(first.year, first.month + 1)),
               icon: const Icon(Icons.chevron_right),
             ),
           ],
         ),
-        Row(
-          children: [
-            for (var wd = 1; wd <= 7; wd++)
-              Expanded(
-                child: Text(
-                  weekdayShort(s.lang, wd),
-                  textAlign: TextAlign.center,
-                  style: t.bodySmall?.copyWith(
-                    color: wd >= 6 ? const Color(0xFFD33B33) : z.muted,
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              for (var wd = 1; wd <= 7; wd++)
+                Expanded(
+                  child: Text(
+                    weekdayShort(s.lang, wd),
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall?.copyWith(
+                      color: wd >= 6 ? const Color(0xFFD33B33) : z.muted,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: ZSpace.xs),
         for (var w = 0; w < weeks; w++)

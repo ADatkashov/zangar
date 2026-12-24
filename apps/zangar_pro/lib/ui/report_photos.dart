@@ -60,10 +60,16 @@ Widget reportPhotoGroup(
                   builder: (context, snap) {
                     final u = snap.data;
                     if (u == null || u.isEmpty) return placeholder();
-                    return Image.network(
-                      u,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => placeholder(),
+                    return Semantics(
+                      image: true,
+                      label: s['a11yPhoto']
+                          .replaceAll('{kind}', label)
+                          .replaceAll('{n}', '1'),
+                      child: Image.network(
+                        u,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => placeholder(),
+                      ),
                     );
                   },
                 ),

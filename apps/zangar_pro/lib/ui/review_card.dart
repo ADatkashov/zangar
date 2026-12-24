@@ -8,16 +8,21 @@ import 'strings.dart';
 /// Gold used by the rating stars of refs 61/62.
 const reviewStarColor = Color(0xFFF59E0B);
 
-Widget starsRow(int rating, {double size = 18}) => Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    for (var i = 1; i <= 5; i++)
-      Icon(
-        i <= rating ? Icons.star : Icons.star_border,
-        size: size,
-        color: reviewStarColor,
-      ),
-  ],
+Widget starsRow(Strings s, int rating, {double size = 18}) => Semantics(
+  label: s['a11yRating'].replaceAll('{n}', '$rating'),
+  child: ExcludeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            i <= rating ? Icons.star : Icons.star_border,
+            size: size,
+            color: reviewStarColor,
+          ),
+      ],
+    ),
+  ),
 );
 
 /// «10 дек. 2026» - the review date of the ref 61 cards.
@@ -63,11 +68,14 @@ class ReviewCard extends StatelessWidget {
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    starsRow(r.rating, size: 17),
-                    Text(
-                      ratingText(s, r.rating),
-                      style: t.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    starsRow(s, r.rating, size: 17),
+                    // The stars already speak the value.
+                    ExcludeSemantics(
+                      child: Text(
+                        ratingText(s, r.rating),
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     if (!r.published)

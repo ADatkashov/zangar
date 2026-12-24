@@ -24,7 +24,11 @@ import tools.jackson.databind.JsonNode;
 @AutoConfigureMockMvc
 class ControlPromoBannerEditTest extends IntegrationBase {
     @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry r) { props(r); }
+    static void properties(DynamicPropertyRegistry r) {
+        props(r);
+        // BookingApiTest.control() is the operator "ctl"; catalog, zone and promo writes need CATALOG_WRITE (ADR-016).
+        r.add("zangar.control.bootstrap-super-admins", () -> "ctl");
+    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;

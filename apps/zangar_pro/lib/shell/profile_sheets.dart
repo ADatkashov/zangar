@@ -50,7 +50,12 @@ class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
           for (final o in widget.options)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: InkWell(
+              // The radio glyph is the only visual cue of the choice.
+              child: Semantics(
+                button: true,
+                inMutuallyExclusiveGroup: true,
+                checked: _picked == o.$1,
+                child: InkWell(
                 key: o.$3,
                 borderRadius: BorderRadius.circular(16),
                 onTap: () => setState(() => _picked = o.$1),
@@ -87,6 +92,7 @@ class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
                     ],
                   ),
                 ),
+              ),
               ),
             ),
         ],
@@ -218,6 +224,7 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
               alignment: Alignment.centerRight,
               child: IconButton(
                 key: const Key('logout-close'),
+                tooltip: s['close'],
                 onPressed: () => Navigator.pop(ctx, false),
                 icon: const Icon(Icons.close),
               ),

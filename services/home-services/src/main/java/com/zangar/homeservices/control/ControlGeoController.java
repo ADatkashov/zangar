@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/geo")
 class ControlGeoController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     private final ControlGeoService geo;
     private final ControlGeoCoverageService coverage;
 
@@ -31,13 +33,13 @@ class ControlGeoController {
     }
 
     @PostMapping("/districts")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<District> createDistrict(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody DistrictInput body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geo.createDistrict(actor, body));
     }
 
     @PutMapping("/districts/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     District updateDistrict(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody DistrictInput body) {
         return geo.updateDistrict(actor, id, body);
     }
@@ -51,7 +53,7 @@ class ControlGeoController {
     }
 
     @PostMapping("/zones")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Zone> createZone(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody ZoneInput body) {
         Zone z = geo.createZone(actor, body);
         return ResponseEntity.created(URI.create("/api/v1/control/geo/zones/" + z.id())).body(z);
@@ -64,7 +66,7 @@ class ControlGeoController {
     }
 
     @PutMapping("/zones/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Zone updateZone(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ZoneInput body) {
         return geo.updateZone(actor, id, body);
     }

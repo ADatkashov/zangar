@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/checkout/strings_checkout.dart';
 import 'package:zangar_client/disputes/strings_threads.dart';
 import 'package:zangar_client/favorites/strings_favorites.dart';
+import 'package:zangar_client/legal/strings_legal.dart';
 import 'package:zangar_client/marketing/strings_marketing.dart';
 import 'package:zangar_client/orders/strings_orders.dart';
 import 'package:zangar_client/search/strings_search.dart';
@@ -21,6 +22,7 @@ const _publicTables = <String, Table>{
   'lib/checkout/strings_checkout.dart': checkoutStrings,
   'lib/disputes/strings_threads.dart': threadsStrings,
   'lib/favorites/strings_favorites.dart': favoritesStrings,
+  'lib/legal/strings_legal.dart': legalStrings,
   'lib/marketing/strings_marketing.dart': marketingStrings,
   'lib/orders/strings_orders.dart': ordersStrings,
   'lib/search/strings_search.dart': searchStrings,

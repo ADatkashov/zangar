@@ -47,14 +47,17 @@ class ProfileHelpScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        s['helpHeroTitle'],
-                        style: TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.25,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          s['helpHeroTitle'],
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: z.ink,
+                            height: 1.25,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -68,14 +71,17 @@ class ProfileHelpScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          Text(
-            s['helpFaqTitle'],
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: z.ink,
-              height: 1.25,
+          Semantics(
+            header: true,
+            child: Text(
+              s['helpFaqTitle'],
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: z.ink,
+                height: 1.25,
+              ),
             ),
           ),
           const SizedBox(height: ZSpace.sm),

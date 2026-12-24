@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/reviews_api.dart';
+import 'localization/wire_strings.dart';
 import 'strings.dart';
 
 /// Wide-screen review table (slot 076/077, ref-090 / ref-120 columns the contract can fill: review text, service and
@@ -52,7 +53,7 @@ class ReviewTable extends StatelessWidget {
                 4,
               ),
               cell(r?.orderNumber ?? s['ordersThNumber'], 2),
-              cell(r?.createdAt.split('T').first ?? s['catThCreated'], 2),
+              cell(r == null ? s['catThCreated'] : wireIsoStamp(r.createdAt), 2),
               cell(r == null ? s['rvRating'] : '${r.rating} ★', 2),
               Expanded(
                 flex: 3,

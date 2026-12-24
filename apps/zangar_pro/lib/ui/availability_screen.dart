@@ -87,14 +87,19 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               Material(
                 color: dark ? ProPalette.tileDark : const Color(0xFFEFE9E5),
                 borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  key: const Key('availability-back'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(Icons.chevron_left, size: 30, color: z.ink),
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: MaterialLocalizations.of(context).backButtonTooltip,
+                  child: InkWell(
+                    key: const Key('availability-back'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.chevron_left, size: 30, color: z.ink),
+                    ),
                   ),
                 ),
               ),
@@ -102,9 +107,12 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               Expanded(
                 child: MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.25,
-                  child: Text(
-                    s['availabilityTitle'],
-                    style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      s['availabilityTitle'],
+                      style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
+                    ),
                   ),
                 ),
               ),
@@ -144,7 +152,10 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                         child: Center(
                           child: Transform.scale(
                             scale: 1.4,
-                            child: Switch(
+                            child: Semantics(
+                              container: true,
+                              label: s['availableForOrders'],
+                              child: Switch(
                               key: const Key('availability-screen-switch'),
                               value: _on,
                               onChanged: _busy
@@ -161,6 +172,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                               ),
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,
+                            ),
                             ),
                           ),
                         ),
@@ -194,13 +206,19 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           ),
           if (_days case final days? when days.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text(s['workDaysTitle'], style: heading.copyWith(fontSize: 18)),
+            Semantics(
+              header: true,
+              child: Text(s['workDaysTitle'], style: heading.copyWith(fontSize: 18)),
+            ),
             const SizedBox(height: 10),
             WorkDayChips(days: days),
             const SizedBox(height: 18),
-            Text(
-              s['workIntervalsTitle'],
-              style: heading.copyWith(fontSize: 18),
+            Semantics(
+              header: true,
+              child: Text(
+                s['workIntervalsTitle'],
+                style: heading.copyWith(fontSize: 18),
+              ),
             ),
             const SizedBox(height: 4),
             Text(

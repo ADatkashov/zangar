@@ -68,10 +68,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      showRefreshFailed(context, e, _me);
+      _error = e;
+      setState(() => _loading = false);
     }
   }
 
@@ -187,7 +186,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         child: ListView(
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
-            Text(
+            Semantics(
+              header: true,
+              child: Text(
               switch (_mode) {
                 'day' => s['scheduleDayTitle'],
                 'week' => s['scheduleWeekTitle'],
@@ -200,6 +201,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 color: z.ink,
                 height: 1.2,
               ),
+            ),
             ),
             const SizedBox(height: ZSpace.md),
             ScheduleModeSwitch(
@@ -231,7 +233,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 children: [
                   IconButton(
                     key: const Key('week-prev'),
-                    tooltip: s['scheduleWeek'],
+                    tooltip: s['a11yPrevWeek'],
                     onPressed: () => setState(
                       () => _selected = _selected.subtract(
                         const Duration(days: 7),
@@ -256,7 +258,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ),
                   IconButton(
                     key: const Key('week-next'),
-                    tooltip: s['scheduleWeek'],
+                    tooltip: s['a11yNextWeek'],
                     onPressed: () => setState(
                       () => _selected = _selected.add(const Duration(days: 7)),
                     ),
@@ -276,6 +278,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             key: Key('schedule-day-${d.day}-${d.month}'),
                             weekday: weekdayShort(s.lang, d.weekday),
                             day: d.day,
+                            semanticsLabel: [
+                              formatWeekdayDate(s.lang, d),
+                              if (jobsOnDay(_jobs, d).isNotEmpty)
+                                formatOrdersCount(s, jobsOnDay(_jobs, d).length),
+                            ].join(', '),
                             selected: scheduleDay(d) == _selected,
                             weekend: d.weekday >= 6,
                             onTap: () =>

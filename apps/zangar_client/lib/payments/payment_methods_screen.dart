@@ -85,7 +85,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       await _load();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _addFailed = true);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['payActionError'])));
     }
   }
 
@@ -118,7 +118,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(s['orLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
+                                Text(s['payLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
                                 SizedBox(height: u(24)),
                                 GradientPill(key: const Key('methods-retry'), label: s['retry'], compact: true, onPressed: _load),
                               ],

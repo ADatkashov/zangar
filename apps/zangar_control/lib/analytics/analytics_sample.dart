@@ -27,6 +27,24 @@ class AnalyticsSample {
   final Map<String, String> categoryNames;
   final Map<String, String> cityNames;
 
+  static const _captured = {'succeeded', 'partially_refunded', 'refunded'};
+
+  int get _listCaptured => payments.where((p) => _captured.contains(p.status)).fold(0, (a, p) => a + p.amountTenge);
+  int get _listRefunded => payments.where((p) => _captured.contains(p.status)).fold(0, (a, p) => a + p.refundedTenge);
+
+  /// The all-time totals come from the settlement ledger, so they can never be below what the loaded (partial) payment list
+  /// shows. When they are, some captured payments have no ledger entries and the ledger figure would be wrong.
+  bool get ledgerIncomplete {
+    final ledger = totals['gmvTenge'];
+    return ledger != null && _listCaptured > ledger;
+  }
+
+  /// GMV, refunds and after-refunds: the ledger's, or those of the loaded payments when the ledger is incomplete. Null when
+  /// the server sent no totals.
+  int? get gmvTenge => ledgerIncomplete ? _listCaptured : totals['gmvTenge'];
+  int? get refundsTenge => ledgerIncomplete ? _listRefunded : totals['refundsTenge'];
+  int? get retainedTenge => ledgerIncomplete ? _listCaptured - _listRefunded : totals['retainedTenge'];
+
   static Future<List<T>> _optional<T>(Future<List<T>> Function()? fetch) async {
     if (fetch == null) return const [];
     try {

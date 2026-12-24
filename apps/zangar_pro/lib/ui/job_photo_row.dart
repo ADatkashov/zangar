@@ -85,15 +85,21 @@ class JobPhotoRow extends StatelessWidget {
                         color: ProPalette.tile(dark),
                       );
                     }
-                    return Image.network(
-                      url,
-                      width: 36,
-                      height: 36,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                    return Semantics(
+                      image: true,
+                      label: s['a11yPhoto']
+                          .replaceAll('{kind}', s['photoKind_${kind.name}'])
+                          .replaceAll('{n}', '${mine.indexOf(p) + 1}'),
+                      child: Image.network(
+                        url,
                         width: 36,
                         height: 36,
-                        color: ProPalette.tile(dark),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 36,
+                          height: 36,
+                          color: ProPalette.tile(dark),
+                        ),
                       ),
                     );
                   },

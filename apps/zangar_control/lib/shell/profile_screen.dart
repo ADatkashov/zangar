@@ -5,8 +5,12 @@ import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../orders/orders_api.dart';
+import '../settings/platform_settings_api.dart';
+import '../ui/settings/platform_settings_card.dart';
 import '../ui/strings.dart';
+import '../ui/wired/derive.dart';
 import 'app_settings.dart';
+import 'security_card.dart';
 import 'shell_layout.dart';
 
 /// Settings (slots 109/114 partial): panel interface (persisted theme/language),
@@ -14,18 +18,22 @@ import 'shell_layout.dart';
 /// (active cities, read-only), and an honest note for the areas that have no
 /// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.accountSecurity});
+  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.accountSecurity, this.platform});
   final AppSettings settings;
   final VoidCallback onSignOut;
   final CatalogApi? catalog;
   final ControlOrdersApi? orders;
   final AccountSecurityApi? accountSecurity;
 
+  /// Platform settings screens; derived from the HTTP orders client when not injected.
+  final PlatformSettingsApi? platform;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final platformApi = platform ?? (orders == null ? null : derivePlatformSettings(orders!));
     return Scaffold(
       appBar: isShellCompact(context) ? null : AppBar(title: Text(s['tabSettings'])),
       body: ListenableBuilder(
@@ -49,6 +57,10 @@ class ProfileScreen extends StatelessWidget {
                       builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
                 ),
               ),
+              const SizedBox(height: ZSpace.md),
+            ],
+            if (platformApi != null) ...[
+              PlatformSettingsCard(api: platformApi),
               const SizedBox(height: ZSpace.md),
             ],
             LayoutBuilder(
@@ -96,7 +108,7 @@ class ProfileScreen extends StatelessWidget {
             ],
             if (accountSecurity != null) ...[
               const SizedBox(height: ZSpace.md),
-              _SecurityCard(api: accountSecurity!),
+              SecurityCard(api: accountSecurity!),
             ],
             const SizedBox(height: ZSpace.md),
             ZCard(
@@ -354,174 +366,6 @@ class _SystemCardState extends State<_SystemCard> {
           ],
           const SizedBox(height: ZSpace.xs),
           Text(s['setSysNote'], style: t.bodySmall?.copyWith(color: z.muted)),
-        ],
-      ),
-    );
-  }
-}
-
-/// The operator's own sessions and credentials (existing /me/security endpoints;
-/// the subject always comes from the token). Password-type credentials are
-/// protected server-side and get no delete action here.
-class _SecurityCard extends StatefulWidget {
-  const _SecurityCard({required this.api});
-  final AccountSecurityApi api;
-
-  @override
-  State<_SecurityCard> createState() => _SecurityCardState();
-}
-
-class _SecurityCardState extends State<_SecurityCard> {
-  List<AccountSession>? _sessions;
-  List<AccountCredential>? _credentials;
-  bool _failed = false;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final sessions = await widget.api.sessions();
-      List<AccountCredential> credentials = const [];
-      try {
-        credentials = await widget.api.credentials();
-      } catch (_) {
-        credentials = const [];
-      }
-      if (!mounted) return;
-      setState(() {
-        _sessions = sessions;
-        _credentials = credentials;
-        _failed = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _failed = true);
-    }
-  }
-
-  Future<void> _act(Future<void> Function() run) async {
-    setState(() => _busy = true);
-    try {
-      await run();
-    } catch (_) {
-      // Reload below surfaces the honest state either way.
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-    if (mounted) _load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final sessions = _sessions;
-    final credentials = _credentials;
-    return ZCard(
-      key: const Key('set-security-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s['secTitle'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (_failed)
-            Row(
-              children: [
-                Expanded(child: Text(s['dirFailed'], key: const Key('sec-error'), style: t.bodyMedium?.copyWith(color: z.muted))),
-                TextButton(key: const Key('sec-retry'), onPressed: _load, child: Text(s['retry'])),
-              ],
-            )
-          else if (sessions == null)
-            const ZSkeleton(key: Key('sec-loading'), height: 64)
-          else ...[
-            if (sessions.isEmpty)
-              Text(s['secEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
-            else
-              for (final sn in sessions)
-                Padding(
-                  key: Key('sec-session-${sn.id}'),
-                  padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sn.ipAddress.isEmpty ? sn.id : sn.ipAddress,
-                              style: t.bodyMedium,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              [
-                                if (sn.startedAt != null) '${s['secStarted']}: ${formatWhen(s.lang, sn.startedAt!)}',
-                                if (sn.lastAccessAt != null) '${s['secLastAccess']}: ${formatWhen(s.lang, sn.lastAccessAt!)}',
-                                if (sn.clients.isNotEmpty) sn.clients.join(', '),
-                              ].join(' · '),
-                              style: t.bodySmall?.copyWith(color: z.muted),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      if (sn.current)
-                        Flexible(child: ZStatusBadge(kind: ZStatusKind.confirmed, label: s['secCurrent']))
-                      else
-                        TextButton(
-                          key: Key('sec-revoke-${sn.id}'),
-                          onPressed: _busy ? null : () => _act(() => widget.api.revokeSession(sn.id)),
-                          child: Text(s['secRevoke']),
-                        ),
-                    ],
-                  ),
-                ),
-            if (sessions.length > 1)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const Key('sec-revoke-all'),
-                  onPressed: _busy ? null : () => _act(widget.api.revokeOtherSessions),
-                  child: Text(s['secRevokeAll']),
-                ),
-              ),
-            const Divider(height: 18),
-            if (credentials != null && credentials.isNotEmpty)
-              for (final c in credentials)
-                Padding(
-                  key: Key('sec-cred-${c.id}'),
-                  padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          [c.type, if (c.label.isNotEmpty) c.label, if (c.createdAt != null) formatWhen(s.lang, c.createdAt!)].join(' · '),
-                          style: t.bodyMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (c.type != 'password')
-                        IconButton(
-                          key: Key('sec-cred-del-${c.id}'),
-                          tooltip: s['secRevoke'],
-                          onPressed: _busy ? null : () => _act(() => widget.api.deleteCredential(c.id)),
-                          icon: const Icon(Icons.delete_outline, size: 19),
-                        ),
-                    ],
-                  ),
-                )
-            else if (credentials != null)
-              Text(s['secNoCredentials'], style: t.bodySmall?.copyWith(color: z.muted)),
-          ],
         ],
       ),
     );
