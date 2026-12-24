@@ -396,3 +396,12 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 - Local: home-services full test suite and zangar_business tests/analyze pass, architecture and complexity gates pass.
 - Blocker (DEV): `dev-app-login-capture.yml` verify_business failed twice at the same point (runs 51285221922, 51414180806): orders list captured, then the emulator disappears before order detail (`adb: device 'emulator-5554' not found`). Cause unknown; next step is to capture logcat/emulator log for that step or try a larger emulator RAM, not to re-dispatch unchanged.
 - Open: services extras card, service status screen and finance screen are not yet gated by role in the app (server does enforce); major visual gaps listed in MATRIX (mostly missing backend data, ref 53 day timeline).
+
+## Client batch (2026-12-23/24): registration, account deletion, states, large text, a11y
+
+Merged: #880 (`b09cc10f`) screens 5 and 44, payment error text and silent payment-method delete fixed, 29 data-state tests, large-text overflow fix on checkout confirmation; #889 (`a0033a93`) 48dp tap targets on shell and home plus guideline test. Screens 5 and 44 are headless-verified only; no DEV capture (the capture script has no flags for them).
+
+Owner must replace before PROD: agreement and privacy DRAFT texts (`apps/zangar_client/lib/legal/strings_legal.dart`, KK needs review); decide retention and a real deletion endpoint (screen 44 only files a support request); consent is not recorded server-side.
+
+Open: DEV checkout capture loses the emulator about 60s after "SMS challenge submitted" (run 51373731873 and earlier ones); needs logcat/emulator diagnostics in the shared `dev-app-login-capture.yml`. Unverified on DEV: checkout tracking and restart, city persistence after restart, screen 26. CI: Business emulator smoke once hung on `adb emu kill` until the job timeout (run 51423411479, passed on re-run).
+

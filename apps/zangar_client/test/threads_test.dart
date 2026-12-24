@@ -331,6 +331,7 @@ void main() {
       expect(find.text('Мастер ещё не приехал'), findsOneWidget);
       expect(threads.attempts.single.body, 'Мастер ещё не приехал');
 
+      expect(t.getSize(find.byKey(const Key('checkout-back'))).shortestSide, greaterThanOrEqualTo(48));
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       expect(find.byKey(const Key('support-request-s1')), findsOneWidget); // back on appeals, status reloaded
