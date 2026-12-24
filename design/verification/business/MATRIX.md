@@ -403,3 +403,32 @@ Local harness, not a device capture; statuses are unchanged (DESIGN_IN_PROGRESS)
 **Ref 41 service statistics.** Service-titled card (cover, name, pill, category, price), 7/30/90 pills, 2x2 tiles with orders/revenue in the reference positions, daily chart with round axis, per-day dates and a latest-day bubble, «Последние заказы» from `GET /partner/booking-requests` filtered by `serviceId` (two rows, «Все заказы» lists the rest, a row opens the order). Kept deviations: no «Сегодня»/custom period (`analytics?days` is 7/30/90 only, 90 kept instead); «Переходы в заказ» has no source (the tile is «Завершено»); no previous-period deltas; default period stays 30 days (capture selects 7); order rows show the booked slot, not the creation time (not in the partner list), and the list is capped by the server at 200 bookings ordered by urgency then slot; status badges use design-system colours, icons and wording («Выполнен»); no «⋯» (no action behind it) and no card chevron; the definitions note stays at the bottom; fixture has no cover photo; no back arrow because the screen is the capture root.
 
 **Ref 06 company information.** Back arrow beside a smaller brand mark (compact onboarding steps 05-10), two-line subtitle, dashed logo tile, lavender compact fields, counter inside the description, «Дополнительный контакт (WhatsApp)»; the whole form and «Продолжить» fit the 800x1600 canvas. City is preselected only from the saved profile or when `/setup` offers exactly one active city. Kept deviations: no address locate button (no geolocation in onboarding); the format hint keeps the real rule («рекомендуем», not «минимум»); generic chat glyph instead of the WhatsApp logo; fields are 44 dp high (tap target) so the button sits about 40 px higher than in the mock.
+
+## 2026-12-24 orders review (refs 16, 18, 19, 20, 22–27, 32)
+
+Local harness only (`test/design_capture*_test.dart`, `test/orders_captures.dart`); no DEV capture. Each comparison `ref<NN>_review2_cmp.jpg` (reference, capture, overlay; ref 20 is the left panel of the diptych next to the capture) was opened and checked over two or more rounds. Photo tiles show placeholders because the harness has no network. All eleven screens: Visual = DESIGN_LOCAL_VERIFIED.
+
+Fixed in this pass:
+
+- Shared brief order card (refs 22, 23, 25, 26, 27): price and status on the right; node stepper for refs 24/25 that never breaks a word in the middle (400 dp).
+- Ref 16: tabs «В работе» and «Ожидают» on real statuses (waiting = confirmed, assigned).
+- Ref 18: «Фото от клиента (N)» from the partner problem-photos endpoints; the executor card opens the employee profile.
+- Ref 19: order number in bold, two equal tile columns, taller buttons. The mock text («назначен специалисту… В работе») was false: confirming only accepts the order. The text now says so and asks to assign a specialist.
+- Ref 20: confetti no longer touches the seal; visible scallops, row dividers, round call button.
+- Ref 22: «Текущий мастер» inside its card, tonal «Заменить»; the current specialist is no longer offered as their own replacement.
+- Ref 24: five-step progress card (times from order events), short date and address lines, customer comment and photos after the work blocks.
+- Ref 27: the master comment (read only). Ref 32: section titles inside cards, compact spacing, «Добавить комментарий» visible.
+
+Kept deviations (minor, or data the backend does not give):
+
+| Refs | Deviation | Reason |
+|---|---|---|
+| 16, 18–27, 32 | No service category line; generic service pictogram | partner order view has no category |
+| 16, 18 | Status wording, colours and pill icons differ | shared status mapping of the real statuses |
+| 16 | Confirm / Decline / Assign buttons on cards; extra «Отменённые» tab; refresh instead of filter | working functions |
+| 18, 24 | No chat buttons, no executor photo | no partner chat or specialist photo in the contract |
+| 18 | No «Добавить» tile; bottom actions follow the order status | the company cannot add customer photos; server state machine |
+| 18 | Map button and inline map only when the order has coordinates | no coordinates in this capture |
+| 24 | Customer row with call button stays in the summary | working function |
+| 26 | Button «Перенести заказ», shorter note | there is no customer confirmation step |
+| 32 | Title shows the order number, not a dispute number; no customer name | contract has neither |

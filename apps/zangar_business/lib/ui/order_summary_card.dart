@@ -21,10 +21,14 @@ class OrderSummaryCard extends StatelessWidget {
     required this.callMessage,
     required this.orderMapBuilder,
     this.showHeading = true,
+    this.compact = false,
   });
 
   /// False where the service, price and status are already shown above (ref 30).
   final bool showHeading;
+
+  /// Ref 24 (execution): short date and address lines.
+  final bool compact;
   final Order order;
   final GlobalKey mapKey;
   final bool busy;
@@ -64,6 +68,18 @@ class OrderSummaryCard extends StatelessWidget {
       ],
     );
   }
+
+  Widget _compactFact(BuildContext context, IconData icon, String value, {Widget? trailing}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF7025EF)),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: Text(value, style: Theme.of(context).textTheme.bodyMedium)),
+        ?trailing,
+      ],
+    ),
+  );
 
   Widget? _mapButton(BuildContext context, Strings s) {
     if (order.latitude == null || order.longitude == null) return null;
@@ -154,7 +170,12 @@ class OrderSummaryCard extends StatelessWidget {
             Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
             const SizedBox(height: ZSpace.sm),
           ],
-          _factRow(context, s, Icons.location_on_outlined, s['address'], orderAddress(s, order), trailing: _mapButton(context, s)),
+          // Ref 24 (execution): date and address as two plain lines, without labels and dividers.
+          if (compact) ...[
+            _compactFact(context, Icons.calendar_month_outlined, _dateTimeLabel(s)),
+            _compactFact(context, Icons.location_on_outlined, orderAddress(s, order), trailing: _mapButton(context, s)),
+          ] else
+            _factRow(context, s, Icons.location_on_outlined, s['address'], orderAddress(s, order), trailing: _mapButton(context, s)),
           if (order.latitude != null && order.longitude != null) ...[
             const SizedBox(height: ZSpace.sm),
             ClipRRect(
@@ -169,8 +190,8 @@ class OrderSummaryCard extends StatelessWidget {
               ),
             ),
           ],
-          _divider(context),
-          _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
+          if (!compact) ...[_divider(context)],
+          if (!compact) _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
           if (order.customerName != null) ...[
             _divider(context),
             _factRow(

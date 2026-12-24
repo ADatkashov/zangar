@@ -15,6 +15,9 @@ import 'order_presentation.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
 import 'order_bottom_bar.dart';
+import 'employee_profile_scope.dart';
+import 'order_problem_photos.dart';
+import 'order_progress_card.dart';
 import 'order_comment_card.dart';
 import 'order_header.dart';
 import 'order_specialist_card.dart';
@@ -48,6 +51,7 @@ class _OrderScreenState extends State<OrderScreen> {
   Specialist? _executor;
   SpecialistStats? _executorStats;
   final Map<int, String> _stepTimes = {};
+  List<OrderEvent> _events = const [];
   WorkReportController? _work;
 
   @override
@@ -103,6 +107,7 @@ class _OrderScreenState extends State<OrderScreen> {
       }
 
       setState(() {
+        _events = events;
         _stepTimes[0] = hhmm(firstAt);
         final started = statusAt('in_progress') ?? statusAt('accepted');
         if (started != null) _stepTimes[1] = hhmm(started);
@@ -265,6 +270,12 @@ class _OrderScreenState extends State<OrderScreen> {
 
   Widget _photos(BuildContext context) => OrderInlinePhotos(key: ValueKey('photos-${_order.id}'), api: widget.api, order: _order);
 
+  Widget _problemPhotos() => OrderProblemPhotos(key: ValueKey('problem-${_order.id}'), api: widget.api, order: _order);
+
+  List<Widget> _comment() => [
+    if (_order.note != null && _order.note!.trim().isNotEmpty) ...[const SizedBox(height: ZSpace.md), OrderCommentCard(note: _order.note!)],
+  ];
+
   Widget _summary({bool heading = true}) => OrderSummaryCard(
     order: _order,
     mapKey: _mapKey,
@@ -273,10 +284,24 @@ class _OrderScreenState extends State<OrderScreen> {
     callMessage: _callMessage,
     orderMapBuilder: widget.orderMapBuilder,
     showHeading: heading,
+    compact: _executing,
   );
 
+  VoidCallback? _openProfile() {
+    final scope = EmployeeProfileScope.of(context);
+    final specialist = _executor;
+    if (scope == null || specialist == null) return null;
+    return () => scope.open(context, widget.api, specialist);
+  }
+
   Widget _specialist() => OrderSpecialistCard(
-      order: _order, specialist: _executor, stats: _executorStats, busy: _busy, onCall: () => dialSpecialist(_executor?.phone));
+    order: _order,
+    specialist: _executor,
+    stats: _executorStats,
+    busy: _busy,
+    onCall: () => dialSpecialist(_executor?.phone),
+    onOpen: _openProfile(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -311,12 +336,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   )
                 else ...[
                   _summary(),
-                  if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
-                    const SizedBox(height: ZSpace.md),
-                    OrderCommentCard(note: _order.note!),
-                  ],
+                  // Ref 24 (execution) goes straight to the progress; ref 18 shows the customer's comment first.
+                  if (_executing) OrderProgressCard(events: _events) else ..._comment(),
                   const SizedBox(height: ZSpace.md),
                   _specialist(),
+                  // Ref 18: before the work starts the customer's photos follow the executor.
+                  if (!_executing) _problemPhotos(),
                   OrderWorkBlock.stages(_work, writable),
                   // Ref 24 order: executor, work stages, photos, master comment; the chronology and the estimate follow.
                   if (_order.specialistId != null) ...[
@@ -324,6 +349,8 @@ class _OrderScreenState extends State<OrderScreen> {
                     _photos(context),
                     OrderWorkBlock.comment(_work, writable),
                   ],
+                  if (_executing) ..._comment(),
+                  if (_executing) _problemPhotos(),
                   const SizedBox(height: ZSpace.lg),
                   HistorySection(orderId: _order.id, api: widget.api, order: _order),
                   if (_order.specialistId != null) ...[
