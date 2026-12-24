@@ -986,6 +986,10 @@ def _business_flow(package, output):
             raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
+        # The profile is tabbed (ref 56): the calendar sits on «Schedule», the schedule editor on «Actions».
+        tap(wait_for(package, lambda tree: labelled(tree, {"Schedule", "График", "Кесте"}), "Business employee schedule tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-schedule"))
         # Activity calendar of the same specialist (month grid from the partner bookings list).
         # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
         # timed out on the schedule button below the activity button).
@@ -1001,7 +1005,10 @@ def _business_flow(package, output):
         capture_png(screen("employee-activity"))
         back()
         # Personal weekly schedule editor of the same specialist.
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", attempts=8))
+        tap(wait_for(package, lambda tree: labelled(tree, {"Actions", "Действия", "Әрекеттер"}), "Business employee actions tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-actions"))
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Set up schedule", "Настроить график", "Кестені баптау"}), "Business specialist schedule button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
