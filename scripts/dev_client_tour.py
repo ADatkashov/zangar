@@ -187,6 +187,13 @@ def account(t):
     def screens():
         _open_settings(t)
         t.visit("theme", "Тема", "Тема")
+    t.step("account", screens)
+
+
+# Its own login: the CI emulator has crashed when these followed the theme screen in one run.
+def sessions(t):
+    def screens():
+        _open_settings(t)
         t.visit("devices", "Активные устройства", "Активные устройства")
 
         def security():
@@ -201,7 +208,7 @@ def account(t):
             t.expect("Выйти", "logout-dialog")
             t.back()  # closes the dialog; the session stays signed in
         t.step("logout-dialog", logout)
-    t.step("account", screens)
+    t.step("sessions", screens)
 
 
 def support(t):
@@ -224,7 +231,7 @@ def support(t):
     t.step("add-address", add_address)
 
 
-PARTS = {"orders": orders, "profile": profile, "settings": settings_screens, "account": account, "support": support}
+PARTS = {"orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support}
 
 
 def run(h, package, output, part):

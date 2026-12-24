@@ -2034,7 +2034,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "support"), help="Client role: read-only sweep of the order, profile or settings screens")
+    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "sessions", "support"), help="Client role: read-only sweep of the order, profile or settings screens")
     args = parser.parse_args()
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")
