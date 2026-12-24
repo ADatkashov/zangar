@@ -5,6 +5,7 @@ import '../../admin/access.dart';
 import '../form_page.dart';
 import '../localization/admin_strings.dart';
 import '../section_layout.dart';
+import '../table/table_strings.dart';
 import 'admin_parts.dart';
 import 'audit_view.dart';
 import 'invite_form.dart';
@@ -82,7 +83,7 @@ class _AdminsScreenState extends State<AdminsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: s['adTitle'],
+          title: tab == _Tab.operators ? TableStrings.of(context)['adListTitle'] : s['adTitle'],
           subtitle: s['adSubtitle'],
           actions: [
             if (canInvite)
