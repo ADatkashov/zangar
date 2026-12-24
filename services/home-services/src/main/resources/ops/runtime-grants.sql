@@ -115,3 +115,5 @@ GRANT SELECT, INSERT, DELETE ON analytics_report_template TO :runtime_role;
 GRANT SELECT, UPDATE ON platform_maintenance TO :runtime_role;
 -- Control order actions and internal notes (V68): an idempotency ledger and append-only notes.
 GRANT SELECT, INSERT ON control_order_action, booking_control_note TO :runtime_role;
+-- Internal support notes (V77) are append-only: no UPDATE or DELETE for the runtime role.
+GRANT SELECT, INSERT ON control_support_note TO :runtime_role;

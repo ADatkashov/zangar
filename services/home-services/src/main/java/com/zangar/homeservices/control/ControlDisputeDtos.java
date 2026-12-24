@@ -9,7 +9,7 @@ final class ControlDisputeDtos {
 
     record Row(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
                String reason, String status, String descriptionPreview, String createdAt, String resolvedAt, long ageHours,
-               long messages, long photos) {}
+               long messages, long photos, String priceType, Integer priceFrom, String currency) {}
 
     record Counts(long open, long resolved, long rejected, long cancelled) {}
 

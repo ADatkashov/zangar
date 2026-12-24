@@ -8,6 +8,7 @@ import com.zangar.homeservices.web.ControlAudit;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -51,34 +52,69 @@ class ControlDisputeService {
     @Transactional(readOnly = true)
     Page page(String status, String reason, UUID partnerId, String q, LocalDate from, LocalDate to, String sort, int limit, int offset) {
         ControlQuery.page(limit, offset, 100);
-        if (blank(status) != null && !STATUSES.contains(status)) throw ControlQuery.invalid("Unknown status");
-        if (blank(reason) != null && !REASONS.contains(reason)) throw ControlQuery.invalid("Unknown reason");
-        if (from != null && to != null && to.isBefore(from)) throw ControlQuery.invalid("to must not be before from");
+        check(status, reason, from, to);
         String order = switch (sort == null || sort.isBlank() ? "newest" : sort) {
             case "newest" -> "d.created_at DESC, d.id DESC";
             case "oldest" -> "d.created_at ASC, d.id ASC";
             default -> throw ControlQuery.invalid("sort must be newest or oldest");
         };
-        OffsetDateTime f = from == null ? null : from.atStartOfDay(ZONE).toOffsetDateTime();
-        OffsetDateTime t = to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
+        OffsetDateTime f = start(from);
+        OffsetDateTime t = end(to);
         String text = ControlQuery.text(q);
         var items = jdbc.sql("SELECT d.id, d.booking_id, b.order_number, o.title, p.name, sp.name, d.reason, d.status, left(d.description, 160),"
                         + " d.created_at, d.resolved_at, floor(extract(epoch FROM (coalesce(d.resolved_at, current_timestamp) - d.created_at)) / 3600)::bigint,"
                         + " (SELECT count(*) FROM dispute_message m WHERE m.dispute_id = d.id),"
-                        + " (SELECT count(*) FROM thread_photo ph WHERE ph.dispute_id = d.id AND ph.dispute_message_id IS NOT NULL)"
+                        + " (SELECT count(*) FROM thread_photo ph WHERE ph.dispute_id = d.id AND ph.dispute_message_id IS NOT NULL),"
+                        + " b.price_type, b.price_from, b.currency"
                         + FROM + WHERE + " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
                 .param("st", blank(status)).param("rs", blank(reason)).param("partner", partnerId).param("from", f).param("to", t)
                 .param("q", text).param("limit", limit).param("offset", offset)
                 .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
                         iso(rs.getObject(10, OffsetDateTime.class)), iso(rs.getObject(11, OffsetDateTime.class)), rs.getLong(12),
-                        rs.getLong(13), rs.getLong(14))).list();
+                        rs.getLong(13), rs.getLong(14), rs.getString(15), rs.getObject(16, Integer.class), rs.getString(17))).list();
         long total = jdbc.sql("SELECT count(*)" + FROM + WHERE).param("st", blank(status)).param("rs", blank(reason)).param("partner", partnerId)
                 .param("from", f).param("to", t).param("q", text).query(Long.class).single();
         Counts counts = jdbc.sql("SELECT count(*) FILTER (WHERE status = 'open'), count(*) FILTER (WHERE status = 'resolved'),"
                         + " count(*) FILTER (WHERE status = 'rejected'), count(*) FILTER (WHERE status = 'cancelled') FROM dispute")
                 .query((rs, n) -> new Counts(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).single();
         return new Page(total, counts, items);
+    }
+
+    static final int EXPORT_MAX = 20_000;
+
+    record Export(List<String> header, List<List<Object>> rows, boolean truncated) {}
+
+    /** The queue under the same filters as CSV (ref 181). No client name or subject. */
+    @Transactional
+    Export export(Jwt actor, String status, String reason, String q, LocalDate from, LocalDate to) {
+        check(status, reason, from, to);
+        List<List<Object>> rows = jdbc.sql("SELECT d.id, b.order_number, o.title, p.name, sp.name, d.reason, d.status, b.price_from, b.currency, d.created_at,"
+                        + " d.resolved_at" + FROM + WHERE + " ORDER BY d.created_at DESC, d.id DESC LIMIT " + (EXPORT_MAX + 1))
+                .param("st", blank(status)).param("rs", blank(reason)).param("partner", (UUID) null).param("from", start(from)).param("to", end(to))
+                .param("q", ControlQuery.text(q)).query((rs, n) -> {
+                    List<Object> row = new ArrayList<>();
+                    for (int i = 1; i <= 11; i++) row.add(rs.getObject(i));
+                    return row;
+                }).list();
+        ControlAudit.record(jdbc, actor, "dispute.export", "disputes");
+        boolean truncated = rows.size() > EXPORT_MAX;
+        return new Export(List.of("dispute_id", "order_number", "service", "company", "specialist", "reason", "status", "price_from", "currency",
+                "created_at", "resolved_at"), truncated ? rows.subList(0, EXPORT_MAX) : rows, truncated);
+    }
+
+    private static void check(String status, String reason, LocalDate from, LocalDate to) {
+        if (blank(status) != null && !STATUSES.contains(status)) throw ControlQuery.invalid("Unknown status");
+        if (blank(reason) != null && !REASONS.contains(reason)) throw ControlQuery.invalid("Unknown reason");
+        if (from != null && to != null && to.isBefore(from)) throw ControlQuery.invalid("to must not be before from");
+    }
+
+    private static OffsetDateTime start(LocalDate from) {
+        return from == null ? null : from.atStartOfDay(ZONE).toOffsetDateTime();
+    }
+
+    private static OffsetDateTime end(LocalDate to) {
+        return to == null ? null : to.plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
     }
 
     @Transactional(readOnly = true)

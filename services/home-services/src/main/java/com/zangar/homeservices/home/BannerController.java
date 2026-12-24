@@ -1,5 +1,6 @@
 package com.zangar.homeservices.home;
 
+import com.zangar.homeservices.booking.PhotoStorage;
 import com.zangar.homeservices.web.ControlAudit;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -11,6 +12,8 @@ import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,7 +41,7 @@ class BannerController {
                       String ctaRu, String ctaKk, String ctaEn,
                       String actionType, UUID actionTarget, boolean hasImage,
                       int sortOrder, boolean active, String cities, String createdAt,
-                      String startsAt, String endsAt, UUID campaignId) {}
+                      String startsAt, String endsAt, UUID campaignId, String imageUrl) {}
 
     record BannerInput(
             @NotBlank @Size(max = 120) String titleRu,
@@ -83,12 +86,27 @@ class BannerController {
     private static final String COLUMNS = """
             id, title_ru, title_kk, title_en, subtitle_ru, subtitle_kk, subtitle_en,
             cta_ru, cta_kk, cta_en, action_type, action_target, image_key IS NOT NULL,
-            sort_order, active, array_to_string(cities, ','), created_at, starts_at, ends_at, campaign_id""";
+            sort_order, active, array_to_string(cities, ','), created_at, starts_at, ends_at, campaign_id, image_key""";
+
+    private static final Logger log = LoggerFactory.getLogger(BannerController.class);
 
     private final JdbcClient jdbc;
+    private final PhotoStorage storage;
 
-    BannerController(JdbcClient jdbc) {
+    BannerController(JdbcClient jdbc, PhotoStorage storage) {
         this.jdbc = jdbc;
+        this.storage = storage;
+    }
+
+    /** A short-lived read URL of the stored image; null when there is none or storage is not enabled, never a made-up URL. */
+    private String imageUrl(String key) {
+        if (key == null) return null;
+        try {
+            return storage.viewUrl(key).url();
+        } catch (ApiException e) {
+            log.info("banner image unavailable: {}", e.getMessage());
+            return null;
+        }
     }
 
     private static String iso(OffsetDateTime t) {
@@ -113,7 +131,8 @@ class BannerController {
                 rs.getString("action_type"), rs.getObject("action_target", UUID.class), rs.getBoolean(13),
                 rs.getInt("sort_order"), rs.getBoolean("active"), rs.getString(16),
                 created == null ? null : created.toString(), iso(rs.getObject("starts_at", OffsetDateTime.class)),
-                iso(rs.getObject("ends_at", OffsetDateTime.class)), rs.getObject("campaign_id", UUID.class));
+                iso(rs.getObject("ends_at", OffsetDateTime.class)), rs.getObject("campaign_id", UUID.class),
+                imageUrl(rs.getString("image_key")));
     }
 
     @GetMapping("/control/banners")
