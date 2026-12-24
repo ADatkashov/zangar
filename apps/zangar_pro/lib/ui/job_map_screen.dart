@@ -9,6 +9,7 @@ import '../jobs/models.dart';
 import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'job_route_bar.dart';
 
 /// A road route from the specialist to the customer point.
 class RouteLeg {
@@ -156,7 +157,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
     final point = _point;
     return Scaffold(
       appBar: proSubAppBar(context, s['mapAddressTitle']),
-      bottomNavigationBar: point == null ? null : _BuildRouteBar(onPressed: widget.onDirections),
+      bottomNavigationBar: point == null ? null : BuildRouteBar(onPressed: widget.onDirections),
       body: point == null
           ? ListView(
               padding: const EdgeInsets.all(ZSpace.md),
@@ -521,35 +522,6 @@ class _RoundMapButton extends StatelessWidget {
           width: 48,
           height: 48,
           child: Icon(icon, size: 26, color: z.ink),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ref 26: the route CTA pinned at the bottom.
-class _BuildRouteBar extends StatelessWidget {
-  const _BuildRouteBar({required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: FilledButton.icon(
-          key: const Key('route-start'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-            backgroundColor: z.primary,
-            foregroundColor: z.onPrimary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          onPressed: onPressed,
-          icon: const Icon(Icons.navigation_outlined, size: 26),
-          label: Text(Strings.of(context)['buildRoute']),
         ),
       ),
     );
