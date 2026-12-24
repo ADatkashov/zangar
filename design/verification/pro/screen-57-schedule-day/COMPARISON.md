@@ -10,3 +10,6 @@ Remaining deltas (kept, recorded): reference header band/back chevron/avatar vs 
 No layout change (time rail extracted into a shared widget).
 Remaining: «Перерыв» block (no break data); intermediate end-time ticks and per-card chevrons (minor); shell header.
 Verdict: PASSED visual comparison with the recorded deviations.
+
+## 2026-12-24: extra blocks removed from the day view
+On DEV the company work-schedule card and the availability banner sat under "Добавить доступное время"; the reference ends there. They now show on week and month only (availability stays on Home and behind the button). Evidence: `after-day-only.jpg` (headless render, not a device). Kept deviations: brand header instead of the green bar, day/week/month switch, no break rows (no data).

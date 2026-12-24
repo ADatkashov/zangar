@@ -256,6 +256,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   onCursor: (c) => setState(() => _monthCursor = c),
                 ),
               ),
+            // Ref 57: the day view ends at "add available time"; company hours and the switch live on week/month.
             if (_mode != 'day') ...[
               const SizedBox(height: ZSpace.md),
               ScheduleOrdersSection(
@@ -264,17 +265,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 monthStyle: _mode == 'month',
                 onOpen: _open,
               ),
+              const SizedBox(height: ZSpace.md),
+              ScheduleCompanyCard(days: _companyDays, onOpen: _openWorkSchedule),
+              const SizedBox(height: ZSpace.md),
+              AvailabilityCard(
+                api: widget.api,
+                initialAvailable: _me!.available,
+                onChanged: (updated) {
+                  if (mounted) setState(() => _me = updated);
+                },
+              ),
             ],
-            const SizedBox(height: ZSpace.md),
-            ScheduleCompanyCard(days: _companyDays, onOpen: _openWorkSchedule),
-            const SizedBox(height: ZSpace.md),
-            AvailabilityCard(
-              api: widget.api,
-              initialAvailable: _me!.available,
-              onChanged: (updated) {
-                if (mounted) setState(() => _me = updated);
-              },
-            ),
           ],
         ),
       ),

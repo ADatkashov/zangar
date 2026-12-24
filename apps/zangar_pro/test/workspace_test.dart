@@ -287,7 +287,7 @@ void main() {
   });
 
   testWidgets(
-    'schedule lists the selected day jobs and the corporate-schedule note',
+    'schedule day view ends at add-available-time; week view carries company hours and the switch',
     (t) async {
       final now = DateTime.now();
       final api = FakeApi([
@@ -299,6 +299,11 @@ void main() {
       ]);
       await pumpScreen(t, api, ScheduleScreen(api: api));
       expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
+      expect(find.byKey(const Key('work-schedule-note')), findsNothing);
+      expect(find.byKey(const Key('availability-switch')), findsNothing);
+      await t.tap(find.byKey(const Key('schedule-mode-week')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('availability-switch')), 200, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
       expect(find.byKey(const Key('availability-switch')), findsOneWidget);
     },
@@ -319,10 +324,11 @@ void main() {
         const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
       );
       await pumpScreen(t, api, ScheduleScreen(api: api));
-      expect(find.byKey(const Key('company-schedule')), findsOneWidget);
-      expect(find.text('09:00–18:00'), findsOneWidget);
       await t.tap(find.byKey(const Key('schedule-mode-month')));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('company-schedule')), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('09:00–18:00'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const Key('month-range')), -200, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('month-range')), findsOneWidget);
       await t.ensureVisible(
         find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
