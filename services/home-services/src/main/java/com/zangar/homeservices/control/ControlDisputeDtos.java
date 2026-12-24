@@ -9,7 +9,7 @@ final class ControlDisputeDtos {
 
     record Row(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
                String reason, String status, String descriptionPreview, String createdAt, String resolvedAt, long ageHours,
-               long messages, long photos) {}
+               long messages, long photos, String priceType, Integer priceFrom, String currency) {}
 
     record Counts(long open, long resolved, long rejected, long cancelled) {}
 
@@ -17,13 +17,25 @@ final class ControlDisputeDtos {
 
     record Evidence(UUID photoId, UUID messageId, String authorRole, String contentType, int sizeBytes, String createdAt) {}
 
-    record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency) {}
+    /** {@code commissionTenge} and {@code partnerPayableTenge} come from the settlement ledger and are null without FINANCE_READ. */
+    record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency,
+                   Integer commissionTenge, Integer partnerPayableTenge) {
+        Payment withoutSettlement() {
+            return new Payment(intentId, status, provider, amountTenge, refundedTenge, refundableTenge, currency, null, null);
+        }
+    }
 
     record Detail(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
                   String clientSubject, String reason, String description, String status, String resolution, String resolvedBy,
                   String resolvedByName, String createdAt, String resolvedAt, String orderStatus, String priceType, Integer priceFrom,
                   String currency, String slot, Payment payment, long messages, List<Evidence> evidence,
-                  long clientDisputes, long partnerDisputes) {}
+                  long clientDisputes, long partnerDisputes) {
+        Detail withoutSettlement() {
+            return payment == null ? this : new Detail(id, bookingId, orderNumber, serviceTitle, partnerName, specialistName, clientSubject, reason,
+                    description, status, resolution, resolvedBy, resolvedByName, createdAt, resolvedAt, orderStatus, priceType, priceFrom, currency,
+                    slot, payment.withoutSettlement(), messages, evidence, clientDisputes, partnerDisputes);
+        }
+    }
 
     /** Outcome of a decision. {@code refundedTenge} is the amount returned in the same transaction (0 when none). */
     record Decision(Detail dispute, int refundedTenge, boolean replayed) {}

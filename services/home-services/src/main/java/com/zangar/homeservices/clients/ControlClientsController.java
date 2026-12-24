@@ -1,9 +1,13 @@
 package com.zangar.homeservices.clients;
 
+import com.zangar.homeservices.analytics.ReportCsv;
 import com.zangar.homeservices.clients.ClientDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,6 +27,18 @@ class ControlClientsController {
     ControlClientsController(ClientDirectoryService directory, ClientBlockService blocks) {
         this.directory = directory;
         this.blocks = blocks;
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize(READ)
+    ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt jwt) {
+        ClientDirectoryService.Export out = directory.export(jwt);
+        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header("Content-Disposition", "attachment; filename=\"clients.csv\"")
+                .header("X-Report-Rows", String.valueOf(out.rows().size()))
+                .header("X-Report-Truncated", String.valueOf(out.truncated()))
+                .header("Cache-Control", "no-store")
+                .body(ReportCsv.render(out.header(), out.rows()));
     }
 
     @GetMapping("/blocked")

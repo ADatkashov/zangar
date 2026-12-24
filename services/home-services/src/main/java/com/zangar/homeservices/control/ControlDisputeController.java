@@ -1,17 +1,23 @@
 package com.zangar.homeservices.control;
 
+import com.zangar.homeservices.analytics.ReportCsv;
 import com.zangar.homeservices.control.ControlDisputeDtos.*;
+import com.zangar.homeservices.operators.OperatorGuard;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -28,8 +34,15 @@ class ControlDisputeController {
 
     private final ControlDisputeService service;
 
-    ControlDisputeController(ControlDisputeService service) {
+    private final OperatorGuard operators;
+
+    ControlDisputeController(ControlDisputeService service, OperatorGuard operators) {
         this.service = service;
+        this.operators = operators;
+    }
+
+    private Detail forViewer(Authentication auth, Detail detail) {
+        return operators.can(auth, "FINANCE_READ") ? detail : detail.withoutSettlement();
     }
 
     @GetMapping
@@ -43,10 +56,25 @@ class ControlDisputeController {
         return service.page(status, reason, partnerId, q, from, to, sort, limit, offset);
     }
 
+    @GetMapping("/export")
+    @PreAuthorize(READ)
+    ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt actor, @RequestParam(required = false) String status,
+                                  @RequestParam(required = false) String reason, @RequestParam(defaultValue = "") String q,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        ControlDisputeService.Export out = service.export(actor, status, reason, q, from, to);
+        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header("Content-Disposition", "attachment; filename=\"disputes.csv\"")
+                .header("X-Report-Rows", String.valueOf(out.rows().size()))
+                .header("X-Report-Truncated", String.valueOf(out.truncated()))
+                .header("Cache-Control", "no-store")
+                .body(ReportCsv.render(out.header(), out.rows()));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize(READ)
-    Detail detail(@PathVariable UUID id) {
-        return service.detail(id);
+    Detail detail(Authentication auth, @PathVariable UUID id) {
+        return forViewer(auth, service.detail(id));
     }
 
     /**
@@ -55,7 +83,7 @@ class ControlDisputeController {
      */
     @PostMapping("/{id}/decision")
     @PreAuthorize(WRITE)
-    Decision decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
+    Decision decide(Authentication auth, @AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                     @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody DecisionBody body) {
         UUID k;
         try {
@@ -63,6 +91,7 @@ class ControlDisputeController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
         }
-        return service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge());
+        Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge());
+        return new Decision(forViewer(auth, out.dispute()), out.refundedTenge(), out.replayed());
     }
 }

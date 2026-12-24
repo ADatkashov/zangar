@@ -108,6 +108,37 @@ class ClientDirectoryService {
         return page;
     }
 
+    static final int EXPORT_MAX = 20_000;
+
+    record Export(java.util.List<String> header, java.util.List<java.util.List<Object>> rows, boolean truncated) {}
+
+    /**
+     * Customers who placed orders (ref 130) as CSV: the same population as the list, with the block flag. Only what the service
+     * owns: no phone, e-mail or registration date. The export is audited.
+     */
+    @Transactional
+    Export export(Jwt actor) {
+        java.util.List<java.util.List<Object>> rows = db.sql("""
+                SELECT c.subject, u.display_name, c.orders, c.first_at, c.last_at, (k.subject IS NOT NULL)
+                FROM (SELECT consumer_subject AS subject, count(*) AS orders, min(created_at) AS first_at, max(created_at) AS last_at
+                      FROM booking_request GROUP BY consumer_subject) c
+                LEFT JOIN user_profile u ON u.subject = c.subject LEFT JOIN control_client_block k ON k.subject = c.subject
+                ORDER BY c.last_at DESC, c.subject LIMIT :n""").param("n", EXPORT_MAX + 1).query((rs, i) -> {
+                    java.util.List<Object> row = new java.util.ArrayList<>();
+                    row.add(rs.getString(1));
+                    row.add(rs.getString(2));
+                    row.add(rs.getLong(3));
+                    row.add(iso(rs, 4));
+                    row.add(iso(rs, 5));
+                    row.add(rs.getBoolean(6));
+                    return row;
+                }).list();
+        record(actor, "client.exported", "all");
+        boolean truncated = rows.size() > EXPORT_MAX;
+        return new Export(java.util.List.of("client_id", "name", "orders", "first_order_at", "last_order_at", "blocked"),
+                truncated ? rows.subList(0, EXPORT_MAX) : rows, truncated);
+    }
+
     BlockedPage blocked(int limit, int offset) {
         long total = db.sql("SELECT count(*) FROM control_client_block").query(Long.class).single();
         var items = db.sql("""
