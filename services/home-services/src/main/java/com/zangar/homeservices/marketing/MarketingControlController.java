@@ -33,6 +33,8 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class MarketingControlController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     record CampaignBody(
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Pattern(regexp = "acquisition|activation|retention|winback|awareness|slot_fill") String objective,
@@ -234,7 +236,7 @@ class MarketingControlController {
     }
 
     @PostMapping("/promos")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     PromoService.PromoView createPromo(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PromoBody body) {
@@ -245,7 +247,7 @@ class MarketingControlController {
     }
 
     @PostMapping("/promos/{id}/deactivate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @Transactional
     PromoService.PromoView deactivate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         flags.require("marketing.promo_codes");
