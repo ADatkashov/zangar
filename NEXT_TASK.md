@@ -433,3 +433,8 @@ Open: DEV checkout capture loses the emulator about 60s after "SMS challenge sub
 - Not captured on DEV: company edit, disputes, services, team, order detail, dark theme. The emulator process dies a few minutes after sign-in; business, pro and client runs all show it.
 - Ruled out: host memory (10 GB free, no OOM line), 4 GB guest RAM did not help, disabling emulator Vulkan did not help (both reverted). The host kernel log step stays in the workflow.
 - Untried: another system image or API level, a different `-gpu` mode, splitting the tour into shorter runs, a physical device. Company edit also never showed its Save button before the crash; not reproduced locally.
+
+## Client DEV check (2026-12-24)
+
+DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 51553394666) and the delete-account and agreement screens (run 51556731002; the run then failed at the dispute-thread step). Registration and dispute details are still unseen on DEV; city persistence and checkout tracking/restart are unchecked. The emulator still dies in some runs (51555104571).
+
