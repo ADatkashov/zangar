@@ -9,6 +9,7 @@ import '../../admin/admin_errors.dart';
 import '../localization/admin_strings.dart';
 import '../paged_view.dart';
 import '../strings.dart' show formatWhen;
+import '../table/table_kit.dart';
 import 'admin_parts.dart';
 import 'operator_dialogs.dart';
 
@@ -116,6 +117,8 @@ class _OperatorsViewState extends State<OperatorsView> {
       fetch: _fetch,
       emptyText: _q.isNotEmpty || _role != null || _status != null ? s['adEmptyFiltered'] : s['adEmpty'],
       header: _filters(s),
+      card: true,
+      sizes: const [10, 20, 50],
       itemBuilder: (context, op) => _card(context, s, op),
       bodyBuilder: (context, items) => LayoutBuilder(
         builder: (context, box) => box.maxWidth >= 720
@@ -152,22 +155,21 @@ class _OperatorsViewState extends State<OperatorsView> {
             ),
           ),
         ),
-        FilterDrop(
+        FilterMenu(
           key: const Key('admin-filter-role'),
+          prefix: 'admin-role',
           label: s['adRole'],
-          allLabel: s['adAll'],
-          value: _role,
-          values: {for (final r in operatorRoles) r: s.role(r)},
-          onChanged: (v) => setState(() => _role = v),
+          options: [(null, s['adAll']), for (final r in operatorRoles) (r, s.role(r))],
+          selected: _role,
+          onSelected: (v) => setState(() => _role = v),
         ),
-        FilterDrop(
+        FilterMenu(
           key: const Key('admin-filter-status'),
+          prefix: 'admin-status',
           label: s['adStatus'],
-          allLabel: s['adAll'],
-          value: _status,
-          values: {'active': s['adActive'], 'inactive': s['adInactive']},
-          onChanged: (v) => setState(() => _status = v),
-          width: 170,
+          options: [(null, s['adAll']), ('active', s['adActive']), ('inactive', s['adInactive'])],
+          selected: _status,
+          onSelected: (v) => setState(() => _status = v),
         ),
       ],
     ),
@@ -252,42 +254,41 @@ class _OperatorsViewState extends State<OperatorsView> {
 
   Widget _table(BuildContext context, AdminStrings s, List<Operator> items) {
     final t = Theme.of(context).textTheme;
-    final head = t.labelLarge?.copyWith(fontWeight: FontWeight.w700);
-    return ZCard(
+    return ZTable(
       key: const Key('operators-table'),
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(flex: 34, child: Text(s['adThAdmin'], style: head)),
-                Expanded(flex: 24, child: Text(s['adThRole'], style: head)),
-                Expanded(flex: 16, child: Text(s['adThStatus'], style: head)),
-                Expanded(flex: 18, child: Text(s['adThAdded'], style: head)),
-                Expanded(flex: 14, child: Text(s['adThActions'], style: head, textAlign: TextAlign.end)),
-              ],
-            ),
-          ),
-          for (final op in items) ...[
-            const Divider(height: 1),
-            Padding(
-              key: Key('op-${op.subject}'),
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
-              child: Row(
+      bordered: false,
+      columns: [
+        ZColumn(s['adThAdmin'], 34),
+        ZColumn(s['adThRole'], 24),
+        ZColumn(s['adThStatus'], 16),
+        ZColumn(s['adThAdded'], 18),
+        ZColumn(s['adThActions'], 14),
+      ],
+      rows: [
+        for (final op in items)
+          ZRow(
+            key: Key('op-${op.subject}'),
+            cells: [
+              _identity(op, t),
+              RolePill(role: op.role),
+              _badge(s, op),
+              Text(formatWhen(s.lang, op.createdAt.toLocal()), style: t.bodyMedium),
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(flex: 34, child: _identity(op, t)),
-                  Expanded(flex: 24, child: Align(alignment: Alignment.centerLeft, child: RolePill(role: op.role))),
-                  Expanded(flex: 16, child: Align(alignment: Alignment.centerLeft, child: _badge(s, op))),
-                  Expanded(flex: 18, child: Text(formatWhen(s.lang, op.createdAt.toLocal()), style: t.bodyMedium)),
-                  Expanded(flex: 14, child: Align(alignment: Alignment.centerRight, child: _menu(s, op))),
+                  if (_canAct(op))
+                    IconButton(
+                      key: Key('op-edit-${op.subject}'),
+                      tooltip: s['adChangeRole'],
+                      onPressed: () => _changeRole(op),
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                    ),
+                  Flexible(child: _menu(s, op)),
                 ],
               ),
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+      ],
     );
   }
 }

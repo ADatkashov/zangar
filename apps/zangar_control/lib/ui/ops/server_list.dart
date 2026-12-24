@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../disputes/models.dart';
 import '../localization/loc.dart';
+import '../table/table_kit.dart';
 import '../wired/failure.dart';
 
 /// Server-paged list whose filters stay on screen in every state. [header] receives the last loaded page (KPI, counts);
@@ -18,6 +19,8 @@ class ServerList<P> extends StatefulWidget {
     required this.body,
     required this.emptyText,
     this.pageSize = 20,
+    this.filters,
+    this.sizes = const [10, 20, 50],
   });
 
   final Object queryKey;
@@ -29,6 +32,10 @@ class ServerList<P> extends StatefulWidget {
   final String emptyText;
   final int pageSize;
 
+  /// Search and filters; drawn with the rows and the pager inside one card (refs 096, 181).
+  final Widget Function(BuildContext context, P? page)? filters;
+  final List<int> sizes;
+
   @override
   State<ServerList<P>> createState() => ServerListState<P>();
 }
@@ -39,6 +46,7 @@ class ServerListState<P> extends State<ServerList<P>> {
   bool _loading = true;
   int _page = 0;
   int _generation = 0;
+  late int _size = widget.pageSize;
 
   @override
   void initState() {
@@ -62,7 +70,7 @@ class ServerListState<P> extends State<ServerList<P>> {
       _error = null;
     });
     try {
-      final r = await widget.fetch(_page * widget.pageSize, widget.pageSize);
+      final r = await widget.fetch(_page * _size, _size);
       if (!mounted || generation != _generation) return;
       if (widget.count(r) == 0 && _page > 0) {
         _page = 0;
@@ -103,69 +111,58 @@ class ServerListState<P> extends State<ServerList<P>> {
         children: [
           widget.header(context, data),
           const SizedBox(height: ZSpace.sm),
-          if (error != null)
-            SizedBox(
-              height: 280,
-              child: ZStateView(
-                key: Key(denied ? 'ops-forbidden' : 'ops-error'),
-                icon: denied ? Icons.lock_outline : Icons.error_outline,
-                title: denied ? l['op.forbidden'] : l['op.failed'],
-                message: denied ? null : failureText(l, error),
-                actionLabel: denied ? null : l['retry'],
-                onAction: denied ? null : reload,
-              ),
-            )
-          else if (data == null || _loading)
-            for (var i = 0; i < 3; i++)
-              const Padding(
-                padding: EdgeInsets.only(bottom: ZSpace.md),
-                child: ZSkeleton(height: 72),
-              )
-          else if (widget.count(data) == 0)
-            SizedBox(
-              height: 240,
-              child: ZStateView(
-                key: const Key('ops-empty'),
-                icon: Icons.inbox_outlined,
-                title: widget.emptyText,
-              ),
-            )
-          else ...[widget.body(context, data), _pager(context, l, data)],
+          ListCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.filters != null) ...[widget.filters!(context, data), const SizedBox(height: ZSpace.sm)],
+                if (error != null)
+                  SizedBox(
+                    height: 280,
+                    child: ZStateView(
+                      key: Key(denied ? 'ops-forbidden' : 'ops-error'),
+                      icon: denied ? Icons.lock_outline : Icons.error_outline,
+                      title: denied ? l['op.forbidden'] : l['op.failed'],
+                      message: denied ? null : failureText(l, error),
+                      actionLabel: denied ? null : l['retry'],
+                      onAction: denied ? null : reload,
+                    ),
+                  )
+                else if (data == null || _loading)
+                  for (var i = 0; i < 3; i++)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: ZSpace.md),
+                      child: ZSkeleton(height: 72),
+                    )
+                else if (widget.count(data) == 0)
+                  SizedBox(
+                    height: 240,
+                    child: ZStateView(
+                      key: const Key('ops-empty'),
+                      icon: Icons.inbox_outlined,
+                      title: widget.emptyText,
+                    ),
+                  )
+                else ...[widget.body(context, data), _pager(data)],
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _pager(BuildContext context, Loc l, P data) {
-    final total = widget.total(data);
-    final from = _page * widget.pageSize + 1;
-    final to = _page * widget.pageSize + widget.count(data);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (total > widget.pageSize)
-          IconButton(
-            key: const Key('ops-prev'),
-            tooltip: l['op.prev'],
-            onPressed: _page == 0 ? null : () => _go(_page - 1),
-            icon: const Icon(Icons.chevron_left),
-          ),
-        Flexible(
-          child: Text(
-            '$from–$to ${l['op.of']} $total',
-            key: const Key('ops-range'),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: ZangarColors.of(context).muted),
-          ),
-        ),
-        if (total > widget.pageSize)
-          IconButton(
-            key: const Key('ops-next'),
-            tooltip: l['op.next'],
-            onPressed: to >= total ? null : () => _go(_page + 1),
-            icon: const Icon(Icons.chevron_right),
-          ),
-      ],
-    );
-  }
+  Widget _pager(P data) => NumberedPager(
+    prefix: 'ops',
+    page: _page,
+    pageSize: _size,
+    count: widget.count(data),
+    total: widget.total(data),
+    onPage: _go,
+    sizes: widget.sizes,
+    onSize: (n) {
+      _size = n;
+      _go(0);
+    },
+  );
 }
