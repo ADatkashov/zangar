@@ -564,7 +564,6 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("orders", dark))
-        capture_pro_job(package, screen, dark)
         _tap_tab(
             package,
             schedule_labels,
@@ -588,7 +587,6 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("profile", dark))
-        capture_pro_reviews(package, screen, dark)
         _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
 
     adb("shell", "cmd", "uimode", "night", "no")
@@ -597,6 +595,23 @@ def capture_pro_screens(package, output):
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     sweep(dark=True)
+    # Optional frames come last: losing the emulator here must not cost any of the landing tabs.
+    _capture_pro_extras(package, screen)
+
+
+def _capture_pro_extras(package, screen):
+    try:
+        for dark in (False, True):
+            adb("shell", "cmd", "uimode", "night", "yes" if dark else "no")
+            time.sleep(5)
+            _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, None, "Pro orders")
+            time.sleep(3)
+            capture_pro_job(package, screen, dark)
+            _tap_tab(package, {"Профиль", "Profile"}, None, "Pro profile")
+            time.sleep(3)
+            capture_pro_reviews(package, screen, dark)
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro optional capture stopped: {redact_log_line(str(error))}", flush=True)
 
 
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
