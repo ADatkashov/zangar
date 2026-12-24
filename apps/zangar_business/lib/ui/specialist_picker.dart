@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'order_brief_card.dart';
+import 'specialist_current_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'strings.dart';
 
@@ -299,63 +300,14 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   Widget _currentCard(Strings s) {
     final current = widget.specialists.where((x) => x.id == widget.assignedId).firstOrNull;
     if (current == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final replace = FilledButton.icon(
-      key: const Key('pick-current-replace'),
-      onPressed: () {
+    return SpecialistCurrentCard(
+      name: current.name,
+      avatar: _avatar(current.name),
+      rating: _ratingLine(s, current),
+      onReplace: () {
         final firstFree = widget.specialists.where((x) => x.id != widget.assignedId && !_isBusy(x)).firstOrNull;
         if (firstFree != null) setState(() => _selected = firstFree);
       },
-      // The theme stretches buttons to the full width, which a Row cannot give.
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        foregroundColor: dark ? const Color(0xFFCDB8FF) : const Color(0xFF7025EF),
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
-      ),
-      icon: const Icon(Icons.swap_horiz, size: 18),
-      label: Text(s['replaceShort']),
-    );
-    final identity = Row(
-      children: [
-        _avatar(current.name),
-        const SizedBox(width: ZSpace.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(current.name, key: const Key('pick-current-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              _ratingLine(s, current),
-              Row(children: [
-                Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A))),
-                const SizedBox(width: 6),
-                Flexible(child: Text(s['pickInWork'], maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted))),
-              ]),
-            ],
-          ),
-        ),
-      ],
-    );
-    final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
-      child: ZCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s['currentMaster'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: ZSpace.sm),
-            if (stacked) ...[
-              identity,
-              const SizedBox(height: ZSpace.sm),
-              replace,
-            ] else
-              Row(children: [Expanded(child: identity), const SizedBox(width: ZSpace.sm), replace]),
-          ],
-        ),
-      ),
     );
   }
 

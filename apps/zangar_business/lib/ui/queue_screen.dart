@@ -28,7 +28,7 @@ class QueueScreen extends StatefulWidget {
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
-enum _OrderFilter { all, newOrders, active, completed, cancelled }
+enum _OrderFilter { all, newOrders, inWork, waiting, completed, cancelled }
 
 class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
   Timer? _autoTimer;
@@ -63,11 +63,15 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     _load(silent: true);
   }
 
+  /// Accepted by the company but not yet taken by a specialist.
+  static const _waitingStatuses = {OrderStatus.confirmed, OrderStatus.assigned};
+
   bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ??
       _filter) {
     _OrderFilter.all => true,
     _OrderFilter.newOrders => order.status == OrderStatus.pending,
-    _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
+    _OrderFilter.inWork => order.isOpen && !_waitingStatuses.contains(order.status) && order.status != OrderStatus.pending,
+    _OrderFilter.waiting => _waitingStatuses.contains(order.status),
     _OrderFilter.completed => order.status == OrderStatus.completed,
     _OrderFilter.cancelled =>
       order.status == OrderStatus.cancelled ||
@@ -248,7 +252,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     final labels = {
       _OrderFilter.all: s['orderTabAll'],
       _OrderFilter.newOrders: s['orderTabNew'],
-      _OrderFilter.active: s['orderTabActive'],
+      _OrderFilter.inWork: s['orderTabInWork'],
+      _OrderFilter.waiting: s['orderTabWaiting'],
       _OrderFilter.completed: s['orderTabCompleted'],
       _OrderFilter.cancelled: s['orderTabCancelled'],
     };

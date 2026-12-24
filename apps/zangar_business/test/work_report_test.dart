@@ -97,11 +97,14 @@ void main() {
     expect(find.text('Этапы работ'), findsOneWidget);
     expect(find.text('1 из 3'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('stage-action-s2')));
+    await t.pump();
     await t.tap(find.byKey(const Key('stage-action-s2')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('work-stages-count')));
+    await t.pump();
     expect(find.text('2 из 3'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('stage-action-s3')));
+    await t.pump();
     await t.tap(find.byKey(const Key('stage-action-s3')));
     await t.pumpAndSettle();
     expect(api.stages[2].status, StageStatus.inProgress);
@@ -113,6 +116,7 @@ void main() {
     await host(t, OrderScreen(order: _order(OrderStatus.arrived), api: api));
     expect(find.byKey(const Key('work-stages-empty')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('work-stage-add')));
+    await t.pump();
     await t.tap(find.byKey(const Key('work-stage-add')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('work-stage-field')), 'Диагностика');
@@ -155,6 +159,7 @@ void main() {
       ..stages = const [WorkStage(id: 's1', position: 1, title: 'Диагностика', status: StageStatus.pending)];
     await host(t, OrderScreen(order: _order(OrderStatus.inProgress), api: api), lang: 'en');
     await t.ensureVisible(find.byKey(const Key('stage-action-s1')));
+    await t.pump();
     await t.tap(find.byKey(const Key('stage-action-s1')));
     await t.pumpAndSettle();
     expect(find.text('Your role does not allow this action'), findsOneWidget);

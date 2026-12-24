@@ -14,13 +14,25 @@ import 'package:zangar_business/ui/today_screen.dart';
 
 import 'support/shot.dart';
 import 'capture_fixtures.dart';
+import 'order_review_ui_test.dart' show PhotoFake;
+import 'work_report_test.dart' show WorkFake;
+import 'package:zangar_business/orders/work_report.dart';
 
 void registerOrdersCaptures() {
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
-    final a = captureOrdersApi();
+    final base = captureOrdersApi();
+    final a = PhotoFake(base.orders)
+      ..team = base.team
+      ..statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 124, activeOrders: 1, publishedReviews: 126, ratingAvg: 4.9);
+    final at = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    a.eventData = [
+      OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: at.copyWith(hour: 14, minute: 20)),
+      OrderEvent(action: 'confirm', fromStatus: 'pending', toStatus: 'confirmed', actorRole: 'business', at: at.copyWith(hour: 14, minute: 32)),
+      OrderEvent(action: 'assign', fromStatus: 'confirmed', toStatus: 'assigned', actorRole: 'business', at: at.copyWith(hour: 14, minute: 36)),
+    ];
     final o = Order(
       id: 'o9',
-      status: OrderStatus.accepted,
+      status: OrderStatus.assigned,
       serviceId: 'svc1',
       serviceTitle: 'Замена смесителя',
       slot: DateTime(2026, 12, 14, 15),
@@ -36,8 +48,29 @@ void registerOrdersCaptures() {
       priceFrom: 18000,
       currency: 'KZT',
       customerName: 'Ануар М.',
+      problemPhotoCount: 2,
     );
     await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
+    await captureScreen(
+      t,
+      'order_detail_more',
+      OrderScreen(order: o, api: a),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -520));
+        await t.pumpAndSettle();
+      },
+    );
+    await captureScreen(
+      t,
+      'replace_picker',
+      OrderScreen(order: o, api: a),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('action-assign')));
+        await t.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('capture incoming order', skip: !shotsEnabled, (t) async {
@@ -253,7 +286,7 @@ void registerOrdersCaptures() {
   });
 
   testWidgets('capture estimate detail', skip: !shotsEnabled, (t) async {
-    final a = captureOrdersApi();
+    final a = WorkFake(captureOrdersApi().orders);
     final created = DateTime.now().copyWith(hour: 14, minute: 32, second: 0, millisecond: 0, microsecond: 0);
     final estimate = OrderEstimate(
       id: 'e25',
@@ -288,7 +321,7 @@ void registerOrdersCaptures() {
     a.estimateData = [estimate];
     final assigned = Order(
       id: 'o25',
-      status: OrderStatus.assigned,
+      status: OrderStatus.inProgress,
       serviceTitle: 'Замена смесителя',
       slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
@@ -334,7 +367,17 @@ void registerOrdersCaptures() {
   });
 
   testWidgets('capture execution progress', skip: !shotsEnabled, (t) async {
-    final a = captureOrdersApi();
+    final base = captureOrdersApi();
+    final a = WorkFake(base.orders)
+      ..team = base.team
+      ..statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 124, activeOrders: 1, publishedReviews: 126, ratingAvg: 4.9)
+      ..stages = [
+        WorkStage(id: 's1', position: 1, title: 'Выезд на адрес', status: StageStatus.done, doneAt: DateTime.now().copyWith(hour: 15, minute: 0)),
+        WorkStage(id: 's2', position: 2, title: 'Диагностика', status: StageStatus.done, doneAt: DateTime.now().copyWith(hour: 15, minute: 20)),
+        const WorkStage(id: 's3', position: 3, title: 'Выполнение работ', status: StageStatus.inProgress),
+        const WorkStage(id: 's4', position: 4, title: 'Завершение и фотоотчёт', status: StageStatus.pending),
+      ]
+      ..note = const MasterNote(comment: 'Замена смесителя, проверка герметичности.', byBusiness: false);
     final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
     a.eventData = [
       OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 20)),
@@ -359,11 +402,12 @@ void registerOrdersCaptures() {
         actorRole: 'pro',
         at: now.copyWith(hour: 15, minute: 0),
       ),
+      OrderEvent(action: 'start', fromStatus: 'arrived', toStatus: 'in_progress', actorRole: 'pro', at: now.copyWith(hour: 15, minute: 0)),
     ];
     a.photoList = const [OrderPhoto(id: 'p1', kind: 'before', sizeBytes: 2048), OrderPhoto(id: 'p2', kind: 'after', sizeBytes: 4096)];
     final assigned = Order(
       id: 'o24',
-      status: OrderStatus.accepted,
+      status: OrderStatus.inProgress,
       serviceTitle: 'Замена смесителя',
       slot: now.copyWith(hour: 15),
       slotMinutes: 120,
@@ -381,6 +425,16 @@ void registerOrdersCaptures() {
       customerName: 'Ануар М.',
     );
     await captureScreen(t, 'execution', OrderScreen(order: assigned, api: a));
+    await captureScreen(
+      t,
+      'execution_more',
+      OrderScreen(order: assigned, api: a),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -520));
+        await t.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('capture cancelled order', skip: !shotsEnabled, (t) async {
@@ -457,7 +511,8 @@ void registerOrdersCaptures() {
   });
 
   testWidgets('capture order photos', skip: !shotsEnabled, (t) async {
-    final a = captureOrdersApi();
+    final a = WorkFake(captureOrdersApi().orders)
+      ..note = const MasterNote(comment: 'Смеситель заменён, протечек нет.', byBusiness: false);
     final now = DateTime.now();
     a.photoList = [
       for (var i = 0; i < 3; i++) OrderPhoto(id: 'b$i', kind: 'before', sizeBytes: 2048),

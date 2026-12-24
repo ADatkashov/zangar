@@ -70,14 +70,20 @@ class NodeStepper extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: ZSpace.xs),
-                Text(
-                  labels[i],
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: !allDone && i == current ? _violet : allDone || i < current ? colors.ink : colors.muted,
-                    fontWeight: i == current ? FontWeight.w700 : null,
+                // Long labels take one word per line and shrink when needed: a word never breaks in the middle.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i].length > 10 ? labels[i].replaceAll(' ', '\n') : labels[i],
+                      textAlign: TextAlign.center,
+                      softWrap: false,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: !allDone && i == current ? _violet : allDone || i < current ? colors.ink : colors.muted,
+                        fontWeight: i == current ? FontWeight.w700 : null,
+                      ),
+                    ),
                   ),
                 ),
                 if (i < times.length && times[i].isNotEmpty)
