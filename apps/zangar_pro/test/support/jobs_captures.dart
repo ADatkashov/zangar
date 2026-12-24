@@ -36,17 +36,20 @@ void registerJobsCaptures() {
       street: 'Алматы, ул. Сатпаева, 90',
       apartment: 'кв. 45',
       version: 1,
+      customerName: 'Алибек С.',
       orderNumber: 'ZP-01458',
     );
-    for (final (name, st) in [
-      ('pro43d', EstimateStatus.proposed),
-      ('pro44d', EstimateStatus.approved),
-      ('pro45d', EstimateStatus.rejected),
+    // Logical size = the reference JPEG's own aspect ratio.
+    for (final (name, st, width, height) in [
+      ('pro43d', EstimateStatus.proposed, 512.0, 768.0),
+      ('pro44d', EstimateStatus.approved, 450.0, 800.0),
+      ('pro45d', EstimateStatus.rejected, 400.0, 800.0),
     ]) {
       await captureScreen(
         t,
         name,
-        Pushed(EstimateDetailScreen(estimate: est(st), job: j, onWithdraw: () async {})),
+        Pushed(EstimateDetailScreen(estimate: est(st), job: j, onWithdraw: () async {}, onRevise: () {})),
+        logical: Size(width, height),
       );
     }
   });
@@ -96,7 +99,7 @@ void registerJobsCaptures() {
       await captureScreen(
         t,
         'pro45d$suffix',
-        Pushed(EstimateDetailScreen(estimate: est, job: job)),
+        Pushed(EstimateDetailScreen(estimate: est, job: job, onRevise: () {})),
         logical: size,
         mode: mode,
       );

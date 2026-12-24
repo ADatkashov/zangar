@@ -9,3 +9,9 @@ Deltas found (before): AppBar title at theme size (about 25% wider than the mock
 Fixed: title 19 sp (2 lines allowed at 320 dp); line tiles neutral grey with muted icon; near_me (paper plane) glyph; handyman header glyph; tighter fact/line/total padding; capture pushed so the back arrow shows.
 Kept: call only (no chat in Pro), no per-line description or photo (no API fields), date shown in long form, disclaimer still below the fold at 768 dp (list scrolls).
 Status stays DESIGN_LOCAL_VERIFIED (headless, not device/DEV); not VISUAL_VERIFIED.
+
+## Finishing pass
+Finishing pass (2026-12-24): headless capture (not device/DEV) compared with the exact reference; image `compare-finish.png` (reference | capture | 50% overlay).
+Compacted spacing so the disclaimer is fully visible.
+Remaining deviations: Call only (no chat); kind icons instead of per-line descriptions/photos. Cream background is the app theme.
+Verdict of the headless visual comparison: PASSED. Matrix status unchanged.

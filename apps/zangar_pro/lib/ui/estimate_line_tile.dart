@@ -27,10 +27,10 @@ class EstimateLineTile extends StatelessWidget {
     final z = ZangarColors.of(context);
     final dark = ProKit.dark(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Container(
         key: Key('est-line-$index'),
-        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+        padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
         decoration: BoxDecoration(
           color: z.card,
           borderRadius: BorderRadius.circular(14),
@@ -39,8 +39,8 @@ class EstimateLineTile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: ProPalette.tile(dark),
                 borderRadius: BorderRadius.circular(12),
@@ -74,7 +74,9 @@ class EstimateLineTile extends StatelessWidget {
                 ],
               ),
             ),
-            Flexible(
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

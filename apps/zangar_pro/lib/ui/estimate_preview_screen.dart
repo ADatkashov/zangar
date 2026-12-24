@@ -96,8 +96,8 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
         : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
     Widget tile(IconData icon, {bool grey = false}) {
       return Container(
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: grey ? z.skeleton : ProPalette.tile(dark),
           borderRadius: BorderRadius.circular(12),
@@ -130,7 +130,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
       Widget? trailing,
     }) {
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -173,9 +173,10 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     return Scaffold(
       appBar: _previewAppBar(s['estimatePreviewTitle'], z.ink),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         children: [
           ZCard(
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -263,7 +264,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
           Text(
             s['estimatePreviewLinesTitle'],
             style: TextStyle(
@@ -276,13 +277,14 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
           ),
           const SizedBox(height: ZSpace.sm),
           ZCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Column(
               children: [
                 for (var i = 0; i < widget.lines.length; i++) ...[
                   if (i > 0)
-                    Divider(color: z.outline.withValues(alpha: 0.5)),
+                    Divider(height: 8, color: z.outline.withValues(alpha: 0.5)),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    padding: EdgeInsets.zero,
                     child: Row(
                       children: [
                         tile(
@@ -328,9 +330,9 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: ProPalette.tile(dark),
               borderRadius: BorderRadius.circular(14),
@@ -389,7 +391,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 8),
           _PreviewNote(s['estimatePreviewNote']),
           if (_error != null) ...[
             const SizedBox(height: ZSpace.md),
@@ -463,6 +465,7 @@ class _PreviewNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
     return ZCard(
+      padding: const EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

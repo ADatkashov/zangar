@@ -8,3 +8,9 @@ Checked: 400x800, 320 dp, dark.
 
 ## Round 3 (evidence compare-round3.png)
 Re-captured with the current harness and compared with the exact reference (no code change in this round): no new delta that the contract supports. Remaining deviations are those recorded above (shell header, mock photos/captions/duration, order number/total from the fixture, category icon).
+
+## Finishing pass
+Finishing pass (2026-12-24): headless capture (not device/DEV) compared with the exact reference; image `compare-finish.png` (reference | capture | 50% overlay).
+Compacted so the warning is fully visible.
+Remaining deviations: Shared brand header; no execution time, expand icon or per-photo captions; title ellipsizes at 320 dp. Cream background is the app theme.
+Verdict of the headless visual comparison: PASSED. Matrix status unchanged.

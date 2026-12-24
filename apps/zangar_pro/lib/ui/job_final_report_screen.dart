@@ -128,13 +128,13 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
 
     Widget factRow(IconData icon, String value) {
       return Padding(
-        padding: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.only(top: 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: z.muted, size: 22),
+            Icon(icon, color: z.muted, size: 18),
             const SizedBox(width: 10),
-            Expanded(child: Text(value, style: t.bodyMedium)),
+            Expanded(child: Text(value, style: t.bodySmall)),
           ],
         ),
       );
@@ -142,13 +142,14 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
 
     final children = <Widget>[
       ZCard(
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ReportOrderHeader(
               tile: Container(
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: ProPalette.tile(dark),
                   borderRadius: BorderRadius.circular(12),
@@ -192,9 +193,10 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
     ];
 
     if (serviceLines.isNotEmpty) {
-      children.add(const SizedBox(height: ZSpace.md));
+      children.add(const SizedBox(height: 8));
       children.add(
         ZCard(
+        padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -204,15 +206,15 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                 s['doneWorksTitle'],
                 z,
               ),
-              const SizedBox(height: ZSpace.sm),
+              const SizedBox(height: 6),
               for (final l in serviceLines)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
                     children: [
                       Icon(Icons.check_box, color: z.primary, size: 20),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(l.title, style: t.bodyMedium)),
+                      Expanded(child: Text(l.title, style: t.bodySmall)),
                       Text(
                         '${l.qty} ${l.unit}',
                         style: t.bodySmall?.copyWith(color: z.muted),
@@ -226,9 +228,10 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
       );
     }
 
-    children.add(const SizedBox(height: ZSpace.md));
+    children.add(const SizedBox(height: 8));
     children.add(
       ZCard(
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -248,6 +251,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                   s['photosBeforeWork'],
                   beforeCount,
                   _beforeUrl,
+                  height: 92,
                 ),
                 const SizedBox(width: ZSpace.sm),
                 reportPhotoGroup(
@@ -256,6 +260,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                   s['photosAfterWork'],
                   afterCount,
                   _afterUrl,
+                  height: 92,
                 ),
               ],
             ),
@@ -271,10 +276,45 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
       ),
     );
 
+    final totalBand = approvedTotal == 0
+        ? null
+        : Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: ProPalette.tile(dark),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s['doneTotalLabel'],
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: z.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  ProKit.money(approvedTotal),
+                  style: TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: z.primary,
+                  ),
+                ),
+              ],
+            ),
+          );
+
     if (materialLines.isNotEmpty) {
-      children.add(const SizedBox(height: ZSpace.md));
+      children.add(const SizedBox(height: 8));
       children.add(
         ZCard(
+        padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -284,15 +324,15 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                 s['doneMaterialsTitle'],
                 z,
               ),
-              const SizedBox(height: ZSpace.sm),
+              const SizedBox(height: 6),
               for (final l in materialLines)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
                     children: [
-                      Expanded(child: Text(l.title, style: t.bodyMedium)),
+                      Expanded(child: Text(l.title, style: t.bodySmall)),
                       SizedBox(
-                        width: 52,
+                        width: 48,
                         child: Text(
                           '${l.qty} ${l.unit}',
                           textAlign: TextAlign.end,
@@ -304,61 +344,27 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                         child: Text(
                           ProKit.money(l.totalTenge),
                           textAlign: TextAlign.end,
-                          style: t.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                          style: t.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+              ?totalBand,
             ],
           ),
         ),
       );
-    }
-
-    if (approvedTotal > 0) {
-      children.add(const SizedBox(height: ZSpace.md));
-      children.add(
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  s['doneTotalLabel'],
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: z.ink,
-                  ),
-                ),
-              ),
-              Text(
-                ProKit.money(approvedTotal),
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: z.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    } else if (totalBand != null) {
+      children.addAll([const SizedBox(height: 8), totalBand]);
     }
 
     return Scaffold(
       appBar: proSubAppBar(context, s['finalReportTitle']),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         children: children,
       ),
       bottomNavigationBar: SafeArea(

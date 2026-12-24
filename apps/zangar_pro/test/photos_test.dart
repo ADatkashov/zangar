@@ -103,7 +103,7 @@ void main() {
     expect(find.byKey(const Key('photo-a3')), findsOneWidget);
     expect(find.byKey(const Key('photo-b1')), findsNothing);
     // counter is the job total against the server cap (all kinds)
-    expect(t.widget<Text>(find.byKey(const Key('photos-counter'))).data, matches(r'^4 \D+ 20$'));
+    expect(t.widget<Text>(find.byKey(const Key('photos-counter'))).data, matches(r'^\(4 \D+ 20\)$'));
     final a1 = t.getTopLeft(find.byKey(const Key('photo-a1')));
     final a2 = t.getTopLeft(find.byKey(const Key('photo-a2')));
     final a3 = t.getTopLeft(find.byKey(const Key('photo-a3')));

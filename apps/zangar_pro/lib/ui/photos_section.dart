@@ -11,6 +11,7 @@ import 'photo_add_tile.dart';
 import 'photo_grid.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
+import 'photo_hint_card.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
@@ -204,72 +205,13 @@ class _PhotosSectionState extends State<PhotosSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_canAdd) PhotoHintCard(kind: _kind),
         PhotosHeader(
           title: widget.fixedKind != null ? s['photosListTitle'] : s['photosTitle'],
           count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
           max: widget.fixedKind != null ? maxPhotosPerJob : null,
         ),
         const SizedBox(height: ZSpace.sm),
-        if (_canAdd)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: z.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.photo_camera_outlined,
-                      color: z.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _kind == PhotoKind.before
-                              ? s['photoHintBeforeTitle']
-                              : s['photoHintAfterTitle'],
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: z.ink,
-                            height: 1.25,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _kind == PhotoKind.before
-                              ? s['photoHintBeforeBody']
-                              : s['photoHintAfterBody'],
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: z.ink,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         if (_loadError != null)
           Row(children: [
             Expanded(child: Text(s[_loadError!], style: t.bodyMedium?.copyWith(color: z.danger))),
@@ -347,15 +289,14 @@ class _PhotosSectionState extends State<PhotosSection> {
         ),
       );
 
-  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Container(
+  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+        child: CustomPaint(
         key: const Key('photo-dropzone'),
+        painter: DashedBorderPainter(z.primary.withValues(alpha: 0.5)),
+        child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        margin: const EdgeInsets.only(bottom: ZSpace.sm),
-        decoration: BoxDecoration(
-          border: Border.all(color: z.primary.withValues(alpha: 0.4), width: 1.2),
-          borderRadius: BorderRadius.circular(16),
-        ),
         child: Column(children: [
           Icon(Icons.photo_camera_outlined, color: z.primary, size: 34),
           const SizedBox(height: 8),
@@ -363,6 +304,8 @@ class _PhotosSectionState extends State<PhotosSection> {
           const SizedBox(height: 4),
           Text(s['photoDropBody'], textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: z.muted)),
         ]),
+        ),
+        ),
       );
 }
 
