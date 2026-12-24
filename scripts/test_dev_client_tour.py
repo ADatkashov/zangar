@@ -1,0 +1,69 @@
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import dev_client_tour
+
+
+class FakeUi:
+    """Every screen shows every label except those listed in [missing]."""
+
+    def __init__(self, missing=()):
+        self.missing, self.shots, self.keys, self.last = set(missing), [], [], ""
+
+    def nodes(self, _package):
+        return [{"text": "Z-100001", "content-desc": ""}]
+
+    def tightest(self, _tree, text):
+        return None if text in self.missing else {"text": text}
+
+    def containing(self, _tree, text):
+        # The history screen is left once one of its entries was tapped.
+        if text == "История заказа" and self.last in {row for row, _name, _title in dev_client_tour.COMPLETED_ENTRIES}:
+            return None
+        return self.tightest(_tree, text)
+
+    def labelled(self, _tree, labels):
+        return {"text": next(iter(labels))}
+
+    def tap(self, node):
+        self.last = node.get("text", "")
+
+    def adb(self, *args):
+        self.keys.append(args)
+
+    def wait_for(self, _package, match, description, _seconds):
+        if match([]) is None:
+            raise RuntimeError(f"Timed out waiting for {description}")
+
+    def capture_png(self, output):
+        self.shots.append(output.name)
+
+
+@mock.patch.object(dev_client_tour.time, "sleep", lambda _s: None)
+class ClientTourTest(unittest.TestCase):
+    def test_profile_part_names_each_capture_after_its_screen(self):
+        ui = FakeUi()
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
+        self.assertIn("client-settings.png", ui.shots)
+        self.assertIn("client-logout-dialog.png", ui.shots)
+        self.assertEqual(len(ui.shots), len(set(ui.shots)))
+
+    def test_a_missing_screen_is_skipped_and_the_tour_goes_on(self):
+        ui = FakeUi(missing={"Избранное", "Оплатить заказ"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
+        self.assertNotIn("client-favorites.png", ui.shots)
+        self.assertIn("client-settings.png", ui.shots)
+        ui = FakeUi(missing={"Оплатить заказ"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "orders")
+        self.assertNotIn("client-payment.png", ui.shots)
+        self.assertIn("client-dispute-details.png", ui.shots)
+
+    def test_the_tour_never_taps_a_submitting_control(self):
+        source = Path(dev_client_tour.__file__).read_text()
+        for label in ("Отправить", "Подтвердить", "Удалить", "Согласиться", "Сохранить"):
+            self.assertNotIn(f'"{label}', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
