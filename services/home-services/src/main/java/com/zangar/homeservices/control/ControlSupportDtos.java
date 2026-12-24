@@ -24,6 +24,12 @@ final class ControlSupportDtos {
 
     record QueuePage(long total, QueueCounts counts, List<QueueItem> items) {}
 
+    record NoteInput(@NotBlank @Size(max = 1000) String body) {}
+
+    record Note(UUID id, String authorName, String body, OffsetDateTime createdAt) {}
+
+    record NotePage(long total, List<Note> items) {}
+
     record PriorityStat(String priority, int slaMinutes, long open, long overdue) {}
 
     record Sla(int days, long total, long open, long answered, long overdue, long unassignedOpen, Long averageFirstResponseMinutes,

@@ -5,6 +5,14 @@
 - Statuses in docs/production/business/SCREEN_STATUS_MATRIX.md updated to DESIGN_LOCAL_VERIFIED where only minor deviations remain. No screen is DEV_VERIFIED.
 - Next: remaining DESIGN_IN_PROGRESS screens; DEV verification still blocked by the emulator dying (see the capture status section below).
 
+## Control — выкатка и DEV-съёмка, 2026-12-24
+- Влиты: #902, #903, #904, #906, #907 (CI зелёный на слитых head).
+- DEV: образ main `3bf5a481` (digest `sha256:8355205565…`), миграции V77/V78 и grants — DB run 51605998462, deploy run 51606313550 (оба success).
+- Съёмка run 51607039081 (APK run 51604991607): 28 снимков секций. Admins не снят: пункт скрыт в меню у аккаунта без прав (`access.showAdmins`); Finance и Disputes — «недостаточно прав».
+- Не сделано: сравнение новых экранов с референсами не проводилось, статусы не повышены. Экран заказов и широкие (desktop) таблицы этим прогоном не проверены.
+- Блокер: B-RBAC-DEV — тестовому DEV-аккаунту Control нужна роль оператора; выдача только с разрешения владельца.
+- Следующий шаг: раунды сравнения по DESIGN_MISMATCH, начиная с секций из этого прогона.
+
 ## Control — состояние на 2026-12-24
 - Влиты #881–#883, #887, #888, #895, #898; DEV backend задеплоен (digest sha256:246a2b17…, DB run 51517233110 применил недостающие runtime-права).
 - DEV-захват разделов: run 51520168657. Ни один экран не DEV_VERIFIED.
@@ -425,3 +433,8 @@ Open: DEV checkout capture loses the emulator about 60s after "SMS challenge sub
 - Not captured on DEV: company edit, disputes, services, team, order detail, dark theme. The emulator process dies a few minutes after sign-in; business, pro and client runs all show it.
 - Ruled out: host memory (10 GB free, no OOM line), 4 GB guest RAM did not help, disabling emulator Vulkan did not help (both reverted). The host kernel log step stays in the workflow.
 - Untried: another system image or API level, a different `-gpu` mode, splitting the tour into shorter runs, a physical device. Company edit also never showed its Save button before the crash; not reproduced locally.
+
+## Client DEV check (2026-12-24)
+
+DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 51553394666) and the delete-account and agreement screens (run 51556731002; the run then failed at the dispute-thread step). Registration and dispute details are still unseen on DEV; city persistence and checkout tracking/restart are unchecked. The emulator still dies in some runs (51555104571).
+

@@ -84,6 +84,13 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';
   END IF;
 
+  IF NOT has_table_privilege(app, 'control_support_note', 'SELECT') OR
+     NOT has_table_privilege(app, 'control_support_note', 'INSERT') OR
+     has_any_column_privilege(app, 'control_support_note', 'UPDATE') OR
+     has_table_privilege(app, 'control_support_note', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_support_note';
+  END IF;
+
   IF NOT has_table_privilege(app, 'city', 'SELECT') OR
      has_table_privilege(app, 'city', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on city';
