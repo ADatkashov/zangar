@@ -45,3 +45,5 @@ The device is 411 dp wide; the headless comparisons used 512 dp, so they miss na
 | Job details | completed job has no matching reference; rendered without clipping in light and dark | - |
 
 No screen is raised to DEV_VERIFIED by this run.
+
+Re-capture, run 51644389488 (APK run 51642446318, after #918): the order card shows two columns on device, 3 whole cards and the start of a fourth. The "История" chip and search placeholder remain as recorded; the reviews step still takes the emulator down.
