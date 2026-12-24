@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_account_page.dart';
 import 'pro_chrome.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
 import 'support_screen.dart';
 
@@ -46,7 +47,7 @@ class DashboardLoadingSkeleton extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ZSpace.lg),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < 4; i++)
             Container(
               margin: const EdgeInsets.only(bottom: ZSpace.md),
               padding: const EdgeInsets.all(ZSpace.md),
@@ -76,6 +77,39 @@ class DashboardLoadingSkeleton extends StatelessWidget {
   }
 }
 
+/// Load failure other than offline and account states: ref 87 for a server fault,
+/// the neutral retry page for the rest (e.g. an expired session).
+class DashboardErrorState extends StatelessWidget {
+  const DashboardErrorState({
+    super.key,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = error;
+    if (e is JobsApiException && e.status >= 500) {
+      return ProServerErrorState(
+        key: const Key('dashboard-error'),
+        retryKey: const Key('dashboard-error-retry'),
+        onRetry: onRetry,
+      );
+    }
+    final s = Strings.of(context);
+    return ZErrorState(
+      key: const Key('dashboard-error'),
+      title: s['loadFailedTitle'],
+      message: s['loadFailedBody'],
+      retryLabel: s['retry'],
+      onRetry: onRetry,
+    );
+  }
+}
+
 /// Offline state with a retry button.
 class DashboardOfflineState extends StatelessWidget {
   const DashboardOfflineState({super.key, required this.onRetry});
@@ -87,7 +121,7 @@ class DashboardOfflineState extends StatelessWidget {
     final s = Strings.of(context);
     return ProCenteredState(
       key: const Key('dashboard-offline'),
-      titleSize: 27,
+      titleSize: 24,
       illustration: const ProOfflineStateIllustration(),
       title: s['offlineTitle'],
       message: s['offlineBody'],

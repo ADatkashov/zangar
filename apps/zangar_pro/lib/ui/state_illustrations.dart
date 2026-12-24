@@ -263,7 +263,7 @@ void _drawBell(Canvas c, _Pal p) {
   c.drawPath(bell, p.stroke(p.line, 3));
   c.drawOval(Rect.fromCenter(center: const Offset(100, 130), width: 86, height: 14), p.fill(p.blobDeep));
   c.drawOval(Rect.fromCenter(center: const Offset(100, 130), width: 86, height: 14), p.stroke(p.line, 3));
-  c.drawCircle(const Offset(100, 62), 6, p.fill(p.line));
+  c.drawCircle(const Offset(100, 66), 7, p.stroke(p.line, 3));
   c.drawCircle(const Offset(100, 146), 8, p.fill(p.line));
   _sparkles(c, p.line, const Offset(142, 74));
 }

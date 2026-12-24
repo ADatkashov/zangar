@@ -366,6 +366,9 @@ void registerWorkspaceCaptures() {
         await tab(t, 'tab-orders');
       },
     );
+    // Refs 86/87 compose as the home tab: brand header and the state only.
+    await shot('pro86home', () => shell(offline));
+    await shot('pro87home', () => shell(broken));
     final gated = tripApi()..listGate = Completer<void>();
     await shot(
       'pro88',

@@ -6,3 +6,6 @@ Bubbles round (compare-bubbles-round1.png -> compare-bubbles-round2.png). Thread
 ## Round 3 (evidence compare-round3.png, after-round3*.png)
 Delta fixed: the composer is now pinned to the bottom edge (ThreadView `header` mode: header card + messages scroll, input + send stay fixed) like the mock; before it sat inline at the end of the scroll view. Used by the support details route only (dispute thread keeps the inline composer, ref 65 shows a row). Checked 369x800, 320 dp, dark.
 Remaining: no read ticks / attachment clip (API), no ticket number, assignee and created rows and no "В работе" status (API has open|answered), author label "Поддержка ZANGAR" vs the mock's "Служба поддержки" (shared string).
+
+## Final pass 2026-12-24: visual comparison PASSED
+`compare-final.png` (reference | app, headless capture). Fixed: white surface; header card rebuilt as icon tile, category, status, divider and 'Создано' with year. Remaining: no ticket number/assignee, status 'В работе', attachment clip or read ticks (API); 'Сообщения' heading lighter than the reference (shared thread view).
