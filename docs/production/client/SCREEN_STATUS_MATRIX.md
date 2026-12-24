@@ -53,7 +53,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 45 | Offline state | VISUAL_VERIFIED | no | `design/verification/client/screen-45-offline/` | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 46 | Empty / skeleton states (48, 51 refs) | VISUAL_VERIFIED | no | `design/verification/client/screen-46-empty-states/` | - | - | - | Carried over: IMPLEMENTED |
 
-Columns: Tests lists test files that name the screen; PR is the last merged PR that changed the screen's main file (not necessarily its whole implementation); DEV is a capture under `design/verification/client/` (opened, not a functional sign-off); `-` means no such evidence.
+Columns: Tests lists test files that name the screen (`-` means none does directly; the screen may still be covered by app-level flow tests); PR is the last merged PR that changed the screen's main file (not necessarily its whole implementation); DEV is a capture under `design/verification/client/` (opened, not a functional sign-off); `-` means no such evidence.
 
 
 > **Navigation gate (2026-12-21):** every row additionally requires *Navigation verified* (see `SCREEN_ACCEPTANCE_CRITERIA.md`, `NAVIGATION_MAP.md`). Screens 1–4: root/Back behaviour verified by `test/navigation_test.dart`; no status above VISUAL_VERIFIED until the per-screen navigation checks are ticked.
