@@ -1,5 +1,6 @@
 package com.zangar.homeservices.profile;
 
+import com.zangar.homeservices.profile.ProfileViews.ProfileView;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -11,16 +12,17 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-/** The signed-in user's own profile (display name and selected city). The subject always comes from the token. */
+/** The signed-in user's own profile (display name and selected city, plus the read-only phone and avatar). The subject always comes from the token. */
 @RestController
 @RequestMapping("/api/v1/me/profile")
 class ProfileController {
     private final JdbcClient jdbc;
+    private final ProfileViews views;
 
-    ProfileController(JdbcClient jdbc) { this.jdbc = jdbc; }
-
-    /** displayName is null until the user sets one; surname is optional; city falls back to the default city (almaty). */
-    record ProfileView(String displayName, String surname, String city) {}
+    ProfileController(JdbcClient jdbc, ProfileViews views) {
+        this.jdbc = jdbc;
+        this.views = views;
+    }
 
     record ProfileInput(@NotBlank @Size(max = 60) String displayName, @Size(max = 60) String surname) {}
 
@@ -29,10 +31,7 @@ class ProfileController {
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ProfileView get(@AuthenticationPrincipal Jwt jwt) {
-        return jdbc.sql("SELECT display_name, surname, COALESCE(city, 'almaty') FROM user_profile WHERE subject = :s")
-                .param("s", jwt.getSubject())
-                .query((rs, n) -> new ProfileView(rs.getString(1), rs.getString(2), rs.getString(3)))
-                .optional().orElseGet(() -> new ProfileView(null, null, "almaty"));
+        return views.of(jwt.getSubject());
     }
 
     /**
@@ -52,9 +51,7 @@ class ProfileController {
         }
         jdbc.sql("INSERT INTO user_profile(subject, display_name, surname) VALUES (:s, :n, :sn) ON CONFLICT (subject) DO UPDATE SET display_name = EXCLUDED.display_name, surname = EXCLUDED.surname, updated_at = current_timestamp")
                 .param("s", jwt.getSubject()).param("n", name).param("sn", surname).update();
-        String city = jdbc.sql("SELECT COALESCE(city, 'almaty') FROM user_profile WHERE subject = :s")
-                .param("s", jwt.getSubject()).query(String.class).optional().orElse("almaty");
-        return new ProfileView(name, surname, city);
+        return views.of(jwt.getSubject());
     }
 
     /** Set the selected city (idempotent). The slug must be an active city; the display name is kept. */
@@ -68,9 +65,6 @@ class ProfileController {
         if (!known) throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         jdbc.sql("INSERT INTO user_profile(subject, city) VALUES (:s, :c) ON CONFLICT (subject) DO UPDATE SET city = EXCLUDED.city, updated_at = current_timestamp")
                 .param("s", jwt.getSubject()).param("c", slug).update();
-        var existing = jdbc.sql("SELECT display_name, surname FROM user_profile WHERE subject = :s")
-                .param("s", jwt.getSubject())
-                .query((rs, n) -> new String[]{rs.getString(1), rs.getString(2)}).optional().orElse(new String[]{null, null});
-        return new ProfileView(existing[0], existing[1], slug);
+        return views.of(jwt.getSubject());
     }
 }
