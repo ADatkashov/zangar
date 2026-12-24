@@ -1,5 +1,8 @@
 import '../../catalog/catalog_api.dart';
 import '../../catalog/service_editor_api.dart';
+import '../../disputes/dispute_cases_api.dart';
+import '../../disputes/disputes_api.dart';
+import '../../finance/finance_api.dart';
 import '../../geo/geo_api.dart';
 import '../../analytics/analytics_reports_api.dart';
 import '../../marketing/banners_api.dart';
@@ -32,3 +35,9 @@ AnalyticsReportsApi? deriveAnalyticsReports(ControlOrdersApi o) =>
 
 PlatformSettingsApi? derivePlatformSettings(ControlOrdersApi o) =>
     o is HttpControlOrdersApi ? HttpPlatformSettingsApi(baseUrl: o.baseUrl, send: o.send) : null;
+
+FinanceApi? deriveFinance(ControlOrdersApi o) =>
+    o is HttpControlOrdersApi ? HttpFinanceApi(baseUrl: o.baseUrl, send: o.send) : null;
+
+DisputeCasesApi? deriveDisputeCases(DisputesApi d) =>
+    d is HttpDisputesApi ? HttpDisputeCasesApi(baseUrl: d.baseUrl, send: d.send) : null;

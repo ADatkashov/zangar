@@ -3,19 +3,28 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
+import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_cards.dart';
 import 'dispute_presentation.dart';
+import 'localization/loc.dart';
+import 'ops/dispute_case_cards.dart';
+import 'ops/dispute_decision_form.dart';
+import 'wired/derive.dart';
 import 'strings.dart';
 
 /// One dispute (ref 019): essence, order context, parties, both positions from the
 /// thread, evidence photos, the review timeline, and the operator's decision.
 /// The client side is never shown with identity — the control contract has none.
 class DisputeScreen extends StatefulWidget {
-  const DisputeScreen({super.key, required this.dispute, required this.api});
+  const DisputeScreen({super.key, required this.dispute, required this.api, this.cases});
   final Dispute dispute;
   final DisputesApi api;
+
+  /// Overrides the dispute-case client derived from [api] (tests). With it the card shows the payment, evidence by author
+  /// and the decision with an optional refund (slots 068-070).
+  final DisputeCasesApi? cases;
 
   @override
   State<DisputeScreen> createState() => _DisputeScreenState();
@@ -33,11 +42,29 @@ class _DisputeScreenState extends State<DisputeScreen> {
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
   int _position = 0; // 0 = customer, 1 = specialist
+  late final DisputeCasesApi? _cases = widget.cases ?? deriveDisputeCases(widget.api);
+  DisputeCaseDetail? _case;
+  bool _caseFailed = false;
+
+  Dispute get _dispute => _case == null ? widget.dispute : disputeFromCase(_case!);
 
   @override
   void initState() {
     super.initState();
     _loadThread();
+    _loadCase();
+  }
+
+  Future<void> _loadCase() async {
+    final api = _cases;
+    if (api == null) return;
+    setState(() => _caseFailed = false);
+    try {
+      final detail = await api.detail(widget.dispute.id);
+      if (mounted) setState(() => _case = detail);
+    } catch (_) {
+      if (mounted) setState(() => _caseFailed = true);
+    }
   }
 
   @override
@@ -134,12 +161,34 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final d = widget.dispute;
+    final d = _dispute;
+    final detail = _case;
     final (kind, badgeLabel) = disputeBadge(s, d);
     final essence = DisputeEssenceCard(dispute: d);
     final orderCard = DisputeOrderCard(dispute: d);
     final partiesCard = DisputePartiesCard(dispute: d);
     final canResolve = AccessScope.can(context, Perm.disputesResolve);
+    // With the case backend the decision and finance blocks need the loaded card; never fall back to the legacy call.
+    final caseWait = _cases != null && detail == null;
+    final caseState = _caseFailed
+        ? ZCard(
+            key: const Key('dispute-case-error'),
+            child: Column(
+              children: [
+                Text(Loc.of(context)['op.failed']),
+                TextButton(onPressed: _loadCase, child: Text(s['retry'])),
+              ],
+            ),
+          )
+        : const ZSkeleton(height: 96);
+    final financeCard = _cases == null
+        ? DisputeFinanceCard(dispute: d)
+        : detail == null
+        ? caseState
+        : CaseFinanceCard(detail: detail);
+    final evidenceCard = detail == null
+        ? DisputeEvidenceCard(dispute: d, api: widget.api, thread: _thread, threadFailed: _threadFailed)
+        : CaseEvidenceCard(detail: detail, api: widget.api);
     final actionsCard = ZCard(
       key: const Key('dispute-actions'),
       child: Column(
@@ -153,7 +202,23 @@ class _DisputeScreenState extends State<DisputeScreen> {
               key: const Key('dispute-no-permission'),
               style: t.bodyMedium?.copyWith(color: z.muted),
             )
-          else if (d.isOpen) ...[
+          else if (d.isOpen && caseWait)
+            caseState
+          else if (d.isOpen && detail != null) ...[
+            CaseDecisionForm(
+              api: _cases!,
+              detail: detail,
+              onDecided: (r) => setState(() => _case = r.dispute),
+              onStale: _loadCase,
+            ),
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton.icon(
+              key: const Key('request-data'),
+              onPressed: _requestData,
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: Text(s['dspRequestData']),
+            ),
+          ] else if (d.isOpen) ...[
             Wrap(
               spacing: ZSpace.sm,
               runSpacing: ZSpace.sm,
@@ -216,6 +281,8 @@ class _DisputeScreenState extends State<DisputeScreen> {
               const SizedBox(height: ZSpace.sm),
               Text(d.resolution!, key: const Key('dispute-resolution')),
             ],
+            if ((detail?.resolvedByName ?? '').isNotEmpty)
+              Text('${Loc.of(context)['op.dsp.decidedBy']}: ${detail!.resolvedByName}'),
             if (d.resolvedAt != null)
               Text(
                 formatWhen(s.lang, d.resolvedAt!),
@@ -226,9 +293,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${Strings.of(context)['dspDispute']} #$_shortId'),
-      ),
+      appBar: AppBar(), // the heading is in the body (ref 019): no second title
       body: ListView(
         key: const Key('dispute-detail'),
         padding: const EdgeInsets.all(ZSpace.md),
@@ -256,23 +321,15 @@ class _DisputeScreenState extends State<DisputeScreen> {
                     const SizedBox(height: ZSpace.md),
                     partiesCard,
                     const SizedBox(height: ZSpace.md),
-                    DisputeFinanceCard(dispute: d),
+                    financeCard,
                     const SizedBox(height: ZSpace.md),
                     _positionsCard(s),
                     const SizedBox(height: ZSpace.md),
-                    DisputeEvidenceCard(
-                      dispute: widget.dispute,
-                      api: widget.api,
-                      thread: _thread,
-                      threadFailed: _threadFailed,
-                    ),
+                    evidenceCard,
                     const SizedBox(height: ZSpace.md),
                     actionsCard,
                     const SizedBox(height: ZSpace.md),
-                    DisputeTimelineCard(
-                      dispute: widget.dispute,
-                      thread: _thread,
-                    ),
+                    DisputeTimelineCard(dispute: d, thread: _thread),
                   ],
                 );
               }
@@ -295,16 +352,11 @@ class _DisputeScreenState extends State<DisputeScreen> {
                           ],
                         ),
                         const SizedBox(height: ZSpace.md),
-                        DisputeFinanceCard(dispute: d),
+                        financeCard,
                         const SizedBox(height: ZSpace.md),
                         _positionsCard(s),
                         const SizedBox(height: ZSpace.md),
-                        DisputeEvidenceCard(
-                          dispute: widget.dispute,
-                          api: widget.api,
-                          thread: _thread,
-                          threadFailed: _threadFailed,
-                        ),
+                        evidenceCard,
                       ],
                     ),
                   ),
@@ -316,10 +368,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                       children: [
                         actionsCard,
                         const SizedBox(height: ZSpace.md),
-                        DisputeTimelineCard(
-                          dispute: widget.dispute,
-                          thread: _thread,
-                        ),
+                        DisputeTimelineCard(dispute: d, thread: _thread),
                       ],
                     ),
                   ),
@@ -343,7 +392,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget _positionsCard(Strings s) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final d = widget.dispute;
+    final d = _dispute;
     final messages = _position == 0 ? _byRole('consumer') : _byRole('pro');
     return ZCard(
       key: const Key('dispute-positions'),

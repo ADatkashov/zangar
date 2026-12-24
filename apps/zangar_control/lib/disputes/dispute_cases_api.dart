@@ -41,6 +41,7 @@ typedef DisputeEvidence = ({
   String messageId,
   String authorRole,
   String contentType,
+  int sizeBytes,
   DateTime createdAt,
 });
 
@@ -69,6 +70,10 @@ typedef DisputeCaseDetail = ({
   DateTime createdAt,
   DateTime? resolvedAt,
   String orderStatus,
+  String? priceType,
+  int? priceFrom,
+  String? currency,
+  DateTime? slot,
   DisputePayment? payment,
   int messages,
   List<DisputeEvidence> evidence,
@@ -144,6 +149,10 @@ DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
     createdAt: DateTime.parse(j['createdAt'] as String),
     resolvedAt: _optTime(j['resolvedAt']),
     orderStatus: j['orderStatus'] as String,
+    priceType: j['priceType'] as String?,
+    priceFrom: j['priceFrom'] as int?,
+    currency: j['currency'] as String?,
+    slot: _optTime(j['slot']),
     payment: p == null
         ? null
         : (
@@ -163,6 +172,7 @@ DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
           messageId: e['messageId'] as String,
           authorRole: e['authorRole'] as String,
           contentType: e['contentType'] as String,
+          sizeBytes: (e['sizeBytes'] as int?) ?? 0,
           createdAt: DateTime.parse(e['createdAt'] as String),
         ),
     ],

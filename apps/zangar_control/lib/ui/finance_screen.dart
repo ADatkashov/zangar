@@ -3,6 +3,7 @@ import 'commercial.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
@@ -16,21 +17,30 @@ import 'payment_export.dart';
 import 'finance_payouts.dart';
 import 'finance_payments.dart';
 import 'finance_reports.dart';
+import 'localization/loc.dart';
+import 'ops/finance_export_dialog.dart';
+import 'ops/payments_view.dart';
+import 'ops/payouts_view.dart';
+import 'ops/refunds_view.dart';
+import 'wired/derive.dart';
 import 'section_tab.dart';
 export 'partner_accrual.dart' show showPartnerAccrual;
 
-/// Finance section (slots 061-063): the control payments list over payment intents
-/// (amounts/status/provider from the server ledger, never the consumer identity),
-/// with refunds/failures segments and a payment-details dialog backed by the
-/// existing settlement read. Partner accruals are not completed transfers.
+/// Finance section (slots 061-066). With the finance backend: server-paged payments, payment card with refund, refunds,
+/// accruals and CSV export. Without it (fakes) the screen keeps the list over the latest 500 payments. Reports always use
+/// that list. Partner accruals are not completed transfers.
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({
     super.key,
     required this.api,
     this.onGoHome,
     this.onGoSettings,
+    this.finance,
   });
   final ControlOrdersApi api;
+
+  /// Overrides the client derived from [api] (tests).
+  final FinanceApi? finance;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -44,7 +54,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
   bool _loading = true;
   String _query = '';
   int _segment = 0; // 0 all, 1 refunds, 2 failures
-  int _topTab = 0; // 0 payments, 1 payouts, 2 reports
+  int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds
+  late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
+  int _reload = 0;
+  bool _requested = false;
   Future<List<ControlPayout>>? _payoutsFuture;
   String _payoutQuery = '';
   final _search = TextEditingController();
@@ -53,7 +66,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_finance == null) _load();
+  }
+
+  /// The legacy list is read for the reports tab only when the finance backend serves the other tabs.
+  void _select(int tab) {
+    setState(() => _topTab = tab);
+    if (tab == 2 && _finance != null && !_requested) _load();
   }
 
   @override
@@ -64,6 +83,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Future<void> _load() async {
+    _requested = true;
     setState(() {
       _loading = true;
       _error = null;
@@ -118,7 +138,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
             title: s['tabFinance'],
             subtitle: s['finSubtitle'],
             actions: [
-              if (_topTab == 0)
+              if (_finance != null)
+                IconButton(
+                  key: const Key('fin-export'),
+                  tooltip: Loc.of(context)['op.export'],
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => FinanceExportDialog(
+                      api: _finance,
+                      initialKind: switch (_topTab) { 1 => 'payouts', 3 => 'refunds', _ => 'payments' },
+                    ),
+                  ),
+                  icon: const Icon(Icons.download_outlined),
+                )
+              else if (_topTab == 0)
                 IconButton(
                   key: const Key('fin-export'),
                   tooltip: s['finExport'],
@@ -130,7 +163,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
               IconButton(
                 key: const Key('fin-refresh'),
                 tooltip: s['refresh'],
-                onPressed: _loading && _topTab != 1
+                onPressed: _finance != null && _topTab != 2
+                    ? () => setState(() => _reload++)
+                    : _loading && _topTab != 1
                     ? null
                     : () => _topTab == 1
                           ? setState(() => _payoutsFuture = null)
@@ -146,15 +181,24 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 child: SectionTab(
                   label: s['finTabPayments'],
                   selected: _topTab == 0,
-                  onTap: () => setState(() => _topTab = 0),
+                  onTap: () => _select(0),
                 ),
               ),
+              if (_finance != null)
+                KeyedSubtree(
+                  key: const Key('fin-tab-refunds'),
+                  child: SectionTab(
+                    label: Loc.of(context)['op.tabRefunds'],
+                    selected: _topTab == 3,
+                    onTap: () => _select(3),
+                  ),
+                ),
               KeyedSubtree(
                 key: const Key('fin-tab-payouts'),
                 child: SectionTab(
                   label: s['finTabPayouts'],
                   selected: _topTab == 1,
-                  onTap: () => setState(() => _topTab = 1),
+                  onTap: () => _select(1),
                 ),
               ),
               KeyedSubtree(
@@ -162,7 +206,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 child: SectionTab(
                   label: s['finTabReports'],
                   selected: _topTab == 2,
-                  onTap: () => setState(() => _topTab = 2),
+                  onTap: () => _select(2),
                 ),
               ),
               if (widget.api is HttpControlOrdersApi)
@@ -183,41 +227,52 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ],
           ),
           const Divider(height: 1),
-          Expanded(
-            child: _topTab == 2
-                ? (_loading && all == null
-                      ? const Center(child: CircularProgressIndicator())
-                      : (_error != null && all == null)
-                      ? _errorBody(s)
-                      : FinanceReports(api: widget.api, items: all ?? const []))
-                : _topTab == 1
-                ? FinancePayouts(
-                    api: widget.api,
-                    future: _payoutsFuture ??= widget.api.payouts(),
-                    search: _payoutSearch,
-                    query: _payoutQuery,
-                    onQuery: (v) => setState(() => _payoutQuery = v),
-                    onRetry: () => setState(() => _payoutsFuture = null),
-                  )
-                : _loading && all == null
-                ? ListView(
-                    padding: const EdgeInsets.all(ZSpace.md),
-                    children: [
-                      for (var i = 0; i < 3; i++)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: ZSpace.md),
-                          child: ZSkeleton(height: 64),
-                        ),
-                    ],
-                  )
-                : (_error != null && all == null)
-                ? _errorBody(s)
-                : _listBody(s, all ?? const [], visible),
-          ),
+          Expanded(child: _content(s, all, visible)),
         ],
       ),
     );
   }
+
+  /// The content of the selected tab.
+  Widget _content(Strings s, List<ControlPayment>? all, List<ControlPayment> visible) {
+    final finance = _finance;
+    if (finance != null && _topTab != 2) {
+      return KeyedSubtree(
+        key: ValueKey((_topTab, _reload)),
+        child: switch (_topTab) {
+          1 => PayoutsView(api: finance),
+          3 => RefundsView(api: finance),
+          _ => PaymentsView(api: finance),
+        },
+      );
+    }
+    if (_topTab == 1) {
+      return FinancePayouts(
+        api: widget.api,
+        future: _payoutsFuture ??= widget.api.payouts(),
+        search: _payoutSearch,
+        query: _payoutQuery,
+        onQuery: (v) => setState(() => _payoutQuery = v),
+        onRetry: () => setState(() => _payoutsFuture = null),
+      );
+    }
+    if (all == null) {
+      if (_loading) {
+        return _topTab == 2 ? const Center(child: CircularProgressIndicator()) : _skeletons();
+      }
+      if (_error != null) return _errorBody(s);
+    }
+    if (_topTab == 2) return FinanceReports(api: widget.api, items: all ?? const []);
+    return _listBody(s, all ?? const [], visible);
+  }
+
+  Widget _skeletons() => ListView(
+    padding: const EdgeInsets.all(ZSpace.md),
+    children: List.filled(
+      3,
+      const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64)),
+    ),
+  );
 
   Widget _errorBody(Strings s) {
     final e = _error;
