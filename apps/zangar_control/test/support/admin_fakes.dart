@@ -86,6 +86,14 @@ class FakeAdmin implements AdminApi {
     return updated;
   }
 
+  final exports = <(String?, bool?, String)>[];
+
+  @override
+  Future<String> exportCsv({String? role, bool? active, String q = ''}) async {
+    exports.add((role, active, q));
+    return 'subject,display_name';
+  }
+
   @override
   Future<Operator> invite({required String subject, required String displayName, required String role}) async {
     calls.add('invite:$subject:$displayName:$role');
