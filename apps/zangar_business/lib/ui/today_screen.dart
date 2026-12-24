@@ -9,6 +9,7 @@ import 'order_screen.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import 'today_attention_card.dart';
 
 /// Today's real numbers (reference 14): violet header, the day's order count with its delta
 /// to yesterday, four pastel state tiles, key metrics (ledger revenue, average check,
@@ -316,7 +317,11 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             )
           else
-            _attentionCard(s, attention),
+            TodayAttentionCard(
+              attention: attention,
+              serviceLine: _serviceLine,
+              onOpen: _open,
+            ),
         ],
       ),
     );
@@ -328,7 +333,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final delta = yesterday == 0
         ? null
         : ((orders - yesterday) * 100 / yesterday).round();
-    return _RefCard(
+    return TodayCard(
       key: const Key('today-summary'),
       child: Row(
         children: [
@@ -558,7 +563,7 @@ class _TodayScreenState extends State<TodayScreen> {
       height: 52,
       color: colors.outline.withValues(alpha: 0.7),
     );
-    return _RefCard(
+    return TodayCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -592,131 +597,6 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _attentionCard(
-    Strings s,
-    List<({Order order, String reason})> attention,
-  ) {
-    final text = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return _RefCard(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.sm,
-              ZSpace.md,
-              ZSpace.sm,
-            ),
-            child: Text(
-              '${s['todayAttention']} (${attention.length})',
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.6)),
-          for (var i = 0; i < attention.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 68,
-                color: colors.outline.withValues(alpha: 0.6),
-              ),
-            Builder(
-              builder: (context) {
-                final order = attention[i].order;
-                final pending = order.status == OrderStatus.pending;
-                final icon = order.urgent
-                    ? Icons.warning_amber_outlined
-                    : (pending
-                          ? Icons.schedule_outlined
-                          : Icons.event_available_outlined);
-                final iconColor = order.urgent
-                    ? const Color(0xFFD92D20)
-                    : (pending ? const Color(0xFFDC6803) : _violet);
-                final bg = order.urgent
-                    ? (dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC))
-                    : (pending
-                          ? (dark
-                                ? const Color(0xFF3A2A14)
-                                : const Color(0xFFFFF1E6))
-                          : (dark
-                                ? const Color(0xFF2E2350)
-                                : const Color(0xFFF1EBFF)));
-                return InkWell(
-                  key: Key('today-attention-${order.id}'),
-                  onTap: () => _open(order),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ZSpace.md,
-                      vertical: ZSpace.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: bg,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, color: iconColor, size: 28),
-                        ),
-                        const SizedBox(width: ZSpace.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.orderNumber.isEmpty
-                                    ? order.serviceTitle
-                                    : order.orderNumber,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                order.orderNumber.isEmpty
-                                    ? formatWhen(s.lang, order.slot)
-                                    : _serviceLine(order),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium?.copyWith(
-                                  color: colors.ink,
-                                ),
-                              ),
-                              Text(
-                                attention[i].reason,
-                                style: text.bodyMedium?.copyWith(
-                                  color: pending || order.urgent
-                                      ? colors.danger
-                                      : colors.muted,
-                                  fontWeight: pending || order.urgent
-                                      ? FontWeight.w600
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: ZSpace.xs),
-                        Icon(Icons.chevron_right, color: colors.muted),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
         ],
       ),
     );
@@ -761,8 +641,8 @@ class _TodayScreenState extends State<TodayScreen> {
 }
 
 /// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({
+class TodayCard extends StatelessWidget {
+  const TodayCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(ZSpace.md),
