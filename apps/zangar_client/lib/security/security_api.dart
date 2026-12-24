@@ -1,6 +1,12 @@
 import '../booking/booking_transport.dart' show BookingApiException;
 import '../booking/models.dart' show ContractUnavailable;
 
+/// Names of the ZANGAR apps behind a session; other Identity clients are internal and are not shown.
+List<String> appNames(List<String> clients) => [
+      for (final c in clients)
+        ?const {'zangar-client': 'ZANGAR', 'zangar-business': 'ZANGAR Business', 'zangar-pro': 'ZANGAR Pro', 'zangar-control': 'ZANGAR Control'}[c],
+    ];
+
 /// One active Identity session of the signed-in user, as the server returns it.
 class SecuritySession {
   const SecuritySession({required this.id, this.ipAddress, this.startedAt, this.lastAccessAt, required this.clients, required this.current});
@@ -18,7 +24,7 @@ class SecuritySession {
         lastAccessAt: _time(j['lastAccessAt'] as String?),
         clients: switch (j['clients']) {
           final List<dynamic> list => [for (final c in list) c as String],
-          final Map<dynamic, dynamic> map => [for (final k in map.keys) k as String],
+          final Map<dynamic, dynamic> map => [for (final v in map.values) v as String], // {internal uuid: client id}
           _ => const <String>[],
         },
         current: j['current'] as bool? ?? false,

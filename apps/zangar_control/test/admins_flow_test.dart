@@ -196,11 +196,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('audit-table')), findsOneWidget);
     expect(find.byKey(const Key('paged-range')), findsOneWidget);
-    expect(find.text('1–20 из 25'), findsOneWidget);
+    expect(find.text('Показано 1–20 из 25'), findsOneWidget);
     await t.tap(find.byKey(const Key('paged-next')));
     await t.pumpAndSettle();
     expect(api.auditQueries.last['offset'], 20);
-    expect(find.text('21–25 из 25'), findsOneWidget);
+    expect(find.text('Показано 21–25 из 25'), findsOneWidget);
     await t.tap(find.byKey(const Key('audit-filter-action')));
     await t.pumpAndSettle();
     await t.tap(find.text('Клиент заблокирован').last);

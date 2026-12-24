@@ -30,4 +30,8 @@ Image `sha256:ad948159…` (main bc3181d9): DB run 51649955666 (V79 and grants),
 - Settings run 51652722767: settings, notifications (push and marketing), privacy, language; Android Back from settings landed on the profile.
 - Account runs 51653909120 and 51655141419: theme captured; the emulator died both times when the tour went on to active devices.
 
-Not verified on DEV: active devices, security hub, passkeys, sign-out dialog, account deletion, photo upload (the tour is read-only and storage was not exercised).
+Second round, same day:
+- Home Services DEV smoke 51663431622 (temporary users, real storage): deletion refused with an active order; own reviews and verified phone; avatar upload, byte-identical read-back and removal; deletion request, repeat, cancel.
+- Sessions run 51663434643: active devices, security hub, passkeys, sign-out dialog. Active devices showed a Keycloak internal id instead of the app name; fixed in the server (no capture here because it lists IP addresses).
+
+Still not verified: the execution of a deletion (switched off, including disabling the Keycloak user) and picking a photo through the app UI on a device.

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'models.dart';
 import 'disputes_api.dart';
 
 /// Control disputes 067-073 over `/api/v1/control/dispute-cases`: paged queue and history, the card with evidence and the
@@ -99,6 +100,9 @@ abstract class DisputeCasesApi {
     int limit = 20,
     int offset = 0,
   });
+
+  /// The queue under the same filters as server CSV (audited, without client identity).
+  Future<String> exportCsv({String? status, String? reason, String q = '', DateTime? from, DateTime? to});
 
   Future<DisputeCaseDetail> detail(String id);
 
@@ -219,6 +223,22 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
       return r;
     });
     return json! as Map<String, dynamic>;
+  }
+
+  @override
+  Future<String> exportCsv({String? status, String? reason, String q = '', DateTime? from, DateTime? to}) async {
+    final uri = Uri.parse('$baseUrl/api/v1/control/dispute-cases/export').replace(
+      queryParameters: {
+        'status': ?status,
+        'reason': ?reason,
+        if (q.isNotEmpty) 'q': q,
+        if (from != null) 'from': _day(from),
+        if (to != null) 'to': _day(to),
+      },
+    );
+    final res = await send(() => http.Request('GET', uri)).timeout(timeout);
+    if (res.statusCode != 200) throw ControlApiException(res.statusCode, 'http_${res.statusCode}');
+    return utf8.decode(res.bodyBytes);
   }
 
   @override
