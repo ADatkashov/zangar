@@ -58,6 +58,14 @@ typedef FinanceRefundPage = ({
 
 typedef FinanceLeg = ({String kind, int amountTenge, DateTime createdAt});
 
+/// One provider/ledger event of a payment (payment.created, payment.succeeded, payment.refunded, ...).
+typedef FinanceEvent = ({
+  String type,
+  DateTime createdAt,
+  int? amountTenge,
+  String? reason,
+});
+
 typedef FinancePaymentDetail = ({
   FinancePayment payment,
   String clientSubject,
@@ -66,6 +74,7 @@ typedef FinancePaymentDetail = ({
   int refundableTenge,
   List<FinanceLeg> settlement,
   List<FinanceRefund> refunds,
+  List<FinanceEvent> timeline,
 });
 
 typedef FinancePayout = ({
@@ -237,6 +246,15 @@ FinancePaymentDetail parseFinancePaymentDetail(Map<String, dynamic> j) => (
     ),
   ),
   refunds: _list(j['refunds'], parseFinanceRefund),
+  timeline: _list(
+    j['timeline'] ?? const <dynamic>[],
+    (e) => (
+      type: e['type'] as String,
+      createdAt: DateTime.parse(e['createdAt'] as String),
+      amountTenge: e['amountTenge'] as int?,
+      reason: e['reason'] as String?,
+    ),
+  ),
 );
 
 class HttpFinanceApi implements FinanceApi {

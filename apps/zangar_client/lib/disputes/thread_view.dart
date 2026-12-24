@@ -210,8 +210,8 @@ class _ThreadViewState extends State<ThreadView> {
                                   customBorder: const CircleBorder(),
                                   onTap: () => Navigator.of(context).maybePop(),
                                   child: SizedBox(
-                                    width: u(96),
-                                    height: u(96),
+                                    width: u(96) < 48 ? 48 : u(96),
+                                    height: u(96) < 48 ? 48 : u(96),
                                     child: Icon(
                                       Icons.arrow_back_rounded,
                                       size: u(54),
@@ -234,7 +234,7 @@ class _ThreadViewState extends State<ThreadView> {
                                   ),
                                 ),
                               ),
-                              SizedBox(width: u(96)),
+                              SizedBox(width: u(96) < 48 ? 48 : u(96)),
                             ],
                           ),
                         )

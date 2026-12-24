@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
@@ -9,15 +10,16 @@ import 'access_denied_screen.dart';
 import 'dispute_presentation.dart';
 import 'dispute_screen.dart';
 import 'onboarding_screen.dart';
+import 'ops/dispute_cases_view.dart';
+import 'wired/derive.dart';
 import 'kpi_tiles.dart';
 import 'queue_parts.dart';
 import 'strings.dart';
 
 export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 
-/// Disputes queue (ref 181): KPI counts, search, status segments and reason filter over
-/// the fetched list, a desktop table and mobile cards. Counts are lower bounds at the
-/// server cap (200) — the list endpoint has no total.
+/// Disputes queue (ref 181). With the dispute-case backend the queue is server-paged ([DisputeCasesView]); without it
+/// (fakes) it filters the fetched list, where counts are lower bounds at the server cap (200).
 class QueueScreen extends StatefulWidget {
   const QueueScreen({
     super.key,
@@ -26,8 +28,12 @@ class QueueScreen extends StatefulWidget {
     this.partners,
     this.onGoHome,
     this.onGoSettings,
+    this.cases,
   });
   final DisputesApi api;
+
+  /// Overrides the dispute-case client derived from [api] (tests).
+  final DisputeCasesApi? cases;
   final PartnersApi? partners;
 
   /// Exits offered by the access-denied state (slot 005); null hides the button.
@@ -50,12 +56,14 @@ class _QueueScreenState extends State<QueueScreen> {
   String _segment = 'all';
   String _query = '';
   String? _reason;
+  late final DisputeCasesApi? _cases = widget.cases ?? deriveDisputeCases(widget.api);
+  int _reload = 0;
   final _search = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_cases == null) _load();
   }
 
   @override
@@ -88,12 +96,14 @@ class _QueueScreenState extends State<QueueScreen> {
     }
   }
 
+  Future<void> _push(Dispute d) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => DisputeScreen(dispute: d, api: widget.api, cases: _cases),
+    ),
+  );
+
   Future<void> _open(Dispute d) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DisputeScreen(dispute: d, api: widget.api),
-      ),
-    );
+    await _push(d);
     if (mounted) _load(); // the list always reflects the server
   }
 
@@ -165,7 +175,7 @@ class _QueueScreenState extends State<QueueScreen> {
                 IconButton(
                   key: const Key('refresh'),
                   tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
+                  onPressed: _cases != null ? () => setState(() => _reload++) : (_loading ? null : _load),
                   icon: const Icon(Icons.refresh),
                 ),
                 if (widget.onSignOut != null)
@@ -178,7 +188,11 @@ class _QueueScreenState extends State<QueueScreen> {
               ],
             ),
           ),
-          Expanded(child: _body(s)),
+          Expanded(
+            child: _cases != null
+                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, onOpen: _push)
+                : _body(s),
+          ),
         ],
       ),
     );

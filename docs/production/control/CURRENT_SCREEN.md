@@ -31,6 +31,26 @@
 - **Найдено на устройстве (Pixel 6 профиль, 1080 px):** на Главной ряд чипов периода обрезан и перекрыт датой («Yesterday22.12.2026», «7 дней»/«30 дней» не видны); подпись нижней вкладки «Disputes & support» переносится на две строки. **Исправлено** в этом PR: на compact чипы идут отдельной прокручиваемой строкой, дата и обновление — ниже (регрессионный тест `test/dashboard_compact_test.dart`, 360 dp). Подпись вкладки «Disputes & support» остаётся открытой (006). Визуальный «after» на устройстве — после следующего DEV-capture; локальный рендер в этой среде давал шрифт-заглушку, поэтому как evidence не засчитан.
 - Back на устройстве не проверялся (только widget-тесты).
 
+## Clients / Business / Specialists / Orders sections pass (2026-12-23, IMPLEMENTED_UNVERIFIED)
+Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) and, for Orders, the older `dev-51058475017-control-orders.png` (no current Orders capture). After: local headless renders with fake data, `design/verification/control/sections-{clients,business,company,orders}-after-local-phone-en.png` (two rounds; round 1 fixed the company card value/team alignment). No DEV capture after the change; statuses not raised.
+
+| Slot | Discrepancy | Severity | Resolution |
+|---|---|---|---|
+| 009 | KPI strip clipped on phone (ref-130 shows all tiles) | major | 2-column grid (`KpiGrid`) |
+| 009 | ref-130 has a «Blocked» tile | major | added from `GET /control/clients/blocked` total; hidden without `CLIENTS_READ` |
+| 009 | search hint truncated by an always-visible reset icon | minor | reset shown only when a filter/sort/query is set |
+| 009 | fixed header leaves no list room with the keyboard open | major | below 700 dp header and KPI scroll with the list |
+| 009 | photos, phone, registration date, city filter, export, add client, KPI deltas/sparklines, row actions | major | not in the contract; absent |
+| 015 (no PNG) | third KPI alone in its row, «Total compani…» truncated | minor | lone tile spans the row, equal heights, two-line labels |
+| 018 (ref-039) | company card was an `AlertDialog`; the reference is a full screen | major | full page with header, facts, team, actions (`CompanyCardScreen`) |
+| 018/020 | company ID, verified mark, tabs, invitations, roles, employee phone/date/search | major | not in the contract; absent |
+| 026-035 | no new list discrepancy beyond those recorded earlier | - | unchanged (route name added to the profile page) |
+| 036/037 | paged-view KPI tiles scrolled sideways, second tile clipped | major | same `KpiGrid` |
+| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`ControlDestination.orderRoute`) |
+
+Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).
+
+
 ## Следующий шаг
 1. Дождаться CI по #741 → merge (если рулсет позволяет) → DEV capture control.
 2. Малый PR: backend `GET /control/dashboard` — оборот, топ городов, средняя оценка, доля своевременных (после проверки колонок); затем Flutter 006 по ref-060 без доставок/курьеров.
@@ -469,22 +489,33 @@ References: ref-106 (053), ref-182 (098), ref-180 (081), ref-193 (085), ref-010 
 | 097 | third KPI tile alone on its row (phone) | minor | kept |
 | 098 | country, time zone, area, photo, per-service availability, operating settings, last-change author | major | not in the contract |
 
+## Finance 061-066 и Disputes 067-073: подключение бэкенда PR #871 (2026-12-23, IMPLEMENTED_UNVERIFIED)
 
-## Clients / Business / Specialists / Orders sections pass (2026-12-23, IMPLEMENTED_UNVERIFIED)
-Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) and, for Orders, the older `dev-51058475017-control-orders.png` (no current Orders capture). After: local headless renders with fake data, `design/verification/control/sections-{clients,business,company,orders}-after-local-phone-en.png` (two rounds; round 1 fixed the company card value/team alignment). No DEV capture after the change; statuses not raised.
+Finance и споры читают `/control/finance` и `/control/dispute-cases`: серверные фильтры и страницы, карточка платежа,
+возврат (`FINANCE_WRITE`, причина, один `Idempotency-Key` на повтор без ответа), решение по спору (`DISPUTES_RESOLVE`,
+возврат необязателен). Локальные снимки на фейках (не DEV): `design/verification/control/*-ops-after-local-{phone,desktop}-ru.png`.
+Боковое меню и верхняя панель референсов на снимках отдельного экрана отсутствуют (их рисует shell).
 
-| Slot | Discrepancy | Severity | Resolution |
+| Слот (референс) | Расхождение | Серьёзность | Итог |
 |---|---|---|---|
-| 009 | KPI strip clipped on phone (ref-130 shows all tiles) | major | 2-column grid (`KpiGrid`) |
-| 009 | ref-130 has a «Blocked» tile | major | added from `GET /control/clients/blocked` total; hidden without `CLIENTS_READ` |
-| 009 | search hint truncated by an always-visible reset icon | minor | reset shown only when a filter/sort/query is set |
-| 009 | fixed header leaves no list room with the keyboard open | major | below 700 dp header and KPI scroll with the list |
-| 009 | photos, phone, registration date, city filter, export, add client, KPI deltas/sparklines, row actions | major | not in the contract; absent |
-| 015 (no PNG) | third KPI alone in its row, «Total compani…» truncated | minor | lone tile spans the row, equal heights, two-line labels |
-| 018 (ref-039) | company card was an `AlertDialog`; the reference is a full screen | major | full page with header, facts, team, actions (`CompanyCardScreen`) |
-| 018/020 | company ID, verified mark, tabs, invitations, roles, employee phone/date/search | major | not in the contract; absent |
-| 026-035 | no new list discrepancy beyond those recorded earlier | - | unchanged (route name added to the profile page) |
-| 036/037 | paged-view KPI tiles scrolled sideways, second tile clipped | major | same `KpiGrid` |
-| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`ControlDestination.orderRoute`) |
+| 061 (096) | Вкладки по типам операций, строки комиссий и выплат в общей ленте | major | нет единой ленты транзакций в API: вкладки «Платежи / Возвраты / Выплаты / Отчёты» |
+| 061 | Проценты динамики в KPI, «Поступления/Списания», XLSX, выбор «строк на странице» | major | не реализовано: нет данных; экспорт только CSV, страница 20 |
+| 061 | Поиск и период в одной строке, кнопка «Фильтры» | minor | поиск, чипы статусов и «Период» друг под другом |
+| 062 (031) | Имя и телефон клиента, телефон компании, фото услуги, «Открыть заказ», метод оплаты, IP и источник, чек PDF | major | не реализовано: нет полей/эндпоинтов; клиент не раскрывается |
+| 062 | Порядок блоков: итог + заказ/участники, история + дополнительно с возвратом | minor | исправлено в раунде 2 |
+| 063 (тайл 167 `audit/contact160.jpg`, не ref-029) | KPI «в обработке/отклонено», фильтры статуса, причины и метода, «Создать возврат» | major | у возврата нет статуса и метода; возврат оформляется из карточки платежа |
+| 064 (018) | Статус выплаты, реквизиты, «Выплатить» | blocker | переводов нет: показаны начисления по реестру, это сказано на экране |
+| 065 (033) | История статусов выплаты, банковские данные | blocker | то же: карточка начислений со строками реестра |
+| 066 (082) | График, donut, дневная таблица в окне экспорта | major | экспорт платежи/возвраты/начисления (CSV); отчётная вкладка без изменений |
+| 067 (181) | «Просрочено», «Срок решения», клиент, город, «Экспорт», «Создать спор», чекбоксы | major | нет полей/действий; добавлены страницы, период, порядок |
+| 067 | Колонка «Сумма» | minor | скрыта: строка очереди не отдаёт сумму |
+| 068/069 (019, 161) | Комиссия, выплата, статус удержания; видео, PDF, «Скачать всё» | major | оплата/возвращено/доступно из платежа; только фото, по авторам |
+| 068 | «Назначить ответственным», «Закрыть без решения», телефоны сторон | major | нет в контракте |
+| 068 | Финансы и позиции сторон в две колонки | minor | остаются друг под другом |
+| 070 (176) | Третий исход «частично», черновик | major | два исхода контракта; частичный возврат задаётся суммой |
+| 071 (127) | KPI истории, фильтр «кто решил» | major | история: фильтр статуса и период; автор решения только в карточке |
+| 072 (177) | Фильтр категории, клиент, «Создать обращение» | major | не реализовано: очередь SLA без `category`, клиент не раскрывается |
+| 073 (030) | Смена статуса, задача, внутренние заметки, вложения в ответе | major | без изменений: есть приоритет, назначение, тред и ответ |
 
-Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).
+Не проверено: DEV-снимки и реальные ответы `/control/finance` и `/control/dispute-cases` после этого изменения, тёмная тема
+новых экранов, скачивание CSV в браузере (в тестах проверен путь через буфер обмена).

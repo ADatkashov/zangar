@@ -247,17 +247,17 @@ class DisputeEssenceCard extends StatelessWidget {
     final z = ZangarColors.of(context);
     final d = dispute;
     final (kind, badgeLabel) = disputeBadge(s, d);
+    final narrow =
+        MediaQuery.sizeOf(context).width < 600 ||
+        MediaQuery.textScalerOf(context).scale(16) > 20;
     final statusBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: narrow ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       children: [
-        Text(s['odTabStatuses'], style: t.bodySmall?.copyWith(color: z.muted)),
+        Text(s['tableStatus'], style: t.bodySmall?.copyWith(color: z.muted)),
         const SizedBox(height: 4),
         ZStatusBadge(kind: kind, label: badgeLabel),
       ],
     );
-    final narrow =
-        MediaQuery.sizeOf(context).width < 600 ||
-        MediaQuery.textScalerOf(context).scale(16) > 20;
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
