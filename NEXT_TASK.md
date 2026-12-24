@@ -2,7 +2,8 @@
 
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
-- Next: run the Home Services DB workflow (V79 and grants) before deploying the new image, deploy DEV, then DEV captures (`client_tour` parts profile, settings, account). Owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
+- #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.
+- Not verified on DEV: active devices, security hub, sign-out dialog (emulator dies in the account part), account deletion, photo upload. Owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
 
 ## Business — screen review finished, 2026-12-24
 - Refs 11-16, 18-20, 22-27, 32-40, 42-47, 56, 63 reviewed against their references and raised to DESIGN_LOCAL_VERIFIED (local headless harness only). No Business reference is left in DESIGN_IN_PROGRESS; kept deviations are in design/verification/business/MATRIX.md.
