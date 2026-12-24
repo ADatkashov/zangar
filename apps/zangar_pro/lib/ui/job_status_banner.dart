@@ -61,7 +61,7 @@ class JobStatusBanner extends StatelessWidget {
           child: Container(
             key: const Key('job-banner'),
             clipBehavior: Clip.antiAlias,
-            padding: EdgeInsets.all(hero ? 14 : 12),
+            padding: EdgeInsets.all(hero ? 14 : (working ? 8 : 12)),
             decoration: BoxDecoration(
               color: hero ? null : tint,
               gradient: hero
@@ -82,8 +82,8 @@ class JobStatusBanner extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      width: hero ? 64 : 46,
-                      height: hero ? 64 : 46,
+                      width: hero ? 64 : (working ? 38 : 46),
+                      height: hero ? 64 : (working ? 38 : 46),
                       decoration: BoxDecoration(
                         color: z.primary,
                         shape: (status == JobStatus.assigned || working)
@@ -106,20 +106,16 @@ class JobStatusBanner extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // En route the banner title is the screen's only status label (ref 29).
                             Text(
                               title,
-                              style: TextStyle(
-                                fontFamily: 'Manrope',
-                                fontSize: hero ? 26 : 18,
-                                fontWeight: FontWeight.w800,
-                                color: z.ink,
-                                height: 1.2,
-                              ),
+                              key: status == JobStatus.enRoute ? const Key('job-status-title') : null,
+                              style: TextStyle(fontFamily: 'Manrope', fontSize: hero ? 26 : (working ? 15 : 18), fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
                             ),
                             Text(
                               body,
                               style: TextStyle(
-                                fontSize: hero ? 15 : 14,
+                                fontSize: hero ? 15 : (working ? 12.5 : 14),
                                 color: z.ink.withValues(alpha: 0.75),
                                 height: 1.3,
                               ),

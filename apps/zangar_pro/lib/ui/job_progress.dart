@@ -13,7 +13,11 @@ class JobProgress extends StatelessWidget {
     required this.status,
     required this.strings,
     this.stepTimes = const {},
+    this.flat = false,
   });
+
+  /// Inside another card (ref 33): no surface of its own.
+  final bool flat;
 
   final JobStatus status;
   final Strings strings;
@@ -39,7 +43,7 @@ class JobProgress extends StatelessWidget {
     return Container(
       key: const Key('job-progress'),
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
-      decoration: BoxDecoration(
+      decoration: flat ? null : BoxDecoration(
         color: z.card,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
@@ -128,7 +132,7 @@ class JobProgress extends StatelessWidget {
                             : FontWeight.w500,
                       ),
                     ),
-                    if (stepTimes[steps[i]] != null)
+                    if (stepTimes[steps[i]] != null && steps[i].index <= status.index)
                       Text(
                         steps[i] == JobStatus.inProgress
                             ? '${strings['stepFrom']} ${hhmm(stepTimes[steps[i]]!)}'

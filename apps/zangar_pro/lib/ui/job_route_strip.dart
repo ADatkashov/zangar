@@ -25,7 +25,7 @@ class JobRouteStrip extends StatelessWidget {
         ),
       ),
       child: Container(
-        height: 132,
+        height: 116,
         decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(14)),
         child: Stack(
           children: [

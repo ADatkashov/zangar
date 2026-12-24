@@ -244,13 +244,16 @@ void main() {
         );
         await t.tap(find.byKey(const Key('action-confirm')));
         await t.pumpAndSettle();
+        // Ref 29: en route the banner title carries the status; other states use the pill.
         expect(
           t
               .widget<Text>(
-                find.descendant(
-                  of: find.byKey(const Key('job-status')),
-                  matching: find.byType(Text),
-                ),
+                key == 'action-depart'
+                    ? find.byKey(const Key('job-status-title'))
+                    : find.descendant(
+                        of: find.byKey(const Key('job-status')),
+                        matching: find.byType(Text),
+                      ),
               )
               .data,
           label,

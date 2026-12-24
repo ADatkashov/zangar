@@ -148,10 +148,15 @@ void registerJobsCaptures() {
       'pro31',
       () => JobScreen(job: rich(JobStatus.arrived), api: api),
     );
+    // Ref 33 shows an approved estimate: the header total and the details row.
+    final api33 = tripApi()
+      ..estimates_.add(
+        const Estimate(id: 'e33', kind: EstimateKind.estimate, title: 'Замена смесителя', amountTenge: 15000, status: EstimateStatus.approved),
+      );
     await trio(
       t,
       'pro33',
-      () => JobScreen(job: rich(JobStatus.inProgress), api: api),
+      () => JobScreen(job: rich(JobStatus.inProgress), api: api33),
     );
     await trio(
       t,
