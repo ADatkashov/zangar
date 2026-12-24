@@ -7,6 +7,7 @@ import 'support_create_screen.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 import 'support_list_card.dart';
+import 'support_request_header.dart';
 import 'thread_view.dart';
 
 /// The specialist's support requests (refs 77–79): create by client-generated id, list, thread.
@@ -81,7 +82,10 @@ class _SupportScreenState extends State<SupportScreen> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     return Scaffold(
+      backgroundColor: z.card,
       appBar: AppBar(
+        backgroundColor: z.card,
+        centerTitle: true,
         title: Text(s['supportRequestsTitle']),
         actions: [
           IconButton(
@@ -295,47 +299,24 @@ class _SupportScreenState extends State<SupportScreen> {
 
   void _open(SupportReq r) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['requestDetailsTitle'])),
+          backgroundColor: z.card,
+          appBar: AppBar(
+            backgroundColor: z.card,
+            title: Text(s['requestDetailsTitle']),
+          ),
           body: ThreadView(
             load: () => widget.api.supportMessages(r.id),
             post: (id, body) async {
               await widget.api.postSupportMessage(r.id, id, body);
             },
-            header: ZCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: ZSpace.sm,
-                    runSpacing: ZSpace.xs,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      Text(_catLabel(s, r.category), style: t.titleMedium),
-                      ZStatusBadge(
-                        kind: r.status == 'answered'
-                            ? ZStatusKind.success
-                            : ZStatusKind.pending,
-                        label: r.status == 'answered'
-                            ? s['statusAnswered']
-                            : s['statusOpen'],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: ZSpace.xs),
-                  Text(formatWhen(s.lang, r.createdAt), style: t.bodySmall),
-                  const SizedBox(height: ZSpace.sm),
-                  Text(_plainMessage(r.message), style: t.bodyLarge),
-                  if (r.reply != null && r.reply!.trim().isNotEmpty) ...[
-                    const Divider(height: ZSpace.lg),
-                    Text(s['supportReply'], style: t.titleSmall),
-                    Text(r.reply!, style: t.bodyMedium),
-                  ],
-                ],
-              ),
+            header: SupportRequestHeader(
+              request: r,
+              category: _catLabel(s, r.category),
+              message: _plainMessage(r.message),
             ),
           ),
         ),

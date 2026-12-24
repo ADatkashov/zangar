@@ -222,13 +222,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (e is JobsApiException && e.restricted) {
         return RestrictedState(api: widget.api, onRetry: _load);
       }
-      return ZErrorState(
-        key: const Key('dashboard-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return DashboardErrorState(error: e, onRetry: _load);
     }
     if (_justLinked && _me != null) {
       return DashboardLinkedSuccess(

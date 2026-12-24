@@ -196,7 +196,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История пуста'), findsOneWidget);
+    expect(find.text('История заказов пуста'), findsOneWidget);
   });
 
   testWidgets(

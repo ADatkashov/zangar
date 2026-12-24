@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'pro_chrome.dart';
 import 'strings.dart';
 
 /// Call from a load's `catch` while mounted: a failed refresh keeps the [loaded] content and says so
@@ -38,6 +39,41 @@ class ProLoadErrorState extends StatelessWidget {
       message: s['loadFailedBody'],
       retryLabel: s['retry'],
       onRetry: onRetry,
+    );
+  }
+}
+
+/// Ref 87: the server-side failure page of the home and orders tabs.
+class ProServerErrorState extends StatelessWidget {
+  const ProServerErrorState({
+    super.key,
+    required this.retryKey,
+    required this.onRetry,
+  });
+
+  final Key retryKey;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return ProCenteredState(
+      titleSize: 28,
+      illustration: const ProServerStateIllustration(),
+      title: s['serverErrorTitle'],
+      message: s['serverErrorBody'],
+      child: FilledButton.icon(
+        key: retryKey,
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh, size: 20),
+        label: Text(s['retry']),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
     );
   }
 }
