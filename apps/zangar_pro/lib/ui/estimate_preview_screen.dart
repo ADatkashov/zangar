@@ -91,9 +91,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final job = widget.job;
-    final orderTitle = job.orderNumber == null
-        ? job.serviceTitle
-        : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
+    final orderTitle = job.orderNumber == null ? job.serviceTitle : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
     Widget tile(IconData icon, {bool grey = false}) {
       return Container(
         width: 40,

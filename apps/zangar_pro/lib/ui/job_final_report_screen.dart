@@ -112,16 +112,8 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
         for (final l in e.lines)
           if (l.kind == EstimateLineKind.material) l,
     ];
-    final beforeCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded,
-        )
-        .length;
-    final afterCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded,
-        )
-        .length;
+    final beforeCount = widget.photos.where((p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded).length;
+    final afterCount = widget.photos.where((p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded).length;
     final orderTitle = job.orderNumber == null
         ? job.serviceTitle
         : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);

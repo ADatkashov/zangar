@@ -77,16 +77,8 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
     final approvedTotal = widget.estimates
         .where((e) => e.status == EstimateStatus.approved)
         .fold<int>(0, (a, e) => a + e.amountTenge);
-    final beforeCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded,
-        )
-        .length;
-    final afterCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded,
-        )
-        .length;
+    final beforeCount = widget.photos.where((p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded).length;
+    final afterCount = widget.photos.where((p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded).length;
     final orderTitle = job.orderNumber == null
         ? job.serviceTitle
         : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
