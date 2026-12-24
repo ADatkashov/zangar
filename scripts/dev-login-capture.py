@@ -601,16 +601,19 @@ def capture_pro_screens(package, output):
 
 
 def _capture_pro_extras(package, screen):
+    # Job details in both themes first: the reviews step has twice taken the emulator down.
+    steps = (
+        ({"Заказы", "Orders", "Тапсырыстар"}, "Pro orders", capture_pro_job),
+        ({"Профиль", "Profile"}, "Pro profile", capture_pro_reviews),
+    )
     try:
-        for dark in (False, True):
-            adb("shell", "cmd", "uimode", "night", "yes" if dark else "no")
-            time.sleep(5)
-            _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, None, "Pro orders")
-            time.sleep(3)
-            capture_pro_job(package, screen, dark)
-            _tap_tab(package, {"Профиль", "Profile"}, None, "Pro profile")
-            time.sleep(3)
-            capture_pro_reviews(package, screen, dark)
+        for labels, name, capture in steps:
+            for dark in (False, True):
+                adb("shell", "cmd", "uimode", "night", "yes" if dark else "no")
+                time.sleep(5)
+                _tap_tab(package, labels, None, name)
+                time.sleep(3)
+                capture(package, screen, dark)
     except PRO_OPTIONAL_ERRORS as error:
         print(f"Pro optional capture stopped: {redact_log_line(str(error))}", flush=True)
 
