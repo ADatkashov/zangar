@@ -49,7 +49,7 @@ Backend column: whether the screen needs server work. DEV column: verification o
 | 41 | Appeal details | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-41-appeal-details/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 42 | Logout confirmation | VISUAL_VERIFIED | yes (existing API) | `design/verification/client/screen-42-logout-dialog/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 43 | Logged-out screen | VISUAL_VERIFIED | no | `design/verification/client/screen-43-logged-out/` (round 2: round2-before/after-reference-vs-implementation.png, COMPARISON.md; headless) | - | - | - | Carried over: DESIGN_IN_PROGRESS |
-| 44 | Delete account | VISUAL_VERIFIED (headless) | request only (support appeals API) | `design/verification/client/screen-44-delete-account/` | - | - | - | Built 2026-12-23: files a deletion request, nothing is deleted automatically; real deletion endpoint and retention decision still needed |
+| 44 | Delete account | VISUAL_VERIFIED (headless) | request only (support appeals API) | `design/verification/client/screen-44-delete-account/` | - | - | - | Built 2026-12-23: files a deletion request, nothing is deleted automatically; real deletion endpoint and retention decision still needed. DEV screen seen 2026-12-24 (`design/verification/client/dev-2026-12-24/`, run 51556731002); submitting not exercised on DEV |
 | 45 | Offline state | VISUAL_VERIFIED | no | - | - | - | - | Carried over: DESIGN_IN_PROGRESS |
 | 46 | Empty / skeleton states (48, 51 refs) | VISUAL_VERIFIED | no | - | - | - | - | Carried over: IMPLEMENTED |
 
