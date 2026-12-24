@@ -103,6 +103,10 @@ class ControlDisputeService {
                 "created_at", "resolved_at"), truncated ? rows.subList(0, EXPORT_MAX) : rows, truncated);
     }
 
+    private static Integer number(Object o) {
+        return o == null ? null : ((Number) o).intValue();
+    }
+
     private static void check(String status, String reason, LocalDate from, LocalDate to) {
         if (blank(status) != null && !STATUSES.contains(status)) throw ControlQuery.invalid("Unknown status");
         if (blank(reason) != null && !REASONS.contains(reason)) throw ControlQuery.invalid("Unknown reason");
@@ -134,14 +138,19 @@ class ControlDisputeService {
                         + " JOIN dispute_message m ON m.id = ph.dispute_message_id WHERE ph.dispute_id = :id AND ph.status = 'uploaded' ORDER BY ph.created_at, ph.id")
                 .param("id", id).query((rs, n) -> new Evidence(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
                         rs.getString(4), rs.getInt(5), iso(rs.getObject(6, OffsetDateTime.class)))).list();
-        Payment payment = jdbc.sql("SELECT id, status, provider, amount_tenge, refunded_tenge, currency FROM payment_intent WHERE order_id = :o"
-                        + " AND status IN ('succeeded','partially_refunded','refunded') ORDER BY created_at DESC LIMIT 1")
+        Payment payment = jdbc.sql("SELECT id, status, provider, amount_tenge, refunded_tenge, currency,"
+                        + " (SELECT sum(CASE kind WHEN 'platform_commission' THEN amount_tenge WHEN 'commission_reversal' THEN -amount_tenge END)"
+                        + " FROM payment_settlement s WHERE s.intent_id = payment_intent.id),"
+                        + " (SELECT sum(CASE kind WHEN 'partner_payable' THEN amount_tenge WHEN 'partner_clawback' THEN -amount_tenge END)"
+                        + " FROM payment_settlement s WHERE s.intent_id = payment_intent.id)"
+                        + " FROM payment_intent WHERE order_id = :o AND status IN ('succeeded','partially_refunded','refunded') ORDER BY created_at DESC LIMIT 1")
                 .param("o", bookingId).query((rs, n) -> {
                     String st = rs.getString(2);
                     int amount = rs.getInt(4);
                     int refunded = rs.getInt(5);
                     boolean refundable = "succeeded".equals(st) || "partially_refunded".equals(st);
-                    return new Payment(rs.getObject(1, UUID.class), st, rs.getString(3), amount, refunded, refundable ? amount - refunded : 0, rs.getString(6));
+                    return new Payment(rs.getObject(1, UUID.class), st, rs.getString(3), amount, refunded, refundable ? amount - refunded : 0, rs.getString(6),
+                            number(rs.getObject(7)), number(rs.getObject(8)));
                 }).optional().orElse(null);
         long clientDisputes = jdbc.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :c").param("c", head[6]).query(Long.class).single();
         long partnerDisputes = jdbc.sql("SELECT count(*) FROM dispute d JOIN booking_request b ON b.id = d.booking_id WHERE b.partner_id = :p")

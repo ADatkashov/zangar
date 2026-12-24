@@ -7752,6 +7752,8 @@ components:
             refundedTenge: {type: integer}
             refundableTenge: {type: integer}
             currency: {type: string}
+            commissionTenge: {type: [integer, 'null'], description: 'net platform commission from the settlement ledger; null without FINANCE_READ'}
+            partnerPayableTenge: {type: [integer, 'null'], description: 'net amount accrued to the partner; null without FINANCE_READ'}
         messages: {type: integer, format: int64}
         evidence:
           type: array
