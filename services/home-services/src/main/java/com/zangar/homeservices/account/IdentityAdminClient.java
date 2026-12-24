@@ -159,7 +159,7 @@ class IdentityAdminClientImpl implements IdentityAdminClient {
         for (JsonNode s : arr) {
             List<String> clients = new java.util.ArrayList<>();
             JsonNode c = s.path("clients");
-            if (c.isObject()) clients.addAll(new java.util.LinkedHashMap<>(json.convertValue(c, java.util.Map.class)).keySet());
+            if (c.isObject()) clients.addAll(new java.util.LinkedHashMap<>(json.convertValue(c, java.util.Map.class)).values());
             out.add(new Session(s.path("id").asText(), textOrNull(s, "ipAddress"), sessionInstant(s, "start"), sessionInstant(s, "lastAccess"), clients));
         }
         return out;

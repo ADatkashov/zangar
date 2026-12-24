@@ -135,7 +135,7 @@ void main() {
         seen.add('${r.method} ${r.url.path}');
         if (r.url.path.endsWith('/sessions') && r.method == 'GET') {
           return http.Response(jsonEncode([
-            {'id': _current.id, 'ipAddress': '1.2.3.4', 'startedAt': '2026-12-12T10:00:00Z', 'lastAccessAt': null, 'clients': ['zangar-client'], 'current': true},
+            {'id': _current.id, 'ipAddress': '1.2.3.4', 'startedAt': '2026-12-12T10:00:00Z', 'lastAccessAt': null, 'clients': {'7035d995-59ba-4210-8aa8-29018547b296': 'zangar-client'}, 'current': true},
           ]), 200, headers: {'content-type': 'application/json'});
         }
         if (r.url.path.endsWith('/credentials') && r.method == 'GET') {
@@ -150,6 +150,8 @@ void main() {
       final sessions = await api.sessions();
       expect(sessions.single.current, isTrue);
       expect(sessions.single.clients, ['zangar-client']);
+      expect(appNames(sessions.single.clients), ['ZANGAR']);
+      expect(appNames(['account-console']), isEmpty);
       expect(sessions.single.startedAt, DateTime.utc(2026, 12, 12, 10).toLocal());
       await api.deleteOtherSessions();
       await api.deleteSession(_other.id);
