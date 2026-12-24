@@ -1,5 +1,10 @@
 # Next task
 
+## Business — screen review finished, 2026-12-24
+- Refs 11-16, 18-20, 22-27, 32-40, 42-47, 56, 63 reviewed against their references and raised to DESIGN_LOCAL_VERIFIED (local headless harness only). No Business reference is left in DESIGN_IN_PROGRESS; kept deviations are in design/verification/business/MATRIX.md.
+- Combined tree: analyze clean, 246 passed / 103 skipped, architecture and complexity gates pass.
+- Next: DEV verification (blocked, emulator dies during the capture tour). No screen is DEV_VERIFIED.
+
 ## Business — finishing built screens, 2026-12-24
 - Refs 53 (day view in the employee calendar), 30 (cancelled order with inline chronology), 48/50/54/68 (employee forms and orders), 41 (service statistics) and 06 (company information) finished against their references; local headless compares only. Local checks on the combined tree: Business analyze clean, 235 passed / 89 skipped, architecture and complexity gates pass.
 - Statuses in docs/production/business/SCREEN_STATUS_MATRIX.md updated to DESIGN_LOCAL_VERIFIED where only minor deviations remain. No screen is DEV_VERIFIED.
