@@ -189,7 +189,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 _ => AnalyticsFinanceTab(sample: _sample),
               },
               const SizedBox(height: ZSpace.md),
-              Text(s['anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
+              Text(s[_sample.ledgerIncomplete ? 'anaNoteLedgerGap' : 'anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
               const SizedBox(height: ZSpace.xs),
               Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
             ],

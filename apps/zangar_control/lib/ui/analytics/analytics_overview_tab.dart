@@ -232,8 +232,8 @@ class AnalyticsOverviewTab extends StatelessWidget {
             anaKpi(
               context,
               'kpi-ana-gmv',
-              s['anaGmv'],
-              formatTenge(sample.totals['gmvTenge']),
+              s[sample.ledgerIncomplete ? 'anaGmvList' : 'anaGmv'],
+              formatTenge(sample.gmvTenge),
               Icons.payments_outlined,
               anaViolet,
             ),
@@ -241,7 +241,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
               context,
               'kpi-ana-paid',
               s['anaPaymentsOk'],
-              formatTenge(sample.totals['retainedTenge']),
+              formatTenge(sample.retainedTenge),
               Icons.account_balance_wallet_outlined,
               anaGreen,
             ),
@@ -293,7 +293,7 @@ class AnalyticsOverviewTab extends StatelessWidget {
               recentCard,
               const SizedBox(height: ZSpace.md),
               Text(
-                s['anaNote'],
+                s[sample.ledgerIncomplete ? 'anaNoteLedgerGap' : 'anaNote'],
                 key: const Key('ana-note'),
                 style: t.bodySmall?.copyWith(color: z.muted),
               ),
