@@ -24,6 +24,7 @@ class _UploadErrorDialog extends StatelessWidget {
     final z = ZangarColors.of(context);
     return Dialog(
       key: const Key('upload-error-dialog'),
+      backgroundColor: z.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

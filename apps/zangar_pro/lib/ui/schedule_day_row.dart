@@ -20,17 +20,23 @@ class ScheduleDayRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool monthStyle;
 
+  static bool _isDone(JobStatus status) =>
+      status == JobStatus.completed || status == JobStatus.inProgress;
+
+  /// Icon and rail-dot colour of an order.
+  static Color accent(JobStatus status) =>
+      _isDone(status) ? const Color(0xFF007048) : const Color(0xFF2663BC);
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final done =
-        job.status == JobStatus.completed || job.status == JobStatus.inProgress;
+    final done = _isDone(job.status);
     final tile = done
         ? (dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB))
         : (dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB));
-    final fg = done ? const Color(0xFF007048) : const Color(0xFF2663BC);
+    final fg = accent(job.status);
     final number = job.orderNumber;
     return Material(
       color: monthStyle ? z.card : tile,

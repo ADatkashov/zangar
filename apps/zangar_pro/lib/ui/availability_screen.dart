@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'availability_hero.dart';
 import 'pro_chrome.dart';
 import 'pro_unsaved_guard.dart';
 import 'schedule_summary.dart';
@@ -14,9 +15,13 @@ class AvailabilityScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.initialAvailable,
+    this.management = false,
   });
   final JobsApi api;
   final bool initialAvailable;
+
+  /// Ref 60 «Управление доступностью» (compact switch row); otherwise the ref 12 hero.
+  final bool management;
 
   @override
   State<AvailabilityScreen> createState() => _AvailabilityScreenState();
@@ -37,6 +42,9 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
         })
         .catchError((_) {});
   }
+
+  ValueChanged<bool>? get _toggle =>
+      _busy ? null : (v) => setState(() => _on = v);
 
   Future<void> _save() async {
     if (_busy) return;
@@ -110,100 +118,26 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                   child: Semantics(
                     header: true,
                     child: Text(
-                      s['availabilityTitle'],
-                      style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
+                      s[widget.management ? 'availabilityManageTitle' : 'availabilityTitle'],
+                      style: heading.copyWith(fontSize: widget.management ? 20 : (narrow ? 23 : 30), height: 1.2),
                     ),
                   ),
                 ),
               ),
             ],
           ),
+          if (widget.management) ...[
+            const SizedBox(height: ZSpace.sm),
+            Text(
+              s['availabilityManageSubtitle'],
+              style: TextStyle(fontSize: 14, height: 1.3, color: z.muted),
+            ),
+          ],
           const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.fromLTRB(22, 22, 16, 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? const [Color(0xFF173A30), Color(0xFF122A24)]
-                    : const [Color(0xFFE3F6EB), Color(0xFFCDEEDC)],
-              ),
-            ),
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.25,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _on ? s['availableForOrders'] : s['unavailCardTitle'],
-                          style: heading.copyWith(fontSize: narrow ? 23 : 30, height: 1.2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 76,
-                        height: 46,
-                        child: Center(
-                          child: Transform.scale(
-                            scale: 1.4,
-                            child: Semantics(
-                              container: true,
-                              label: s['availableForOrders'],
-                              child: Switch(
-                              key: const Key('availability-screen-switch'),
-                              value: _on,
-                              onChanged: _busy
-                                  ? null
-                                  : (v) => setState(() => _on = v),
-                              thumbColor: const WidgetStatePropertyAll(
-                                Colors.white,
-                              ),
-                              trackColor: WidgetStatePropertyAll(
-                                _on ? const Color(0xFF047857) : Colors.black26,
-                              ),
-                              trackOutlineColor: const WidgetStatePropertyAll(
-                                Colors.transparent,
-                              ),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _on ? s['availabilityOnBody'] : s['unavailCardBody'],
-                          style: TextStyle(
-                            fontSize: 19,
-                            height: 1.35,
-                            color: z.muted,
-                          ),
-                        ),
-                      ),
-                      // the picture needs room: on narrow cards the text keeps the full width
-                      if (MediaQuery.sizeOf(context).width >= 340) ...[
-                        const SizedBox(width: 8),
-                        ProCalendarIllustration(available: _on, size: 170),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          if (widget.management)
+            AvailabilityToggleRow(on: _on, onChanged: _toggle)
+          else
+            AvailabilityHero(on: _on, onChanged: _toggle),
           if (_days case final days? when days.isNotEmpty) ...[
             const SizedBox(height: 20),
             Semantics(
@@ -229,7 +163,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
             WorkIntervalsList(days: days),
           ],
           const SizedBox(height: 16),
-          Container(
+          if (!widget.management) Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: z.card,
@@ -254,7 +188,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 52),
+          SizedBox(height: widget.management ? 4 : 52),
           SizedBox(
             height: 62,
             child: FilledButton(
@@ -269,7 +203,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                 textStyle: Theme.of(context).textTheme.labelLarge
                     ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
               ),
-              child: Text(_busy ? '…' : s['saveBtn']),
+              child: Text(_busy ? '…' : s[widget.management ? 'lineSaveChanges' : 'saveBtn']),
             ),
           ),
         ],

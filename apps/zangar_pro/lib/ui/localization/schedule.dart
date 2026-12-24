@@ -1,4 +1,15 @@
 const scheduleRu = <String, String>{
+  'calendarTab': 'Календарь',
+  'openWorkSchedule': 'Открыть график',
+  'availabilityManageTitle': 'Управление доступностью',
+  'availabilityManageSubtitle': 'Настройте, когда вы доступны для заказов. Изменения действуют в рамках вашего рабочего графика компании.',
+  'availabilityManageOn': 'Я доступен для заказов',
+  'scheduleByCompany': 'График установлен компанией',
+  'scheduleByCompanyHint': 'Изменяется в ZANGAR Business',
+  'workingTime': 'Рабочее время',
+  'outsideSchedule': 'Вне рабочего графика',
+  'scheduleChangeHint': 'По вопросам изменения графика обратитесь к администратору вашей компании.',
+  'workScheduleUnavailable': 'Не удалось загрузить график компании.',
   'scheduleWeekTitle': 'Расписание на неделю',
   'scheduleMonthTitle': 'Календарь заказов',
   'ordersOnDay': 'Заказы на {date}',
@@ -52,6 +63,17 @@ const scheduleRu = <String, String>{
 };
 
 const scheduleKk = <String, String>{
+  'calendarTab': 'Күнтізбе',
+  'openWorkSchedule': 'Кестені ашу',
+  'availabilityManageTitle': 'Қолжетімділікті басқару',
+  'availabilityManageSubtitle': 'Тапсырыстарға қашан қолжетімді екеніңізді баптаңыз. Өзгерістер компанияңыздың жұмыс кестесі шегінде әрекет етеді.',
+  'availabilityManageOn': 'Мен тапсырыстарға қолжетімдімін',
+  'scheduleByCompany': 'Кестені компания белгілеген',
+  'scheduleByCompanyHint': 'ZANGAR Business-те өзгертіледі',
+  'workingTime': 'Жұмыс уақыты',
+  'outsideSchedule': 'Жұмыс кестесінен тыс',
+  'scheduleChangeHint': 'Кестені өзгерту мәселесі бойынша компанияңыздың әкімшісіне хабарласыңыз.',
+  'workScheduleUnavailable': 'Компания кестесін жүктеу мүмкін болмады.',
   'scheduleWeekTitle': 'Аптаның кестесі',
   'scheduleMonthTitle': 'Тапсырыстар күнтізбесі',
   'ordersOnDay': '{date} тапсырыстары',
@@ -106,6 +128,17 @@ const scheduleKk = <String, String>{
 };
 
 const scheduleEn = <String, String>{
+  'calendarTab': 'Calendar',
+  'openWorkSchedule': 'Open schedule',
+  'availabilityManageTitle': 'Manage availability',
+  'availabilityManageSubtitle': 'Set when you are available for orders. Changes apply within your company work schedule.',
+  'availabilityManageOn': 'I am available for orders',
+  'scheduleByCompany': 'Schedule set by your company',
+  'scheduleByCompanyHint': 'Changed in ZANGAR Business',
+  'workingTime': 'Working hours',
+  'outsideSchedule': 'Outside the work schedule',
+  'scheduleChangeHint': 'To change the schedule, contact your company administrator.',
+  'workScheduleUnavailable': 'Could not load the company schedule.',
   'scheduleWeekTitle': 'Week schedule',
   'scheduleMonthTitle': 'Orders calendar',
   'ordersOnDay': 'Jobs on {date}',

@@ -7,10 +7,11 @@ import 'availability_card.dart';
 import 'job_screen.dart';
 import 'schedule_company_card.dart';
 import 'schedule_day_view.dart';
-import 'schedule_format.dart';
 import 'schedule_month_view.dart';
 import 'schedule_orders_section.dart';
+import 'schedule_week_strip.dart';
 import 'schedule_widgets.dart';
+import 'work_schedule_screen.dart';
 import 'restricted_state.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
@@ -98,6 +99,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
   }
 
+  Future<void> _openWorkSchedule() async {
+    final mode = await openWorkScheduleScreen(
+      context,
+      api: widget.api,
+      me: _me!,
+      days: _companyDays,
+      onMeChanged: (updated) {
+        if (mounted) setState(() => _me = updated);
+      },
+    );
+    if (mode != null && mounted) setState(() => _mode = mode);
+  }
+
   Future<void> _openAvailabilitySheet() async {
     final me = _me;
     if (me == null) return;
@@ -174,10 +188,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         onRetry: _load,
       );
     }
-    final monday = _selected.subtract(Duration(days: _selected.weekday - 1));
-    final weekDays = [
-      for (var i = 0; i < 7; i++) monday.add(Duration(days: i)),
-    ];
     final dayJobs = jobsOnDay(_jobs, _selected);
     return Material(
       color: Colors.transparent,
@@ -228,72 +238,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 onOpenJob: _open,
                 onOpenAvailability: _openAvailabilitySheet,
               )
-            else if (_mode == 'week') ...[
-              Row(
-                children: [
-                  IconButton(
-                    key: const Key('week-prev'),
-                    tooltip: s['a11yPrevWeek'],
-                    onPressed: () => setState(
-                      () => _selected = _selected.subtract(
-                        const Duration(days: 7),
-                      ),
-                    ),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        formatWeekRange(s.lang, weekDays.first, weekDays.last),
-                        key: const Key('week-range'),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('week-next'),
-                    tooltip: s['a11yNextWeek'],
-                    onPressed: () => setState(
-                      () => _selected = _selected.add(const Duration(days: 7)),
-                    ),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  for (final d in weekDays)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: 1.15,
-                          child: ScheduleDayChip(
-                            key: Key('schedule-day-${d.day}-${d.month}'),
-                            weekday: weekdayShort(s.lang, d.weekday),
-                            day: d.day,
-                            semanticsLabel: [
-                              formatWeekdayDate(s.lang, d),
-                              if (jobsOnDay(_jobs, d).isNotEmpty)
-                                formatOrdersCount(s, jobsOnDay(_jobs, d).length),
-                            ].join(', '),
-                            selected: scheduleDay(d) == _selected,
-                            weekend: d.weekday >= 6,
-                            onTap: () =>
-                                setState(() => _selected = scheduleDay(d)),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ] else
+            else if (_mode == 'week')
+              ScheduleWeekStrip(
+                selected: _selected,
+                jobs: _jobs,
+                onSelect: (d) => setState(() => _selected = d),
+              )
+            else
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.15,
                 child: ScheduleMonthGrid(
@@ -315,7 +266,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
             ],
             const SizedBox(height: ZSpace.md),
-            ScheduleCompanyCard(days: _companyDays),
+            ScheduleCompanyCard(days: _companyDays, onOpen: _openWorkSchedule),
             const SizedBox(height: ZSpace.md),
             AvailabilityCard(
               api: widget.api,

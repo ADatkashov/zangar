@@ -427,6 +427,9 @@ void registerShellCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(Key(mode)));
         await t.pumpAndSettle();
+        // the reference frames start at the top of the page
+        await t.drag(find.byType(Scrollable).first, const Offset(0, 600));
+        await t.pumpAndSettle();
       }
 
       await captureScreen(t, name, shell(data()), logical: size, settle: go);

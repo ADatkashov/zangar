@@ -7,3 +7,8 @@ Reference = Расписание/Календарь/Доступность tabs,
 ## Round 3 (2026-12-23) - compare-round3-summary.png
 Code: new `schedule_summary.dart`; the company card is titled «Мой рабочий график» (reference) and starts with the read-only summary rows «Рабочие дни: Пн – Пт» and «Рабочие часы: 09:00 – 18:00» computed from the real company schedule (`/api/v1/pro/schedule`); shown only when the schedule has days. The per-weekday list and the Business-owned note stay below.
 Remaining (API-bound, honest absence): Перерыв row and «Недоступен 18:00-24:00» timeline blocks (no break data), the Расписание/Календарь/Доступность tabs inside the screen, dedicated route, info card «График установлен компанией» (the note text below carries the same fact). Status stays AUDITED.
+
+## Round 2026-12-24 (compare-final.png: reference | capture | 50% overlay)
+Fixed (GAP major closed): dedicated «Мой рабочий график» screen, opened from the schedule card: Расписание / Календарь / Доступность tabs (Календарь returns to the month view, Доступность opens screen 60), company-owned card, week strip, «Рабочее время» and «Недоступен, вне рабочего графика» blocks from the real company schedule, summary card. Empty/failed schedule is stated honestly.
+Remaining: «Перерыв» and split working time (contract has one start/end per weekday); inner Неделя/Месяц toggle (the Календарь tab covers month); info icon on the company card (no action behind it); shell header.
+Verdict: PASSED visual comparison with the recorded deviations.

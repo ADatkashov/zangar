@@ -8,3 +8,8 @@ Checks: flutter analyze clean, flutter test all green.
 
 ## Round 3 (2026-12-23) - compare-round3-compact-grid.png
 Code: month cells use aspect 1.12 instead of a square, so rows are ~48 dp instead of ~57-65 dp (reference ~42 px at its canvas); tap target stays 48 dp. Remaining: legend wraps to two lines at 400 dp (data-driven counts), generic service icon, shell header/nav differences (as before); the harness capture is scrolled so the «Календарь заказов» title is cropped (it is shown in the app). Status stays AUDITED.
+
+## Round 2026-12-24 (compare-final.png: reference | capture | 50% overlay)
+Fixed: legend fits one line at the capture width; mode labels shrink instead of truncating at large text; capture starts at the top of the page.
+Remaining (minor): shell header and bottom-nav order (app-wide), no back chevron (tab root), generic service icon, status wording «Принят» vs «Запланирован», taller day rows (touch target). Dark row outlines in the capture are the test harness's shadow rendering.
+Verdict: PASSED visual comparison with the recorded deviations.

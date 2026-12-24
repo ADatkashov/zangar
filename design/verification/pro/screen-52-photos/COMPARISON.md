@@ -22,3 +22,8 @@ New `photo_add_tile.dart`: dashed "Добавить фото (до 20 фотог
 ## Round 5 (mosaic, 2026-12-23) - compare-round5-mosaic.png
 Code: `PhotoGrid` renders the reference mosaic when 3+ photos exist: the first photo spans two rows on the left, the next two stack on the right; further photos continue as a 2-column grid. Test updated (photos_test).
 Closed: mosaic tile arrangement (was minor delta). Remaining: no delete badge (no delete API - would be a dead control); bottom button stays «Продолжить» (it returns to the completion screen, not a distinct report route, so «Перейти к итоговому отчёту» would be inaccurate); order card with status/address and the green header are shell/other-screen chrome; capture harness shows the screen scrolled and tiles are gradient fixtures. Status stays AUDITED.
+
+## Round 2026-12-24 (compare-final.png: reference | capture | 50% overlay)
+Fixed: order card with status pill and address; framed «Фотографии после работ N из 20» card with mosaic and add tile (tile asks camera or gallery, so the two extra buttons are gone); «Перейти к итоговому отчёту» button with icons opens the final report for a job in progress; tips only before the first photo.
+Remaining: delete badges (the Pro API has no photo delete); the in-body title block (title is in the app bar) and green ZANGAR Pro header variant (minor). Tiles are gradient fixtures.
+Verdict: PASSED visual comparison with the recorded deviations.

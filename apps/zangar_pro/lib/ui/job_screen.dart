@@ -118,8 +118,9 @@ class _JobScreenState extends State<JobScreen> {
   /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
   /// refreshes the counts (final-report card included) on return.
   Future<void> _openPhotoKind(PhotoKind kind) async {
-    await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
-    if (mounted) await _loadEstimates();
+    final report = await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
+    if (!mounted) return;
+    await (report == true ? _confirmThenRun(JobAction.complete) : _loadEstimates());
   }
 
   /// Ref 34: the customer sub-card opens the dedicated about-the-customer screen.

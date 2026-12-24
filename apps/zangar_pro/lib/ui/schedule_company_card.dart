@@ -7,9 +7,10 @@ import 'strings.dart';
 
 /// Read-only corporate working schedule (the company owns it in ZANGAR Business).
 class ScheduleCompanyCard extends StatelessWidget {
-  const ScheduleCompanyCard({super.key, required this.days});
+  const ScheduleCompanyCard({super.key, required this.days, required this.onOpen});
 
   final List<ProScheduleDay>? days;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +66,12 @@ class ScheduleCompanyCard extends StatelessWidget {
             s['workScheduleNote'],
             key: const Key('work-schedule-note'),
             style: t.bodySmall?.copyWith(color: z.muted),
+          ),
+          TextButton.icon(
+            key: const Key('open-work-schedule'),
+            onPressed: onOpen,
+            icon: const Icon(Icons.chevron_right),
+            label: Text(s['openWorkSchedule']),
           ),
         ],
       ),

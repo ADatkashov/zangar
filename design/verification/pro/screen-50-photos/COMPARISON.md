@@ -7,3 +7,8 @@ Kept deviations (no data): file names (picker returns bytes only), time estimate
 
 ## Round 3 re-inspection (2026-12-23, compare-round3.png, no code change)
 Queue rows, summary bar, percent and size line match the reference composition; the capture is scrolled so the screen header is cropped by the harness. Kept deviations unchanged (file names, ETA, «В очереди», separate route, «Продолжить после загрузки»: no data/semantics). Status DESIGN_IN_PROGRESS.
+
+## Round 2026-12-24 (compare-final.png: reference | capture | 50% overlay)
+Fixed: while uploading, the dedicated photo screen becomes the upload screen: «Загрузка фотографий» + order number, «Загружаем фотографии» banner, summary, confirmed photos as «Загружено» rows (real thumbnail and size), pending row with progress and cancel. Order card, tips and continue button are hidden.
+Remaining (kept): file names and time estimate (picker returns bytes only); «В очереди» rows (uploads are picked one at a time); «…»/«⋮» menus (no actions behind them); «Продолжить после загрузки» omitted: the screen returns to the photo list by itself, so the button could never be enabled; shell header colour.
+Verdict: PASSED visual comparison with the recorded deviations.
