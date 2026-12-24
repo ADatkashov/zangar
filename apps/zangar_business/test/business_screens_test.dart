@@ -145,10 +145,16 @@ void main() {
     expect(find.text('Ерлан'), findsOneWidget);
     expect(find.text('Аккаунт привязан'), findsOneWidget);
 
-    await t.scrollUntilVisible(find.byKey(const Key('employee-orders')), 120);
-    await t.ensureVisible(find.byKey(const Key('employee-orders')));
+    // The «Заказы» tab lists this employee's orders inline.
+    await t.tap(find.byKey(const Key('employee-tab-orders')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-orders')));
+    expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
+    expect(find.byKey(const Key('employee-order-other')), findsNothing);
+    await t.tap(find.byKey(const Key('employee-tab-info')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('employee-stats-open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
     for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
       expect(find.text(label), findsOneWidget);
@@ -169,6 +175,8 @@ void main() {
     expect(find.byKey(const Key('employee-order-active')), findsNothing);
 
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
@@ -269,6 +277,8 @@ void main() {
   testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
     final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));

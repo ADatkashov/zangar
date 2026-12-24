@@ -17,7 +17,10 @@ enum _OrdersTab { all, active, completed, cancelled }
 /// partner-contract price when present. Orders are read from the partner list and
 /// filtered by `specialistId`; the rating comes from the same stats endpoint as the profile.
 class EmployeeOrdersScreen extends StatefulWidget {
-  const EmployeeOrdersScreen({super.key, required this.api, required this.specialist});
+  const EmployeeOrdersScreen({super.key, required this.api, required this.specialist, this.embedded = false});
+
+  /// Inside the profile «Заказы» tab: no header or identity card, the host scrolls.
+  final bool embedded;
 
   final OrdersApi api;
   final Specialist specialist;
@@ -90,6 +93,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    if (widget.embedded) return _body(s);
     return Scaffold(
       appBar: BizAppBar(
         title: Text(s['employeeOrders']),
@@ -210,11 +214,12 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
     ]..sort((a, b) => b.slot.compareTo(a.slot));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        _identityCard(s),
+        if (!widget.embedded) _identityCard(s),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          padding: EdgeInsets.fromLTRB(widget.embedded ? 0 : ZSpace.md, ZSpace.md, widget.embedded ? 0 : ZSpace.md, 0),
           child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
             children: [
               for (final tab in _OrdersTab.values)
@@ -235,7 +240,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
             ],
           )),
         ),
-        Expanded(child: _listBody(s, shown)),
+        if (widget.embedded) _listBody(s, shown) else Expanded(child: _listBody(s, shown)),
       ],
     );
   }
@@ -243,6 +248,8 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
   Widget _listBody(Strings s, List<Order> shown) {
     if (_loading && _orders == null) {
       return ListView(
+        shrinkWrap: widget.embedded,
+        physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           for (var i = 0; i < 3; i++)
@@ -271,19 +278,19 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
         onAction: _load,
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: shown.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
-        itemBuilder: (_, i) => EmployeeOrderCard(
-          key: Key('employee-order-${shown[i].id}'),
-          order: shown[i],
-          onTap: () => _open(shown[i]),
-        ),
+    final list = ListView.separated(
+      shrinkWrap: widget.embedded,
+      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+      padding: EdgeInsets.symmetric(vertical: ZSpace.md, horizontal: widget.embedded ? 0 : ZSpace.md),
+      itemCount: shown.length,
+      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
+      itemBuilder: (_, i) => EmployeeOrderCard(
+        key: Key('employee-order-${shown[i].id}'),
+        order: shown[i],
+        onTap: () => _open(shown[i]),
       ),
     );
+    return widget.embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
   }
 
   String _tabLabel(Strings s, _OrdersTab tab) => switch (tab) {

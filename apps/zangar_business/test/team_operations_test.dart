@@ -113,6 +113,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-tab-schedule')));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-activity')), 100);
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
@@ -284,6 +286,8 @@ void main() {
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-schedule')), 100);
     await t.ensureVisible(find.byKey(const Key('employee-schedule')));

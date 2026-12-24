@@ -470,3 +470,11 @@ The shared `BizAppBar` header (back arrow in the brand row, root captures have n
 | 44 | sheet proportions | none beyond type metrics |
 | 45 | archived offers excluded from counts, larger rows | Material category icons; refresh instead of «…» |
 | 46 | cover size, state pill aware of moderation, archived hidden | cover smaller than the mock; refresh instead of «…» |
+
+## 2026-12-24 — employee profile tabs (ref 56, owner decision)
+The owner chose the four tabs of ref 56 over the single scrolling profile of ref 49 (this replaces the earlier first-variant decision).
+Tabs: «Информация» (contacts, main info, specializations, statistics, Pro account, invitation), «График» (effective schedule, activity calendar),
+«Заказы» (the employee's orders inline), «Действия» (edit, set up schedule, reviews, deactivate/activate). The counters on «Информация» open the full ref-54 screen.
+Also fixed: the schedule appeared twice on one screen; a linked Pro account showed the first step of the linking instructions.
+Kept: rating under the name (ref 49 identity card) instead of the right-hand badge; initials instead of a photo.
+Evidence (local headless harness): `ref56_tabs_cmp.jpg`, `ref56_tabs_all.png`.

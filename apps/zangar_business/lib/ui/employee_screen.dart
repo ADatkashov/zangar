@@ -17,7 +17,8 @@ import 'employee_toggle_sheet.dart';
 import 'employee_schedule_card.dart';
 import 'employee_stats_card.dart';
 import 'employee_profile_card.dart';
-import 'employee_card.dart';
+import 'employee_pro_card.dart';
+import 'employee_tabs.dart';
 
 export 'employee_orders_screen.dart' show EmployeeOrdersScreen;
 
@@ -43,6 +44,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   SpecialistStats? _stats;
   bool _statsFailed = false;
   List<WorkDay>? _schedule;
+  EmployeeTab _tab = EmployeeTab.info;
 
   @override
   void initState() {
@@ -280,8 +282,6 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     );
   }
 
-  /// «График работы» row (ref 49, after the statistics card): opens the personal
-  /// schedule editor; the subtitle is the effective uniform range when known.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -295,130 +295,16 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             child: ListView(
               padding: const EdgeInsets.all(ZSpace.md),
               children: [
-                EmployeeProfileCard(specialist: _specialist, stats: _stats),
+                EmployeeProfileCard(specialist: _specialist, stats: _stats, showContacts: _tab == EmployeeTab.info),
                 const SizedBox(height: ZSpace.md),
-                _navRows(s),
-                EmployeeStatsCard(stats: _stats, failed: _statsFailed, onRetry: _loadStats),
+                EmployeeTabBar(selected: _tab, onSelected: (tab) => setState(() => _tab = tab)),
                 const SizedBox(height: ZSpace.md),
-                EmployeeScheduleCard(days: _schedule, onOpen: _busy ? null : _openSchedule),
-                const SizedBox(height: ZSpace.md),
-                GestureDetector(
-                  key: const Key('employee-pro-card'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _busy ? null : _openProLink,
-                  child: EmployeeCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFF2E2350)
-                                    : const Color(0xFFF1EBFF),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(Icons.smartphone_outlined, color: const Color(0xFF7025EF), size: 22),
-                            ),
-                            const SizedBox(width: ZSpace.sm),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    s['linkStatusTitle'],
-                                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  Text(
-                                    _specialist.linked ? s['linkHowBody'].split('\n').first : s['linkHint'],
-                                    style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: ZSpace.sm),
-                            Container(
-                              key: const Key('employee-link-pill'),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: _specialist.linked ? const Color(0xFFD9FBE7) : colors.skeleton,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    _specialist.linked ? Icons.check_circle : Icons.info_outline,
-                                    size: 13,
-                                    color: _specialist.linked ? const Color(0xFF067647) : colors.muted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      _specialist.linked ? s['linked'] : s['notLinked'],
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: _specialist.linked ? const Color(0xFF067647) : colors.muted,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: ZSpace.md),
-                EmployeeActionList(
-                  enabled: !_busy,
-                  actions: [
-                    (key: const Key('employee-orders'), icon: Icons.receipt_long_outlined, label: s['employeeOrders'], onTap: _openOrders),
-                    (key: const Key('employee-reviews'), icon: Icons.star_outline, label: s['employeeReviewsTitle'], onTap: _openReviews),
-                    (key: const Key('employee-activity'), icon: Icons.calendar_month_outlined, label: s['employeeActivityTitle'], onTap: _openActivity),
-                    (key: const Key('employee-schedule'), icon: Icons.schedule_outlined, label: s['specialistScheduleTitle'], onTap: _openSchedule),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                FilledButton.icon(
-                  key: const Key('employee-edit'),
-                  onPressed: _busy ? null : _edit,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(s['employeeEditProfile']),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                OutlinedButton.icon(
-                  key: const Key('employee-toggle'),
-                  style: _specialist.active ? OutlinedButton.styleFrom(foregroundColor: colors.danger) : null,
-                  onPressed: _busy ? null : _toggle,
-                  icon: Icon(_specialist.active ? Icons.pause_circle_outline : Icons.play_circle_outline),
-                  label: Text(_specialist.active ? s['employeeDeactivate'] : s['employeeActivate']),
-                ),
-                if (_specialist.inviteStatus != null) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  Text(
-                    _specialist.inviteStatus == 'pending' ? s['invitePending'] : s['inviteExpired'],
-                    key: const Key('employee-invite-status'),
-                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: ZSpace.sm),
-                  OutlinedButton.icon(
-                    key: const Key('employee-invite-resend'),
-                    onPressed: _busy ? null : _resendInvite,
-                    icon: const Icon(Icons.mail_outline),
-                    label: Text(s['resendInvite']),
-                  ),
-                ],
+                ...switch (_tab) {
+                  EmployeeTab.info => _infoTab(s),
+                  EmployeeTab.schedule => _scheduleTab(s),
+                  EmployeeTab.orders => [EmployeeOrdersScreen(api: widget.api, specialist: _specialist, embedded: true)],
+                  EmployeeTab.actions => _actionsTab(s),
+                },
                 if (_error != null) ...[
                   const SizedBox(height: ZSpace.md),
                   Text(
@@ -433,6 +319,73 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         ],
       ),
     );
+  }
+
+  List<Widget> _infoTab(Strings s) => [
+    _navRows(s),
+    // The counters open the full order list of this employee (ref 54).
+    GestureDetector(
+      key: const Key('employee-stats-open'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _busy ? null : _openOrders,
+      child: EmployeeStatsCard(stats: _stats, failed: _statsFailed, onRetry: _loadStats),
+    ),
+    const SizedBox(height: ZSpace.md),
+    EmployeeProCard(specialist: _specialist, onTap: _busy ? null : _openProLink),
+    if (_specialist.inviteStatus != null) ..._invite(s),
+  ];
+
+  List<Widget> _invite(Strings s) => [
+    const SizedBox(height: ZSpace.sm),
+    Text(
+      _specialist.inviteStatus == 'pending' ? s['invitePending'] : s['inviteExpired'],
+      key: const Key('employee-invite-status'),
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    ),
+    const SizedBox(height: ZSpace.sm),
+    OutlinedButton.icon(
+      key: const Key('employee-invite-resend'),
+      onPressed: _busy ? null : _resendInvite,
+      icon: const Icon(Icons.mail_outline),
+      label: Text(s['resendInvite']),
+    ),
+  ];
+
+  List<Widget> _scheduleTab(Strings s) => [
+    EmployeeScheduleCard(days: _schedule, onOpen: _busy ? null : _openSchedule),
+    EmployeeActionList(
+      enabled: !_busy,
+      actions: [
+        (key: const Key('employee-activity'), icon: Icons.calendar_month_outlined, label: s['employeeActivityTitle'], onTap: _openActivity),
+      ],
+    ),
+  ];
+
+  /// Ref 56: edit, schedule, reviews, then the separate red employment action.
+  List<Widget> _actionsTab(Strings s) {
+    final danger = ZangarColors.of(context).danger;
+    return [
+      EmployeeActionList(
+        enabled: !_busy,
+        actions: [
+          (key: const Key('employee-edit'), icon: Icons.edit_outlined, label: s['employeeEditProfile'], onTap: _edit),
+          (key: const Key('employee-schedule'), icon: Icons.calendar_today_outlined, label: s['employeeSetSchedule'], onTap: _openSchedule),
+          (key: const Key('employee-reviews'), icon: Icons.star_outline, label: s['employeeReviewsTitle'], onTap: _openReviews),
+        ],
+      ),
+      const SizedBox(height: ZSpace.md),
+      OutlinedButton.icon(
+        key: const Key('employee-toggle'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _specialist.active ? danger : null,
+          side: _specialist.active ? BorderSide(color: danger) : null,
+          minimumSize: const Size.fromHeight(56),
+        ),
+        onPressed: _busy ? null : _toggle,
+        icon: Icon(_specialist.active ? Icons.block : Icons.play_circle_outline),
+        label: Text(_specialist.active ? s['employeeDeactivate'] : s['employeeActivate']),
+      ),
+    ];
   }
 
   /// Violet reference header (ref 49): shared brand lockup, back + centered title, overflow edit menu.
