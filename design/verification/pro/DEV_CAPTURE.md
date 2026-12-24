@@ -23,3 +23,10 @@ Run **failed**: the emulator died during the reviews step, so there are light fr
 - `dev/pro-job.jpg`: first job-details frame. Found: the order number was cut ("Заказ №Z-1000…"). Fixed in code (the status pill now wraps below; test `test/job_header_test.dart`), not re-captured.
 - The bottom frame equals the top one (the content fits or the scroll did nothing); not verified further.
 No reference comparison of the job screen was done in this note; no status raised.
+
+## Third capture (2026-12-24), run 51513079186 (APK run 51511151186), successful
+Frames: all four tabs light and dark, job details light (`dev/pro-job.jpg`, `dev/*-dark.jpg` replaced).
+- Job details: the whole order number `Z-100023` is shown beside the status pill (the #892 fix confirmed on device).
+- Dark theme: the four tabs rendered with no light surfaces seen.
+- Reviews: the emulator died again at this step (second time, cause unknown: the log only shows the device gone), so there is no reviews frame and no dark job frame. The script now takes both job frames before trying reviews.
+Not compared with the references here; no screen status raised.
