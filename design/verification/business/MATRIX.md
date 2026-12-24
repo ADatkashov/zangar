@@ -356,3 +356,7 @@ Per-screen verdicts (round 2 where re-captured; "data" = honest absence already 
 | 68 invite | major | mock has contact-picker phone first, employment type, schedule selector; ours reuses the add-employee form (ФИО first) |
 
 Not captured/verified this pass: refs that the brief excluded. Statuses remain DESIGN_IN_PROGRESS for every screen above; none qualifies for a raise.
+
+## Orders list on DEV device (README #16) — 2026-12-24
+
+DEV capture run 51508655915 (real data) showed a defect the local fixtures hid: a long address wrapped over four lines beside the price column (major). Fixed: address and slot now span the card under the title. Evidence: `ref16_long_address_cmp.jpg` (local harness, 411 dp, before/after), `test/queue_card_layout_test.dart`. Not yet re-captured on DEV.
