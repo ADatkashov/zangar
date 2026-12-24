@@ -8,22 +8,18 @@ import 'job_status.dart' show statusLabel;
 import 'strings.dart';
 
 /// Ref 21: a fresh assignment as one single card — order header, client row,
-/// date/address facts, a map strip opening the route screen, description, and the
-/// accept/decline actions inside the card (no bottom bar; the status banner stays).
+/// date/address facts, a map strip opening the route screen and the description;
+/// [AssignedActions] sit under the card in the bottom bar.
 class AssignedJobCard extends StatelessWidget {
   const AssignedJobCard({
     super.key,
     required this.job,
     required this.busy,
-    required this.onAccept,
-    required this.onDecline,
     required this.onDirections,
     required this.onCall,
   });
   final Job job;
   final bool busy;
-  final VoidCallback onAccept;
-  final VoidCallback onDecline;
   final Future<void> Function() onDirections;
   final Future<void> Function() onCall;
 
@@ -48,8 +44,10 @@ class AssignedJobCard extends StatelessWidget {
       VoidCallback? onTap,
       Key? tapKey,
     }) {
-      final row = Padding(
-        padding: const EdgeInsets.only(top: 12),
+      final row = Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: 8),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: z.outline.withValues(alpha: 0.5)))),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -142,11 +140,11 @@ class AssignedJobCard extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Divider(height: 1, color: z.outline.withValues(alpha: 0.5)),
         if (job.customerName != null)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 8),
             child: Row(
               children: [
                 Container(
@@ -217,13 +215,13 @@ class AssignedJobCard extends StatelessWidget {
           onTap: openMap,
           tapKey: const Key('job-map-open'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         InkWell(
           key: const Key('job-map-strip'),
           borderRadius: BorderRadius.circular(14),
           onTap: openMap,
           child: Container(
-            height: 104,
+            height: 80,
             decoration: BoxDecoration(
               color: ProPalette.tile(dark),
               borderRadius: BorderRadius.circular(14),
@@ -268,7 +266,7 @@ class AssignedJobCard extends StatelessWidget {
         ),
         if (job.note != null && job.note!.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.only(top: 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -295,7 +293,27 @@ class AssignedJobCard extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: ZSpace.md),
+      ],
+    );
+  }
+}
+
+/// Ref 21: accept / decline pinned under the card.
+class AssignedActions extends StatelessWidget {
+  const AssignedActions({super.key, required this.busy, required this.onAccept, required this.onDecline});
+  final bool busy;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         FilledButton(
           key: const Key('action-accept'),
           onPressed: busy ? null : onAccept,

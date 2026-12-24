@@ -155,7 +155,8 @@ class _JobMapScreenState extends State<JobMapScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final point = _point;
     return Scaffold(
-      appBar: AppBar(title: Text(s['mapAddressTitle'])),
+      appBar: proSubAppBar(context, s['mapAddressTitle']),
+      bottomNavigationBar: point == null ? null : _BuildRouteBar(onPressed: widget.onDirections),
       body: point == null
           ? ListView(
               padding: const EdgeInsets.all(ZSpace.md),
@@ -180,38 +181,18 @@ class _JobMapScreenState extends State<JobMapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _orderHeaderCard(context, s, z),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _mapCard(s, z, dark, point, mapHeight),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _addressCard(context, s, z),
                       if (widget.job.customerName != null) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _clientCard(context, s, z),
                       ],
                       if (note.isNotEmpty) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _commentCard(context, s, z, note),
                       ],
-                      const SizedBox(height: ZSpace.lg),
-                      SizedBox(
-                        height: 56,
-                        child: FilledButton.icon(
-                          key: const Key('route-start'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: z.primary,
-                            foregroundColor: z.onPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: widget.onDirections,
-                          icon: const Icon(Icons.navigation_outlined, size: 26),
-                          label: Text(s['buildRoute']),
-                        ),
-                      ),
                     ],
                   ),
                 );
@@ -351,7 +332,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
               children: [
                 Icon(Icons.calendar_today_outlined, size: 20, color: z.muted),
                 const SizedBox(width: 10),
-                Expanded(child: Text(formatWhen(s.lang, job.slot), style: t.bodyLarge)),
+                Expanded(child: Text(formatSlotRange(s.lang, job.slot, job.slotEnd), style: t.bodyLarge)),
               ],
             ),
           ],
@@ -540,6 +521,35 @@ class _RoundMapButton extends StatelessWidget {
           width: 48,
           height: 48,
           child: Icon(icon, size: 26, color: z.ink),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ref 26: the route CTA pinned at the bottom.
+class _BuildRouteBar extends StatelessWidget {
+  const _BuildRouteBar({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          key: const Key('route-start'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: z.primary,
+            foregroundColor: z.onPrimary,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          onPressed: onPressed,
+          icon: const Icon(Icons.navigation_outlined, size: 26),
+          label: Text(Strings.of(context)['buildRoute']),
         ),
       ),
     );

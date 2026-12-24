@@ -368,7 +368,7 @@ class _JobScreenState extends State<JobScreen> {
             JobStatusBanner(status: _job.status, s: s, startedAt: _job.startedAt),
             const SizedBox(height: ZSpace.sm),
           ],
-          if (_job.status != JobStatus.assigned && _job.status != JobStatus.cancelled) ...[
+          if (![JobStatus.assigned, JobStatus.accepted, JobStatus.cancelled].contains(_job.status)) ...[
             JobProgress(
               status: _job.status,
               strings: s,
@@ -398,8 +398,6 @@ class _JobScreenState extends State<JobScreen> {
                 ? AssignedJobCard(
                     job: _job,
                     busy: _busy,
-                    onAccept: () => _confirmThenRun(JobAction.accept),
-                    onDecline: _confirmDecline,
                     onDirections: _openDirections,
                     onCall: _callCustomer,
                   )
@@ -411,7 +409,6 @@ class _JobScreenState extends State<JobScreen> {
                     onDirections: _openDirections,
                   ),
           ),
-          if (_job.status == JobStatus.cancelled) const JobBackToOrdersButton(),
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
             Text(s['priceTitle'], style: t.titleMedium),
@@ -467,7 +464,7 @@ class _JobScreenState extends State<JobScreen> {
               ),
             ),
           ],
-          if (_job.status.index >= JobStatus.arrived.index) ...[
+          if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.cancelled) ...[
             const SizedBox(height: ZSpace.md),
             // Refs 46/52: photo evidence opens per-kind dedicated screens
             // (capturing/uploading there); this card shows the counts and
@@ -486,9 +483,9 @@ class _JobScreenState extends State<JobScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: actions.isEmpty && _message == null
-          ? null
-          : _job.status == JobStatus.assigned && _message == null
+      bottomNavigationBar: _job.status == JobStatus.cancelled
+          ? const JobBackToOrdersButton()
+          : actions.isEmpty && _message == null
           ? null
           : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline),
     );
