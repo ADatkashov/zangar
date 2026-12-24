@@ -150,16 +150,12 @@ class JobActiveSummary extends StatelessWidget {
     );
   }
 
-  /// One row for the single note field; the materials flag only retitles it.
+  /// The note is the job description; materials are only a flag, so they never borrow its text.
   List<Widget> _notes(Strings s) {
     final note = job.note?.trim() ?? '';
-    if (note.isEmpty && !job.materialsNeeded) return const [];
     return [
-      JobInfoRow(
-        icon: job.materialsNeeded ? Icons.layers_outlined : Icons.description_outlined,
-        title: s[job.materialsNeeded ? 'materialsTitle' : 'clientComment'],
-        value: note.isEmpty ? s['materialsClarify'] : note,
-      ),
+      if (note.isNotEmpty) JobInfoRow(icon: Icons.description_outlined, title: s['clientComment'], value: note),
+      if (job.materialsNeeded) JobInfoRow(icon: Icons.layers_outlined, title: s['materialsTitle'], value: s['materialsClarify']),
     ];
   }
 

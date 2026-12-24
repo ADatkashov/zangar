@@ -49,6 +49,8 @@ Pro DEV evidence (2026-12-23): sign-in works on DEV and the four tabs were captu
 
 Pro batch D (2026-12-23): failed refresh now says so on every list screen incl. Jobs; neutral load-failed title; a11y labels (photos, rating stars, review criteria, schedule, profile sub-screens); DEV capture gains read-only job-details and reviews frames (unverified on device) and current job titles for the lifecycle run; profile header inset (#878). Open owner decision: profile band contrast (small lines and the status pill are below WCAG on the reference colours). Next: dispatch dev-app-login-capture role=pro once (about 1 SMS) and compare job details / reviews frames with the references.
 
+Pro finishing pass (2026-12-24): second reference comparison of screens 21-26, 28-46, 49-70, 73-88 (headless renders; 45 passed, 17 not, see SCREEN_STATUS_MATRIX.md). No screen is DEV_VERIFIED. Open: DEV capture of these changes and reference comparison on device; the 17 not-passed screens mostly need API decisions; owner decisions: profile band contrast, photo delete, reschedule (screen 37).
+
 ## Control production programme — plan + screen 001
 - Created `docs/production/control/` (master plan P0–P12 for 117 slots, status matrix, current screen, acceptance criteria, blockers, completed log). Statuses taken from `docs/control/CONTROL_AUDIT.csv` at b9164dc; none above PARTIALLY_IMPLEMENTED, no DEV evidence.
 - Screen 001 (sign-in): header tagline + divider, two-line intro, card position/shadow; Keycloak-only fields kept as documented deviation. Two local capture rounds in `design/verification/control/signin-001-*.png`; analyze clean, 108 tests passed. Not run: DEV capture, CI. Next exact action: open PR, wait for CI, then 005 access denied and P1 (see CURRENT_SCREEN.md).

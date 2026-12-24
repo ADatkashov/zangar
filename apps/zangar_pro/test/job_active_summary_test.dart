@@ -9,7 +9,7 @@ void main() {
   Estimate estimate(String id, int amount, EstimateStatus status) =>
       Estimate(id: id, kind: EstimateKind.estimate, title: id, amountTenge: amount, status: status);
 
-  Future<void> pump(WidgetTester t, JobStatus status, List<Estimate> estimates) => t.pumpWidget(
+  Future<void> pump(WidgetTester t, JobStatus status, List<Estimate> estimates, {String? note, bool materials = false}) => t.pumpWidget(
     MaterialApp(
       theme: proLightTheme(),
       locale: const Locale('en'),
@@ -18,7 +18,7 @@ void main() {
       home: Scaffold(
         body: SingleChildScrollView(
           child: JobActiveSummary(
-            job: Job(id: 'j', status: status, serviceTitle: 'Fix tap', slot: DateTime(2026, 12, 14, 14), street: 'Abay 1', apartment: '', version: 1),
+            job: Job(id: 'j', status: status, serviceTitle: 'Fix tap', slot: DateTime(2026, 12, 14, 14), street: 'Abay 1', apartment: '', version: 1, note: note, materialsNeeded: materials),
             estimates: estimates,
             busy: false,
             onClient: () {},
@@ -46,5 +46,12 @@ void main() {
     await pump(t, JobStatus.inProgress, const []);
     expect(find.byKey(const Key('job-approved-total')), findsNothing);
     expect(find.byKey(const Key('job-estimate-row')), findsNothing);
+  });
+
+  testWidgets('the job description is never shown as the materials', (t) async {
+    await pump(t, JobStatus.enRoute, const [], note: 'Replace the tap', materials: true);
+    expect(find.text('Replace the tap'), findsOneWidget);
+    expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.description_outlined), findsOneWidget);
   });
 }
