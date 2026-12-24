@@ -432,16 +432,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                        const SizedBox(height: 4),
-                        _QueueFact(
-                          icon: Icons.location_on_outlined,
-                          value: order.address,
-                        ),
-                        const SizedBox(height: 2),
-                        _QueueFact(
-                          icon: Icons.calendar_today_outlined,
-                          value: formatDayTime(s, order.slot),
-                        ),
                       ],
                     ),
                   ),
@@ -485,6 +475,15 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                   ),
                   SizedBox(height: 52, child: Icon(Icons.chevron_right, color: colors.muted)),
                 ],
+              ),
+              // Full width under the title, so a long address is not squeezed by the price column.
+              Padding(
+                padding: const EdgeInsets.only(left: 62, top: 4),
+                child: _QueueFact(icon: Icons.location_on_outlined, value: order.address),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 62, top: 2),
+                child: _QueueFact(icon: Icons.calendar_today_outlined, value: formatDayTime(s, order.slot)),
               ),
               if (order.canDecide && order.decisionDeadline != null) ...[
                 const SizedBox(height: ZSpace.xs),
