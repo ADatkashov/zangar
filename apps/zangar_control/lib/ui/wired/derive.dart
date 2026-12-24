@@ -7,6 +7,7 @@ import '../../orders/orders_api.dart';
 import '../../marketing/marketing_center_api.dart';
 import '../../marketing/promo_edit_api.dart';
 import '../../partners/partners_api.dart';
+import '../../settings/platform_settings_api.dart';
 
 /// The editor, geography and marketing-center clients share the base URL and the authorized sender of the HTTP clients the
 /// shell already holds. Until the shell injects them explicitly, a screen derives them here; fakes (tests) derive nothing,
@@ -28,3 +29,6 @@ PromoEditApi? derivePromoEdit(MarketingCenterApi c) =>
 
 AnalyticsReportsApi? deriveAnalyticsReports(ControlOrdersApi o) =>
     o is HttpControlOrdersApi ? HttpAnalyticsReportsApi(baseUrl: o.baseUrl, send: o.send) : null;
+
+PlatformSettingsApi? derivePlatformSettings(ControlOrdersApi o) =>
+    o is HttpControlOrdersApi ? HttpPlatformSettingsApi(baseUrl: o.baseUrl, send: o.send) : null;

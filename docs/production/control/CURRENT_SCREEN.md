@@ -414,6 +414,39 @@ Tabs: Dashboard, Banners (existing 083/084), Promo codes, Campaigns, Mailings.
 - Permissions reach pushed screens via `AccessScope` (new `admin/access_scope.dart`, installed in `app.dart`) — `control_shell.dart` untouched.
 - Not done: operator picker for assignment (only me/unassign), dispute 069/070/071 composition beyond round 1, no DEV verification or side-by-side.
 
+## Settings 112/115/117, Reviews, Analytics, Dashboard/Events/Profile/Auth comparison (2026-12-23)
+
+Matrix not raised. Before: DEV captures of the section pages only (reviews, analytics overview, settings top); no DEV capture exists for any other screen below. After: local renders with real fonts and fake data for the three new screens (`docs/control/captures/ctrl-ps-112-notifications.png`, `ctrl-ps-115-integrations.png`, `ctrl-ps-117-maintenance.png`; round 2 fixed a truncated title and field label, round 1 found an unbounded-button layout crash under the app theme). DEV verification after deploy is still due.
+
+Fixed: review dates shown as ISO (now `dd.MM.yyyy HH:mm` local); Analytics GMV/after-refunds showed 0 with 2 succeeded payments (`/control/payments/totals` sums only intents that have a `partner_payable` ledger leg; why those two have none is not verified). When the loaded payments exceed the ledger total, Analytics now shows the list sum under a "from payment list" label with a note; Finance > Reports still shows the ledger figure.
+
+| Slot (ref) | Discrepancy | Severity | Status / reason |
+|---|---|---|---|
+| 112 (ref-169, ref-108) | channel toggles, "configure", sender/quiet hours/limits, template create/edit, scenarios and send history | major | absent: read-only API, no SMS/e-mail/WhatsApp provider |
+| 112 | table with names, status, updated date | minor | cards with event, code, app, category, languages |
+| 115 (ref-173) | add/configure, tabs, analytics integration | major | absent: no write API; server statuses only |
+| 115 | server notes are English only | minor | shown as sent |
+| 117 (ref-080) | platform version, updates, backups, cache/reindex/recount actions, tabs | major | absent: no contract |
+| 117 | mode switch, planned window, integrity check, journal | - | implemented; writes need `ADMINS_MANAGE`, unsaved-changes guard |
+| 109 (ref-192) | platform name/URL/timezone, session lifetime, MFA, regional formats | major | absent; page keeps interface, session, help, cities, status, security |
+| 110, 111, 113 (ref-170, ref-029, ref-092) | order/payment settings and feature flags | blocker | no settings write contract |
+| 114, 116 (ref-133, ref-139) | full dictionaries; all-services monitoring | major | cities only; this service only |
+| 076/077 (ref-090, ref-120) | client name, service/company filters, export, bulk, hide/reject statuses, numbered pages | major | not in contract |
+| 076/077 | period picker is an icon; summary is one card instead of five on phones | minor | kept |
+| 078 (ref-125) | photos, client identity, edit/delete | major | not in contract; replies and history exist |
+| 079 (ref-157) | complaint number, client complainant, export, bulk | minor | complainant is the company |
+| 080 (ref-124) | city/category pickers, order-result donut, deltas | major | not in contract |
+| 088/089 (ref-128, ref-163) | period and city filters, deltas, map, export | major | overview uses newest 200 orders / 500 payments |
+| 090-093 (ref-134, ref-085, ref-006, ref-178) | dynamics, activity, load, revenue per company/specialist/category, export | major | counts and tops from loaded samples |
+| 094 (ref-082) | period table, structure donut, export | major | ledger totals and statuses only; see GMV note |
+| 095/096 (ref-067, ref-144) | city/category/partner/status filters, XLSX/PDF, ready reports, schedule | major | retention and CSV reports wired; not visible in the DEV capture (tabs off-screen), unverified |
+| 006/008 (ref-060, ref-068) | map of live orders, courier-type KPIs | minor | reference is a delivery product; no DEV capture of Home, unverified |
+| 007 (ref-148, ref-068) | search, type filter, detail pane, "important now", donut, mark read | major | feed, severity counts, tabs, period, paging exist; unverified on DEV |
+| Profile (no own reference; ref-192 session block) | admin name/role in header and session card | minor | generic "operator account"; not changed |
+| 001 (ref-034) | e-mail/password form in app | - | deviation by design: Keycloak hosts sign-in; illustration differs, not captured |
+| 002-004 (ref-043, ref-040, ref-003) | code, MFA enrolment, recovery screens | - | Keycloak pages; not app screens |
+| 005 (ref-055) | "contact administrator" link | minor | home/settings exits instead; no contact contract |
+
 ## Catalog, geography, marketing against DEV captures (2026-12-23, promo card/create/edit wiring)
 
 References: ref-106 (053), ref-182 (098), ref-180 (081), ref-193 (085), ref-010 (086), ref-166 (083). "Before": DEV phone captures of the three section roots. "After": local renders with real fonts and fake data (`test/promo_shots_test.dart`, two rounds); **no DEV capture yet**, so no status is raised. Tabs other than the section root (zones, coverage, banners, campaigns, mailings, editors) have no DEV capture.
@@ -430,7 +463,7 @@ References: ref-106 (053), ref-182 (098), ref-180 (081), ref-193 (085), ref-010 
 | 053 | city code instead of city name | minor | fixed |
 | 053 | disabled Reset alone on its row | minor | fixed (shown only with active filters; ref-106 shows it always) |
 | 053 | publish badge wrapped mid-word (ru, phone) | significant | fixed |
-| 053 | publish switch offered without CATALOG_WRITE | significant | hidden without the permission (server gating is a separate PR) |
+| 053 | publish switch offered without CATALOG_WRITE | significant | hidden without the permission (server gating merged in #887) |
 | 053 | images, last-update date, bulk select, import/export, delete, duplicate, subcategory/package tabs | major | not available in the contract (list has creation date only) |
 | 097 | city row showed a latitude range as coordinates | significant | fixed: city centre |
 | 097 | third KPI tile alone on its row (phone) | minor | kept |

@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/marketing/promos/{id}")
 class ControlPromoEditController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     record EditBody(@NotBlank @Pattern(regexp = "fixed|percent") String kind, @Min(1) long value,
                     @Pattern(regexp = "any|first_order|repeat_order") String audienceRule,
                     @Pattern(regexp = "^[a-z][a-z-]{1,39}$") String serviceCode, @Min(0) Long minOrderTenge, @Min(1) Long maxDiscountTenge,
@@ -46,7 +48,7 @@ class ControlPromoEditController {
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @Transactional
     PromoService.PromoView edit(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody EditBody b) {
         flags.require("marketing.promo_codes");
@@ -57,7 +59,7 @@ class ControlPromoEditController {
     }
 
     @PostMapping("/activate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @Transactional
     PromoService.PromoView activate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         flags.require("marketing.promo_codes");

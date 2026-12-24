@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_card.dart' show relativeDay;
 import 'job_screen.dart';
+import 'load_error_state.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
@@ -72,11 +73,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      if (_feed != null) {
-        // a failed refresh keeps the feed on screen and says so
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['notificationsFailed'])));
-        return;
-      }
+      showRefreshFailed(context, e, _feed);
       setState(() {
         _failed = true;
         _offline = e is JobsApiException && e.offline;

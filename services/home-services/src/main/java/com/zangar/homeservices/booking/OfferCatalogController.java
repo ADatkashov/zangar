@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class OfferCatalogController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     private final OfferCatalogService service;
 
     OfferCatalogController(OfferCatalogService service) {
@@ -82,10 +84,10 @@ class OfferCatalogController {
     List<ControlServiceView> controlServices() { return service.controlServices(); }
 
     @PostMapping("/control/services/{id}/activate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     List<ControlServiceView> controlActivate(@PathVariable UUID id) { return service.setServiceActive(id, true); }
 
     @PostMapping("/control/services/{id}/deactivate")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
 }

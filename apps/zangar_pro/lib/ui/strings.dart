@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'localization/a11y.dart';
 import 'localization/account.dart';
 import 'localization/dashboard.dart';
 import 'localization/notifications.dart';
@@ -49,6 +50,7 @@ class Strings {
       ...jobActionsRu,
       ...customerRu,
       ...commonRu,
+      ...a11yRu,
     },
     'kk': {
       ...accountKk,
@@ -62,6 +64,7 @@ class Strings {
       ...jobActionsKk,
       ...customerKk,
       ...commonKk,
+      ...a11yKk,
     },
     'en': {
       ...accountEn,
@@ -75,6 +78,7 @@ class Strings {
       ...jobActionsEn,
       ...customerEn,
       ...commonEn,
+      ...a11yEn,
     },
   };
 }

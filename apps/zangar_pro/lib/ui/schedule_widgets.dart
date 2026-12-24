@@ -21,8 +21,12 @@ class ScheduleDayChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.weekend = false,
+    this.semanticsLabel,
   });
   final bool weekend;
+
+  /// Spoken instead of the drawn weekday and number.
+  final String? semanticsLabel;
   final String weekday;
   final int day;
   final bool selected;
@@ -34,12 +38,14 @@ class ScheduleDayChip extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Semantics(
       selected: selected,
+      container: true,
       button: true,
-      label: '$weekday $day',
+      label: semanticsLabel ?? '$weekday $day',
       child: InkWell(
         borderRadius: BorderRadius.circular(ZSpace.radius),
         onTap: onTap,
-        child: Container(
+        child: ExcludeSemantics(
+          child: Container(
           constraints: const BoxConstraints(minHeight: ZSpace.minTarget),
           padding: const EdgeInsets.symmetric(
             horizontal: ZSpace.xs,
@@ -85,6 +91,7 @@ class ScheduleDayChip extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

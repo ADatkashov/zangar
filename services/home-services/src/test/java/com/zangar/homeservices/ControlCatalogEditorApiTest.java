@@ -24,7 +24,11 @@ import tools.jackson.databind.JsonNode;
 @AutoConfigureMockMvc
 class ControlCatalogEditorApiTest extends IntegrationBase {
     @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry r) { props(r); }
+    static void properties(DynamicPropertyRegistry r) {
+        props(r);
+        // BookingApiTest.control() is the operator "ctl"; catalog, zone and promo writes need CATALOG_WRITE (ADR-016).
+        r.add("zangar.control.bootstrap-super-admins", () -> "ctl");
+    }
 
     static final String CATEGORY = "3f1c0001-0000-4000-8000-000000000001";
 

@@ -26,7 +26,10 @@ class ScheduleCompanyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s['myWorkSchedule'], style: t.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(s['myWorkSchedule'], style: t.titleMedium),
+          ),
           const SizedBox(height: ZSpace.sm),
           if (days != null && days.isNotEmpty) ...[
             WorkScheduleSummary(days: days),
@@ -38,7 +41,8 @@ class ScheduleCompanyCard extends StatelessWidget {
             Text(s['everyDayNote'], style: t.bodyMedium)
           else
             for (var wd = 1; wd <= 7; wd++) ...[
-              Row(
+              MergeSemantics(
+                child: Row(
                 children: [
                   Expanded(
                     child: Text(weekdayShort(s.lang, wd), style: t.bodyMedium),
@@ -52,6 +56,7 @@ class ScheduleCompanyCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
               if (wd < 7) const Divider(height: ZSpace.sm),
             ],

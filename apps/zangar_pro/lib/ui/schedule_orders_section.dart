@@ -37,7 +37,9 @@ class ScheduleOrdersSection extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.end,
           spacing: ZSpace.sm,
           children: [
-            Text(
+            Semantics(
+              header: true,
+              child: Text(
               title,
               key: const Key('schedule-orders-title'),
               style: TextStyle(
@@ -47,6 +49,7 @@ class ScheduleOrdersSection extends StatelessWidget {
                 color: z.ink,
                 height: 1.25,
               ),
+            ),
             ),
             Text(
               formatOrdersCount(s, jobs.length),

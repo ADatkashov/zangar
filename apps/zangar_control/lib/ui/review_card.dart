@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/reviews_api.dart';
+import 'localization/wire_strings.dart';
 import 'strings.dart';
 
 /// One review of the moderation queue on narrow layouts.
@@ -104,13 +105,7 @@ class ReviewCard extends StatelessWidget {
           ),
           if (r.createdAt.isNotEmpty) ...[
             const SizedBox(height: ZSpace.xs),
-            Text(
-              r.createdAt.substring(
-                0,
-                r.createdAt.length < 10 ? r.createdAt.length : 10,
-              ),
-              style: t.bodySmall,
-            ),
+            Text(wireIsoStamp(r.createdAt), style: t.bodySmall),
           ],
         ],
       ),

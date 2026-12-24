@@ -29,7 +29,7 @@ class AnalyticsFinanceTab extends StatelessWidget {
               context,
               'kpi-ana-fin-paid',
               s['anaPaymentsOk'],
-              formatTenge(totals['retainedTenge']),
+              formatTenge(sample.retainedTenge),
               Icons.payments_outlined,
               anaViolet,
             ),
@@ -45,7 +45,7 @@ class AnalyticsFinanceTab extends StatelessWidget {
               context,
               'kpi-ana-fin-refunded',
               s['anaFinRefunded'],
-              formatTenge(totals['refundsTenge']),
+              formatTenge(sample.refundsTenge),
               Icons.money_off_outlined,
               anaAmber,
             ),
@@ -59,6 +59,10 @@ class AnalyticsFinanceTab extends StatelessWidget {
             ),
           ],
         ),
+        if (sample.ledgerIncomplete) ...[
+          const SizedBox(height: ZSpace.sm),
+          Text(s['anaNoteLedgerGap'], key: const Key('ana-ledger-gap'), style: Theme.of(context).textTheme.bodySmall),
+        ],
         const SizedBox(height: ZSpace.md),
         AnaGroupCard(
           key: const Key('ana-by-pay-status'),
