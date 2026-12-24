@@ -24,11 +24,13 @@ class BookingSlotService {
     private final BookingRepository repo;
     private final BookingScheduleRepository schedules;
     private final Clock clock;
+    private final OrderPolicyService policy;
 
-    BookingSlotService(BookingRepository repo, BookingScheduleRepository schedules, Clock clock) {
+    BookingSlotService(BookingRepository repo, BookingScheduleRepository schedules, Clock clock, OrderPolicyService policy) {
         this.repo = repo;
         this.schedules = schedules;
         this.clock = clock;
+        this.policy = policy;
     }
 
     /** Every grid slot of the day is returned; busy and past slots are marked unavailable, never hidden. */
@@ -42,7 +44,7 @@ class BookingSlotService {
         List<Instant> grid = gridFor(offer, date);
         if (grid.isEmpty()) return List.of();
         Set<Instant> busy = repo.liveSlots(offer.id(), grid.get(0), grid.get(grid.size() - 1).plusSeconds(1));
-        Instant now = clock.instant();
+        Instant now = clock.instant().plus(policy.minLead()); // the operator's minimum lead time (slot 110)
         List<SlotView> out = new ArrayList<>();
         for (Instant s : grid) {
             // A slot nobody can actually staff is shown unavailable, never hidden (B10 availability).
@@ -74,6 +76,13 @@ class BookingSlotService {
             t = t.plusMinutes(o.slotMinutes());
         }
         return out;
+    }
+
+    /** Customers cannot book or move to a slot closer than the operator's minimum lead time. */
+    void requireLeadTime(Instant slot) {
+        if (!slot.isAfter(clock.instant().plus(policy.minLead()))) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is too soon to be booked");
+        }
     }
 
     void requireAvailable(Offer offer, Instant slot, UUID excludedBookingId) {

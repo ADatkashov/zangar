@@ -24,8 +24,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class BookingService {
     private static final Logger log = LoggerFactory.getLogger(BookingService.class);
-    /** B1: a new request must be decided within this window or the server auto-declines it. */
-    static final Duration DECISION_WINDOW = Duration.ofMinutes(30);
     private static final Pattern KEY = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
     static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted",
             "en_route", "arrived", "in_progress", "completed");
@@ -42,6 +40,7 @@ public class BookingService {
     private final BookingEventRepository events;
     private final CheckoutRepository checkout;
     private final BookingSlotService availability;
+    private final OrderPolicyService policy;
     private final BookingScheduleRepository schedules;
     private final SpecialistRepository specialists;
     private final EstimateRepository estimates;
@@ -53,12 +52,13 @@ public class BookingService {
     BookingService(OfferCatalogRepository catalog, BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                    BookingSlotService availability, BookingScheduleRepository schedules, SpecialistRepository specialists,
                    Clock clock, PlatformTransactionManager txManager,
-                   DisputeRepository disputes, BookingAccess access, EstimateRepository estimates) {
+                   DisputeRepository disputes, BookingAccess access, EstimateRepository estimates, OrderPolicyService policy) {
         this.catalog = catalog;
         this.repo = repo;
         this.events = events;
         this.checkout = checkout;
         this.availability = availability;
+        this.policy = policy;
         this.schedules = schedules;
         this.specialists = specialists;
         this.disputes = disputes;
@@ -106,12 +106,13 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = req.slot().toInstant();
         availability.requireAvailable(offer, slot, null);
+        availability.requireLeadTime(slot);
         checkPoint(offer, req);
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
         }
-        UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(DECISION_WINDOW));
+        UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(policy.decisionWindow()));
         if (!checkout.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
@@ -245,6 +246,7 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         availability.requireAvailable(offer, slot, id);
+        if ("consumer".equals(role)) availability.requireLeadTime(slot);
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {

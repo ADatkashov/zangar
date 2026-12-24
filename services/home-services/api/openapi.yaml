@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.95.0
+  version: 1.96.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -3919,6 +3919,18 @@ paths:
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}}}}
+  /api/v1/control/analytics/overview:
+    get:
+      operationId: controlAnalyticsOverview
+      summary: "Period overview (088-090, 094): totals with the previous period, Almaty-day series, statuses, categories, cities and customer aggregates; no customer identity (role control AND audience zangar-control-api; ANALYTICS_READ)"
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: city, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '422': {description: invalid_period | invalid_city}
   /api/v1/control/analytics/retention:
     get:
       operationId: controlAnalyticsRetention
@@ -4006,6 +4018,29 @@ paths:
       summary: Integration status (115) from real configuration and activity; never exposes URLs or secrets (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+  /api/v1/control/settings/orders:
+    get:
+      operationId: controlOrderSettings
+      summary: "Order settings (110): decision window and minimum booking lead time, with the change journal (role control AND audience zangar-control-api)"
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+    put:
+      operationId: controlUpdateOrderSettings
+      summary: "Change the order settings (110); enforced on new bookings and customer reschedules, audited (permission ADMINS_MANAGE)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decisionWindowMinutes, minLeadMinutes, version]
+              properties:
+                decisionWindowMinutes: {type: integer, minimum: 15, maximum: 240}
+                minLeadMinutes: {type: integer, minimum: 0, maximum: 2880}
+                version: {type: integer, minimum: 0}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
+        '409': {description: stale_version}
   /api/v1/control/settings/maintenance:
     get:
       operationId: controlSettingsMaintenance

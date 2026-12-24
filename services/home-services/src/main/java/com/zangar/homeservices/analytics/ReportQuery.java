@@ -15,7 +15,8 @@ final class ReportQuery {
     static Built base(ReportFilter f) {
         StringBuilder sql = new StringBuilder("""
                 WITH base AS (
-                    SELECT b.id, b.created_at, b.status, b.partner_id, pa.name AS partner, o.city, c.title_ru AS category,
+                    SELECT b.id, b.created_at, b.status, b.partner_id, pa.name AS partner, o.city, c.title_ru AS category, o.category_id,
+                           b.consumer_subject,
                            coalesce((SELECT sum(p.amount_tenge - p.refunded_tenge) FROM payment_intent p WHERE p.order_id = b.id AND %s), 0) AS paid,
                            EXISTS (SELECT 1 FROM payment_intent p WHERE p.order_id = b.id AND %s) AS is_paid
                     FROM booking_request b
