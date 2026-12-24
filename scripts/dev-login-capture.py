@@ -670,6 +670,24 @@ CONTROL_SECTIONS = (
 )
 
 
+# Rows of the Settings "Platform" card that push a full screen (slots 112, 115, 117).
+CONTROL_PLATFORM_SCREENS = (
+    ("notification-channels", {"Notification channels and templates", "Каналы и шаблоны уведомлений", "Хабарлама арналары мен үлгілері"}),
+    ("integrations", {"Integrations", "Интеграции", "Интеграциялар"}),
+    ("maintenance", {"Maintenance", "Техническое обслуживание", "Техникалық қызмет көрсету"}),
+)
+
+
+def _capture_control_platform(package, shot, dark):
+    """Opens each platform settings screen from the Settings section, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_PLATFORM_SCREENS:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, labels), name + " row"))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
 def capture_control_sections(package, output):
     """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
     def shot(name, dark):
@@ -686,6 +704,8 @@ def capture_control_sections(package, output):
                 tap(_swipe_drawer_until(package, lambda tree: labelled(tree, labels), name))
                 time.sleep(14)  # DEV cold data loads take several seconds; a skeleton screen is not evidence
                 capture_png(shot(name, dark))
+                if name == "settings":
+                    _capture_control_platform(package, shot, dark)
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -1989,7 +2009,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
-    parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section in light and dark themes (read only)")
+    parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     args = parser.parse_args()
