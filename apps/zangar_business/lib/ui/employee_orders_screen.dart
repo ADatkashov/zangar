@@ -4,8 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_screen.dart';
-import 'order_presentation.dart' show kindOf, statusLabel;
-import 'price_format.dart' show formatPrice;
+import 'biz_chrome.dart';
+import 'employee_order_card.dart';
 import 'strings.dart';
 import 'specialist_presentation.dart';
 import 'employee_card.dart';
@@ -91,87 +91,18 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      body: Column(
-        children: [
-          _header(s),
-          Expanded(child: _body(s)),
+      appBar: BizAppBar(
+        title: Text(s['employeeOrders']),
+        actions: [
+          IconButton(
+            key: const Key('employee-orders-refresh'),
+            tooltip: s['refresh'],
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
-    );
-  }
-
-  /// Violet reference header (ref 54): wordmark row with back/refresh, centered title.
-  Widget _header(Strings s) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF5B21B6), Color(0xFF7025EF), Color(0xFF8B5CF6)],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, ZSpace.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-                  const ZangarSparkleMark(size: 26, colors: [Colors.white, Color(0xFFE9E4FF), Color(0xFFCDBFFF)]),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'ZANGAR',
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.28),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'BUSINESS',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    key: const Key('employee-orders-refresh'),
-                    tooltip: s['refresh'],
-                    onPressed: _loading ? null : _load,
-                    icon: const Icon(Icons.refresh, color: Colors.white),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                s['employeeOrders'],
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: _body(s),
     );
   }
 
@@ -240,10 +171,10 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
                       style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
                     ),
                   const SizedBox(height: ZSpace.xs),
-                  if (widget.specialist.active)
-                    ZStatusBadge(kind: ZStatusKind.confirmed, label: s['employeeActive'])
-                  else
-                    ZStatusBadge(kind: ZStatusKind.declined, label: s['inactive']),
+                  StatusMarker(
+                    kind: widget.specialist.active ? ZStatusKind.success : ZStatusKind.declined,
+                    label: widget.specialist.active ? s['employeeActive'] : s['inactive'],
+                  ),
                 ],
               ),
             ),
@@ -288,10 +219,13 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
             children: [
               for (final tab in _OrdersTab.values)
                 Padding(
-                  padding: const EdgeInsets.only(right: ZSpace.sm),
+                  padding: const EdgeInsets.only(right: ZSpace.xs),
                   child: ChoiceChip(
                     key: Key('employee-orders-tab-${tab.name}'),
-                    label: Text('${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})', style: _tab == tab ? const TextStyle(color: Colors.white, fontWeight: FontWeight.w700) : null),
+                    labelPadding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    shape: const StadiumBorder(),
+                    label: Text('${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})', style: TextStyle(fontSize: 13, color: _tab == tab ? Colors.white : null, fontWeight: _tab == tab ? FontWeight.w700 : null)),
                     selectedColor: ZangarColors.of(context).primary,
                     showCheckmark: false,
                     selected: _tab == tab,
@@ -343,7 +277,11 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         itemCount: shown.length,
         separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
-        itemBuilder: (_, i) => _card(s, shown[i]),
+        itemBuilder: (_, i) => EmployeeOrderCard(
+          key: Key('employee-order-${shown[i].id}'),
+          order: shown[i],
+          onTap: () => _open(shown[i]),
+        ),
       ),
     );
   }
@@ -354,124 +292,4 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
     _OrdersTab.completed => s['orderTabCompleted'],
     _OrdersTab.cancelled => s['orderTabCancelled'],
   };
-
-  String? _priceLabel(Strings s, Order order) {
-    final amount = order.priceFrom;
-    if (amount == null) return null;
-    return switch (order.priceType) {
-      'fixed' => formatPrice(amount),
-      'from' => '${s['priceFromPrefix']} ${formatPrice(amount)}',
-      _ => null,
-    };
-  }
-
-  Widget _factRow(IconData icon, String value, Color iconColor, Color textColor) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, size: 17, color: iconColor),
-      const SizedBox(width: ZSpace.xs),
-      Expanded(
-        child: Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: textColor),
-        ),
-      ),
-    ],
-  );
-
-  Widget _card(Strings s, Order order) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final price = _priceLabel(s, order);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return ZCard(
-      key: Key('employee-order-${order.id}'),
-      onTap: () => _open(order),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
-              const SizedBox(width: ZSpace.sm),
-              if (order.orderNumber.isNotEmpty)
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: Text(
-                    '#${order.orderNumber}',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-                  ),
-                ),
-              const Spacer(),
-              if (price != null)
-                Flexible(
-                  flex: 3,
-                  child: Text(
-                    price,
-                    key: Key('employee-order-price-${order.id}'),
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 26),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order.serviceTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    _factRow(Icons.location_on_outlined, order.address, const Color(0xFF7025EF), colors.muted),
-                    const SizedBox(height: ZSpace.xs),
-                    _factRow(
-                      Icons.calendar_today_outlined,
-                      formatWhen(s.lang, order.slot),
-                      const Color(0xFF7025EF),
-                      colors.muted,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: ZSpace.xs),
-              Icon(Icons.chevron_right, color: colors.muted),
-            ],
-          ),
-          if (order.urgent) ...[
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              s['urgentOrder'],
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.danger, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

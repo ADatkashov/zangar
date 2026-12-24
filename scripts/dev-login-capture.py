@@ -1093,6 +1093,19 @@ def verify_client_favorites(package):
     print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
 
 
+def _capture_client_account_screens(package, screen, back):
+    """Profile -> Settings -> agreement draft and account deletion. Both are only opened: nothing is submitted."""
+    _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Настройки"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
+    tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки"}), "Settings menu entry"))
+    for row, title, name in (("Пользовательское соглашение", "Черновик", "terms-draft"), ("Удалить аккаунт", "Вы действительно", "delete-account")):
+        tap(_swipe_until_found(package, lambda tree, label=row: tightest(tree, label), row))
+        wait_for(package, lambda tree, expected=title: containing(tree, expected), name, 60)
+        time.sleep(2)
+        capture_png(screen(name))
+        back()
+    back()
+
+
 def capture_client_new_screens(package, output):
     """New-screen sweep in one login: full-screen search (all three tabs), Favorites, Security, dispute thread.
 
@@ -1162,6 +1175,7 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     capture_png(screen("security"))
     back()
+    _capture_client_account_screens(package, screen, back)
     # --- Dispute thread: first completed order whose history carries the thread entry. ---
     _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Завершённые", "Completed"}) is not None, "Client orders")
     tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
@@ -1211,7 +1225,7 @@ def capture_client_new_screens(package, output):
     wait_for(package, lambda tree: labelled(tree, {"Детали спора"}) is not None, "dispute thread screen", 60)
     time.sleep(3)
     capture_png(screen("dispute-thread"))
-    print("New Client screens captured (search x3, favorites screen, security, dispute thread)", flush=True)
+    print("New Client screens captured (search x3, favorites screen, security, account, dispute thread)", flush=True)
 
 
 CATALOG_CATEGORIES = ("Сантехника", "Электрика", "Ремонт", "Уборка", "Климат", "Сборка мебели")

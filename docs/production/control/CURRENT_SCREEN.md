@@ -31,6 +31,33 @@
 - **Найдено на устройстве (Pixel 6 профиль, 1080 px):** на Главной ряд чипов периода обрезан и перекрыт датой («Yesterday22.12.2026», «7 дней»/«30 дней» не видны); подпись нижней вкладки «Disputes & support» переносится на две строки. **Исправлено** в этом PR: на compact чипы идут отдельной прокручиваемой строкой, дата и обновление — ниже (регрессионный тест `test/dashboard_compact_test.dart`, 360 dp). Подпись вкладки «Disputes & support» остаётся открытой (006). Визуальный «after» на устройстве — после следующего DEV-capture; локальный рендер в этой среде давал шрифт-заглушку, поэтому как evidence не засчитан.
 - Back на устройстве не проверялся (только widget-тесты).
 
+## Clients / Business / Specialists / Orders sections pass (2026-12-23, IMPLEMENTED_UNVERIFIED)
+Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) and, for Orders, the older `dev-51058475017-control-orders.png` (no current Orders capture). After: local headless renders with fake data, `design/verification/control/sections-{clients,business,company,orders}-after-local-phone-en.png` (two rounds; round 1 fixed the company card value/team alignment). No DEV capture after the change; statuses not raised.
+
+| Slot | Discrepancy | Severity | Resolution |
+|---|---|---|---|
+| 009 | KPI strip clipped on phone (ref-130 shows all tiles) | major | 2-column grid (`KpiGrid`) |
+| 009 | ref-130 has a «Blocked» tile | major | added from `GET /control/clients/blocked` total; hidden without `CLIENTS_READ` |
+| 009 | search hint truncated by an always-visible reset icon | minor | reset shown only when a filter/sort/query is set |
+| 009 | fixed header leaves no list room with the keyboard open | major | below 700 dp header and KPI scroll with the list |
+| 009 | photos, phone, registration date, city filter, export, add client, KPI deltas/sparklines, row actions | major | not in the contract; absent |
+| 015 (no PNG) | third KPI alone in its row, «Total compani…» truncated | minor | lone tile spans the row, equal heights, two-line labels |
+| 018 (ref-039) | company card was an `AlertDialog`; the reference is a full screen | major | full page with header, facts, team, actions (`CompanyCardScreen`) |
+| 018/020 | company ID, verified mark, tabs, invitations, roles, employee phone/date/search | major | not in the contract; absent |
+| 026-035 | no new list discrepancy beyond those recorded earlier | - | unchanged (route name added to the profile page) |
+| 036/037 | paged-view KPI tiles scrolled sideways, second tile clipped | major | same `KpiGrid` |
+| 039 | repeated push/link could stack the same order twice | minor | order pushes carry `DestinationRouter.keyOf` (`ControlDestination.orderRoute`) |
+
+Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).
+
+
+## DEV-захват разделов 2026-12-24 (APK run 51517959043, capture run 51520168657)
+Снимки: `design/verification/control/dev-51520168657-*.png`, light и dark. Просмотрены только light; это не попиксельное сравнение с референсами.
+- Режим обслуживания грузится после выдачи runtime-прав (#898, DB run 51517233110).
+- Финансы и споры: «Not enough permissions», администраторы недоступны — B-RBAC-DEV.
+- Заглушка «Администраторов» утверждала, что API нет; заменена на сообщение о нехватке прав.
+- Остальные разделы показывают данные DEV.
+
 ## Следующий шаг
 1. Дождаться CI по #741 → merge (если рулсет позволяет) → DEV capture control.
 2. Малый PR: backend `GET /control/dashboard` — оборот, топ городов, средняя оценка, доля своевременных (после проверки колонок); затем Flutter 006 по ref-060 без доставок/курьеров.
@@ -499,3 +526,17 @@ Finance и споры читают `/control/finance` и `/control/dispute-cases
 
 Не проверено: DEV-снимки и реальные ответы `/control/finance` и `/control/dispute-cases` после этого изменения, тёмная тема
 новых экранов, скачивание CSV в браузере (в тестах проверен путь через буфер обмена).
+
+## DEV verification of 112/115/117, Reviews, Analytics (2026-12-24)
+
+DEV app login capture runs 51513647900 (sections and the three platform screens, APK run 51510939982) and 51512826129 (dashboard, event center, orders).
+
+| Slot | Result on DEV | Severity |
+|---|---|---|
+| 112 | Loads: channel statuses, push counters, 64 templates (light and dark) | ok |
+| 115 | Loads: status counters and integration cards from server configuration | ok |
+| 117 | Fails to load: `permission denied for table platform_maintenance` (Home Services log) | blocker |
+| Reviews | Dates shown as dd.MM.yyyy HH:mm | ok |
+| Analytics overview | GMV shown as "from payment list", 5 000 ₸ | ok |
+
+Cause of 117: `ops/runtime-grants.sql` had no grant for `platform_maintenance`, `analytics_report_template`, `control_configuration_event`, `review_moderation_event`, `control_order_action` and `booking_control_note`. Grants and a guard test are added in this change. They reach DEV only after the manual `Home Services DB` workflow (mode `migrate`); 117 is not verified until it has run.

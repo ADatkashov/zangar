@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../services/services_api.dart';
 import 'employee_activity_screen.dart';
 import 'employee_reviews_screen.dart';
 import 'pro_link_screen.dart';
@@ -24,7 +25,8 @@ export 'employee_orders_screen.dart' show EmployeeOrdersScreen;
 /// specialist's orders and the employment actions. A personal schedule from the
 /// reference still has no partner contract (B10).
 class EmployeeScreen extends StatefulWidget {
-  const EmployeeScreen({super.key, required this.api, required this.specialist});
+  const EmployeeScreen({super.key, required this.api, this.services, required this.specialist});
+  final ServicesApi? services;
 
   final OrdersApi api;
   final Specialist specialist;
@@ -73,7 +75,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
     if (_busy) return;
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => SpecialistFormScreen(api: widget.api, existing: _specialist),
+        builder: (_) => SpecialistFormScreen(api: widget.api, services: widget.services, existing: _specialist),
       ),
     );
     if (saved == true && mounted) await _reload();

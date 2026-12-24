@@ -1,6 +1,6 @@
 # Control — фактическая матрица статусов
 
-Статусы — по `docs/control/CONTROL_AUDIT.csv` на b9164dc; ни один экран не имеет статуса DEV_VERIFIED или PRODUCTION_READY: DEV-проверки по этому пакету не проводились. Статус поднимается только с приложенным доказательством (снимок до/после, run id CI). Колонка «Доказательство» — путь к существующему снимку, не означает прохождения сравнения.
+Статусы — по `docs/control/CONTROL_AUDIT.csv` на b9164dc; ни один экран не имеет статуса DEV_VERIFIED или PRODUCTION_READY: полное сравнение с референсами на DEV не завершено. 2026-12-24: разделы сняты на DEV (run 51520168657). Статус поднимается только с приложенным доказательством (снимок до/после, run id CI). Колонка «Доказательство» — путь к существующему снимку, не означает прохождения сравнения.
 
 Статус KEYCLOAK_HOSTED: экран отрисовывает Keycloak (ADR-009, матрица §6.1), в приложении не реализуется; DEV-проверка темы Keycloak — отдельно, owner-gated инфраструктура.
 
@@ -19,11 +19,11 @@
 | 007 | Центр событий | Главная | PARTIALLY_IMPLEMENTED | `design/verification/control/dev-51058475017-control-event-center.png` (DEV, 2 раунда; нет трендов/«Важно сейчас»/доната/системных событий — нет данных в API) | #784 #788 #805 |
 | 008 | Требуют внимания | Главная | PARTIALLY_IMPLEMENTED | — | — |
 | 009 | Клиенты: список | Клиенты | DESIGN_MISMATCH | docs/control/captures/ctrl-clients-light.png | — |
-| 010 | Клиенты: карточка (обзор) | Клиенты | BLOCKED | — | — |
-| 011 | Клиенты: история заказов | Клиенты | BLOCKED | — | — |
-| 012 | Клиенты: адреса | Клиенты | BLOCKED | — | — |
-| 013 | Клиенты: отзывы и жалобы | Клиенты | BLOCKED | — | — |
-| 014 | Клиенты: блокировка/разблокировка | Клиенты | BLOCKED | — | — |
+| 010 | Клиенты: карточка (обзор) | Клиенты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 011 | Клиенты: история заказов | Клиенты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 012 | Клиенты: адреса | Клиенты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 013 | Клиенты: отзывы и жалобы | Клиенты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 014 | Клиенты: блокировка/разблокировка | Клиенты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
 | 015 | Бизнес: список компаний | Бизнес | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-business-light.png | — |
 | 016 | Бизнес: заявки на подключение | Бизнес | PARTIALLY_IMPLEMENTED | — | — |
 | 017 | Бизнес: заявка — документы и решение | Бизнес | PARTIALLY_IMPLEMENTED | — | — |
@@ -36,12 +36,12 @@
 | 024 | Бизнес: рейтинг компании | Бизнес | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-company-performance-light.png | — |
 | 025 | Бизнес: создание партнёра | Бизнес | PARTIALLY_IMPLEMENTED | — | — |
 | 026 | Специалисты: список | Специалисты | DESIGN_MISMATCH | docs/control/captures/ctrl-specialists-light.png | — |
-| 027 | Специалисты: заявки на подключение | Специалисты | BACKEND_MISSING | — | — |
+| 027 | Специалисты: заявки на подключение | Специалисты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-specialists.png` (не обязательно этот экран) | — |
 | 028 | Специалисты: профиль | Специалисты | DESIGN_MISMATCH | docs/control/captures/ctrl-specialist-detail-light.png | — |
 | 029 | Специалисты: проверка документов | Специалисты | PARTIALLY_IMPLEMENTED | — | — |
 | 030 | Специалисты: история заказов | Специалисты | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-specialist-history-all-light.png | — |
 | 031 | Специалисты: рейтинг и показатели | Специалисты | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-specialist-performance-light.png | — |
-| 032 | Специалисты: услуги специалиста | Специалисты | BACKEND_MISSING | — | — |
+| 032 | Специалисты: услуги специалиста | Специалисты | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-specialists.png` (не обязательно этот экран) | — |
 | 033 | Специалисты: привязка аккаунта Pro | Специалисты | PARTIALLY_IMPLEMENTED | — | — |
 | 034 | Специалисты: блокировка и деактивация | Специалисты | PARTIALLY_IMPLEMENTED | — | — |
 | 035 | Специалисты: контроль доступности | Специалисты | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-specialist-detail-light.png | — |
@@ -53,9 +53,9 @@
 | 041 | Заказы: смета и дополнительные работы | Заказы | DESIGN_MISMATCH | docs/control/captures/ctrl-order-estimate-light.png | — |
 | 042 | Заказы: исполнитель | Заказы | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-assignee-light.png | — |
 | 043 | Заказы: фотоотчёт | Заказы | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-photos-light.png | — |
-| 044 | Заказы: коммуникации | Заказы | BACKEND_MISSING | — | — |
-| 045 | Заказы: перенос даты и времени | Заказы | BACKEND_MISSING | — | — |
-| 046 | Заказы: отмена заказа | Заказы | BACKEND_MISSING | — | — |
+| 044 | Заказы: коммуникации | Заказы | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 045 | Заказы: перенос даты и времени | Заказы | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 046 | Заказы: отмена заказа | Заказы | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
 | 047 | Заказы: карта активных заказов | Заказы | DESIGN_MISMATCH | docs/control/captures/ctrl-orders-map-light.png | — |
 | 048 | Заказы: оплата по заказу | Заказы | DESIGN_MISMATCH | docs/control/captures/ctrl-order-payment-light.png | — |
 | 049 | Каталог: категории | Каталог | DESIGN_MISMATCH | docs/control/captures/ctrl-categories-light.png | — |
@@ -63,13 +63,13 @@
 | 051 | Каталог: создание категории | Каталог | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-add-category-light.png | — |
 | 052 | Каталог: редактирование категории | Каталог | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-edit-category-light.png | — |
 | 053 | Каталог: услуги | Каталог | DESIGN_MISMATCH | docs/control/captures/ctrl-catalog-light.png | — |
-| 054 | Каталог: создание услуги | Каталог | BACKEND_MISSING | — | — |
-| 055 | Каталог: редактирование услуги | Каталог | BACKEND_MISSING | — | — |
+| 054 | Каталог: создание услуги | Каталог | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 055 | Каталог: редактирование услуги | Каталог | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
 | 056 | Каталог: карточка услуги | Каталог | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-service-light.png | — |
 | 057 | Каталог: управление изображениями | Каталог | BLOCKED | — | — |
 | 058 | Каталог: популярные и рекомендуемые | Каталог | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-featured-light.png | — |
 | 059 | Каталог: доступность по городам | Каталог | DESIGN_MISMATCH | docs/control/captures/ctrl-catalog-cities-light.png | — |
-| 060 | Каталог: атрибуты услуги | Каталог | BACKEND_MISSING | — | — |
+| 060 | Каталог: атрибуты услуги | Каталог | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
 | 061 | Финансы: платежи и транзакции | Финансы | DESIGN_MISMATCH | docs/control/captures/ctrl-finance-light.png | — |
 | 062 | Финансы: детали платежа | Финансы | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-payment-details-light.png | — |
 | 063 | Финансы: возвраты | Финансы | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-payment-refunds-light.png | — |
@@ -83,20 +83,20 @@
 | 071 | Споры: история разрешённых | Споры и поддержка | PARTIALLY_IMPLEMENTED | — | — |
 | 072 | Поддержка: обращения (список) | Споры и поддержка | DESIGN_MISMATCH | docs/control/captures/ctrl-support-light.png | — |
 | 073 | Поддержка: карточка обращения | Споры и поддержка | DESIGN_MISMATCH | docs/control/captures/ctrl-support-ticket-light.png | — |
-| 074 | Поддержка: SLA и показатели | Споры и поддержка | BACKEND_MISSING | — | — |
-| 075 | Поддержка: назначение ответственного | Споры и поддержка | BACKEND_MISSING | — | — |
+| 074 | Поддержка: SLA и показатели | Споры и поддержка | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 075 | Поддержка: назначение ответственного | Споры и поддержка | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
 | 076 | Отзывы: все отзывы | Отзывы | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-reviews-light.png | — |
 | 077 | Отзывы: модерация | Отзывы | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-reviews-pending-light.png | — |
 | 078 | Отзывы: карточка отзыва | Отзывы | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-review-detail-light.png | — |
-| 079 | Отзывы: жалобы на отзывы | Отзывы | BACKEND_MISSING | — | — |
-| 080 | Отзывы: аналитика рейтингов | Отзывы | BACKEND_MISSING | — | — |
-| 081 | Маркетинг: панель | Маркетинг | BACKEND_MISSING | — | — |
-| 082 | Маркетинг: кампании | Маркетинг | BACKEND_MISSING | — | — |
+| 079 | Отзывы: жалобы на отзывы | Отзывы | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-reviews.png` (не обязательно этот экран) | — |
+| 080 | Отзывы: аналитика рейтингов | Отзывы | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-reviews.png` (не обязательно этот экран) | — |
+| 081 | Маркетинг: панель | Маркетинг | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-marketing.png` (не обязательно этот экран) | — |
+| 082 | Маркетинг: кампании | Маркетинг | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-marketing.png` (не обязательно этот экран) | — |
 | 083 | Маркетинг: баннеры | Маркетинг | DESIGN_MISMATCH | docs/control/captures/ctrl-marketing-light.png | — |
 | 084 | Маркетинг: создание баннера | Маркетинг | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-banner-light.png | — |
-| 085 | Маркетинг: промокоды | Маркетинг | BACKEND_MISSING | — | — |
-| 086 | Маркетинг: создание промокода | Маркетинг | BACKEND_MISSING | — | — |
-| 087 | Маркетинг: уведомления и рассылки | Маркетинг | BACKEND_MISSING | — | — |
+| 085 | Маркетинг: промокоды | Маркетинг | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-marketing.png` (не обязательно этот экран) | — |
+| 086 | Маркетинг: создание промокода | Маркетинг | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-marketing.png` (не обязательно этот экран) | — |
+| 087 | Маркетинг: уведомления и рассылки | Маркетинг | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-marketing.png` (не обязательно этот экран) | — |
 | 088 | Аналитика: общая | Аналитика | DESIGN_MISMATCH | docs/control/captures/ctrl-analytics-light.png | — |
 | 089 | Аналитика: заказы | Аналитика | DESIGN_MISMATCH | docs/control/captures/ctrl-analytics-light.png | — |
 | 090 | Аналитика: клиенты | Аналитика | DESIGN_MISMATCH | docs/control/captures/ctrl-analytics-clients-light.png | — |
@@ -104,26 +104,26 @@
 | 092 | Аналитика: специалисты | Аналитика | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-analytics-specialists-light.png | — |
 | 093 | Аналитика: услуги и категории | Аналитика | PARTIALLY_IMPLEMENTED | docs/control/captures/ctrl-analytics-services-light.png | — |
 | 094 | Аналитика: финансы | Аналитика | DESIGN_MISMATCH | docs/control/captures/ctrl-analytics-finance-light.png | — |
-| 095 | Аналитика: конверсия и удержание | Аналитика | BACKEND_MISSING | — | — |
-| 096 | Аналитика: отчёты и экспорт | Аналитика | BACKEND_MISSING | — | — |
+| 095 | Аналитика: конверсия и удержание | Аналитика | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-analytics.png` (не обязательно этот экран) | — |
+| 096 | Аналитика: отчёты и экспорт | Аналитика | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-analytics.png` (не обязательно этот экран) | — |
 | 097 | География: города | География | DESIGN_MISMATCH | docs/control/captures/ctrl-geography-light.png | — |
 | 098 | География: настройки города | География | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-city-light.png | — |
-| 099 | География: карта покрытия и зоны | География | BACKEND_MISSING | — | — |
-| 100 | География: редактирование зоны | География | BACKEND_MISSING | — | — |
-| 101 | География: районы и доступность | География | BACKEND_MISSING | — | — |
-| 102 | Администраторы: список | Администраторы | BLOCKED | docs/control/captures/ctrl-admins-light.png | — |
-| 103 | Администраторы: создание | Администраторы | BLOCKED | — | — |
-| 104 | Администраторы: профиль | Администраторы | BLOCKED | — | — |
-| 105 | Администраторы: роли и матрица доступа | Администраторы | BLOCKED | — | — |
+| 099 | География: карта покрытия и зоны | География | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено | — |
+| 100 | География: редактирование зоны | География | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
+| 101 | География: районы и доступность | География | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
+| 102 | Администраторы: список | Администраторы | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
+| 103 | Администраторы: создание | Администраторы | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
+| 104 | Администраторы: профиль | Администраторы | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
+| 105 | Администраторы: роли и матрица доступа | Администраторы | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
 | 106 | Администраторы: активные сессии | Администраторы | BLOCKED | — | — |
-| 107 | Администраторы: журнал аудита | Администраторы | BLOCKED | — | — |
+| 107 | Администраторы: журнал аудита | Администраторы | PARTIALLY_IMPLEMENTED | экран подключён; на DEV недоступен тестовому аккаунту (B-RBAC-DEV), не проверен | — |
 | 108 | Администраторы: события безопасности | Администраторы | BLOCKED | — | — |
 | 109 | Настройки: системные | Настройки | DESIGN_MISMATCH | docs/control/captures/ctrl-settings-light.png | — |
 | 110 | Настройки: заказы | Настройки | NOT_STARTED | — | — |
 | 111 | Настройки: платежи | Настройки | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-set-system-card-light.png | — |
-| 112 | Настройки: уведомления | Настройки | BACKEND_MISSING | — | — |
+| 112 | Настройки: уведомления | Настройки | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-notification-channels.png` (не обязательно этот экран) | — |
 | 113 | Настройки: feature flags | Настройки | BLOCKED | — | — |
 | 114 | Настройки: справочники | Настройки | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-set-city-almaty-light.png | — |
-| 115 | Настройки: интеграции | Настройки | BACKEND_MISSING | — | — |
+| 115 | Настройки: интеграции | Настройки | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-integrations.png` (не обязательно этот экран) | — |
 | 116 | Настройки: состояние сервисов | Настройки | PARTIALLY_IMPLEMENTED | control-widget-audit/ctrl-audit-set-system-card-light.png | — |
-| 117 | Настройки: техническое обслуживание | Настройки | BACKEND_MISSING | — | — |
+| 117 | Настройки: техническое обслуживание | Настройки | PARTIALLY_IMPLEMENTED | экран подключён к backend; полное сравнение с референсом на DEV не завершено; снимок раздела `design/verification/control/dev-51520168657-maintenance.png` (не обязательно этот экран) | — |

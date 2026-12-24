@@ -15,6 +15,7 @@ import 'shell/splash.dart';
 import 'ui/biz_chrome.dart';
 import 'ui/home_shell.dart';
 import 'ui/notifications_screen.dart';
+import 'ui/orders_scope.dart';
 import 'ui/sign_in_screen.dart';
 
 /// Business accent from the owner's design references: violet `#7025EF` instead of the
@@ -209,7 +210,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: child ?? const SizedBox.shrink())),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -178,7 +178,7 @@ void main() {
     expect(t.takeException(), isNull, reason: 'seg-support');
   });
 
-  testWidgets('wide: all 14 canonical sections reachable; blocked ones explain the missing backend', (t) async {
+  testWidgets('wide: all 14 canonical sections reachable; blocked ones explain why', (t) async {
     await shell(t, size: const Size(1440, 900), withCatalog: true, withOrders: true);
     expect(find.byKey(const Key('control-sidebar')), findsOneWidget);
     for (final k in [
@@ -204,7 +204,7 @@ void main() {
     expect(find.byKey(const Key('section-finance')), findsOneWidget);
     expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     await tab(t, 'tab-admins');
-    expect(find.textContaining('Identity'), findsOneWidget);
+    expect(find.textContaining('Недостаточно прав'), findsOneWidget);
     await tab(t, 'tab-specialists');
     expect(find.byKey(const Key('section-specialists')), findsOneWidget);
     await tab(t, 'tab-disputes-support');

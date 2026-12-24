@@ -119,6 +119,17 @@ String eventActionLabel(Strings s, String action) => switch (action) {
   _ => s['ntf_generic'],
 };
 
+/// Ref-29/30 lifecycle titles; other actions keep the shared event labels.
+String historyEventTitle(Strings s, OrderEvent e) => switch (e.action) {
+  'create' => s['histCreated'],
+  'confirm' => s['histAcceptedByCompany'],
+  'assign' => s['histMasterAssigned'],
+  'estimate_approved' => s['histEstimateAgreed'],
+  'complete' => s['histWorkDone'],
+  'completion_confirmed' => s['histCompletedTitle'],
+  _ => eventActionLabel(s, e.action),
+};
+
 String statusLabel(Strings s, OrderStatus st) => switch (st) {
   OrderStatus.pending => s['sPending'],
   OrderStatus.confirmed => s['sConfirmed'],

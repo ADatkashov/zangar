@@ -182,6 +182,8 @@ void main() {
     phoneChrome(t);
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await pause(t);
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     await shotOf(t, key, '03-details');

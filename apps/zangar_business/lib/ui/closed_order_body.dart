@@ -1,0 +1,103 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../orders/models.dart';
+import '../orders/orders_api.dart';
+import 'closed_order_summary.dart';
+import 'closed_order_timeline.dart';
+import 'estimates_section.dart';
+import 'order_cancellation_card.dart';
+import 'order_comment_card.dart';
+import 'price_format.dart';
+import 'strings.dart';
+
+/// Cancelled and declined orders: they did no work, so they get the ref-30 presentation.
+bool isClosedWithoutWork(Order order) => order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
+
+/// Ref 30: summary, closing facts, chronology, then the rows that open the rest of the order.
+class ClosedOrderBody extends StatefulWidget {
+  const ClosedOrderBody({super.key, required this.order, required this.api, required this.details});
+  final Order order;
+  final OrdersApi api;
+
+  /// Address, executor and work blocks shown under «Order details».
+  final List<Widget> details;
+
+  @override
+  State<ClosedOrderBody> createState() => _ClosedOrderBodyState();
+}
+
+class _ClosedOrderBodyState extends State<ClosedOrderBody> {
+  List<OrderEvent>? _events;
+  bool _failed = false;
+  int? _estimateAmount;
+  final _open = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEvents();
+    _loadEstimates();
+  }
+
+  Future<void> _loadEvents() async {
+    setState(() => _failed = false);
+    try {
+      final events = await widget.api.events(widget.order.id);
+      if (mounted) setState(() => _events = events);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _loadEstimates() async {
+    try {
+      final all = await widget.api.estimates(widget.order.id);
+      if (!mounted || all.isEmpty) return;
+      final approved = all.where((e) => e.status == EstimateStatus.approved);
+      setState(() => _estimateAmount = approved.isEmpty ? all.last.amountTenge : approved.fold<int>(0, (a, e) => a + e.amountTenge));
+    } catch (_) {
+      // no estimate row without data
+    }
+  }
+
+  List<Widget> _section(String id, IconData icon, String label, List<Widget> Function() content) {
+    final open = _open.contains(id);
+    return [
+      const SizedBox(height: ZSpace.sm),
+      ClosedOrderRow(
+        key: Key('closed-row-$id'),
+        icon: icon,
+        label: label,
+        open: open,
+        onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+      ),
+      if (open) ...[const SizedBox(height: ZSpace.sm), ...content()],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final order = widget.order;
+    final note = order.note?.trim() ?? '';
+    final amount = _estimateAmount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClosedOrderSummary(order: order),
+        const SizedBox(height: ZSpace.sm),
+        OrderCancellationCard(order: order, events: _events ?? const [], loading: _events == null && !_failed),
+        const SizedBox(height: ZSpace.sm),
+        ClosedOrderTimeline(order: order, events: _events, failed: _failed, onRetry: _loadEvents),
+        ..._section('details', Icons.description_outlined, s['closedDetailsRow'], () => widget.details),
+        if (amount != null)
+          ..._section('estimate', Icons.description_outlined, s['historyEstimateRow'].replaceAll('{amount}', formatPrice(amount)), () => [
+            EstimatesSection(orderId: order.id, api: widget.api, order: order),
+          ]),
+        if (note.isNotEmpty)
+          ..._section('comments', Icons.chat_bubble_outline, s['closedCommentsRow'], () => [OrderCommentCard(note: note)]),
+      ],
+    );
+  }
+}

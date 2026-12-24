@@ -169,11 +169,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   IconButton(
                     key: const Key('onboarding'),
                     tooltip: s['onboarding'],
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OnboardingScreen(api: widget.partners!),
-                      ),
-                    ),
+                    onPressed: () => Navigator.of(context).push(OnboardingScreen.route(widget.partners!)),
                     icon: const Icon(Icons.person_add_alt_1),
                   ),
                 IconButton(

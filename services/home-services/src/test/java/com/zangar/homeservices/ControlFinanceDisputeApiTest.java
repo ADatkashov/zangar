@@ -145,7 +145,8 @@ class ControlFinanceDisputeApiTest extends IntegrationBase {
         mvc.perform(get(base).with(operator("catalog")).param("q", number)).andExpect(status().isOk());
         mvc.perform(get(base).with(operator("analyst")).param("q", number)).andExpect(status().isOk());
         mvc.perform(get(base).with(support).param("q", number).param("status", "open")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(did)).andExpect(jsonPath("$.counts.open").isNumber());
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(did)).andExpect(jsonPath("$.counts.open").isNumber())
+                .andExpect(jsonPath("$.items[0].priceFrom").isNumber()).andExpect(jsonPath("$.items[0].currency").value("KZT"));
         mvc.perform(get(base).with(support).param("status", "bogus")).andExpect(status().isBadRequest());
         mvc.perform(get(base).with(support).param("sort", "random")).andExpect(status().isBadRequest());
         mvc.perform(get(base).with(support).param("limit", "0")).andExpect(status().isBadRequest());
@@ -153,7 +154,10 @@ class ControlFinanceDisputeApiTest extends IntegrationBase {
 
         mvc.perform(get(base + "/" + did).with(support)).andExpect(status().isOk()).andExpect(jsonPath("$.orderNumber").value(number))
                 .andExpect(jsonPath("$.clientSubject").value(p.job().client())).andExpect(jsonPath("$.payment.refundableTenge").value(15000))
-                .andExpect(jsonPath("$.clientDisputes").value(1)).andExpect(jsonPath("$.status").value("open"));
+                .andExpect(jsonPath("$.clientDisputes").value(1)).andExpect(jsonPath("$.status").value("open"))
+                .andExpect(jsonPath("$.payment.commissionTenge").doesNotExist()).andExpect(jsonPath("$.payment.partnerPayableTenge").doesNotExist());
+        mvc.perform(get(base + "/" + did).with(operator("super_admin"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.payment.commissionTenge").isNumber()).andExpect(jsonPath("$.payment.partnerPayableTenge").isNumber());
         mvc.perform(get(base + "/" + UUID.randomUUID()).with(support)).andExpect(status().isNotFound());
 
         String url = base + "/" + did + "/decision";

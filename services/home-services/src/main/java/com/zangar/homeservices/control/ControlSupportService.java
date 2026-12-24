@@ -36,21 +36,23 @@ class ControlSupportService {
     }
 
     @Transactional(readOnly = true)
-    QueuePage queue(Jwt actor, String status, String priority, String assignee, Boolean overdue, String q, int limit, int offset) {
+    QueuePage queue(Jwt actor, String status, String priority, String category, String assignee, Boolean overdue, String q, int limit, int offset) {
         ControlQuery.page(limit, offset, 100);
         require(status, Set.of("open", "answered"));
         require(priority, Set.of("high", "medium", "low"));
         require(assignee, Set.of("me", "unassigned"));
+        require(category, Set.of("order", "payment", "app", "other"));
         String where = " WHERE (CAST(:st AS text) IS NULL OR s.status = :st) AND (CAST(:pr AS text) IS NULL OR s.priority = :pr)"
+                + " AND (CAST(:ct AS text) IS NULL OR s.category = :ct)"
                 + " AND (CAST(:as AS text) IS NULL OR (:as = 'me' AND s.assignee_subject = :me) OR (:as = 'unassigned' AND s.assignee_subject IS NULL))"
                 + " AND (CAST(:od AS boolean) IS NULL OR (s.status = 'open' AND " + DUE + " < current_timestamp) = :od)"
                 + " AND (:q = '' OR strpos(lower(concat_ws(' ', s.message, b.order_number, s.assignee_name)), lower(:q)) > 0)";
         String text = ControlQuery.text(q);
         var items = jdbc.sql(ITEM + FROM + where + " ORDER BY (s.status = 'open') DESC, " + DUE + " ASC, s.id LIMIT :limit OFFSET :offset")
-                .param("st", blank(status)).param("pr", blank(priority)).param("as", blank(assignee)).param("me", actor.getSubject())
+                .param("st", blank(status)).param("pr", blank(priority)).param("ct", blank(category)).param("as", blank(assignee)).param("me", actor.getSubject())
                 .param("od", overdue).param("q", text).param("limit", limit).param("offset", offset).query(ControlSupportService::item).list();
         long total = jdbc.sql("SELECT count(*)" + FROM + where).param("st", blank(status)).param("pr", blank(priority))
-                .param("as", blank(assignee)).param("me", actor.getSubject()).param("od", overdue).param("q", text).query(Long.class).single();
+                .param("ct", blank(category)).param("as", blank(assignee)).param("me", actor.getSubject()).param("od", overdue).param("q", text).query(Long.class).single();
         QueueCounts counts = jdbc.sql("SELECT count(*) FILTER (WHERE s.status = 'open'), count(*) FILTER (WHERE s.status = 'answered'), "
                         + "count(*) FILTER (WHERE s.status = 'open' AND " + DUE + " < current_timestamp), "
                         + "count(*) FILTER (WHERE s.status = 'open' AND s.assignee_subject IS NULL), "
@@ -111,6 +113,34 @@ class ControlSupportService {
         jdbc.sql("UPDATE support_request SET priority = :p WHERE id = :id").param("p", priority).param("id", id).update();
         ControlAudit.record(jdbc, actor, "support.priority", id);
         return one(id);
+    }
+
+    /** Internal notes (slot 073): operators only, oldest first. Customers and partners never see them. */
+    @Transactional(readOnly = true)
+    NotePage notes(UUID id, int limit, int offset) {
+        ControlQuery.page(limit, offset, 100);
+        exists(id);
+        long total = jdbc.sql("SELECT count(*) FROM control_support_note WHERE support_request_id = :id").param("id", id).query(Long.class).single();
+        List<Note> items = jdbc.sql("SELECT id, author_name, body, created_at FROM control_support_note WHERE support_request_id = :id "
+                        + "ORDER BY created_at, id LIMIT :limit OFFSET :offset").param("id", id).param("limit", limit).param("offset", offset)
+                .query((rs, n) -> new Note(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class))).list();
+        return new NotePage(total, items);
+    }
+
+    @Transactional
+    Note addNote(Jwt actor, UUID id, String body) {
+        lock(id);
+        UUID noteId = UUID.randomUUID();
+        jdbc.sql("INSERT INTO control_support_note (id, support_request_id, author_subject, author_name, body) VALUES (:n, :id, :s, :a, :b)")
+                .param("n", noteId).param("id", id).param("s", actor.getSubject()).param("a", displayName(actor)).param("b", body.strip()).update();
+        ControlAudit.record(jdbc, actor, "support.note", id);
+        return jdbc.sql("SELECT id, author_name, body, created_at FROM control_support_note WHERE id = :n").param("n", noteId)
+                .query((rs, n) -> new Note(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class))).single();
+    }
+
+    private void exists(UUID id) {
+        jdbc.sql("SELECT id FROM support_request WHERE id = :id").param("id", id).query(UUID.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "support_not_found", "Support request not found"));
     }
 
     private void lock(UUID id) {

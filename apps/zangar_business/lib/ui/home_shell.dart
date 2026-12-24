@@ -67,7 +67,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
         2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
-        3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api),
+        3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api, services: widget.services),
         _ => ProfileScreen(
             settings: _settings,
             onSignOut: widget.onSignOut,

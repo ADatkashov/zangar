@@ -84,6 +84,13 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';
   END IF;
 
+  IF NOT has_table_privilege(app, 'control_support_note', 'SELECT') OR
+     NOT has_table_privilege(app, 'control_support_note', 'INSERT') OR
+     has_any_column_privilege(app, 'control_support_note', 'UPDATE') OR
+     has_table_privilege(app, 'control_support_note', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_support_note';
+  END IF;
+
   IF NOT has_table_privilege(app, 'city', 'SELECT') OR
      has_table_privilege(app, 'city', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on city';
@@ -162,6 +169,11 @@ BEGIN
       RAISE EXCEPTION 'unexpected notification privileges on %',target;
     END IF;
   END LOOP;
+
+  IF NOT has_table_privilege(app, 'control_order_policy', 'SELECT') OR NOT has_table_privilege(app, 'control_order_policy', 'UPDATE') OR
+     has_table_privilege(app, 'control_order_policy', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
+  END IF;
 
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR

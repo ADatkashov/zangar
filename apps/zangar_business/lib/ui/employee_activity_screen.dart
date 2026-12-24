@@ -1,6 +1,7 @@
 import '../orders/activity_intervals.dart';
 import 'activity_calendar.dart';
 import 'employee_week_grid.dart';
+import 'activity_menu.dart';
 import 'biz_chrome.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,9 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
   late DateTime _month;
   late DateTime _weekStart;
   DateTime? _selectedDay;
+
+  /// Week mode shows the ref-53 day by default; the menu switches to the ref-65 grid.
+  bool _grid = false;
 
   @override
   void initState() {
@@ -138,11 +142,13 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
       appBar: BizAppBar(
         title: Text(s['employeeActivityTitle']),
         actions: [
-          IconButton(
-            key: const Key('refresh-activity'),
-            tooltip: s['refresh'],
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
+          ActivityMenu(
+            grid: _grid,
+            onRefresh: _loading ? null : _load,
+            onToggle: () => setState(() {
+              _grid = !_grid;
+              _mode = _ActivityMode.week;
+            }),
           ),
         ],
       ),
@@ -189,9 +195,9 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           ActivityIdentityCard(specialist: widget.specialist, schedule: _schedule),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.sm),
           _modeBar(s),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.sm),
           if (_mode == _ActivityMode.month)
             _monthSection(s)
           else if (_mode == _ActivityMode.week)
@@ -205,13 +211,14 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
 
   Widget _modeBar(Strings s) {
     final theme = Theme.of(context);
+    final track = theme.brightness == Brightness.dark ? const Color(0xFF241A3F) : const Color(0xFFF1EEFB);
     Widget segment(_ActivityMode mode, String label) {
       final selected = _mode == mode;
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Material(
-            color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+            color: selected ? const Color(0xFF7025EF) : track,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: Key('activity-mode-${mode.name}'),
@@ -240,21 +247,12 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
       );
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF241A3F) : const Color(0xFFF1EEFB),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Row(
-          children: [
-            segment(_ActivityMode.week, s['activityWeek']),
-            segment(_ActivityMode.month, s['activityMonthMode']),
-            segment(_ActivityMode.list, s['activityList']),
-          ],
-        ),
-      ),
+    return Row(
+      children: [
+        segment(_ActivityMode.week, s['activityWeek']),
+        segment(_ActivityMode.month, s['activityMonthMode']),
+        segment(_ActivityMode.list, s['activityList']),
+      ],
     );
   }
 
@@ -348,9 +346,23 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
           onNext: () => _shiftWeek(1),
         ),
         const SizedBox(height: ZSpace.sm),
-        ActivityWeekGrid(weekStart: _weekStart, selectedDay: _selectedDay, ordersOf: _dayOrders, isWorking: (d) => _windowFor(d) != null, onSelect: _selectDay, onOpen: _openOrder),
-        const SizedBox(height: ZSpace.md),
-        ActivityDay(title: _dayTitle(s.lang, day), orders: _dayOrders(day), window: _windowFor(day), onOpen: _openOrder),
+        if (_grid)
+          ActivityWeekGrid(
+            weekStart: _weekStart,
+            selectedDay: _selectedDay,
+            ordersOf: _dayOrders,
+            isWorking: (d) => _windowFor(d) != null,
+            onSelect: (d) => setState(() {
+              _selectedDay = d;
+              _grid = false;
+            }),
+            onOpen: _openOrder,
+          )
+        else ...[
+          ActivityWeekStrip(weekStart: _weekStart, selectedDay: _selectedDay, isWorking: (d) => _windowFor(d) != null, onSelect: _selectDay),
+          const SizedBox(height: ZSpace.sm),
+          ActivityDay(title: _dayTitle(s.lang, day), orders: _dayOrders(day), window: _windowFor(day), onOpen: _openOrder),
+        ],
       ],
     );
   }

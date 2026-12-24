@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
@@ -15,8 +16,9 @@ export 'specialist_form.dart';
 /// The company's specialists. The partner adds a specialist, renames, switches the shift and ends the employment; the server enforces the
 /// rules (e.g. no deactivation with live jobs). Linking a login account stays with ZANGAR.
 class TeamScreen extends StatefulWidget {
-  const TeamScreen({super.key, required this.api});
+  const TeamScreen({super.key, required this.api, this.services});
   final OrdersApi api;
+  final ServicesApi? services;
 
   @override
   State<TeamScreen> createState() => _TeamScreenState();
@@ -94,7 +96,7 @@ class _TeamScreenState extends State<TeamScreen> {
   Future<void> _edit([Specialist? existing]) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => SpecialistFormScreen(api: widget.api, existing: existing),
+        builder: (_) => SpecialistFormScreen(api: widget.api, services: widget.services, existing: existing),
       ),
     );
     if (saved == true && mounted) _load();
@@ -102,7 +104,7 @@ class _TeamScreenState extends State<TeamScreen> {
 
   Future<void> _invite() async {
     final saved = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute<bool>(builder: (_) => SpecialistFormScreen(api: widget.api, invite: true)));
+        .push<bool>(MaterialPageRoute<bool>(builder: (_) => SpecialistFormScreen(api: widget.api, services: widget.services, invite: true)));
     if (saved == true && mounted) _load();
   }
 
@@ -110,7 +112,7 @@ class _TeamScreenState extends State<TeamScreen> {
   Future<void> _openProfile(Specialist person) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EmployeeScreen(api: widget.api, specialist: person),
+        builder: (_) => EmployeeScreen(api: widget.api, services: widget.services, specialist: person),
       ),
     );
     if (mounted) await _load();

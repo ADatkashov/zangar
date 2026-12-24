@@ -393,7 +393,10 @@ void registerOrdersCaptures() {
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
       version: 2,
+      note: 'Замена смесителя, проверка герметичности.',
       serviceId: 's1',
+      specialistId: 'sp1',
+      specialistName: 'Ерлан К.',
       orderNumber: 'HS-45829',
       priceType: 'fixed',
       priceFrom: 18000,
@@ -401,7 +404,19 @@ void registerOrdersCaptures() {
       cancelledBy: 'consumer',
       cancelReasonCategory: 'changed_plans',
     );
-    await captureScreen(t, 'cancelled', OrderScreen(order: cancelled, api: captureOrdersApi()));
+    final now = DateTime.now();
+    DateTime at(int h, int m) => DateTime(now.year, now.month, now.day, h, m);
+    final a = captureOrdersApi()
+      ..eventData = [
+        OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: at(14, 20)),
+        OrderEvent(action: 'confirm', fromStatus: 'pending', toStatus: 'confirmed', actorRole: 'business', at: at(14, 32)),
+        OrderEvent(action: 'assign', fromStatus: 'confirmed', toStatus: 'assigned', actorRole: 'business', at: at(14, 36)),
+        OrderEvent(action: 'cancel', fromStatus: 'assigned', toStatus: 'cancelled', actorRole: 'consumer', at: at(15, 8)),
+      ]
+      ..estimateData = const [
+        OrderEstimate(id: 'e30', extra: false, title: 'Замена смесителя', amountTenge: 18000, status: EstimateStatus.approved),
+      ];
+    await captureScreen(t, 'cancelled', OrderScreen(order: cancelled, api: a));
   });
 
   testWidgets('capture dispute detail', skip: !shotsEnabled, (t) async {

@@ -7,9 +7,15 @@ import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
 import '../catalog/service_editor_api.dart';
 import '../partners/partners_api.dart';
+import 'catalog/catalog_categories.dart';
+import 'catalog/catalog_cities.dart';
+import 'catalog/catalog_parts.dart';
+import 'catalog/catalog_table.dart';
 import 'catalog_category_form.dart';
 import 'catalog_service_cards.dart';
 import 'catalog_service_facts.dart';
+import 'csv.dart';
+import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
 import 'localization/loc.dart';
 import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
@@ -155,6 +161,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return hay.contains(q);
   }
 
+  /// The filtered services as CSV: a download on web, the clipboard elsewhere (no file saver is bundled).
+  Future<void> _export() async {
+    final s = Loc.of(context);
+    final rows = [
+      csvLine(['id', 'title', 'partner', 'city', 'category', 'priceFromTenge', 'published', 'createdAt']),
+      for (final c in _services ?? const <CatalogService>[])
+        if (_matches(s.base, c))
+          csvLine([c.id, c.title, c.partnerName, c.city, _categoryTitle(c.categoryId, s.lang), c.priceFrom, c.active, c.createdAt?.toIso8601String()]),
+    ];
+    await exportCsv(rows.join('\r\n'), filename: 'zangar-control-services.csv');
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['gapExported'])));
+  }
+
   void _resetFilters() {
     _search.clear();
     setState(() {
@@ -176,13 +195,32 @@ class _CatalogScreenState extends State<CatalogScreen> {
             title: s['catTitle'],
             subtitle: s['catSubtitle'],
             actions: [
+              if (!isCompactWidth(context) && (_services?.isNotEmpty ?? false))
+                Padding(
+                  padding: const EdgeInsets.only(right: ZSpace.sm),
+                  child: OutlinedButton.icon(
+                    key: const Key('cat-export'),
+                    style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
+                    onPressed: _export,
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(Loc.of(context)['gapExportCsv']),
+                  ),
+                ),
               IconButton(
                 key: const Key('cat-refresh'),
                 tooltip: s['refresh'],
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.refresh),
               ),
-              if (_editor != null && ControlAccess.canEditCatalog(widget.access))
+              if (_editor != null && ControlAccess.canEditCatalog(widget.access) && !isCompactWidth(context))
+                FilledButton.icon(
+                  key: const Key('cat-add-service'),
+                  style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
+                  onPressed: () => _openEditor(null),
+                  icon: const Icon(Icons.add),
+                  label: Text(Loc.of(context)['seAdd']),
+                )
+              else if (_editor != null && ControlAccess.canEditCatalog(widget.access))
                 IconButton.filled(
                   key: const Key('cat-add-service'),
                   tooltip: Loc.of(context)['seAdd'],
@@ -295,30 +333,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                key: const Key('cat-search'),
-                controller: _search,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(hintText: s['catSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              _statusRow(s, hasFilters),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _chip('cat-category-all', s['catAllCategories'], _categoryId.isEmpty, () => setState(() => _categoryId = '')),
-                    for (final c in _categories)
-                      _chip('cat-category-${c.id}', c.title(s.lang), _categoryId == c.id, () => setState(() => _categoryId = c.id)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          child: _toolbar(s, hasFilters),
         ),
         Expanded(
           child: items.isEmpty
@@ -326,30 +341,113 @@ class _CatalogScreenState extends State<CatalogScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: LayoutBuilder(
-                    builder: (context, bounds) {
-                      final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide
-                          ? _table(s, items)
-                          : CatalogServiceCards(
-                              items: items,
-                              categoryTitle: (id) => _categoryTitle(id, s.lang),
-                              price: _money,
-                              busy: _busy,
-                              cityName: (slug) => _cityName(slug, s.lang),
-                              canPublish: ControlAccess.canEditCatalog(widget.access),
-                              onOpen: _showService,
-                              onToggleActive: _toggleActive,
-                              featuredButton: (c) => _featuredButton(s, c),
-                            );
-                    },
+                    builder: (context, bounds) => _wide(context, bounds)
+                        ? CatalogServicesTable(
+                            items: items,
+                            categoryTitle: (id) => _categoryTitle(id, s.lang),
+                            price: _money,
+                            cityName: (slug) => _cityName(slug, s.lang),
+                            busy: _busy,
+                            canPublish: ControlAccess.canEditCatalog(widget.access),
+                            onOpen: _showService,
+                            onToggleActive: _toggleActive,
+                            featuredButton: (c) => _featuredButton(s, c),
+                          )
+                        : CatalogServiceCards(
+                            items: items,
+                            categoryTitle: (id) => _categoryTitle(id, s.lang),
+                            price: _money,
+                            busy: _busy,
+                            cityName: (slug) => _cityName(slug, s.lang),
+                            canPublish: ControlAccess.canEditCatalog(widget.access),
+                            onOpen: _showService,
+                            onToggleActive: _toggleActive,
+                            featuredButton: (c) => _featuredButton(s, c),
+                          ),
                   ),
                 ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-          child: Text('${s['ordersShown']}: ${items.length}', key: const Key('cat-services-shown'), style: Theme.of(context).textTheme.bodySmall),
-        ),
+        if (items.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, bounds) => _wide(context, bounds)
+                ? const SizedBox.shrink() // the table has its own pager and count
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+                    child: Text('${s['ordersShown']}: ${items.length}', key: const Key('cat-services-shown'), style: Theme.of(context).textTheme.bodySmall),
+                  ),
+          ),
       ],
+    );
+  }
+
+  static bool _wide(BuildContext context, BoxConstraints bounds) =>
+      bounds.maxWidth >= 820 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+
+  /// Ref 106: one row of search, category, status and reset on wide screens; chips on phones.
+  Widget _toolbar(Strings s, bool hasFilters) {
+    final search = TextField(
+      key: const Key('cat-search'),
+      controller: _search,
+      onChanged: (v) => setState(() => _query = v),
+      decoration: InputDecoration(hintText: s['catSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (_wide(context, bounds)) {
+          return Row(
+            children: [
+              Expanded(flex: 4, child: search),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                flex: 3,
+                child: CatalogFilter(
+                  key: const Key('cat-category-filter'),
+                  value: _categoryId,
+                  options: {'': s['catAllCategories'], for (final c in _categories) c.id: c.title(s.lang)},
+                  onSelected: (v) => setState(() => _categoryId = v),
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(
+                flex: 2,
+                child: CatalogFilter(
+                  key: const Key('cat-status-filter'),
+                  value: _status,
+                  options: {'all': s['catAllStatuses'], 'active': s['catStPublished'], 'hidden': s['catStHidden']},
+                  onSelected: (v) => setState(() => _status = v),
+                ),
+              ),
+              const SizedBox(width: ZSpace.sm),
+              OutlinedButton.icon(
+                key: const Key('cat-reset'),
+                style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
+                onPressed: hasFilters ? _resetFilters : null,
+                icon: const Icon(Icons.restart_alt),
+                label: Text(s['catReset']),
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            search,
+            const SizedBox(height: ZSpace.xs),
+            _statusRow(s, hasFilters),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _chip('cat-category-all', s['catAllCategories'], _categoryId.isEmpty, () => setState(() => _categoryId = '')),
+                  for (final c in _categories)
+                    _chip('cat-category-${c.id}', c.title(s.lang), _categoryId == c.id, () => setState(() => _categoryId = c.id)),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -371,134 +469,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _table(Strings s, List<CatalogService> items) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-          flex: flex,
-          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600)),
-        );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-          flex: flex,
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight)),
-        );
-    return ListView(
-      key: const Key('cat-services-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              head(s['catThService'], 28),
-              head(s['catThCategory'], 18),
-              head(s['catThPrice'], 14),
-              head(s['catThStatus'], 18),
-              head(s['catThCreated'], 15),
-              Expanded(flex: 14, child: Text('', style: theme.textTheme.bodySmall)),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final c in items)
-          InkWell(
-            key: Key('service-${c.id}'),
-            onTap: () => _showService(c),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 8),
-              child: Row(
-              children: [
-                Expanded(
-                  flex: 28,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7939E4).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.handyman_outlined, size: 19, color: Color(0xFF7939E4)),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-                            Text(
-                              '${c.partnerName} · ${_cityName(c.city, s.lang)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 18,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF7939E4).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        _categoryTitle(c.categoryId, s.lang) ?? '—',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF7939E4), fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ),
-                cell('${s['catFrom']} ${_money(c.priceFrom)} ₸', 14, weight: FontWeight.w600),
-                Expanded(
-                  flex: 18,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ZStatusBadge(
-                      kind: c.active ? ZStatusKind.success : ZStatusKind.declined,
-                      label: c.active ? s['catStPublished'] : s['catStHidden'],
-                    ),
-                  ),
-                ),
-                cell(c.createdAt == null ? '—' : formatWhen(s.lang, c.createdAt!), 15),
-                Expanded(
-                  flex: 14,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _featuredButton(s, c),
-                      if (ControlAccess.canEditCatalog(widget.access))
-                        Switch(
-                          key: Key('service-switch-${c.id}'),
-                          value: c.active,
-                          onChanged: _busy.contains(c.id) ? null : (_) => _toggleActive(c),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            ),
-          ),
-        const Divider(height: 1),
-      ],
-    );
-  }
-
   /// Cities availability (slot 059): active dictionary cities with live counts from
   /// the loaded control services list (capped server-side — counts are a lower bound).
   Widget _citiesTab(Strings s) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     _citiesFuture ??= widget.catalog.cities(s.lang);
     return FutureBuilder<List<CityRow>>(
       key: const Key('cat-cities-future'),
@@ -525,50 +498,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         if (cities.isEmpty) {
           return ZEmptyState(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']);
         }
-        final services = _services ?? const <CatalogService>[];
-        int activeIn(String slug) => services.where((c) => c.city == slug && c.active).length;
-        int partnersIn(String slug) => services.where((c) => c.city == slug).map((c) => c.partnerName).toSet().length;
-        return ListView(
-          key: const Key('cat-cities-list'),
-          padding: const EdgeInsets.all(ZSpace.md),
-          children: [
-            for (final city in cities)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ZCard(
-                  key: Key('cat-city-${city.slug}'),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7939E4).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.location_city_outlined, size: 19, color: Color(0xFF7939E4)),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(city.name, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            Text(
-                              '${city.slug} · ${s['catCityServices']}: ${activeIn(city.slug)} · ${s['catCityPartners']}: ${partnersIn(city.slug)}',
-                              style: t.bodySmall?.copyWith(color: z.muted),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
+        return CatalogCitiesView(cities: cities, categories: _categories, services: _services ?? const []);
       },
     );
   }
@@ -576,53 +506,59 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Widget _categoriesTab(Strings s) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('category-add'),
-        onPressed: () => _editCategory(null),
-        icon: const Icon(Icons.add),
-        label: Text(s['categoryAdd']),
-      ),
-      body: ListView(
-        key: const Key('categories-list'),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 96),
-        children: [
-          if (_loading && _categories.isEmpty)
-            for (var i = 0; i < 3; i++)
-              const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64))
-          else if (_categories.isEmpty)
-            ZEmptyState(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
-          else
-            for (final c in _categories)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ZCard(
-                  key: Key('category-${c.id}'),
-                  onTap: () => _editCategory(c),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(c.title(s.lang), style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            Text(
-                              '${c.titleRu} · ${c.titleKk} · ${c.titleEn}',
-                              style: t.bodySmall?.copyWith(color: z.muted),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final wide = _wide(context, bounds);
+        final add = FilledButton.icon(
+          key: const Key('category-add'),
+          onPressed: () => _editCategory(null),
+          icon: const Icon(Icons.add),
+          label: Text(s['categoryAdd']),
+        );
+        return ListView(
+          key: const Key('categories-list'),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
+          children: [
+            Align(alignment: Alignment.centerRight, child: add),
+            const SizedBox(height: ZSpace.sm),
+            if (_loading && _categories.isEmpty)
+              for (var i = 0; i < 3; i++)
+                const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64))
+            else if (_categories.isEmpty)
+              ZEmptyState(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
+            else if (wide)
+              CatalogCategoriesTable(categories: _categories, services: _services ?? const [], onEdit: _editCategory)
+            else
+              for (final c in _categories)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ZCard(
+                    key: Key('category-${c.id}'),
+                    onTap: () => _editCategory(c),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(c.title(s.lang), style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(
+                                '${c.titleRu} · ${c.titleKk} · ${c.titleEn}',
+                                style: t.bodySmall?.copyWith(color: z.muted),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (!c.active) ZStatusBadge(kind: ZStatusKind.declined, label: s['categoryHidden']),
-                    ],
+                        if (!c.active) ZStatusBadge(kind: ZStatusKind.declined, label: s['categoryHidden']),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 

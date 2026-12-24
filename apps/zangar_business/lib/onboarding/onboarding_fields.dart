@@ -19,8 +19,12 @@ class OnboardingFields {
   final TextEditingController Function(String) controller;
   final bool busy;
   String text(String key) => onboardingText(context, key);
-  Widget _fieldLabel(String label, {bool required = false}) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+  Widget _fieldLabel(
+    String label, {
+    bool required = false,
+    bool dense = false,
+  }) => Padding(
+    padding: EdgeInsets.only(bottom: dense ? 3 : 6),
     child: Row(
       children: [
         Flexible(
@@ -42,25 +46,53 @@ class OnboardingFields {
     ),
   );
 
-  InputDecoration _pillDecoration({IconData? prefix, String? hint}) =>
-      InputDecoration(
-        hintText: hint,
-        prefixIcon: prefix == null ? null : Icon(prefix),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.primary,
-            width: 1.5,
-          ),
-        ),
-      );
+  InputDecoration _pillDecoration({
+    IconData? prefix,
+    String? hint,
+    bool dense = false,
+    double iconHeight = 44,
+  }) {
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(dense ? 16 : 24),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    final scheme = Theme.of(context).colorScheme;
+    // Ref 06 uses lavender hairlines on the light theme.
+    final line = dense && scheme.brightness == Brightness.light
+        ? const Color(0xFFE0D7F6)
+        : scheme.outlineVariant;
+    return InputDecoration(
+      hintText: hint,
+      hintMaxLines: 3,
+      prefixIcon: prefix == null
+          ? null
+          : dense
+          // Multiline fields keep the glyph on the first line (ref 06).
+          ? SizedBox(
+              width: 48,
+              height: iconHeight,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Icon(prefix, size: 20),
+                ),
+              ),
+            )
+          : Icon(prefix),
+      isDense: dense,
+      contentPadding: dense
+          ? const EdgeInsets.symmetric(horizontal: 14, vertical: 11)
+          : null,
+      prefixIconConstraints: dense
+          ? const BoxConstraints(minWidth: 48, minHeight: 44)
+          : null,
+      border: border(line),
+      enabledBorder: border(line),
+      focusedBorder: border(scheme.primary, 1.5),
+    );
+  }
 
   Widget _field(
     String key,
@@ -72,48 +104,86 @@ class OnboardingFields {
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
     String? hintKey,
+    bool dense = false,
+    bool marked = true,
   }) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: EdgeInsets.only(bottom: dense ? 6 : 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _fieldLabel(
-          '${label ?? text(key)}${optional ? ' (${text('optional')})' : ''}',
+          '${label ?? text(key)}${optional && marked ? ' (${text('optional')})' : ''}',
           required: !optional,
+          dense: dense,
         ),
-        TextFormField(
-          key: ValueKey(key),
-          controller: controller(key),
-          maxLength: limit,
-          maxLines: lines,
-          enabled: !busy,
-          keyboardType: keyboard,
-          inputFormatters: formatters,
-          decoration: _pillDecoration(
-            prefix: icon,
-            hint: text(hintKey ?? '${key}Hint'),
+        _counted(
+          dense && lines > 1 ? limit : null,
+          controller(key),
+          TextFormField(
+            key: ValueKey(key),
+            controller: controller(key),
+            maxLength: limit,
+            maxLines: lines,
+            enabled: !busy,
+            keyboardType: keyboard,
+            inputFormatters: formatters,
+            style: dense ? Theme.of(context).textTheme.bodyMedium : null,
+            decoration:
+                _pillDecoration(
+                  prefix: icon,
+                  hint: text(hintKey ?? '${key}Hint'),
+                  dense: dense,
+                  iconHeight: lines > 1 ? 80 : 44,
+                ).copyWith(
+                  counterText: dense && limit != null ? '' : null,
+                  contentPadding: dense && lines > 1
+                      ? const EdgeInsets.fromLTRB(14, 10, 14, 22)
+                      : null,
+                ),
+            validator: (value) => !optional && (value?.trim().isEmpty ?? true)
+                ? text('required')
+                : null,
           ),
-          validator: (value) => !optional && (value?.trim().isEmpty ?? true)
-              ? text('required')
-              : null,
         ),
       ],
     ),
   );
 
+  /// Ref 06 keeps the character counter inside the description box.
+  Widget _counted(int? limit, TextEditingController input, Widget field) {
+    if (limit == null) return field;
+    return Stack(
+      children: [
+        field,
+        Positioned(
+          right: 14,
+          bottom: 8,
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: input,
+            builder: (context, value, _) => Text(
+              '${value.text.characters.length}/$limit',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _select(
     String key,
     String options,
     String? value,
-    ValueChanged<String?> change,
-  ) {
+    ValueChanged<String?> change, {
+    bool dense = false,
+  }) {
     final entries = choices.items(options);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: dense ? 6 : 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _fieldLabel(text(key), required: true),
+          _fieldLabel(text(key), required: true, dense: dense),
           DropdownButtonFormField<String>(
             initialValue: entries.any((item) => item['slug'] == value)
                 ? value
@@ -123,8 +193,16 @@ class OnboardingFields {
                   ? Icons.grid_view_rounded
                   : Icons.location_on_outlined,
               hint: text('${key}Hint'),
+              dense: dense,
             ),
             isExpanded: true,
+            style: dense
+                ? Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  )
+                : null,
+            icon: dense ? const Icon(Icons.keyboard_arrow_down) : null,
+            iconSize: dense ? 22 : 24,
             items: [
               for (final entry in entries)
                 DropdownMenuItem(
@@ -315,76 +393,31 @@ class OnboardingFields {
       ),
       const SizedBox(height: 4),
     ] else
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Ref 06: tappable dashed add-logo tile next to the format hint.
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('logo-add'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: busy ? null : chooseLogo,
-                child: Container(
-                  width: 118,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFF7025EF).withValues(alpha: 0.55),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.photo_camera_outlined,
-                        color: Color(0xFF7025EF),
-                        size: 32,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        text('upload'),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF7025EF),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF2E2350)
-                      : const Color(0xFFF1EBFF),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(text('logoHint')),
-              ),
-            ),
-          ],
-        ),
-      ),
-    _field('tradeName', Icons.storefront_outlined),
-    _field('description', Icons.description_outlined, lines: 3, limit: 300),
-    _select('city', 'cities', city, onCity),
-    _field('address', Icons.map_outlined),
-    _field('phone', Icons.phone_outlined, keyboard: TextInputType.phone),
+      OnboardingLogoPicker(onTap: busy ? null : chooseLogo),
+    _field('tradeName', Icons.storefront_outlined, dense: true),
+    _field(
+      'description',
+      Icons.description_outlined,
+      lines: 3,
+      limit: 300,
+      dense: true,
+    ),
+    _select('city', 'cities', city, onCity, dense: true),
+    _field('address', Icons.map_outlined, dense: true),
+    _field(
+      'phone',
+      Icons.phone_outlined,
+      keyboard: TextInputType.phone,
+      dense: true,
+    ),
     _field(
       'whatsapp',
       Icons.chat_outlined,
+      label: text('whatsappLabel'),
       optional: true,
+      marked: false,
       keyboard: TextInputType.phone,
+      dense: true,
     ),
   ];
 }

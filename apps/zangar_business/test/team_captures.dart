@@ -69,7 +69,18 @@ void registerTeamCaptures() {
       busy('a3', 'Замена труб', 'пр. Достык, 78, кв. 12', 15, 150),
     ]);
     a.days = [for (var weekday = 1; weekday <= 6; weekday++) WorkDay(weekday: weekday, start: '09:00', end: '19:00')];
-    await captureScreen(t, 'activity_week', EmployeeActivityScreen(api: a, specialist: sp0, initialMonth: DateTime(2026, 12, 16)));
+    // Pushed like in the app, so the header carries its back arrow.
+    await captureScreen(
+      t,
+      'activity_week',
+      const SizedBox.shrink(),
+      settle: (t) async {
+        t.state<NavigatorState>(find.byType(Navigator)).push(
+          PageRouteBuilder<void>(pageBuilder: (_, _, _) => EmployeeActivityScreen(api: a, specialist: sp0, initialMonth: DateTime(2026, 12, 16))),
+        );
+        await t.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('capture specialist schedule', skip: !shotsEnabled, (t) async {
