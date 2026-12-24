@@ -3061,7 +3061,7 @@ paths:
   /api/v1/me/profile:
     get:
       operationId: getMyProfile
-      summary: The signed-in user's profile (display name; null until set)
+      summary: The signed-in user's profile (display name, null until set; verified phone and avatar URL, null when absent or unavailable)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
     put:
@@ -3078,6 +3078,54 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
         '404': {description: city_not_found}
+  /api/v1/me/profile/avatar:
+    post:
+      operationId: requestMyAvatar
+      summary: Reserve a new avatar and get the upload URL (PUT the bytes with the announced Content-Type, then confirm). The current avatar stays until then
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestAvatar'}}}}
+      responses:
+        '201': {description: Reserved, content: {application/json: {schema: {$ref: '#/components/schemas/AvatarUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '503': {description: "storage_not_configured"}
+    delete:
+      operationId: deleteMyAvatar
+      summary: Remove the avatar and any pending upload (idempotent)
+      responses:
+        '204': {description: Removed or already absent}
+  /api/v1/me/profile/avatar/{id}/confirm:
+    post:
+      operationId: confirmMyAvatar
+      summary: Make the upload the avatar once storage holds an image of the announced size and type (idempotent; replaces the previous one)
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProfileView'}}}}
+        '404': {description: "photo_not_found (also another user's upload)"}
+        '409': {description: "not_uploaded"}
+  /api/v1/me/reviews:
+    get:
+      operationId: listMyReviews
+      summary: The customer's own reviews, newest first, at most 100
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MyReviews'}}}}
+  /api/v1/me/account-deletion:
+    get:
+      operationId: getMyAccountDeletion
+      summary: The pending deletion request, or status none
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AccountDeletion'}}}}
+    post:
+      operationId: requestMyAccountDeletion
+      summary: Ask for account deletion after a grace period (idempotent; a pending request keeps its dates)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RequestAccountDeletion'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AccountDeletion'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: "active_orders"}
+    delete:
+      operationId: cancelMyAccountDeletion
+      summary: Withdraw a pending request (idempotent)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AccountDeletion'}}}}
   /api/v1/me/home:
     get:
       operationId: getMyHome
@@ -5331,8 +5379,43 @@ components:
       properties: {reply: {type: string, minLength: 1, maxLength: 1000}}
     ProfileView:
       type: object
-      required: [displayName, surname, city]
-      properties: {displayName: {type: [string, "null"]}, surname: {type: [string, "null"]}, city: {type: string}}
+      required: [displayName, surname, city, phone, avatarUrl]
+      properties: {displayName: {type: [string, "null"]}, surname: {type: [string, "null"]}, city: {type: string}, phone: {type: [string, "null"]}, avatarUrl: {type: [string, "null"], description: "short-lived read URL"}}
+    RequestAvatar:
+      type: object
+      required: [contentType, sizeBytes]
+      properties: {contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}, sizeBytes: {type: integer, minimum: 1, maximum: 10485760}}
+    AvatarUpload:
+      type: object
+      required: [id, uploadUrl, expiresAt]
+      properties: {id: {type: string, format: uuid}, uploadUrl: {type: string}, expiresAt: {type: string, format: date-time}}
+    MyReviews:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [orderId, orderNumber, serviceTitle, performerName, rating, comment, createdAt, state, reply]
+            properties:
+              orderId: {type: string, format: uuid}
+              orderNumber: {type: string}
+              serviceTitle: {type: string}
+              performerName: {type: [string, "null"]}
+              rating: {type: integer, minimum: 1, maximum: 5}
+              comment: {type: [string, "null"]}
+              createdAt: {type: string, format: date-time}
+              state: {type: string, enum: [published, unpublished]}
+              reply: {type: [string, "null"], description: "latest reply under the review"}
+    RequestAccountDeletion:
+      type: object
+      required: [confirm]
+      properties: {confirm: {type: boolean, enum: [true]}}
+    AccountDeletion:
+      type: object
+      required: [status]
+      properties: {status: {type: string, enum: [pending, none]}, requestedAt: {type: string, format: date-time}, scheduledFor: {type: string, format: date-time}}
     CityListView:
       type: object
       required: [slug, name]

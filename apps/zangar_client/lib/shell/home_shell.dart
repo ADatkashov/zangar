@@ -62,6 +62,8 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (_tab == i) return;
+    // The photo link is short-lived: refresh it whenever the profile is opened.
+    if (i == 3) ShellScope.of(context).profile.reloadDetails();
     if (_tab == 1) FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       if (i == 1) {

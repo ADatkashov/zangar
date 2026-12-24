@@ -54,9 +54,20 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_address';
   END IF;
 
-  IF NOT has_table_privilege(app, 'user_profile', 'SELECT,INSERT,UPDATE') OR
-     has_table_privilege(app, 'user_profile', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+  IF NOT has_table_privilege(app, 'user_profile', 'SELECT') OR NOT has_table_privilege(app, 'user_profile', 'INSERT') OR
+     NOT has_table_privilege(app, 'user_profile', 'UPDATE') OR NOT has_table_privilege(app, 'user_profile', 'DELETE') OR
+     has_table_privilege(app, 'user_profile', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_profile';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'user_avatar', 'SELECT') OR NOT has_table_privilege(app, 'user_avatar', 'INSERT') OR
+     NOT has_table_privilege(app, 'user_avatar', 'UPDATE') OR NOT has_table_privilege(app, 'user_avatar', 'DELETE') OR
+     has_table_privilege(app, 'user_avatar', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'SELECT') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'INSERT') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'UPDATE') OR
+     has_table_privilege(app, 'account_deletion_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on account tables';
   END IF;
 
   IF NOT has_table_privilege(app, 'user_notification_state', 'SELECT,INSERT,UPDATE') OR

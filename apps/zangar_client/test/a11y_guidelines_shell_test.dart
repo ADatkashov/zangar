@@ -52,7 +52,7 @@ Future<void> _tap(WidgetTester t, String key) async {
   await pause(t);
 }
 
-Future<void> _back(WidgetTester t) => _tap(t, 'checkout-back');
+Future<void> _back(WidgetTester t) => _tap(t, find.byKey(const Key('account-back')).evaluate().isNotEmpty ? 'account-back' : 'checkout-back');
 
 HomeData _home() => HomeData(
   city: const HomeCity(slug: 'almaty', name: 'Алматы'),
@@ -170,7 +170,8 @@ void main() {
         await _check(t, 'theme', failures);
         await _back(t);
         await _back(t);
-        await _tap(t, 'logout');
+        await _tap(t, 'menu-settings');
+        await _tap(t, 'settings-logout');
         await _check(t, 'logout dialog', failures);
         handle.dispose();
         expect(failures, isEmpty, reason: failures.join('\n'));

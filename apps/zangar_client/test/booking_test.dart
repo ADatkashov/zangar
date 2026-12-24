@@ -1,3 +1,4 @@
+import 'package:zangar_client/shell/user_profile.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart';
 import 'dart:async';
 
@@ -378,7 +379,7 @@ final fixedNow = DateTime.utc(2026, 12, 3, 3);
 FakeOrdersApi lastOrders = FakeOrdersApi();
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads, UserProfile? profile}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -390,7 +391,7 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   lastOrders = orders ?? FakeOrdersApi();
   final app = b == null
       ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications, support: support)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero);
+      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero, profile: profile);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();

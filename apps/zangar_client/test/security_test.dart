@@ -224,11 +224,13 @@ void main() {
       expect(find.textContaining('пока не настроено'), findsOneWidget);
     });
 
-    testWidgets('profile menu opens security (honest error state without a SecurityApi backend)', (t) async {
+    testWidgets('settings open security (honest error state without a SecurityApi backend)', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: SupportCenter(remote: FakeSupport()), size: const Size(400, 1100));
       await t.tap(find.byKey(const Key('tab-profile')));
       await pause(t);
-      await t.tap(find.byKey(const Key('menu-security')));
+      await t.tap(find.byKey(const Key('menu-settings')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('settings-security')));
       await pause(t);
       expect(find.byKey(const Key('security-hub')), findsOneWidget);
       await t.tap(find.byKey(const Key('security-row-devices')));

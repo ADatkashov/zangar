@@ -119,3 +119,8 @@ GRANT SELECT, INSERT ON control_order_action, booking_control_note TO :runtime_r
 GRANT SELECT, INSERT ON control_support_note TO :runtime_role;
 -- Control order settings (V77): one seeded row changed by UPDATE only.
 GRANT SELECT, UPDATE ON control_order_policy TO :runtime_role;
+-- Client avatar (V79): the owner replaces and removes it. Account deletion requests are changed by status, never removed.
+GRANT SELECT, INSERT, UPDATE, DELETE ON user_avatar TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON account_deletion_request TO :runtime_role;
+-- Executing an account deletion removes the person's own profile and marketing preferences.
+GRANT DELETE ON user_profile, mkt_consent, mkt_delivery_pref TO :runtime_role;

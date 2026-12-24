@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../account/account_api.dart';
+
 /// The signed-in user's name parts, as the server holds them (surname optional, API 1.39.0).
 typedef ProfileName = ({String? displayName, String? surname});
 
@@ -12,11 +14,14 @@ abstract interface class ProfileApi {
 /// The signed-in user's name. The server is the only store: nothing is kept on the phone, so there is nothing to wipe on sign-out
 /// other than this in-memory value.
 class UserProfile extends ChangeNotifier {
-  UserProfile({this._remote});
+  UserProfile({this._remote, this._account});
 
   static const maxLength = 60;
 
   final ProfileApi? _remote;
+  final AccountApi? _account;
+  String? _phone;
+  String? _avatarUrl;
   String? _name;
   String? _surname;
   bool _loading = false;
@@ -30,6 +35,10 @@ class UserProfile extends ChangeNotifier {
 
   /// "Имя Фамилия" when both parts are set, else whichever part exists.
   String? get fullName => [_name, _surname].where((p) => p != null && p.isNotEmpty).join(' ');
+
+  /// Verified phone number and photo; null until loaded or when the account has none.
+  String? get phone => _phone;
+  String? get avatarUrl => _avatarUrl;
 
   bool get loading => _loading;
   bool get loadFailed => _failed;
@@ -51,6 +60,7 @@ class UserProfile extends ChangeNotifier {
       _surname = name.surname;
       _loaded = true;
       _failed = false;
+      await reloadDetails();
     } on Object {
       if (session == _session) _failed = true;
     } finally {
@@ -58,6 +68,22 @@ class UserProfile extends ChangeNotifier {
         _loading = false;
         notifyListeners();
       }
+    }
+  }
+
+  /// Phone and photo are secondary: a failure keeps what is shown and never fails the profile.
+  Future<void> reloadDetails() async {
+    final account = _account;
+    if (account == null) return;
+    final session = _session;
+    try {
+      final d = await account.profileDetails();
+      if (session != _session) return;
+      _phone = d.phone;
+      _avatarUrl = d.avatarUrl;
+      notifyListeners();
+    } on Object {
+      // Kept as they are.
     }
   }
 
@@ -92,6 +118,8 @@ class UserProfile extends ChangeNotifier {
     _loading = false;
     _name = null;
     _surname = null;
+    _phone = null;
+    _avatarUrl = null;
     _loaded = false;
     _failed = false;
     notifyListeners();

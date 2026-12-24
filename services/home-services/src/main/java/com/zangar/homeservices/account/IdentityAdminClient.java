@@ -41,6 +41,11 @@ public interface IdentityAdminClient {
     default java.util.Optional<String> verifiedPhone(String userId) {
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "identity_admin_not_configured", "Identity administration is not configured");
     }
+
+    /** Disables the user so no new sign-in or token refresh succeeds. Idempotent. Same 503/502 contract. */
+    default void disableUser(String userId) {
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "identity_admin_not_configured", "Identity administration is not configured");
+    }
 }
 
 @Configuration
@@ -196,6 +201,19 @@ class IdentityAdminClientImpl implements IdentityAdminClient {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(phone.asText().strip());
+    }
+
+    @Override
+    public void disableUser(String userId) {
+        requireConfigured();
+        // Read-modify-write: a partial representation could clear the user's attributes (the verified phone lives there).
+        JsonNode user = send(authed(userBase(userId)).GET().build());
+        if (!(user instanceof tools.jackson.databind.node.ObjectNode representation) || user.path("id").asText(null) == null) {
+            throw unavailable();
+        }
+        representation.put("enabled", false);
+        send(authed(userBase(userId)).header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(representation.toString())).build());
     }
 
     private static String textOrNull(JsonNode n, String field) {
