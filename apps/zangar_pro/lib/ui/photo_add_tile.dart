@@ -3,7 +3,34 @@ import 'dart:ui' show PathMetric;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../jobs/photo_io.dart';
 import 'strings.dart';
+
+/// Camera or gallery, asked when the add tile is tapped.
+Future<PhotoSource?> showPhotoSourceSheet(BuildContext context) {
+  final s = Strings.of(context);
+  return showModalBottomSheet<PhotoSource>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (key, icon, label, source) in [
+            ('photo-camera', Icons.photo_camera_outlined, 'photoTakeShort', PhotoSource.camera),
+            ('photo-gallery', Icons.photo_library_outlined, 'photoPickShort', PhotoSource.gallery),
+          ])
+            ListTile(
+              key: Key(key),
+              leading: Icon(icon),
+              title: Text(s[label]),
+              onTap: () => Navigator.pop(sheet, source),
+            ),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Dashed "Добавить фото (до N фотографий)" tile under the photo grid (ref 52).
 class PhotoAddTile extends StatelessWidget {

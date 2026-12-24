@@ -1,4 +1,14 @@
 const evidenceRu = <String, String>{
+  'photoBadge_before': 'До работ',
+  'photoBadge_after': 'После работ',
+  'photoBadge_evidence': 'Подтверждение',
+  'photosList_before': 'Фотографии до работ',
+  'photosList_after': 'Фотографии после работ',
+  'photosList_evidence': 'Фотографии',
+  'photoUploadScreenTitle': 'Загрузка фотографий',
+  'photoUploadingTitle': 'Загружаем фотографии',
+  'photoUploadingBody': 'Не закрывайте приложение до завершения загрузки.',
+  'photoToReport': 'Перейти к итоговому отчёту',
   'photoQueueCount': 'Загружено {n} из {total}',
   'photoQueueOf': 'из',
   'unitMb': 'МБ',
@@ -66,6 +76,16 @@ const evidenceRu = <String, String>{
 };
 
 const evidenceKk = <String, String>{
+  'photoBadge_before': 'Жұмысқа дейін',
+  'photoBadge_after': 'Жұмыстан кейін',
+  'photoBadge_evidence': 'Дәлел',
+  'photosList_before': 'Жұмысқа дейінгі фотолар',
+  'photosList_after': 'Жұмыстан кейінгі фотолар',
+  'photosList_evidence': 'Фотолар',
+  'photoUploadScreenTitle': 'Фотоларды жүктеу',
+  'photoUploadingTitle': 'Фотолар жүктелуде',
+  'photoUploadingBody': 'Жүктеу аяқталғанша қолданбаны жаппаңыз.',
+  'photoToReport': 'Қорытынды есепке өту',
   'photoQueueCount': '{n} / {total} жүктелді',
   'photoQueueOf': '/',
   'unitMb': 'МБ',
@@ -135,6 +155,16 @@ const evidenceKk = <String, String>{
 };
 
 const evidenceEn = <String, String>{
+  'photoBadge_before': 'Before work',
+  'photoBadge_after': 'After work',
+  'photoBadge_evidence': 'Evidence',
+  'photosList_before': 'Before-work photos',
+  'photosList_after': 'After-work photos',
+  'photosList_evidence': 'Photos',
+  'photoUploadScreenTitle': 'Uploading photos',
+  'photoUploadingTitle': 'Uploading photos',
+  'photoUploadingBody': 'Keep the app open until the upload finishes.',
+  'photoToReport': 'Go to the final report',
   'photoQueueCount': 'Uploaded {n} of {total}',
   'photoQueueOf': 'of',
   'unitMb': 'MB',

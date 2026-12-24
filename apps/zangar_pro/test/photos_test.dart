@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/photo_kind_screen.dart';
 import 'package:zangar_pro/ui/photo_thumb.dart';
 import 'package:zangar_pro/ui/photos_section.dart';
 
@@ -346,7 +347,7 @@ void main() {
   );
 
   testWidgets(
-    'dashed add tile appears under the grid when photos exist and adds via the camera',
+    'dashed add tile appears under the grid when photos exist and offers camera or gallery',
     (t) async {
       PhotoThumb.provider = (_) => MemoryImage(png);
       addTearDown(() => PhotoThumb.provider = NetworkImage.new);
@@ -382,7 +383,11 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('photo-add-tile')), findsOneWidget);
       expect(find.byKey(const Key('photo-dropzone')), findsNothing);
+      expect(find.byKey(const Key('photo-camera')), findsNothing);
       await t.tap(find.byKey(const Key('photo-add-tile')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('photo-gallery')), findsOneWidget);
+      await t.tap(find.byKey(const Key('photo-camera')));
       await t.pumpAndSettle();
       expect(picker.last, PhotoSource.camera);
       expect(find.byKey(const Key('photo-preview')), findsOneWidget);
@@ -455,5 +460,41 @@ void main() {
     await expectLater(denied.put('https://storage.test/x', jpeg, 'image/jpeg', (_) {}), throwsA(isA<PhotoUploadException>().having((e) => e.status, 'status', 403)));
     final offline = HttpPhotoUploader(client: MockClient.streaming((req, body) async => throw http.ClientException('no route')));
     await expectLater(offline.put('https://storage.test/x', jpeg, 'image/jpeg', (_) {}), throwsA(isA<PhotoUploadException>().having((e) => e.status, 'status', 0)));
+  });
+
+  testWidgets('queue screen replaces the photo list, then offers the final report', (t) async {
+    PhotoThumb.provider = (_) => MemoryImage(png);
+    addTearDown(() => PhotoThumb.provider = NetworkImage.new);
+    final api = FakeApi([]);
+    final gate = Completer<void>();
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      MaterialApp(
+        home: PhotoKindScreen(
+          job: job(JobStatus.inProgress, id: 'j'),
+          kind: PhotoKind.after,
+          api: api,
+          picker: FakePicker(PickedPhoto(png, 'image/png')),
+          uploader: GatedUploader(gate),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-camera')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-send')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('photo-uploading-hint')), findsOneWidget);
+    expect(find.text('Uploading photos'), findsNWidgets(2));
+    expect(find.byKey(const Key('photo-kind-continue')), findsNothing);
+    api.photos_.add(
+      JobPhoto(id: 'done', kind: PhotoKind.after, status: PhotoStatus.uploaded, sizeBytes: 1),
+    );
+    gate.complete();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('photo-uploading-hint')), findsNothing);
+    expect(find.text('Go to the final report'), findsOneWidget);
   });
 }

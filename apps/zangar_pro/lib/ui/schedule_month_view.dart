@@ -211,19 +211,21 @@ class ScheduleLegend extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(text, style: TextStyle(fontSize: 13, color: z.ink)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: z.ink)),
         ),
       ],
     );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: z.card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: z.outline.withValues(alpha: 0.5)),
       ),
       child: Wrap(
-        spacing: 18,
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 6,
         runSpacing: 6,
         children: [
           item(

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'schedule_day_row.dart';
 import 'schedule_format.dart';
+import 'schedule_time_rail.dart';
 import 'strings.dart';
 
 /// Selected-day orders of the week (ref 58: «Четверг, 11 декабря» + «3 заказа») and month
@@ -20,6 +21,30 @@ class ScheduleOrdersSection extends StatelessWidget {
   final List<Job> jobs;
   final bool monthStyle;
   final ValueChanged<Job> onOpen;
+
+  List<Widget> _hourGrid() {
+    final (from, to) = scheduleHourRange([for (final j in jobs) (j.slot, j.slotEnd)]);
+    return [
+      for (var h = from; h <= to; h++)
+        if (jobs.any((j) => j.slot.hour == h))
+          for (final j in jobs.where((j) => j.slot.hour == h))
+            ScheduleTimeRail(
+              time: j.slot,
+              color: ScheduleDayRow.accent(j.status),
+              last: true,
+              child: _row(j),
+            )
+        else
+          ScheduleHourTick(hour: h),
+    ];
+  }
+
+  Widget _row(Job j) => ScheduleDayRow(
+    key: Key('schedule-job-${j.id}'),
+    job: j,
+    monthStyle: monthStyle,
+    onTap: () => onOpen(j),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -67,17 +92,14 @@ class ScheduleOrdersSection extends StatelessWidget {
               style: t.bodyMedium?.copyWith(color: z.muted),
             ),
           )
-        else
+        else if (monthStyle)
           for (final j in jobs)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ScheduleDayRow(
-                key: Key('schedule-job-${j.id}'),
-                job: j,
-                monthStyle: monthStyle,
-                onTap: () => onOpen(j),
-              ),
-            ),
+              child: _row(j),
+            )
+        else
+          ..._hourGrid(),
       ],
     );
   }
