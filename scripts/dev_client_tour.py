@@ -146,7 +146,7 @@ def _completed_orders(t, limit=6):
 
 def orders(t):
     t.tab("Главная")
-    t.shot("home")
+    t.shot("home-tab")
     t.step("orders-active", lambda: _managed_order(t))
     t.step("orders-completed", lambda: _completed_orders(t))
 
