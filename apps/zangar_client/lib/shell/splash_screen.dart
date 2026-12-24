@@ -16,7 +16,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
+    return ZIosStatusBarOnDark(child: Scaffold(
       backgroundColor: const Color(0xFF1B0462),
       body: ZangarSplashBackdrop(
         key: const Key('splash'),
@@ -59,6 +59,6 @@ class SplashScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

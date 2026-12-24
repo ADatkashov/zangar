@@ -23,7 +23,7 @@ class OrderAcceptedScreen extends StatelessWidget {
     final colors = ZangarColors.of(context);
     final dark = theme.brightness == Brightness.dark;
     final price = priceText(s, order);
-    return Scaffold(
+    return ZIosStatusBarOnDark(child: Scaffold(
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -180,7 +180,7 @@ class OrderAcceptedScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

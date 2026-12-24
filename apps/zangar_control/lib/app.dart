@@ -150,7 +150,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;
-        return access == null ? child! : AccessScope(access: access, child: child!);
+        final app = ZIosAdaptations(child: child!);
+        return access == null ? app : AccessScope(access: access, child: app);
       },
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

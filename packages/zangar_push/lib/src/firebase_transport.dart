@@ -3,12 +3,37 @@ import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'apns_token.dart';
 import 'models.dart';
 import 'transport.dart';
 
-/// The real Firebase / Android implementation. Mock transports exist only in tests.
+/// No permission prompt at initialization on iOS: it is asked by [FirebaseTransport.requestPermission] after sign-in.
+@visibleForTesting
+const pushInitializationSettings = InitializationSettings(
+  android: AndroidInitializationSettings('@drawable/ic_stat_zangar'),
+  iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+);
+
+/// How a message received in the foreground is shown. The category doubles as the iOS thread (grouping) id.
+@visibleForTesting
+NotificationDetails foregroundDetails(String? channel) {
+  final id = pushChannelIds.contains(channel) ? channel! : pushChannelId;
+  return NotificationDetails(
+    android: AndroidNotificationDetails(id, 'ZANGAR', icon: 'ic_stat_zangar', importance: Importance.high, priority: Priority.high),
+    iOS: DarwinNotificationDetails(
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+      presentBadge: false,
+      threadIdentifier: id,
+    ),
+  );
+}
+
+/// The real Firebase (Android FCM, iOS FCM over APNs) implementation. Mock transports exist only in tests.
 class FirebaseTransport implements PushTransport {
   FirebaseTransport({FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
 
@@ -20,12 +45,13 @@ class FirebaseTransport implements PushTransport {
   Future<void> initialize() async {
     if (_ready) return;
     if (Firebase.apps.isEmpty) {
-      // Native Firebase config (google-services.json via the Google services Gradle plugin). Throws when the build has none:
+      // Native Firebase config (google-services.json via the Google services Gradle plugin; GoogleService-Info.plist in the
+      // iOS Runner target). Throws when the build has none:
       // PushService then stays disabled and the app keeps polling.
       await Firebase.initializeApp();
     }
     await _local.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_zangar')),
+      settings: pushInitializationSettings,
       onDidReceiveNotificationResponse: (r) {
         final payload = r.payload;
         if (payload == null) return;
@@ -39,6 +65,9 @@ class FirebaseTransport implements PushTransport {
     await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelOrders, 'Заказы / Orders', importance: Importance.high));
     await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelReminders, 'Напоминания / Reminders', importance: Importance.high));
     await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelSupport, 'Поддержка / Support', importance: Importance.high));
+    // iOS: FCM must not show its own foreground banner, the local notification in [showForeground] is the only one.
+    // The option is persisted by the plugin, so it is stated explicitly.
+    if (defaultTargetPlatform == TargetPlatform.iOS) await _fm.setForegroundNotificationPresentationOptions();
     _ready = true;
   }
 
@@ -58,8 +87,11 @@ class FirebaseTransport implements PushTransport {
   }
 
   @override
-  // ignore: deprecated_member_use
-  Future<String?> token() => _fm.getToken();
+  Future<String?> token() => defaultTargetPlatform == TargetPlatform.iOS
+      // ignore: deprecated_member_use
+      ? tokenAfterApns(apnsToken: _fm.getAPNSToken, fcmToken: _fm.getToken)
+      // ignore: deprecated_member_use
+      : _fm.getToken();
 
   @override
   // ignore: deprecated_member_use
@@ -85,15 +117,7 @@ class FirebaseTransport implements PushTransport {
         id: m.eventId.hashCode & 0x7fffffff,
         title: m.title ?? 'ZANGAR',
         body: m.body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            pushChannelIds.contains(m.channel) ? m.channel! : pushChannelId,
-            'ZANGAR',
-            icon: 'ic_stat_zangar',
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-        ),
+        notificationDetails: foregroundDetails(m.channel),
         payload: jsonEncode(m.toData()),
       );
 

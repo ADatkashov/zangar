@@ -47,7 +47,7 @@ class DeviceController {
     @Transactional
     void register(Authentication auth, @RequestBody Device d) {
         String subject = owner(auth, d.app(), true);
-        if (d.installationId() == null || !"android".equals(d.platform()) || d.locale() == null
+        if (d.installationId() == null || !("android".equals(d.platform()) || "ios".equals(d.platform())) || d.locale() == null
                 || !d.locale().matches("ru|kk|en") || d.token() == null || !d.token().matches("[A-Za-z0-9_:.\\-]{20,2048}"))
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_device", "Invalid device");
         // Rebinding destroys pending deliveries for the previous account. Rotation preserves the queue.
@@ -56,10 +56,11 @@ class DeviceController {
                 AND (subject<>? OR app<>? OR installation_id<>?)
                 """).params(d.token(), d.app(), d.installationId(), subject, d.app(), d.installationId()).update();
         int changed = db.sql("""
-                INSERT INTO notification_device(id,subject,app,installation_id,token,locale) VALUES (?,?,?,?,?,?)
-                ON CONFLICT(app,installation_id) DO UPDATE SET token=excluded.token,locale=excluded.locale,updated_at=now()
+                INSERT INTO notification_device(id,subject,app,installation_id,platform,token,locale) VALUES (?,?,?,?,?,?,?)
+                ON CONFLICT(app,installation_id) DO UPDATE SET platform=excluded.platform,token=excluded.token,
+                  locale=excluded.locale,updated_at=now()
                 WHERE notification_device.subject=excluded.subject
-                """).params(UUID.randomUUID(),subject,d.app(),d.installationId(),d.token(),d.locale()).update();
+                """).params(UUID.randomUUID(),subject,d.app(),d.installationId(),d.platform(),d.token(),d.locale()).update();
         if (changed == 0) throw new ApiException(HttpStatus.CONFLICT, "device_changed", "Retry registration");
     }
 

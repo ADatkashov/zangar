@@ -1,0 +1,169 @@
+name: iOS TestFlight DEV
+# Signed DEV builds to TestFlight (internal testers only), only from a green main of this
+# repository. Each successful app workflow publishes its own app. Secrets live in the
+# `testflight-dev` environment; see docs/mobile/IOS_OWNER_ACTIONS.md. Never submits to the App Store.
+on:
+  workflow_run:
+    workflows: ['Client app', 'Business app', 'Pro app', 'Control app']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to publish from the current main
+        type: choice
+        options: [all, client, business, pro, control]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  # Keyed by event/conclusion/origin too, so a run that will be skipped never evicts a real pending one.
+  group: ios-testflight-dev-${{ github.event.workflow_run.name || inputs.app }}-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.conclusion }}-${{ github.event.workflow_run.head_repository.full_name }}
+  cancel-in-progress: false
+env:
+  FLUTTER_VERSION: '3.50.1'
+  BUILD_NUMBER_OFFSET: '100'
+  ZANGAR_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
+  ZANGAR_HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+jobs:
+  gate:
+    name: Green main gate
+    # Fork guard: only a successful push run of this repository's main may reach the signing jobs.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.select.outputs.sha }}
+      apps: ${{ steps.select.outputs.apps }}
+      publish: ${{ steps.green.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: select
+        env:
+          TRIGGER: ${{ github.event.workflow_run.name }}
+          CHOICE: ${{ inputs.app }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          case "${TRIGGER:-$CHOICE}" in
+            'Client app'|client) apps='["client"]' ;;
+            'Business app'|business) apps='["business"]' ;;
+            'Pro app'|pro) apps='["pro"]' ;;
+            'Control app'|control) apps='["control"]' ;;
+            all) apps='["client","business","pro","control"]' ;;
+            *) echo "::error::unknown app"; exit 1 ;;
+          esac
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - id: green
+        name: Require Architecture Gate, Secret Scan and the app checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.select.outputs.sha }}
+          APPS: ${{ steps.select.outputs.apps }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          workflows=$(echo "$APPS" | jq -r '.[] + "-app.yml"' | tr '\n' ' ')
+          if [ "$EVENT" = workflow_run ]; then
+            extra="--app-workflow ${workflows}"
+          else
+            extra="--latest ${workflows}"
+          fi
+          # shellcheck disable=SC2086
+          python3 scripts/ios/green_main.py --repo "$GITHUB_REPOSITORY" --sha "$SHA" $extra
+  prepare:
+    name: Signing preparation (account level)
+    needs: gate
+    if: needs.gate.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testflight-dev
+    # One writer to the Apple account at a time, DEV and PROD together.
+    concurrency:
+      group: ios-asc-account
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      apps: ${{ steps.prepare.outputs.apps }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - id: check
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_PRIVATE_KEY_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_BASE64 }}
+        run: python3 scripts/ios/asc_signing.py secrets
+      - id: prepare
+        if: steps.check.outputs.configured == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_PRIVATE_KEY_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_BASE64 }}
+          APPS: ${{ needs.gate.outputs.apps }}
+        run: python3 scripts/ios/asc_signing.py prepare --flavor dev --apps "$APPS"
+  publish:
+    name: TestFlight DEV (${{ matrix.app }})
+    needs: [gate, prepare]
+    # Apps with a record are still published when another one lacks it (prepare then fails).
+    if: ${{ !cancelled() && needs.prepare.outputs.apps != '' && needs.prepare.outputs.apps != '[]' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: testflight-dev
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/ios-flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          app: ${{ matrix.app }}
+      - name: Install signing identity and profile
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_PRIVATE_KEY_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_BASE64 }}
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/asc_signing.py install --flavor dev --app "$APP"
+      - name: Build signed IPA
+        working-directory: apps/zangar_${{ matrix.app }}
+        run: |
+          # <offset + run number>.<attempt>: grows with every new run and every re-run.
+          number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER)).$GITHUB_RUN_ATTEMPT"
+          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+          echo "Built \`${{ matrix.app }}\` build $number from ${{ needs.gate.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      # The signed IPA is deliberately not uploaded as an artifact (public repository).
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APP: ${{ matrix.app }}
+        run: |
+          python3 scripts/ios/asc_signing.py upload --ipa-dir "apps/zangar_$APP/build/ios/ipa"
+          echo "Uploaded to TestFlight (Apple still has to process the build)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Delete keychain, keys and profiles
+        if: always()
+        env:
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/asc_signing.py cleanup --app "$APP"
