@@ -107,3 +107,11 @@ GRANT SELECT, INSERT, DELETE ON geo_zone_district, geo_zone_category TO :runtime
 GRANT SELECT ON support_sla_policy TO :runtime_role;
 -- Control dispute decision ledger (V75): append-only idempotency record of a decision with its optional refund.
 GRANT SELECT, INSERT ON control_dispute_decision TO :runtime_role;
+-- Control audit trails (V37, V38): append-only. The missing grant made review publication and every audited Control change fail at runtime.
+GRANT SELECT, INSERT ON review_moderation_event, control_configuration_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE review_moderation_event_id_seq, control_configuration_event_id_seq TO :runtime_role;
+-- Report templates and maintenance state (V67): templates are saved and deleted; maintenance is one seeded row changed by UPDATE only.
+GRANT SELECT, INSERT, DELETE ON analytics_report_template TO :runtime_role;
+GRANT SELECT, UPDATE ON platform_maintenance TO :runtime_role;
+-- Control order actions and internal notes (V68): an idempotency ledger and append-only notes.
+GRANT SELECT, INSERT ON control_order_action, booking_control_note TO :runtime_role;

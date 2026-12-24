@@ -499,3 +499,17 @@ Finance и споры читают `/control/finance` и `/control/dispute-cases
 
 Не проверено: DEV-снимки и реальные ответы `/control/finance` и `/control/dispute-cases` после этого изменения, тёмная тема
 новых экранов, скачивание CSV в браузере (в тестах проверен путь через буфер обмена).
+
+## DEV verification of 112/115/117, Reviews, Analytics (2026-12-24)
+
+DEV app login capture runs 51513647900 (sections and the three platform screens, APK run 51510939982) and 51512826129 (dashboard, event center, orders).
+
+| Slot | Result on DEV | Severity |
+|---|---|---|
+| 112 | Loads: channel statuses, push counters, 64 templates (light and dark) | ok |
+| 115 | Loads: status counters and integration cards from server configuration | ok |
+| 117 | Fails to load: `permission denied for table platform_maintenance` (Home Services log) | blocker |
+| Reviews | Dates shown as dd.MM.yyyy HH:mm | ok |
+| Analytics overview | GMV shown as "from payment list", 5 000 ₸ | ok |
+
+Cause of 117: `ops/runtime-grants.sql` had no grant for `platform_maintenance`, `analytics_report_template`, `control_configuration_event`, `review_moderation_event`, `control_order_action` and `booking_control_note`. Grants and a guard test are added in this change. They reach DEV only after the manual `Home Services DB` workflow (mode `migrate`); 117 is not verified until it has run.
