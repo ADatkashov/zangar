@@ -13,6 +13,8 @@ class CatalogServiceCards extends StatelessWidget {
     required this.categoryTitle,
     required this.price,
     required this.busy,
+    required this.cityName,
+    required this.canPublish,
     required this.onOpen,
     required this.onToggleActive,
     required this.featuredButton,
@@ -22,6 +24,10 @@ class CatalogServiceCards extends StatelessWidget {
   final String? Function(String? categoryId) categoryTitle;
   final String Function(int value) price;
   final Set<String> busy;
+  final String Function(String slug) cityName;
+
+  /// Publishing needs CATALOG_WRITE; without it the switch is not offered.
+  final bool canPublish;
   final void Function(CatalogService) onOpen;
   final void Function(CatalogService) onToggleActive;
   final Widget Function(CatalogService) featuredButton;
@@ -74,7 +80,7 @@ class CatalogServiceCards extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${c.partnerName} · ${c.city}',
+                          '${c.partnerName} · ${cityName(c.city)}',
                           style: t.bodySmall?.copyWith(color: z.muted),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -120,23 +126,28 @@ class CatalogServiceCards extends StatelessWidget {
               const SizedBox(height: ZSpace.xs),
               Row(
                 children: [
-                  Flexible(
-                    child: ZStatusBadge(
-                      kind: c.active
-                          ? ZStatusKind.success
-                          : ZStatusKind.declined,
-                      label: c.active ? s['catStPublished'] : s['catStHidden'],
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ZStatusBadge(
+                        kind: c.active
+                            ? ZStatusKind.success
+                            : ZStatusKind.declined,
+                        label: c.active
+                            ? s['catStPublished']
+                            : s['catStHidden'],
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   featuredButton(c),
-                  Switch(
-                    key: Key('service-switch-${c.id}'),
-                    value: c.active,
-                    onChanged: busy.contains(c.id)
-                        ? null
-                        : (_) => onToggleActive(c),
-                  ),
+                  if (canPublish)
+                    Switch(
+                      key: Key('service-switch-${c.id}'),
+                      value: c.active,
+                      onChanged: busy.contains(c.id)
+                          ? null
+                          : (_) => onToggleActive(c),
+                    ),
                 ],
               ),
             ],

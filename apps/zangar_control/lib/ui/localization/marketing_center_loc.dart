@@ -1,4 +1,12 @@
 const marketingCenterRu = <String, String>{
+  'mcSub.0': 'Показы, переходы и заказы из маркетинга',
+  'mcSub.2': 'Коды скидок: условия, лимиты и период действия',
+  'mcSub.3': 'Кампании: бюджет, расход и результат',
+  'mcSub.4': 'Рассылки и метрики отправки',
+  'mcPoints': 'п.п.',
+  'mcType.promo': 'Промокод',
+  'mcType.campaign': 'Кампания',
+  'mcType.banner': 'Баннер',
   'mcTabDashboard': 'Панель',
   'mcTabBanners': 'Баннеры',
   'mcTabPromos': 'Промокоды',
@@ -45,7 +53,6 @@ const marketingCenterRu = <String, String>{
   'mcPromoMinOrder': 'Минимальный заказ',
   'mcPromoBudget': 'Бюджет',
   'mcPromoSpent': 'Потрачено',
-  'mcPromoNoName': 'Название промокода сервер не хранит: показан только код. Создание и редактирование промокодов недоступны в Control.',
   'mcCampNote': 'Создание и редактирование кампаний недоступны в Control: показаны данные сервера.',
   'mcCampBudget': 'Общий бюджет',
   'mcCampSpent': 'Расход',
@@ -81,6 +88,14 @@ const marketingCenterRu = <String, String>{
 };
 
 const marketingCenterKk = <String, String>{
+  'mcSub.0': 'Маркетингтен келген көрсетілімдер, өтулер және тапсырыстар',
+  'mcSub.2': 'Жеңілдік кодтары: шарттар, лимиттер және мерзім',
+  'mcSub.3': 'Науқандар: бюджет, шығын және нәтиже',
+  'mcSub.4': 'Таратылымдар және жіберу көрсеткіштері',
+  'mcPoints': 'пайыздық тармақ',
+  'mcType.promo': 'Промокод',
+  'mcType.campaign': 'Науқан',
+  'mcType.banner': 'Баннер',
   'mcTabDashboard': 'Панель',
   'mcTabBanners': 'Баннерлер',
   'mcTabPromos': 'Промокодтар',
@@ -127,7 +142,6 @@ const marketingCenterKk = <String, String>{
   'mcPromoMinOrder': 'Ең аз тапсырыс',
   'mcPromoBudget': 'Бюджет',
   'mcPromoSpent': 'Жұмсалды',
-  'mcPromoNoName': 'Сервер промокод атауын сақтамайды: тек код көрсетіледі. Control-да промокодтарды құру және өңдеу қолжетімсіз.',
   'mcCampNote': 'Control-да науқандарды құру және өңдеу қолжетімсіз: сервер деректері көрсетілген.',
   'mcCampBudget': 'Жалпы бюджет',
   'mcCampSpent': 'Шығыс',
@@ -163,6 +177,14 @@ const marketingCenterKk = <String, String>{
 };
 
 const marketingCenterEn = <String, String>{
+  'mcSub.0': 'Impressions, clicks and orders from marketing',
+  'mcSub.2': 'Discount codes: terms, limits and validity period',
+  'mcSub.3': 'Campaigns: budget, spend and results',
+  'mcSub.4': 'Mailings and send metrics',
+  'mcPoints': 'pp',
+  'mcType.promo': 'Promo code',
+  'mcType.campaign': 'Campaign',
+  'mcType.banner': 'Banner',
   'mcTabDashboard': 'Dashboard',
   'mcTabBanners': 'Banners',
   'mcTabPromos': 'Promo codes',
@@ -209,7 +231,6 @@ const marketingCenterEn = <String, String>{
   'mcPromoMinOrder': 'Minimum order',
   'mcPromoBudget': 'Budget',
   'mcPromoSpent': 'Spent',
-  'mcPromoNoName': 'The server does not store a promo name: only the code is shown. Creating and editing promo codes is not available in Control.',
   'mcCampNote': 'Creating and editing campaigns is not available in Control: server data is shown.',
   'mcCampBudget': 'Total budget',
   'mcCampSpent': 'Spent',

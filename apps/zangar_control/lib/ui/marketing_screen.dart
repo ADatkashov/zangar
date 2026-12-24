@@ -5,6 +5,12 @@ import 'package:zangar_design/zangar_design.dart';
 import '../marketing/banners_api.dart';
 import 'marketing/banner_form.dart';
 import '../marketing/marketing_center_api.dart';
+import '../marketing/promo_edit_api.dart';
+import '../admin/access.dart' show Perm;
+import '../admin/access_scope.dart';
+import 'marketing/promo_card_screen.dart';
+import 'marketing/promo_form.dart';
+import 'marketing/promos_view.dart';
 import 'admins/admin_parts.dart' show TopTab;
 import 'localization/loc.dart';
 import 'marketing/marketing_dashboard_view.dart';
@@ -22,12 +28,15 @@ import 'strings.dart';
 /// Campaigns (082), promo codes (085-086) and mailings (087) have no domain
 /// entities in the MVP contract and stay blocked in the matrix.
 class MarketingScreen extends StatefulWidget {
-  const MarketingScreen({super.key, required this.api, this.center, this.onGoHome, this.onGoSettings});
+  const MarketingScreen({super.key, required this.api, this.center, this.promoEdit, this.onGoHome, this.onGoSettings});
   final BannersApi api;
 
   /// Dashboard, promo codes, campaigns and mailings (slots 081/082/085/087). Derived from the HTTP banners client when
   /// not injected; without it the screen is the banner manager only.
   final MarketingCenterApi? center;
+
+  /// Promo card, create, edit and (de)activation (slots 085/086). Derived from [center] when not injected.
+  final PromoEditApi? promoEdit;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -43,7 +52,19 @@ class _MarketingScreenState extends State<MarketingScreen> {
   final _search = TextEditingController();
   late final MarketingCenterApi? _center = widget.center ?? deriveMarketingCenter(widget.api);
   late int _tab = _center == null ? 1 : 0; // 0 dashboard, 1 banners, 2 promos, 3 campaigns, 4 mailings
+  late final PromoEditApi? _promoEdit = widget.promoEdit ?? (_center == null ? null : derivePromoEdit(_center));
+  int _promoRevision = 0;
   bool get _bannersTab => _center == null || _tab == 1;
+
+  Future<void> _openPromo(String? id) async {
+    final api = _promoEdit!;
+    if (id == null) {
+      await pushFormPage(context, PromoForm(api: api));
+    } else {
+      await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PromoCardScreen(api: api, id: id)));
+    }
+    if (mounted) setState(() => _promoRevision++);
+  }
 
   Widget _tabs() {
     final l = Loc.of(context);
@@ -60,7 +81,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
 
   Widget _centerBody() => switch (_tab) {
     0 => MarketingDashboardView(key: const Key('mkt-dashboard'), api: _center!),
-    2 => MarketingPromosView(key: const Key("mkt-promos"), api: _center!),
+    2 => MarketingPromosView(key: const Key('mkt-promos'), api: _center!, onOpen: _promoEdit == null ? null : _openPromo, revision: _promoRevision),
     3 => MarketingCampaignsView(key: const Key('mkt-campaigns'), api: _center!),
     _ => MarketingMailingsView(key: const Key('mkt-mailings'), api: _center!),
   };
@@ -116,6 +137,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
+    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.catalogWrite);
     final q = _query.trim().toLowerCase();
     final visible = [
       for (final b in all ?? const <ControlBanner>[])
@@ -128,7 +150,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
         children: [
           SectionHeader(
             title: s['tabMarketing'],
-            subtitle: s['mktSubtitle'],
+            subtitle: _bannersTab ? s['mktSubtitle'] : Loc.of(context)['mcSub.$_tab'],
             actions: [
               IconButton(
                 key: const Key('mkt-refresh'),
@@ -137,7 +159,14 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 icon: const Icon(Icons.refresh),
               ),
               const SizedBox(width: ZSpace.xs),
-              if (!_bannersTab)
+              if (canCreatePromo)
+                IconButton.filled(
+                  key: const Key('mkt-create-promo'),
+                  tooltip: Loc.of(context)['prCreate'],
+                  onPressed: () => _openPromo(null),
+                  icon: const Icon(Icons.add),
+                )
+              else if (!_bannersTab)
                 const SizedBox.shrink()
               else if (MediaQuery.sizeOf(context).width < 700)
                 IconButton.filled(

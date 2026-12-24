@@ -146,8 +146,9 @@ Widget zKpiTile(
   String label,
   String value,
   IconData icon,
-  Color tint,
-) {
+  Color tint, {
+  String? note,
+}) {
   final t = Theme.of(context).textTheme;
   final z = ZangarColors.of(context);
   final compact = isCompactWidth(context);
@@ -181,6 +182,13 @@ Widget zKpiTile(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (note != null)
+                Text(
+                  note,
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
             ],
           ),
         ),
