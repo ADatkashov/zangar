@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'strings.dart';
-import 'today_screen.dart' show TodayCard;
+import 'today_card.dart';
 
 /// Ref 14 «Требуют внимания»: one row per order that needs a decision.
 class TodayAttentionCard extends StatelessWidget {

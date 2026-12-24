@@ -10,6 +10,7 @@ import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 import 'today_attention_card.dart';
+import 'today_card.dart';
 
 /// Today's real numbers (reference 14): violet header, the day's order count with its delta
 /// to yesterday, four pastel state tiles, key metrics (ledger revenue, average check,
@@ -637,29 +638,5 @@ class _TodayScreenState extends State<TodayScreen> {
     }
     rows.sort((a, b) => a.order.slot.compareTo(b.order.slot));
     return rows;
-  }
-}
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class TodayCard extends StatelessWidget {
-  const TodayCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(ZSpace.md),
-  });
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
-    );
   }
 }
