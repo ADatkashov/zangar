@@ -36,6 +36,7 @@ class ProShell extends StatefulWidget {
 class _ProShellState extends State<ProShell> {
   int _tab = 0;
   int _unread = 0;
+  String _scheduleMode = 'day';
 
   /// Ref 8: a restricted account replaces the whole shell (no tab bar) until a retry
   /// re-reads /pro/me and the restriction is gone (ADR-011).
@@ -77,8 +78,11 @@ class _ProShellState extends State<ProShell> {
     if (mounted) _refreshUnread();
   }
 
-  void _select(int i) {
-    setState(() => _tab = i);
+  void _select(int i, {String scheduleMode = 'day'}) {
+    setState(() {
+      _tab = i;
+      _scheduleMode = scheduleMode;
+    });
     _refreshUnread();
   }
 
@@ -111,7 +115,7 @@ class _ProShellState extends State<ProShell> {
       // PageStorageKey ancestors let the scrollables restore their offset after a trip to another tab.
       2 => KeyedSubtree(
         key: const PageStorageKey<String>('tab-schedule-scroll'),
-        child: ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api),
+        child: ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api, initialMode: _scheduleMode),
       ),
       _ => KeyedSubtree(
         key: const PageStorageKey<String>('tab-profile-scroll'),
@@ -120,7 +124,7 @@ class _ProShellState extends State<ProShell> {
           settings: widget.settings,
           onSignOut: widget.onSignOut,
           api: widget.api,
-          onOpenSchedule: () => _select(2),
+          onOpenSchedule: (mode) => _select(2, scheduleMode: mode),
         ),
       ),
     };
