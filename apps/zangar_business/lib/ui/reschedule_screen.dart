@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'order_brief_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'reschedule_reasons.dart';
 import 'strings.dart';
@@ -107,9 +108,6 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order;
     final price = priceText(s, order);
     final pillText = order.status == OrderStatus.pending
@@ -119,69 +117,22 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             : order.status == OrderStatus.assigned || order.status == OrderStatus.accepted || order.status == OrderStatus.enRoute
                 ? s['pickInWork']
                 : statusLabel(s, order.status);
-    return ZCard(
+    return OrderBriefCard(
       key: const Key('reschedule-order-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Text(order.serviceTitle, key: const Key('reschedule-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (price != null)
-                      Text(price, key: const Key('reschedule-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: ZSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7), borderRadius: BorderRadius.circular(999)),
-                      child: Text(pillText, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFB45309), fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s['rescheduleCurrentLabel'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                    Text(formatSlotRange(s, order.slot, order.slotMinutes), key: const Key('reschedule-current'), style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Row(children: [
-            const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(orderAddress(Strings.of(context), order), style: theme.textTheme.bodyMedium)),
-          ]),
-        ],
-      ),
+      title: order.serviceTitle,
+      titleKey: const Key('reschedule-service-title'),
+      price: price,
+      priceKey: const Key('reschedule-price'),
+      status: OrderPill(pillText),
+      facts: [
+        OrderBriefFact(
+          Icons.calendar_month_outlined,
+          formatSlotRange(s, order.slot, order.slotMinutes),
+          label: s['rescheduleCurrentLabel'],
+          valueKey: const Key('reschedule-current'),
+        ),
+        OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order)),
+      ],
     );
   }
 
@@ -210,7 +161,8 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
                   child: Text(
                     value,
                     textAlign: TextAlign.end,

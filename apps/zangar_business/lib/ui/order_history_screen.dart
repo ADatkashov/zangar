@@ -5,6 +5,9 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'estimate_detail_screen.dart';
+import 'order_brief_card.dart';
+import 'order_work_blocks.dart';
+import 'work_report_controller.dart';
 import 'order_presentation.dart' show actorLabel, eventActionLabel, historyEventTitle, kindOf, priceText, statusLabel;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
@@ -336,6 +339,14 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
   final _afterKey = GlobalKey();
   final Map<String, Future<String>> _thumbFutures = {};
 
+  late final WorkReportController? _work = WorkReportController.forOrder(widget.api, widget.order);
+
+  @override
+  void dispose() {
+    _work?.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -426,42 +437,12 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final order = widget.order;
-    final price = priceText(s, order);
     final completed = order.status == OrderStatus.completed;
-    return ZCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-          ),
-          const SizedBox(width: ZSpace.md),
-          Expanded(
-            child: Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (price != null)
-                  Text(price, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: ZSpace.xs),
-                ZStatusBadge(
-                  kind: kindOf(order.status),
-                  label: completed ? s['workDonePill'] : statusLabel(s, order.status),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return OrderBriefCard(
+      title: order.serviceTitle,
+      price: priceText(s, order),
+      status: ZStatusBadge(kind: kindOf(order.status), label: completed ? s['workDonePill'] : statusLabel(s, order.status)),
     );
   }
 
@@ -524,24 +505,21 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
       key: sectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.sm),
-        ZCard(
-          child: photos.isEmpty
-              ? Text(s['photosEmpty'], style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
-              : GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: ZSpace.sm,
-                    mainAxisSpacing: ZSpace.sm,
-                    childAspectRatio: 0.92,
-                  ),
-                  itemCount: photos.length,
-                  itemBuilder: (context, i) => _thumb(photos[i]),
-                ),
-        ),
+        if (photos.isEmpty)
+          Text(s['photosEmpty'], style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
+        else
+          // Ref 27: three or four square tiles in a row, the row always fills the card.
+          GridView.count(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: photos.length.clamp(3, 4),
+            crossAxisSpacing: ZSpace.sm,
+            mainAxisSpacing: ZSpace.sm,
+            children: [for (final photo in photos) _thumb(photo)],
+          ),
       ],
     );
   }
@@ -603,7 +581,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
               children: [
                 _orderCard(s),
                 const SizedBox(height: ZSpace.md),
-                Text(s['photoMasterTitle'], style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(s['photoMasterTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.sm),
                 if (photos == null)
                   const ZSkeleton(key: Key('report-photos-loading'), height: 220)
@@ -622,9 +600,16 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                     ),
                   ),
                   const SizedBox(height: ZSpace.md),
-                  _section(s, '${s['photoBeforeTab']} (${before.length})', before, _beforeKey),
-                  const SizedBox(height: ZSpace.md),
-                  _section(s, '${s['photoAfterTab']} (${after.length})', after, _afterKey),
+                  ZCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _section(s, '${s['photoBeforeTab']} (${before.length})', before, _beforeKey),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: ZSpace.sm), child: Divider(height: 1)),
+                        _section(s, '${s['photoAfterTab']} (${after.length})', after, _afterKey),
+                      ],
+                    ),
+                  ),
                   if (photos.isNotEmpty) ...[
                     const SizedBox(height: ZSpace.md),
                     Container(
@@ -644,6 +629,8 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                     ),
                   ],
                 ],
+                // Ref 27: the master's comment as the server stored it; read-only here, absent when there is none.
+                OrderWorkBlock.comment(_work, false),
                 const SizedBox(height: ZSpace.md),
                 Material(
                   color: colors.card,
