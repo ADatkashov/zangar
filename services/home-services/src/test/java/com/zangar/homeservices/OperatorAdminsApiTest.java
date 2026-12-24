@@ -1,5 +1,6 @@
 package com.zangar.homeservices;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -126,6 +127,19 @@ class OperatorAdminsApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].active").value(false));
         mvc.perform(get("/api/v1/control/admins").param("limit", "0").with(as(BOOT))).andExpect(status().isUnprocessableEntity());
         mvc.perform(get("/api/v1/control/admins").param("role", "root").with(as(BOOT))).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void exportIsSuperAdminOnlyFormulaSafeAndAudited() throws Exception {
+        String subject = "op-" + BookingApiTest.uid();
+        jdbc.sql("INSERT INTO control_operator (subject, display_name, role, invited_by) VALUES (:s, '=HYPERLINK(1)', 'support', 'seed')")
+                .param("s", subject).update();
+        mvc.perform(get("/api/v1/control/admins/export").with(as(subject))).andExpect(status().isForbidden());
+        String csv = mvc.perform(get("/api/v1/control/admins/export").with(as(BOOT)).param("q", subject)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("subject,display_name,role,active,invited_by,created_at,deactivated_at", subject + ",'=HYPERLINK(1),support,true,seed,");
+        mvc.perform(get("/api/v1/control/admins/export").with(as(BOOT)).param("role", "root")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/control/audit-log").param("action", "operator.exported").with(as(BOOT)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].after.rows").value(1));
     }
 
     @Test void auditLogFiltersAndRejectsBadQueries() throws Exception {
