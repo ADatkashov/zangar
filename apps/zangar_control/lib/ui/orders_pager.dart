@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'control_tabs.dart';
 import 'strings.dart';
 
 const orderPageSizes = [10, 25, 50];
@@ -15,8 +16,7 @@ List<T> orderPageSlice<T>(List<T> all, int page, int size) {
 int orderPageCount(int total, int size) =>
     total == 0 ? 1 : (total + size - 1) ~/ size;
 
-/// Page footer: rows per page, total and previous/next. Paging is done on the fetched list because the control
-/// list endpoint has no server pagination.
+/// Page footer: rows per page, total, numbered pages and previous/next.
 class OrdersPager extends StatelessWidget {
   const OrdersPager({
     super.key,
@@ -84,6 +84,32 @@ class OrdersPager extends StatelessWidget {
                 onPressed: page > 0 ? () => onPage(page - 1) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
+              if (MediaQuery.sizeOf(context).width >= 900 && pages > 1)
+                for (final p in pageWindow(page, pages))
+                  p == null
+                      ? Text('…', style: t.bodySmall)
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: InkWell(
+                            key: Key('orders-page-$p'),
+                            onTap: p == page ? null : () => onPage(p),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: p == page ? controlViolet : null,
+                                border: Border.all(color: p == page ? controlViolet : z.outline),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${p + 1}',
+                                style: t.bodySmall?.copyWith(color: p == page ? Colors.white : null),
+                              ),
+                            ),
+                          ),
+                        ),
+              const SizedBox(width: 4),
               Text(
                 '${s['ordPage']} ${page + 1} / $pages',
                 key: const Key('orders-page'),

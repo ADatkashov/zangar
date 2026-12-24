@@ -2,13 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import '../orders/orders_page_api.dart';
+import 'order_info_card.dart';
 import 'order_parts.dart';
 import 'strings.dart';
 
 /// Payment tab (slot 048): the order's latest intent settlement from the server —
 /// amounts are never computed client-side. No intent means an honest empty state.
 class OrderPaymentTab extends StatefulWidget {
-  const OrderPaymentTab({super.key, required this.order, required this.api});
+  const OrderPaymentTab({super.key, required this.order, required this.api, this.extras});
+
+  final OrderExtras? extras;
 
   final ControlOrder order;
   final ControlOrdersApi api;
@@ -96,11 +100,7 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
           'refunded' || 'partially_refunded' => ZStatusKind.pending,
           _ => ZStatusKind.confirmed,
         };
-        return ListView(
-          key: const Key('pay-body'),
-          padding: const EdgeInsets.all(ZSpace.md),
-          children: [
-            ZCard(
+        final summary = ZCard(
               key: const Key('pay-summary'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,10 +133,10 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
                   fact(s['payProvider'], st.provider),
                 ],
               ),
-            ),
-            if (st.entries.isNotEmpty) ...[
-              const SizedBox(height: ZSpace.md),
-              ZCard(
+            );
+        final Widget? entries = st.entries.isEmpty
+            ? null
+            : ZCard(
                 key: const Key('pay-entries'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,8 +176,32 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
                       ),
                   ],
                 ),
-              ),
-            ],
+              );
+        final info = OrderInfoCard(order: o, extras: widget.extras);
+        const gap = SizedBox(height: ZSpace.md);
+        return ListView(
+          key: const Key('pay-body'),
+          padding: const EdgeInsets.all(ZSpace.md),
+          children: [
+            LayoutBuilder(
+              builder: (context, bounds) {
+                // Ref-101 composition: the order and its movements on the left, the money summary on the right.
+                if (bounds.maxWidth < 900) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [info, gap, summary, if (entries != null) ...[gap, entries]],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [info, if (entries != null) ...[gap, entries]])),
+                    const SizedBox(width: ZSpace.md),
+                    Expanded(flex: 4, child: summary),
+                  ],
+                );
+              },
+            ),
           ],
         );
       },

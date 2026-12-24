@@ -11,6 +11,7 @@ import 'orders_filters.dart';
 import 'orders_header.dart';
 import 'orders_kpi_strip.dart';
 import 'orders_list_views.dart';
+import 'orders_map_view.dart';
 import 'orders_paged_view.dart';
 import 'orders_pager.dart';
 import 'orders_segments.dart';

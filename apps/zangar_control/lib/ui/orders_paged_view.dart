@@ -10,8 +10,8 @@ import '../orders/orders_page_api.dart';
 import 'localization/wire_strings.dart';
 import 'order_detail_screen.dart';
 import 'orders_header.dart';
-import 'kpi_tiles.dart';
-import 'orders_list_views.dart';
+import 'orders_monitor_head.dart';
+import 'orders_map_view.dart';
 import 'orders_pager.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
@@ -36,6 +36,7 @@ class OrdersPagedView extends StatefulWidget {
 
 class _OrdersPagedViewState extends State<OrdersPagedView> {
   OrderRowsPage? _data;
+  DateTime? _updatedAt;
   Object? _error;
   OrderServerFilters _filters = const OrderServerFilters();
   int _page = 0;
@@ -97,6 +98,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         to: f.to,
         problem: f.problem ? true : null,
         query: f.query,
+        group: f.group,
         page: _page + 1,
         size: _size,
       );
@@ -107,7 +109,10 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         await _load();
         return;
       }
-      setState(() => _data = result);
+      setState(() {
+        _data = result;
+        _updatedAt = DateTime.now();
+      });
     } on Object catch (e) {
       if (mounted && generation == _generation) setState(() => _error = e);
     }
@@ -124,12 +129,25 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _apply(_filters.copyWith(query: v.trim())));
   }
 
-  /// Segment shortcuts over the same query parameters: all, completed (status) and problems (flag).
+  /// Tabs over the same query parameters: completed is one status, problems a flag, the rest are status groups.
   void _segment(String id) => _apply(switch (id) {
-    'completed' => _filters.copyWith(status: 'completed', problem: false),
-    'problems' => _filters.copyWith(problem: true),
-    _ => _filters.copyWith(status: null, problem: false),
+    'completed' => _filters.copyWith(status: 'completed', group: null, problem: false),
+    'problems' => _filters.copyWith(status: null, group: null, problem: true),
+    'all' => _filters.copyWith(status: null, group: null, problem: false),
+    _ => _filters.copyWith(status: null, group: id, problem: false),
   });
+
+  String get _selectedSegment {
+    final f = _filters;
+    if (f.problem) return 'problems';
+    if (f.group != null) return f.group!;
+    return f.status == 'completed' ? 'completed' : (f.status == null ? 'all' : '');
+  }
+
+  OrderExtrasApi? get _extrasApi {
+    final Object api = widget.pageApi;
+    return api is OrderExtrasApi ? api : null;
+  }
 
   Future<void> _open(OrderRowDto row) async {
     if (_opening) return;
@@ -146,57 +164,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     if (!mounted) return;
     setState(() => _opening = false);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(settings: ControlDestination.orderRoute((full ?? row.toOrder()).id), builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api)),
-    );
-  }
-
-  Widget _segments(Strings s, WireStrings w) {
-    final f = _filters;
-    final selected = f.problem ? 'problems' : (f.status == 'completed' ? 'completed' : (f.status == null ? 'all' : ''));
-    final data = _data;
-    String label(String id, String text) => switch (id) {
-      'problems' => data == null ? text : '$text (${data.problems})',
-      'all' when selected == 'all' && data != null && !f.active => '$text (${data.total})',
-      _ => text,
-    };
-    return SizedBox(
-      height: 54,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              key: const Key('ord-view-list'),
-              tooltip: s['ordViewList'],
-              isSelected: !_mapView,
-              onPressed: () => setState(() => _mapView = false),
-              icon: const Icon(Icons.view_list_outlined),
-              selectedIcon: const Icon(Icons.view_list),
-            ),
-            IconButton(
-              key: const Key('ord-view-map'),
-              tooltip: s['ordViewMap'],
-              isSelected: _mapView,
-              onPressed: () => setState(() => _mapView = true),
-              icon: const Icon(Icons.map_outlined),
-              selectedIcon: const Icon(Icons.map),
-            ),
-            const SizedBox(width: ZSpace.xs),
-            for (final (id, text) in [('all', s['ordSegAll']), ('completed', s['ordSegCompleted']), ('problems', s['ordSegProblems'])])
-              Padding(
-                padding: const EdgeInsets.only(right: ZSpace.xs),
-                child: ChoiceChip(
-                  key: Key('seg-$id'),
-                  label: Text(label(id, text)),
-                  selected: selected == id,
-                  onSelected: (_) => _segment(id),
-                ),
-              ),
-          ],
-        ),
-      ),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute((full ?? row.toOrder()).id), builder: (_) => OrderDetailScreen(order: full ?? row.toOrder(), api: widget.api, extrasApi: _extrasApi)),
     );
   }
 
@@ -219,8 +187,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
           if (snap.hasError) {
             return LoadFailure(error: snap.error!, onRetry: () => setState(() => _legacy = null));
           }
-          final ids = {for (final r in data.items) r.id};
-          return OrdersMapView(orders: [for (final o in snap.requireData) if (ids.contains(o.id)) o], onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api))));
+          // The map shows every active order, filtered by its own panel, not only the current list page.
+          return OrdersMapView(orders: snap.requireData, cities: _cities, onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api, extrasApi: _extrasApi))));
         },
       );
     }
@@ -257,57 +225,102 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
+  Widget _viewSwitch(Strings s) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        key: const Key('ord-view-list'),
+        tooltip: s['ordViewList'],
+        isSelected: !_mapView,
+        onPressed: () => setState(() => _mapView = false),
+        icon: const Icon(Icons.view_list_outlined),
+        selectedIcon: const Icon(Icons.view_list),
+      ),
+      IconButton(
+        key: const Key('ord-view-map'),
+        tooltip: s['ordViewMap'],
+        isSelected: _mapView,
+        onPressed: () => setState(() => _mapView = true),
+        icon: const Icon(Icons.map_outlined),
+        selectedIcon: const Icon(Icons.map),
+      ),
+    ],
+  );
+
+  Widget _searchField(WireStrings w) => TextField(
+    key: const Key('orders-search'),
+    controller: _search,
+    maxLength: 120,
+    onChanged: _onSearch,
+    decoration: InputDecoration(hintText: w['ordSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true, counterText: ''),
+  );
+
+  /// Header, tiles, tabs and filters. The map view has its own filter panel, so it only keeps the header.
+  List<Widget> _head(Strings s, WireStrings w, {required bool wide}) {
+    final filters = OrdersServerFilterBar(
+      filters: _filters,
+      onChanged: _apply,
+      cities: _cities,
+      services: _services,
+      padding: wide ? EdgeInsets.zero : const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+    );
+    const side = EdgeInsets.symmetric(horizontal: ZSpace.md);
+    return [
+      OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt, actions: [_viewSwitch(s)]),
+      if (!_mapView) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+          child: OrdersMonitorTabs(data: _data, selected: _selectedSegment, filtered: _filters.active, onSelect: _segment),
+        ),
+        if (wide)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+            child: Row(
+              children: [
+                Expanded(child: _searchField(w)),
+                const SizedBox(width: ZSpace.sm),
+                Flexible(flex: 2, child: filters),
+              ],
+            ),
+          )
+        else ...[
+          Padding(padding: side.copyWith(bottom: ZSpace.sm), child: _searchField(w)),
+          filters,
+        ],
+      ],
+      if (_opening) const LinearProgressIndicator(minHeight: 2),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
-    final data = _data;
     return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OrdersHeader(onRefresh: () => _load(reload: true)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: KpiGrid(
-              tiles: [
-                KpiTile(
-                  key: const Key('kpi-total'),
-                  label: _filters.active ? w['ordKpiFiltered'] : w['ordKpiTotal'],
-                  value: '${data?.total ?? 0}',
-                  icon: Icons.shopping_bag_outlined,
-                  tint: ZangarColors.of(context).primary,
-                ),
-                KpiTile(
-                  key: const Key('kpi-problems'),
-                  label: s['ordSegProblems'],
-                  value: '${data?.problems ?? 0}',
-                  icon: Icons.warning_amber_outlined,
-                  tint: ZangarColors.of(context).danger,
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          final wide = bounds.maxWidth >= 1100;
+          // Short or large-text screens: the head scrolls away with the list instead of squeezing it.
+          final scrollAll = !_mapView && (bounds.maxHeight < 800 || MediaQuery.textScalerOf(context).scale(16) > 22);
+          if (scrollAll) {
+            return NestedScrollView(
+              headerSliverBuilder: (context, _) => [
+                SliverToBoxAdapter(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _head(s, w, wide: wide)),
                 ),
               ],
-            ),
-          ),
-          _segments(s, w),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-            child: TextField(
-              key: const Key('orders-search'),
-              controller: _search,
-              maxLength: 120,
-              onChanged: _onSearch,
-              decoration: InputDecoration(
-                hintText: w['ordSearchHint'],
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                counterText: '',
-              ),
-            ),
-          ),
-          OrdersServerFilterBar(filters: _filters, onChanged: _apply, cities: _cities, services: _services),
-          if (_opening) const LinearProgressIndicator(minHeight: 2),
-          Expanded(child: _body(s, w)),
-        ],
+              body: _body(s, w),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [..._head(s, w, wide: wide), Expanded(child: _body(s, w))],
+          );
+        },
       ),
     );
   }
