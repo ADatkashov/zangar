@@ -56,8 +56,8 @@ class ZMapFrame extends StatelessWidget {
                     customBorder: const CircleBorder(),
                     onTap: locating ? null : onLocate,
                     child: SizedBox(
-                      width: u(92),
-                      height: u(92),
+                      width: u(92) < 48 ? 48 : u(92),
+                      height: u(92) < 48 ? 48 : u(92),
                       child: locating
                           ? Padding(
                               padding: EdgeInsets.all(u(26)),
