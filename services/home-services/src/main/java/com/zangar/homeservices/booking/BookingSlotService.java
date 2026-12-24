@@ -78,9 +78,9 @@ class BookingSlotService {
         return out;
     }
 
-    /** Customers cannot book or move to a slot closer than the operator's minimum lead time. */
-    void requireLeadTime(Instant slot) {
-        if (!slot.isAfter(clock.instant().plus(policy.minLead()))) {
+    /** Customers cannot book or move to a slot closer than the operator's minimum lead time; partners are not limited. */
+    void requireLeadTime(String role, Instant slot) {
+        if ("consumer".equals(role) && !slot.isAfter(clock.instant().plus(policy.minLead()))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is too soon to be booked");
         }
     }

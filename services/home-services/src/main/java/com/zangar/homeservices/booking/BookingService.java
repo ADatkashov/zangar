@@ -106,7 +106,7 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = req.slot().toInstant();
         availability.requireAvailable(offer, slot, null);
-        availability.requireLeadTime(slot);
+        availability.requireLeadTime("consumer", slot);
         checkPoint(offer, req);
         List<UUID> photoIds = req.photoIds() == null ? List.of() : req.photoIds().stream().distinct().toList();
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
@@ -246,7 +246,7 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         availability.requireAvailable(offer, slot, id);
-        if ("consumer".equals(role)) availability.requireLeadTime(slot);
+        availability.requireLeadTime(role, slot);
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {
