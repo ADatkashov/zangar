@@ -6,6 +6,7 @@ import '../shell/user_profile.dart';
 import '../ui/strings.dart';
 import 'account_scope.dart';
 import 'account_widgets.dart';
+import 'profile_identity.dart' show ProfileAvatar;
 
 enum _Choice { camera, gallery, remove }
 
@@ -47,4 +48,23 @@ Future<void> showAvatarSheet(BuildContext context, UserProfile profile) async {
   } on Object {
     fail('accPhotoFailed');
   }
+}
+
+/// The photo on the edit form; a tap opens the same choices as on the profile.
+class EditablePhoto extends StatelessWidget {
+  const EditablePhoto({super.key, required this.profile, required this.name, required this.size});
+  final UserProfile profile;
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: Strings.of(context)['accPhotoChange'],
+        child: GestureDetector(
+          key: const Key('edit-profile-photo'),
+          onTap: () => showAvatarSheet(context, profile),
+          child: ListenableBuilder(listenable: profile, builder: (context, _) => ProfileAvatar(name: name, url: profile.avatarUrl, size: size)),
+        ),
+      );
 }

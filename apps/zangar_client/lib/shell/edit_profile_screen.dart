@@ -3,7 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_api.dart' show formatPhone;
 import '../account/avatar_sheet.dart';
-import '../account/profile_identity.dart' show ProfileAvatar;
 import '../checkout/scope.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
@@ -239,18 +238,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                             child: Row(
                               children: [
-                                Semantics(
-                                  button: true,
-                                  label: s['accPhotoChange'],
-                                  child: GestureDetector(
-                                    key: const Key('edit-profile-photo'),
-                                    onTap: () => showAvatarSheet(context, widget.profile),
-                                    child: ListenableBuilder(
-                                      listenable: widget.profile,
-                                      builder: (context, _) => ProfileAvatar(name: _draftName, url: widget.profile.avatarUrl, size: u(150)),
-                                    ),
-                                  ),
-                                ),
+                                EditablePhoto(profile: widget.profile, name: _draftName, size: u(150)),
                                 SizedBox(width: u(26)),
                                 Expanded(
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
