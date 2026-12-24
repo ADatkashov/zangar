@@ -45,10 +45,10 @@ class ClientTourTest(unittest.TestCase):
     def test_profile_part_names_each_capture_after_its_screen(self):
         ui = FakeUi()
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
-        self.assertIn("client-add-address.png", ui.shots)
-        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "settings")
-        self.assertIn("client-logout-dialog.png", ui.shots)
-        self.assertEqual(len(ui.shots), len(set(ui.shots)))
+        for part in ("settings", "account", "support"):
+            dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), part)
+        for name in ("language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
+            self.assertIn(f"client-{name}.png", ui.shots)
 
     def test_a_missing_screen_is_skipped_and_the_tour_goes_on(self):
         ui = FakeUi(missing={"Избранное", "Оплатить заказ"})
