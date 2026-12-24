@@ -42,11 +42,7 @@ class ProfileCompanyScreen extends StatelessWidget {
                     color: z.card,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(
-                    Icons.apartment_outlined,
-                    color: z.primary,
-                    size: 30,
-                  ),
+                  child: Icon(Icons.home_outlined, color: z.primary, size: 36),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -83,7 +79,7 @@ class ProfileCompanyScreen extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                s['companyConnected'],
+                                s['companyLinkedShort'],
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -97,6 +93,14 @@ class ProfileCompanyScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                // Ref 68 decorative skyline.
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.location_city_outlined,
+                    color: z.primary.withValues(alpha: 0.18),
+                    size: 56,
                   ),
                 ),
               ],

@@ -1,4 +1,8 @@
 const supportRu = <String, String>{
+  'ratingMaster': 'Рейтинг мастера',
+  'ratingDistribution': 'Распределение оценок',
+  'allReviewsCount': 'Все отзывы ({n})',
+  'disputeThread': 'Переписка по спору',
   'supportSearchTooltip': 'Поиск по обращениям',
   'threadSend': 'Отправить',
   'ratingFilterAll': 'Все',
@@ -94,6 +98,10 @@ const supportRu = <String, String>{
 };
 
 const supportKk = <String, String>{
+  'ratingMaster': 'Шебердің рейтингі',
+  'ratingDistribution': 'Бағалардың бөлінуі',
+  'allReviewsCount': 'Барлық пікірлер ({n})',
+  'disputeThread': 'Дау бойынша хат алмасу',
   'supportSearchTooltip': 'Өтініштерді іздеу',
   'threadSend': 'Жіберу',
   'ratingFilterAll': 'Барлығы',
@@ -190,6 +198,10 @@ const supportKk = <String, String>{
 };
 
 const supportEn = <String, String>{
+  'ratingMaster': 'Specialist rating',
+  'ratingDistribution': 'Rating breakdown',
+  'allReviewsCount': 'All reviews ({n})',
+  'disputeThread': 'Dispute messages',
   'supportSearchTooltip': 'Search requests',
   'threadSend': 'Send',
   'ratingFilterAll': 'All',

@@ -43,7 +43,9 @@ class ProfileMenuRow extends StatelessWidget {
     this.value,
     this.pill,
     this.onTap,
+    this.verticalPadding = 6,
   });
+  final double verticalPadding;
   final IconData icon;
   final String label;
   final String? subtitle;
@@ -59,7 +61,10 @@ class ProfileMenuRow extends StatelessWidget {
       child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: verticalPadding,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 28),
           child: Row(

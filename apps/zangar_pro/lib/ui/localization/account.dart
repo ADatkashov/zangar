@@ -1,4 +1,8 @@
 const accountRu = <String, String>{
+  'myScheduleRow': 'Мой график',
+  'themeAppRow': 'Тема приложения',
+  'themeRow': 'Тема оформления',
+  'companyLinkedShort': 'Подключена',
   'appSettingsTitle': 'Настройки приложения',
   'notificationsSubtitle': 'Заказы, сообщения, изменения',
   'signOutAccount': 'Выйти из аккаунта',
@@ -85,6 +89,10 @@ const accountRu = <String, String>{
 };
 
 const accountKk = <String, String>{
+  'myScheduleRow': 'Менің кестем',
+  'themeAppRow': 'Қолданба тақырыбы',
+  'themeRow': 'Безендіру тақырыбы',
+  'companyLinkedShort': 'Қосылған',
   'appSettingsTitle': 'Қолданба баптаулары',
   'notificationsSubtitle': 'Тапсырыстар, хабарламалар, өзгерістер',
   'signOutAccount': 'Аккаунттан шығу',
@@ -169,6 +177,10 @@ const accountKk = <String, String>{
 };
 
 const accountEn = <String, String>{
+  'myScheduleRow': 'My schedule',
+  'themeAppRow': 'App theme',
+  'themeRow': 'Appearance',
+  'companyLinkedShort': 'Linked',
   'appSettingsTitle': 'App settings',
   'notificationsSubtitle': 'Orders, messages, changes',
   'signOutAccount': 'Sign out of account',

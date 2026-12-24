@@ -129,7 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     ProfileMenuRow(
                       key: const Key('profile-spec'),
-                      icon: Icons.handyman_outlined,
+                      icon: Icons.work_outline,
                       label: s['specializationsPlural'],
                       subtitle: me?.specialtyFor(s.lang),
                       onTap: () =>
@@ -150,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ProfileMenuRow(
                       key: const Key('profile-schedule'),
                       icon: Icons.calendar_month_outlined,
-                      label: s['scheduleTitle'],
+                      label: s['myScheduleRow'],
                       value: _todayJobs == null ? null : _todayJobsLabel(s),
                       onTap: widget.onOpenSchedule,
                     ),
@@ -187,7 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ProfileMenuRow(
                       key: const Key('profile-theme'),
                       icon: Icons.dark_mode_outlined,
-                      label: s['theme'],
+                      label: s['themeAppRow'],
                       value: switch (widget.settings.themeMode) {
                         ThemeMode.light => s['themeLight'],
                         ThemeMode.dark => s['themeDark'],
