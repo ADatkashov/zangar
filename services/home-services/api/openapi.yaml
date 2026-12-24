@@ -4643,9 +4643,20 @@ paths:
         - {name: q, in: query, schema: {type: string, maxLength: 120}, description: Order number, service, address, specialist, company or client name}
         - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 5000, default: 1}}
         - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: group, in: query, schema: {type: string, enum: [new, assigned, in_work, completed, cancelled]}, description: Status group of a monitoring tab}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlOrderPage'}}}}
         '400': {$ref: '#/components/responses/Error'}
+  /api/v1/control/orders/{id}/details:
+    get:
+      operationId: controlOrderDetails
+      summary: Control - customer note, client name and specialist rating of one order (slot 039). Requires ORDERS_READ; every read is audited.
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlOrderDetails'}}}}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -5772,6 +5783,9 @@ components:
         specialtyKk: {type: [string, 'null']}
         specialtyEn: {type: [string, 'null']}
         available: {type: [boolean, 'null'], description: Specialist on-shift switch (own availability), when present}
+        city: {type: [string, 'null'], description: Service city of the company (slug)}
+        rating: {type: [number, 'null'], description: Average of published reviews}
+        reviews: {type: integer, format: int64}
     UpdateService:
       type: object
       required: [title, summary, priceFrom, masterName]
@@ -7791,14 +7805,39 @@ components:
         averageFirstResponseMinutes: {type: [integer, 'null'], format: int64}
         withinSlaPercent: {type: [integer, 'null'], description: Answered requests whose first response met the target}
         byPriority: {type: array, items: {type: object, required: [priority, slaMinutes, open, overdue], properties: {priority: {type: string}, slaMinutes: {type: integer}, open: {type: integer, format: int64}, overdue: {type: integer, format: int64}}}}
+    ControlOrderDetails:
+      type: object
+      required: [id, clientSubject, specialistReviews]
+      properties:
+        id: {type: string, format: uuid}
+        note: {type: [string, 'null'], description: Customer's description of the job}
+        clientName: {type: [string, 'null']}
+        clientSubject: {type: string}
+        specialistId: {type: [string, 'null'], format: uuid}
+        specialistRating: {type: [number, 'null'], description: Average of published reviews}
+        specialistReviews: {type: integer, format: int64}
     ControlOrderPage:
       type: object
-      required: [page, size, total, problems, items]
+      required: [page, size, total, problems, summary, items]
       properties:
         page: {type: integer}
         size: {type: integer}
         total: {type: integer, format: int64}
         problems: {type: integer, format: int64}
+        summary:
+          type: object
+          description: Counters under the city, service, specialist, period and search filters (status, group and problem ignored); today is the Asia/Almaty day
+          required: [all, created, assigned, inWork, completed, cancelled, problems, completedToday, cancelledToday]
+          properties:
+            all: {type: integer, format: int64}
+            created: {type: integer, format: int64}
+            assigned: {type: integer, format: int64}
+            inWork: {type: integer, format: int64}
+            completed: {type: integer, format: int64}
+            cancelled: {type: integer, format: int64}
+            problems: {type: integer, format: int64}
+            completedToday: {type: integer, format: int64}
+            cancelledToday: {type: integer, format: int64}
         items:
           type: array
           items:
@@ -7827,3 +7866,5 @@ components:
               currency: {type: [string, 'null']}
               problem: {type: boolean}
               problemReason: {type: [string, 'null'], enum: [dispute, overdue, null]}
+              specialistRating: {type: [number, 'null'], description: Average of published reviews}
+              specialistReviews: {type: integer, format: int64}
