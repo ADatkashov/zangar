@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'schedule_day_row.dart';
 import 'schedule_format.dart';
 import 'strings.dart';
 import 'schedule_widgets.dart';
@@ -101,7 +102,7 @@ class ScheduleMonthGrid extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF007048),
+                              : ScheduleDayRow.green(Theme.of(context).brightness == Brightness.dark),
                         ),
                       ),
                   ],
@@ -229,7 +230,7 @@ class ScheduleLegend extends StatelessWidget {
         runSpacing: 6,
         children: [
           item(
-            const Color(0xFF007048),
+            ScheduleDayRow.green(Theme.of(context).brightness == Brightness.dark),
             '${s['legendMine']} (${inMonth.length})',
           ),
           item(const Color(0xFF8FC2F5), '${s['legendPlanned']} ($planned)'),
