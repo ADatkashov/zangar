@@ -10,7 +10,7 @@ import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import '../shell/company_profile.dart';
 import 'order_screen.dart';
-import 'order_presentation.dart' show kindOf, statusLabel;
+import 'overview_sections.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
 import 'biz_chrome.dart';
@@ -61,6 +61,7 @@ typedef _Overview = ({
   PartnerFinance? finance,
   CompanyProfile? company,
   int unread,
+  Map<String, String> categories,
 });
 
 /// Business violet (the app-local accent, see app.dart) and the reference 11 pastel tiles.
@@ -131,6 +132,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final financeFuture = _best(widget.api.financeSummary);
     final companyFuture = widget.companyLoader == null ? Future<CompanyProfile?>.value(null) : _best(() => widget.companyLoader!(lang));
     final unreadFuture = _best(() async => (await widget.api.notifications()).unread);
+    final categoriesFuture = _best(widget.services.categories);
     final (orders, services, team) = await (
       widget.api.list(),
       widget.services.list(),
@@ -143,6 +145,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
       finance: await financeFuture,
       company: await companyFuture,
       unread: await unreadFuture ?? 0,
+      categories: serviceCategoryTitles(services, await categoriesFuture ?? const [], lang),
     );
   }
 
@@ -248,14 +251,14 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 if (widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canSeeFinance) FinanceLink(api: widget.api as HttpOrdersApi),
                 if (!_promoDismissed) ...[
                   const SizedBox(height: ZSpace.md),
-                  _promo(context, s),
+                  OverviewPromo(onDismiss: () => setState(() => _promoDismissed = true)),
                 ],
                 const SizedBox(height: ZSpace.lg),
-                _latestCard(
-                  context,
-                  s,
-                  latest.take(3).toList(),
-                  header: _sectionHeader(context, s['homeLatestOrders'], Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700), s['allOrders'], widget.openQueue),
+                OverviewLatestOrders(
+                  orders: latest.take(3).toList(),
+                  categories: data.categories,
+                  header: _sectionHeader(context, s['homeLatestOrders'], Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700), s['allOrders'], widget.openQueue),
+                  onOpen: _openOrder,
                 ),
               ],
             ),
@@ -336,7 +339,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               const SizedBox(height: ZSpace.md),
               Text(
                 s['homeWelcome'],
-                style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 28),
               ),
               const SizedBox(height: ZSpace.sm),
               InkWell(
@@ -352,17 +355,24 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                       child: const Icon(Icons.storefront_outlined, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: ZSpace.sm),
-                    Expanded(
+                    Flexible(
+                      flex: 3,
                       child: Text(
                         companyName,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        style: t.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                        style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 17),
                       ),
                     ),
                     if (isActive) ...[
-                      Container(
+                      const SizedBox(width: ZSpace.sm),
+                      Flexible(
+                        flex: 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: const Color(0xFFD9FBE7), borderRadius: BorderRadius.circular(999)),
                         child: Row(
@@ -377,8 +387,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                           ],
                         ),
                       ),
-                      const SizedBox(width: ZSpace.xs),
+                        ),
+                      ),
                     ],
+                    const Spacer(),
                     const Icon(Icons.chevron_right, color: Colors.white),
                   ],
                 ),
@@ -387,13 +399,13 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _quickAction(context, s, Icons.add_circle, s['qaAddService'], const Key('qa-add-service'), widget.openServices)),
+                  Expanded(child: OverviewQuickAction(key: const Key('qa-add-service'), icon: Icons.add_circle, label: s['qaAddService'], onTap: widget.openServices)),
                   const SizedBox(width: ZSpace.sm),
-                  Expanded(child: _quickAction(context, s, Icons.calendar_month_outlined, s['qaSchedule'], const Key('qa-schedule'), _openSchedule)),
+                  Expanded(child: OverviewQuickAction(key: const Key('qa-schedule'), icon: Icons.calendar_month_outlined, label: s['qaSchedule'], onTap: _openSchedule)),
                   const SizedBox(width: ZSpace.sm),
-                  Expanded(child: _quickAction(context, s, Icons.groups_outlined, s['qaTeam'], const Key('qa-team'), widget.openTeam)),
+                  Expanded(child: OverviewQuickAction(key: const Key('qa-team'), icon: Icons.groups_outlined, label: s['qaTeam'], onTap: widget.openTeam)),
                   const SizedBox(width: ZSpace.sm),
-                  Expanded(child: _quickAction(context, s, Icons.bar_chart, s['qaAnalytics'], const Key('qa-today'), _openToday)),
+                  Expanded(child: OverviewQuickAction(key: const Key('qa-today'), icon: Icons.bar_chart, label: s['qaAnalytics'], onTap: _openToday)),
                 ],
               ),
             ],
@@ -432,44 +444,12 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
-  Widget _quickAction(BuildContext context, Strings s, IconData icon, String label, Key key, VoidCallback onTap) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.xs, vertical: ZSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: _violet, size: 34),
-              const SizedBox(height: ZSpace.sm),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF1D1B2E), fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   // ---- today overview + KPI tiles ---------------------------------------------------------------------------
 
   Widget _todayCard(BuildContext context, Strings s, {required int pendingCount, required int inWork, required int waiting, required PartnerFinance? finance}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final t = Theme.of(context).textTheme;
-    return _RefCard(
+    return OverviewCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -553,146 +533,5 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
-  // ---- promo banner + latest orders -------------------------------------------------------------------------
-
-  Widget _promo(BuildContext context, Strings s) {
-    final t = Theme.of(context).textTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      key: const Key('promo-banner'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark ? const [Color(0xFF2E2350), Color(0xFF3B2A72)] : const [Color(0xFFEFEBFF), Color(0xFFF7F3FF)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(color: _violet, shape: BoxShape.circle),
-            child: const Icon(Icons.emoji_events_outlined, color: Color(0xFFFFC24B), size: 24),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s['promoTitle'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: _violet)),
-                const SizedBox(height: 2),
-                Text(s['promoBody'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-              ],
-            ),
-          ),
-          Icon(Icons.trending_up, color: _violet.withValues(alpha: 0.5), size: 30),
-          IconButton(
-            key: const Key('promo-close'),
-            tooltip: s['close'],
-            onPressed: () => setState(() => _promoDismissed = true),
-            icon: const Icon(Icons.close, size: 18),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _latestCard(BuildContext context, Strings s, List<Order> latest, {required Widget header}) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return _RefCard(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-      child: latest.isEmpty
-          ? Column(
-              children: [
-                Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: header),
-                Padding(
-                  padding: const EdgeInsets.all(ZSpace.md),
-                  child: Center(child: Text(s['noNewRequests'], style: t.bodyMedium?.copyWith(color: z.muted))),
-                ),
-              ],
-            )
-          : Column(
-              children: [
-                Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: header),
-                Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
-                for (var i = 0; i < latest.length; i++) ...[
-                  if (i > 0) Divider(height: 1, indent: 68, color: z.outline.withValues(alpha: 0.6)),
-                  InkWell(
-                    onTap: () => _openOrder(latest[i]),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: _violet.withValues(alpha: 0.1), shape: BoxShape.circle),
-                            child: const Icon(Icons.home_work_outlined, color: _violet, size: 22),
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  latest[i].orderNumber.isEmpty ? latest[i].serviceTitle : '№${latest[i].orderNumber}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                Text(
-                                  latest[i].orderNumber.isEmpty ? formatWhen(s.lang, latest[i].slot) : '${latest[i].serviceTitle}\n${formatDayTime(s, latest[i].slot)}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.bodySmall?.copyWith(color: z.muted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 150),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: ZStatusBadge(kind: kindOf(latest[i].status), label: statusLabel(s, latest[i].status)),
-                            ),
-                          ),
-                          const SizedBox(width: ZSpace.xs),
-                          Icon(Icons.chevron_right, color: z.muted),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-    );
-  }
 }
 
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}

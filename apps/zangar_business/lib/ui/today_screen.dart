@@ -107,7 +107,18 @@ class _TodayScreenState extends State<TodayScreen> {
             left: 0,
             right: 0,
             height: topInset + 150,
-            child: _gradient(),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.55, 1],
+                  colors: [Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0), Theme.of(context).scaffoldBackgroundColor],
+                ),
+              ),
+              child: _gradient(),
+            ),
           ),
           Column(
             children: [
@@ -341,13 +352,22 @@ class _TodayScreenState extends State<TodayScreen> {
                           color: const Color(0xFFE8F8EE),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
-                          style: const TextStyle(
-                            color: Color(0xFF067647),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (delta != 0)
+                              Icon(delta > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: const Color(0xFF067647)),
+                            Flexible(
+                              child: Text(
+                                '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
+                                style: const TextStyle(
+                                  color: Color(0xFF067647),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                   ],
@@ -450,9 +470,9 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x262A0C8C),
-            blurRadius: 14,
-            offset: Offset(0, 5),
+            color: Color(0x142A0C8C),
+            blurRadius: 12,
+            offset: Offset(0, 3),
           ),
         ],
       ),
