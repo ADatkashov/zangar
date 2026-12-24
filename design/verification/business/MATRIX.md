@@ -359,4 +359,4 @@ Not captured/verified this pass: refs that the brief excluded. Statuses remain D
 
 ## Orders list on DEV device (README #16) — 2026-12-24
 
-DEV capture run 51508655915 (real data) showed a defect the local fixtures hid: a long address wrapped over four lines beside the price column (major). Fixed: address and slot now span the card under the title. Evidence: `ref16_long_address_cmp.jpg` (local harness, 411 dp, before/after), `test/queue_card_layout_test.dart`. Not yet re-captured on DEV.
+DEV capture run 51508655915 (real data) showed a defect the local fixtures hid: a long address wrapped over four lines beside the price column (major). Fixed: address and slot now span the card under the title. Evidence: `ref16_long_address_cmp.jpg` (local harness, 411 dp, before/after), `test/queue_card_layout_test.dart`. Confirmed on DEV by run 51517470021 (`dev/dev_orders_list_run51517470021.png`): addresses take two lines.

@@ -408,3 +408,9 @@ Merged: #880 (`b09cc10f`) screens 5 and 44, payment error text and silent paymen
 Owner must replace before PROD: agreement and privacy DRAFT texts (`apps/zangar_client/lib/legal/strings_legal.dart`, KK needs review); decide retention and a real deletion endpoint (screen 44 only files a support request); consent is not recorded server-side.
 
 Open: DEV checkout capture loses the emulator about 60s after "SMS challenge submitted" (run 51373731873 and earlier ones); needs logcat/emulator diagnostics in the shared `dev-app-login-capture.yml`. Unverified on DEV: checkout tracking and restart, city persistence after restart, screen 26. CI: Business emulator smoke once hung on `adb emu kill` until the job timeout (run 51423411479, passed on re-run).
+
+## Business DEV capture status 2026-12-24 (stop re-dispatching unchanged)
+- Verified on DEV: sign-in and the orders list, including the long-address fix (`design/verification/business/dev/dev_orders_list_run51517470021.png`).
+- Not captured on DEV: company edit, disputes, services, team, order detail, dark theme. The emulator process dies a few minutes after sign-in; business, pro and client runs all show it.
+- Ruled out: host memory (10 GB free, no OOM line), 4 GB guest RAM did not help, disabling emulator Vulkan did not help (both reverted). The host kernel log step stays in the workflow.
+- Untried: another system image or API level, a different `-gpu` mode, splitting the tour into shorter runs, a physical device. Company edit also never showed its Save button before the crash; not reproduced locally.
