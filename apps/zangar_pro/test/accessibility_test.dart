@@ -572,8 +572,8 @@ void main() {
         ),
       );
       expect(
-        t.getSemantics(find.text('Order details')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'Order details').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Order №Z-1')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Order №Z-1').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
       final cur = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
       expect(cur.label, 'On the way');

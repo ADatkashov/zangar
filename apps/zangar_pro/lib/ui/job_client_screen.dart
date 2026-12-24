@@ -9,7 +9,6 @@ import 'job_map_screen.dart';
 import 'pro_chrome.dart';
 import 'job_fact.dart';
 import 'job_status.dart' show statusLabel;
-import 'job_card.dart' show hhmm, relativeDay;
 import 'strings.dart';
 
 /// Ref 34: about the customer as a dedicated screen. The avatar is the masked-name
@@ -283,12 +282,12 @@ class _ClientScreenState extends State<JobClientScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: ZSpace.xs),
+                Divider(height: 17, color: z.outline.withValues(alpha: 0.55)),
                 JobFact(icon: Icons.build_outlined, value: job.serviceTitle),
-                const SizedBox(height: ZSpace.xs),
+                Divider(height: 17, color: z.outline.withValues(alpha: 0.55)),
                 JobFact(
                   icon: Icons.calendar_today_outlined,
-                  value: '${relativeDay(s, job.slot)} · ${hhmm(job.slot)}',
+                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
                 ),
                 if (job.note != null && job.note!.trim().isNotEmpty) ...[
                   const SizedBox(height: ZSpace.sm),

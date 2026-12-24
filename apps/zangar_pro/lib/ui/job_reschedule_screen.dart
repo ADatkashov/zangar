@@ -206,13 +206,14 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
                   ],
                 ),
                 const SizedBox(height: ZSpace.sm),
-                JobFact(icon: Icons.location_on_outlined, value: job.address),
+                JobLine(icon: Icons.location_on_outlined, value: job.address),
                 const SizedBox(height: ZSpace.xs),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.calendar_today_outlined,
-                      size: 20,
+                      size: 17,
                       color: z.muted,
                     ),
                     const SizedBox(width: 8),

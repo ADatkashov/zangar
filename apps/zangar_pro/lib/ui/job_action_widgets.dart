@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'pro_chrome.dart';
+import 'strings.dart';
 import 'pro_kit.dart';
 
 Widget actionFact(
@@ -99,4 +100,68 @@ Widget actionCancelButton(
     ),
     child: Text(label),
   );
+}
+
+/// Square tinted map button next to the address (ref 30).
+class ActionMapButton extends StatelessWidget {
+  const ActionMapButton({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
+        child: Icon(Icons.map_outlined, color: z.primary, size: 22),
+      ),
+    );
+  }
+}
+
+/// Client line of the confirm cards with the platform-mediated call (refs 30/32).
+class ActionClientRow extends StatelessWidget {
+  const ActionClientRow({super.key, required this.name, this.onCall});
+  final String name;
+  final VoidCallback? onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          Icon(Icons.person_outline, color: z.primary, size: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s['customer'], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink, height: 1.25)),
+                Text(name, style: Theme.of(context).textTheme.bodyLarge),
+              ],
+            ),
+          ),
+          if (onCall != null)
+            InkWell(
+              key: const Key('confirm-call'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: onCall,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.call_outlined, color: z.primary, size: 24),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

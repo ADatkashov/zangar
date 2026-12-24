@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_info_card.dart';
 import 'job_map_screen.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
@@ -139,6 +140,8 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
                   height: 1.25,
                 ),
               ),
+              if (widget.action != JobAction.accept && job.orderNumber != null)
+                Text(job.serviceTitle, style: t.bodyMedium?.copyWith(color: z.ink)),
             ],
           ),
         ),
@@ -147,97 +150,7 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
       ],
     );
 
-    Widget mapIconButton(Key key) {
-      final dark = Theme.of(context).brightness == Brightness.dark;
-      return InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(12),
-        onTap: _openMap,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(Icons.map_outlined, color: z.primary, size: 22),
-        ),
-      );
-    }
-
-    Widget mapChip(Key key, IconData icon, String label) {
-      final dark = Theme.of(context).brightness == Brightness.dark;
-      return InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(12),
-        onTap: _openMap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: z.primary, size: 18),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: z.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    Widget clientRow() {
-      final dark = Theme.of(context).brightness == Brightness.dark;
-      return Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Row(
-          children: [
-            Icon(Icons.person_outline, color: z.primary, size: 26),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s['customer'],
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: z.ink,
-                      height: 1.25,
-                    ),
-                  ),
-                  Text(job.customerName!, style: t.bodyLarge),
-                ],
-              ),
-            ),
-            if (widget.onCall != null)
-              InkWell(
-                key: const Key('confirm-call'),
-                borderRadius: BorderRadius.circular(14),
-                onTap: widget.onCall,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(Icons.call_outlined, color: z.primary, size: 24),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
+    Widget clientRow() => ActionClientRow(name: job.customerName!, onCall: widget.onCall);
 
     final children = <Widget>[];
     if (subtitle != null) {
@@ -245,7 +158,7 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
         Text(
           subtitle,
           style: widget.action == JobAction.depart
-              ? t.bodyLarge?.copyWith(fontSize: 17)
+              ? t.bodyLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w600)
               : t.bodyMedium?.copyWith(color: z.muted),
           textAlign: widget.action == JobAction.depart
               ? TextAlign.center
@@ -274,7 +187,7 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
       ),
     );
     Widget hairline() =>
-        Divider(height: 17, color: z.outline.withValues(alpha: 0.55));
+        Divider(height: 9, color: z.outline.withValues(alpha: 0.55));
 
     if (widget.action == JobAction.accept) {
       final facts = <Widget>[
@@ -369,18 +282,16 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
               ),
             ],
           ),
+          hairline(),
           actionFact(
             context,
             Icons.location_on_outlined,
             s['clientAddressLabel'],
             job.address,
-            trailing: mapChip(
-              const Key('confirm-open-map'),
-              Icons.navigation_outlined,
-              s['onMap'],
-            ),
+            trailing: JobMapChip(key: const Key('confirm-open-map'), icon: Icons.navigation_outlined, label: s['onMap'], onTap: _openMap),
           ),
-          if (job.customerName != null) clientRow(),
+          if (job.customerName != null) ...[hairline(), clientRow()],
+          hairline(),
           actionFact(
             context,
             Icons.calendar_today_outlined,
@@ -402,29 +313,27 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
           s['clientAddressLabel'],
           job.address,
           trailing: widget.action == JobAction.arrive
-              ? mapIconButton(const Key('confirm-open-map'))
+              ? ActionMapButton(key: const Key('confirm-open-map'), onTap: _openMap)
               : null,
         ),
+        hairline(),
         actionFact(
           context,
           Icons.calendar_today_outlined,
           s['plannedTime'],
           formatSlotRange(s.lang, job.slot, job.slotEnd),
         ),
-        if (widget.action == JobAction.depart)
+        if (widget.action == JobAction.depart) ...[
+          hairline(),
           actionFact(
             context,
             Icons.route_outlined,
             s['distanceAndTime'],
             '',
-            trailing: mapChip(
-              const Key('confirm-open-route'),
-              Icons.map_outlined,
-              s['openRoute'],
-            ),
+            trailing: JobMapChip(key: const Key('confirm-open-route'), icon: Icons.map_outlined, label: s['openRoute'], onTap: _openMap),
           ),
-        if (widget.action == JobAction.arrive && job.customerName != null)
-          clientRow(),
+        ],
+        if (widget.action == JobAction.arrive && job.customerName != null) ...[hairline(), clientRow()],
       ];
       children.add(card(facts));
     }
