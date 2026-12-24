@@ -70,6 +70,47 @@ def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation,
     step("photo_storage", uploaded=1, refused_non_image=True, readback="identical")
 
 
+def account_deletion_refused_with_active_order(token):
+    s, r = call("POST", "/api/v1/me/account-deletion", token, {"confirm": True})
+    expect(s == 409 and r["code"] == "active_orders", f"deletion with an active order must be refused {s} {r}")
+    step("account_deletion_active_orders", refused=409)
+
+
+def client_account(token, reviewed_order, other_token):
+    """Profile phone, own reviews, avatar in real storage and a deletion request that is cancelled again."""
+    s, pr = call("GET", "/api/v1/me/profile", token); expect(s == 200 and pr["phone"], f"verified phone on the profile {s}")
+    s, rv = call("GET", "/api/v1/me/reviews", token); expect(s == 200 and any(x["orderId"] == reviewed_order and x["rating"] == 5 for x in rv["items"]), f"own reviews {s} {rv}")
+    s, rv = call("GET", "/api/v1/me/reviews", other_token); expect(s == 200 and rv["items"] == [], f"another user must not see the review {s}")
+
+    jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)
+    s, up = call("POST", "/api/v1/me/profile/avatar", token, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)})
+    if s == 503 and os.environ.get("HS_EXPECT_PHOTOS") != "1":
+        step("avatar", storage="not_configured")
+    else:
+        expect(s == 201, f"avatar reservation {s} {up}")
+        path = f"/api/v1/me/profile/avatar/{up['id']}/confirm"
+        s, r = call("POST", path, token); expect(s == 409 and r["code"] == "not_uploaded", f"confirm before upload {s} {r}")
+        s, r = call("POST", path, other_token); expect(s == 404, f"another user must not confirm the avatar {s}")
+        expect(put_object(up["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "PUT of the avatar failed")
+        s, pr = call("POST", path, token); expect(s == 200 and pr["avatarUrl"], f"avatar confirm {s}")
+        with urllib.request.urlopen(pr["avatarUrl"], timeout=120) as response:
+            expect(response.read() == jpeg, "avatar bytes read back differ")
+        s, _ = call("DELETE", "/api/v1/me/profile/avatar", token); expect(s == 204, f"avatar delete {s}")
+        s, pr = call("GET", "/api/v1/me/profile", token); expect(s == 200 and pr["avatarUrl"] is None, f"avatar must be gone {s}")
+        step("avatar", uploaded=True, readback="identical", removed=True)
+
+    path = "/api/v1/me/account-deletion"
+    s, r = call("GET", path, token); expect(s == 200 and r["status"] == "none", f"no request yet {s} {r}")
+    s, r = call("POST", path, token, {"confirm": False}); expect(s == 400, f"unconfirmed request must be refused {s}")
+    s, first = call("POST", path, token, {"confirm": True}); expect(s == 200 and first["status"] == "pending" and first["scheduledFor"], f"request {s} {first}")
+    s, again = call("POST", path, token, {"confirm": True}); expect(s == 200 and again == first, f"repeat must keep the dates {s} {again}")
+    s, r = call("GET", path, other_token); expect(s == 200 and r["status"] == "none", f"another user has no request {s} {r}")
+    s, _ = call("GET", "/api/v1/me/profile", token); expect(s == 200, f"the account keeps working while pending {s}")
+    s, r = call("DELETE", path, token); expect(s == 200 and r["status"] == "none", f"cancel {s} {r}")
+    s, r = call("GET", path, token); expect(s == 200 and r["status"] == "none", f"cancelled request {s} {r}")
+    step("account_deletion", requested=True, repeated_kept_dates=True, cancelled=True)
+
+
 def expect(cond, msg):
     if not cond:
         raise AssertionError(msg)
@@ -157,6 +198,7 @@ def main():
         s, err = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/confirm", p); expect(s == 409 and err["code"] == "invalid_state", f"second decision {s} {err}")
         s, hidden = call("GET", f"/api/v1/booking-requests/{first['id']}", b); expect(s == 404, "another consumer must not see the booking")
         step("confirmation", booking=first["id"], pending_to="confirmed", consumer_sees="confirmed")
+        account_deletion_refused_with_active_order(a)
 
         # --- V3-V6: Pro lifecycle, estimates, photos, review, dispute, Control resolution ------------------------------
         s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
@@ -216,6 +258,7 @@ def main():
         s, pr = call("GET", "/api/v1/me/profile", a); expect(s == 200 and pr["displayName"] == "DEV smoke", f"profile must persist {s} {pr}")
         s, pr2 = call("GET", "/api/v1/me/profile", pt); expect(s == 200 and pr2["displayName"] != "DEV smoke", "another user must not see the profile")
         step("profile")
+        client_account(a, jid, b)
         sup = str(uuid.uuid4())
         s, sr = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 201 and sr["status"] == "open", f"support create {s} {sr}")
         s, sr2 = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 200 and sr2["id"] == sup, f"support retry {s} {sr2}")

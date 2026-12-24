@@ -19,8 +19,11 @@ import 'strings.dart';
 /// Schedule tab: own assigned jobs by week/month plus the availability switch.
 /// The corporate working schedule is read-only here (the company owns it in ZANGAR Business).
 class ScheduleScreen extends StatefulWidget {
-  const ScheduleScreen({super.key, required this.api});
+  const ScheduleScreen({super.key, required this.api, this.initialMode = 'day'});
   final JobsApi api;
+
+  /// day | week | month; day (ref 57) is the default view.
+  final String initialMode;
 
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -33,8 +36,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Object? _error;
   bool _loading = true;
   late DateTime _selected = scheduleDay(DateTime.now());
-  String _mode =
-      'day'; // day | week | month (ref 57 day timeline is the default view)
+  late String _mode = widget.initialMode;
   late DateTime _monthCursor = DateTime(
     DateTime.now().year,
     DateTime.now().month,
