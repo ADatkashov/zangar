@@ -51,6 +51,13 @@ Before: DEV captures `control-sec-{clients,business,specialists}` (phone, EN) an
 Limits: the dedupe observer watches the root navigator only, so it covers the phone layout, not pushes into the wide layout's per-section navigators. Detail pages 039-048 and 028-035 and the client card 010-014 were not re-compared in this pass. City is shown as the raw server code (`almaty`).
 
 
+## DEV-захват разделов 2026-12-24 (APK run 51517959043, capture run 51520168657)
+Снимки: `design/verification/control/dev-51520168657-*.png`, light и dark. Просмотрены только light; это не попиксельное сравнение с референсами.
+- Режим обслуживания грузится после выдачи runtime-прав (#898, DB run 51517233110).
+- Финансы и споры: «Not enough permissions», администраторы недоступны — B-RBAC-DEV.
+- Заглушка «Администраторов» утверждала, что API нет; заменена на сообщение о нехватке прав.
+- Остальные разделы показывают данные DEV.
+
 ## Следующий шаг
 1. Дождаться CI по #741 → merge (если рулсет позволяет) → DEV capture control.
 2. Малый PR: backend `GET /control/dashboard` — оборот, топ городов, средняя оценка, доля своевременных (после проверки колонок); затем Flutter 006 по ref-060 без доставок/курьеров.

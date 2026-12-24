@@ -22,7 +22,7 @@ const commonRu = <String, String>{
   'blockedAnalytics': 'Аналитические агрегаты ещё не подключены к backend.',
   'blockedGeography':
       'Административный контур географии ещё не подключён к backend.',
-  'blockedAdmins': 'Управление администраторами не доступно из приложения: контур Identity не экспонирует такой API.',
+  'blockedAdmins': 'Недостаточно прав. Раздел доступен оператору с правом управления администраторами или просмотра журнала действий.',
   'accessHome': 'Вернуться на главную',
   'overviewUnavailable': 'Не удалось загрузить',
   'sendReply': 'Отправить ответ',
@@ -82,7 +82,7 @@ const commonKk = <String, String>{
   'blockedAnalytics': 'Аналитикалық агрегаттар backend-ке әлі қосылмаған.',
   'blockedGeography':
       'Географияның әкімшілік контуры backend-ке әлі қосылмаған.',
-  'blockedAdmins': 'Әкімшілерді басқару қолданбадан қолжетімді емес: Identity контуры мұндай API бермейді.',
+  'blockedAdmins': 'Құқық жеткіліксіз. Бөлім әкімшілерді басқару немесе әрекеттер журналын көру құқығы бар операторға қолжетімді.',
   'accessHome': 'Басты бетке',
   'overviewUnavailable': 'Жүктеу мүмкін болмады',
   'sendReply': 'Жауап жіберу',
@@ -142,7 +142,7 @@ const commonEn = <String, String>{
   'blockedAnalytics':
       'Analytics aggregates are not connected to the backend yet.',
   'blockedGeography': 'The admin geography backend is not connected yet.',
-  'blockedAdmins': 'Administrator management is not available from the app: the Identity platform does not expose such an API.',
+  'blockedAdmins': 'Not enough permissions. This section needs the right to manage administrators or to view the audit log.',
   'accessHome': 'Back to home',
   'overviewUnavailable': 'Could not load',
   'sendReply': 'Send reply',
