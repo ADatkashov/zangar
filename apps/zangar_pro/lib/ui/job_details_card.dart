@@ -48,35 +48,30 @@ class JobDetailsCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-          child: Row(
+          // The status pill drops to its own line rather than cutting the order number (DEV frame 2026-12-24).
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: ZSpace.sm,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(
-                  job.orderNumber == null
-                      ? job.serviceTitle
-                      : s['orderNumberTitle'].replaceAll(
-                          '{n}',
-                          job.orderNumber!,
-                        ),
-                  key: const Key('job-order-number'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: z.ink,
-                  ),
+              Text(
+                job.orderNumber == null
+                    ? job.serviceTitle
+                    : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!),
+                key: const Key('job-order-number'),
+                style: TextStyle(
+                  fontFamily: 'Manrope',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: z.ink,
                 ),
               ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: ProStatusPill(
-                  key: const Key('job-status'),
-                  status: job.status,
-                  label: statusLabel(s, job.status),
-                  big: true,
-                ),
+              ProStatusPill(
+                key: const Key('job-status'),
+                status: job.status,
+                label: statusLabel(s, job.status),
+                big: true,
               ),
             ],
           ),

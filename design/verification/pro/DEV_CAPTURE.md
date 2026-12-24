@@ -16,3 +16,10 @@ No side-by-side comparison with the owner references was done on these frames, s
 1. Profile: the white "Профиль" title sat flush against the top edge of the green band. Fixed in code after this capture (top inset 2 -> 12 dp, header height unchanged; not re-captured on device). The company line is still truncated ("… · …").
 2. Closed: refs 7/10 also show the page title under the logo bar, so it is not a deviation.
 3. Home "today" counters are all 0 while the orders tab shows 17 completed fixture orders (all dated 9 Dec): consistent with "today", but DEV has no job for today, so the nearest-order card and the active states are not visible on DEV yet.
+
+## Second capture (2026-12-24), run 51507850375 (APK run 51422123231)
+Run **failed**: the emulator died during the reviews step, so there are light frames only and no dark or reviews frames. Signed in normally.
+- `dev/pro-profile-fixed.jpg`: the profile title inset (#878) is confirmed on device.
+- `dev/pro-job.jpg`: first job-details frame. Found: the order number was cut ("Заказ №Z-1000…"). Fixed in code (the status pill now wraps below; test `test/job_header_test.dart`), not re-captured.
+- The bottom frame equals the top one (the content fits or the scroll did nothing); not verified further.
+No reference comparison of the job screen was done in this note; no status raised.
