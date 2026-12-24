@@ -396,3 +396,7 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 - Local: home-services full test suite and zangar_business tests/analyze pass, architecture and complexity gates pass.
 - Blocker (DEV): `dev-app-login-capture.yml` verify_business failed twice at the same point (runs 51285221922, 51414180806): orders list captured, then the emulator disappears before order detail (`adb: device 'emulator-5554' not found`). Cause unknown; next step is to capture logcat/emulator log for that step or try a larger emulator RAM, not to re-dispatch unchanged.
 - Open: services extras card, service status screen and finance screen are not yet gated by role in the app (server does enforce); major visual gaps listed in MATRIX (mostly missing backend data, ref 53 day timeline).
+
+## Business handoff 2026-12-24
+- #879 and #885 merged (reschedule reason V76, role gating, navigation guards, i18n fixes, visual re-check fixes).
+- DEV capture: runs 51285221922, 51414180806, 51423411319 all lost the emulator right after the orders list, around opening an order with the native KUNDE map (cause not proven). The Business tour now runs the order detail last so the other screens are captured regardless. Next: dispatch once, compare the captured screens with references, then investigate the map on software GPU separately (KUNDE itself must not be modified).

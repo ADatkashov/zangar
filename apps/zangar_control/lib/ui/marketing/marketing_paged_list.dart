@@ -26,12 +26,18 @@ class MarketingPagedList<T> extends StatefulWidget {
     required this.rowBuilder,
     required this.statusPrefix,
     this.note,
+    this.filters,
+    this.refreshKey,
   });
   final String keyPrefix;
   final MktFetch<T> fetch;
   final Widget Function(BuildContext context, T row) rowBuilder;
   final String statusPrefix;
   final String? note;
+
+  /// Extra filter controls under the search field; the owner changes [refreshKey] to re-run the query.
+  final Widget? filters;
+  final Object? refreshKey;
 
   @override
   State<MarketingPagedList<T>> createState() => _MarketingPagedListState<T>();
@@ -52,6 +58,15 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(MarketingPagedList<T> old) {
+    super.didUpdateWidget(old);
+    if (old.refreshKey != widget.refreshKey) {
+      _page = 0;
+      _load();
+    }
   }
 
   @override
@@ -143,6 +158,10 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
           },
         ),
         const SizedBox(height: ZSpace.sm),
+        if (widget.filters != null) ...[
+          widget.filters!,
+          const SizedBox(height: ZSpace.xs),
+        ],
         Wrap(
           runSpacing: ZSpace.xs,
           children: [

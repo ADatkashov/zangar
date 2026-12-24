@@ -10,6 +10,7 @@ import 'marketing_test.dart' show FakeBanners;
 class FakeCenter implements MarketingCenterApi {
   Object? dashError;
   final queries = <String>[];
+  final kinds = <String>[];
 
   @override
   Future<MarketingDashboard> dashboard({DateTime? from, DateTime? to}) async {
@@ -46,6 +47,7 @@ class FakeCenter implements MarketingCenterApi {
   @override
   Future<MktPage<MktPromoRow>> promos({String status = '', String kind = '', String q = '', int offset = 0, int limit = 20}) async {
     queries.add('promos:$status:$q:$offset');
+    kinds.add(kind);
     return parsePromoPage({
       'items': [
         {'id': 'p1', 'code': 'HOME10', 'kind': 'percent', 'value': 10, 'audienceRule': 'all', 'serviceCode': null, 'minOrderTenge': 0, 'totalLimit': 500, 'perUserLimit': 1, 'used': 7, 'budgetTenge': null, 'spentTenge': 0, 'startsAt': '2026-12-01T00:00:00', 'endsAt': '2026-12-31T00:00:00', 'status': 'active'},
@@ -130,18 +132,20 @@ void main() {
     expect(find.byKey(const Key('mc-kpi-orders')), findsOneWidget);
   });
 
-  testWidgets('promos: code-only rows with the no-name/no-edit note and server filtering', (t) async {
+  testWidgets('promos: code-only rows with server status and type filtering', (t) async {
     final c = FakeCenter();
     await _pump(t, c);
     await t.tap(find.byKey(const Key('mkt-tab-2')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('mp-row-p1')), findsOneWidget);
     expect(find.text('HOME10'), findsOneWidget);
-    expect(find.byKey(const Key('mp-note')), findsOneWidget);
     expect(find.byKey(const Key('mkt-create')), findsNothing); // banner create belongs to the banners tab
     await t.tap(find.byKey(const Key('mp-st-active')));
     await t.pumpAndSettle();
     expect(c.queries.last, 'promos:active::0');
+    await t.tap(find.byKey(const Key('mp-kind-fixed')));
+    await t.pumpAndSettle();
+    expect(c.kinds.last, 'fixed');
   });
 
   testWidgets('campaigns: budget, spend, views and orders from the server', (t) async {

@@ -209,10 +209,10 @@ class _CatalogTabState extends State<CatalogTab> {
                       onChanged: _searchChanged,
                       onSubmitted: (_) => _openSearch(),
                       maxLength: 120,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: TextInputAction.search, textAlignVertical: TextAlignVertical.center,
                       style: zHomeText(size: u(20), color: colors.ink),
                       decoration: InputDecoration(
-                        counterText: '',
+                        constraints: const BoxConstraints(minHeight: 48), counterText: '',
                         isDense: true,
                         prefixIconConstraints: const BoxConstraints(),
                         contentPadding: EdgeInsets.symmetric(vertical: u(10.5)),

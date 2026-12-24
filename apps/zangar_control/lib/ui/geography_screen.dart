@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/unsaved_guard.dart';
 import '../admin/access.dart';
+import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
 import '../geo/geo_api.dart';
 import 'admins/admin_parts.dart' show TopTab;
@@ -90,6 +91,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    AccessScope.maybeOf(context); // zone editing follows the operator's permissions once they arrive
     final all = _items;
     final q = _query.trim().toLowerCase();
     final visible = [
@@ -220,9 +222,11 @@ class _GeographyScreenState extends State<GeographyScreen> {
                           children: [
                             Text(c.name(s.lang), style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                             Text(
-                              c.hasBox
-                                  ? '${c.slug} · ${_coord(c.south)} → ${_coord(c.north)}'
-                                  : '${c.slug} · ${s['geoNoBox']}',
+                              [
+                                c.slug,
+                                if (c.centerLat != null && c.centerLon != null) '${_coord(c.centerLat)}, ${_coord(c.centerLon)}',
+                                if (!c.hasBox) s['geoNoBox'],
+                              ].join(' · '),
                               style: t.bodySmall?.copyWith(color: z.muted),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

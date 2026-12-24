@@ -31,7 +31,9 @@ class ZHomeHeader extends StatelessWidget {
             key: const Key('open-notifications'),
             onTap: onBell,
             radius: u(40),
-            child: SizedBox(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: SizedBox(
               width: u(56),
               height: u(56),
               child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
@@ -45,6 +47,7 @@ class ZHomeHeader extends StatelessWidget {
                   ),
               ]),
             ),
+            ),
           ),
         ),
       ]),
@@ -53,8 +56,11 @@ class ZHomeHeader extends StatelessWidget {
         key: const Key('home-city'),
         onTap: onCity,
         borderRadius: BorderRadius.circular(u(12)),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: u(6)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.location_on_outlined, size: u(38), color: c.ink),
             SizedBox(width: u(14)),
@@ -62,6 +68,7 @@ class ZHomeHeader extends StatelessWidget {
             SizedBox(width: u(8)),
             Icon(Icons.keyboard_arrow_down_rounded, size: u(34), color: c.ink),
           ]),
+          ),
         ),
       ),
     ]));
@@ -89,7 +96,7 @@ class ZHomeSearchBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(u(40)),
         onTap: onTap,
         child: Container(
-          constraints: BoxConstraints(minHeight: u(80)),
+          constraints: BoxConstraints(minHeight: u(80) < 48 ? 48 : u(80)),
           padding: EdgeInsets.symmetric(horizontal: u(40)),
           child: Row(children: [
             Icon(Icons.search_rounded, size: u(42), color: c.ink),
@@ -213,13 +220,16 @@ class ZSectionHeader extends StatelessWidget {
           key: actionKey,
           onTap: onAction,
           borderRadius: BorderRadius.circular(u(12)),
-          child: Padding(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
             padding: EdgeInsets.symmetric(horizontal: u(6), vertical: u(10)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(action!, style: zHomeText(size: u(34), weight: FontWeight.w600, color: c.accent)),
               SizedBox(width: u(4)),
               Icon(Icons.chevron_right_rounded, size: u(40), color: c.accent),
             ]),
+          ),
           ),
         ),
     ]);
@@ -301,8 +311,8 @@ class ZPopularCard extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               image ?? DecoratedBox(decoration: BoxDecoration(color: c.tile), child: Center(child: Icon(Icons.home_repair_service_outlined, size: u(70), color: c.accent.withValues(alpha: 0.5)))),
               Positioned(
-                top: u(16),
-                right: u(16),
+                top: (u(16) - (u(54) < 48 ? (48 - u(54)) / 2 : 0)).clamp(0, double.infinity),
+                right: (u(16) - (u(54) < 48 ? (48 - u(54)) / 2 : 0)).clamp(0, double.infinity),
                 child: Semantics(
                   button: true,
                   toggled: favorite,
@@ -311,11 +321,16 @@ class ZPopularCard extends StatelessWidget {
                     key: const Key('favorite-toggle'),
                     behavior: HitTestBehavior.opaque,
                     onTap: onFavorite,
-                    child: Container(
-                      width: u(54),
-                      height: u(54),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Icon(favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: u(34), color: favorite ? const Color(0xFFE11D48) : const Color(0xFF14123F)),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      child: Center(
+                        child: Container(
+                          width: u(54),
+                          height: u(54),
+                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                          child: Icon(favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: u(34), color: favorite ? const Color(0xFFE11D48) : const Color(0xFF14123F)),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -380,7 +395,7 @@ class ZHomeNavBar extends StatelessWidget {
                       key: items[i].key,
                       onTap: () => onSelected(i),
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: u(96)),
+                        constraints: BoxConstraints(minHeight: u(96) < 48 ? 48 : u(96)),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           Icon(i == index ? items[i].activeIcon : items[i].icon, size: u(58), color: i == index ? c.accent : c.navIdle),
                           SizedBox(height: u(2)),
