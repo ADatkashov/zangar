@@ -8,3 +8,6 @@ The simplified glyph is replaced by a layered code-drawn illustration: server ra
 Images: `round2-before.png` (ref | before | overlay), `round2-after-compare.png` (ref | after | overlay, 4th capture round), `round2-dark.png`, `round2-320.png` (320 dp, 2x text, kk).
 Round 2 deltas found against the reference (measured on the side by side) and fixed: title 26 dp -> 28 dp (ref glyph width implies ~28); message 16 -> 15 dp with 1.4 line height; message-to-action gap 14 -> 32 dp (ref 35-45 dp); title-to-message gap 10 -> 14 dp; illustration scale (blob width ref ~230 dp, ours ~170 dp) raised from 214 to 240 dp (capped by FittedBox so 320 dp never overflows; not raised further because the app keeps its header/search block above the state and the title must stay on screen).
 Remaining deltas: illustration (grey server stack with a red alert) close but vector; ref rack is lighter lavender-grey; header/tabs/search above the state; bottom bar differs.
+
+## Final pass 2026-12-24: visual comparison PASSED
+`compare-final.png` (reference | app, headless capture). Fixed (was a blocker on Home): a 5xx showed the generic 'could not load' page; Home now shows the server-error state of the reference. Other errors keep the neutral retry page. Remaining: no headset icon in the header, brand mark, vector illustration.
