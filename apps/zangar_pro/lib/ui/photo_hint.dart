@@ -86,3 +86,31 @@ class _Banner extends StatelessWidget {
     );
   }
 }
+
+/// Dashed rounded outline of the empty photo drop zone (ref 46).
+class DashedBorderPainter extends CustomPainter {
+  const DashedBorderPainter(this.color, {this.radius = 16});
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var at = 0.0; at < metric.length; at += 10) {
+        canvas.drawPath(metric.extractPath(at, at + 6), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedBorderPainter old) =>
+      old.color != color || old.radius != radius;
+}

@@ -206,6 +206,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
   }
 
+  Widget? _hint(bool uploading, bool empty) {
+    if (uploading) return const PhotoUploadingHint();
+    return _canAdd && empty ? PhotoHint(kind: _kind) : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -226,14 +231,15 @@ class _PhotosSectionState extends State<PhotosSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Ref 46: on a dedicated stage screen the hint sits above the counter.
+        if (widget.fixedKind != null) ?_hint(queueOnly && uploading, visible.isEmpty),
         if (!queueOnly) PhotosHeader(
           title: widget.fixedKind != null ? s['photosList_${widget.fixedKind!.name}'] : s['photosTitle'],
           count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
           max: widget.fixedKind != null ? maxPhotosPerJob : null,
         ),
         const SizedBox(height: ZSpace.sm),
-        if (queueOnly && uploading) const PhotoUploadingHint()
-        else if (_canAdd && (widget.fixedKind == null || visible.isEmpty)) PhotoHint(kind: _kind),
+        if (widget.fixedKind == null) ?_hint(false, true),
         if (_loadError != null)
           Row(children: [
             Expanded(child: Text(s[_loadError!], style: t.bodyMedium?.copyWith(color: z.danger))),
@@ -319,15 +325,14 @@ class _PhotosSectionState extends State<PhotosSection> {
         ),
       );
 
-  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Container(
+  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+        child: CustomPaint(
         key: const Key('photo-dropzone'),
+        painter: DashedBorderPainter(z.primary.withValues(alpha: 0.5)),
+        child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        margin: const EdgeInsets.only(bottom: ZSpace.sm),
-        decoration: BoxDecoration(
-          border: Border.all(color: z.primary.withValues(alpha: 0.4), width: 1.2),
-          borderRadius: BorderRadius.circular(16),
-        ),
         child: Column(children: [
           Icon(Icons.photo_camera_outlined, color: z.primary, size: 34),
           const SizedBox(height: 8),
@@ -335,6 +340,8 @@ class _PhotosSectionState extends State<PhotosSection> {
           const SizedBox(height: 4),
           Text(s['photoDropBody'], textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: z.muted)),
         ]),
+        ),
+        ),
       );
 }
 

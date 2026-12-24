@@ -10,3 +10,9 @@ Capture `pro44d` (headless 512x768 at 2x, light) vs the exact reference; images 
 Same changes as screen 43 (shared EstimateDetailScreen). The approved capture now matches the mock's composition: green banner, order card, grouped table sections with tinted subtotals, tinted total band.
 Kept (data absent): 'Согласовано' time, client tile (client name is not shown on this screen by rule), 'Смета подтверждена' footer (status, not an action - no fake control), estimate number.
 Status stays DESIGN_LOCAL_VERIFIED (headless, not device/DEV); not VISUAL_VERIFIED.
+
+## Finishing pass
+Finishing pass (2026-12-24): headless capture (not device/DEV) compared with the exact reference; image `compare-finish.png` (reference | capture | 50% overlay).
+Denser tables, column header no longer wraps, client tile from real customerName.
+Remaining deviations: No estimate number, approval time, menu; no "Смета подтверждена" footer (it would be a dead control). Cream background is the app theme.
+Verdict of the headless visual comparison: PASSED. Matrix status unchanged.

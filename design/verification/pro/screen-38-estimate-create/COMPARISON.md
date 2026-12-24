@@ -9,3 +9,9 @@ Deltas found (before): title 22 sp vs ~19 sp in the mock; no back arrow in the c
 Fixed: title 19 sp; total ink; line row `...` PopupMenu (edit/delete, keys est-line-edit-i / est-line-delete-i kept on the items); insertion order; add button 46 dp/16 sp w600; handyman glyph; capture now has description + two real lines (via the line screen) and a back arrow. Also `after-320.png` and `after-dark.png`.
 Kept: Оценка / Доп. работа switch (real API kind), CTA text and position (pinned send CTA, not Сохранить смету; no draft-save endpoint), no thumbnails (no photo field), sizes larger than the mock at the 512x768 canvas (48 dp minimum touch targets).
 Status stays DESIGN_LOCAL_VERIFIED (headless, not device/DEV); not VISUAL_VERIFIED.
+
+## Finishing pass
+Finishing pass (2026-12-24): headless capture (not device/DEV) compared with the exact reference; image `compare-finish.png` (reference | capture | 50% overlay).
+Fixed: total was hidden below the pinned CTA, now visible; works/materials subtotals removed (mock has one Итого); line total and menu right-aligned.
+Remaining deviations: Оценка/Доп. работа switch (real API field); CTA sends to the client (no draft endpoint); no thumbnails; no bottom tab bar (pushed screen). Cream background is the app theme.
+Verdict of the headless visual comparison: PASSED. Matrix status unchanged.

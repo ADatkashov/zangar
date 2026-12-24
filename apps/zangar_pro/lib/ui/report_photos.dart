@@ -15,6 +15,7 @@ Widget reportPhotoGroup(
   int count,
   Future<String?> url, {
   bool captionOnPhoto = false,
+  double height = 104,
 }) {
   final z = ZangarColors.of(context);
   final dark = Theme.of(context).brightness == Brightness.dark;
@@ -50,7 +51,7 @@ Widget reportPhotoGroup(
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Container(
-            height: 104,
+            height: height,
             color: ProPalette.tile(dark),
             child: Stack(
               fit: StackFit.expand,

@@ -77,16 +77,8 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
     final approvedTotal = widget.estimates
         .where((e) => e.status == EstimateStatus.approved)
         .fold<int>(0, (a, e) => a + e.amountTenge);
-    final beforeCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded,
-        )
-        .length;
-    final afterCount = widget.photos
-        .where(
-          (p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded,
-        )
-        .length;
+    final beforeCount = widget.photos.where((p) => p.kind == PhotoKind.before && p.status == PhotoStatus.uploaded).length;
+    final afterCount = widget.photos.where((p) => p.kind == PhotoKind.after && p.status == PhotoStatus.uploaded).length;
     final orderTitle = job.orderNumber == null
         ? job.serviceTitle
         : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
@@ -104,10 +96,10 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
     }
 
     Widget summaryRow(IconData icon, String text, {String? boldValue}) {
-      final style = TextStyle(fontSize: 16, color: z.ink, height: 1.3);
+      final style = TextStyle(fontSize: 14.5, color: z.ink, height: 1.3);
       return Column(
         children: [
-          Divider(height: 24, color: z.outline.withValues(alpha: 0.6)),
+          Divider(height: 16, color: z.outline.withValues(alpha: 0.6)),
           Row(
             children: [
               Icon(icon, color: z.primary, size: 24),
@@ -136,9 +128,10 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
     return Scaffold(
       appBar: proSubAppBar(context, s['completeScreenTitle']),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         children: [
           ZCard(
+            padding: const EdgeInsets.all(12),
             child: ReportOrderHeader(
               tile: tile(Icons.assignment_turned_in_outlined),
               title: Column(
@@ -181,8 +174,9 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
               ),
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
           ZCard(
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -190,7 +184,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                   s['completeSummaryTitle'],
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 19,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -206,8 +200,9 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
           ZCard(
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -215,7 +210,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                   '${s['photosResultTitle']} (${beforeCount + afterCount})',
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 17.5,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -247,7 +242,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: 10),
           const _CompleteWarning(),
         ],
       ),
@@ -262,7 +257,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                 key: const Key('action-confirm'),
                 onPressed: _busy ? null : _confirm,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
+                  minimumSize: const Size.fromHeight(50),
                   backgroundColor: ProKit.ctaOf(context),
                   foregroundColor: ProKit.onCtaOf(context),
                   shape: RoundedRectangleBorder(
@@ -280,7 +275,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                 key: const Key('complete-cancel'),
                 onPressed: _busy ? null : () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                  minimumSize: const Size.fromHeight(48),
                   foregroundColor: z.ink,
                   side: BorderSide(color: z.outline),
                   shape: RoundedRectangleBorder(
@@ -309,7 +304,7 @@ class _CompleteWarning extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       key: const Key('complete-warning'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF3A2E12) : const Color(0xFFFFF3D6),
         borderRadius: BorderRadius.circular(14),
@@ -330,7 +325,7 @@ class _CompleteWarning extends StatelessWidget {
                 Text(
                   s['completeWarningTitle'],
                   style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: z.ink,
                     height: 1.3,
@@ -339,7 +334,7 @@ class _CompleteWarning extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   s['confirmCompleteBody'],
-                  style: t.bodyMedium?.copyWith(color: z.ink),
+                  style: t.bodySmall?.copyWith(color: z.ink),
                 ),
               ],
             ),
