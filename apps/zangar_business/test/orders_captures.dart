@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_business/ui/employee_profile_route.dart';
 import 'package:zangar_business/orders/models.dart';
 
 import 'support/incoming_order_fixture.dart';
@@ -50,11 +51,11 @@ void registerOrdersCaptures() {
       customerName: 'Ануар М.',
       problemPhotoCount: 2,
     );
-    await captureScreen(t, 'order_detail', OrderScreen(order: o, api: a));
+    await captureScreen(t, 'order_detail', withEmployeeProfile(OrderScreen(order: o, api: a)));
     await captureScreen(
       t,
       'order_detail_more',
-      OrderScreen(order: o, api: a),
+      withEmployeeProfile(OrderScreen(order: o, api: a)),
       settle: (t) async {
         await t.pumpAndSettle();
         await t.drag(find.byType(Scrollable).first, const Offset(0, -520));

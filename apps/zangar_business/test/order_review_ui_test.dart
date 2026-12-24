@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/problem_photos.dart';
+import 'package:zangar_business/ui/employee_profile_route.dart';
+import 'package:zangar_business/ui/order_screen.dart';
 
 import 'order_fixtures.dart';
 
@@ -85,8 +87,15 @@ void main() {
   });
 
   testWidgets('the executor card opens the employee profile', (t) async {
-    final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')]);
-    await _open(t, api);
+    final o = order(OrderStatus.assigned, sp: 'sp1');
+    await t.pumpWidget(MaterialApp(
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => withEmployeeProfile(child!),
+      home: OrderScreen(order: o, api: FakeApi([o])),
+    ));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('order-specialist-open')), 120);
     await t.ensureVisible(find.byKey(const Key('order-specialist-open')));
     await t.pumpAndSettle();

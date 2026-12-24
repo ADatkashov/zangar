@@ -13,6 +13,7 @@ import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
 import 'ui/biz_chrome.dart';
+import 'ui/employee_profile_route.dart';
 import 'ui/home_shell.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/orders_scope.dart';
@@ -210,7 +211,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: child ?? const SizedBox.shrink())),
+      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(child ?? const SizedBox.shrink()))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

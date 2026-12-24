@@ -15,7 +15,7 @@ import 'order_presentation.dart';
 import 'specialist_picker.dart';
 import 'strings.dart';
 import 'order_bottom_bar.dart';
-import 'employee_screen.dart';
+import 'employee_profile_scope.dart';
 import 'order_problem_photos.dart';
 import 'order_progress_card.dart';
 import 'order_comment_card.dart';
@@ -287,15 +287,20 @@ class _OrderScreenState extends State<OrderScreen> {
     compact: _executing,
   );
 
+  VoidCallback? _openProfile() {
+    final scope = EmployeeProfileScope.of(context);
+    final specialist = _executor;
+    if (scope == null || specialist == null) return null;
+    return () => scope.open(context, widget.api, specialist);
+  }
+
   Widget _specialist() => OrderSpecialistCard(
     order: _order,
     specialist: _executor,
     stats: _executorStats,
     busy: _busy,
     onCall: () => dialSpecialist(_executor?.phone),
-    onOpen: _executor == null
-        ? null
-        : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EmployeeScreen(api: widget.api, specialist: _executor!))),
+    onOpen: _openProfile(),
   );
 
   @override

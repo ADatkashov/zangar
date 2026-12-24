@@ -61,11 +61,14 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   String _query = '';
   _PickFilter _filter = _PickFilter.all;
 
+  /// The current specialist is never offered as their own replacement.
+  List<Specialist> get _candidates => [for (final x in widget.specialists) if (x.id != widget.assignedId) x];
+
   @override
   void initState() {
     super.initState();
     // Ref 21 preselects the first candidate; loaders below may mark them busy.
-    _selected = widget.specialists.where((s) => s.available && s.id != widget.assignedId).firstOrNull;
+    _selected = _candidates.where((s) => s.available).firstOrNull;
     final api = widget.api;
     final slot = widget.slot;
     if (api != null && slot != null) _loadAvailability(api, slot);
@@ -150,7 +153,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   void _fixSelection() {
     final selected = _selected;
     if (selected != null && _isBusy(selected)) {
-      _selected = widget.specialists.where((s) => s.id != widget.assignedId && !_isBusy(s)).firstOrNull;
+      _selected = _candidates.where((s) => !_isBusy(s)).firstOrNull;
     }
   }
 
@@ -305,7 +308,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       avatar: _avatar(current.name),
       rating: _ratingLine(s, current),
       onReplace: () {
-        final firstFree = widget.specialists.where((x) => x.id != widget.assignedId && !_isBusy(x)).firstOrNull;
+        final firstFree = _candidates.where((x) => !_isBusy(x)).firstOrNull;
         if (firstFree != null) setState(() => _selected = firstFree);
       },
     );
@@ -346,7 +349,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     final s = Strings.of(context);
     final colors = ZangarColors.of(context);
     final theme = Theme.of(context);
-    final candidates = [for (final x in widget.specialists) if (x.id != widget.assignedId) x];
+    final candidates = _candidates;
     final freeCount = candidates.where((x) => !_isBusy(x)).length;
     final busyCount = candidates.length - freeCount;
     final visible = [
