@@ -45,7 +45,7 @@ class ClientTourTest(unittest.TestCase):
     def test_profile_part_names_each_capture_after_its_screen(self):
         ui = FakeUi()
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
-        for part in ("settings", "account", "support"):
+        for part in ("settings", "account", "sessions", "support"):
             dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), part)
         for name in ("my-reviews", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)

@@ -986,6 +986,10 @@ def _business_flow(package, output):
             raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
+        # The profile is tabbed (ref 56): the calendar sits on «Schedule», the schedule editor on «Actions».
+        tap(wait_for(package, lambda tree: labelled(tree, {"Schedule", "График", "Кесте"}), "Business employee schedule tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-schedule"))
         # Activity calendar of the same specialist (month grid from the partner bookings list).
         # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
         # timed out on the schedule button below the activity button).
@@ -1001,7 +1005,10 @@ def _business_flow(package, output):
         capture_png(screen("employee-activity"))
         back()
         # Personal weekly schedule editor of the same specialist.
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", attempts=8))
+        tap(wait_for(package, lambda tree: labelled(tree, {"Actions", "Действия", "Әрекеттер"}), "Business employee actions tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-actions"))
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Set up schedule", "Настроить график", "Кестені баптау"}), "Business specialist schedule button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
@@ -2034,7 +2041,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "support"), help="Client role: read-only sweep of the order, profile or settings screens")
+    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "sessions", "support"), help="Client role: read-only sweep of the order, profile or settings screens")
     args = parser.parse_args()
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")

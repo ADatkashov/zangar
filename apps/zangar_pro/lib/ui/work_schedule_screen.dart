@@ -32,6 +32,7 @@ class WorkScheduleScreen extends StatefulWidget {
     required this.me,
     required this.days,
     required this.onMeChanged,
+    this.loadDays = false,
   });
   final JobsApi api;
   final ProMe me;
@@ -40,6 +41,9 @@ class WorkScheduleScreen extends StatefulWidget {
   final List<ProScheduleDay>? days;
   final ValueChanged<ProMe> onMeChanged;
 
+  /// The caller has no schedule yet (profile entry): fetch it here, behind a progress bar.
+  final bool loadDays;
+
   @override
   State<WorkScheduleScreen> createState() => _WorkScheduleScreenState();
 }
@@ -47,6 +51,29 @@ class WorkScheduleScreen extends StatefulWidget {
 class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
   DateTime _selected = scheduleDay(DateTime.now());
   late bool _available = widget.me.available;
+  late List<ProScheduleDay>? _days = widget.days;
+  late bool _loading = widget.loadDays;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loadDays) _load();
+  }
+
+  Future<void> _load() async {
+    List<ProScheduleDay>? days;
+    try {
+      days = await widget.api.companySchedule();
+    } catch (_) {
+      days = null; // shown as unavailable
+    }
+    if (mounted) {
+      setState(() {
+        _days = days;
+        _loading = false;
+      });
+    }
+  }
 
   Future<void> _tab(String tab) async {
     if (tab == 'calendar') return Navigator.of(context).pop('month');
@@ -85,14 +112,17 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
           ),
           const SizedBox(height: ZSpace.sm),
           const CompanyOwnsScheduleCard(),
-          ..._schedule(s, ZangarColors.of(context)),
+          if (_loading)
+            const Padding(padding: EdgeInsets.only(top: ZSpace.md), child: LinearProgressIndicator())
+          else
+            ..._schedule(s, ZangarColors.of(context)),
         ],
       ),
     );
   }
 
   List<Widget> _schedule(Strings s, ZangarColors z) {
-    final days = widget.days;
+    final days = _days;
     if (days == null || days.isEmpty) {
       return [
         const SizedBox(height: ZSpace.md),

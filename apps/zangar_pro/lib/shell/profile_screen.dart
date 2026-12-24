@@ -11,6 +11,7 @@ import '../ui/reviews_screen.dart' show ReviewsScreen;
 import '../ui/plural.dart';
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
+import '../ui/work_schedule_screen.dart';
 import 'app_settings.dart';
 import 'profile_app_settings_screen.dart';
 import 'profile_company_screen.dart';
@@ -38,7 +39,8 @@ class ProfileScreen extends StatefulWidget {
   final JobsApi api;
 
   /// Switches the shell to the Schedule tab (the «Мой график» row); null hides the row action.
-  final VoidCallback? onOpenSchedule;
+  /// Switches to the schedule tab in the given mode (the work-schedule screen's «Календарь»).
+  final ValueChanged<String>? onOpenSchedule;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -80,6 +82,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String _todayJobsLabel(Strings s) => s.plural('todayJobs', _todayJobs ?? 0);
+
+  Future<void> _openWorkSchedule() async {
+    final me = _me;
+    // Without the profile there is nothing to show yet: the schedule tab has the error and retry states.
+    if (me == null) return widget.onOpenSchedule?.call('day');
+    final mode = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => WorkScheduleScreen(
+          api: widget.api,
+          me: me,
+          days: null,
+          loadDays: true,
+          onMeChanged: (updated) {
+            if (mounted) setState(() => _me = updated);
+          },
+        ),
+      ),
+    );
+    if (mode != null && mounted) widget.onOpenSchedule?.call(mode);
+  }
 
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(
@@ -152,7 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.calendar_month_outlined,
                       label: s['myScheduleRow'],
                       value: _todayJobs == null ? null : _todayJobsLabel(s),
-                      onTap: widget.onOpenSchedule,
+                      onTap: _openWorkSchedule,
                     ),
                     ProfileMenuRow(
                       key: const Key('profile-notifications'),
