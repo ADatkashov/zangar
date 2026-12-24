@@ -118,13 +118,31 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
       side: const BorderSide(color: Color(0xFF7025EF)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
+    // Server-side moderation may hold a new offer back: never claim it passed the check then.
+    final pending = offer.awaitsModeration;
+    final dark = theme.brightness == Brightness.dark;
     return Scaffold(
-      appBar: BizAppBar(title: Text(s['svcPublishedTitle'])),
-      body: ListView(
+      body: DecoratedBox(
+        // Ref 39: the violet header fades into the page behind the illustration.
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, .14, .36],
+            colors: [
+              dark ? const Color(0xFF3F1C94) : const Color(0xFF7636EF),
+              dark ? const Color(0xFF2A1068) : const Color(0xFFB79AF7),
+              theme.scaffoldBackgroundColor,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
         key: const Key('svc-published'),
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
-          const SizedBox(height: ZSpace.md),
+          const Align(alignment: Alignment.centerLeft, child: BizBrand()),
+          const SizedBox(height: ZSpace.xl),
           Center(
             child: CustomPaint(
               key: const Key('svc-published-badge'),
@@ -134,7 +152,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
           ),
           const SizedBox(height: ZSpace.md),
           Text(
-            s['svcPublishedSuccessTitle'],
+            s[pending ? 'svcModerationTitle' : 'svcPublishedSuccessTitle'],
             key: const Key('svc-published-title'),
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineLarge?.copyWith(
@@ -143,7 +161,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
           ),
           const SizedBox(height: ZSpace.sm),
           Text(
-            s['svcPublishedNamed'].replaceAll('{title}', offer.title),
+            s[pending ? 'svcModerationNamed' : 'svcPublishedNamed'].replaceAll('{title}', offer.title),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: colors.muted,
@@ -185,17 +203,19 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: offer.active
+                              color: offer.active && !pending
                                   ? const Color(0xFFD9FBE7)
                                   : colors.skeleton,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              offer.active
+                              pending
+                                  ? s['svcStatusModeration']
+                                  : offer.active
                                   ? s['svcActiveShort']
                                   : s['svcInactive'],
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: offer.active
+                                color: offer.active && !pending
                                     ? const Color(0xFF067647)
                                     : colors.muted,
                                 fontWeight: FontWeight.w700,
@@ -282,6 +302,8 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
             child: Text(s['svcBackToServices']),
           ),
         ],
+          ),
+        ),
       ),
     );
   }

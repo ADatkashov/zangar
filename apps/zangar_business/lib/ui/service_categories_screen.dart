@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../services/services_api.dart';
 import 'price_format.dart';
 import 'service_category_step.dart' show serviceCategoryIcon;
+import 'service_field.dart';
 import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'strings.dart';
@@ -72,7 +73,7 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
   }
 
   List<({String? id, String title})> _rows(Strings s) {
-    final offers = _offers ?? const <OfferService>[];
+    final offers = [for (final o in _offers ?? const <OfferService>[]) if (!o.archived) o];
     final query = _search.text.trim().toLowerCase();
     final rows = <({String? id, String title})>[
       for (final category in _categories ?? const <ServiceCategory>[]) (id: category.id, title: category.title(s.lang)),
@@ -114,7 +115,14 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
             key: const Key('category-search'),
             controller: _search,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s['svcCategorySearch'], border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: s['svcCategorySearch'],
+              filled: true,
+              fillColor: ZangarColors.of(context).primaryContainer.withValues(alpha: .6),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
           ),
         ),
         Expanded(
@@ -135,33 +143,33 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
   }
 
   Widget _rowCard(Strings s, ({String? id, String title}) row) {
-    final offers = _offers ?? const <OfferService>[];
+    final offers = [for (final o in _offers ?? const <OfferService>[]) if (!o.archived) o];
     final count = offers.where((offer) => offer.categoryId == row.id).length;
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    return ZCard(
+    return SoftCard(
       key: Key('category-${row.id ?? 'none'}'),
       onTap: () => _open(row.id, row.title),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-            child: Icon(serviceCategoryIcon(row.title), color: colors.onPrimaryContainer),
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(18)),
+            child: Icon(serviceCategoryIcon(row.title), color: colors.primary, size: 32),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(row.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(row.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.xs),
-                Text(serviceCountText(s.lang, count), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                Text(serviceCountText(s.lang, count), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          Icon(Icons.chevron_right, color: colors.primary),
         ],
       ),
     );
@@ -200,7 +208,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     try {
       final all = await widget.api.list();
       if (!mounted) return;
-      setState(() => _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId) offer]);
+      setState(() => _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId && !offer.archived) offer]);
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
@@ -225,8 +233,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final url = offer.imageUrl;
     Widget fallback() => Container(
-          width: 84,
-          height: 84,
+          width: 92,
+          height: 92,
           decoration: BoxDecoration(
             color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
             borderRadius: BorderRadius.circular(14),
@@ -238,8 +246,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
       borderRadius: BorderRadius.circular(14),
       child: Image.network(
         url,
-        width: 84,
-        height: 84,
+        width: 92,
+        height: 92,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) => fallback(),
       ),
@@ -273,7 +281,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           // Ref 46 header: category tile + count, add-service pill at right.
-          ZCard(
+          SoftCard(
             child: Row(
               children: [
                 Container(
@@ -322,7 +330,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
             for (final offer in offers)
               Padding(
                 padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: ZCard(
+                child: SoftCard(
+                  padding: const EdgeInsets.all(ZSpace.sm + 2),
                   key: Key('category-service-${offer.id}'),
                   onTap: _loading ? null : () => _edit(offer),
                   child: Row(
@@ -364,9 +373,15 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                               ],
                             ),
                             const SizedBox(height: ZSpace.xs),
-                            ZStatusBadge(
-                              kind: offer.active ? ZStatusKind.success : ZStatusKind.neutral,
-                              label: offer.active ? s['svcActiveShort'] : s['svcInactiveShort'],
+                            ServiceStatePill(
+                              live: offer.active && !offer.awaitsModeration && !offer.rejected,
+                              label: offer.awaitsModeration
+                                  ? s['svcStatusModeration']
+                                  : offer.rejected
+                                  ? s['svcStatusRejected']
+                                  : offer.active
+                                  ? s['svcActiveShort']
+                                  : s['svcInactiveShort'],
                             ),
                           ],
                         ),

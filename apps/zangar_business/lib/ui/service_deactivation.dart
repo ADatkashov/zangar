@@ -15,14 +15,13 @@ Future<bool> confirmDeactivateService(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => _DeactivateServiceSheet(offer: offer),
+    builder: (_) => const _DeactivateServiceSheet(),
   );
   return confirmed ?? false;
 }
 
 class _DeactivateServiceSheet extends StatelessWidget {
-  const _DeactivateServiceSheet({required this.offer});
-  final OfferService offer;
+  const _DeactivateServiceSheet();
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +37,8 @@ class _DeactivateServiceSheet extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 64,
-                height: 64,
+                width: 80,
+                height: 80,
                 decoration: BoxDecoration(
                   // Ref 44: peach tile with an orange pause emblem.
                   color: const Color(0xFFF97316).withValues(alpha: .14),
@@ -47,7 +46,7 @@ class _DeactivateServiceSheet extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.pause_circle_outline,
-                  size: 34,
+                  size: 46,
                   color: Color(0xFFF97316),
                 ),
               ),
@@ -57,30 +56,26 @@ class _DeactivateServiceSheet extends StatelessWidget {
               s['svcDeactivateTitle'],
               key: const Key('svc-deactivate-title'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              offer.title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall?.copyWith(color: colors.muted),
+              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: ZSpace.sm),
             Text(
               s['svcDeactivateBody'],
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
+              style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: ZSpace.lg),
             FilledButton(
               key: const Key('svc-deactivate-confirm'),
               onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
               child: Text(s['svcDeactivateConfirm']),
             ),
             const SizedBox(height: ZSpace.sm),
             OutlinedButton(
               key: const Key('svc-deactivate-cancel'),
               onPressed: () => Navigator.pop(context, false),
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
               child: Text(s['cancel']),
             ),
           ],

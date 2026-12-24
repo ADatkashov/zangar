@@ -6,6 +6,7 @@ import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_status_screen.dart';
 import 'price_format.dart';
+import 'service_field.dart';
 import 'service_archive.dart';
 import 'service_deactivation.dart';
 import 'service_form_screen.dart';
@@ -225,11 +226,21 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       appBar: BizAppBar(
         title: Text(s['svcDetailsTitle']),
         actions: [
-          IconButton(key: const Key('svc-details-menu'), tooltip: s['svcEditService'], onPressed: _busy ? null : _openEdit, icon: const Icon(Icons.more_horiz)),
+          if (PartnerAccessScope.of(context).canWriteOffers && !_offer.archived)
+            PopupMenuButton<bool>(
+              key: const Key('svc-details-menu'),
+              enabled: !_busy,
+              icon: const Icon(Icons.more_horiz),
+              onSelected: (status) => status ? _openStatus() : _openEdit(),
+              itemBuilder: (_) => [
+                PopupMenuItem(key: const Key('svc-details-menu-status'), value: true, child: Text(s['svcStatusTitle'])),
+                PopupMenuItem(key: const Key('svc-details-menu-edit'), value: false, child: Text(s['svcEditService'])),
+              ],
+            ),
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        ZCard(
+        SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -314,14 +325,14 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           ),
         ),
         const SizedBox(height: ZSpace.md),
-        ZCard(
+        SoftCard(
           child: Column(
             children: [
               _row(s, Icons.description_outlined, s['svcDescriptionLabel'], _offer.summary, const Key('svc-details-edit-description')),
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
               _row(s, Icons.schedule_outlined, s['svcDurationLabel'], formatServiceDuration(s, _offer.slotMinutes), const Key('svc-details-edit-duration')),
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-              _row(s, Icons.work_outline, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHome', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
+              _row(s, Icons.work_outline, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
             ],
           ),
         ),
@@ -355,19 +366,6 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           icon: const Icon(Icons.edit_outlined),
           label: Text(s['svcEditService']),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        OutlinedButton.icon(
-          key: const Key('svc-details-status'),
-          onPressed: _busy ? null : _openStatus,
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-            foregroundColor: const Color(0xFF7025EF),
-            side: const BorderSide(color: Color(0xFF7025EF)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          icon: const Icon(Icons.tune_outlined),
-          label: Text(s['svcStatusTitle']),
         ),
         const SizedBox(height: ZSpace.sm),
         OutlinedButton.icon(
