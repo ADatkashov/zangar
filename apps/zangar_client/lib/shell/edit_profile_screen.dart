@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_api.dart' show formatPhone;
+import '../account/avatar_sheet.dart';
+import '../account/profile_identity.dart' show ProfileAvatar;
 import '../checkout/scope.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
@@ -16,10 +19,8 @@ import '../ui/unsaved_guard.dart';
 
 /// Edit profile (ref 20): person card, personal-data name/surname fields, language row,
 /// passkey status row, addresses/payment-methods shortcuts, save. Elements the contract
-/// cannot support are absent and recorded: the phone line (no phone field — PII decision),
-/// password row (consumer sign-in is phone OTP), notification toggles (no push/preferences
-/// contract — toggles would control nothing), and the avatar photo (no media storage;
-/// initials meanwhile).
+/// cannot support are absent and recorded: password row (consumer sign-in is phone OTP), notification toggles (no push/preferences
+/// contract — toggles would control nothing).
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
 
@@ -102,11 +103,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _failed = true;
       });
     }
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2);
-    return parts.map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
   }
 
   String _addressesWord(Strings s, int n) {
@@ -243,25 +239,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: u(150),
-                                  height: u(150),
-                                  decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
-                                  child: Center(
-                                    child: Text(
-                                      _draftName.isEmpty ? '?' : _initials(_draftName),
-                                      style: zHomeText(size: u(44), weight: FontWeight.w800, color: c.accent),
+                                Semantics(
+                                  button: true,
+                                  label: s['accPhotoChange'],
+                                  child: GestureDetector(
+                                    key: const Key('edit-profile-photo'),
+                                    onTap: () => showAvatarSheet(context, widget.profile),
+                                    child: ListenableBuilder(
+                                      listenable: widget.profile,
+                                      builder: (context, _) => ProfileAvatar(name: _draftName, url: widget.profile.avatarUrl, size: u(150)),
                                     ),
                                   ),
                                 ),
                                 SizedBox(width: u(26)),
                                 Expanded(
-                                  child: Text(
-                                    _draftName.isEmpty ? s['profileNamePrompt'] : _draftName,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2),
-                                  ),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                    Text(
+                                      _draftName.isEmpty ? s['profileNamePrompt'] : _draftName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2),
+                                    ),
+                                    if (widget.profile.phone != null) Text(formatPhone(widget.profile.phone!), key: const Key('edit-profile-phone'), style: zHomeText(size: u(28), color: c.hint)),
+                                  ]),
                                 ),
                               ],
                             ),

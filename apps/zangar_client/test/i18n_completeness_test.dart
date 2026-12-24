@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_client/account/strings_account.dart';
 import 'package:zangar_client/checkout/strings_checkout.dart';
 import 'package:zangar_client/disputes/strings_threads.dart';
 import 'package:zangar_client/favorites/strings_favorites.dart';
@@ -19,6 +20,7 @@ typedef Table = Map<String, Map<String, String>>;
 /// Every translation table of the client. `lib/ui/strings.dart` keeps its table private, so it is read from source;
 /// the public tables are imported AND parsed, which cross-checks the parser itself.
 const _publicTables = <String, Table>{
+  'lib/account/strings_account.dart': accountStrings,
   'lib/checkout/strings_checkout.dart': checkoutStrings,
   'lib/disputes/strings_threads.dart': threadsStrings,
   'lib/favorites/strings_favorites.dart': favoritesStrings,

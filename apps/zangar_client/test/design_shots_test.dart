@@ -340,13 +340,6 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
-    // Seed a name so the settings person card renders (remote-less profile keeps it locally).
-    await t.ensureVisible(find.byKey(const Key('profile-card')));
-    await t.tap(find.byKey(const Key('profile-card')));
-    await pause(t);
-    await t.enterText(find.byKey(const Key('profile-name')), 'Ануар');
-    await t.tap(find.byKey(const Key('profile-save-changes')));
-    await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-settings')));
     await t.tap(find.byKey(const Key('menu-settings')));
     await pause(t);
@@ -361,10 +354,7 @@ void main() {
     await shotOf(t, key, '37-theme');
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
-    await t.tap(find.byKey(const Key('checkout-back')));
-    await pause(t);
-    await t.ensureVisible(find.byKey(const Key('logout')));
-    await t.tap(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('settings-logout')));
     await pause(t);
     await shotOf(t, key, '45-logout-dialog');
     await t.tap(find.byKey(const Key('logout-cancel')));

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/account/account_api.dart';
 import 'package:zangar_client/booking/repository.dart' show NotConnectedBackend;
 import 'package:zangar_client/checkout/scope.dart' show CheckoutScope;
 import 'package:zangar_client/home/home_controller.dart' show HomeController;
@@ -16,8 +17,8 @@ import 'package:zangar_client/ui/theme.dart';
 
 import 'checkout_fakes.dart';
 import 'profile_test.dart' show FakeProfileServer;
+import 'support/fake_account.dart';
 import 'support/shot.dart';
-import 'support_test.dart' show FakeSupport;
 
 Future<void> _pump(WidgetTester t, Widget screen, {SupportApi? support, GlobalKey? shot, ThemeMode mode = ThemeMode.light}) async {
   t.view.physicalSize = const Size(1080, 2400);
@@ -98,25 +99,37 @@ void main() {
     }
   });
 
-  testWidgets('delete account files one request only after consent and never claims the account is gone', (t) async {
-    final api = FakeSupport()..offline = true;
-    await _pump(t, const DeleteAccountScreen(), support: api);
+  testWidgets('delete account asks twice, shows the pending request and lets it be cancelled', (t) async {
+    final api = FakeAccount()..failure = StateError('offline');
+    await _pump(t, DeleteAccountScreen(api: api));
     await _show(t, 'delete-submit');
     expect(_enabled(t, 'delete-submit'), isFalse);
     await _show(t, 'delete-understand');
     await t.tap(find.byKey(const Key('delete-understand')));
     await t.pump();
-    await _show(t, 'delete-submit');
-    await t.tap(find.byKey(const Key('delete-submit')));
-    await t.pumpAndSettle();
+    Future<void> submit(String answer) async {
+      await _show(t, 'delete-submit');
+      await t.tap(find.byKey(const Key('delete-submit')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(answer)));
+      await t.pumpAndSettle();
+    }
+
+    await submit('delete-dialog-cancel');
+    expect(api.requests, 0);
+    await submit('delete-dialog-confirm');
     expect(find.byKey(const Key('delete-failed')), findsOneWidget);
-    expect(api.stored, isEmpty);
-    api.offline = false;
-    await t.tap(find.byKey(const Key('delete-submit')));
-    await t.pumpAndSettle();
+    api.failure = const ActiveOrdersException();
+    await submit('delete-dialog-confirm');
+    expect(find.textContaining('незавершённые заказы'), findsOneWidget);
+    api.failure = null;
+    await submit('delete-dialog-confirm');
     expect(find.byKey(const Key('delete-sent')), findsOneWidget);
-    expect(api.stored.single.category, SupportCategory.other);
-    expect(find.textContaining('пока не удалён'), findsOneWidget);
+    expect(find.textContaining('не раньше 23.01.2027'), findsOneWidget);
+    await t.tap(find.byKey(const Key('delete-cancel-request')));
+    await t.pumpAndSettle();
+    expect(api.pending, isFalse);
+    expect(find.byKey(const Key('delete-sent')), findsNothing);
   });
 
   testWidgets('registration and delete account meet tap target and label guidelines', (t) async {

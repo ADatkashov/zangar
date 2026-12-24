@@ -162,6 +162,7 @@ def profile(t):
         t.expect("Мои адреса", "addresses")
         t.back()
     t.step("addresses", addresses)
+    t.visit("my-reviews", "Мои отзывы", "Мои отзывы")
 
 
 def _open_settings(t):
@@ -176,6 +177,9 @@ def settings_screens(t):
         _open_settings(t)
         t.visit("notifications", "Уведомления", "Уведомления")
         t.visit("language", "Язык", "Язык")
+        t.visit("privacy", "Конфиденциальность", "Политика конфиденциальности")
+        t.back()  # Android Back from Settings must land on the profile, not close the app
+        t.expect("Мои отзывы", "profile-after-back")
     t.step("settings", screens)
 
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'account/http_account_api.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -47,7 +48,7 @@ Future<void> main() async {
   );
   unawaited(push.start());
   final addresses = AddressBook(store: store, remote: backend);
-  final profile = UserProfile(remote: backend);
+  final profile = UserProfile(remote: backend, account: HttpAccountApi.of(backend));
   final notifications = NotificationCenter(remote: backend);
   final support = SupportCenter(remote: backend);
   await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network

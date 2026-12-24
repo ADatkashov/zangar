@@ -165,17 +165,17 @@ void main() {
     await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
-    await scrollProfileTo(t, 'logout');
-    await t.tap(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('menu-settings')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('settings-logout')));
     await t.pumpAndSettle();
     // the confirmation asks first: cancelling keeps the session untouched
     expect(find.byKey(const Key('logout-confirm')), findsOneWidget);
     await t.tap(find.byKey(const Key('logout-cancel')));
     await t.pumpAndSettle();
     expect(h.idp.logoutCount, 0);
-    expect(h.controller.phase, SignInPhase.signedIn); // the name card is scrolled off in the lazy list
-    await scrollProfileTo(t, 'logout');
-    await t.tap(find.byKey(const Key('logout')));
+    expect(h.controller.phase, SignInPhase.signedIn);
+    await t.tap(find.byKey(const Key('settings-logout')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('logout-confirm')));
     // The SDK sign-out hops through fake-async microtasks: give it real time to land (like the fallback test).
@@ -250,16 +250,15 @@ void main() {
     expect(find.text('Код алу'), findsOneWidget);
   });
 
-  testWidgets('home screen shows no token or personal data; refresh keeps working', (t) async {
-    final h = await boot(t);
+  testWidgets('profile shows no token, environment or session controls', (t) async {
+    await boot(t);
     await nativeSignIn(t);
     await openProfile(t);
-    await scrollProfileTo(t, 'refresh');
-    await t.tap(find.byKey(const Key('refresh')));
-    await settle(t);
-    expect(find.byKey(const Key('refreshed')), findsOneWidget);
+    for (final gone in ['refresh', 'refreshed', 'logout']) {
+      expect(find.byKey(Key(gone)), findsNothing);
+    }
+    expect(find.textContaining('Окружение'), findsNothing);
     expect(find.textContaining('access-'), findsNothing);
     expect(find.textContaining('refresh-'), findsNothing);
-    expect(h.controller.phase, SignInPhase.signedIn);
   });
 }

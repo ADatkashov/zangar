@@ -47,7 +47,7 @@ class ClientTourTest(unittest.TestCase):
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
         for part in ("settings", "account", "support"):
             dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), part)
-        for name in ("language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
+        for name in ("my-reviews", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)
 
     def test_a_missing_screen_is_skipped_and_the_tour_goes_on(self):

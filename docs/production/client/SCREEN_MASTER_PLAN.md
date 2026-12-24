@@ -56,11 +56,11 @@ Per-screen fields not repeated in every row: Flutter navigation is widget-based 
 | 25 | `11.09.50 (2).jpeg` | Open dispute | Reason, description | `lib/ui/feedback_section.dart (DisputeScreen)` | Order history | Dispute create | 18 | AUDITED | DESIGN_IN_PROGRESS |
 | 26 | `11.09.50 (3).jpeg` | Dispute details | Message thread with Control | `lib/disputes/thread_screens.dart` | Order history / notifications | Thread API (V22) | 25 | AUDITED | DESIGN_IN_PROGRESS |
 | 27 | `11.09.50 (4).jpeg` | Notifications center | Feed, read/clear | `lib/shell/notifications_screen.dart` | Header bell (AuthGuard) | Notification feed | 3 | AUDITED | DESIGN_IN_PROGRESS |
-| 28 | `11.09.49 (7).jpeg` | Profile | Hub: person, addresses, settings, support | `lib/shell/profile_tab.dart, guest_profile.dart` | Shell tab 4 | Profile load/save | 3 | AUDITED | DESIGN_IN_PROGRESS |
+| 28 | `profile-2026-12-24.png` | Profile | Hub: person, addresses, settings, support | `lib/shell/profile_tab.dart, guest_profile.dart` | Shell tab 4 | Profile load/save | 3 | AUDITED | DESIGN_IN_PROGRESS |
 | 29 | `11.09.50 (6).jpeg` | Edit profile | Name, surname, city | `lib/shell/edit_profile_screen.dart` | Profile | `PUT /me/profile` | 28 | AUDITED | DESIGN_IN_PROGRESS |
 | 30 | `11.09.50 (5).jpeg` | My addresses | Saved addresses | `lib/shell/addresses_screen.dart` | Profile | Addresses CRUD | 28 | AUDITED | DESIGN_IN_PROGRESS |
 | 31 | `11.09.50 (7).jpeg` | Payment methods | Saved methods (mock API) | `lib/payments/payment_methods_screen.dart` | Profile | Mock saved-methods API | 28 | AUDITED | DESIGN_IN_PROGRESS / MOCK |
-| 32 | `11.09.52 (1).jpeg` | Settings hub | Language, theme, security, support entry | `lib/shell/settings_screen.dart` | Profile | Local settings | 28 | AUDITED | DESIGN_IN_PROGRESS |
+| 32 | `settings-2026-12-24.png` | Settings hub | Language, theme, security, support entry | `lib/shell/settings_screen.dart` | Profile | Local settings | 28 | AUDITED | DESIGN_IN_PROGRESS |
 | 33 | `11.09.52 (2).jpeg` | Language selection | RU / KK / EN | `lib/shell/settings_screen.dart` | Settings | Local settings | 32 | AUDITED | DESIGN_IN_PROGRESS |
 | 34 | `11.09.52 (4).jpeg` | Theme selection (list variant; 36 = alternative) | Light / dark / system | `lib/shell/settings_screen.dart` | Settings | Local settings | 32 | AUDITED | DESIGN_IN_PROGRESS |
 | 35 | `11.09.52 (5).jpeg` | Security hub | Sign-in methods, devices | `lib/security/security_screen.dart` | Settings | `GET /me/security/credentials` | 32, 3 | AUDITED | DESIGN_IN_PROGRESS |

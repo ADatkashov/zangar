@@ -21,6 +21,8 @@ Future<void> showLogoutConfirmation(
   );
   if (ok != true || !context.mounted) return;
   final scope = ShellScope.of(context);
+  // Settings (where sign-out lives) is a pushed screen: leave it, otherwise it stays on top of the signed-out root.
+  Navigator.of(context).popUntil((route) => route.isFirst);
   scope.profile.clear();
   scope.notifications.clear();
   scope.support.clear();
