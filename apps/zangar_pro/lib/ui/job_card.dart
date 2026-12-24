@@ -150,7 +150,8 @@ class ProJobCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
           child: LayoutBuilder(
             builder: (context, c) {
-              final narrow = c.maxWidth < 380;
+              // Two columns (ref 16) down to a 411 dp phone; stacked only when really tight or enlarged text.
+              final narrow = c.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(10) > 12;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [

@@ -30,3 +30,18 @@ Frames: all four tabs light and dark, job details light (`dev/pro-job.jpg`, `dev
 - Dark theme: the four tabs rendered with no light surfaces seen.
 - Reviews: the emulator died again at this step (second time, cause unknown: the log only shows the device gone), so there is no reviews frame and no dark job frame. The script now takes both job frames before trying reviews.
 Not compared with the references here; no screen status raised.
+
+## Fourth capture and reference comparison (2026-12-24), run 51638386686 (APK run 51636294619, main 801c3065)
+Frames: four tabs and completed-job details, light and dark (`dev/`). The reviews step took the emulator down again (third time, cause unknown): no reviews frame.
+The device is 411 dp wide; the headless comparisons used 512 dp, so they miss narrow-width layout changes.
+
+| Screen (ref) | Found on device | Severity |
+|---|---|---|
+| Orders (16) | card stacked into one column, 2.5 orders visible instead of 4: fixed in code (two columns from 330 dp, `test/job_card_columns_test.dart`), not re-captured | major |
+| Orders (16) | "История" chip partly off-screen (row scrolls), search placeholder truncated, extra refresh button | minor |
+| Home (10) | same blocks and order; larger type relative to the mock, availability text wraps; no job today so the next-order card shows the empty state | minor |
+| Day schedule (57) | company work-schedule card and availability banner are not on the reference; no break rows (no data); brand header instead of the green bar | major (extra blocks), rest recorded |
+| Profile (66) | brand bar above the band, no photo or rating badge, no payouts row (out of MVP), extra rows push the logout row below the fold | minor |
+| Job details | completed job has no matching reference; rendered without clipping in light and dark | - |
+
+No screen is raised to DEV_VERIFIED by this run.
