@@ -121,6 +121,8 @@ const commonRu = <String, String>{
   'statsCompletedShort': 'выполненных заказа',
   'statsRatingShort': 'средний рейтинг',
   'saveSchedule': 'Сохранить график',
+  'activityViewGrid': 'Сетка недели',
+  'activityViewDay': 'День по часам',
 };
 
 const commonKk = <String, String>{
@@ -243,6 +245,8 @@ const commonKk = <String, String>{
   'statsCompletedShort': 'орындалған тапсырыс',
   'statsRatingShort': 'орташа рейтинг',
   'saveSchedule': 'Кестені сақтау',
+  'activityViewGrid': 'Апта торы',
+  'activityViewDay': 'Күн сағат бойынша',
 };
 
 const commonEn = <String, String>{
@@ -364,4 +368,6 @@ const commonEn = <String, String>{
   'statsCompletedShort': 'completed orders',
   'statsRatingShort': 'average rating',
   'saveSchedule': 'Save schedule',
+  'activityViewGrid': 'Week grid',
+  'activityViewDay': 'Day timeline',
 };

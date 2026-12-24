@@ -360,3 +360,13 @@ Not captured/verified this pass: refs that the brief excluded. Statuses remain D
 ## Orders list on DEV device (README #16) — 2026-12-24
 
 DEV capture run 51508655915 (real data) showed a defect the local fixtures hid: a long address wrapped over four lines beside the price column (major). Fixed: address and slot now span the card under the title. Evidence: `ref16_long_address_cmp.jpg` (local harness, 411 dp, before/after), `test/queue_card_layout_test.dart`. Confirmed on DEV by run 51517470021 (`dev/dev_orders_list_run51517470021.png`): addresses take two lines.
+
+## 2026-12-24 ref 53
+
+Day view of «Календарь занятости» (supersedes the «major» verdict for ref 53 in the 2026-12-23 table). Local harness only, no DEV capture; status stays DESIGN_IN_PROGRESS. Evidence: `ref53_day_before.png`, `ref53_day_after.png`, `ref53_day_cmp.jpg` (three compare rounds).
+
+Discrepancies found: blocker - week mode opened the 7-column grid (ref 65), the day timeline sat below the fold; major - no week strip; timeline rows were not placed on an hour axis; summary tiles off screen; major - free slots were offered even when a booking had no duration; minor - refresh icon instead of «⋯», small avatar, unbordered schedule box, single-track mode bar, solid free-slot border.
+
+Fixed: «Неделя» shows week strip, hour-axis day timeline (bookings from `slot` + `slotMinutes`, free slots inside the specialist schedule, else the company schedule) and three tiles on one screen; «⋯» switches to the ref-65 grid and back and reloads; a grid day header opens that day; no free slot or load figure when a duration is unknown.
+
+Remaining deviations: no break row (no break field in the schedule contract, so free time is 3 h 30 min and load 65 %, not 3 h and 75 %); free slots have a clock icon instead of «+» and are not tappable (the partner cannot create a booking); initials instead of a photo (no photo API); service icons come from title keywords; fixture week is 14-20 and 16 December 2026 is a Wednesday (the mock labels it Tuesday); header is taller (shared component); mode bar, strip and navigation are not wrapped in one card; card borders instead of shadows; no status bar in the harness. Ref 65 is not re-verified here and still has no «Настроить график» button.
