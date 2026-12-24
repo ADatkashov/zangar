@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class FcmMessagePlatformTest {
     private static String json(String eventId) throws IOException {
         var content = new PushContent("title", "body", "zangar_orders", true);
-        var message = FcmProvider.message("token", content, Map.of("app", "client", "eventId", eventId),
+        var message = PushMessages.of("token", content, Map.of("app", "client", "eventId", eventId),
                 Instant.ofEpochSecond(1_000_000));
         return GsonFactory.getDefaultInstance().toString(message);
     }
@@ -33,8 +33,8 @@ class FcmMessagePlatformTest {
     void longEventIdsFitTheApnsCollapseIdLimit() {
         String id = "decision:123e4567-e89b-12d3-a456-426614174000:1798000000.000000";
         String longer = id + "-suffix";
-        assertEquals(id, FcmProvider.apnsCollapseId(id));
-        assertEquals(64, FcmProvider.apnsCollapseId(longer).length());
-        assertEquals(FcmProvider.apnsCollapseId(longer), FcmProvider.apnsCollapseId(longer));
+        assertEquals(id, PushMessages.apnsCollapseId(id));
+        assertEquals(64, PushMessages.apnsCollapseId(longer).length());
+        assertEquals(PushMessages.apnsCollapseId(longer), PushMessages.apnsCollapseId(longer));
     }
 }
