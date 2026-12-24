@@ -119,6 +119,8 @@ void registerTeamCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('specialist-sp1')));
         await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('employee-tab-actions')));
+        await t.pumpAndSettle();
         await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 120);
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('employee-edit')));
@@ -180,9 +182,9 @@ void registerTeamCaptures() {
       EmployeeScreen(api: a, specialist: sp),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('employee-orders')), 120);
+        await t.scrollUntilVisible(find.byKey(const Key('employee-stats-open')), 120);
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('employee-orders')));
+        await t.tap(find.byKey(const Key('employee-stats-open')));
         await t.pumpAndSettle();
       },
     );

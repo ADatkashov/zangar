@@ -7,7 +7,8 @@ import 'specialist_presentation.dart';
 import 'strings.dart';
 
 class EmployeeProfileCard extends StatelessWidget {
-  const EmployeeProfileCard({super.key, required this.specialist, required this.stats});
+  const EmployeeProfileCard({super.key, required this.specialist, required this.stats, this.showContacts = true});
+  final bool showContacts;
   final Specialist specialist;
   final SpecialistStats? stats;
   Widget _contactChips(BuildContext context, Strings s) {
@@ -168,8 +169,7 @@ class EmployeeProfileCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: ZSpace.md),
-          _contactChips(context, s),
+          if (showContacts) ...[const SizedBox(height: ZSpace.md), _contactChips(context, s)],
         ],
       ),
     );
