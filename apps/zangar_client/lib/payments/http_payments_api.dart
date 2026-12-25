@@ -82,4 +82,42 @@ class HttpPaymentsApi implements PaymentsApi {
       ok: const {200, 204},
     );
   }
+
+  Future<Map<String, dynamic>> _object(http.BaseRequest Function() build, {Set<int> ok = const {200, 201}}) async =>
+      await transport.json(build, ok: ok) as Map<String, dynamic>;
+
+  http.Request _post(String path, [Map<String, Object?>? body]) {
+    final r = http.Request('POST', transport.uri(path))..headers['Accept'] = 'application/json';
+    if (body != null) {
+      r.headers['Content-Type'] = 'application/json';
+      r.body = jsonEncode(body);
+    }
+    return r;
+  }
+
+  @override
+  Future<PaymentConfig> paymentConfig() async => PaymentConfig.fromJson(await _object(() => transport.get(transport.uri('/api/v1/me/payment-config'))));
+
+  @override
+  Future<PaymentOptions> paymentOptions(String orderId) async =>
+      PaymentOptions.fromJson(await _object(() => transport.get(transport.uri('/api/v1/me/orders/$orderId/payment-options'))));
+
+  @override
+  Future<PaymentIntent> chooseMethod(String orderId, String method, String idempotencyKey) async => PaymentIntent.fromJson(
+      await _object(() => _post('/api/v1/me/orders/$orderId/payment-intents', {'method': method})..headers['Idempotency-Key'] = idempotencyKey));
+
+  @override
+  Future<PaymentIntent> claim(String intentId) async => PaymentIntent.fromJson(await _object(() => _post('/api/v1/me/payments/$intentId/claim')));
+
+  @override
+  Future<PaymentDetail> paymentDetail(String intentId) async =>
+      PaymentDetail.fromJson(await _object(() => transport.get(transport.uri('/api/v1/me/payments/$intentId'))));
+
+  @override
+  Future<PaymentDetail> confirmReturn(String intentId, String returnId) async =>
+      PaymentDetail.fromJson(await _object(() => _post('/api/v1/me/payments/$intentId/returns/$returnId/confirm')));
+
+  @override
+  Future<PaymentDetail> rejectReturn(String intentId, String returnId, String reason) async =>
+      PaymentDetail.fromJson(await _object(() => _post('/api/v1/me/payments/$intentId/returns/$returnId/reject', {'reason': reason})));
 }

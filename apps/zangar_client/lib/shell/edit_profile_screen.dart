@@ -4,6 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_api.dart' show formatPhone;
 import '../account/avatar_sheet.dart';
 import '../checkout/scope.dart';
+import '../payments/payment_config.dart';
+import '../payments/order_payment_entry.dart' show paymentScreenFor;
+import '../payments/payment_history_screen.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
 import '../security/security_api.dart';
@@ -36,6 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _failed = false;
   bool? _passkeySet;
   String? _defaultMethodLabel;
+  bool _savedCards = false;
   bool _started = false;
 
   @override
@@ -66,6 +70,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     }
     if (api is PaymentsApi) {
+      final config = await loadPaymentConfig(api as PaymentsApi);
+      if (!config.savedCards) return;
+      if (mounted) setState(() => _savedCards = true);
       try {
         final methods = await (api as PaymentsApi).methods();
         PaymentMethod? found;
@@ -125,11 +132,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     SecurityApi securityApi() {
       final api = CheckoutScope.of(context).api;
       return api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
-    }
-
-    PaymentsApi paymentsApi() {
-      final api = CheckoutScope.of(context).api;
-      return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
     }
 
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -297,10 +299,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           navRow(
                             key: const Key('profile-payments-row'),
-                            icon: Icons.credit_card_rounded,
-                            label: s['paymentMethods'],
+                            icon: _savedCards ? Icons.credit_card_rounded : Icons.receipt_long_outlined,
+                            label: _savedCards ? s['paymentMethods'] : s['paymentHistory'],
                             value: _defaultMethodLabel,
-                            onTap: () => push(PaymentMethodsScreen(api: paymentsApi())),
+                            onTap: () => push(_savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
                           ),
                         ]),
                         if (_failed) ...[
@@ -333,3 +335,5 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ));
   }
 }
+
+Widget Function(PaymentIntent) _payScreen(PaymentsApi api) => (p) => paymentScreenFor(api, p);

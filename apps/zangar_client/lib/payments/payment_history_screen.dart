@@ -4,13 +4,18 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
+import 'payment_detail_screen.dart';
+import 'payment_widgets.dart';
 import 'payments_api.dart';
 
 /// The signed-in user's payment history (server feed; statuses are the server's own words).
 class PaymentHistoryScreen extends StatefulWidget {
-  const PaymentHistoryScreen({super.key, required this.api});
+  const PaymentHistoryScreen({super.key, required this.api, this.payScreen});
 
   final PaymentsApi api;
+
+  /// Passed on to [PaymentDetailScreen.payScreen].
+  final Widget Function(PaymentIntent payment)? payScreen;
 
   @override
   State<PaymentHistoryScreen> createState() => _PaymentHistoryScreenState();
@@ -96,32 +101,38 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
       children: [
         for (final p in items) ...[
-          Container(
-            key: ValueKey('payment-${p.id}'),
-            padding: EdgeInsets.all(u(30)),
-            decoration: BoxDecoration(
-              color: c.card,
+          Semantics(
+            button: true,
+            child: InkWell(
+              key: ValueKey('payment-${p.id}'),
               borderRadius: BorderRadius.circular(u(32)),
-              border: Border.all(color: c.cardBorder, width: 1.2),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentDetailScreen(api: widget.api, intentId: p.id, payScreen: widget.payScreen)));
+                if (mounted) await _load();
+              },
+              child: PaymentCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: Text(s['payForOrder'].replaceFirst('{n}', p.orderNumber), style: zHomeText(size: u(29), weight: FontWeight.w700, color: c.ink))),
-                    ZStatusBadge(kind: _kind(p.status), label: s['paySt_${p.status}']),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: u(16),
+                      runSpacing: u(10),
+                      children: [
+                        PaymentText(s['payForOrder'].replaceFirst('{n}', p.orderNumber), weight: FontWeight.w700),
+                        ZStatusBadge(kind: _kind(p.status), label: paymentStatusLabel(s, p)),
+                      ],
+                    ),
+                    SizedBox(height: u(10)),
+                    PaymentText(formatPrice(p.amountTenge), size: 28, weight: FontWeight.w600),
+                    if (p.method != null) PaymentText(paymentMethodLabel(s, p.method!), size: 26, hint: true),
+                    if (paymentRefundedLine(s, p) != null) PaymentText(paymentRefundedLine(s, p)!, size: 26, hint: true),
+                    if (p.openReturns > 0) PaymentText(s['dpOpenReturn'], size: 26, weight: FontWeight.w700),
+                    PaymentText(p.createdAt.length >= 10 ? p.createdAt.substring(0, 10) : p.createdAt, size: 24, hint: true),
                   ],
                 ),
-                SizedBox(height: u(10)),
-                Text(formatPrice(p.amountTenge), style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink)),
-                if (p.refundedTenge > 0) ...[
-                  SizedBox(height: u(8)),
-                  Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(p.refundedTenge)), style: zHomeText(size: u(26), color: c.hint)),
-                ],
-                SizedBox(height: u(8)),
-                Text(p.createdAt.length >= 10 ? p.createdAt.substring(0, 10) : p.createdAt, style: zHomeText(size: u(24), color: c.hint)),
-              ],
+              ),
             ),
           ),
           SizedBox(height: u(20)),

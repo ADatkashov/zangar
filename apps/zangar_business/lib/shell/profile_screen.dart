@@ -24,6 +24,7 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenReviews,
     this.onOpenDisputes,
     this.onOpenNotifications,
+    this.onOpenPayments,
     this.onEditCompany,
   });
   final AppSettings settings;
@@ -37,6 +38,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Opens the notifications feed; null hides the entry row.
   final VoidCallback? onOpenNotifications;
+
+  /// Opens payments and finance (OWNER/MANAGER); null hides the row.
+  final VoidCallback? onOpenPayments;
 
   /// Opens the company edit form for the loaded profile; null keeps the honest
   /// "editing unavailable" note (hosts without an onboarding/partner API).
@@ -584,6 +588,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: pushSettingsTitle(s.lang),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
+      ));
+    }
+    if (widget.onOpenPayments != null) {
+      addRow(row(
+        key: const Key('open-payments'),
+        icon: Icons.payments_outlined,
+        title: s['payHubTitle'],
+        onTap: widget.onOpenPayments,
       ));
     }
     if (widget.onOpenReviews != null) {

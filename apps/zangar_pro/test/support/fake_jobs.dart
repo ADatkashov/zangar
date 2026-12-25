@@ -64,6 +64,41 @@ class FakeApi implements JobsApi {
     JobAction.complete: (JobStatus.inProgress, JobStatus.completed),
   };
 
+  // direct payment: what the server answers, plus failures a test can inject
+  OrderPayment paymentData = const OrderPayment();
+  Object? paymentError;
+  Object? paymentConfirmError;
+  int paymentReads = 0;
+
+  @override
+  Future<OrderPayment> payment(String jobId) async {
+    paymentReads++; // a read, not an action: kept out of [calls]
+    if (paymentError != null) throw paymentError!;
+    return paymentData;
+  }
+
+  @override
+  Future<OrderPayment> confirmPayment(
+    String jobId, {
+    required int amountTenge,
+    required PaymentMethod method,
+  }) async {
+    calls.add('payment-confirm:$jobId:$amountTenge:${method.wire}');
+    if (paymentConfirmError != null) throw paymentConfirmError!;
+    return paymentData = OrderPayment(
+      amountTenge: amountTenge,
+      canConfirm: paymentData.canConfirm,
+      methods: paymentData.methods,
+      payment: Payment(
+        status: PaymentStatus.succeeded,
+        amountTenge: amountTenge,
+        method: method,
+        confirmedByRole: 'specialist',
+        confirmedAt: DateTime.utc(2026, 12, 14, 11, 5),
+      ),
+    );
+  }
+
   final estimates_ = <Estimate>[];
   bool proposeFails = false;
 

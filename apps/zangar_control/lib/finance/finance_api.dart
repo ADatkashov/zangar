@@ -22,6 +22,15 @@ typedef FinancePayment = ({
   int refundedTenge,
   String currency,
   DateTime createdAt,
+
+  /// `direct` (the client pays the business; nothing passes through ZANGAR) or `online`. Stored per payment.
+  String mode,
+  String? method,
+
+  /// `business` or `specialist`: a person's statement, never a bank verification.
+  String? confirmedByRole,
+  DateTime? confirmedAt,
+  int openReturns,
 });
 
 typedef FinanceSummary = ({
@@ -30,6 +39,7 @@ typedef FinanceSummary = ({
   int commissionTenge,
   int refundedTenge,
   Map<String, int> byStatus,
+  int awaitingConfirmation,
 });
 
 typedef FinancePaymentPage = ({
@@ -64,6 +74,54 @@ typedef FinanceEvent = ({
   DateTime createdAt,
   int? amountTenge,
   String? reason,
+  String? actorRole,
+});
+
+/// A manual return of a direct payment: money goes back outside ZANGAR.
+/// `requested` -> `sent` -> `confirmed`; `rejected` by the client, `cancelled` by Control.
+typedef PaymentReturn = ({
+  String id,
+  String intentId,
+  String orderId,
+  String orderNumber,
+  int amountTenge,
+  String reason,
+  String state,
+  String? method,
+  String requestedByRole,
+  DateTime createdAt,
+  DateTime? sentAt,
+  DateTime? closedAt,
+  String? closedByRole,
+  String? closeNote,
+  String? disputeId,
+});
+
+typedef PaymentReturnPage = ({int total, List<PaymentReturn> items});
+
+/// Platform payment mode, read only: it is switched by server configuration with the owner's approval.
+typedef PaymentModeInfo = ({
+  String mode,
+  String? provider,
+  int commissionBps,
+  bool onlineReady,
+  List<String> blockers,
+});
+
+typedef Reconciliation = ({
+  int awaitingCount,
+  int awaitingTenge,
+  DateTime? awaitingOldestAt,
+  int unpaidCompleted,
+  int receivedCount,
+  int receivedTenge,
+  int receivedByBusiness,
+  int receivedBySpecialist,
+  int rejectedCount,
+  int returnsRequestedCount,
+  int returnsRequestedTenge,
+  int returnsSentCount,
+  int returnsSentTenge,
 });
 
 typedef FinancePaymentDetail = ({
@@ -75,6 +133,7 @@ typedef FinancePaymentDetail = ({
   List<FinanceLeg> settlement,
   List<FinanceRefund> refunds,
   List<FinanceEvent> timeline,
+  List<PaymentReturn> returns,
 });
 
 typedef FinancePayout = ({
@@ -122,6 +181,8 @@ abstract class FinanceApi {
     String? status,
     String? provider,
     String? partnerId,
+    String? mode,
+    String? method,
     String q = '',
     DateTime? from,
     DateTime? to,
@@ -130,6 +191,28 @@ abstract class FinanceApi {
   });
 
   Future<FinancePaymentDetail> payment(String intentId);
+
+  Future<PaymentModeInfo> paymentMode();
+
+  Future<Reconciliation> reconciliation();
+
+  Future<PaymentReturnPage> paymentReturns({
+    String? state,
+    int limit = 20,
+    int offset = 0,
+  });
+
+  /// Operator closes a sent return as received; [reason] is mandatory.
+  Future<FinancePaymentDetail> confirmReturn(
+    String returnId, {
+    required String reason,
+  });
+
+  /// Control withdraws a return request; [reason] is mandatory.
+  Future<FinancePaymentDetail> cancelReturn(
+    String returnId, {
+    required String reason,
+  });
 
   Future<FinancePaymentDetail> refund(
     String intentId, {
@@ -184,7 +267,62 @@ FinancePayment parseFinancePayment(Map<String, dynamic> j) => (
   refundedTenge: j['refundedTenge'] as int,
   currency: j['currency'] as String,
   createdAt: DateTime.parse(j['createdAt'] as String),
+  // Older servers have no modes: everything they recorded went through the provider.
+  mode: (j['mode'] as String?) ?? 'online',
+  method: j['method'] as String?,
+  confirmedByRole: j['confirmedByRole'] as String?,
+  confirmedAt: _time(j['confirmedAt']),
+  openReturns: (j['openReturns'] as int?) ?? 0,
 );
+
+DateTime? _time(Object? v) => v == null ? null : DateTime.parse(v as String);
+
+PaymentReturn parsePaymentReturn(Map<String, dynamic> j) => (
+  id: j['id'] as String,
+  intentId: j['intentId'] as String,
+  orderId: j['orderId'] as String,
+  orderNumber: j['orderNumber'] as String,
+  amountTenge: j['amountTenge'] as int,
+  reason: (j['reason'] as String?) ?? '',
+  state: j['state'] as String,
+  method: j['method'] as String?,
+  requestedByRole: j['requestedByRole'] as String,
+  createdAt: DateTime.parse(j['createdAt'] as String),
+  sentAt: _time(j['sentAt']),
+  closedAt: _time(j['closedAt']),
+  closedByRole: j['closedByRole'] as String?,
+  closeNote: j['closeNote'] as String?,
+  disputeId: j['disputeId'] as String?,
+);
+
+PaymentModeInfo parsePaymentModeInfo(Map<String, dynamic> j) => (
+  mode: j['mode'] as String,
+  provider: j['provider'] as String?,
+  commissionBps: j['commissionBps'] as int,
+  onlineReady: j['onlineReady'] as bool,
+  blockers: [for (final b in j['blockers'] as List<dynamic>) b as String],
+);
+
+Reconciliation parseReconciliation(Map<String, dynamic> j) {
+  Map<String, dynamic> m(String k) => j[k] as Map<String, dynamic>;
+  final awaiting = m('awaitingConfirmation');
+  final received = m('received');
+  return (
+    awaitingCount: awaiting['count'] as int,
+    awaitingTenge: awaiting['amountTenge'] as int,
+    awaitingOldestAt: _time(awaiting['oldestAt']),
+    unpaidCompleted: m('unpaidCompleted')['count'] as int,
+    receivedCount: received['count'] as int,
+    receivedTenge: received['amountTenge'] as int,
+    receivedByBusiness: received['byBusiness'] as int,
+    receivedBySpecialist: received['bySpecialist'] as int,
+    rejectedCount: m('rejected')['count'] as int,
+    returnsRequestedCount: m('returnsRequested')['count'] as int,
+    returnsRequestedTenge: m('returnsRequested')['amountTenge'] as int,
+    returnsSentCount: m('returnsSent')['count'] as int,
+    returnsSentTenge: m('returnsSent')['amountTenge'] as int,
+  );
+}
 
 FinanceRefund parseFinanceRefund(Map<String, dynamic> j) => (
   eventId: j['eventId'] as String,
@@ -221,6 +359,7 @@ FinancePaymentPage parseFinancePaymentPage(Map<String, dynamic> j) {
       capturedTenge: s['capturedTenge'] as int,
       commissionTenge: s['commissionTenge'] as int,
       refundedTenge: s['refundedTenge'] as int,
+      awaitingConfirmation: (s['awaitingConfirmation'] as int?) ?? 0,
       byStatus: {
         for (final b
             in (s['byStatus'] as List<dynamic>).cast<Map<String, dynamic>>())
@@ -253,8 +392,10 @@ FinancePaymentDetail parseFinancePaymentDetail(Map<String, dynamic> j) => (
       createdAt: DateTime.parse(e['createdAt'] as String),
       amountTenge: e['amountTenge'] as int?,
       reason: e['reason'] as String?,
+      actorRole: e['actorRole'] as String?,
     ),
   ),
+  returns: _list(j['returns'] ?? const <dynamic>[], parsePaymentReturn),
 );
 
 class HttpFinanceApi implements FinanceApi {
@@ -313,6 +454,8 @@ class HttpFinanceApi implements FinanceApi {
     String? status,
     String? provider,
     String? partnerId,
+    String? mode,
+    String? method,
     String q = '',
     DateTime? from,
     DateTime? to,
@@ -326,11 +469,62 @@ class HttpFinanceApi implements FinanceApi {
         'status': status,
         'provider': provider,
         'partnerId': partnerId,
+        'mode': mode,
+        'method': method,
         'q': q.trim(),
         ..._period(from, to, limit, offset),
       },
     ),
   );
+
+  @override
+  Future<PaymentModeInfo> paymentMode() async =>
+      parsePaymentModeInfo(await _call('GET', '/payment-mode'));
+
+  @override
+  Future<Reconciliation> reconciliation() async =>
+      parseReconciliation(await _call('GET', '/reconciliation'));
+
+  @override
+  Future<PaymentReturnPage> paymentReturns({
+    String? state,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final j = await _call(
+      'GET',
+      '/payment-returns',
+      query: {'state': state, 'limit': '$limit', 'offset': '$offset'},
+    );
+    return (
+      total: j['total'] as int,
+      items: _list(j['items'], parsePaymentReturn),
+    );
+  }
+
+  Future<FinancePaymentDetail> _closeReturn(
+    String returnId,
+    String action,
+    String reason,
+  ) async => parseFinancePaymentDetail(
+    await _call(
+      'POST',
+      '/payment-returns/${Uri.encodeComponent(returnId)}/$action',
+      body: {'reason': reason.trim()},
+    ),
+  );
+
+  @override
+  Future<FinancePaymentDetail> confirmReturn(
+    String returnId, {
+    required String reason,
+  }) => _closeReturn(returnId, 'confirm', reason);
+
+  @override
+  Future<FinancePaymentDetail> cancelReturn(
+    String returnId, {
+    required String reason,
+  }) => _closeReturn(returnId, 'cancel', reason);
 
   @override
   Future<FinancePaymentDetail> payment(String intentId) async =>

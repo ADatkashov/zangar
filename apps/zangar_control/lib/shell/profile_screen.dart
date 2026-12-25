@@ -5,6 +5,8 @@ import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../orders/orders_api.dart';
+import '../ui/finance_display.dart';
+import '../ui/localization/loc.dart';
 import '../settings/platform_settings_api.dart';
 import '../ui/settings/platform_settings_card.dart';
 import '../ui/strings.dart';
@@ -301,11 +303,15 @@ class _SystemCardState extends State<_SystemCard> {
     _load();
   }
 
+  bool _direct = false;
+
   Future<void> _load() async {
     try {
       final st = await widget.orders.systemStatus();
+      final direct = await isDirectPlatform(deriveFinance(widget.orders));
       if (mounted) {
         setState(() {
+          _direct = direct;
           _status = st;
           _failed = false;
         });
@@ -362,7 +368,12 @@ class _SystemCardState extends State<_SystemCard> {
             _fact(s, t, z, s['setSysDatabase'], st.database),
             _fact(s, t, z, s['setSysCheckedAt'], formatWhen(s.lang, st.checkedAt)),
             if (st.paymentsProvider.isNotEmpty) _fact(s, t, z, s['setPayProvider'], st.paymentsProvider),
-            _fact(s, t, z, s['setPayCommissionBps'], '${st.commissionBps}'),
+            // Direct mode is always 0%, whatever the configured tariff says.
+            if (_direct) ...[
+              _fact(s, t, z, Loc.of(context)['pay.filter.mode'], Loc.of(context)['pay.mode.direct']),
+              _fact(s, t, z, Loc.of(context)['pay.set.commission'], '0%'),
+            ] else
+              _fact(s, t, z, s['setPayCommissionBps'], '${st.commissionBps}'),
           ],
           const SizedBox(height: ZSpace.xs),
           Text(s['setSysNote'], style: t.bodySmall?.copyWith(color: z.muted)),

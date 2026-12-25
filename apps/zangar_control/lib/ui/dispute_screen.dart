@@ -8,6 +8,7 @@ import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_cards.dart';
 import 'dispute_presentation.dart';
+import 'amount_format.dart';
 import 'localization/loc.dart';
 import 'ops/dispute_case_cards.dart';
 import 'ops/dispute_decision_form.dart';
@@ -208,7 +209,18 @@ class _DisputeScreenState extends State<DisputeScreen> {
             CaseDecisionForm(
               api: _cases!,
               detail: detail,
-              onDecided: (r) => setState(() => _case = r.dispute),
+              onDecided: (r) {
+                setState(() => _case = r.dispute);
+                if (r.returnRequestedTenge > 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${Loc.of(context)['pay.dsp.requested']}: ${formatTenge(r.returnRequestedTenge)}',
+                      ),
+                    ),
+                  );
+                }
+              },
               onStale: _loadCase,
             ),
             const SizedBox(height: ZSpace.sm),

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../finance/finance_api.dart';
 import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
@@ -14,9 +15,13 @@ import 'order_overview_tab.dart';
 import 'order_payment_tab.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
+import 'wired/derive.dart';
 
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi});
+  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi, this.finance});
+
+  /// Overrides the client derived from [api] (tests). Tells a direct payment from an online one.
+  final FinanceApi? finance;
 
   /// Customer note, client name and specialist rating; screens without it show an honest absence.
   final OrderExtrasApi? extrasApi;
@@ -47,6 +52,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   OrderExtras? _extras;
   Object? _extrasError;
   OrderSettlement? _settlement;
+  late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
+
+  /// The payment of the order when it is direct; null for an online one or without finance access.
+  Future<FinancePaymentDetail?>? _directLoad;
+  FinancePaymentDetail? _direct;
 
   @override
   void initState() {
@@ -55,6 +65,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     _loadEstimates();
     _loadExtras();
     _loadSettlement();
+    _loadDirect();
+  }
+
+  void _loadDirect() {
+    final intent = widget.order.paymentIntentId;
+    final api = _finance;
+    if (intent == null || api == null) return;
+    Future<FinancePaymentDetail?> fetch() async {
+      try {
+        final d = await api.payment(intent);
+        return d.payment.mode == 'direct' ? d : null;
+      } on Object {
+        return null; // the settlement view reports its own failure
+      }
+    }
+
+    final load = fetch();
+    _directLoad = load;
+    load.then((d) {
+      if (mounted) setState(() => _direct = d);
+    });
   }
 
   Future<void> _loadExtras() async {
@@ -137,6 +168,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               _loadEstimates();
               _loadExtras();
               _loadSettlement();
+              setState(_loadDirect);
             },
           ),
         ],
@@ -191,8 +223,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       failed: _failed,
       onRetry: _load,
     ),
-    'payment' => OrderPaymentTab(order: o, api: widget.api, extras: _extras),
-    _ => OrderOverviewTab(order: o, events: _events, extras: _extras, extrasError: _extrasError, settlement: _settlement),
+    'payment' => OrderPaymentTab(
+      order: o,
+      api: widget.api,
+      extras: _extras,
+      finance: _finance,
+      direct: _directLoad,
+      onChanged: () => setState(_loadDirect),
+    ),
+    _ => OrderOverviewTab(
+      order: o,
+      events: _events,
+      extras: _extras,
+      extrasError: _extrasError,
+      settlement: _settlement,
+      direct: _direct?.payment,
+    ),
   };
 }
 

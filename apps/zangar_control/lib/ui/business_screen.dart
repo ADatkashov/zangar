@@ -9,7 +9,10 @@ import '../partners/performance.dart';
 import 'performance_screen.dart';
 import '../orders/orders_api.dart';
 import 'specialist_history.dart';
+import '../finance/finance_api.dart';
+import 'finance_display.dart';
 import 'finance_screen.dart';
+import 'wired/derive.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import '../shell/shell_layout.dart';
@@ -30,7 +33,11 @@ class BusinessScreen extends StatefulWidget {
     this.applications,
     this.onGoHome,
     this.onGoSettings,
+    this.finance,
   });
+
+  /// Overrides the client derived from [orders] (tests).
+  final FinanceApi? finance;
   final PartnersApi partners;
   final ControlOrdersApi? orders;
   final ApplicationsApi? applications;
@@ -53,6 +60,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadMode();
+  }
+
+  /// Direct mode has no partner accruals.
+  bool _direct = false;
+
+  Future<void> _loadMode() async {
+    final orders = widget.orders;
+    final direct = await isDirectPlatform(widget.finance ?? (orders == null ? null : deriveFinance(orders)));
+    if (mounted) setState(() => _direct = direct);
   }
 
   @override
@@ -101,7 +118,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
           partner: p,
           partners: widget.partners,
           actions: {
-            if (widget.orders is PartnerAccrualApi) CompanyAction.accrual,
+            if (widget.orders is PartnerAccrualApi && !_direct) CompanyAction.accrual,
             if (widget.orders is OrderHistoryApi) CompanyAction.orders,
             if (widget.partners is PerformanceApi) CompanyAction.rating,
           },

@@ -32,6 +32,10 @@ class PartnerPermissions {
 
   bool get canComplete => allows('BOOKINGS_COMPLETE');
   bool get canSeeFinance => allows('FINANCE_READ');
+
+  /// Payments are an OWNER/MANAGER matter (confirm, reject, returns, history, settings view); STAFF and
+  /// VIEWER never see these controls. A specialist confirms in ZANGAR Pro, not here.
+  bool get canHandlePayments => !known || role == 'OWNER' || role == 'MANAGER';
   bool get canReadAllBookings => allows('BOOKINGS_READ_ALL');
 }
 

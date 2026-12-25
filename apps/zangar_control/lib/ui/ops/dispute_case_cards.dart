@@ -54,7 +54,13 @@ class CaseFinanceCard extends StatelessWidget {
           const SizedBox(height: ZSpace.sm),
           if (p == null)
             Text(l['op.dsp.noPayment'], style: muted)
-          else ...[
+          else if (p.mode == 'direct') ...[
+            disputeInfoRow(context, l['pay.filter.mode'], l['pay.dsp.direct']),
+            disputeInfoRow(context, l['pay.dsp.paid'], formatTenge(p.amountTenge)),
+            disputeInfoRow(context, l['pay.dsp.returned'], formatTenge(p.refundedTenge)),
+            disputeInfoRow(context, l['op.refundable'], formatTenge(p.refundableTenge)),
+            Text(l['pay.notice'], style: muted),
+          ] else ...[
             disputeInfoRow(
               context,
               l['op.dsp.paid'],
@@ -71,7 +77,7 @@ class CaseFinanceCard extends StatelessWidget {
               formatTenge(p.refundableTenge),
             ),
           ],
-          Text(l['op.dsp.noHold'], style: muted),
+          if (p?.mode != 'direct') Text(l['op.dsp.noHold'], style: muted),
           disputeInfoRow(
             context,
             l['op.dsp.clientCount'],

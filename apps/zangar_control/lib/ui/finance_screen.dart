@@ -20,6 +20,9 @@ import 'finance_payments.dart';
 import 'finance_reports.dart';
 import 'localization/loc.dart';
 import 'ops/finance_export_dialog.dart';
+import 'ops/manual_returns_view.dart';
+import 'ops/payment_mode_view.dart';
+import 'ops/reconciliation_view.dart';
 import 'ops/payments_view.dart';
 import 'ops/payouts_view.dart';
 import 'ops/refunds_view.dart';
@@ -55,7 +58,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
   bool _loading = true;
   String _query = '';
   int _segment = 0; // 0 all, 1 refunds, 2 failures
-  int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds
+  int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds, 4 manual returns, 5 reconciliation, 6 payment mode
+
+  /// Platform mode; null while unknown (the online screens stay). [_modeLoading] holds the tabs until it answers once.
+  String? _platformMode;
+  late bool _modeLoading = _finance != null;
+  String? _statusFilter;
+  String? _returnFilter;
+  bool get _direct => _platformMode == 'direct';
   late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
   int _reload = 0;
   bool _requested = false;
@@ -67,11 +77,51 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void initState() {
     super.initState();
-    if (_finance == null) _load();
+    if (_finance == null) {
+      _load();
+    } else {
+      _loadMode(_finance);
+    }
+  }
+
+  Future<void> _loadMode(FinanceApi api) async {
+    String? mode;
+    try {
+      mode = (await api.paymentMode()).mode;
+    } on Object {
+      mode = null; // the mode tab shows the error and offers a retry
+    }
+    if (!mounted) return;
+    setState(() {
+      _platformMode = mode;
+      _modeLoading = false;
+    });
+  }
+
+  void _setMode(PaymentModeInfo info) {
+    if (info.mode == _platformMode) return;
+    setState(() => _platformMode = info.mode);
+  }
+
+  void _openPayments(String status) {
+    setState(() => _statusFilter = status);
+    _select(0);
+    setState(() => _reload++);
+  }
+
+  void _openReturns(String state) {
+    setState(() => _returnFilter = state);
+    _select(4);
+    setState(() => _reload++);
   }
 
   /// The legacy list is read for the reports tab only when the finance backend serves the other tabs.
   void _select(int tab) {
+    // A filter set by the reconciliation applies to one visit only.
+    if (tab != _topTab) {
+      if (_topTab == 0) _statusFilter = null;
+      if (_topTab == 4) _returnFilter = null;
+    }
     setState(() => _topTab = tab);
     if (tab == 2 && _finance != null && !_requested) _load();
   }
@@ -126,6 +176,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final l = Loc.of(context);
     final all = _items;
     final visible = [
       for (final p in all ?? const <ControlPayment>[])
@@ -136,10 +187,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(
-            title: _finance == null || _topTab == 2
+            title: _finance == null || _topTab == 2 || _topTab > 3
                 ? s['tabFinance']
                 : TableStrings.of(context)[switch (_topTab) { 1 => 'payoutTitle', 3 => 'refundTitle', _ => 'finTitle' }],
-            subtitle: s['finSubtitle'],
+            subtitle: _direct ? l['pay.subtitle'] : s['finSubtitle'],
             actions: [
               if (_finance != null)
                 _exportButton(context, _finance)
@@ -176,23 +227,36 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   onTap: () => _select(0),
                 ),
               ),
-              if (_finance != null)
+              if (_finance != null && !_direct)
                 KeyedSubtree(
                   key: const Key('fin-tab-refunds'),
                   child: SectionTab(
-                    label: Loc.of(context)['op.tabRefunds'],
+                    label: l['op.tabRefunds'],
                     selected: _topTab == 3,
                     onTap: () => _select(3),
                   ),
                 ),
-              KeyedSubtree(
-                key: const Key('fin-tab-payouts'),
-                child: SectionTab(
-                  label: s['finTabPayouts'],
-                  selected: _topTab == 1,
-                  onTap: () => _select(1),
+              // Returns and reconciliation exist in both modes: unfinished direct payments are still finished directly.
+              if (_finance != null && _platformMode != null) ...[
+                KeyedSubtree(
+                  key: const Key('fin-tab-returns'),
+                  child: SectionTab(label: l['pay.returns.tab'], selected: _topTab == 4, onTap: () => _select(4)),
                 ),
-              ),
+                KeyedSubtree(
+                  key: const Key('fin-tab-reconciliation'),
+                  child: SectionTab(label: l['pay.rec.tab'], selected: _topTab == 5, onTap: () => _select(5)),
+                ),
+              ],
+              // No accruals to or from partners in direct mode.
+              if (!_direct)
+                KeyedSubtree(
+                  key: const Key('fin-tab-payouts'),
+                  child: SectionTab(
+                    label: s['finTabPayouts'],
+                    selected: _topTab == 1,
+                    onTap: () => _select(1),
+                  ),
+                ),
               KeyedSubtree(
                 key: const Key('fin-tab-reports'),
                 child: SectionTab(
@@ -201,7 +265,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   onTap: () => _select(2),
                 ),
               ),
-              if (widget.api is HttpControlOrdersApi)
+              if (_finance != null)
+                KeyedSubtree(
+                  key: const Key('fin-tab-mode'),
+                  child: SectionTab(label: l['pay.pm.tab'], selected: _topTab == 6, onTap: () => _select(6)),
+                ),
+              if (widget.api is HttpControlOrdersApi && !_direct)
                 KeyedSubtree(
                   key: const Key('fin-rules'),
                   child: SectionTab(
@@ -219,7 +288,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ],
           ),
           const Divider(height: 1),
-          Expanded(child: _content(s, all, visible)),
+          Expanded(child: _modeLoading ? _skeletons() : _content(s, all, visible)),
         ],
       ),
     );
@@ -232,6 +301,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       context: context,
       builder: (_) => FinanceExportDialog(
         api: finance,
+        direct: _direct,
         initialKind: switch (_topTab) { 1 => 'payouts', 3 => 'refunds', _ => 'payments' },
       ),
     );
@@ -252,11 +322,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final finance = _finance;
     if (finance != null && _topTab != 2) {
       return KeyedSubtree(
-        key: ValueKey((_topTab, _reload)),
+        key: ValueKey((_topTab, _reload, _topTab != 6 && _direct)),
         child: switch (_topTab) {
           1 => PayoutsView(api: finance),
           3 => RefundsView(api: finance),
-          _ => PaymentsView(api: finance),
+          4 => ManualReturnsView(api: finance, initialState: _returnFilter),
+          5 => ReconciliationView(api: finance, onPayments: _openPayments, onReturns: _openReturns),
+          6 => PaymentModeView(api: finance, onLoaded: _setMode),
+          _ => PaymentsView(api: finance, direct: _direct, initialStatus: _statusFilter),
         },
       );
     }
@@ -276,7 +349,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       }
       if (_error != null) return _errorBody(s);
     }
-    if (_topTab == 2) return FinanceReports(api: widget.api, items: all ?? const []);
+    if (_topTab == 2) return FinanceReports(api: widget.api, items: all ?? const [], direct: _direct);
     return _listBody(s, all ?? const [], visible);
   }
 

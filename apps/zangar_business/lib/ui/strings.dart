@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'localization/notifications.dart';
+import 'localization/payments.dart';
 import 'localization/catalog.dart';
 import 'localization/company.dart';
 import 'localization/team.dart';
@@ -43,6 +44,7 @@ class Strings {
       ...ordersRu,
       ...workReportRu,
       ...commonRu,
+      ...paymentsRu,
     },
     'kk': {
       ...notificationsKk,
@@ -56,6 +58,7 @@ class Strings {
       ...ordersKk,
       ...workReportKk,
       ...commonKk,
+      ...paymentsKk,
     },
     'en': {
       ...notificationsEn,
@@ -69,6 +72,7 @@ class Strings {
       ...ordersEn,
       ...workReportEn,
       ...commonEn,
+      ...paymentsEn,
     },
   };
 }

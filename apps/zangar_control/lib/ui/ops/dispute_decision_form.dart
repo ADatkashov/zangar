@@ -52,6 +52,8 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
     super.dispose();
   }
 
+  bool get _direct => widget.detail.payment?.mode == 'direct';
+
   int get _refundable => widget.detail.payment?.refundableTenge ?? 0;
 
   Future<void> _submit() async {
@@ -78,7 +80,9 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
           scrollable: true,
           title: Text(l['op.dsp.confirmTitle']),
           content: Text(
-            refund == null
+            _direct
+                ? [l['pay.dsp.final'], if (refund != null) '${l['pay.dsp.willRequest']}: ${formatTenge(refund)}'].join('\n')
+                : refund == null
                 ? l['op.dsp.final']
                 : '${l['op.dsp.final']}\n${formatTenge(refund)}',
           ),
@@ -162,7 +166,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
             readOnly: locked,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: l['op.dsp.refundOpt'],
+              labelText: l[_direct ? 'pay.dsp.refundOpt' : 'op.dsp.refundOpt'],
               helperText: '≤ ${formatTenge(_refundable)}',
             ),
           ),

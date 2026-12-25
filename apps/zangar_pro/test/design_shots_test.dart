@@ -2,10 +2,12 @@ import 'support/shell_captures.dart';
 import 'support/jobs_captures.dart';
 import 'support/workspace_captures.dart';
 import 'support/completion_captures.dart';
+import 'support/payment_captures.dart';
 
 void main() {
   registerShellCaptures();
   registerJobsCaptures();
   registerWorkspaceCaptures();
   registerCompletionCaptures();
+  registerPaymentCaptures();
 }

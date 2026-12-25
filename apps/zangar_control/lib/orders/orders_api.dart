@@ -192,7 +192,11 @@ class ControlPayment {
     required this.refundedTenge,
     this.currency = 'KZT',
     this.createdAt,
+    this.mode = 'online',
+    this.method,
   });
+  final String mode;
+  final String? method;
   final String intentId;
   final String orderId;
   final String orderNumber;
@@ -521,6 +525,8 @@ class HttpControlOrdersApi with InsightsFetch, EventsFetch implements LedgerApi,
           refundedTenge: (j['refundedTenge'] as num).toInt(),
           currency: (j['currency'] as String?) ?? 'KZT',
           createdAt: j['createdAt'] == null ? null : _w(j['createdAt'] as String),
+          mode: (j['mode'] as String?) ?? 'online',
+          method: j['method'] as String?,
         ),
     ];
   }

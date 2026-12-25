@@ -1,0 +1,295 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../booking/booking_transport.dart' show BookingApiException;
+import '../orders/orders_widgets.dart' show GradientPill;
+import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatPrice;
+import 'direct_payment_status.dart';
+import 'payment_detail_screen.dart';
+import 'payment_history_screen.dart';
+import 'payment_kinds.dart';
+import 'payment_widgets.dart';
+import 'payments_api.dart';
+
+/// Direct Payment Mode (reference 09 adapted): the client pays the business partner outside ZANGAR,
+/// reports it, and the order counts as paid only after the business confirms. Amounts are the server's.
+class DirectPaymentScreen extends StatefulWidget {
+  const DirectPaymentScreen({
+    super.key,
+    required this.api,
+    required this.orderId,
+    required this.orderNumber,
+    required this.amountTenge,
+    this.serviceTitle,
+    this.serviceCategory,
+    this.slotLabel,
+    this.streetLabel,
+    this.imageUrl,
+  });
+
+  final PaymentsApi api;
+  final String orderId;
+  final String orderNumber;
+  final int amountTenge;
+  final String? serviceTitle;
+  final String? serviceCategory;
+  final String? slotLabel;
+  final String? streetLabel;
+  final String? imageUrl;
+
+  @override
+  State<DirectPaymentScreen> createState() => _DirectPaymentScreenState();
+}
+
+class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
+  PaymentOptions? _options;
+  PaymentIntent? _payment;
+  String? _selected;
+  bool _loading = true;
+  bool _busy = false;
+  String? _errorKey;
+
+  /// Idempotency keys of attempts that have not succeeded yet, by method.
+  final Map<String, String> _keys = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _newKey() => 'pay-${widget.orderId}-${DateTime.now().millisecondsSinceEpoch}-${Random.secure().nextInt(1 << 30)}';
+
+  /// The payment that is still in play; a cancelled or failed one is history.
+  PaymentIntent? get _live {
+    final p = _payment;
+    return p == null || p.status == 'cancelled' || p.status == 'failed' ? null : p;
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
+    try {
+      final options = await widget.api.paymentOptions(widget.orderId);
+      final payment = await widget.api.orderPayment(widget.orderId);
+      if (!mounted) return;
+      setState(() {
+        _options = options;
+        _payment = payment;
+        final kinds = [for (final m in options.methods) m.kind];
+        if (!kinds.contains(_selected)) {
+          _selected = kinds.contains(payment?.method) ? payment!.method : kinds.firstOrNull;
+        }
+        _loading = false;
+      });
+    } on Object {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _act(Future<PaymentIntent> Function() call) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _errorKey = null;
+    });
+    try {
+      final p = await call();
+      if (!mounted) return;
+      if (p.orderId != widget.orderId || p.currency != 'KZT' || p.amountTenge <= 0) {
+        setState(() => _errorKey = 'dpActionError');
+        return;
+      }
+      _keys.clear();
+      setState(() => _payment = p);
+    } on Object catch (e) {
+      // The request may have reached the server: show what it holds now.
+      await _load(silent: true);
+      if (!mounted) return;
+      final api = e is BookingApiException ? e : null;
+      setState(() => _errorKey = api?.code == 'payment_method_unavailable'
+          ? 'dpMethodUnavailable'
+          : api?.status == 409
+              ? 'dpStateChanged'
+              : 'dpActionError');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _choose(String kind) => _act(() => widget.api.chooseMethod(widget.orderId, kind, _keys.putIfAbsent(kind, _newKey)));
+
+  Future<void> _claim(PaymentIntent p) async {
+    final s = Strings.of(context);
+    final amount = formatPrice(p.amountTenge);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(s['dpClaimTitle']),
+        content: Text(s['dpClaimBody'].replaceFirst('{amount}', amount)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(s['dpBack'])),
+          FilledButton(key: const Key('pay-claim-yes'), onPressed: () => Navigator.of(dialog).pop(true), child: Text(s['dpYes'])),
+        ],
+      ),
+    );
+    if (yes == true && mounted) await _act(() => widget.api.claim(p.id));
+  }
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) await _load(silent: true);
+  }
+
+  Future<void> _dispute() async {
+    await openPaymentDispute(context, widget.orderId);
+    if (mounted) await _load(silent: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return PaymentPage(
+      title: s['payTitle'],
+      body: (context) {
+        if (_loading) return const Center(child: CircularProgressIndicator(key: Key('pay-loading')));
+        if (_options == null) return PaymentLoadFailed(retryKey: const Key('pay-retry-load'), onRetry: _load);
+        final u = context.hpx;
+        return RefreshIndicator(
+          onRefresh: () => _load(silent: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
+            children: _content(context),
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _content(BuildContext context) {
+    final s = Strings.of(context);
+    final u = context.hpx;
+    final options = _options!;
+    final live = _live;
+    final amount = live?.amountTenge ?? options.amountTenge ?? widget.amountTenge;
+    final partner = live?.partnerName ?? options.partnerName;
+    final gap = SizedBox(height: u(28));
+    return [
+      PaymentServiceCard(
+        orderNumber: widget.orderNumber,
+        title: widget.serviceTitle,
+        category: widget.serviceCategory,
+        slotLabel: widget.slotLabel,
+        streetLabel: widget.streetLabel,
+        imageUrl: widget.imageUrl,
+      ),
+      gap,
+      PaymentCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          PaymentRow(s['payServiceCost'], formatPrice(amount)),
+          SizedBox(height: u(16)),
+          PaymentRow(s['dpCommission'], formatPrice(live?.commissionTenge ?? 0)),
+          Divider(height: u(40), color: ZHomeColors.of(context).cardBorder),
+          PaymentRow(s['payTotal'], formatPrice(amount), strong: true),
+          if (partner != null) ...[SizedBox(height: u(12)), PaymentText(s['dpPartner'].replaceFirst('{name}', partner), size: 27, hint: true)],
+        ]),
+      ),
+      gap,
+      ..._status(context, live, amount),
+      if (_errorKey != null) ...[
+        SizedBox(height: u(20)),
+        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: paymentDangerColor)),
+      ],
+      gap,
+      PaymentCard(
+        tinted: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          PaymentText(s['dpDirectNote'], size: 27),
+          SizedBox(height: u(14)),
+          PaymentText(s['dpReceiptNote'], key: const Key('pay-receipt-note'), size: 27, hint: true),
+        ]),
+      ),
+      SizedBox(height: u(16)),
+      if (live != null) ...[
+        PaymentLink(key: const Key('pay-details'), label: s['dpDetails'], onTap: () => _open(PaymentDetailScreen(api: widget.api, intentId: live.id))),
+        PaymentLink(key: const Key('pay-dispute'), label: s['dpDispute'], muted: true, onTap: _dispute),
+      ],
+      PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: () => _open(PaymentHistoryScreen(api: widget.api))),
+    ];
+  }
+
+  List<Widget> _status(BuildContext context, PaymentIntent? live, int amount) {
+    final s = Strings.of(context);
+    if (live != null && live.status == 'processing') {
+      return [PaymentAwaitingCard(payment: live, onRefresh: () => _load(silent: true))];
+    }
+    if (live != null && live.paid) {
+      return [
+        PaymentConfirmedCard(
+          payment: live,
+          onReturns: () => _open(PaymentDetailScreen(api: widget.api, intentId: live.id)),
+          onDone: () => Navigator.of(context).pop(true),
+        ),
+      ];
+    }
+    final options = _options!;
+    if (live == null && !options.payable) {
+      final known = const {'completion_not_confirmed', 'no_amount', 'already_paid'}.contains(options.blockedReason);
+      return [
+        PaymentCard(key: const Key('pay-blocked'), child: PaymentText(s[known ? 'dpBlocked_${options.blockedReason}' : 'dpBlocked_other'])),
+      ];
+    }
+    return _choice(context, live);
+  }
+
+  List<Widget> _choice(BuildContext context, PaymentIntent? created) {
+    final s = Strings.of(context);
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    final methods = _options!.methods;
+    final option = methods.where((m) => m.kind == _selected).firstOrNull;
+    final chosen = created != null && created.method != null && created.method == _selected;
+    final reason = created?.rejectionReason;
+    return [
+      if (reason != null) ...[PaymentRejectedCard(reason: reason), SizedBox(height: u(28))],
+      PaymentText(s['dpChoose'], size: 34, weight: FontWeight.w800),
+      SizedBox(height: u(20)),
+      if (methods.isEmpty)
+        PaymentText(s['dpNoMethods'], key: const Key('pay-no-methods'), hint: true)
+      else
+        Container(
+          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder, width: 1.2)),
+          child: Column(children: [
+            for (final m in methods) ...[
+              if (m != methods.first) Divider(height: 1, indent: u(30), endIndent: u(30), color: c.cardBorder),
+              PaymentKindRow(kind: m.kind, selected: m.kind == _selected, onTap: _busy ? null : () => setState(() => _selected = m.kind)),
+            ],
+          ]),
+        ),
+      // Before paying the instructions sit above the action; while still choosing the action stays in the
+      // first viewport (reference 09) and the instructions of the highlighted method follow it.
+      if (chosen) ...[SizedBox(height: u(20)), PaymentInstructionsCard(kind: created.method!, instructions: created.instructions ?? option?.instructions)],
+      SizedBox(height: u(32)),
+      if (chosen)
+        GradientPill(
+          key: const Key('pay-claim'),
+          label: s['dpClaim'].replaceFirst('{amount}', formatPrice(created.amountTenge)),
+          busy: _busy,
+          onPressed: _busy ? null : () => _claim(created),
+        )
+      else
+        GradientPill(
+          key: const Key('pay-choose'),
+          label: s['dpSelect'],
+          busy: _busy,
+          onPressed: _busy || option == null ? null : () => _choose(option.kind),
+        ),
+      if (!chosen && option != null) ...[SizedBox(height: u(20)), PaymentInstructionsCard(kind: option.kind, instructions: option.instructions)],
+      if (created != null) PaymentLink(key: const Key('pay-cancel'), label: s['dpCancelPayment'], muted: true, onTap: _busy ? null : () => _act(() => widget.api.cancel(created.id))),
+    ];
+  }
+}

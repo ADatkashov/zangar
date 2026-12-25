@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import 'payments_screen.dart';
+import 'strings.dart';
 
 String _percent(int? bps) {
   if (bps == null) return '—';
@@ -22,16 +24,20 @@ String _label(BuildContext context, String ru, String kk, String en) =>
 String _title(BuildContext context) =>
     _label(context, 'Финансы компании', 'Компания қаржысы', 'Company finances');
 
+/// Opens payments and finance: the direct-payment screen, or the settlement report in online mode.
+Future<void> openCompanyPayments(BuildContext context, HttpOrdersApi api) => Navigator.of(context).push(
+  MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: api.payments, onlineBuilder: (_) => CompanyFinance(api: api))),
+);
+
+/// Entry from the overview.
 class FinanceLink extends StatelessWidget {
   const FinanceLink({super.key, required this.api});
   final HttpOrdersApi api;
   @override
   Widget build(BuildContext context) => TextButton.icon(
     icon: const Icon(Icons.account_balance_wallet_outlined),
-    label: Text(_title(context)),
-    onPressed: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => CompanyFinance(api: api))),
+    label: Text(Strings.of(context)['payHubTitle']),
+    onPressed: () => openCompanyPayments(context, api),
   );
 }
 

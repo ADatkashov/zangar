@@ -20,13 +20,14 @@ import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'security_test.dart' show FakeSecurityApi;
 import 'threads_test.dart' show FakeThreadsApi;
+import 'support/fake_direct_payments.dart';
 
 /// Data-state coverage for lib/payments, lib/security and lib/disputes: loading, empty, error + Retry, offline, success.
 const _offline = SocketException('Failed host lookup: api.zangar.test');
 
-PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
+PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00', mode: 'online');
 
-class _Payments implements PaymentsApi {
+class _Payments with OnlineModePayments implements PaymentsApi {
   Object? error; // thrown by every read while set
   Object? deleteError;
   Completer<void>? gate;

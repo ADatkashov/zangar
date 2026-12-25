@@ -1,4 +1,5 @@
 export 'dispute_model.dart';
+export 'payment_model.dart';
 
 /// Server state machine as the specialist sees it (services/home-services/api/openapi.yaml, `ProJob`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
@@ -147,6 +148,12 @@ class JobsApiException implements Exception {
   bool get photoLimit => status == 409 && code == 'photo_limit';
   bool get photoExpired => status == 409 && code == 'photo_expired';
   bool get notUploaded => status == 409 && code == 'not_uploaded';
+
+  // ---- direct payment (ADR 019)
+  bool get notCollector => status == 403 && code == 'not_collector';
+  bool get selfConfirmation => status == 403 && code == 'self_confirmation';
+  bool get paymentAmountMismatch => status == 409 && code == 'amount_mismatch';
+  bool get methodUnavailable => code == 'payment_method_unavailable';
 
   @override
   String toString() => 'JobsApiException($status, $code, $correlationId)';

@@ -32,6 +32,8 @@ Future<void> showPaymentExport(BuildContext context, Strings s, List<ControlPaym
     'commissionTenge',
     'refundedTenge',
     'currency',
+    'mode',
+    'method',
   ];
   final csv = StringBuffer(header.join(','));
   for (final p in rows) {
@@ -49,6 +51,8 @@ Future<void> showPaymentExport(BuildContext context, Strings s, List<ControlPaym
         p.commissionTenge,
         p.refundedTenge,
         p.currency,
+        p.mode,
+        p.method ?? '',
       ].map(_csvField).join(','),
     );
   }

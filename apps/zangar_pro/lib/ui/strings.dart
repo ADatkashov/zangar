@@ -4,6 +4,7 @@ import 'localization/a11y.dart';
 import 'localization/account.dart';
 import 'localization/dashboard.dart';
 import 'localization/notifications.dart';
+import 'localization/payment.dart';
 import 'localization/evidence.dart';
 import 'localization/estimates.dart';
 import 'localization/support.dart';
@@ -42,6 +43,7 @@ class Strings {
       ...accountRu,
       ...dashboardRu,
       ...notificationsRu,
+      ...paymentRu,
       ...evidenceRu,
       ...estimatesRu,
       ...supportRu,
@@ -56,6 +58,7 @@ class Strings {
       ...accountKk,
       ...dashboardKk,
       ...notificationsKk,
+      ...paymentKk,
       ...evidenceKk,
       ...estimatesKk,
       ...supportKk,
@@ -70,6 +73,7 @@ class Strings {
       ...accountEn,
       ...dashboardEn,
       ...notificationsEn,
+      ...paymentEn,
       ...evidenceEn,
       ...estimatesEn,
       ...supportEn,

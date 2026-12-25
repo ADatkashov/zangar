@@ -80,7 +80,7 @@ currency, createdAt, mode, method, instructions, claimedAt, confirmedAt, confirm
 - `POST /partner/payment-returns/{returnId}/send` `{method}` -> `Return`
 
 ### Pro (role pro)
-- `GET /pro/jobs/{id}/payment` -> `OrderPayment` (`canConfirm` false without the grant; `returns` and
+- `GET /pro/jobs/{id}/payment` -> `OrderPayment` (`canConfirm` true only when the caller may confirm now: has the grant, not their own order, not paid; `returns` and
   `history` empty)
 - `POST /pro/jobs/{id}/payment/confirm` `{amountTenge, method}` -> `OrderPayment` (403 `not_collector`)
 

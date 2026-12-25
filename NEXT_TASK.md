@@ -1,5 +1,10 @@
 # Next task
 
+## Direct Payment Mode (ADR 019), 2026-12-25
+- Backend (migration V80, `zangar.payments.mode=direct` by default), OpenAPI 1.97.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
+- Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
+- Next: deploy V80 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
+
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.

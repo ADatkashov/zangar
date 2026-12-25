@@ -43,6 +43,17 @@ abstract class JobsApi {
   });
   Future<Estimate> withdraw(String jobId, String estimateId);
 
+  /// The direct payment of a job: amount, method, status and whether this specialist may confirm receipt.
+  Future<OrderPayment> payment(String jobId);
+
+  /// The specialist states the money was received (idempotent). 403 `not_collector` without the grant,
+  /// 409 `amount_mismatch` when the server's amount differs.
+  Future<OrderPayment> confirmPayment(
+    String jobId, {
+    required int amountTenge,
+    required PaymentMethod method,
+  });
+
   // ---- specialist workspace (profile, reviews, disputes, support) ---------------------------------------------------
 
   Future<ProMe> me();
@@ -579,6 +590,39 @@ class HttpJobsApi implements JobsApi {
       )..headers['Accept'] = 'application/json',
     );
     return (body as Map<String, dynamic>)['url'] as String;
+  }
+
+  @override
+  Future<OrderPayment> payment(String jobId) async {
+    final body = await _json(
+      () => http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/payment'),
+      )..headers['Accept'] = 'application/json',
+    );
+    return OrderPayment.fromJson(body as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OrderPayment> confirmPayment(
+    String jobId, {
+    required int amountTenge,
+    required PaymentMethod method,
+  }) async {
+    final body = await _json(
+      () =>
+          http.Request(
+              'POST',
+              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/payment/confirm'),
+            )
+            ..headers['Accept'] = 'application/json'
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({
+              'amountTenge': amountTenge,
+              'method': method.wire,
+            }),
+    );
+    return OrderPayment.fromJson(body as Map<String, dynamic>);
   }
 
   static JobPhoto _photo(Map<String, dynamic> j) => JobPhoto(

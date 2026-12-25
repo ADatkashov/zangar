@@ -18,7 +18,11 @@ class FinanceExportDialog extends StatefulWidget {
     super.key,
     required this.api,
     this.initialKind = 'payments',
+    this.direct = false,
   });
+
+  /// Direct mode has no partner accruals.
+  final bool direct;
   final FinanceApi api;
   final String initialKind;
 
@@ -82,7 +86,7 @@ class _FinanceExportDialogState extends State<FinanceExportDialog> {
               for (final (kind, label) in [
                 ('payments', l['op.exportPayments']),
                 ('refunds', l['op.exportRefunds']),
-                ('payouts', l['op.exportPayouts']),
+                if (!widget.direct) ('payouts', l['op.exportPayouts']),
               ])
                 ChoiceChip(
                   key: Key('export-$kind'),
