@@ -1,12 +1,6 @@
 package com.zangar.homeservices.orders.application;
 
-import com.zangar.homeservices.booking.application.Dtos;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import com.zangar.homeservices.reviews.application.ReviewDtos.ReviewView;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -53,7 +47,7 @@ public final class OrderDtos {
 
     public record OrderDetail(OrderCard card, int version, String note, boolean urgent, boolean materialsNeeded, String entrance,
                               String floor, String addressComment, int problemPhotoCount, OrderMaster master,
-                              List<OrderEvent> events, OrderActions actions, Dtos.ReviewView review, String completionConfirmedAt,
+                              List<OrderEvent> events, OrderActions actions, ReviewView review, String completionConfirmedAt,
                               DisputeBrief dispute, List<OrderPhotoRef> photos) {}
 
     /** An uploaded photo of the master's work on this order (before, after or evidence); the bytes are read through a short-lived URL. */
@@ -68,21 +62,6 @@ public final class OrderDtos {
     public record EstimateDocument(UUID orderId, String orderNumber, String serviceTitle, String masterName, String issuedAt,
                                    List<EstimateLine> lines, int approvedTotal, String currency) {}
 
-    /**
-     * Cancellation input. {@code category} is the structured reason partners and specialists may see (B5);
-     * the free-text {@code reason} stays visible only to this customer and Control.
-     */
-    public record CancelOrder(@Size(max = 300) String reason,
-                              @Pattern(regexp = "^changed_plans|wrong_time_or_address|price|specialist_request|no_longer_needed|other$") String category) {}
-
-    // ---- reviews ------------------------------------------------------------------------------------------------
-
-    public record ReviewCriteria(boolean punctual, boolean quality, boolean tidy) {}
-
-    public record ReviewPhotoView(UUID id, String contentType, int sizeBytes, String status, String createdAt) {}
-
-    public record ReviewPhotoUpload(ReviewPhotoView photo, String uploadUrl, String expiresAt) {}
-
-    public record RequestReviewPhoto(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
-                                     @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
+    /** The customer's confirmation that the job was completed. */
+    public record CompletionView(UUID bookingId, String confirmedAt) {}
 }

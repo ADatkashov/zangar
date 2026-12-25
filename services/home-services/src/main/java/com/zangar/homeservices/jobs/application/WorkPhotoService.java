@@ -2,8 +2,9 @@ package com.zangar.homeservices.jobs.application;
 
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.Dtos.*;
-import com.zangar.homeservices.booking.infrastructure.BookingEventRepository;
-import com.zangar.homeservices.booking.infrastructure.BookingRepository;
+import com.zangar.homeservices.jobs.application.JobDtos.*;
+import com.zangar.homeservices.booking.application.BookingRecords;
+import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.infrastructure.WorkPhotoRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
@@ -16,15 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkPhotoService {
-    private final BookingRepository bookings;
-    private final BookingEventRepository events;
+    private final BookingRecords bookings;
+    private final SpecialistAccess specialists;
     private final BookingAccess access;
     private final WorkPhotoRepository repo;
     private final PhotoStorage storage;
 
-    WorkPhotoService(BookingRepository bookings, BookingEventRepository events, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage) {
+    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage) {
         this.bookings = bookings;
-        this.events = events;
+        this.specialists = specialists;
         this.access = access;
         this.repo = repo;
         this.storage = storage;
@@ -36,8 +37,8 @@ public class WorkPhotoService {
     /** Reserves a photo slot and returns the upload URL. The server picks the storage key; the client never chooses a path. */
     @Transactional
     public PhotoUpload requestPhoto(String subject, UUID id, RequestPhoto req) {
-        UUID sp = access.specialist(subject);
-        bookings.lockBooking(id);
+        UUID sp = specialists.specialist(subject);
+        bookings.lock(id);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         if (!PHOTO_STATUSES.contains(job.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Photos can be added after arrival and before completion");
@@ -49,14 +50,14 @@ public class WorkPhotoService {
         String key = "bookings/" + id + "/" + pid;
         PhotoStorage.UploadTarget target = storage.prepareUpload(key, req.contentType(), req.sizeBytes()); // 503 when not configured: nothing stored
         repo.insertPhoto(pid, id, req.kind(), req.contentType(), req.sizeBytes(), key, sp);
-        events.addEvent(id, "pro", subject, "photo_requested", job.status(), job.status(), req.kind());
+        bookings.addEvent(id, "pro", subject, "photo_requested", job.status(), job.status(), req.kind());
         return new PhotoUpload(repo.photo(pid), target.url(), target.expiresAt().toString());
     }
 
     /** Marks the photo uploaded only after the storage confirms the object exists with the announced size. */
     @Transactional
     public PhotoView confirmPhoto(String subject, UUID id, UUID photoId) {
-        UUID sp = access.specialist(subject);
+        UUID sp = specialists.specialist(subject);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         String[] meta = repo.photoKey(id, photoId, sp).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
         if (repo.photoReservationExpired(photoId)) {
@@ -66,7 +67,7 @@ public class WorkPhotoService {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
         if (repo.markUploaded(photoId)) {
-            events.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
+            bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
         }
         return repo.photo(photoId);
     }
@@ -78,7 +79,7 @@ public class WorkPhotoService {
     }
 
     public PhotoViewUrl proPhotoUrl(String subject, UUID id, UUID photoId) {
-        bookings.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
+        bookings.proJob(specialists.specialist(subject), id).orElseThrow(BookingAccess::notFound);
         return photoUrl(id, photoId);
     }
 
@@ -104,7 +105,7 @@ public class WorkPhotoService {
     }
 
     public List<PhotoView> proPhotos(String subject, UUID id) {
-        bookings.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
+        bookings.proJob(specialists.specialist(subject), id).orElseThrow(BookingAccess::notFound);
         return repo.photos(id, false);
     }
 

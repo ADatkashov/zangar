@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import static com.zangar.homeservices.booking.infrastructure.BookingRepository.iso;
+import static com.zangar.homeservices.shared.WireTime.iso;
 
 @Repository
 public class WorkReportRepository {

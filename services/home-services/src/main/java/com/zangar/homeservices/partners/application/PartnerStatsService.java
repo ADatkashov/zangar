@@ -1,6 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
-import com.zangar.homeservices.booking.application.BookingAccess;
+import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.partners.application.PartnerDtos.*;
 import com.zangar.homeservices.partners.infrastructure.PartnerStatsRepository;
 import com.zangar.homeservices.web.ApiException;
@@ -12,17 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PartnerStatsService {
-    private final BookingAccess access;
+    private final PartnerAccess partners;
     private final PartnerStatsRepository repo;
 
-    public PartnerStatsService(BookingAccess access, PartnerStatsRepository repo) {
-        this.access = access;
+    public PartnerStatsService(PartnerAccess partners, PartnerStatsRepository repo) {
+        this.partners = partners;
         this.repo = repo;
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public TeamStatsView teamStats(String subject, String from, String to) {
-        UUID company = access.partner(subject, com.zangar.homeservices.partners.domain.Permission.BOOKINGS_READ_ALL);
+        UUID company = partners.require(subject, Permission.BOOKINGS_READ_ALL);
         if (from != null && to != null && from.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && to.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
             try {
                 LocalDate start = LocalDate.parse(from);
@@ -39,13 +39,13 @@ public class PartnerStatsService {
 
     /** Aggregates of one own specialist; another tenant's specialist is indistinguishable from a missing one. */
     public SpecialistStatsView specialistStats(String subject, UUID specialistId) {
-        return repo.specialistStats(access.partner(subject, com.zangar.homeservices.partners.domain.Permission.BOOKINGS_READ_ALL), specialistId)
+        return repo.specialistStats(partners.require(subject, Permission.BOOKINGS_READ_ALL), specialistId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
     }
 
     /** Order counters of one own service; another tenant's service is indistinguishable from a missing one. */
     public ServiceStatsView serviceStats(String subject, UUID offerId) {
-        return repo.serviceStats(access.partner(subject, com.zangar.homeservices.partners.domain.Permission.BOOKINGS_READ_ALL), offerId)
+        return repo.serviceStats(partners.require(subject, Permission.BOOKINGS_READ_ALL), offerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
     }
 }

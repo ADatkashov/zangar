@@ -12,7 +12,7 @@ import java.util.UUID;
 public final class ControlSpecialistDtos {
     private ControlSpecialistDtos() {}
 
-    record RequestCounts(long created, long inReview, long approved, long rejected) {}
+    public record RequestCounts(long created, long inReview, long approved, long rejected) {}
 
     public record ConnectionRequest(UUID id, UUID specialistId, String name, String phone, String specialtyRu, String specialtyKk,
                              String specialtyEn, UUID partnerId, String partnerName, String city, String status, String reason,

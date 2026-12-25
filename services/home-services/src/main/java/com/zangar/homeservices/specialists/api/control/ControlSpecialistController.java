@@ -5,10 +5,18 @@ import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.Con
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.DecisionInput;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.LinkInput;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.SpecialistService;
-import com.zangar.homeservices.specialists.application.ControlSpecialistService;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.ControlSpecialistView;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.CreateSpecialist;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.LinkSpecialist;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.Schedule;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.SpecialistView;
+import com.zangar.homeservices.specialists.application.control.ControlRosterService;
+import com.zangar.homeservices.specialists.application.control.ControlSpecialistService;
 import com.zangar.homeservices.web.ControlPage;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,8 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ControlSpecialistController {
     private final ControlSpecialistService service;
 
-    ControlSpecialistController(ControlSpecialistService service) {
+    private final ControlRosterService roster;
+
+    ControlSpecialistController(ControlSpecialistService service, ControlRosterService roster) {
         this.service = service;
+        this.roster = roster;
     }
 
     @GetMapping("/api/v1/control/specialist-requests")
@@ -64,4 +75,29 @@ class ControlSpecialistController {
         service.setLink(actor, id, offerId, body.active());
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/api/v1/control/partners/{id}/specialists")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(roster.createSpecialist(id, body));
+    }
+
+    @GetMapping("/api/v1/control/partners/{id}/specialists")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<SpecialistView> controlSpecialists(@PathVariable UUID id) { return roster.controlSpecialists(id); }
+
+    @GetMapping("/api/v1/control/specialists")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    List<ControlSpecialistView> controlSpecialists() { return roster.controlSpecialists(); }
+
+    @PutMapping("/api/v1/control/partners/{id}/specialists/{specialistId}/account")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    SpecialistView linkSpecialist(@PathVariable UUID id, @PathVariable UUID specialistId,
+                                  @Valid @RequestBody LinkSpecialist body) {
+        return roster.linkSpecialist(id, specialistId, body);
+    }
+
+    @GetMapping("/api/v1/control/specialists/{id}/schedule")
+    @PreAuthorize("hasAuthority('ROLE_control')")
+    Schedule controlSpecialistSchedule(@PathVariable UUID id) { return roster.controlSpecialistSchedule(id); }
 }

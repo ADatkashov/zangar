@@ -1,6 +1,6 @@
 package com.zangar.homeservices.booking.api.business;
 
-import com.zangar.homeservices.booking.application.BusinessCompleteService;
+import com.zangar.homeservices.booking.application.business.BusinessCompleteService;
 import com.zangar.homeservices.booking.application.Dtos.PartnerBookingView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

@@ -17,7 +17,7 @@ public final class ControlCatalogDtos {
 
     public record AttributeView(String code, String value, int sortOrder) {}
 
-    record AttributeInput(@NotBlank @Pattern(regexp = "[a-z][a-z0-9_]{1,39}") String code,
+    public record AttributeInput(@NotBlank @Pattern(regexp = "[a-z][a-z0-9_]{1,39}") String code,
                           @NotBlank @Size(max = 200) String value) {}
 
     public record AttributesInput(@NotNull @Size(max = 30) List<@Valid @NotNull AttributeInput> items) {}

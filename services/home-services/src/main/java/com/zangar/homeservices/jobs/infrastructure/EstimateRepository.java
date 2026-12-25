@@ -1,15 +1,16 @@
 package com.zangar.homeservices.jobs.infrastructure;
 
-import com.zangar.homeservices.booking.application.Dtos.*;
+import com.zangar.homeservices.booking.domain.OpenEstimates;
+import com.zangar.homeservices.jobs.application.JobDtos.*;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import static com.zangar.homeservices.booking.infrastructure.BookingRepository.iso;
+import static com.zangar.homeservices.shared.WireTime.iso;
 
 @Repository
-public class EstimateRepository {
+public class EstimateRepository implements OpenEstimates {
     private final JdbcClient jdbc;
 
     public EstimateRepository(JdbcClient jdbc) {
@@ -25,6 +26,7 @@ public class EstimateRepository {
                 .param("s", specialist).update();
     }
 
+    @Override
     public boolean hasOpenEstimate(UUID booking) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM estimate WHERE booking_id = :b AND status = 'proposed')")
                 .param("b", booking).query(Boolean.class).single();

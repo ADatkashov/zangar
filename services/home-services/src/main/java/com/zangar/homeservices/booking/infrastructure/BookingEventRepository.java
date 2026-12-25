@@ -1,8 +1,8 @@
 package com.zangar.homeservices.booking.infrastructure;
 
 import com.zangar.homeservices.booking.application.Dtos.*;
-import com.zangar.homeservices.booking.domain.BookingTime;
-import com.zangar.homeservices.orders.application.OrderQueryDtos.*;
+import com.zangar.homeservices.shared.WireTime;
+import com.zangar.homeservices.booking.application.OrderQueryDtos.*;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +35,7 @@ public class BookingEventRepository {
     public List<PartnerEventView> partnerTimeline(UUID booking) {
         return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at, reason_code FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), BookingTime.iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6))).list();
+                        rs.getString(4), WireTime.iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6))).list();
     }
 
     public void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {
@@ -58,7 +58,7 @@ public class BookingEventRepository {
     public List<TimelineEntry> timeline(UUID booking) {
         return jdbc.sql("SELECT action, to_status, created_at FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new TimelineEntry(rs.getString(1), rs.getString(2),
-                        BookingTime.iso(rs.getObject(3, OffsetDateTime.class)))).list();
+                        WireTime.iso(rs.getObject(3, OffsetDateTime.class)))).list();
     }
 
     /** True when the latest completion of the booking was made by the business (idempotent replay of a business completion). */

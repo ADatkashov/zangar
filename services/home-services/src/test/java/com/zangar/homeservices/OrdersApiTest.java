@@ -53,7 +53,7 @@ class OrdersApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
-    @Autowired com.zangar.homeservices.booking.application.BookingService bookings;
+    @Autowired com.zangar.homeservices.booking.application.BookingExpiry bookings;
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 

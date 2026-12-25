@@ -1,0 +1,72 @@
+package com.zangar.homeservices.catalog.application.control;
+
+import com.zangar.homeservices.catalog.application.CatalogImages;
+import com.zangar.homeservices.catalog.application.ImageUploads.*;
+import com.zangar.homeservices.catalog.infrastructure.ControlCatalogMediaRepository;
+import com.zangar.homeservices.shared.ControlEventLog;
+import com.zangar.homeservices.web.ApiException;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+
+/** Banner and category images, the Home "popular" lead and specialist verification. */
+@Service
+public class ControlCatalogMediaService {
+    private final ControlCatalogMediaRepository repo;
+    private final CatalogImages images;
+    private final ControlEventLog audit;
+
+    ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit) {
+        this.repo = repo;
+        this.images = images;
+        this.audit = audit;
+    }
+
+    private void bannerExists(UUID id) {
+        if (!repo.bannerExists(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "banner_not_found", "Banner not found");
+        }
+    }
+
+    private void categoryExists(UUID id) {
+        if (!repo.categoryExists(id)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
+    }
+
+    public ImageUpload bannerUpload(UUID id, ImageSpec spec) {
+        bannerExists(id);
+        return images.prepare("catalog/banners/" + id, spec);
+    }
+
+    public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
+        bannerExists(id);
+        String key = images.confirm("catalog/banners/" + id, spec);
+        repo.setBannerImage(id, key);
+        audit.record(actor, "banner.image", id);
+    }
+
+    public ImageUpload categoryUpload(UUID id, ImageSpec spec) {
+        categoryExists(id);
+        return images.prepare("catalog/categories/" + id, spec);
+    }
+
+    public void confirmCategory(UUID id, ImageSpec spec) {
+        categoryExists(id);
+        repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
+    }
+
+    /** Idempotent. */
+    public void setFeatured(UUID id, Boolean featured) {
+        if (repo.setFeatured(id, featured) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+    }
+
+    /** Idempotent. */
+    public void verify(UUID id, Boolean verified) {
+        if (repo.setVerified(id, verified) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+    }
+
+    /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
+    public void restrict(UUID id, Boolean restricted) {
+        if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+    }
+}

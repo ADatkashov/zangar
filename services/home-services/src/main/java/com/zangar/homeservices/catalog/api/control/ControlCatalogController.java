@@ -4,7 +4,7 @@ import com.zangar.homeservices.catalog.application.ControlCatalogDtos.AttributeV
 import com.zangar.homeservices.catalog.application.ControlCatalogDtos.AttributesInput;
 import com.zangar.homeservices.catalog.application.ControlCatalogDtos.ServiceDetail;
 import com.zangar.homeservices.catalog.application.ControlCatalogDtos.ServiceInput;
-import com.zangar.homeservices.catalog.application.ControlCatalogService;
+import com.zangar.homeservices.catalog.application.control.ControlCatalogService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;

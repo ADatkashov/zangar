@@ -1,20 +1,12 @@
 package com.zangar.homeservices.disputes.application;
 
-import com.zangar.homeservices.catalog.application.OfferDtos.Addon;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 
+/** Disputes as each participant sees them. */
 public final class DisputeViews {
     private DisputeViews() {}
 
@@ -25,4 +17,21 @@ public final class DisputeViews {
     /** A dispute on one of the calling specialist's jobs (no consumer identity). */
     public record ProDisputeView(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String slot, String reason,
                                  String description, String status, String resolution, String createdAt, String resolvedAt) {}
+
+    public record OpenDispute(@NotNull @Pattern(regexp = "price|quality|no_show|damage|other") String reason,
+                              @NotBlank @Size(max = 1000) String description) {}
+
+    public record ResolveDispute(@NotNull @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(max = 1000) String resolution) {}
+
+    public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
+                              String createdAt, String resolvedAt) {}
+
+    /**
+     * Control's dispute queue row: the dispute plus its order context (all tenants).
+     * No consumer identity is exposed; the client side of a dispute is read from its thread.
+     */
+    public record ControlDisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
+                                     String createdAt, String resolvedAt, String orderNumber, String serviceTitle,
+                                     String partnerName, String specialistName, String priceType, Integer priceFrom,
+                                     String currency, String slot, String completedAt) {}
 }

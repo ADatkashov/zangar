@@ -8,6 +8,8 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalTime;
+import com.zangar.homeservices.shared.WireTime;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -156,5 +158,14 @@ public class OfferCatalogRepository {
 
     public String offerCoverUrl(UUID offerId) {
         return jdbc.sql("SELECT image_key FROM service_offer WHERE id = :id AND image_key IS NOT NULL").param("id", offerId).query(String.class).optional().map(this::coverUrl).orElse(null);
+    }
+
+    /** Control's catalog: every offer with its partner, including inactive ones. */
+    public List<ControlServiceView> controlServices() {
+        return jdbc.sql("SELECT o.id, o.title, p.name, o.city, o.price_from, o.active, o.category_id, o.featured, o.created_at "
+                        + "FROM service_offer o JOIN partner p ON p.id = o.partner_id ORDER BY o.featured DESC, o.active DESC, p.name, o.title, o.id LIMIT 500")
+                .query((rs, n) -> new ControlServiceView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getInt(5), rs.getBoolean(6), rs.getObject(7, UUID.class), rs.getBoolean(8),
+                        WireTime.iso(rs.getObject(9, OffsetDateTime.class)))).list();
     }
 }

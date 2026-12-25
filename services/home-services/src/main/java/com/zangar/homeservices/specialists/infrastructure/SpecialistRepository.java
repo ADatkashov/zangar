@@ -1,6 +1,6 @@
 package com.zangar.homeservices.specialists.infrastructure;
 
-import com.zangar.homeservices.booking.infrastructure.BookingRepository;
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.*;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -37,7 +37,7 @@ public class SpecialistRepository {
                 ORDER BY s.created_at DESC, s.id DESC LIMIT 500""")
                 .query((rs, n) -> new ControlSpecialistView(rs.getObject(1, UUID.class), rs.getString(2),
                         rs.getObject(3, UUID.class), rs.getString(4), rs.getBoolean(5), rs.getBoolean(6),
-                        rs.getBoolean(7), rs.getBoolean(8), BookingRepository.iso(rs.getObject(9, OffsetDateTime.class)),
+                        rs.getBoolean(7), rs.getBoolean(8), WireTime.iso(rs.getObject(9, OffsetDateTime.class)),
                         rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
                         rs.getBoolean(14), rs.getString(15), rs.getObject(16) == null ? null : rs.getDouble(16),
                         rs.getLong(17))).list();

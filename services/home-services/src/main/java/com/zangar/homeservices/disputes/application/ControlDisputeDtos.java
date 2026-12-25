@@ -7,18 +7,18 @@ import java.util.UUID;
 public final class ControlDisputeDtos {
     private ControlDisputeDtos() {}
 
-    record Row(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
+    public record Row(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName, String specialistName,
                String reason, String status, String descriptionPreview, String createdAt, String resolvedAt, long ageHours,
                long messages, long photos, String priceType, Integer priceFrom, String currency) {}
 
-    record Counts(long open, long resolved, long rejected, long cancelled) {}
+    public record Counts(long open, long resolved, long rejected, long cancelled) {}
 
     public record Page(long total, Counts counts, List<Row> items) {}
 
-    record Evidence(UUID photoId, UUID messageId, String authorRole, String contentType, int sizeBytes, String createdAt) {}
+    public record Evidence(UUID photoId, UUID messageId, String authorRole, String contentType, int sizeBytes, String createdAt) {}
 
     /** {@code commissionTenge} and {@code partnerPayableTenge} come from the settlement ledger and are null without FINANCE_READ. */
-    record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency,
+    public record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency,
                    Integer commissionTenge, Integer partnerPayableTenge, String mode) {
         Payment withoutSettlement() {
             return new Payment(intentId, status, provider, amountTenge, refundedTenge, refundableTenge, currency, null, null, mode);

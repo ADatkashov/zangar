@@ -14,7 +14,7 @@ import java.util.UUID;
 public final class ControlSpecialistProfileDtos {
     private ControlSpecialistProfileDtos() {}
 
-    record Document(UUID id, String kind, String status, OffsetDateTime createdAt, OffsetDateTime decidedAt) {}
+    public record Document(UUID id, String kind, String status, OffsetDateTime createdAt, OffsetDateTime decidedAt) {}
 
     /** {@code successPercent} = completed / (completed + cancelled) of finished orders; null without finished orders. */
     public record Profile(UUID id, String name, String phone, String specialtyRu, String specialtyKk, String specialtyEn,

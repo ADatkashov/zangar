@@ -2,7 +2,7 @@ package com.zangar.homeservices.orders.api.control;
 
 import com.zangar.homeservices.orders.application.ControlOrderDtos.OrderDetails;
 import com.zangar.homeservices.orders.application.ControlOrderDtos.OrderPage;
-import com.zangar.homeservices.orders.application.ControlOrderListService;
+import com.zangar.homeservices.orders.application.control.ControlOrderListService;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;

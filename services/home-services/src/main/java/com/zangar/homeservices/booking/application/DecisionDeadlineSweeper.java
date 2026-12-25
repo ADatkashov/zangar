@@ -18,9 +18,9 @@ import org.springframework.stereotype.Component;
 class DecisionDeadlineSweeper {
     private static final Logger log = LoggerFactory.getLogger(DecisionDeadlineSweeper.class);
 
-    private final BookingService service;
+    private final BookingExpiry service;
 
-    DecisionDeadlineSweeper(BookingService service) { this.service = service; }
+    DecisionDeadlineSweeper(BookingExpiry service) { this.service = service; }
 
     @Scheduled(initialDelayString = "${zangar.booking.deadline-sweep-initial-ms:30000}",
             fixedDelayString = "${zangar.booking.deadline-sweep-ms:30000}")

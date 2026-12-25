@@ -1,10 +1,9 @@
 package com.zangar.homeservices.booking.infrastructure;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.booking.application.Dtos.*;
 import com.zangar.homeservices.booking.application.InsightsDtos.*;
-import com.zangar.homeservices.catalog.application.CatalogDtos.*;
-import com.zangar.homeservices.orders.application.OrderQueryDtos.*;
-import com.zangar.homeservices.partners.application.PartnerDtos.*;
+import com.zangar.homeservices.booking.application.OrderQueryDtos.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -20,18 +19,9 @@ public class ControlQueries {
 
     public ControlQueries(JdbcClient jdbc) { this.jdbc = jdbc; }
 
-    /** Control's catalog: every offer with its partner, including inactive ones. */
-    public List<ControlServiceView> controlServices() {
-        return jdbc.sql("SELECT o.id, o.title, p.name, o.city, o.price_from, o.active, o.category_id, o.featured, o.created_at "
-                        + "FROM service_offer o JOIN partner p ON p.id = o.partner_id ORDER BY o.featured DESC, o.active DESC, p.name, o.title, o.id LIMIT 500")
-                .query((rs, n) -> new ControlServiceView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getInt(5), rs.getBoolean(6), rs.getObject(7, UUID.class), rs.getBoolean(8),
-                        BookingRepository.iso(rs.getObject(9, OffsetDateTime.class)))).list();
-    }
-
     /** Group by booking creation month, including only currently published ratings of completed bookings. */
     public PerformanceReport performance(UUID specialist, UUID partner, Instant instant) {
-        var month = java.time.YearMonth.from(instant.atZone(BookingRepository.ZONE));
+        var month = java.time.YearMonth.from(instant.atZone(WireTime.ZONE));
         String scope = specialist == null ? "b.partner_id" : "b.specialist_id";
         String sql = """
                 WITH jobs AS (
@@ -58,8 +48,8 @@ public class ControlQueries {
                 ORDER BY cohort NULLS FIRST
                 """.formatted(scope);
         return jdbc.sql(sql).param("owner", specialist == null ? partner : specialist)
-                .param("since", instant.minus(java.time.Duration.ofDays(30)).atZone(BookingRepository.ZONE).toOffsetDateTime())
-                .param("until", instant.atZone(BookingRepository.ZONE).toOffsetDateTime())
+                .param("since", instant.minus(java.time.Duration.ofDays(30)).atZone(WireTime.ZONE).toOffsetDateTime())
+                .param("until", instant.atZone(WireTime.ZONE).toOffsetDateTime())
                 .param("first", month.minusMonths(5).atDay(1)).param("last", month.atDay(1))
                 .query(rs -> {
                     rs.next();
@@ -84,8 +74,8 @@ public class ControlQueries {
 
     /** One statement gives the dashboard a consistent snapshot without returning customer or order identifiers. */
     public DashboardSummary dashboard(Instant instant) {
-        var now = instant.atZone(BookingRepository.ZONE);
-        var start = now.toLocalDate().minusDays(59).atStartOfDay(BookingRepository.ZONE);
+        var now = instant.atZone(WireTime.ZONE);
+        var start = now.toLocalDate().minusDays(59).atStartOfDay(WireTime.ZONE);
         return jdbc.sql("""
                 WITH totals AS (
                     SELECT count(DISTINCT consumer_subject) AS clients,
@@ -114,15 +104,15 @@ public class ControlQueries {
                         if (status != null) buckets.add(new DashboardBucket(rs.getInt("days_ago"), rs.getInt("hour_no"),
                                 status, rs.getLong("orders")));
                     } while (rs.next());
-                    return new DashboardSummary(BookingRepository.iso(instant), attention, clients, partners, buckets);
+                    return new DashboardSummary(WireTime.iso(instant), attention, clients, partners, buckets);
                 });
     }
 
     /** Insights for [today - ago - days + 1, today - ago] in Almaty calendar days; amounts are real settled payments, never estimates. */
     public DashboardInsights insights(int days, int ago, Instant instant) {
-        var today = instant.atZone(BookingRepository.ZONE).toLocalDate();
-        var from = today.minusDays((long) ago + days - 1).atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
-        var to = today.minusDays(ago).plusDays(1).atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
+        var today = instant.atZone(WireTime.ZONE).toLocalDate();
+        var from = today.minusDays((long) ago + days - 1).atStartOfDay(WireTime.ZONE).toOffsetDateTime();
+        var to = today.minusDays(ago).plusDays(1).atStartOfDay(WireTime.ZONE).toOffsetDateTime();
         var money = jdbc.sql("""
                 SELECT count(*) AS paid, coalesce(sum(amount_tenge - refunded_tenge), 0) AS turnover
                 FROM payment_intent
@@ -139,7 +129,7 @@ public class ControlQueries {
                 WHERE b.created_at >= :from AND b.created_at < :to
                 GROUP BY 1 ORDER BY orders DESC, city LIMIT 5
                 """).param("from", from).param("to", to).query((rs, n) -> new DashboardCity(rs.getString("city"), rs.getLong("orders"))).list();
-        return new DashboardInsights(BookingRepository.iso(from), BookingRepository.iso(to), money[0], money[1],
+        return new DashboardInsights(WireTime.iso(from), WireTime.iso(to), money[0], money[1],
                 (Long) rating[0], (BigDecimal) rating[1], cities);
     }
 
@@ -182,7 +172,7 @@ public class ControlQueries {
                     do {
                         String subject = rs.getString("subject");
                         if (subject != null) items.add(new ControlClientView(subject, rs.getString("display_name"), rs.getInt("orders"),
-                                BookingRepository.iso(rs.getObject("last_at", OffsetDateTime.class)), BookingRepository.iso(rs.getObject("first_at", OffsetDateTime.class))));
+                                WireTime.iso(rs.getObject("last_at", OffsetDateTime.class)), WireTime.iso(rs.getObject("first_at", OffsetDateTime.class))));
                     } while (rs.next());
                     return new ControlClientPage(total, active, recent, matched, items);
                 });
@@ -195,7 +185,7 @@ public class ControlQueries {
                 FROM booking_request b LEFT JOIN user_profile up ON up.subject = b.consumer_subject
                 GROUP BY b.consumer_subject, up.display_name ORDER BY max(b.created_at) DESC LIMIT 500""")
                 .query((rs, n) -> new ControlClientView(rs.getString(1), rs.getString(2), rs.getInt(3),
-                        BookingRepository.iso(rs.getObject(4, OffsetDateTime.class)), BookingRepository.iso(rs.getObject(5, OffsetDateTime.class)))).list();
+                        WireTime.iso(rs.getObject(4, OffsetDateTime.class)), WireTime.iso(rs.getObject(5, OffsetDateTime.class)))).list();
     }
 
     /** Control's view of all orders, newest first; {@code status} narrows the list when given. */
@@ -219,8 +209,8 @@ public class ControlQueries {
                 .param("partner", partnerId).param("query", query).param("offset", offset)
                 .param("st", status).param("specialist", specialistId).param("n", limit)
                 .query((rs, n) -> new ControlOrderView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), BookingRepository.iso(rs.getObject(6, OffsetDateTime.class)), rs.getString(7), rs.getString(8),
-                        BookingRepository.iso(rs.getObject(9, OffsetDateTime.class)), rs.getObject(10, Double.class), rs.getObject(11, Double.class),
+                        rs.getString(5), WireTime.iso(rs.getObject(6, OffsetDateTime.class)), rs.getString(7), rs.getString(8),
+                        WireTime.iso(rs.getObject(9, OffsetDateTime.class)), rs.getObject(10, Double.class), rs.getObject(11, Double.class),
                         rs.getString(12), rs.getString(13), rs.getObject(14, Integer.class), rs.getString(15),
                         rs.getObject(16, Integer.class), rs.getObject(17, UUID.class),
                         rs.getObject(18, UUID.class), rs.getString(19), rs.getObject(20, UUID.class))).list();
@@ -230,19 +220,8 @@ public class ControlQueries {
         return jdbc.sql("SELECT id, action, actor_role, actor_subject, from_status, to_status, detail, created_at "
                         + "FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new AuditEntry(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getString(6), rs.getString(7), BookingRepository.iso(rs.getObject(8, OffsetDateTime.class)))).list();
+                        rs.getString(5), rs.getString(6), rs.getString(7), WireTime.iso(rs.getObject(8, OffsetDateTime.class)))).list();
     }
 
     /** Control's companies list: profile facts plus activity counters, newest tenants first. */
-    public List<ControlPartnerView> controlPartners() {
-        return jdbc.sql("""
-                SELECT p.id, p.name, p.trade_name, p.city, p.phone, p.created_at,
-                       (SELECT count(*) FROM service_offer o WHERE o.partner_id = p.id),
-                       (SELECT count(*) FROM booking_request b WHERE b.partner_id = p.id),
-                       (SELECT count(*) FROM specialist s WHERE s.partner_id = p.id)
-                FROM partner p ORDER BY p.created_at DESC, p.id DESC LIMIT 500""")
-                .query((rs, n) -> new ControlPartnerView(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), BookingRepository.iso(rs.getObject(6, OffsetDateTime.class)),
-                        rs.getLong(7), rs.getLong(8), rs.getLong(9))).list();
-    }
 }

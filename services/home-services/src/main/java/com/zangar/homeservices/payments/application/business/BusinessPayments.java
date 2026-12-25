@@ -26,15 +26,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BusinessPayments {
     private final PaymentAccessRepository access;
+    private final PartnerAccess partners;
     private final PaymentSettings settings;
     private final PartnerPaymentQueries queries;
     private final OrderPaymentQueries orderPayments;
     private final DirectPayments direct;
     private final DirectReturns returns;
 
-    public BusinessPayments(PaymentAccessRepository access, PaymentSettings settings, PartnerPaymentQueries queries,
+    public BusinessPayments(PaymentAccessRepository access, PartnerAccess partners, PaymentSettings settings, PartnerPaymentQueries queries,
                             OrderPaymentQueries orderPayments, DirectPayments direct, DirectReturns returns) {
         this.access = access;
+        this.partners = partners;
         this.settings = settings;
         this.queries = queries;
         this.orderPayments = orderPayments;
@@ -43,11 +45,11 @@ public class BusinessPayments {
     }
 
     private UUID partner(String subject, Permission permission) {
-        return access.partner(subject, permission);
+        return partners.require(subject, permission);
     }
 
     public View settings(String subject) {
-        var membership = access.membership(subject);
+        var membership = partners.membership(subject);
         return settings.view(partner(subject, Permission.FINANCE_READ), PartnerAccess.allows(membership.role(), Permission.FINANCE_WRITE));
     }
 
@@ -66,7 +68,7 @@ public class BusinessPayments {
     public OrderPayment orderPayment(String subject, UUID orderId) {
         UUID partner = partner(subject, Permission.FINANCE_READ);
         access.partnerOrder(partner, orderId);
-        var membership = access.membership(subject);
+        var membership = partners.membership(subject);
         return orderPayments.orderPayment(orderId, subject, PartnerAccess.allows(membership.role(), Permission.PAYMENTS_CONFIRM), true);
     }
 

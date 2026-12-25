@@ -1,6 +1,6 @@
 package com.zangar.homeservices.partners.infrastructure;
 
-import com.zangar.homeservices.booking.infrastructure.BookingRepository;
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.partners.application.PartnerDtos.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -36,8 +36,8 @@ public class PartnerStatsRepository {
     }
 
     public TeamStatsView teamStats(UUID partner, java.time.LocalDate start, java.time.LocalDate endExclusive) {
-        OffsetDateTime from = start.atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
-        OffsetDateTime to = endExclusive.atStartOfDay(BookingRepository.ZONE).toOffsetDateTime();
+        OffsetDateTime from = start.atStartOfDay(WireTime.ZONE).toOffsetDateTime();
+        OffsetDateTime to = endExclusive.atStartOfDay(WireTime.ZONE).toOffsetDateTime();
         record Member(TeamEmployee employee, boolean active, boolean busy, long points) {}
         // A review has no publication timestamp. Use creation time and current publication status.
         List<Member> members = jdbc.sql("""

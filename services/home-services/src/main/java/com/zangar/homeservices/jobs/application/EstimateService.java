@@ -2,8 +2,10 @@ package com.zangar.homeservices.jobs.application;
 
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.Dtos.*;
-import com.zangar.homeservices.booking.infrastructure.BookingEventRepository;
-import com.zangar.homeservices.booking.infrastructure.BookingRepository;
+import com.zangar.homeservices.jobs.application.JobDtos.*;
+import com.zangar.homeservices.booking.application.BookingRecords;
+import com.zangar.homeservices.booking.domain.BookingScope;
+import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.infrastructure.EstimateRepository;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
@@ -16,14 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EstimateService {
-    private final BookingRepository bookings;
-    private final BookingEventRepository events;
+    private final BookingRecords bookings;
+    private final SpecialistAccess specialists;
     private final BookingAccess access;
     private final EstimateRepository repo;
 
-    EstimateService(BookingRepository bookings, BookingEventRepository events, BookingAccess access, EstimateRepository repo) {
+    EstimateService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, EstimateRepository repo) {
         this.bookings = bookings;
-        this.events = events;
+        this.specialists = specialists;
         this.access = access;
         this.repo = repo;
     }
@@ -31,7 +33,7 @@ public class EstimateService {
     static final Set<String> ESTIMATE_STATUSES = Set.of("arrived", "in_progress");
 
     public List<EstimateView> proEstimates(String subject, UUID id) {
-        bookings.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
+        bookings.proJob(specialists.specialist(subject), id).orElseThrow(BookingAccess::notFound);
         return repo.estimates(id);
     }
 
@@ -39,8 +41,8 @@ public class EstimateService {
      *  With line items the server recomputes the total: the announced amount must equal the sum of qty * unit price. */
     @Transactional
     public EstimateView propose(String subject, UUID id, ProposeEstimate req) {
-        UUID sp = access.specialist(subject);
-        bookings.lockBooking(id);
+        UUID sp = specialists.specialist(subject);
+        bookings.lock(id);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         if (!ESTIMATE_STATUSES.contains(job.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be proposed only after arrival and before completion");
@@ -54,7 +56,7 @@ public class EstimateService {
             throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "A proposed price is already waiting for the customer");
         }
         if (!lines.isEmpty()) repo.insertEstimateLines(eid, lines);
-        events.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
+        bookings.addEvent(id, "pro", subject, "estimate_proposed", job.status(), job.status(), req.kind() + " " + req.amountTenge());
         return repo.estimates(id).stream().filter(x -> x.id().equals(eid)).findFirst().orElseThrow();
     }
 
@@ -73,7 +75,7 @@ public class EstimateService {
     /** The assigned specialist revises their own open estimate (ref 25 «Изменить смету»). */
     @Transactional
     public EstimateView proRevise(String subject, UUID id, UUID estimateId, WorkReportDtos.ReviseEstimate req) {
-        UUID sp = access.specialist(subject);
+        UUID sp = specialists.specialist(subject);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         return revise("pro", subject, id, estimateId, job.status(), req);
     }
@@ -85,8 +87,8 @@ public class EstimateService {
     }
 
     private EstimateView revise(String role, String subject, UUID id, UUID estimateId, String seenStatus, WorkReportDtos.ReviseEstimate req) {
-        bookings.lockBooking(id);
-        String status = bookings.statusOf(BookingRepository.Scope.ofPartner(null), id).orElse(seenStatus);
+        bookings.lock(id);
+        String status = bookings.statusOf(BookingScope.ofPartner(null), id).orElse(seenStatus);
         if (!ESTIMATE_STATUSES.contains(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A price can be revised only after arrival and before completion");
         }
@@ -97,18 +99,18 @@ public class EstimateService {
         }
         repo.replaceEstimateLines(estimateId, lines);
         EstimateView updated = repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
-        events.addEvent(id, role, subject, "estimate_revised", status, status, "rev " + updated.revision() + " " + updated.amountTenge());
+        bookings.addEvent(id, role, subject, "estimate_revised", status, status, "rev " + updated.revision() + " " + updated.amountTenge());
         return updated;
     }
 
     @Transactional
     public EstimateView withdraw(String subject, UUID id, UUID estimateId) {
-        UUID sp = access.specialist(subject);
+        UUID sp = specialists.specialist(subject);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         if (!repo.withdrawEstimate(sp, id, estimateId)) {
             throw estimateConflict(id, estimateId);
         }
-        events.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
+        bookings.addEvent(id, "pro", subject, "estimate_withdrawn", job.status(), job.status(), null);
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 
@@ -126,7 +128,7 @@ public class EstimateService {
             }
             throw estimateConflict(id, estimateId);
         }
-        events.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
+        bookings.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 
@@ -137,7 +139,7 @@ public class EstimateService {
 
     /** Control read of a booking's estimates (all tenants); estimate lines carry no consumer identity. */
     public List<EstimateView> controlEstimates(UUID id) {
-        if (!bookings.bookingExists(id)) throw BookingAccess.notFound();
+        if (!bookings.exists(id)) throw BookingAccess.notFound();
         return repo.estimates(id);
     }
 

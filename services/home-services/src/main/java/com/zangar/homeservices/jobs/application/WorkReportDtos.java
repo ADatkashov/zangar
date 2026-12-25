@@ -1,6 +1,6 @@
 package com.zangar.homeservices.jobs.application;
 
-import com.zangar.homeservices.booking.application.Dtos;
+import com.zangar.homeservices.jobs.application.JobDtos.EstimateLineInput;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -31,5 +31,5 @@ public final class WorkReportDtos {
 
     /** Full replacement of an open estimate: the amount must equal the sum of the line items when lines are sent. The kind never changes. */
     public record ReviseEstimate(@NotBlank @Size(max = 120) String title, @NotNull @Min(1) @Max(10000000) Integer amountTenge,
-                                 @Size(max = 500) String note, @Size(max = 50) @Valid List<Dtos.EstimateLineInput> lines) {}
+                                 @Size(max = 500) String note, @Size(max = 50) @Valid List<EstimateLineInput> lines) {}
 }

@@ -1,63 +1,78 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.partners.domain.Membership;
+import com.zangar.homeservices.partners.domain.PartnerPermissions;
 import com.zangar.homeservices.partners.domain.PartnerRole;
 import com.zangar.homeservices.partners.domain.Permission;
+import com.zangar.homeservices.partners.infrastructure.PartnerMemberRepository;
 import com.zangar.homeservices.web.ApiException;
-import java.util.EnumSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import static com.zangar.homeservices.partners.domain.Permission.*;
+import org.springframework.stereotype.Component;
 
 /**
- * Resolves (subject) -> (partner, role) from {@code partner_member} and decides permissions by the ADR 015 matrix.
- * Default deny: a permission not listed for a role is refused. The tenant is always the caller's own partner.
+ * Partner-side authorisation: resolves a token subject to (partner, role) and applies the ADR 015 matrix.
+ * The tenant is always the caller's own partner, never request input.
  */
-public final class PartnerAccess {
-    private PartnerAccess() {}
+@Component
+public class PartnerAccess {
+    private final PartnerMemberRepository members;
 
-    public record Membership(UUID partnerId, PartnerRole role) {}
-
-    private static final Map<PartnerRole, Set<Permission>> MATRIX = Map.of(
-            PartnerRole.OWNER, EnumSet.allOf(Permission.class),
-            PartnerRole.MANAGER, EnumSet.of(OFFERS_READ, OFFERS_WRITE, SCHEDULE_READ, SCHEDULE_WRITE, SCHEDULE_WRITE_OWN,
-                    BOOKINGS_READ, BOOKINGS_READ_ALL, BOOKINGS_WRITE, BOOKINGS_WRITE_ASSIGNED, BOOKINGS_COMPLETE, DISPUTES_READ, DISPUTES_WRITE,
-                    FINANCE_READ, PAYMENTS_CONFIRM, MEMBERS_INVITE_LOW, PROFILE_READ),
-            PartnerRole.STAFF, EnumSet.of(OFFERS_READ, SCHEDULE_READ, SCHEDULE_WRITE_OWN, BOOKINGS_READ,
-                    BOOKINGS_WRITE_ASSIGNED, DISPUTES_READ),
-            PartnerRole.VIEWER, EnumSet.of(OFFERS_READ, SCHEDULE_READ, BOOKINGS_READ, BOOKINGS_READ_ALL, DISPUTES_READ));
+    PartnerAccess(PartnerMemberRepository members) {
+        this.members = members;
+    }
 
     public static boolean allows(PartnerRole role, Permission permission) {
-        return role != null && permission != null && MATRIX.getOrDefault(role, Set.of()).contains(permission);
+        return PartnerPermissions.allows(role, permission);
+    }
+
+    private static ApiException notAPartner() {
+        return new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked");
+    }
+
+    private static ApiException insufficientRole() {
+        return new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
     }
 
     /** The caller's membership, or 403 {@code not_a_partner}. */
-    public static Membership membership(JdbcClient jdbc, String subject) {
-        return jdbc.sql("SELECT partner_id, role FROM partner_member WHERE subject = :s").param("s", subject)
-                .query((rs, n) -> new Membership(rs.getObject("partner_id", UUID.class), PartnerRole.valueOf(rs.getString("role"))))
-                .optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+    public Membership membership(String subject) {
+        return members.membership(subject).orElseThrow(PartnerAccess::notAPartner);
+    }
+
+    /** The caller's membership when their role holds {@code permission}; 403 {@code not_a_partner} or {@code insufficient_role}. */
+    public Membership permitted(String subject, Permission permission) {
+        Membership m = membership(subject);
+        if (!allows(m.role(), permission)) throw insufficientRole();
+        return m;
     }
 
     /** The caller's partner when their role holds {@code permission}; 403 {@code not_a_partner} or {@code insufficient_role}. */
-    public static UUID require(JdbcClient jdbc, String subject, Permission permission) {
-        Membership m = membership(jdbc, subject);
-        if (!allows(m.role(), permission)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
-        }
-        return m.partnerId();
+    public UUID require(String subject, Permission permission) {
+        return permitted(subject, permission).partnerId();
+    }
+
+    /** The caller's partner regardless of role, or 403 {@code not_a_partner}. */
+    public UUID linkedPartner(String subject) {
+        return members.partnerOf(subject).orElseThrow(PartnerAccess::notAPartner);
+    }
+
+    /** The specialist a member account is linked to (ADR 015 scope for STAFF), if any. */
+    public Optional<UUID> memberSpecialist(String subject) {
+        return members.memberSpecialist(subject);
     }
 
     /** STAFF may call only assigned bookings (false); OWNER and MANAGER any (true); VIEWER 403 {@code insufficient_role}. */
     public static boolean callsAnyBooking(Membership m) {
-        if (allows(m.role(), BOOKINGS_WRITE)) {
-            return true;
-        }
-        if (!allows(m.role(), BOOKINGS_WRITE_ASSIGNED)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
-        }
+        if (allows(m.role(), Permission.BOOKINGS_WRITE)) return true;
+        if (!allows(m.role(), Permission.BOOKINGS_WRITE_ASSIGNED)) throw insufficientRole();
         return false;
+    }
+
+    /** Which bookings the caller's disputes view covers: {@code null} = the whole company, otherwise only that specialist's (STAFF; unlinked STAFF sees none). */
+    public UUID readScope(String subject) {
+        Membership m = membership(subject);
+        if (allows(m.role(), Permission.BOOKINGS_READ_ALL)) return null;
+        return memberSpecialist(subject).orElse(new UUID(0, 0));
     }
 }

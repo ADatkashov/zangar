@@ -23,7 +23,7 @@ public final class ControlReviewDtos {
                      boolean reviewPublished, UUID partnerId, String partnerName, String reason, String priority, String comment,
                      String status, String resolution, OffsetDateTime createdAt, OffsetDateTime decidedAt) {}
 
-    record ComplaintCounts(long created, long inWork, long resolved, long rejected) {}
+    public record ComplaintCounts(long created, long inWork, long resolved, long rejected) {}
 
     public record ComplaintPage(long total, ComplaintCounts counts, List<Complaint> items) {}
 
@@ -31,16 +31,16 @@ public final class ControlReviewDtos {
 
     public record Reply(UUID id, String authorRole, String body, OffsetDateTime createdAt) {}
 
-    record Distribution(int stars, long count) {}
+    public record Distribution(int stars, long count) {}
 
-    record TimelinePoint(LocalDate date, BigDecimal average, long reviews) {}
+    public record TimelinePoint(LocalDate date, BigDecimal average, long reviews) {}
 
-    record TopSpecialist(UUID specialistId, String name, String specialtyRu, BigDecimal average, long reviews) {}
+    public record TopSpecialist(UUID specialistId, String name, String specialtyRu, BigDecimal average, long reviews) {}
 
-    record CategoryRating(UUID categoryId, String titleRu, String titleKk, String titleEn, BigDecimal average, long reviews,
+    public record CategoryRating(UUID categoryId, String titleRu, String titleKk, String titleEn, BigDecimal average, long reviews,
                           BigDecimal delta) {}
 
-    record ModerationCounts(long published, long hidden, long pending) {}
+    public record ModerationCounts(long published, long hidden, long pending) {}
 
     /** Published reviews only. {@code previousAverage}/{@code delta} compare with the equally long period before {@code from}. */
     public record Analytics(OffsetDateTime from, OffsetDateTime to, long total, BigDecimal average, BigDecimal previousAverage,

@@ -1,8 +1,9 @@
 package com.zangar.homeservices.jobs.application;
 
 import com.zangar.homeservices.booking.application.BookingAccess;
-import com.zangar.homeservices.booking.infrastructure.BookingEventRepository;
-import com.zangar.homeservices.booking.infrastructure.BookingRepository;
+import com.zangar.homeservices.booking.application.BookingRecords;
+import com.zangar.homeservices.booking.domain.BookingScope;
+import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.application.WorkReportDtos.*;
 import com.zangar.homeservices.jobs.infrastructure.WorkReportRepository;
 import com.zangar.homeservices.web.ApiException;
@@ -19,14 +20,14 @@ public class WorkReportService {
     static final Set<String> WRITABLE = Set.of("accepted", "en_route", "arrived", "in_progress");
     private static final String PRO = "pro", BUSINESS = "business";
 
-    private final BookingRepository bookings;
-    private final BookingEventRepository events;
+    private final BookingRecords bookings;
+    private final SpecialistAccess specialists;
     private final BookingAccess access;
     private final WorkReportRepository repo;
 
-    WorkReportService(BookingRepository bookings, BookingEventRepository events, BookingAccess access, WorkReportRepository repo) {
+    WorkReportService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkReportRepository repo) {
         this.bookings = bookings;
-        this.events = events;
+        this.specialists = specialists;
         this.access = access;
         this.repo = repo;
     }
@@ -35,7 +36,7 @@ public class WorkReportService {
     private record Caller(String role, String status) {}
 
     private Caller pro(String subject, UUID id) {
-        return new Caller(PRO, bookings.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound).status());
+        return new Caller(PRO, bookings.proJob(specialists.specialist(subject), id).orElseThrow(BookingAccess::notFound).status());
     }
 
     private Caller partner(String subject, UUID id) {
@@ -49,7 +50,7 @@ public class WorkReportService {
     }
 
     public WorkReport proReport(String subject, UUID id) {
-        bookings.proJob(access.specialist(subject), id).orElseThrow(BookingAccess::notFound);
+        bookings.proJob(specialists.specialist(subject), id).orElseThrow(BookingAccess::notFound);
         return report(id);
     }
 
@@ -68,7 +69,7 @@ public class WorkReportService {
     @Transactional
     public StageView addStage(String subject, boolean asPro, UUID id, AddStage req, String idempotencyKey) {
         Caller c = asPro ? pro(subject, id) : partner(subject, id);
-        bookings.lockBooking(id);
+        bookings.lock(id);
         String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.strip();
         if (key != null && key.length() > 64) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_idempotency_key", "The idempotency key is too long");
@@ -84,14 +85,14 @@ public class WorkReportService {
         String title = req.title().strip();
         if (title.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_stage", "The stage title is empty");
         UUID sid = repo.insertStage(id, title, key, c.role());
-        events.addEvent(id, c.role(), subject, "stage_added", c.status(), c.status(), title);
+        bookings.addEvent(id, c.role(), subject, "stage_added", c.status(), c.status(), title);
         return repo.stage(id, sid).orElseThrow();
     }
 
     @Transactional
     public StageView updateStage(String subject, boolean asPro, UUID id, UUID stageId, UpdateStage req) {
         Caller c = asPro ? pro(subject, id) : partner(subject, id);
-        bookings.lockBooking(id);
+        bookings.lock(id);
         StageView stage = repo.stage(id, stageId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "stage_not_found", "Stage not found"));
         String title = req.title() == null ? null : req.title().strip();
         if (title != null && title.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_stage", "The stage title is empty");
@@ -109,28 +110,28 @@ public class WorkReportService {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A finished stage cannot be renamed");
         }
         repo.updateStage(stageId, rename ? title : null, move ? req.status() : null);
-        if (move) events.addEvent(id, c.role(), subject, "done".equals(req.status()) ? "stage_done" : "stage_started", c.status(), c.status(), stage.title());
-        if (rename) events.addEvent(id, c.role(), subject, "stage_renamed", c.status(), c.status(), title);
+        if (move) bookings.addEvent(id, c.role(), subject, "done".equals(req.status()) ? "stage_done" : "stage_started", c.status(), c.status(), stage.title());
+        if (rename) bookings.addEvent(id, c.role(), subject, "stage_renamed", c.status(), c.status(), title);
         return repo.stage(id, stageId).orElseThrow();
     }
 
     @Transactional
     public MasterComment setMasterComment(String subject, boolean asPro, UUID id, SetMasterComment req) {
         Caller c = asPro ? pro(subject, id) : partner(subject, id);
-        bookings.lockBooking(id);
+        bookings.lock(id);
         String text = req.comment().strip();
         if (text.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_comment", "The comment is empty");
         var current = repo.masterComment(id);
         if (current.isPresent() && current.get().comment().equals(text)) return current.get(); // idempotent replay
         requireWritable(c, id);
         repo.upsertMasterComment(id, text, c.role());
-        events.addEvent(id, c.role(), subject, "master_comment", c.status(), c.status(), text.length() > 280 ? text.substring(0, 280) : text);
+        bookings.addEvent(id, c.role(), subject, "master_comment", c.status(), c.status(), text.length() > 280 ? text.substring(0, 280) : text);
         return repo.masterComment(id).orElseThrow();
     }
 
     private void requireWritable(Caller c, UUID id) {
         // The status seen before the lock can be stale; re-read it under the lock.
-        String now = bookings.statusOf(BookingRepository.Scope.ofPartner(null), id).orElse(c.status());
+        String now = bookings.statusOf(BookingScope.ofPartner(null), id).orElse(c.status());
         if (!WRITABLE.contains(now)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Work stages can be changed only while the order is being executed");
         }

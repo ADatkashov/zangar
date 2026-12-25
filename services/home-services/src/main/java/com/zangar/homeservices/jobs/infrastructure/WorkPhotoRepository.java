@@ -1,13 +1,13 @@
 package com.zangar.homeservices.jobs.infrastructure;
 
-import com.zangar.homeservices.booking.application.Dtos.*;
+import com.zangar.homeservices.jobs.application.JobDtos.*;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import static com.zangar.homeservices.booking.infrastructure.BookingRepository.iso;
+import static com.zangar.homeservices.shared.WireTime.iso;
 
 @Repository
 public class WorkPhotoRepository {

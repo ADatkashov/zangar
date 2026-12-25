@@ -1,7 +1,5 @@
 package com.zangar.homeservices.payments.infrastructure;
 
-import com.zangar.homeservices.partners.application.PartnerAccess;
-import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.web.ApiException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -9,22 +7,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.notFound;
 
-/** Tenant resolution and ownership checks of the payment use cases. Another company's record answers 404. */
+/** Record ownership checks of the payment use cases. Another company's record answers 404. */
 @Repository
 public class PaymentAccessRepository {
     private final JdbcClient jdbc;
 
     public PaymentAccessRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
-    }
-
-    /** The caller's company when their role holds {@code permission}. */
-    public UUID partner(String subject, Permission permission) {
-        return PartnerAccess.require(jdbc, subject, permission);
-    }
-
-    public PartnerAccess.Membership membership(String subject) {
-        return PartnerAccess.membership(jdbc, subject);
     }
 
     public void partnerOrder(UUID partner, UUID orderId) {

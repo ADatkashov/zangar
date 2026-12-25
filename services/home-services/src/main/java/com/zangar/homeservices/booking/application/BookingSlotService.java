@@ -1,10 +1,11 @@
 package com.zangar.homeservices.booking.application;
 
 import com.zangar.homeservices.booking.infrastructure.BookingRepository;
-import com.zangar.homeservices.booking.infrastructure.BookingRepository.Offer;
-import com.zangar.homeservices.booking.infrastructure.BookingScheduleRepository;
+import com.zangar.homeservices.booking.domain.Offer;
 import com.zangar.homeservices.catalog.application.CatalogDtos.*;
-import com.zangar.homeservices.specialists.application.SpecialistDtos.*;
+import com.zangar.homeservices.shared.WireTime;
+import com.zangar.homeservices.specialists.application.SpecialistDirectory;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.ScheduleDay;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,17 +22,17 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class BookingSlotService {
-    static final ZoneId ZONE = BookingRepository.ZONE;
+    static final ZoneId ZONE = WireTime.ZONE;
     static final int HORIZON_DAYS = 60;
 
     private final BookingRepository repo;
-    private final BookingScheduleRepository schedules;
+    private final SpecialistDirectory specialists;
     private final Clock clock;
     private final OrderPolicyService policy;
 
-    public BookingSlotService(BookingRepository repo, BookingScheduleRepository schedules, Clock clock, OrderPolicyService policy) {
+    public BookingSlotService(BookingRepository repo, SpecialistDirectory specialists, Clock clock, OrderPolicyService policy) {
         this.repo = repo;
-        this.schedules = schedules;
+        this.specialists = specialists;
         this.clock = clock;
         this.policy = policy;
     }
@@ -52,15 +53,15 @@ public class BookingSlotService {
         for (Instant s : grid) {
             // A slot nobody can actually staff is shown unavailable, never hidden (B10 availability).
             boolean available = s.isAfter(now) && !busy.contains(s)
-                    && schedules.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
-            out.add(new SlotView(BookingRepository.iso(s), available));
+                    && specialists.slotHasAvailableSpecialist(offer.partnerId(), s, offer.slotMinutes(), null);
+            out.add(new SlotView(WireTime.iso(s), available));
         }
         return out;
     }
 
     /** The offer's grid narrowed by the partner's work schedule (no schedule rows = unchanged). */
     private List<Instant> gridFor(Offer o, LocalDate date) {
-        List<ScheduleDay> schedule = schedules.schedule(o.partnerId());
+        List<ScheduleDay> schedule = specialists.partnerSchedule(o.partnerId());
         if (schedule.isEmpty()) return grid(o, date);
         ScheduleDay day = schedule.stream().filter(d -> d.weekday() == date.getDayOfWeek().getValue()).findFirst().orElse(null);
         if (day == null) return List.of();
@@ -82,7 +83,7 @@ public class BookingSlotService {
     }
 
     /** Customers cannot book or move to a slot closer than the operator's minimum lead time; partners are not limited. */
-    void requireLeadTime(String role, Instant slot) {
+    public void requireLeadTime(String role, Instant slot) {
         if ("consumer".equals(role) && !slot.isAfter(clock.instant().plus(policy.minLead()))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is too soon to be booked");
         }
@@ -94,7 +95,7 @@ public class BookingSlotService {
         if (!slot.isAfter(clock.instant()) || day.isAfter(today.plusDays(HORIZON_DAYS)) || !gridFor(offer, day).contains(slot)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
-        if (!schedules.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), excludedBookingId)) {
+        if (!specialists.slotHasAvailableSpecialist(offer.partnerId(), slot, offer.slotMinutes(), excludedBookingId)) {
             throw new ApiException(HttpStatus.CONFLICT, "no_specialist_available", "No specialist is available at this time");
         }
     }

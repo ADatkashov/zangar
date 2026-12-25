@@ -1,5 +1,6 @@
 package com.zangar.homeservices.booking.infrastructure;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.booking.application.EventsDtos.*;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -63,7 +64,7 @@ public class ControlEventsRepository {
                 .param("from", f).param("to", t).param("sev", severity).param("limit", limit).param("offset", offset)
                 .query((rs, n) -> new PlatformEvent(rs.getString("id"), rs.getString("kind"), rs.getString("code"),
                         rs.getString("severity"), rs.getString("ref_id"),
-                        BookingRepository.iso(rs.getObject("at", OffsetDateTime.class)))).list());
+                        WireTime.iso(rs.getObject("at", OffsetDateTime.class)))).list());
         return new EventPage(total, counts, items);
     }
 }

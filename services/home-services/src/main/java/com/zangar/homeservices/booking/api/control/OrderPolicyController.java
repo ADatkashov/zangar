@@ -1,12 +1,11 @@
 package com.zangar.homeservices.booking.api.control;
 
 import com.zangar.homeservices.booking.application.OrderPolicyService;
-import com.zangar.homeservices.web.ControlAudit;
+import com.zangar.homeservices.booking.application.PolicyViews.Policy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,26 +25,21 @@ class OrderPolicyController {
                       @NotNull @Min(0) Integer version) {}
 
     private final OrderPolicyService policy;
-    private final JdbcClient jdbc;
 
-    OrderPolicyController(OrderPolicyService policy, JdbcClient jdbc) {
+    OrderPolicyController(OrderPolicyService policy) {
         this.policy = policy;
-        this.jdbc = jdbc;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_control')")
-    OrderPolicyService.Policy get() {
+    Policy get() {
         return policy.policy();
     }
 
     @PutMapping
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')")
     @Transactional
-    OrderPolicyService.Policy put(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PolicyBody body) {
-        policy.update(actor.getSubject(), body.decisionWindowMinutes(), body.minLeadMinutes(), body.version());
-        ControlAudit.record(jdbc, actor, OrderPolicyService.ACTION,
-                "window=" + body.decisionWindowMinutes() + ";lead=" + body.minLeadMinutes());
-        return policy.policy();
+    Policy put(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PolicyBody body) {
+        return policy.change(actor, body.decisionWindowMinutes(), body.minLeadMinutes(), body.version());
     }
 }

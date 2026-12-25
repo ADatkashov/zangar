@@ -16,7 +16,7 @@ import org.springframework.core.env.Environment;
  * provider) and registers behind this interface; until then only the DEV/TEST mock exists.
  * Logs carry ids only, never phone numbers.
  */
-interface InviteNotifier {
+public interface InviteNotifier {
     /** Honesty label persisted on the invite row: "mock" means no message was actually sent. */
     String mode();
 

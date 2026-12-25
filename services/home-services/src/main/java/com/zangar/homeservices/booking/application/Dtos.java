@@ -1,7 +1,5 @@
 package com.zangar.homeservices.booking.application;
 
-import com.zangar.homeservices.catalog.application.OfferDtos.Addon;
-import com.zangar.homeservices.orders.application.OrderDtos;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -11,7 +9,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -118,28 +115,6 @@ public final class Dtos {
     public record AuditEntry(long id, String action, String actorRole, String actorSubject, String fromStatus,
                              String toStatus, String detail, String at) {}
 
-    public record ProposeEstimate(@NotBlank @Pattern(regexp = "estimate|extra") String kind, @NotBlank @Size(max = 120) String title,
-                                  @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note,
-                                  @Size(max = 50) List<@jakarta.validation.Valid EstimateLineInput> lines) {}
-
-    /** One priced position of an estimate: integer tenge, the total is qty * unit price. */
-    public record EstimateLineInput(@NotBlank @Pattern(regexp = "service|material") String kind,
-                                    @NotBlank @Size(max = 120) String title,
-                                    @NotNull @Min(1) @Max(100000) Integer qty,
-                                    @Size(max = 20) String unit,
-                                    @NotNull @Min(1) @Max(10000000) Integer unitPriceTenge) {}
-
-    public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
-
-    public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt) {}
-
-    public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
-                               @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
-                               @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
-
-    public record PhotoView(UUID id, UUID bookingId, String kind, String contentType, int sizeBytes, String status, String createdAt) {}
-
     public record PhotoViewUrl(String url, String expiresAt) {}
 
     /** A photo of the problem attached by the customer (never the master's evidence). */
@@ -149,36 +124,6 @@ public final class Dtos {
                                     @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
 
     public record OrderPhotoUpload(ProblemPhotoView photo, String uploadUrl, String expiresAt) {}
-
-    public record PhotoUpload(PhotoView photo, String uploadUrl, String expiresAt) {}
-
-    /**
-     * One review per order. The comment is at most 500 characters; the three criteria are independent and default to "not selected";
-     * {@code photoIds} are the customer's own uploaded review photos (at most five).
-     */
-    public record SubmitReview(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 500) String comment, Boolean punctual,
-                               Boolean quality, Boolean tidy, @Size(max = 5) List<@NotNull UUID> photoIds) {}
-
-    /** The customer's review. {@code published} is Control's decision: only published reviews count in public ratings. */
-    public record ReviewView(UUID id, UUID bookingId, int rating, String comment, String createdAt, OrderDtos.ReviewCriteria criteria,
-                             boolean published, List<OrderDtos.ReviewPhotoView> photos) {}
-
-    public record OpenDispute(@NotNull @Pattern(regexp = "price|quality|no_show|damage|other") String reason,
-                              @NotBlank @Size(max = 1000) String description) {}
-
-    public record ResolveDispute(@NotNull @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(max = 1000) String resolution) {}
-
-    public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
-                              String createdAt, String resolvedAt) {}
-
-    /**
-     * Control's dispute queue row: the dispute plus its order context (all tenants).
-     * No consumer identity is exposed; the client side of a dispute is read from its thread.
-     */
-    public record ControlDisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
-                                     String createdAt, String resolvedAt, String orderNumber, String serviceTitle,
-                                     String partnerName, String specialistName, String priceType, Integer priceFrom,
-                                     String currency, String slot, String completedAt) {}
 
     /** One message in a dispute or support thread. The client generates {@code id} so a retry replays instead of duplicating. */
     public record ThreadMessageInput(@NotNull UUID id, @NotBlank @Size(max = 1000) String body,
@@ -194,6 +139,10 @@ public final class Dtos {
     public record RequestThreadPhoto(@NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,
                                      @NotNull @Min(1) @Max(10485760) Integer sizeBytes) {}
 
-    /** The customer's confirmation that the job was completed. */
-    public record CompletionView(UUID bookingId, String confirmedAt) {}
+    /**
+     * Cancellation input. {@code category} is the structured reason partners and specialists may see (B5);
+     * the free-text {@code reason} stays visible only to this customer and Control.
+     */
+    public record CancelOrder(@Size(max = 300) String reason,
+                              @Pattern(regexp = "^changed_plans|wrong_time_or_address|price|specialist_request|no_longer_needed|other$") String category) {}
 }

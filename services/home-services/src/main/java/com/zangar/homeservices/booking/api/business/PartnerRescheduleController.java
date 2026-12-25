@@ -1,7 +1,7 @@
 package com.zangar.homeservices.booking.api.business;
 
 import com.zangar.homeservices.booking.application.Dtos.PartnerBookingView;
-import com.zangar.homeservices.booking.application.PartnerRescheduleService;
+import com.zangar.homeservices.booking.application.business.PartnerBookingService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -24,9 +24,9 @@ class PartnerRescheduleController {
     record PartnerReschedule(@NotNull OffsetDateTime slot,
                              @NotNull @Pattern(regexp = "client_request|master_busy|materials_needed|other") String reason) {}
 
-    private final PartnerRescheduleService service;
+    private final PartnerBookingService service;
 
-    PartnerRescheduleController(PartnerRescheduleService service) { this.service = service; }
+    PartnerRescheduleController(PartnerBookingService service) { this.service = service; }
 
     @PostMapping("/partner/booking-requests/{id}/reschedule")
     @PreAuthorize("hasAuthority('ROLE_business')")

@@ -1,16 +1,9 @@
 package com.zangar.homeservices.partners.application;
 
-import com.zangar.homeservices.catalog.application.OfferDtos.Addon;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -59,4 +52,13 @@ public final class PartnerDtos {
      */
     public record ServiceStatsView(UUID serviceId, long ordersTotal, long completedOrders, long activeOrders,
                                    long cancelledOrders, long declinedOrders) {}
+
+    /** A person belonging to a business, as the Business app lists them. */
+    public record Member(String id, String role, OffsetDateTime joinedAt, UUID specialistId) {}
+
+    /** One row of the membership audit Control reads. */
+    public record Entry(long id, String actor, String action, String target, String role, OffsetDateTime occurredAt) {}
+
+    /** A pending invitation. {@code delivery} says whether anything was sent out of band. */
+    public record InviteView(UUID id, String phone, String role, OffsetDateTime expiresAt, String delivery) {}
 }
