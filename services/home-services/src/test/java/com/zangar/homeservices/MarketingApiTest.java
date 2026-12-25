@@ -190,6 +190,45 @@ class MarketingApiTest extends IntegrationBase {
                 .param("c", code).query(String.class).single()).isEqualTo("reserve,release");
     }
 
+    @Autowired com.zangar.homeservices.booking.application.BookingExpiry expiry;
+
+    /** Every way an order closes gives the reserved discount back, so limits and the budget are not eaten by dead orders. */
+    @Test void closingAnOrderReleasesItsPromoReservation() throws Exception {
+        UUID p = partner();
+        String business = "biz-" + BookingApiTest.uid();
+        jdbc.sql("INSERT INTO partner_member(subject, partner_id) VALUES (:s, :p)").param("s", business).param("p", p).update();
+        UUID offer = offer(p, "fixed", 10_000);
+        String code = code();
+        createPromo(code, ",\"budgetTenge\":100000");
+        for (String way : new String[] {"consumer_cancel", "business_cancel", "business_decline", "control_cancel", "deadline"}) {
+            String user = "u-" + BookingApiTest.uid();
+            UUID order = order(p, offer, user, "fixed", 10_000, "pending");
+            mvc.perform(post("/api/v1/me/marketing/orders/" + order + "/promo").with(BookingApiTest.as(user, "consumer")).contentType("application/json")
+                    .content("{\"code\":\"" + code + "\"}")).andExpect(status().isOk());
+            switch (way) {
+                case "consumer_cancel" -> mvc.perform(post("/api/v1/booking-requests/" + order + "/cancel").with(BookingApiTest.as(user, "consumer")))
+                        .andExpect(status().isOk());
+                case "business_cancel" -> {
+                    jdbc.sql("UPDATE booking_request SET status = 'confirmed' WHERE id = :id").param("id", order).update();
+                    mvc.perform(post("/api/v1/partner/booking-requests/" + order + "/cancel").with(BookingApiTest.as(business, "business"))
+                            .contentType("application/json").content("{\"reason\":\"other\"}")).andExpect(status().isOk());
+                }
+                case "business_decline" -> mvc.perform(post("/api/v1/partner/booking-requests/" + order + "/decline").with(BookingApiTest.as(business, "business")))
+                        .andExpect(status().isOk());
+                case "control_cancel" -> mvc.perform(post("/api/v1/control/booking-requests/" + order + "/cancel").with(BookingApiTest.control())
+                        .header("Idempotency-Key", "cancel-" + BookingApiTest.uid()).contentType("application/json")
+                        .content("{\"category\":\"other\",\"reason\":\"Duplicate order\"}")).andExpect(status().isOk());
+                default -> {
+                    jdbc.sql("UPDATE booking_request SET decision_deadline_at = now() - interval '1 minute' WHERE id = :id").param("id", order).update();
+                    expiry.expireDueDecisions();
+                }
+            }
+            assertThat(jdbc.sql("SELECT status FROM mkt_promo_redemption WHERE order_id = :o").param("o", order).query(String.class).single())
+                    .as(way).isEqualTo("released");
+            assertThat(jdbc.sql("SELECT reserved_tenge FROM mkt_promo_code WHERE code = :c").param("c", code).query(Long.class).single()).as(way).isZero();
+        }
+    }
+
     @Test void redeemAndReverseMoveSpendWithoutRewritingHistory() throws Exception {
         UUID p = partner();
         UUID offer = offer(p, "fixed", 10_000);

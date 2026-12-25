@@ -3,6 +3,7 @@ package com.zangar.homeservices.booking.application;
 import com.zangar.homeservices.booking.domain.BookingLifecycle;
 import com.zangar.homeservices.booking.domain.BookingScope;
 import com.zangar.homeservices.booking.domain.Offer;
+import com.zangar.homeservices.booking.domain.OrderClosed;
 import com.zangar.homeservices.booking.infrastructure.BookingEventRepository;
 import com.zangar.homeservices.booking.infrastructure.BookingRepository;
 import com.zangar.homeservices.shared.WireTime;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -23,7 +25,11 @@ public class BookingTransitions {
     private final BookingExpiry expiry;
     private final BookingSlotService availability;
 
-    BookingTransitions(BookingRepository repo, BookingEventRepository events, BookingExpiry expiry, BookingSlotService availability) {
+    private final ApplicationEventPublisher published;
+
+    BookingTransitions(BookingRepository repo, BookingEventRepository events, BookingExpiry expiry, BookingSlotService availability,
+                       ApplicationEventPublisher published) {
+        this.published = published;
         this.repo = repo;
         this.events = events;
         this.expiry = expiry;
@@ -48,6 +54,7 @@ public class BookingTransitions {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", conflictMessage);
         }
         events.addEvent(id, role, actor, action, before, to, detail);
+        if (BookingLifecycle.CLOSED.contains(to)) published.publishEvent(new OrderClosed(id));
     }
 
     public void rescheduleTo(BookingScope scope, UUID id, String role, String actor, OffsetDateTime requested, String reasonCode) {

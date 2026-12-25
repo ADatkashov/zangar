@@ -96,14 +96,6 @@ public class SupportRequestService {
      */
     @Transactional
     public Posted postMessage(String author, String role, UUID supportId, ThreadMessageInput in) {
-        return append(author, role, supportId, in);
-    }
-
-    /**
-     * The posting rules without a transaction of their own: the specialist path has always run them this way, so it is
-     * kept apart from {@link #postMessage}.
-     */
-    public Posted append(String author, String role, UUID supportId, ThreadMessageInput in) {
         if ("control".equals(role)) requireExists(supportId); else own(author, supportId);
         String body = in.body().strip();
         List<UUID> photoIds = in.photoIds() == null ? List.of() : in.photoIds().stream().distinct().toList();
