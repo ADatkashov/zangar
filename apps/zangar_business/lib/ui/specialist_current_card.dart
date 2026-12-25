@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Ref 22 «Текущий мастер»: who is being replaced, with a shortcut that selects the first free colleague.
@@ -23,8 +24,8 @@ class SpecialistCurrentCard extends StatelessWidget {
       // The theme stretches buttons to the full width, which a Row cannot give.
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 44),
-        backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        foregroundColor: dark ? const Color(0xFFCDB8FF) : const Color(0xFF7025EF),
+        backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+        foregroundColor: dark ? const Color(0xFFCDB8FF) : BizColors.brand,
         padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
       ),
       icon: const Icon(Icons.swap_horiz, size: 18),
@@ -42,7 +43,7 @@ class SpecialistCurrentCard extends StatelessWidget {
               rating,
               Row(
                 children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A))),
+                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.successStrong)),
                   const SizedBox(width: 6),
                   Flexible(child: Text(s['pickInWork'], maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted))),
                 ],

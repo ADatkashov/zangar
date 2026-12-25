@@ -3,10 +3,10 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'order_presentation.dart' show kindOf, priceText, statusLabel;
+import 'biz_colors.dart';
 import 'order_map_actions.dart';
 import 'strings.dart';
 
-const _violet = Color(0xFF7025EF);
 
 /// Ref 54 status pill: a check for finished orders, a dot otherwise.
 class StatusMarker extends StatelessWidget {
@@ -64,10 +64,10 @@ class EmployeeOrderCard extends StatelessWidget {
           width: 88,
           height: 64,
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.handyman_outlined, color: _violet, size: 28),
+          child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 28),
         ),
       ],
     ),
@@ -109,7 +109,7 @@ class EmployeeOrderCard extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 17, color: _violet),
+        Icon(icon, size: 17, color: BizColors.brand),
         const SizedBox(width: ZSpace.xs),
         Expanded(
           child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: ZangarColors.of(context).muted)),

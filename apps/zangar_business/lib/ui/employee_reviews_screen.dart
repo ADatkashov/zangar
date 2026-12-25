@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'order_screen.dart';
 import 'strings.dart';
 
@@ -177,8 +178,8 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  /// `const Color(0xFF7025EF)` violet used across the Business reference headers/cards.
-  static const _violet = Color(0xFF7025EF);
+  /// `BizColors.brand` violet used across the Business reference headers/cards.
+  static const _violet = BizColors.brand;
 
   Widget _identityCard(Strings s, List<_ReviewRow> shown) {
     final theme = Theme.of(context);
@@ -189,7 +190,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: _violet, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: ZSpace.md),
@@ -214,16 +215,16 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: widget.specialist.active && widget.specialist.available ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: widget.specialist.active && widget.specialist.available ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: widget.specialist.active && widget.specialist.available ? const Color(0xFF16A34A) : colors.muted)),
+                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: widget.specialist.active && widget.specialist.available ? BizColors.successStrong : colors.muted)),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         !widget.specialist.active ? s['inactive'] : widget.specialist.available ? s['employeeActive'] : s['offShift'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: widget.specialist.active && widget.specialist.available ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.bodySmall?.copyWith(color: widget.specialist.active && widget.specialist.available ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]),
@@ -383,7 +384,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -425,7 +426,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 child: const Icon(Icons.person_outline, size: 20, color: _violet),
               ),
               const SizedBox(width: ZSpace.sm),

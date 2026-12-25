@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'specialist_status_pill.dart';
 import 'strings.dart';
 
@@ -48,7 +49,7 @@ class TeamSpecialistCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: z.card,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))],
+            boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
           ),
           padding: const EdgeInsets.all(ZSpace.md),
           child: LayoutBuilder(
@@ -64,7 +65,7 @@ class TeamSpecialistCard extends StatelessWidget {
                     width: _avatar,
                     height: _avatar,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFEAE3FC), borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: BizColors.brandAvatar, borderRadius: BorderRadius.circular(14)),
                     child: Text(
                       initials,
                       style: TextStyle(color: z.primary, fontSize: 22, fontWeight: FontWeight.w800),
@@ -108,7 +109,7 @@ class TeamSpecialistCard extends StatelessWidget {
       if (stats?.ratingAvg != null)
         Row(
           children: [
-            const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFB400)),
+            const Icon(Icons.star_rounded, size: 18, color: BizColors.star),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -128,7 +129,7 @@ class TeamSpecialistCard extends StatelessWidget {
     final theme = Theme.of(context);
     final p = person;
     final invite = switch (p.inviteStatus) {
-      'pending' => (s['invitePending'], const Color(0xFFB45309)),
+      'pending' => (s['invitePending'], BizColors.warningText),
       'expired' => (s['inviteExpired'], z.danger),
       _ => null,
     };

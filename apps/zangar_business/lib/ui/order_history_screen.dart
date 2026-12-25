@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'estimate_detail_screen.dart';
 import 'order_brief_card.dart';
 import 'order_work_blocks.dart';
@@ -83,8 +84,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+            child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 30),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
@@ -100,15 +101,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: completed ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: completed ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (completed) ...[const Icon(Icons.check_circle, size: 14, color: Color(0xFF067647)), const SizedBox(width: 4)],
+                    if (completed) ...[const Icon(Icons.check_circle, size: 14, color: BizColors.success), const SizedBox(width: 4)],
                     Flexible(
                       child: Text(
                         completed ? s['sCompleted'] : order.status == OrderStatus.pending ? s['declineNewPill'] : s['pickInWork'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]),
@@ -147,10 +148,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     Container(
                       width: 28,
                       height: 28,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: completed && i == events.length - 1 ? const Color(0xFF22C55E) : const Color(0xFF7025EF)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: completed && i == events.length - 1 ? BizColors.successBright : BizColors.brand),
                       child: const Icon(Icons.check, size: 16, color: Colors.white),
                     ),
-                    if (i < events.length - 1) Container(width: 2, height: 34, color: const Color(0xFF7025EF).withValues(alpha: 0.35)),
+                    if (i < events.length - 1) Container(width: 2, height: 34, color: BizColors.brand.withValues(alpha: 0.35)),
                   ],
                 ),
                 const SizedBox(width: ZSpace.md),
@@ -195,8 +196,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: const Color(0xFF7025EF), size: 20),
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+                  child: Icon(icon, color: BizColors.brand, size: 20),
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
@@ -450,7 +451,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       key: Key('report-photo-${photo.id}'),
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -464,7 +465,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                   final url = snap.data;
                   if (snap.hasError) {
                     return const Center(
-                      child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                      child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28),
                     );
                   }
                   if (url == null) {
@@ -476,7 +477,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                       url,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) => const Center(
-                        child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                        child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28),
                       ),
                     ),
                   );
@@ -490,7 +491,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                 width: 26,
                 height: 26,
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: const Icon(Icons.search, size: 15, color: Color(0xFF7025EF)),
+                child: const Icon(Icons.search, size: 15, color: BizColors.brand),
               ),
             ),
           ],
@@ -546,7 +547,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
       final selected = _tab == tab;
       return Expanded(
         child: Material(
-          color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+          color: selected ? BizColors.brand : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             key: key,
@@ -589,7 +590,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -615,13 +616,13 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                     Container(
                       padding: const EdgeInsets.all(ZSpace.md),
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                          const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(child: Text(s['photoUploadedNote'], style: theme.textTheme.bodyMedium)),
                         ],
@@ -643,7 +644,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                       child: Row(
                         children: [
-                          const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 22),
+                          const Icon(Icons.schedule_outlined, color: BizColors.brand, size: 22),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(child: Text(s['photoHistoryRow'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
                           Icon(Icons.chevron_right, color: colors.muted),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'biz_colors.dart';
+
 /// Square service cover (first gallery image) or a lavender tile with a tool glyph.
 class ServiceCover extends StatelessWidget {
   const ServiceCover({super.key, required this.url, required this.size});
@@ -12,8 +14,8 @@ class ServiceCover extends StatelessWidget {
     Widget fallback() => Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(16)),
-      child: Icon(Icons.handyman_outlined, color: const Color(0xFF7025EF), size: size * .36),
+      decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(16)),
+      child: Icon(Icons.handyman_outlined, color: BizColors.brand, size: size * .36),
     );
     final u = url;
     if (u == null || u.isEmpty) return fallback();

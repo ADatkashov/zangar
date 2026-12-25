@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Ref 65: seven day columns against an hour axis. Every block is a real booking of the
@@ -71,10 +72,10 @@ class ActivityWeekGrid extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: selectedDay == d
-                          ? const Color(0xFF7025EF)
+                          ? BizColors.brand
                           : isWorking(d)
                           ? Colors.transparent
-                          : (dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC)),
+                          : (dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Padding(
@@ -173,7 +174,7 @@ class ActivityWeekGrid extends StatelessWidget {
           runSpacing: ZSpace.xs,
           children: [
             _legend(context, block, s['activityLegendBusy']),
-            _legend(context, dark ? const Color(0xFF241A3F) : const Color(0xFFF5F1FF), s['activityLegendFree']),
+            _legend(context, dark ? BizColors.brandPanelDark : const Color(0xFFF5F1FF), s['activityLegendFree']),
           ],
         ),
       ],

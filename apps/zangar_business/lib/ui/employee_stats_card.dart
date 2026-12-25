@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 import 'employee_card.dart';
 
@@ -69,10 +70,10 @@ class EmployeeStatsCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.bar_chart_outlined, color: Color(0xFF7025EF), size: 22),
+                child: const Icon(Icons.bar_chart_outlined, color: BizColors.brand, size: 22),
               ),
               const SizedBox(width: ZSpace.sm),
               Text(s['employeeStatsTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),

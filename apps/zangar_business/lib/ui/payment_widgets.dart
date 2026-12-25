@@ -5,13 +5,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../payments/payment_models.dart';
+import 'biz_colors.dart';
 import 'price_format.dart';
 import 'strings.dart';
 
 /// Accent of the Business references, theme-aware (the light violet of the dark theme stays readable).
 Color payAccent(BuildContext context) => ZangarColors.of(context).primary;
 /// Lilac panel of the references; the dark variant stays deep enough for muted text.
-Color payTint(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : ZangarColors.of(context).primaryContainer;
+Color payTint(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : ZangarColors.of(context).primaryContainer;
 
 String payMethodLabel(Strings s, String? method) =>
     method == null ? s['payMethodNone'] : s['payMethod_${paymentMethods.contains(method) ? method : 'other'}'];

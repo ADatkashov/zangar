@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 class ActivityWeekStrip extends StatelessWidget {
@@ -37,9 +38,9 @@ class ActivityWeekStrip extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Material(
                     color: selected
-                        ? const Color(0xFF7025EF)
+                        ? BizColors.brand
                         : !working
-                        ? (dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC))
+                        ? (dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface)
                         : colors.card,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -84,8 +85,8 @@ class ActivityWeekStrip extends StatelessWidget {
                                 color: selected
                                     ? Colors.white
                                     : working
-                                    ? const Color(0xFF22C55E)
-                                    : const Color(0xFFF43F5E),
+                                    ? BizColors.successBright
+                                    : BizColors.alert,
                               ),
                             ),
                           ],

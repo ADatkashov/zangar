@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 import 'specialist_presentation.dart';
@@ -21,10 +22,10 @@ class ActivityIdentityCard extends StatelessWidget {
     final specialty = specialist.specialtyFor(s.lang);
     final avatar = CircleAvatar(
       radius: 40,
-      backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
+      backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandAvatar,
       child: Text(
         specialistInitials(specialist.name),
-        style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+        style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
       ),
     );
     final identity = Column(
@@ -49,7 +50,7 @@ class ActivityIdentityCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: specialist.active ? const Color(0xFFD9FBE7) : colors.skeleton,
+            color: specialist.active ? BizColors.successSurface : colors.skeleton,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
@@ -60,14 +61,14 @@ class ActivityIdentityCard extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: specialist.active ? const Color(0xFF16A34A) : colors.muted,
+                  color: specialist.active ? BizColors.successStrong : colors.muted,
                 ),
               ),
               const SizedBox(width: 6),
               Text(
                 specialist.active ? s['employeeActive'] : s['inactive'],
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: specialist.active ? const Color(0xFF067647) : colors.muted,
+                  color: specialist.active ? BizColors.success : colors.muted,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -80,7 +81,7 @@ class ActivityIdentityCard extends StatelessWidget {
       key: const Key('activity-schedule-card'),
       padding: const EdgeInsets.all(ZSpace.sm),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF4F1FE),
+        color: dark ? BizColors.brandSurfaceDark : const Color(0xFFF4F1FE),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: dark ? const Color(0xFF4A3A7A) : const Color(0xFFDDD3F8)),
       ),
@@ -88,7 +89,7 @@ class ActivityIdentityCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+          const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 22),
           const SizedBox(width: ZSpace.xs),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

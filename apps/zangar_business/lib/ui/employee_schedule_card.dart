@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 import 'specialist_presentation.dart';
 
@@ -22,7 +23,7 @@ class EmployeeScheduleCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: z.card,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))],
+          boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
         ),
         child: InkWell(
           key: const Key('employee-row-schedule'),
@@ -35,8 +36,8 @@ class EmployeeScheduleCard extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF)),
+                  decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(Icons.calendar_month_outlined, color: BizColors.brand),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
@@ -55,7 +56,7 @@ class EmployeeScheduleCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Color(0xFF7025EF)),
+                const Icon(Icons.chevron_right, color: BizColors.brand),
               ],
             ),
           ),

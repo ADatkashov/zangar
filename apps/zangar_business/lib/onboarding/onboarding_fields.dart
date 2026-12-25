@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/biz_colors.dart';
 import 'onboarding_api.dart';
 import 'onboarding_text.dart';
 import 'onboarding_options.dart';
@@ -38,7 +39,7 @@ class OnboardingFields {
           const Text(
             ' *',
             style: TextStyle(
-              color: Color(0xFFE5484D),
+              color: BizColors.danger,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -263,13 +264,13 @@ class OnboardingFields {
     return Expanded(
       child: Material(
         color: selected
-            ? (dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF))
+            ? (dark ? BizColors.brandSurfaceDark : BizColors.brandSurface)
             : theme.colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
             color: selected
-                ? const Color(0xFF7025EF)
+                ? BizColors.brand
                 : theme.colorScheme.outlineVariant,
             width: selected ? 2 : 1,
           ),
@@ -292,7 +293,7 @@ class OnboardingFields {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: selected
-                              ? const Color(0xFF7025EF)
+                              ? BizColors.brand
                               : theme.colorScheme.outline,
                           width: 2,
                         ),
@@ -302,13 +303,13 @@ class OnboardingFields {
                               child: Icon(
                                 Icons.circle,
                                 size: 11,
-                                color: Color(0xFF7025EF),
+                                color: BizColors.brand,
                               ),
                             )
                           : null,
                     ),
                     const SizedBox(width: 10),
-                    Icon(icon, color: const Color(0xFF7025EF), size: 26),
+                    Icon(icon, color: BizColors.brand, size: 26),
                   ],
                 ),
                 const SizedBox(height: 8),

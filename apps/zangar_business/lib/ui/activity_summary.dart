@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 
@@ -74,8 +75,8 @@ class ActivitySummary extends StatelessWidget {
       children: [
         tile(
           'activity-summary-orders',
-          const Icon(Icons.work_outline, color: Color(0xFF7025EF), size: 28),
-          dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+          const Icon(Icons.work_outline, color: BizColors.brand, size: 28),
+          dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
           '$orders',
           _ordersWord(s, orders),
         ),
@@ -93,7 +94,7 @@ class ActivitySummary extends StatelessWidget {
           SizedBox(
             width: 40,
             height: 40,
-            child: CustomPaint(painter: _DonutPainter(loadPct ?? 0, const Color(0xFF7025EF), dark ? colors.skeleton : const Color(0xFFDDD3F8))),
+            child: CustomPaint(painter: _DonutPainter(loadPct ?? 0, BizColors.brand, dark ? colors.skeleton : const Color(0xFFDDD3F8))),
           ),
           Colors.transparent,
           loadPct == null ? '—' : '$loadPct%',

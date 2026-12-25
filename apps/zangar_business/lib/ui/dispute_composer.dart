@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'strings.dart';
 
 class DisputeComposer extends StatelessWidget {
@@ -54,7 +55,7 @@ class DisputeComposer extends StatelessWidget {
                 key: const Key('dispute-attach-photo'),
                 tooltip: s['svcPhotosAdd'],
                 onPressed: sending ? null : onAttach,
-                icon: const Icon(Icons.attach_file, color: Color(0xFF7025EF)),
+                icon: const Icon(Icons.attach_file, color: BizColors.brand),
               ),
               Expanded(
                 child: TextField(

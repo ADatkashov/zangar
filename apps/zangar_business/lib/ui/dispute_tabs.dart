@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'strings.dart';
 
 enum DisputeTab { details, thread, files, resolution }
@@ -23,7 +24,7 @@ class DisputeTabs extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(right: ZSpace.sm),
         child: Material(
-          color: selected ? const Color(0xFF7025EF) : colors.card,
+          color: selected ? BizColors.brand : colors.card,
           borderRadius: BorderRadius.circular(999),
           child: InkWell(
             key: key,

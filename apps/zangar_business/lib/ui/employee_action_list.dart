@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
+
 typedef EmployeeAction = ({Key key, IconData icon, String label, VoidCallback onTap});
 
 /// Ref 56 «Действия»: one card of icon rows with dividers and chevrons.
@@ -17,7 +19,7 @@ class EmployeeActionList extends StatelessWidget {
     return Material(
       color: z.card,
       elevation: 1,
-      shadowColor: const Color(0x142A0C8C),
+      shadowColor: BizColors.shadow,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: Column(

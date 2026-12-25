@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'dispute_photos.dart';
 import 'strings.dart';
 
@@ -36,7 +37,7 @@ class DisputeFacts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
       child: Row(
         children: [
-          SizedBox(width: 40, child: Icon(icon, color: const Color(0xFF7025EF), size: 22)),
+          SizedBox(width: 40, child: Icon(icon, color: BizColors.brand, size: 22)),
           const SizedBox(width: ZSpace.sm),
           Expanded(
             child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
@@ -77,8 +78,8 @@ class DisputeFacts extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: const Color(0xFF7025EF), size: 21),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: BizColors.brand, size: 21),
           ),
           const SizedBox(width: ZSpace.sm),
           Expanded(
@@ -111,10 +112,10 @@ class DisputeFacts extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
+                      color: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Icon(Icons.error_outline, color: Color(0xFFE5484D), size: 20),
+                    child: const Icon(Icons.error_outline, color: BizColors.danger, size: 20),
                   ),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(
@@ -149,7 +150,7 @@ class DisputeFacts extends StatelessWidget {
                     ],
                     if (evidence.length > 3)
                       Material(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           key: const Key('dispute-evidence-more'),
@@ -161,7 +162,7 @@ class DisputeFacts extends StatelessWidget {
                             child: Center(
                               child: Text(
                                 '+${evidence.length - 3}',
-                                style: theme.textTheme.titleMedium?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+                                style: theme.textTheme.titleMedium?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
                               ),
                             ),
                           ),
@@ -185,8 +186,8 @@ class DisputeFacts extends StatelessWidget {
             onPressed: onComment,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-              foregroundColor: const Color(0xFF7025EF),
-              side: const BorderSide(color: Color(0xFF7025EF)),
+              foregroundColor: BizColors.brand,
+              side: const BorderSide(color: BizColors.brand),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             icon: const Icon(Icons.chat_bubble_outline),

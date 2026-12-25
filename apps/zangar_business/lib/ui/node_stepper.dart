@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-const _violet = Color(0xFF7025EF);
+import 'biz_colors.dart';
+
 
 /// Horizontal stepper of the white cards (refs 24/25): done = filled check,
 /// current = violet node, pending = empty ring, joined by one line that is
@@ -40,8 +41,8 @@ class NodeStepper extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? _violet : colors.card,
-          border: Border.all(color: done || active ? _violet : colors.outline, width: 2),
+          color: filled ? BizColors.brand : colors.card,
+          border: Border.all(color: done || active ? BizColors.brand : colors.outline, width: 2),
         ),
         child: done
             ? const Icon(Icons.check, size: 16, color: Colors.white)
@@ -49,12 +50,12 @@ class NodeStepper extends StatelessWidget {
             ? null
             : playCurrent
             ? const Icon(Icons.play_arrow, size: 16, color: Colors.white)
-            : Container(width: 14, height: 14, decoration: const BoxDecoration(color: _violet, shape: BoxShape.circle)),
+            : Container(width: 14, height: 14, decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle)),
       );
     }
 
     Widget line(bool visible, bool passed) =>
-        Expanded(child: Container(height: 2, color: !visible ? Colors.transparent : passed ? _violet : colors.outline));
+        Expanded(child: Container(height: 2, color: !visible ? Colors.transparent : passed ? BizColors.brand : colors.outline));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -80,14 +81,14 @@ class NodeStepper extends StatelessWidget {
                       textAlign: TextAlign.center,
                       softWrap: false,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: !allDone && i == current ? _violet : allDone || i < current ? colors.ink : colors.muted,
+                        color: !allDone && i == current ? BizColors.brand : allDone || i < current ? colors.ink : colors.muted,
                         fontWeight: i == current ? FontWeight.w700 : null,
                       ),
                     ),
                   ),
                 ),
                 if (i < times.length && times[i].isNotEmpty)
-                  Text(times[i], style: theme.textTheme.bodySmall?.copyWith(color: !allDone && i == current ? _violet : colors.muted)),
+                  Text(times[i], style: theme.textTheme.bodySmall?.copyWith(color: !allDone && i == current ? BizColors.brand : colors.muted)),
               ],
             ),
           ),

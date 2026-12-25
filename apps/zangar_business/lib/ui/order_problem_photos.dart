@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../orders/problem_photos.dart';
+import 'biz_colors.dart';
 import 'order_surface.dart';
 import 'strings.dart';
 
@@ -65,9 +66,9 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> {
 
   Widget _thumb(String id) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const broken = Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28));
+    const broken = Center(child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28));
     return Material(
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -104,7 +105,7 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> {
           children: [
             Row(
               children: [
-                const Icon(Icons.photo_library_outlined, color: Color(0xFF7025EF), size: 22),
+                const Icon(Icons.photo_library_outlined, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
                   child: Text(

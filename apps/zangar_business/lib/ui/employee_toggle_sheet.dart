@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Refs 56/67: activation/deactivation sheet — named consequence body, a
@@ -17,7 +18,7 @@ class EmployeeToggleSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final accent = deactivate ? const Color(0xFFE5484D) : const Color(0xFF067647);
+    final accent = deactivate ? BizColors.danger : BizColors.success;
     final bullets = deactivate
         ? [s['empDeactBullet1'], s['empDeactBullet2'], s['empDeactBullet3']]
         : [s['empActBullet1'], s['empActBullet2']];
@@ -71,13 +72,13 @@ class EmployeeToggleSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(ZSpace.md),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                  const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(
                     child: Column(
@@ -106,7 +107,7 @@ class EmployeeToggleSheet extends StatelessWidget {
               onPressed: () => Navigator.pop(context, true),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                backgroundColor: deactivate ? const Color(0xFFE5484D) : null,
+                backgroundColor: deactivate ? BizColors.danger : null,
               ),
               child: Text(deactivate ? s['empDeactivateBtn'] : s['empActivateBtn']),
             ),

@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'order_presentation.dart' show orderAddress, priceText;
+import 'biz_colors.dart';
 import 'order_map_actions.dart';
 import 'strings.dart';
 
@@ -33,7 +34,7 @@ class OrderAcceptedScreen extends StatelessWidget {
             end: dark ? Alignment.center : const Alignment(0, -0.4),
             colors: dark
                 ? const [Color(0xFF3B1470), Color(0xFF171023)]
-                : const [Color(0xFF8B5CF6), Color(0xFFB79CFF), Color(0xFFFCF8FF)],
+                : const [BizColors.violetSoft, Color(0xFFB79CFF), Color(0xFFFCF8FF)],
           ),
         ),
         child: SafeArea(
@@ -80,10 +81,10 @@ class OrderAcceptedScreen extends StatelessWidget {
                           width: 52,
                           height: 52,
                           decoration: BoxDecoration(
-                            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                            color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 28),
+                          child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 28),
                         ),
                         const SizedBox(width: ZSpace.md),
                         Expanded(
@@ -109,7 +110,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                     const SizedBox(height: ZSpace.sm),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+                        const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 22),
                         const SizedBox(width: ZSpace.sm),
                         Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes), style: theme.textTheme.bodyLarge)),
                       ],
@@ -117,7 +118,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                     _rowDivider(colors),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
+                        const Icon(Icons.location_on_outlined, color: BizColors.brand, size: 22),
                         const SizedBox(width: ZSpace.sm),
                         Expanded(child: Text(orderAddress(Strings.of(context), order), style: theme.textTheme.bodyLarge)),
                       ],
@@ -127,7 +128,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                       _rowDivider(colors),
                       Row(
                         children: [
-                          const Icon(Icons.person_outline, color: Color(0xFF7025EF), size: 22),
+                          const Icon(Icons.person_outline, color: BizColors.brand, size: 22),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(
                             child: Text.rich(
@@ -148,9 +149,9 @@ class OrderAcceptedScreen extends StatelessWidget {
                               key: const Key('accepted-call'),
                               tooltip: s['callCustomer'],
                               onPressed: onCall,
-                              icon: const Icon(Icons.call_outlined, color: Color(0xFF7025EF)),
+                              icon: const Icon(Icons.call_outlined, color: BizColors.brand),
                               style: IconButton.styleFrom(
-                                backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                                backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                                 shape: const CircleBorder(),
                               ),
                             ),
@@ -232,7 +233,7 @@ class _SealPainter extends CustomPainter {
     final shader = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: const [Color(0xFF4ADE80), Color(0xFF16A34A)],
+      colors: const [Color(0xFF4ADE80), BizColors.successStrong],
     ).createShader(Rect.fromCircle(center: center, radius: radius * 1.12));
     canvas.drawPath(
       seal,
@@ -251,12 +252,12 @@ class _SealPainter extends CustomPainter {
     }
 
     final w = size.width, h = size.height;
-    tri([Offset(w * 0.07, h * 0.38), Offset(w * 0.12, h * 0.33), Offset(w * 0.10, h * 0.45)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.07, h * 0.38), Offset(w * 0.12, h * 0.33), Offset(w * 0.10, h * 0.45)], BizColors.infoStrong);
     tri([Offset(w * 0.04, h * 0.55), Offset(w * 0.10, h * 0.52), Offset(w * 0.08, h * 0.62)], const Color(0xFFFACC15));
-    tri([Offset(w * 0.09, h * 0.72), Offset(w * 0.14, h * 0.68), Offset(w * 0.13, h * 0.78)], const Color(0xFF2563EB));
-    tri([Offset(w * 0.88, h * 0.30), Offset(w * 0.93, h * 0.36), Offset(w * 0.87, h * 0.38)], const Color(0xFF2563EB));
+    tri([Offset(w * 0.09, h * 0.72), Offset(w * 0.14, h * 0.68), Offset(w * 0.13, h * 0.78)], BizColors.infoStrong);
+    tri([Offset(w * 0.88, h * 0.30), Offset(w * 0.93, h * 0.36), Offset(w * 0.87, h * 0.38)], BizColors.infoStrong);
     tri([Offset(w * 0.92, h * 0.42), Offset(w * 0.98, h * 0.46), Offset(w * 0.92, h * 0.52)], const Color(0xFFFACC15));
-    tri([Offset(w * 0.89, h * 0.58), Offset(w * 0.94, h * 0.56), Offset(w * 0.93, h * 0.64)], const Color(0xFF8B5CF6));
+    tri([Offset(w * 0.89, h * 0.58), Offset(w * 0.94, h * 0.56), Offset(w * 0.93, h * 0.64)], BizColors.violetSoft);
     // White check.
     final check = Path()
       ..moveTo(center.dx - radius * 0.38, center.dy + radius * 0.02)

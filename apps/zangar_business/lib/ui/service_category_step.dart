@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 import 'service_wizard_layout.dart';
@@ -30,7 +31,7 @@ class ServiceCategoryStep extends StatelessWidget {
   Color _categoryColor(IconData icon, ZangarColors z) => icon == Icons.bolt_outlined
       ? const Color(0xFFF59E0B)
       : icon == Icons.yard_outlined
-      ? const Color(0xFF16A34A)
+      ? BizColors.successStrong
       : z.primary;
 
   @override

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Line + soft area chart of the daily view counts (ref 41). Pure paint over the real
@@ -113,7 +114,7 @@ class _ChartPainter extends CustomPainter {
     final height = tp.height + 6;
     final x = (point.dx - width + 8).clamp(0.0, size.width - width);
     final y = (point.dy - height - 8).clamp(0.0, size.height);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, width, height), const Radius.circular(8)), Paint()..color = const Color(0xFF5B21B6));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, width, height), const Radius.circular(8)), Paint()..color = BizColors.violetDeep);
     tp.paint(canvas, Offset(x + 8, y + 3));
   }
 

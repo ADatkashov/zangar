@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'order_presentation.dart' show kindOf, priceText, statusLabel;
+import 'biz_colors.dart';
 import 'price_format.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
@@ -34,7 +35,7 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
   int? _photos;
   int? _approvedTenge;
 
-  static const _violet = Color(0xFF7025EF);
+  static const _violet = BizColors.brand;
 
   @override
   void initState() {
@@ -169,7 +170,7 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
                       helperText: s['completeAuditNote'],
                       floatingLabelBehavior: FloatingLabelBehavior.always,
                       filled: true,
-                      fillColor: dark ? const Color(0xFF241A3F) : const Color(0xFFF3F1FA),
+                      fillColor: dark ? BizColors.brandPanelDark : const Color(0xFFF3F1FA),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _reasonError ? colors.danger : Colors.transparent)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: _reasonError ? colors.danger : _violet)),
@@ -192,7 +193,7 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
       checked: _attested,
       label: s['completeAttest'],
       child: Material(
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF3EFFF),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSelected,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: _violet, width: 1.6)),
         child: InkWell(
           key: const Key('complete-attest'),
@@ -249,11 +250,11 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
             Container(
               key: const Key('complete-info-note'),
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-              decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+                  const Icon(Icons.info_outline, color: BizColors.info, size: 22),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(child: Text(s['completeInfo'], style: theme.textTheme.bodyMedium)),
                 ],

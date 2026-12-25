@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'order_presentation.dart';
 import 'order_map_actions.dart';
 import 'strings.dart';
@@ -50,7 +51,7 @@ class OrderSummaryCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: const Color(0xFF7025EF), size: 22),
+        Icon(icon, color: BizColors.brand, size: 22),
         const SizedBox(width: ZSpace.sm),
         Expanded(
           child: Column(
@@ -74,7 +75,7 @@ class OrderSummaryCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(
       children: [
-        Icon(icon, size: 20, color: const Color(0xFF7025EF)),
+        Icon(icon, size: 20, color: BizColors.brand),
         const SizedBox(width: ZSpace.sm),
         Expanded(child: Text(value, style: Theme.of(context).textTheme.bodyMedium)),
         ?trailing,
@@ -91,9 +92,9 @@ class OrderSummaryCard extends StatelessWidget {
         final ctx = mapKey.currentContext;
         if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.2);
       },
-      icon: const Icon(Icons.map_outlined, color: Color(0xFF7025EF)),
+      icon: const Icon(Icons.map_outlined, color: BizColors.brand),
       style: IconButton.styleFrom(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
@@ -116,10 +117,10 @@ class OrderSummaryCard extends StatelessWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 26),
+                  child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 26),
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
@@ -207,11 +208,11 @@ class OrderSummaryCard extends StatelessWidget {
                 key: const Key('order-call-customer'),
                 tooltip: s['callCustomer'],
                 onPressed: busy ? null : onCall,
-                icon: const Icon(Icons.call_outlined, color: Color(0xFF7025EF)),
+                icon: const Icon(Icons.call_outlined, color: BizColors.brand),
                 style: IconButton.styleFrom(
                   backgroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF2E2350)
-                      : const Color(0xFFF1EBFF),
+                      ? BizColors.brandSurfaceDark
+                      : BizColors.brandSurface,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),

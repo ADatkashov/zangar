@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'specialist_form.dart';
@@ -195,7 +196,7 @@ class _TeamScreenState extends State<TeamScreen> {
       final on = _filter == f;
       return Expanded(
         child: Material(
-          color: on ? z.primary : const Color(0xFFF1EEFB),
+          color: on ? z.primary : BizColors.brandTrack,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             key: Key('team-filter-${f.name}'),
@@ -236,7 +237,7 @@ class _TeamScreenState extends State<TeamScreen> {
                   hintStyle: const TextStyle(fontSize: _toolbarFont),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
-                  fillColor: const Color(0xFFF1EEFB),
+                  fillColor: BizColors.brandTrack,
                   contentPadding: EdgeInsets.zero,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),

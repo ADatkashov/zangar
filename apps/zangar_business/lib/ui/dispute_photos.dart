@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 typedef DisputeThumbnailBuilder = Widget Function(ThreadPhoto photo, {Key? key, double size});
@@ -17,7 +18,7 @@ class DisputeThumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     Widget tile(Widget child) => Material(
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -38,7 +39,7 @@ class DisputeThumbnail extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) => const Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+            errorBuilder: (context, error, stack) => const Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28),
           );
         },
       ),

@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/work_report.dart';
 import 'biz_chrome.dart';
 import 'price_format.dart' show formatPrice;
+import 'biz_colors.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
@@ -140,9 +141,9 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-        decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          Icon(icon, color: const Color(0xFF7025EF), size: 20),
+          Icon(icon, color: BizColors.brand, size: 20),
           const SizedBox(width: ZSpace.sm),
           Expanded(child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
           Text(formatPrice(sum), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -190,7 +191,7 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
               Container(
                 key: const Key('estimate-edit-total'),
                 padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
                   Expanded(child: Text(s['estimateGrandTotal'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
                   Text(formatPrice(_total), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),

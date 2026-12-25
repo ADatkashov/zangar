@@ -7,6 +7,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'dispute_composer.dart';
 import 'dispute_facts.dart';
 import 'dispute_message.dart';
@@ -319,7 +320,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
           ),
         ),
         if (draft.state == _DraftState.uploaded)
-          const Positioned(bottom: 2, right: 2, child: Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 16)),
+          const Positioned(bottom: 2, right: 2, child: Icon(Icons.check_circle, color: BizColors.successBright, size: 16)),
       ],
     );
   }

@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'decline_screen.dart';
 import 'order_filters.dart';
 import 'order_navigation.dart';
@@ -373,7 +374,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
             border: Border.all(color: colors.outline.withValues(alpha: .5)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x142A0C8C),
+                color: BizColors.shadow,
                 blurRadius: 12,
                 offset: Offset(0, 3),
               ),

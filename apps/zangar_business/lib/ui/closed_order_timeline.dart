@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'order_cancellation_card.dart';
 import 'order_presentation.dart';
 import 'order_surface.dart';
@@ -99,12 +100,12 @@ class _TimelineRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    const violet = Color(0xFF7025EF);
+    const violet = BizColors.brand;
     Widget line(bool hidden, bool red) =>
         Expanded(child: Container(width: 2, color: hidden ? Colors.transparent : (red ? z.danger : violet)));
     return Container(
       decoration: BoxDecoration(
-        color: terminal ? (dark ? const Color(0xFF3A1F2B) : const Color(0xFFFDECEC)) : null,
+        color: terminal ? (dark ? const Color(0xFF3A1F2B) : BizColors.dangerSurface) : null,
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm),

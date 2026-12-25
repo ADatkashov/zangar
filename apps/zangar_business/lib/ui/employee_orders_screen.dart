@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_colors.dart';
 import 'order_screen.dart';
 import 'biz_chrome.dart';
 import 'employee_order_card.dart';
@@ -148,11 +149,11 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
             CircleAvatar(
               radius: 30,
               backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF2E2350)
-                  : const Color(0xFFF1EBFF),
+                  ? BizColors.brandSurfaceDark
+                  : BizColors.brandSurface,
               child: Text(
                 specialistInitials(widget.specialist.name),
-                style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+                style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: ZSpace.md),
@@ -185,7 +186,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
             const SizedBox(width: ZSpace.sm),
             statColumn(
               Icons.calendar_month_outlined,
-              const Color(0xFF7025EF),
+              BizColors.brand,
               _orders == null ? '—' : '${_orders!.length}',
               s['employeeOrdersCountLabel'],
               const Key('employee-orders-count'),

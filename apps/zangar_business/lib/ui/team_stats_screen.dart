@@ -7,6 +7,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'price_format.dart' show formatPrice;
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Team statistics (reference 52): period pills, four KPI tiles, a completed-orders bar chart,
@@ -139,7 +140,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
       final on = _period == p;
       return Expanded(
         child: Material(
-          color: on ? z.primary : const Color(0xFFF1EEFB),
+          color: on ? z.primary : BizColors.brandTrack,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             key: Key('ts-period-${p.name}'),
@@ -174,7 +175,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
     decoration: BoxDecoration(
       color: ZangarColors.of(context).card,
       borderRadius: BorderRadius.circular(20),
-      boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))],
+      boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
     ),
     child: Padding(padding: const EdgeInsets.all(ZSpace.md), child: child),
   );
@@ -186,7 +187,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 3),
         padding: const EdgeInsets.symmetric(vertical: ZSpace.sm, horizontal: 2),
-        decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 10, offset: Offset(0, 3))]),
+        decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 10, offset: Offset(0, 3))]),
         child: Column(
           key: key,
           children: [
@@ -218,7 +219,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
           height: 200,
           width: double.infinity,
           child: CustomPaint(
-            painter: _BarsPainter(values: st.dailyCompleted, start: r.start, bar: z.primary, soft: const Color(0xFFB79CF5), grid: z.outline, text: z.muted, ink: z.ink, font: Theme.of(context).textTheme.bodySmall!, weekday: (n) => s['wd$n'], bubble: (day, n) => '${s['wd${day.weekday}']}, $n ${s['tsOrders']}'),
+            painter: _BarsPainter(values: st.dailyCompleted, start: r.start, bar: z.primary, soft: BizColors.violetMuted, grid: z.outline, text: z.muted, ink: z.ink, font: Theme.of(context).textTheme.bodySmall!, weekday: (n) => s['wd$n'], bubble: (day, n) => '${s['wd${day.weekday}']}, $n ${s['tsOrders']}'),
           ),
         ),
       ]),
@@ -238,7 +239,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
             key: Key('team-stat-${e.id}'),
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
-              CircleAvatar(radius: 22, backgroundColor: const Color(0xFFEAE3FC), child: Text(_initials(_people[e.id]?.name ?? '?'), style: TextStyle(color: z.primary, fontWeight: FontWeight.w800))),
+              CircleAvatar(radius: 22, backgroundColor: BizColors.brandAvatar, child: Text(_initials(_people[e.id]?.name ?? '?'), style: TextStyle(color: z.primary, fontWeight: FontWeight.w800))),
               const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -252,11 +253,11 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
               ]),
               const SizedBox(width: ZSpace.sm),
               DecoratedBox(
-                decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFB400)),
+                    const Icon(Icons.star_rounded, size: 16, color: BizColors.star),
                     const SizedBox(width: 2),
                     Text(e.rating == null ? '—' : e.rating!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ','), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ]),
@@ -282,8 +283,8 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
         Expanded(child: Text('$label — $n', maxLines: 2, overflow: TextOverflow.ellipsis)),
       ]),
     );
-    const busyColor = Color(0xFF7025EF);
-    const freeColor = Color(0xFFB79CF5);
+    const busyColor = BizColors.brand;
+    const freeColor = BizColors.violetMuted;
     const offColor = Color(0xFFDAD3EA);
     return _card(
       key: const Key('ts-load'),
@@ -371,7 +372,7 @@ class _BarsPainter extends CustomPainter {
       canvas.drawRRect(
         rect,
         Paint()
-          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: hi ? [bar, const Color(0xFF5B21B6)] : [const Color(0xFFB79CF5), const Color(0xFFD8C8FA)])
+          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: hi ? [bar, BizColors.violetDeep] : [BizColors.violetMuted, const Color(0xFFD8C8FA)])
               .createShader(rect.outerRect),
       );
       final day = start.add(Duration(days: i));

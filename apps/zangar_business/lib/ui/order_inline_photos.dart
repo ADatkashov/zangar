@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_colors.dart';
 import 'order_history_screen.dart';
 import 'strings.dart';
 import 'order_surface.dart';
@@ -57,7 +58,7 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final photos = _photos;
     Widget thumb(OrderPhoto photo) => Material(
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         key: Key('inline-photo-${photo.id}'),
@@ -71,7 +72,7 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
             builder: (context, snap) {
               final url = snap.data;
               if (snap.hasError) {
-                return const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 26));
+                return const Center(child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 26));
               }
               if (url == null) {
                 return const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)));
@@ -82,7 +83,7 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
                   url,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stack) =>
-                      const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 26)),
+                      const Center(child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 26)),
                 ),
               );
             },
@@ -105,7 +106,7 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
                     for (final photo in photos.take(3)) ...[thumb(photo), const SizedBox(width: ZSpace.sm)],
                     if (photos.length > 3)
                       Material(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           key: const Key('inline-photos-more'),
@@ -117,10 +118,10 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.photo_camera_outlined, color: Color(0xFF7025EF), size: 26),
+                                const Icon(Icons.photo_camera_outlined, color: BizColors.brand, size: 26),
                                 Text(
                                   s['photoMore'],
-                                  style: t.bodySmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w700),
+                                  style: t.bodySmall?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),

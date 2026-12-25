@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/biz_colors.dart';
+
 /// The four-petal mark from refs 02-10 in saturated violet (the header
 /// BizCloverMark is painted light for violet backgrounds).
 class _CloverMark extends StatelessWidget {
@@ -27,7 +29,7 @@ class _CloverMark extends StatelessWidget {
         children: [
           Row(
             children: [
-              p(const Color(0xFF7025EF), BorderRadius.only(topLeft: big, topRight: r, bottomLeft: r)),
+              p(BizColors.brand, BorderRadius.only(topLeft: big, topRight: r, bottomLeft: r)),
               const SizedBox(width: 4),
               p(const Color(0xFFA78BFA), BorderRadius.only(topRight: big, topLeft: r, bottomRight: r)),
             ],
@@ -35,9 +37,9 @@ class _CloverMark extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              p(const Color(0xFF7025EF), BorderRadius.only(bottomLeft: big, topLeft: r, bottomRight: r)),
+              p(BizColors.brand, BorderRadius.only(bottomLeft: big, topLeft: r, bottomRight: r)),
               const SizedBox(width: 4),
-              p(const Color(0xFF8B5CF6), BorderRadius.only(bottomRight: big, bottomLeft: r, topRight: r)),
+              p(BizColors.violetSoft, BorderRadius.only(bottomRight: big, bottomLeft: r, topRight: r)),
             ],
           ),
         ],

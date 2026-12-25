@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'order_surface.dart';
 import 'strings.dart';
 import 'work_report_controller.dart';
@@ -41,7 +42,7 @@ class MasterCommentCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: writable && !controller.busy ? () => _edit(context, text) : null,
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.description_outlined, color: Color(0xFF7025EF), size: 30),
+          const Icon(Icons.description_outlined, color: BizColors.brand, size: 30),
           const SizedBox(width: ZSpace.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -50,7 +51,7 @@ class MasterCommentCard extends StatelessWidget {
               Text(
                 text.isEmpty ? s['masterCommentAdd'] : text,
                 key: const Key('master-comment-text'),
-                style: t.bodyMedium?.copyWith(color: text.isEmpty ? const Color(0xFF7025EF) : z.muted, fontWeight: text.isEmpty ? FontWeight.w600 : null),
+                style: t.bodyMedium?.copyWith(color: text.isEmpty ? BizColors.brand : z.muted, fontWeight: text.isEmpty ? FontWeight.w600 : null),
               ),
               if (note != null && note.byBusiness)
                 Padding(padding: const EdgeInsets.only(top: ZSpace.xs), child: Text(s['masterCommentByCompany'], style: t.bodySmall?.copyWith(color: z.muted))),

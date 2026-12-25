@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/work_report.dart';
+import 'biz_colors.dart';
 import 'order_surface.dart';
 import 'strings.dart';
 import 'work_report_controller.dart';
 
-const _violet = Color(0xFF7025EF);
 
 /// «Этапы работ» (ref 24): the stages the server stored, with the done count, a vertical timeline and, while the order is being
 /// executed, the actions that move a stage forward or add one. Shown only when there is something to show or to add.
@@ -103,24 +103,24 @@ class _StageRow extends StatelessWidget {
     final active = stage.status == StageStatus.inProgress;
     final done = stage.status == StageStatus.done;
     // Reference nodes: done = filled check, active = thin ring around a dot, pending = empty ring; a thin line joins them.
-    final ring = done || active ? _violet : z.outline;
+    final ring = done || active ? BizColors.brand : z.outline;
     final node = Container(
       width: 26,
       height: 26,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: done ? _violet : z.card, border: Border.all(color: ring, width: 2)),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: done ? BizColors.brand : z.card, border: Border.all(color: ring, width: 2)),
       child: done
           ? const Icon(Icons.check, size: 16, color: Colors.white)
           : active
-          ? Container(width: 12, height: 12, decoration: const BoxDecoration(shape: BoxShape.circle, color: _violet))
+          ? Container(width: 12, height: 12, decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.brand))
           : null,
     );
-    final line = Expanded(child: Container(width: 2, color: _violet.withValues(alpha: done ? 0.55 : 0.25)));
+    final line = Expanded(child: Container(width: 2, color: BizColors.brand.withValues(alpha: done ? 0.55 : 0.25)));
     final gap = Expanded(child: Container(width: 2));
     final time = done ? _hhmm(stage.doneAt) : '';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: ZSpace.xs),
-      decoration: active ? BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFE9E0FF), borderRadius: BorderRadius.circular(14)) : null,
+      decoration: active ? BoxDecoration(color: dark ? BizColors.brandSurfaceDark : const Color(0xFFE9E0FF), borderRadius: BorderRadius.circular(14)) : null,
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(width: 26, child: Column(children: [first ? gap : line, node, last ? gap : line])),

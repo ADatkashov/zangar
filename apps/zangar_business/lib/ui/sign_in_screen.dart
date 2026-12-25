@@ -10,6 +10,7 @@ import '../auth/biz_auth.dart';
 import '../onboarding/onboarding_frame.dart';
 import '../onboarding/onboarding_text.dart';
 import '../shell/app_settings.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -105,13 +106,13 @@ class _SignInScreenState extends State<SignInScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.language, size: 20, color: Color(0xFF7025EF)),
+            const Icon(Icons.language, size: 20, color: BizColors.brand),
             const SizedBox(width: 6),
             Text(
               Localizations.localeOf(context).languageCode.toUpperCase(),
-              style: const TextStyle(color: Color(0xFF7025EF), fontWeight: FontWeight.w700),
+              style: const TextStyle(color: BizColors.brand, fontWeight: FontWeight.w700),
             ),
-            const Icon(Icons.arrow_drop_down, color: Color(0xFF7025EF)),
+            const Icon(Icons.arrow_drop_down, color: BizColors.brand),
           ],
         ),
       ),
@@ -273,7 +274,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             text:
                                 '${(_flow.resendSeconds ~/ 60).toString().padLeft(2, '0')}:${(_flow.resendSeconds % 60).toString().padLeft(2, '0')}',
                             style: const TextStyle(
-                              color: Color(0xFF7025EF),
+                              color: BizColors.brand,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

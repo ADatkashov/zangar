@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
 
@@ -74,14 +75,14 @@ class _ConfirmAcceptSheet extends StatelessWidget {
                 width: 132,
                 height: 132,
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Container(
                     width: 88,
                     height: 88,
-                    decoration: const BoxDecoration(color: Color(0xFF7025EF), shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
                     child: const Icon(Icons.check, size: 48, color: Colors.white),
                   ),
                 ),
@@ -107,12 +108,12 @@ class _ConfirmAcceptSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.lg),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+                  const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 22),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(
                     child: Column(
@@ -126,7 +127,7 @@ class _ConfirmAcceptSheet extends StatelessWidget {
                   if (price != null) ...[
                     Container(width: 1, height: 36, color: colors.outline.withValues(alpha: 0.7)),
                     const SizedBox(width: ZSpace.md),
-                    const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF7025EF), size: 22),
+                    const Icon(Icons.account_balance_wallet_outlined, color: BizColors.brand, size: 22),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(
                       child: Column(

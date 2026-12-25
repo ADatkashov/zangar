@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
+import '../ui/biz_colors.dart';
 import '../ui/strings.dart';
 import 'company_profile.dart';
 import '../ui/unsaved_changes_guard.dart';
@@ -152,7 +153,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
           style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           children: [
             TextSpan(text: text),
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE5484D))),
+            if (required) const TextSpan(text: ' *', style: TextStyle(color: BizColors.danger)),
           ],
         ),
       ),
@@ -175,7 +176,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     final colors = ZangarColors.of(context);
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFF7025EF), size: 20),
+        Icon(icon, color: BizColors.brand, size: 20),
         const SizedBox(width: ZSpace.sm),
         Flexible(flex: 2, child: Text(label, style: t.bodySmall?.copyWith(color: colors.muted))),
         const SizedBox(width: ZSpace.sm),
@@ -197,7 +198,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
   }
 
   InputDecoration _box({IconData? prefix}) => InputDecoration(
-        prefixIcon: prefix == null ? null : Icon(prefix, color: const Color(0xFF7025EF)),
+        prefixIcon: prefix == null ? null : Icon(prefix, color: BizColors.brand),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 40),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -230,10 +231,10 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.apartment_outlined, color: Color(0xFF7025EF), size: 40),
+                      child: const Icon(Icons.apartment_outlined, color: BizColors.brand, size: 40),
                     ),
                     const SizedBox(width: ZSpace.md),
                     Expanded(
@@ -251,13 +252,13 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
                             const SizedBox(height: ZSpace.xs),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: const Color(0xFFD9FBE7), borderRadius: BorderRadius.circular(999)),
+                              decoration: BoxDecoration(color: BizColors.successSurface, borderRadius: BorderRadius.circular(999)),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.check_circle, size: 14, color: Color(0xFF067647)),
+                                  const Icon(Icons.check_circle, size: 14, color: BizColors.success),
                                   const SizedBox(width: 4),
-                                  Text(s['companyVerified'], style: t.bodySmall?.copyWith(color: const Color(0xFF067647), fontWeight: FontWeight.w700)),
+                                  Text(s['companyVerified'], style: t.bodySmall?.copyWith(color: BizColors.success, fontWeight: FontWeight.w700)),
                                 ],
                               ),
                             ),
@@ -303,7 +304,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
             key: const Key('company-legal-card'),
             padding: const EdgeInsets.all(ZSpace.md),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -323,13 +324,13 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
           Container(
             padding: const EdgeInsets.all(ZSpace.md),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(s['companyLegalNote'], style: t.bodyMedium)),
               ],
