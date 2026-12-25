@@ -4,6 +4,10 @@
 
 Split Home (422 lines) and service details (439) by responsibility behind compatible exports. Largest module 258 lines. Shared the favorite token and retained the 48 dp touch targets from #889. Estimated CC 73 → 73 and weighted branches 47 → 47. Four repeated windows contain punctuation only. Both analyzers clean, 66 design tests including goldens and 51 Client tests including accessibility passed. All 16 Client captures match byte for byte on 0c4a957. No golden updates.
 
+## R9 — Control section navigation
+
+One ordered enum now holds the 14 sidebar keys, labels and icons. Mobile selection filters the four primary sections once. Existing screen access checks and navigator indices are preserved. control_shell.dart 799 → 632 lines, control_section.dart 93. Estimated CC 44 → 47, weighted branches 31 → 32, repeated windows 4 → 4. Analyzer clean. 21 tests passed including two new tests for unique entries and all eight capability combinations, back navigation and the desktop 403 golden. All ten capture tests passed with byte-identical PNGs. Sidebar presentation remains in the shell.
+
 ## Measured checkpoint at f1fc5b7
 
 Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked files 2052 → 2290. Zero Java or Dart parse errors. Maxima and counts above 1000 exclude test directories. Other columns include tests and parallel feature work.
