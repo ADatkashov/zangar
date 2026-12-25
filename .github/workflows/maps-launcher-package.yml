@@ -1,0 +1,41 @@
+name: Maps launcher package
+# Independent pipeline of the shared external-navigation package (packages/zangar_maps_launcher), used by all four apps;
+# app pipelines also run when it changes (they list the path). No deployment, no secrets.
+on:
+  pull_request:
+    paths:
+      - 'packages/zangar_maps_launcher/**'
+      - '.github/workflows/maps-launcher-package.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/zangar_maps_launcher/**'
+      - '.github/workflows/maps-launcher-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: maps-launcher-package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FLUTTER_VERSION: '3.50.1'
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/zangar_maps_launcher
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis (infos are failures)
+        run: flutter analyze --fatal-infos
+      - name: Tests (links, coordinate validation, sheet, settings tile)
+        run: flutter test --reporter expanded

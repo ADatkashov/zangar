@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'access/partner_access.dart';
@@ -110,7 +111,7 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
@@ -118,6 +119,9 @@ class BusinessApp extends StatefulWidget {
 
   /// Reads `GET /partner/access` after sign-in so screens hide actions the role lacks (null in tests: everything stays visible).
   final PartnerAccessApi? access;
+
+  /// External navigators. Default: the OS launcher remembering the choice in the settings store; tests inject a fake.
+  final MapsLauncher? maps;
 
   /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
   final PushService? push;
@@ -131,6 +135,7 @@ class BusinessApp extends StatefulWidget {
 
 class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  late final MapsLauncher _maps = widget.maps ?? MapsLauncher(store: _settings.navigatorStore);
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
   PartnerPermissions _permissions = PartnerPermissions.open;
@@ -211,7 +216,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))),
+      builder: (context, child) => MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink()))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

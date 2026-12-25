@@ -8,6 +8,7 @@ import '../orders/orders_widgets.dart' show GradientPill;
 import '../ui/components.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
+import 'address_menu.dart';
 import 'scope.dart';
 import '../ui/unsaved_guard.dart';
 
@@ -198,21 +199,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                key: Key('address-menu-${a.id}'),
-                icon: Icon(Icons.more_horiz_rounded, size: u(44), color: c.hint),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _openForm(context, a);
-                  } else if (value == 'delete') {
-                    _delete(context, a);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(key: Key('address-edit-${a.id}'), value: 'edit', child: Text(s['editAddress'])),
-                  PopupMenuItem(key: Key('address-delete-${a.id}'), value: 'delete', child: Text(s['delete'])),
-                ],
-              ),
+              AddressMenu(a, onEdit: () => _openForm(context, a), onDelete: () => _delete(context, a)),
             ],
           ),
         ),

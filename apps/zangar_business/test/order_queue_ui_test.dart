@@ -73,7 +73,7 @@ void main() {
   testWidgets('pending: confirm shows the server status, then assign picks a specialist', (t) async {
     final api = FakeApi([order(OrderStatus.pending)]);
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-open-map'))); // pending opens the incoming screen; details behind its map button
     await t.pumpAndSettle();
@@ -120,7 +120,7 @@ void main() {
   testWidgets('specialist busy: the message is shown and the status is unchanged', (t) async {
     final api = FakeApi([order(OrderStatus.confirmed)])..assignError = const OrdersApiException(409, 'specialist_busy');
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
@@ -139,7 +139,7 @@ void main() {
       order(OrderStatus.assigned, id: 'o2', sp: 'sp1', slot: DateTime(2026, 12, 9, 10)),
     ]);
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
@@ -172,7 +172,7 @@ void main() {
     expect(find.text('Отклонён'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('order-o2')));
+    await openCard(t, 'o2');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-cancel')));
     await t.pumpAndSettle();
@@ -230,7 +230,7 @@ void main() {
   testWidgets('a double tap sends the action once', (t) async {
     final api = FakeApi([order(OrderStatus.pending)])..gate = Completer();
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();
@@ -248,7 +248,7 @@ void main() {
   testWidgets('stale order (changed elsewhere): reloads the truth and says so', (t) async {
     final api = FakeApi([order(OrderStatus.pending)])..stale = true;
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-open-map')));
     await t.pumpAndSettle();

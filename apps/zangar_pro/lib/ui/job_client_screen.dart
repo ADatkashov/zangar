@@ -1,11 +1,10 @@
-import 'package:flutter/services.dart'
-    show MethodChannel, MissingPluginException, PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_fact.dart';
 import 'job_status.dart' show statusLabel;
@@ -60,25 +59,7 @@ class _ClientScreenState extends State<JobClientScreen> {
     );
   }
 
-  Future<void> _openDirections() async {
-    const channel = MethodChannel('kz.zangar.zangar_pro/directions');
-    try {
-      await channel.invokeMethod<void>('openDirections', {
-        'street': widget.job.street.trim(),
-        'latitude': widget.job.latitude,
-        'longitude': widget.job.longitude,
-      });
-      return;
-    } on PlatformException {
-      // Android could not open a supported application.
-    } on MissingPluginException {
-      // Directions are available through Android intents.
-    }
-    if (!mounted) return;
-    final s = Strings.of(context);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(s['directionsFailed'])));
-  }
+  Future<void> _openDirections() => openJobMap(context, widget.job);
 
   void _openMap() => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -184,59 +165,66 @@ class _ClientScreenState extends State<JobClientScreen> {
           ),
           const SizedBox(height: ZSpace.md),
           ZCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.location_on_outlined, color: z.primary, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['clientAddressTitle'],
-                        style: t.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    Icon(Icons.location_on_outlined, color: z.primary, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s['clientAddressTitle'],
+                            style: t.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(job.address, style: t.bodyLarge),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      key: const Key('client-map'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _openMap,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ProPalette.tile(dark),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              color: z.primary,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s['onMap'],
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: z.primary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(job.address, style: t.bodyLarge),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  key: const Key('client-map'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _openMap,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ProPalette.tile(dark),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          color: z.primary,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          s['onMap'],
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: z.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                const SizedBox(height: ZSpace.sm),
+                JobMapButtons(job: job),
               ],
             ),
           ),
@@ -249,10 +237,12 @@ class _ClientScreenState extends State<JobClientScreen> {
                   children: [
                     Icon(Icons.assignment_outlined, color: z.primary, size: 24),
                     const SizedBox(width: 10),
-                    Text(
-                      s['clientOrderInfo'],
-                      style: t.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        s['clientOrderInfo'],
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

@@ -509,3 +509,6 @@ Future<void> pump(
     await t.pumpAndSettle();
   }
 }
+
+/// Opens an order by tapping the card's heading: the card's lower half holds its own buttons.
+Future<void> openCard(WidgetTester t, String id) => t.tapAt(t.getTopLeft(find.byKey(Key('order-$id'))) + const Offset(90, 30));

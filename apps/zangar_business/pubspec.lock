@@ -951,10 +951,10 @@ packages:
     dependency: transitive
     description:
       name: synchronized
-      sha256: "3a36b5dba31187941b52b68e13311f0d8c1b638b2864af50eaf2f91d249d072a"
+      sha256: "3f8b360310b57da8e8e01834f2a8d79568d55f0b14c2b150553830750692e03f"
       url: "https://pub.dev"
     source: hosted
-    version: "3.6.1+3"
+    version: "3.6.1+2"
   term_glyph:
     dependency: transitive
     description:
@@ -1134,6 +1134,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/zangar_identity"
+      relative: true
+    source: path
+    version: "0.1.0"
+  zangar_maps_launcher:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_maps_launcher"
       relative: true
     source: path
     version: "0.1.0"

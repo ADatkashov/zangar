@@ -15,7 +15,7 @@ void main() {
         OrderSlot(start: '2026-12-09T12:00:00+05:00', at: DateTime(2026, 12, 9, 12), available: false),
       ];
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('estimate-e1')), 120);
     expect(find.text('Замена розетки'), findsOneWidget);
@@ -29,8 +29,12 @@ void main() {
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
     await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-reason-master_busy')));
     await t.pump();
+    await t.ensureVisible(find.byKey(const Key('reschedule-confirm')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('reschedule:o1:2026-12-09T11:00:00+05:00:master_busy'));
@@ -61,7 +65,7 @@ void main() {
         ),
       ];
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('estimate-e1')), 120);
     await t.ensureVisible(find.byKey(const Key('estimate-e1')));
@@ -94,7 +98,7 @@ void main() {
         ],
       );
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('feedback-review')), 120);
     expect(find.byKey(const Key('feedback-review')), findsOneWidget);
@@ -111,7 +115,7 @@ void main() {
       final api = FakeApi([order(OrderStatus.assigned, sp: 'sp1')])
         ..photoList = const [OrderPhoto(id: 'p1', kind: 'before', sizeBytes: 2048)];
       await pump(t, api);
-      await t.tap(find.byKey(const Key('order-o1')));
+      await openCard(t, 'o1');
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const Key('inline-photo-p1')), 100);
       await t.pumpAndSettle();
@@ -136,17 +140,19 @@ void main() {
   testWidgets('completed order without feedback says so; failure offers a retry; open orders do not load feedback', (t) async {
     final api = FakeApi([order(OrderStatus.completed)])..feedbackError = const OrdersApiException(502, 'http_502');
     await pump(t, api);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('feedback-failed')), findsOneWidget);
     api.feedbackError = null;
+    await t.ensureVisible(find.byKey(const Key('feedback-retry')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('feedback-retry')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('feedback-none')), findsOneWidget);
 
     final open = FakeApi([order(OrderStatus.confirmed)]);
     await pump(t, open);
-    await t.tap(find.byKey(const Key('order-o1')));
+    await openCard(t, 'o1');
     await t.pumpAndSettle();
     expect(open.calls.where((c) => c.startsWith('feedback')), isEmpty);
   });

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
@@ -164,6 +165,11 @@ class ProfileScreen extends StatelessWidget {
             selected: {s.lang},
             onSelectionChanged: (v) => settings.setLanguage(v.first),
           ),
+          // A browser has no installed navigators to remember (the console on the web opens web maps).
+          if (MapsScope.of(context).supported.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.sm),
+            const NavigatorPreferenceTile(contentPadding: EdgeInsets.zero),
+          ],
         ],
       ),
     );

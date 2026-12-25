@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_card.dart' show relativeDay;
+import 'job_maps.dart';
 import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
@@ -150,7 +151,9 @@ class DashboardNextJobCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 12),
+          JobMapButtons(job: job),
+          const SizedBox(height: 12),
           SizedBox(
             height: 48,
             child: FilledButton.icon(
@@ -313,6 +316,8 @@ class _AssignedCard extends StatelessWidget {
           fact(Icons.location_on_outlined, job.address, chevron: true),
           fact(Icons.calendar_today_outlined, relativeDay(s, job.slot)),
           fact(Icons.schedule_outlined, formatTimeRange(job.slot, job.slotEnd)),
+          const SizedBox(height: 12),
+          JobMapButtons(job: job),
           const SizedBox(height: 14),
           SizedBox(
             height: 48,

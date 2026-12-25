@@ -4,6 +4,7 @@ import 'account/http_account_api.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'app.dart';
@@ -14,6 +15,7 @@ import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
+import 'shell/navigator_store.dart';
 import 'shell/notification_center.dart';
 import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
@@ -52,6 +54,7 @@ Future<void> main() async {
   final notifications = NotificationCenter(remote: backend);
   final support = SupportCenter(remote: backend);
   await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
-  runApp(ZangarApp(controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support));
+  final maps = MapsLauncher(store: SecureNavigatorStore(store));
+  runApp(ZangarApp(maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support));
   await controller.bootstrap(); // restores the Keystore session without network
 }

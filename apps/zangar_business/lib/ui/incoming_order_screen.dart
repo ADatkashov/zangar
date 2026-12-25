@@ -7,6 +7,7 @@ import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText;
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
@@ -210,6 +211,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
                 style: IconButton.styleFrom(backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
               ),
             ),
+            OrderMapActions(order: _order, padding: const EdgeInsets.only(bottom: ZSpace.sm)),
             _Fact(icon: Icons.calendar_month_outlined, label: s['desiredTime'], value: formatSlotRange(s, _order.slot, _order.slotMinutes), valueKey: const Key('incoming-when')),
             if (_order.customerName != null)
               _Fact(

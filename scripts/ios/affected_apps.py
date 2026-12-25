@@ -2,7 +2,8 @@
 """Which iOS apps does a diff affect? Prints a JSON list for the workflow matrix.
 
 An app's own non-Android, non-test, non-docs files affect that app; shared packages, the
-backend contract and the iOS tooling itself affect all of them. Unknown base -> all.
+backend contract and the iOS tooling itself affect all of them. Scripts used only at
+publish or planning time are never part of a build (unit tests cover them). Unknown base -> all.
 """
 import argparse
 import json
@@ -12,12 +13,14 @@ import sys
 APPS = ("client", "business", "pro", "control")
 SHARED_PREFIXES = ("packages/", "scripts/ios/", ".github/actions/ios-flutter-setup/")
 SHARED_FILES = ("services/home-services/api/openapi.yaml", ".github/workflows/ios.yml")
+NOT_BUILD_INPUTS = tuple(f"scripts/ios/{name}.py" for name in
+                         ("affected_apps", "asc_signing", "green_main", "prod_config"))
 
 
 def affected(paths):
     hit = set()
     for path in paths:
-        if path.endswith(".md"):
+        if path.endswith(".md") or path in NOT_BUILD_INPUTS:
             continue
         if path in SHARED_FILES or path.startswith(SHARED_PREFIXES):
             return list(APPS)

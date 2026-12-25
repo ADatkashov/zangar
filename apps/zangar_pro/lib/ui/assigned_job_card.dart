@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
@@ -264,35 +265,9 @@ class AssignedJobCard extends StatelessWidget {
             ),
           ),
         ),
-        if (job.note != null && job.note!.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.description_outlined, color: z.primary, size: 24),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['jobDescriptionTitle'],
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                      Text(
-                        job.note!,
-                        style: t.bodyLarge?.copyWith(
-                          fontSize: 15.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        const SizedBox(height: 8),
+        JobMapButtons(job: job),
+        if (job.note != null && job.note!.trim().isNotEmpty) _JobNote(job.note!),
       ],
     );
   }
@@ -347,5 +322,45 @@ class AssignedActions extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _JobNote extends StatelessWidget {
+  const _JobNote(this.note);
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.description_outlined, color: z.primary, size: 24),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['jobDescriptionTitle'],
+                        style: t.bodyMedium?.copyWith(color: z.muted),
+                      ),
+                      Text(
+                        note,
+                        style: t.bodyLarge?.copyWith(
+                          fontSize: 15.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
   }
 }

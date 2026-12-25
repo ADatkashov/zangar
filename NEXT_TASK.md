@@ -5,6 +5,14 @@
 - Screen 49: several gallery photos per pick, preview with counter, arrows and thumbnails; no caption (no API field). Headless evidence only.
 - Next: DEV capture and a device check of the multi-photo picker; screen 33 first-screen fit.
 
+## External navigation in all four apps, 2026-12-25
+- `packages/zangar_maps_launcher`: 2GIS, Google Maps, Яндекс Карты/Навигатор, Apple Maps by deep link; sheet, remembered navigator (settings), web map or copy-address fallback. Only backend coordinates leave the app. ZANGAR (KUNDE) in-app maps unchanged. ADR-010 update.
+- Android wired in Client, Business, Pro (replaces the Google-only directions channel), Control. Local: all analyze clean; tests Client 421, Business 253, Pro 317, Control 363, package 11; architecture and complexity gates pass.
+- Not verified: any device or emulator run with real navigators, APK build locally, design-reference comparison (the new buttons are additions the references do not show).
+- iOS: `LSApplicationQueriesSchemes` added to the four apps; Pro's Swift `DirectionsChannel` removed. Built only by the `iOS build` workflow, never run with real navigators.
+- Contract gaps: client `OrderCard`/`OrderDetail` have no coordinates (details screen reads the booking request); partner/business profiles have address only.
+- Owner: Yandex opens only 5 unsigned links per device per 24 h; an access key (signed on the backend) is needed for more. Yandex data terms for staff use need legal review (package README).
+
 ## Control — finance, disputes and administrators lists, 2026-12-25
 - #928 (lists follow refs), #932 (audited operator CSV export, dispute amount), #938 (amount on the phone dispute card) merged.
 - DEV: service image from 86825629 migrated (run 51722702445) and deployed (run 51722930106). Phone captures: 51670670798 (after #928), 51722702549 (administrators «Export» button), 51726712425 (amount on the dispute card, APK 51723791992).
