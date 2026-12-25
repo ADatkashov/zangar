@@ -1,9 +1,9 @@
 # Next task
 
 ## Direct Payment Mode (ADR 019), 2026-12-25
-- Backend (migration V80, `zangar.payments.mode=direct` by default), OpenAPI 1.98.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
+- Backend (migration V81, `zangar.payments.mode=direct` by default), OpenAPI 1.98.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
 - Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
-- Next: deploy V80 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
+- Next: deploy V80 (iOS push) and V81 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
 
 ## iOS for the four apps, 2026-12-24 (PR #927)
 - Native iOS projects, iOS push (Home Services V80 + `zangar_push`), parity fixes, `iOS build` and TestFlight workflows. Status per app and evidence: `docs/mobile/IOS.md`.
