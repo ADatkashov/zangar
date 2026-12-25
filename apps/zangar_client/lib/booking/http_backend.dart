@@ -8,6 +8,7 @@ import '../checkout/checkout_api.dart';
 import '../disputes/http_threads_api.dart';
 import '../disputes/threads_api.dart';
 import '../favorites/favorites_api.dart';
+import '../search/catalog_search_queries.dart';
 import '../search/search_api.dart';
 import '../security/http_security_api.dart';
 import '../security/security_api.dart';
@@ -209,46 +210,19 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   @override
   Future<void> deleteCredential(String credentialId) => _security.deleteCredential(credentialId);
 
-  // ---- full-screen search: services (with sort), masters, companies (API 1.30.0) ------------------------------------
+  late final _search = CatalogSearchQueries(_transport);
 
   @override
-  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) async {
-    final uri = _u('/api/v1/me/catalog/services', {
-      'lang': lang,
-      'city': ?city,
-      if (query.isNotEmpty) 'query': query,
-      'sort': sort,
-      if (minPrice != null) 'minPrice': '$minPrice',
-      if (maxPrice != null) 'maxPrice': '$maxPrice',
-      if (minRating != null) 'minRating': '$minRating',
-      'page': '$page',
-      'size': '$size',
-    });
-    return CatalogServicePage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
-  }
+  Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) =>
+      _search.searchServices(lang: lang, city: city, query: query, sort: sort, page: page, size: size, minPrice: minPrice, maxPrice: maxPrice, minRating: minRating);
 
   @override
-  Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) async {
-    final uri = _u('/api/v1/me/catalog/masters', {
-      'lang': lang,
-      'city': ?city,
-      if (query.isNotEmpty) 'query': query,
-      'page': '$page',
-      'size': '$size',
-    });
-    return MasterPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
-  }
+  Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) =>
+      _search.searchMasters(lang: lang, city: city, query: query, page: page, size: size);
 
   @override
-  Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async {
-    final uri = _u('/api/v1/me/catalog/companies', {
-      'city': ?city,
-      if (query.isNotEmpty) 'query': query,
-      'page': '$page',
-      'size': '$size',
-    });
-    return CompanyPage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
-  }
+  Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) =>
+      _search.searchCompanies(city: city, query: query, page: page, size: size);
 
   // ---- saved addresses (account data, available on every device) ----------------------------------------------------
 

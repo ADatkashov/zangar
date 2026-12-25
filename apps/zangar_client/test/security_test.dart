@@ -13,6 +13,8 @@ import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'support_test.dart' show FakeSupport;
 import 'package:zangar_client/shell/support_center.dart';
 
+import 'denied_backend.dart';
+
 class FakeSecurityApi implements SecurityApi {
   List<SecuritySession> sessionList = const [];
   List<SecurityCredential> credentialList = const [];
@@ -109,17 +111,7 @@ void main() {
   group('HttpBackend security wire format', () {
     for (final status in [401, 403]) {
       test('security reads and deletes propagate HTTP $status', () async {
-        final api = HttpBackend(
-          baseUrl: 'https://x.test',
-          send: (build) async {
-            expect(build().headers['Accept'], 'application/json');
-            return http.Response('{"code":"denied","correlationId":"test-id"}', status);
-          },
-        );
-        final denied = throwsA(isA<BookingApiException>()
-            .having((e) => e.status, 'status', status)
-            .having((e) => e.code, 'code', 'denied')
-            .having((e) => e.correlationId, 'correlationId', 'test-id'));
+        final (api, denied) = deniedBackend(status);
         await expectLater(api.sessions(), denied);
         await expectLater(api.credentials(), denied);
         await expectLater(api.deleteSession(_other.id), denied);
