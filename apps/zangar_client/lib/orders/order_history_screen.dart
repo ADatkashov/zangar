@@ -17,6 +17,7 @@ import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'order_destination.dart';
 import 'order_photos.dart';
+import 'order_review_summary.dart';
 import 'order_sheets.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
@@ -253,7 +254,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
       OrderSectionTitle(s['orHDocs']),
       _Documents(docs: _docs, onEstimate: () => _estimate(d)),
-      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), _ReviewSummary(review: d.review!)],
+      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
       if (d.actions.review)
         Padding(padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0), child: GradientPill(key: const Key('history-rate'), label: s['orHRateCta'], icon: Icons.star_rounded, onPressed: () => _rate(d))),
       SizedBox(height: u(10)),
@@ -560,33 +561,6 @@ class _Documents extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
         child: Column(children: [row('estimate', s['orHDocEstimate']), Divider(height: 1, color: c.cardBorder), row('completion_act', s['orHDocAct'])]),
-      ),
-    );
-  }
-}
-
-class _ReviewSummary extends StatelessWidget {
-  const _ReviewSummary({required this.review});
-  final OrderReviewData review;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final crit = [if (review.punctual) s['rvCritPunctual'], if (review.quality) s['rvCritQuality'], if (review.tidy) s['rvCritTidy']];
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Container(
-        key: const Key('history-review'),
-        padding: EdgeInsets.all(u(28)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(46), color: const Color(0xFFF5A623))]),
-          SizedBox(height: u(8)),
-          Text(review.published ? s['orReviewPublished'] : s['orReviewPending'], style: zHomeText(size: u(26), weight: FontWeight.w700, color: c.hint)),
-          if (review.comment != null && review.comment!.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(10)), child: Text(review.comment!, style: zHomeText(size: u(30), color: c.ink, height: 1.35))),
-          if (crit.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(10)), child: Text(s['rvCriteriaDone'].replaceAll('{c}', crit.join(', ')), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
-        ]),
       ),
     );
   }
