@@ -7,6 +7,7 @@ import 'biz_chrome.dart';
 import 'order_brief_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'reschedule_reasons.dart';
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 /// Full-screen reschedule (ref 26): order card with the current slot, a new
@@ -124,6 +125,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
       price: price,
       priceKey: const Key('reschedule-price'),
       status: OrderPill(pillText),
+      footer: OrderMapActions(order: order),
       facts: [
         OrderBriefFact(
           Icons.calendar_month_outlined,

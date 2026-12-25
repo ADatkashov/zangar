@@ -7,6 +7,7 @@ import 'biz_chrome.dart';
 import 'order_brief_card.dart';
 import 'specialist_current_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 /// Full-screen specialist picker (refs 21/22): order card, search, availability
@@ -186,6 +187,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       price: price,
       priceKey: const Key('pick-price'),
       status: OrderPill(pillText),
+      footer: OrderMapActions(order: order),
       facts: [
         OrderBriefFact(Icons.calendar_month_outlined, formatSlotRange(s, order.slot, order.slotMinutes)),
         OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order)),

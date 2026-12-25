@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/auth_controller.dart';
@@ -59,6 +60,7 @@ class ZangarApp extends StatefulWidget {
     this.uploader,
     this.location,
     this.mapBuilder,
+    this.maps,
   });
 
   final AuthController controller;
@@ -102,6 +104,9 @@ class ZangarApp extends StatefulWidget {
   final LocationSource? location;
   final AddressMapBuilder? mapBuilder;
 
+  /// External navigators. Default: no persistence (tests); the real app passes a keystore-backed one.
+  final MapsLauncher? maps;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -117,6 +122,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());
   late final OrdersController _orders = OrdersController(_ordersApi, pollInterval: widget.ordersPoll ?? const Duration(seconds: 20));
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
+  late final MapsLauncher _maps = widget.maps ?? MapsLauncher();
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   SignInPhase? _phase;
   bool _showLoggedOut = false;
@@ -217,7 +223,9 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => ShellScope(
+        builder: (context, child) => MapsScope(
+          launcher: _maps,
+          child: ShellScope(
           settings: _settings,
           addresses: _addresses,
           profile: _profile,
@@ -247,6 +255,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
               ),
             ),
           ),
+        ),
         ),
         home: ListenableBuilder(
           listenable: widget.controller,

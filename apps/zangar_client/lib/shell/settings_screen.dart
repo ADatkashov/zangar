@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../account/account_widgets.dart';
 import '../account/notification_settings_screen.dart';
@@ -67,6 +69,7 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onTap: () => _push(context, const ThemeSettingsScreen()),
               ),
+              const _NavigatorRow(),
               AccountRow(key: const Key('settings-about'), icon: Icons.info_outline_rounded, label: s['aboutApp'], value: 'v${AppConfig.version}', onTap: () => _showAbout(context)),
             ]),
             if (signedIn) ...[
@@ -93,6 +96,27 @@ class SettingsScreen extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['cancel'])),
         ],
       ),
+    );
+  }
+}
+
+/// The remembered external navigator, drawn like the neighbouring [AccountRow]s.
+class _NavigatorRow extends StatelessWidget {
+  const _NavigatorRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ZHomeColors.of(context);
+    double p(double v) => accountPx(context, v);
+    return ListTileTheme.merge(
+      iconColor: c.accent,
+      // A two-line ListTile with small text shrinks to its content, ignoring any minimum height: the padding
+      // keeps the row above the 48dp tap target.
+      minVerticalPadding: 10,
+      horizontalTitleGap: p(36),
+      titleTextStyle: zHomeText(size: p(34), weight: FontWeight.w700, color: c.ink, height: 1.2),
+      subtitleTextStyle: zHomeText(size: p(28), weight: FontWeight.w500, color: c.hint),
+      child: NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: p(38))),
     );
   }
 }

@@ -40,6 +40,8 @@ dependencies:
   http: ^1.7.0
   zangar_design:
     path: ../../packages/zangar_design
+  zangar_maps_launcher:
+    path: ../../packages/zangar_maps_launcher
   zangar_identity:
     path: ../../packages/zangar_identity
   zangar_push:

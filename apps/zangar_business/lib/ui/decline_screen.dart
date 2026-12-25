@@ -6,6 +6,7 @@ import '../orders/orders_api.dart' show DeclineChoice;
 import 'biz_chrome.dart';
 import 'order_brief_card.dart';
 import 'order_presentation.dart' show kindOf, orderAddress, priceText, statusLabel;
+import 'order_map_actions.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
@@ -64,6 +65,7 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
       status: order.status == OrderStatus.pending
           ? OrderPill(s['declineNewPill'], key: const Key('decline-status'))
           : ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
+      footer: OrderMapActions(order: order),
       facts: [
         OrderBriefFact(Icons.calendar_month_outlined, formatSlotRange(s, order.slot, order.slotMinutes), valueKey: const Key('decline-slot')),
         OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order), valueKey: const Key('decline-address')),

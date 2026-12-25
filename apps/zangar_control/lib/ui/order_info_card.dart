@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
@@ -80,6 +81,10 @@ class OrderInfoCard extends StatelessWidget {
           OrderFactRow(Icons.location_on_outlined, s['ordersThAddress'], o.address),
           OrderFactRow(Icons.calendar_month_outlined, s['odWhen'], orderVisitTime(s, o)),
           OrderFactRow(Icons.engineering_outlined, s['ordersThSpecialist'], o.specialistName ?? s['noSpecialist']),
+          if (o.address.isNotEmpty || o.hasMapPoint) ...[
+            const SizedBox(height: ZSpace.sm),
+            MapActionButtons(latitude: o.latitude, longitude: o.longitude, address: o.address),
+          ],
         ],
       ),
     );
