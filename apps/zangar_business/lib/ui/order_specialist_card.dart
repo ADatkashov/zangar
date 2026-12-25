@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'order_surface.dart';
 
@@ -115,15 +116,7 @@ class OrderSpecialistCard extends StatelessWidget {
                         ),
                       if (stats != null)
                         Text(
-                          '★ ${stats!.ratingAvg == null ? '—' : stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${stats!.completedOrders} ${s.lang == 'kk'
-                              ? s['activityOrder1']
-                              : s.lang == 'en'
-                              ? (stats!.completedOrders == 1 ? s['activityOrder1'] : s['activityOrder2'])
-                              : stats!.completedOrders % 10 == 1 && stats!.completedOrders % 100 != 11
-                              ? s['activityOrder1']
-                              : stats!.completedOrders % 10 >= 2 && stats!.completedOrders % 10 <= 4 && (stats!.completedOrders % 100 < 10 || stats!.completedOrders % 100 >= 20)
-                              ? s['activityOrder2']
-                              : s['activityOrder5']})',
+                          '★ ${stats!.ratingAvg == null ? '—' : ratingText(s.lang, stats!.ratingAvg!)} (${stats!.completedOrders} ${activityOrdersWord(s, stats!.completedOrders)})',
                           style: t.bodySmall?.copyWith(color: z.muted),
                         ),
                     ],

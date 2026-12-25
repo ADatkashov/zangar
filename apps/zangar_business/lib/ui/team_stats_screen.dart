@@ -8,6 +8,7 @@ import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'price_format.dart' show formatPrice;
 import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Team statistics (reference 52): period pills, four KPI tiles, a completed-orders bar chart,
@@ -182,7 +183,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
 
   Widget _kpis(Strings s, TeamStats st) {
     final z = ZangarColors.of(context);
-    final rating = st.ratingAvg == null ? '—' : st.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+    final rating = st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!);
     Widget kpi(IconData icon, String value, String label, Key key) => Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -239,7 +240,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
             key: Key('team-stat-${e.id}'),
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
-              CircleAvatar(radius: 22, backgroundColor: BizColors.brandAvatar, child: Text(_initials(_people[e.id]?.name ?? '?'), style: TextStyle(color: z.primary, fontWeight: FontWeight.w800))),
+              CircleAvatar(radius: 22, backgroundColor: BizColors.brandAvatar, child: Text(specialistInitials(_people[e.id]?.name ?? '?'), style: TextStyle(color: z.primary, fontWeight: FontWeight.w800))),
               const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,7 +260,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.star_rounded, size: 16, color: BizColors.star),
                     const SizedBox(width: 2),
-                    Text(e.rating == null ? '—' : e.rating!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ','), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(e.rating == null ? '—' : ratingText(s.lang, e.rating!), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ]),
                 ),
               ),
@@ -268,8 +269,6 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
       ]),
     );
   }
-
-  String _initials(String name) => name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
 
   Widget _load2(Strings s, TeamStats st) {
     final z = ZangarColors.of(context);

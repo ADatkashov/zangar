@@ -12,16 +12,6 @@ class ActivitySummary extends StatelessWidget {
   final int? freeMinutes;
   final int? loadPct;
 
-  String _ordersWord(Strings s, int n) {
-    if (s.lang == 'kk') return s['activityOrder1'];
-    if (s.lang == 'en') return n == 1 ? s['activityOrder1'] : s['activityOrder2'];
-    return n % 10 == 1 && n % 100 != 11
-        ? s['activityOrder1']
-        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
-        ? s['activityOrder2']
-        : s['activityOrder5'];
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -78,7 +68,7 @@ class ActivitySummary extends StatelessWidget {
           const Icon(Icons.work_outline, color: BizColors.brand, size: 28),
           dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
           '$orders',
-          _ordersWord(s, orders),
+          activityOrdersWord(s, orders),
         ),
         const SizedBox(width: ZSpace.sm),
         tile(

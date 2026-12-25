@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'employee_card.dart';
 
@@ -38,7 +39,7 @@ class EmployeeStatsCard extends StatelessWidget {
     if (stats == null) return const ZSkeleton(key: Key('employee-stats-loading'), height: 96);
     final rating = stats.ratingAvg == null
         ? '—'
-        : stats.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+        : ratingText(s.lang, stats.ratingAvg!);
     Widget tile(String value, String label, Key key) => Expanded(
       child: Column(
         children: [

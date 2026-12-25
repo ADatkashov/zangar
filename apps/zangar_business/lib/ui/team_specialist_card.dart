@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'specialist_status_pill.dart';
 import 'strings.dart';
 
@@ -36,9 +37,7 @@ class TeamSpecialistCard extends StatelessWidget {
     final theme = Theme.of(context);
     final p = person;
     final nameStyle = theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);
-    final initials = p.name.trim().isEmpty
-        ? '?'
-        : p.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
+    final initials = specialistInitials(p.name);
     return Material(
       color: Colors.transparent,
       child: InkWell(

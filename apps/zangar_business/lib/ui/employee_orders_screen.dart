@@ -118,7 +118,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
     final colors = ZangarColors.of(context);
     final rating = _stats?.ratingAvg == null
         ? '—'
-        : _stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+        : ratingText(s.lang, _stats!.ratingAvg!);
     Widget statColumn(IconData icon, Color iconColor, String value, String label, Key key) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [

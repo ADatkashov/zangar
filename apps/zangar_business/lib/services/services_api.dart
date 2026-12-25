@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../orders/orders_api.dart' show AuthorizedSend;
+import '../config.dart';
 import 'service_lifecycle.dart';
 
 export 'service_lifecycle.dart';
@@ -196,7 +197,7 @@ abstract class ServicesApi {
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
 class HttpServicesApi implements ServicesApi {
-  HttpServicesApi({required this.baseUrl, required this.send, this.city = 'almaty', this.timeout = const Duration(seconds: 100)});
+  HttpServicesApi({required this.baseUrl, required this.send, this.city = 'almaty', this.timeout = AppConfig.requestTimeout});
 
   final String baseUrl;
   final AuthorizedSend send;

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/biz_colors.dart';
+import '../ui/strings.dart';
 import 'onboarding_api.dart';
 import 'onboarding_frame.dart';
 import 'onboarding_text.dart';
@@ -41,52 +42,8 @@ List<Widget> pendingApplication(
   )?.toLocal();
   String? date;
   if (submitted != null) {
-    const months = {
-      'ru': [
-        'янв',
-        'фев',
-        'мар',
-        'апр',
-        'мая',
-        'июн',
-        'июл',
-        'авг',
-        'сен',
-        'окт',
-        'ноя',
-        'дек',
-      ],
-      'kk': [
-        'қаң',
-        'ақп',
-        'нау',
-        'сәу',
-        'мам',
-        'мау',
-        'шіл',
-        'там',
-        'қыр',
-        'қаз',
-        'қар',
-        'жел',
-      ],
-      'en': [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ],
-    };
     final lang = Localizations.localeOf(context).languageCode;
-    final mon = (months[lang] ?? months['ru']!)[submitted.month - 1];
+    final mon = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[submitted.month - 1];
     String two(int n) => n.toString().padLeft(2, '0');
     date =
         '${two(submitted.day)} $mon ${submitted.year}, ${two(submitted.hour)}:${two(submitted.minute)}';

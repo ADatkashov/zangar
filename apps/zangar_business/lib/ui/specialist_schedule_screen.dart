@@ -6,6 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_colors.dart';
 import 'employee_activity_screen.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Weekly working hours of one specialist. Only the days that are switched on restrict
@@ -96,11 +97,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     }
   }
 
-  String get _initials {
-    final parts = widget.specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
+  String get _initials => specialistInitials(widget.specialist.name);
 
   Future<void> _openActivity() async {
     await Navigator.of(context).push(

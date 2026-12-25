@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../orders/models.dart' show OrdersApiException;
 import '../orders/orders_api.dart' show AuthorizedSend;
+import '../config.dart';
 import 'payment_models.dart';
 
 /// Business side of the direct-payment contract. Every answer is the server's state; the app never
@@ -37,7 +38,7 @@ abstract interface class PaymentsProvider {
 }
 
 class HttpPaymentsApi implements PaymentsApi {
-  HttpPaymentsApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpPaymentsApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;

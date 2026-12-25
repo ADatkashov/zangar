@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'biz_colors.dart';
 import 'order_screen.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 typedef _ReviewRow = ({Order order, OrderReview review});
@@ -76,11 +77,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
     if (mounted) await _load();
   }
 
-  String get _initials {
-    final parts = widget.specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
+  String get _initials => specialistInitials(widget.specialist.name);
 
   @override
   Widget build(BuildContext context) {
@@ -170,8 +167,6 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
     return (total / rows.length * 10).round() / 10;
   }
 
-  String _formatAverage(Strings s, double value) => value.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
-
   /// Review dates in the mock carry no time («18 дек 2026»).
   String _dateLabel(Strings s, DateTime d) {
     final months = switch (s.lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
@@ -250,7 +245,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                     const SizedBox(width: ZSpace.xs),
                     Flexible(
                       child: Text(
-                        shown.isEmpty ? '—' : _formatAverage(s, _average(shown)),
+                        shown.isEmpty ? '—' : ratingText(s.lang, _average(shown)),
                         key: const Key('employee-reviews-rating'),
                         maxLines: 1,
                         softWrap: false,
@@ -290,7 +285,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _formatAverage(s, average),
+                ratingText(s.lang, average),
                 key: const Key('employee-reviews-average'),
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),

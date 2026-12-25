@@ -9,6 +9,7 @@ import 'order_brief_card.dart';
 import 'specialist_current_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'order_map_actions.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Full-screen specialist picker (refs 21/22): order card, search, availability
@@ -161,16 +162,6 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
 
   bool get _replaceMode => widget.assignedId != null;
 
-  String _ordersWord(Strings s, int n) {
-    if (s.lang == 'kk') return s['activityOrder1'];
-    if (s.lang == 'en') return n == 1 ? s['activityOrder1'] : s['activityOrder2'];
-    return n % 10 == 1 && n % 100 != 11
-        ? s['activityOrder1']
-        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
-            ? s['activityOrder2']
-            : s['activityOrder5'];
-  }
-
   Widget _orderCard(Strings s) {
     final order = widget.order!;
     final price = priceText(s, order);
@@ -220,19 +211,18 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     if (stats == null || stats.ratingAvg == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    final rating = stats.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+    final rating = ratingText(s.lang, stats.ratingAvg!);
     return Row(children: [
       const Icon(Icons.star_rounded, size: 16, color: BizColors.star),
       const SizedBox(width: 4),
       Flexible(
-        child: Text('$rating (${stats.completedOrders} ${_ordersWord(s, stats.completedOrders)})', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+        child: Text('$rating (${stats.completedOrders} ${activityOrdersWord(s, stats.completedOrders)})', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
       ),
     ]);
   }
 
   Widget _avatar(String name, {double size = 52}) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final initials = parts.isEmpty ? '?' : parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
+    final initials = specialistInitials(name);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,

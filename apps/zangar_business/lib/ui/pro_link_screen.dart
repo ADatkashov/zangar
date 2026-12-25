@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Ref 66: the specialist's ZANGAR Pro linking in full — identity header
@@ -41,13 +42,6 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts[0].substring(0, 1)}${parts[1].substring(0, 1)}'.toUpperCase();
   }
 
   Widget _row(Strings s, IconData icon, String label, Widget value) {
@@ -89,7 +83,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                     radius: 34,
                     backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                     child: Text(
-                      _initials(_specialist.name),
+                      specialistInitials(_specialist.name),
                       style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
                     ),
                   ),

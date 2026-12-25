@@ -9,8 +9,6 @@ import 'package:zangar_identity/zangar_identity.dart';
 class AppConfig {
   AppConfig._();
 
-  /// The DEV realm issuer, for explicit `--dart-define=ZANGAR_ISSUER=...` builds (CI does this).
-  static const devIssuer = 'https://zangar-identity-dev.onrender.com/realms/zangar-dev';
   static const issuer = String.fromEnvironment('ZANGAR_ISSUER');
   static const environmentLabel = String.fromEnvironment('ZANGAR_ENV');
 
@@ -18,4 +16,8 @@ class AppConfig {
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.business, issuer: issuer);
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
+
+  /// Deadline of one Home Services request. Generous because a sleeping Render Free instance
+  /// may need about a minute to wake up.
+  static const requestTimeout = Duration(seconds: 100);
 }

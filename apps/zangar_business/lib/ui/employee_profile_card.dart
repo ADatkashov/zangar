@@ -116,7 +116,7 @@ class EmployeeProfileCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              '${stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${stats!.publishedReviews})',
+                              '${ratingText(s.lang, stats!.ratingAvg!)} (${stats!.publishedReviews})',
                               key: const Key('employee-rating'),
                               style: theme.textTheme.bodyMedium,
                             ),
