@@ -232,6 +232,8 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
                 ),
                 Text(reasonLabel(s, r.reason), style: t.titleMedium),
                 ZStatusBadge(kind: kind, label: label),
+                if (r.priceFrom != null)
+                  Text(disputePrice(s, disputeFromRow(r)), style: t.titleMedium),
               ],
             ),
             const SizedBox(height: ZSpace.xs),
