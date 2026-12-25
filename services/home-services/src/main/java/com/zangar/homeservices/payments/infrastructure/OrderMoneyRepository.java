@@ -1,33 +1,28 @@
-package com.zangar.homeservices.payments.application;
+package com.zangar.homeservices.payments.infrastructure;
 
-import com.zangar.homeservices.payments.domain.PaymentErrors;
+import com.zangar.homeservices.payments.domain.OrderMoney;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 import static com.zangar.homeservices.payments.domain.PaymentErrors.notFound;
 
-/** The server-side money facts of one order. Clients never supply an amount. */
-record OrderMoney(UUID orderId, String orderNumber, String consumer, UUID partnerId, String partnerName, UUID specialistId,
-                  String status, boolean confirmed, Integer amount, boolean paid) {
+@Repository
+public class OrderMoneyRepository {
+    private final JdbcClient jdbc;
 
-    /** {@code null} when the order can be paid now. */
-    String blockedReason() {
-        if (paid) return "already_paid";
-        if (!"completed".equals(status) || !confirmed) return "completion_not_confirmed";
-        return amount == null || amount <= 0 ? "no_amount" : null;
+    public OrderMoneyRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
     }
 
-    void requirePayable() {
-        String reason = blockedReason();
-        if (reason == null) return;
-        throw PaymentErrors.invalidState(switch (reason) {
-            case "already_paid" -> "Order already paid";
-            case "no_amount" -> "Order has no payable amount";
-            default -> "Completion must be confirmed before payment";
-        });
+    /** Locks the order of this consumer; another consumer's order answers 404. */
+    public void lockOwned(UUID orderId, String consumer) {
+        jdbc.sql("SELECT id FROM booking_request WHERE id = :id AND consumer_subject = :c FOR UPDATE")
+                .param("id", orderId).param("c", consumer).query(UUID.class).optional()
+                .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
     }
 
     /** Approved estimate total, else the fixed price snapshot. With {@code lock} the order row is held for the transaction. */
-    static OrderMoney of(JdbcClient jdbc, UUID orderId, boolean lock) {
+    public OrderMoney of(UUID orderId, boolean lock) {
         if (lock) {
             jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR UPDATE").param("id", orderId).query(UUID.class).optional()
                     .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));

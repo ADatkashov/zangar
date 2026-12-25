@@ -1,12 +1,11 @@
-package com.zangar.homeservices.payments.api;
+package com.zangar.homeservices.payments.api.control;
 
 import com.zangar.homeservices.analytics.application.ReportCsv;
-import com.zangar.homeservices.payments.application.ControlFinanceService;
-import com.zangar.homeservices.payments.application.DirectReturns;
-import com.zangar.homeservices.payments.application.PaymentRefundService;
-import com.zangar.homeservices.payments.domain.PaymentModes;
-import com.zangar.homeservices.web.ApiException;
-import com.zangar.homeservices.web.ControlAudit;
+import com.zangar.homeservices.payments.application.DirectPaymentViews;
+import com.zangar.homeservices.payments.application.control.ControlAccrualQueries;
+import com.zangar.homeservices.payments.application.control.ControlFinanceExport;
+import com.zangar.homeservices.payments.application.control.ControlPaymentActions;
+import com.zangar.homeservices.payments.application.control.ControlPaymentQueries;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -14,16 +13,14 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import static com.zangar.homeservices.payments.application.ControlFinanceDtos.*;
+import static com.zangar.homeservices.payments.application.control.ControlFinanceDtos.*;
 
 /** Control finance screens 061-066: payments, refunds, partner accruals, export. Reads need FINANCE_READ, money movement FINANCE_WRITE. */
 @RestController
@@ -36,16 +33,17 @@ class ControlFinanceController {
 
     record ReasonBody(@NotBlank @Size(max = 300) String reason) {}
 
-    private final ControlFinanceService service;
-    private final PaymentRefundService refunds;
-    private final DirectReturns returns;
-    private final JdbcClient jdbc;
+    private final ControlPaymentQueries payments;
+    private final ControlAccrualQueries accruals;
+    private final ControlPaymentActions actions;
+    private final ControlFinanceExport exports;
 
-    ControlFinanceController(ControlFinanceService service, PaymentRefundService refunds, DirectReturns returns, JdbcClient jdbc) {
-        this.returns = returns;
-        this.service = service;
-        this.refunds = refunds;
-        this.jdbc = jdbc;
+    ControlFinanceController(ControlPaymentQueries payments, ControlAccrualQueries accruals, ControlPaymentActions actions,
+                             ControlFinanceExport exports) {
+        this.payments = payments;
+        this.accruals = accruals;
+        this.actions = actions;
+        this.exports = exports;
     }
 
     @GetMapping("/payments")
@@ -56,77 +54,54 @@ class ControlFinanceController {
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                          @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.payments(status, provider, mode, method, partnerId, q, from, to, limit, offset);
+        return payments.payments(status, provider, mode, method, partnerId, q, from, to, limit, offset);
     }
 
     @GetMapping("/payments/{id}")
     @PreAuthorize(READ)
     PaymentDetail payment(@PathVariable UUID id) {
-        return service.payment(id);
+        return payments.payment(id);
     }
 
-    /**
-     * Refund with a mandatory reason and a mandatory {@code Idempotency-Key} (a UUID the client generates per submit attempt).
-     * A retry with the same key and amount returns the current payment without acting twice; the same key with another
-     * amount is a 409. For a direct payment no money can move here: this asks the business to return it.
-     */
     @PostMapping("/payments/{id}/refund")
     @PreAuthorize(WRITE)
     @Transactional
     PaymentDetail refund(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                          @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RefundBody body) {
-        UUID refundKey = parseKey(key);
-        String mode = jdbc.sql("SELECT mode FROM payment_intent WHERE id = :i").param("i", id).query(String.class).optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "payment_not_found", "Payment not found"));
-        boolean direct = PaymentModes.DIRECT.equals(mode);
-        boolean replay = jdbc.sql(direct ? "SELECT count(*) FROM payment_return WHERE intent_id = :i AND request_key = :k"
-                        : "SELECT count(*) FROM payment_event WHERE intent_id = :i AND refund_key = :k")
-                .param("i", id).param("k", refundKey).query(Long.class).single() > 0;
-        if (direct) {
-            returns.create(id, body.amountTenge(), body.reason().strip(), null, "control", actor.getSubject(), refundKey, null);
-        } else {
-            refunds.refund(id, body.amountTenge(), refundKey, actor.getSubject(), body.reason().strip(), null);
-        }
-        if (!replay) ControlAudit.record(jdbc, actor, direct ? "finance.return_request" : "finance.refund", id);
-        return service.payment(id);
+        return actions.refund(actor, id, key, body.amountTenge(), body.reason());
     }
 
     @GetMapping("/payment-returns")
     @PreAuthorize(READ)
-    DirectReturns.Page paymentReturns(@RequestParam(required = false) String state, @RequestParam(defaultValue = "20") int limit,
-                                      @RequestParam(defaultValue = "0") int offset) {
-        ControlFinanceService.page(limit, offset, 100);
-        return returns.page(state == null || state.isBlank() ? null : state, limit, offset);
+    DirectPaymentViews.Page paymentReturns(@RequestParam(required = false) String state, @RequestParam(defaultValue = "20") int limit,
+                                           @RequestParam(defaultValue = "0") int offset) {
+        return actions.paymentReturns(state, limit, offset);
     }
 
     @PostMapping("/payment-returns/{returnId}/confirm")
     @PreAuthorize(WRITE)
     @Transactional
     PaymentDetail confirmReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
-        UUID intent = returns.confirm(returnId, "control", actor.getSubject(), body.reason().strip()).intentId();
-        ControlAudit.record(jdbc, actor, "finance.return_confirm", returnId);
-        return service.payment(intent);
+        return actions.confirmReturn(actor, returnId, body.reason());
     }
 
     @PostMapping("/payment-returns/{returnId}/cancel")
     @PreAuthorize(WRITE)
     @Transactional
     PaymentDetail cancelReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
-        UUID intent = returns.cancel(returnId, actor.getSubject(), body.reason().strip()).intentId();
-        ControlAudit.record(jdbc, actor, "finance.return_cancel", returnId);
-        return service.payment(intent);
+        return actions.cancelReturn(actor, returnId, body.reason());
     }
 
     @GetMapping("/payment-mode")
     @PreAuthorize(READ)
     PaymentModeView paymentMode() {
-        return service.paymentMode();
+        return payments.paymentMode();
     }
 
     @GetMapping("/reconciliation")
     @PreAuthorize(READ)
     Reconciliation reconciliation() {
-        return service.reconciliation();
+        return payments.reconciliation();
     }
 
     @GetMapping("/refunds")
@@ -135,7 +110,7 @@ class ControlFinanceController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.refunds(partnerId, q, from, to, limit, offset);
+        return accruals.refunds(partnerId, q, from, to, limit, offset);
     }
 
     @GetMapping("/payouts")
@@ -144,7 +119,7 @@ class ControlFinanceController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.payouts(q, from, to, limit, offset);
+        return accruals.payouts(q, from, to, limit, offset);
     }
 
     @GetMapping("/payouts/{partnerId}")
@@ -153,7 +128,7 @@ class ControlFinanceController {
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                         @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.payout(partnerId, from, to, limit, offset);
+        return accruals.payout(partnerId, from, to, limit, offset);
     }
 
     @GetMapping("/export")
@@ -162,22 +137,12 @@ class ControlFinanceController {
     ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt actor, @RequestParam String kind,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        ControlFinanceService.Export out = service.export(kind, from, to);
-        ControlAudit.record(jdbc, actor, "finance.export", kind);
+        ControlFinanceExport.Export out = exports.export(actor, kind, from, to);
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header("Content-Disposition", "attachment; filename=\"" + out.filename() + "\"")
                 .header("X-Report-Rows", String.valueOf(out.rows().size()))
                 .header("X-Report-Truncated", String.valueOf(out.truncated()))
                 .header("Cache-Control", "no-store")
                 .body(ReportCsv.render(out.header(), out.rows()));
-    }
-
-    private static UUID parseKey(String key) {
-        try {
-            if (key != null) return UUID.fromString(key.strip());
-        } catch (IllegalArgumentException ignored) {
-            // falls through to the error below
-        }
-        throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
     }
 }

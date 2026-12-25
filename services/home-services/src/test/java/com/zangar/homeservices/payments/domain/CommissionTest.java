@@ -1,7 +1,7 @@
-package com.zangar.homeservices.payments.application;
+package com.zangar.homeservices.payments.domain;
 
 import org.junit.jupiter.api.Test;
-import static com.zangar.homeservices.payments.infrastructure.SettlementLedger.commissionFor;
+import static com.zangar.homeservices.payments.domain.Commission.commissionFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
