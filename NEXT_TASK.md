@@ -5,6 +5,11 @@
 - Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
 - Next: deploy V80 (iOS push) and V81 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
 
+## Pro — working order and photo preview, 2026-12-25
+- #939 merged: details and photo cards on the in-progress order (screen 33 stays not passed: photos below the first screen).
+- Screen 49: several gallery photos per pick, preview with counter, arrows and thumbnails; no caption (no API field). Headless evidence only.
+- Next: DEV capture and a device check of the multi-photo picker; screen 33 first-screen fit.
+
 ## External navigation in all four apps, 2026-12-25
 - `packages/zangar_maps_launcher`: 2GIS, Google Maps, Яндекс Карты/Навигатор, Apple Maps by deep link; sheet, remembered navigator (settings), web map or copy-address fallback. Only backend coordinates leave the app. ZANGAR (KUNDE) in-app maps unchanged. ADR-010 update.
 - Android wired in Client, Business, Pro (replaces the Google-only directions channel), Control. Local: all analyze clean; tests Client 421, Business 253, Pro 317, Control 363, package 11; architecture and complexity gates pass.

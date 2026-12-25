@@ -37,8 +37,14 @@ abstract class PhotoPicker {
   Future<PickedPhoto?> pick(PhotoSource source);
 }
 
+/// A picker whose gallery can hand over several images at once.
+abstract class MultiPhotoPicker implements PhotoPicker {
+  /// Up to [limit] (at least 2) images; empty when the user cancelled. Some platforms ignore the limit.
+  Future<List<PickedPhoto>> pickMany(int limit);
+}
+
 /// Camera and gallery through the system pickers. Images are downscaled so a phone photo fits the 10 MiB limit.
-class SystemPhotoPicker implements PhotoPicker {
+class SystemPhotoPicker implements MultiPhotoPicker {
   final _picker = ImagePicker();
 
   @override
@@ -49,7 +55,16 @@ class SystemPhotoPicker implements PhotoPicker {
       maxHeight: 2048,
       imageQuality: 85,
     );
-    if (file == null) return null;
+    return file == null ? null : _read(file);
+  }
+
+  @override
+  Future<List<PickedPhoto>> pickMany(int limit) async {
+    final files = await _picker.pickMultiImage(maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: limit);
+    return [for (final file in files) await _read(file)];
+  }
+
+  Future<PickedPhoto> _read(XFile file) async {
     final bytes = await file.readAsBytes();
     return PickedPhoto(bytes, sniffImageType(bytes) ?? 'application/octet-stream');
   }
