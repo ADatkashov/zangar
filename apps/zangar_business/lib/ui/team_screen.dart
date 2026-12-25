@@ -8,8 +8,8 @@ import 'biz_chrome.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'specialist_form.dart';
-import 'specialist_status_pill.dart';
 import 'strings.dart';
+import 'team_specialist_card.dart';
 import 'team_stats_screen.dart';
 
 export 'specialist_form.dart';
@@ -318,135 +318,7 @@ class _TeamScreenState extends State<TeamScreen> {
     }
     return [
       for (final p in v)
-        Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs), child: _card(s, p)),
+        Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs), child: TeamSpecialistCard(person: p, stats: _stats[p.id], onTap: () => _openProfile(p))),
     ];
-  }
-
-  Widget _card(Strings s, Specialist p) {
-    final z = ZangarColors.of(context);
-    final theme = Theme.of(context);
-    final stats = _stats[p.id];
-    final specialty = p.specialtyFor(s.lang);
-    final initials = p.name.trim().isEmpty
-        ? '?'
-        : p.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.substring(0, 1).toUpperCase()).join();
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: Key('specialist-${p.id}'),
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _openProfile(p),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: z.card,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))],
-          ),
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: Row(
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0xFFEAE3FC), borderRadius: BorderRadius.circular(14)),
-                child: Text(
-                  initials,
-                  style: TextStyle(color: z.primary, fontSize: 22, fontWeight: FontWeight.w800),
-                ),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    if (specialty != null && specialty.isNotEmpty)
-                      Text(specialty, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-                    if (stats?.ratingAvg != null)
-                      Row(
-                        children: [
-                          const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFB400)),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              '${stats!.ratingAvg!.toStringAsFixed(1)} (${stats.publishedReviews})',
-                              key: Key('specialist-rating-${p.id}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 128),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.2,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: SpecialistStatusPill(person: p),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(p.linked ? Icons.smartphone : Icons.phonelink_erase, size: 18, color: p.linked ? z.ink : z.muted),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            p.linked ? s['teamInPro'] : s['teamNotConnected'],
-                            key: Key('specialist-link-${p.id}'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: p.linked ? z.ink : z.muted),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (p.inviteStatus == 'pending')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          s['invitePending'],
-                          key: Key('specialist-invite-${p.id}'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFB45309)),
-                        ),
-                      )
-                    else if (p.inviteStatus == 'expired')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          s['inviteExpired'],
-                          key: Key('specialist-invite-${p.id}'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: z.danger),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: z.primary),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

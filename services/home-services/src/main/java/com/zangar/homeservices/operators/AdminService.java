@@ -3,6 +3,8 @@ package com.zangar.homeservices.operators;
 import com.zangar.homeservices.operators.AdminDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -26,13 +28,34 @@ class AdminService {
         this.audit = audit;
     }
 
+    private static final String FILTER = """
+            WHERE (CAST(:role AS text) IS NULL OR role = :role) AND (CAST(:active AS boolean) IS NULL OR active = :active)
+              AND (:q = '' OR strpos(lower(subject), lower(:q)) > 0 OR strpos(lower(display_name), lower(:q)) > 0)""";
+
+    static final int EXPORT_MAX = 5_000;
+
+    record Export(List<String> header, List<List<Object>> rows, boolean truncated) {}
+
+    /** The operator list under the same filters as CSV (ref 129). Audited; only what the list itself shows. */
+    @Transactional
+    Export export(Jwt actor, String role, Boolean active, String q) {
+        List<List<Object>> rows = db.sql("SELECT " + COLUMNS + " FROM control_operator " + FILTER + " ORDER BY created_at, subject LIMIT " + (EXPORT_MAX + 1))
+                .param("role", role).param("active", active).param("q", q)
+                .query((rs, i) -> {
+                    OperatorView o = view(rs);
+                    return Arrays.<Object>asList(o.subject(), o.displayName(), o.role(), o.active(), o.invitedBy(), o.createdAt(), o.deactivatedAt());
+                }).list();
+        boolean truncated = rows.size() > EXPORT_MAX;
+        audit.record(actor, callerRole(actor), "operator.exported", "operator", "all", null,
+                Map.of("rows", Math.min(rows.size(), EXPORT_MAX)), null);
+        return new Export(List.of("subject", "display_name", "role", "active", "invited_by", "created_at", "deactivated_at"),
+                truncated ? rows.subList(0, EXPORT_MAX) : rows, truncated);
+    }
+
     OperatorPage list(String role, Boolean active, String q, int limit, int offset) {
-        String filter = """
-                WHERE (CAST(:role AS text) IS NULL OR role = :role) AND (CAST(:active AS boolean) IS NULL OR active = :active)
-                  AND (:q = '' OR strpos(lower(subject), lower(:q)) > 0 OR strpos(lower(display_name), lower(:q)) > 0)""";
-        long total = db.sql("SELECT count(*) FROM control_operator " + filter).param("role", role).param("active", active)
+        long total = db.sql("SELECT count(*) FROM control_operator " + FILTER).param("role", role).param("active", active)
                 .param("q", q).query(Long.class).single();
-        var items = db.sql("SELECT " + COLUMNS + " FROM control_operator " + filter + " ORDER BY created_at, subject LIMIT :n OFFSET :o")
+        var items = db.sql("SELECT " + COLUMNS + " FROM control_operator " + FILTER + " ORDER BY created_at, subject LIMIT :n OFFSET :o")
                 .param("role", role).param("active", active).param("q", q).param("n", limit).param("o", offset)
                 .query((rs, i) -> view(rs)).list();
         return new OperatorPage(total, items, directory.bootstrapSubjects().stream().sorted().toList());
