@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../checkout/address_map.dart';
@@ -169,6 +170,10 @@ class _AddressesScreenState extends State<AddressesScreen> {
       if (a.apartment.isNotEmpty) '${s['apartmentShort']} ${a.apartment}',
     ].join(', ');
     final title = a.label.isNotEmpty ? a.label : a.street;
+    final maps = MapStrings.of(context);
+    final to = MapDestination.tryParse(a.latitude, a.longitude);
+    final fullAddress = [a.street, if (a.apartment.isNotEmpty) '${s['apartmentShort']} ${a.apartment}'].join(', ');
+    void open(MapAction action) => openInMaps(context, action: action, destination: to, address: fullAddress);
     return Container(
       key: Key('address-${a.id}'),
       decoration: BoxDecoration(
@@ -202,13 +207,19 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 key: Key('address-menu-${a.id}'),
                 icon: Icon(Icons.more_horiz_rounded, size: u(44), color: c.hint),
                 onSelected: (value) {
-                  if (value == 'edit') {
+                  if (value == 'map') {
+                    open(MapAction.show);
+                  } else if (value == 'route') {
+                    open(MapAction.route);
+                  } else if (value == 'edit') {
                     _openForm(context, a);
                   } else if (value == 'delete') {
                     _delete(context, a);
                   }
                 },
                 itemBuilder: (_) => [
+                  PopupMenuItem(key: Key('address-map-${a.id}'), value: 'map', child: Text(maps['showOnMap'])),
+                  if (to != null) PopupMenuItem(key: Key('address-route-${a.id}'), value: 'route', child: Text(maps['buildRoute'])),
                   PopupMenuItem(key: Key('address-edit-${a.id}'), value: 'edit', child: Text(s['editAddress'])),
                   PopupMenuItem(key: Key('address-delete-${a.id}'), value: 'delete', child: Text(s['delete'])),
                 ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
@@ -36,6 +37,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   List<OrderDocument>? _docs;
   String _lang = '';
 
+  /// The order's point. The orders contract has none, so it is read from the booking request; null until that answered.
+  ({double? latitude, double? longitude})? _point;
+  bool _pointSettled = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -47,11 +52,22 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ..startPolling();
       unawaited(_ctl!.load());
       unawaited(_loadDocs());
+      unawaited(_loadPoint());
     } else if (lang != _lang) {
       _ctl!.lang = lang;
       unawaited(_ctl!.load(silent: true));
     }
     _lang = lang;
+  }
+
+  Future<void> _loadPoint() async {
+    try {
+      final draft = (await BookingScope.of(context).api.refresh(widget.orderId)).draft;
+      _point = (latitude: draft.latitude, longitude: draft.longitude);
+    } on Object {
+      // No point: the address can still be copied; pull to refresh asks again.
+    }
+    if (mounted) setState(() => _pointSettled = true);
   }
 
   Future<void> _loadDocs() async {
@@ -219,7 +235,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       child: d == null
                           ? _Placeholder(ctl: ctl)
                           : RefreshIndicator(
-                              onRefresh: () => ctl.load(silent: true),
+                              onRefresh: () {
+                                if (_point == null) unawaited(_loadPoint());
+                                return ctl.load(silent: true);
+                              },
                               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: u(40)), children: _content(context, d, ctl)),
                             ),
                     ),
@@ -247,6 +266,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
+      if (_pointSettled && o.street.trim().isNotEmpty) ...[
+        OrderSectionTitle(s['orHAddress']),
+        _Destination(address: o.address, latitude: _point?.latitude, longitude: _point?.longitude),
+      ],
       OrderSectionTitle(s['orHPhotos']),
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
       OrderSectionTitle(s['orHDocs']),
@@ -508,6 +531,33 @@ class _Row extends StatelessWidget {
             ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Where the order takes place, with the external navigator actions.
+class _Destination extends StatelessWidget {
+  const _Destination({required this.address, required this.latitude, required this.longitude});
+  final String address;
+  final double? latitude;
+  final double? longitude;
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final c = ZHomeColors.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(40)),
+      child: Container(
+        key: const Key('history-destination'),
+        width: double.infinity,
+        padding: EdgeInsets.all(u(28)),
+        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(address, style: zHomeText(size: u(30), color: c.ink, height: 1.3)),
+          SizedBox(height: u(20)),
+          MapActionButtons(latitude: latitude, longitude: longitude, address: address),
+        ]),
       ),
     );
   }
