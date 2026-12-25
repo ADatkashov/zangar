@@ -6,7 +6,7 @@
 - Merged as `e4b6957` (#955); all four Flutter app pipelines passed (analyze, tests, APK, emulator smoke). Home Services deployed to DEV (run 51841566961, `sha256:2b2f75bd…a92afb`, previous `sha256:c96a6086…fef6f`); DEV smoke run 51842168168 passed. Beauty is not deployed anywhere.
 - Found, not changed (behaviour preserved), needs a separate fix: promo reservations are never redeemed on payment or released on order cancellation (`PromoService.redeemOrder/releaseOrder/reverseOrder` have no lifecycle caller); posting a specialist support message is not transactional, so a rejected photo can leave the message saved (read from code, not reproduced).
 - Fixed after that: every cancel, decline and auto-decline releases the order's promo reservation; a specialist support message with a rejected photo is rolled back. Merged as `d7760ba` (#957) and deployed to DEV (run 51845440238, `sha256:6feb1d61…19b70`, previous `sha256:2b2f75bd…a92afb`); DEV smoke run 51845822817 passed. Reservations of orders closed before this fix stay reserved.
-- Next: owner checks the four DEV APKs on a phone; owner decides what happens to a promo reservation on payment (matrix 4.3a).
+- Next: owner checks the four DEV APKs on a phone; promo discount in payments still needs the settlement decision (matrix 4.3a); for now payment releases the reservation and a paid order rejects a code (`promo_order_paid`).
 
 ## R11 — Restore Pro order captures
 

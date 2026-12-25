@@ -56,6 +56,9 @@ public class PromoService {
         if (List.of("cancelled", "declined").contains(order.status())) {
             throw new PromoRejection("order_closed", "The order is closed");
         }
+        if (repository.orderPaid(orderId)) {
+            throw new PromoRejection("order_paid", "The order is already paid");
+        }
         String code = PromoEligibility.normalizeCode(rawCode);
         var live = repository.liveRedemption(orderId);
         if (live.isPresent()) {
@@ -96,7 +99,17 @@ public class PromoService {
         settle(orderId, "reserved", "released", "release");
     }
 
-    /** reserved -> redeemed: called when the payment for the order succeeded. */
+    /**
+     * The order was paid. The discount is not applied to payments yet (marketing matrix 4.3a), so nothing was spent and the
+     * reservation goes back. The order lock waits out a concurrent {@link #reserve}, which then sees the payment.
+     */
+    @Transactional
+    public void releasePaidOrder(UUID orderId) {
+        repository.findOrder(orderId, true);
+        releaseOrder(orderId);
+    }
+
+    /** reserved -> redeemed: for payments that apply the discount; none does yet. */
     @Transactional
     public void redeemOrder(UUID orderId) {
         settle(orderId, "reserved", "redeemed", "redeem");

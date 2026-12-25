@@ -51,6 +51,12 @@ public class PromoRedemptionRepository {
                 .optional();
     }
 
+    /** Money has reached the order, whether or not part of it was returned later. */
+    public boolean orderPaid(UUID orderId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM payment_intent WHERE order_id = :o AND status IN ('succeeded', 'partially_refunded', 'refunded'))")
+                .param("o", orderId).query(Boolean.class).single();
+    }
+
     public Optional<PromoEligibility.Promo> findPromo(String code, boolean lock) {
         return jdbc.sql("SELECT " + PROMO_COLUMNS + " FROM mkt_promo_code WHERE code = :c" + (lock ? " FOR UPDATE" : "")).param("c", code)
                 .query((rs, n) -> new PromoEligibility.Promo(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getString(5),

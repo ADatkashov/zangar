@@ -12,7 +12,7 @@ payments/ledger code.
 ## Decision
 1. **No new microservice yet.** The Marketing domain is a self-contained module (`com.zangar.homeservices.marketing`, tables
    prefixed `mkt_`) inside the Home Services deployment unit, the only backend that is live. The module depends on the host only
-   through narrow reads (partner, offer, booking_request, estimate) and owns every `mkt_*` table.
+   through narrow reads (partner, offer, booking_request, estimate, payment_intent) and owns every `mkt_*` table.
 2. **Extraction path.** Other verticals (Beauty) integrate by API/events, never by SQL. When a second vertical goes live, the
    module is extracted into its own service with its own database. The `mkt_*` schema, the `/api/v1/*/marketing/*` contract and the
    event catalog are designed to move unchanged; the service id (`home-services`) is a column value, not a code assumption.
