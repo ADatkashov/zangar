@@ -3,7 +3,8 @@
 
 --require  workflows that MUST have a successful push run for --sha
 --optional path-filtered workflows: must succeed if they ran for --sha
---latest   app workflows whose newest push run on main must be successful
+--latest   path-filtered app workflows judged by the run that covers --sha (its own, else the
+           last one before it), so later merges cannot keep the gate waiting forever
 --app-workflow  the workflow that triggered us; skip (publish=false) if a newer main commit
                 already passed it, so an old commit never gets the higher build number
 """
@@ -33,6 +34,19 @@ def state(runs):
     return "success" if latest["conclusion"] == "success" else "failed"
 
 
+def covering(runs, sha, pushed_at):
+    """State of the app code as of --sha. A cancelled run was replaced by a newer push,
+    so the first later run that was not cancelled speaks for it."""
+    ordered = sorted(runs, key=lambda r: r["run_number"])
+    at = [r for r in ordered if r["head_sha"] == sha] or [r for r in ordered if r["created_at"] <= pushed_at]
+    if not at:
+        return "missing"
+    for run in ordered[ordered.index(at[-1]):]:
+        if run["conclusion"] != "cancelled":
+            return state([run])
+    return "failed"
+
+
 def superseded(runs, sha):
     ours = [r["run_number"] for r in runs if r["head_sha"] == sha]
     if not ours:
@@ -45,8 +59,12 @@ def wait(repo, sha, require, optional, latest, timeout=3000, interval=30, grace=
          fetch=fetch_runs, sleep=time.sleep, now=time.monotonic):
     start = now()
     while True:
-        states = {w: state(fetch(repo, w, sha)) for w in [*require, *optional]}
-        states.update({f"latest {w}": state(fetch(repo, w)) for w in latest})
+        own = {w: fetch(repo, w, sha) for w in [*require, *optional]}
+        states = {w: state(runs) for w, runs in own.items()}
+        # require[0] is unfiltered, so its run dates the push of --sha.
+        pushed = [r["created_at"] for r in own[require[0]]] if latest else []
+        states.update({f"latest {w}": covering(fetch(repo, w), sha, min(pushed)) if pushed else "missing"
+                       for w in latest})
         for name in optional:
             if states[name] == "missing" and now() - start >= grace:
                 states[name] = "success"
