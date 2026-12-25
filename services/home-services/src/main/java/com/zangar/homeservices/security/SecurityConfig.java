@@ -1,7 +1,6 @@
 package com.zangar.homeservices.security;
 
-import tools.jackson.databind.ObjectMapper;
-import com.zangar.homeservices.onboarding.BusinessEntitlements;
+import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import com.zangar.homeservices.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collection;
@@ -21,11 +20,12 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.ObjectMapper;
 
 /** Deny-by-default, stateless resource server with local JWT validation (OIDC JWKS). */
 @Configuration

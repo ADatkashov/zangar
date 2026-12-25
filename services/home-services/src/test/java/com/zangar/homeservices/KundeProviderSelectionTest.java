@@ -1,15 +1,14 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import com.zangar.homeservices.geo.GeoProvider;
-import com.zangar.homeservices.geo.RouteProvider;
+import com.zangar.homeservices.geo.domain.GeoProvider;
+import com.zangar.homeservices.geo.domain.RouteProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** With the kunde-maps URLs configured, exactly the kunde adapters are the Geo/Route providers (ADR-010). */
 @SpringBootTest

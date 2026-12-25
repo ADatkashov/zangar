@@ -1,14 +1,13 @@
 package com.zangar.homeservices;
 
-import static com.zangar.homeservices.security.PartnerAccess.allows;
-import static com.zangar.homeservices.security.Permission.*;
-import static org.assertj.core.api.Assertions.assertThat;
-
-import com.zangar.homeservices.security.PartnerRole;
-import com.zangar.homeservices.security.Permission;
+import com.zangar.homeservices.partners.domain.PartnerRole;
+import com.zangar.homeservices.partners.domain.Permission;
 import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import static com.zangar.homeservices.partners.application.PartnerAccess.allows;
+import static com.zangar.homeservices.partners.domain.Permission.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** ADR 015 permission matrix, one assertion per role and permission (no database). */
 class PartnerAccessTest {
