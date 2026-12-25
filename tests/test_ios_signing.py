@@ -181,7 +181,8 @@ class AffectedTest(unittest.TestCase):
         self.assertEqual([], affected(["apps/zangar_pro/android/build.gradle", "apps/zangar_pro/README.md",
                                        "apps/zangar_client/test/a.dart", "docs/x.md"]))
         self.assertEqual(list(APPS), affected(["packages/zangar_push/lib/a.dart"]))
-        self.assertEqual(list(APPS), affected(["scripts/ios/asc_signing.py"]))
+        self.assertEqual(list(APPS), affected(["scripts/ios/sim_smoke.sh"]))
+        self.assertEqual([], affected(["scripts/ios/green_main.py", "scripts/ios/asc_signing.py"]))
 
 
 def run(number=1, status="completed", conclusion="success", sha="a"):
