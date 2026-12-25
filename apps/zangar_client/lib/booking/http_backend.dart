@@ -17,6 +17,7 @@ import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_models.dart';
 import '../home/home_models.dart';
+import '../service_area.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
 import '../addresses/address_api.dart';
@@ -46,7 +47,7 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   HttpBackend({
     required this.baseUrl,
     required this.send,
-    this.city = 'almaty',
+    this.city = defaultCitySlug,
     this.timeout = const Duration(seconds: 100), // Render Free may need about a minute to wake up
     String Function()? newKey,
   }) : _newKey = newKey ?? _randomKey;
@@ -59,7 +60,7 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
 
   final Map<String, ServiceOffer> _offers = {};
   final Map<String, String> _keys = {};
-  String _offset = '+05:00'; // learned from the slots answer (Asia/Almaty); never assumed once the server has spoken
+  String _offset = serviceCityOffsetSuffix; // learned from the slots answer; never assumed once the server has spoken
 
   static String _randomKey() {
     final r = Random.secure();

@@ -4,9 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/models.dart';
 import '../booking/scope.dart';
 import '../checkout/checkout_common.dart' show dateLabel, networkImage, timeRangeLabel;
+import '../service_area.dart';
 import '../shell/scope.dart';
 import '../shell/support_center.dart';
 import '../ui/components.dart' show TimeSlotChip;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatTime, weekdayShort;
 import 'orders_models.dart';
@@ -44,9 +46,9 @@ Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions
                 constraints: BoxConstraints(minHeight: u(120)),
                 padding: EdgeInsets.symmetric(horizontal: u(50), vertical: u(20)),
                 child: Row(children: [
-                  Icon(icon, color: danger ? const Color(0xFFD93A3A) : c.accent, size: u(54)),
+                  Icon(icon, color: danger ? refDangerSoft : c.accent, size: u(54)),
                   SizedBox(width: u(30)),
-                  Expanded(child: Text(label, style: zHomeText(size: u(34), weight: FontWeight.w700, color: danger ? const Color(0xFFD93A3A) : c.ink))),
+                  Expanded(child: Text(label, style: zHomeText(size: u(34), weight: FontWeight.w700, color: danger ? refDangerSoft : c.ink))),
                   Icon(Icons.chevron_right_rounded, color: c.hint, size: u(48)),
                 ]),
               ),
@@ -422,7 +424,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
           context,
           (context) {
             final u = context.hpx;
-            final days = [for (var i = 0; i < 14; i++) today.add(Duration(days: i))];
+            final days = [for (var i = 0; i < bookingWindowDays; i++) today.add(Duration(days: i))];
             final free = _slots?.where((t) => t.available && t.start.isAfter(now)).toList();
             return Column(
               children: [
