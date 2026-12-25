@@ -15,7 +15,7 @@
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.
-- DEV smoke 51663431622 and sessions run 51663434643 passed. Open: deletion execution (owner decision), photo picking through the app UI; owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
+- DEV smoke 51663431622 and sessions run 51663434643 passed. Photo picking verified on the DEV emulator (run 51722473825, 2026-12-25). Open: deletion execution (owner decision); owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
 
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
