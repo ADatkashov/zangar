@@ -9,6 +9,7 @@ import '../../admin/admin_errors.dart';
 import '../localization/admin_strings.dart';
 import '../paged_view.dart';
 import '../strings.dart' show formatWhen;
+import '../table/csv_export_button.dart';
 import '../table/table_kit.dart';
 import 'admin_parts.dart';
 import 'operator_dialogs.dart';
@@ -170,6 +171,11 @@ class _OperatorsViewState extends State<OperatorsView> {
           options: [(null, s['adAll']), ('active', s['adActive']), ('inactive', s['adInactive'])],
           selected: _status,
           onSelected: (v) => setState(() => _status = v),
+        ),
+        CsvExportButton(
+          key: const Key('admin-export'),
+          filename: 'zangar-control-administrators.csv',
+          fetch: () => _api.exportCsv(role: _role, active: _status == null ? null : _status == 'active', q: _q),
         ),
       ],
     ),

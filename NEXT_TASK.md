@@ -1,7 +1,7 @@
 # Next task
 
 ## Direct Payment Mode (ADR 019), 2026-12-25
-- Backend (migration V80, `zangar.payments.mode=direct` by default), OpenAPI 1.97.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
+- Backend (migration V80, `zangar.payments.mode=direct` by default), OpenAPI 1.98.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
 - Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
 - Next: deploy V80 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
 
@@ -13,7 +13,7 @@
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
 - Seen on DEV (APK 51648843220): orders list (run 51661203179) and team list (run 51667012880). Employee profile and tabs are NOT verified on DEV: the emulator disappears about 4 minutes after boot in every Business run (RenderThread segfault seen in one; cause not established; pinning 36.4.10 did not help).
-- Open: capture script looks for invite/team statistics as buttons, they are in the team «…» menu now; long employee names are truncated in the team list on a 412dp phone.
+- Open: capture script looks for invite/team statistics as buttons, they are in the team «…» menu now. Long names in the team list are no longer cut (checked locally, not yet on DEV). In Russian at 412dp the search hint and «Добавить сотрудника» button are still cut.
 - Next: owner checks the tabs on a phone, or try another emulator GPU mode.
 
 ## Business — screen review finished, 2026-12-24

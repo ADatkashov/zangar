@@ -72,6 +72,7 @@ const adminRu = <String, String>{
   'act.operator.role_changed': 'Роль изменена',
   'act.operator.deactivated': 'Администратор деактивирован',
   'act.operator.activated': 'Доступ возвращён',
+  'act.operator.exported': 'Выгрузка списка администраторов',
   'act.client.viewed': 'Просмотр карточки клиента',
   'act.client.orders_viewed': 'Просмотр заказов клиента',
   'act.client.addresses_viewed': 'Просмотр адресов клиента',

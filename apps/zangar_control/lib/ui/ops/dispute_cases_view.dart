@@ -35,10 +35,13 @@ Dispute disputeFromRow(DisputeCaseRow r) => Dispute(
   serviceTitle: r.serviceTitle,
   partnerName: r.partnerName,
   specialistName: r.specialistName,
+  priceType: r.priceType,
+  priceFrom: r.priceFrom,
+  currency: r.currency,
 );
 
 /// Disputes queue and history (slots 067/071, refs 181/127): server counts, search, status, type, period, order and pages.
-/// No client name, amount, deadline or «overdue» column: the row has none.
+/// The amount is the order price. No client name, deadline or «overdue» column: the row has none.
 class DisputeCasesView extends StatefulWidget {
   const DisputeCasesView({super.key, required this.api, required this.onOpen});
   final DisputeCasesApi api;

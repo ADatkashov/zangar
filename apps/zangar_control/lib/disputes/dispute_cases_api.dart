@@ -22,6 +22,9 @@ typedef DisputeCaseRow = ({
   int ageHours,
   int messages,
   int photos,
+  String? priceType,
+  int? priceFrom,
+  String? currency,
 });
 
 typedef DisputeCaseCounts = ({
@@ -137,6 +140,9 @@ DisputeCaseRow parseDisputeCaseRow(Map<String, dynamic> j) => (
   ageHours: j['ageHours'] as int,
   messages: j['messages'] as int,
   photos: j['photos'] as int,
+  priceType: j['priceType'] as String?,
+  priceFrom: j['priceFrom'] as int?,
+  currency: j['currency'] as String?,
 );
 
 DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {

@@ -403,6 +403,9 @@ class FakeCases implements DisputeCasesApi {
           ageHours: 5,
           messages: 1,
           photos: 1,
+          priceType: 'fixed',
+          priceFrom: 24000,
+          currency: 'KZT',
         ),
       ],
     );
