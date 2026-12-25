@@ -104,12 +104,9 @@ class FinanceReport {
                 .query(Order.class).list();
         var direct = directRows(from, to, partner, city, category, status);
         long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
-        long directReceived = 0;
-        for (Order row : direct) {
-            gross = Math.addExact(gross, row.amountTenge());
-            refunds = Math.addExact(refunds, row.refundedTenge());
-            directReceived = Math.addExact(directReceived, row.amountTenge() - row.refundedTenge());
-        }
+        long directReceived = direct.stream().mapToLong(o -> o.amountTenge() - o.refundedTenge()).sum();
+        gross += direct.stream().mapToLong(Order::amountTenge).sum();
+        refunds += direct.stream().mapToLong(Order::refundedTenge).sum();
         long outstanding = 0, debt = 0, paid = 0, acquiring = 0;
         boolean anyTransfer = false, feesComplete = !rows.isEmpty();
         for (Order row : rows) {

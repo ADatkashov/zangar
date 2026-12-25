@@ -23,11 +23,9 @@ typedef FinancePayment = ({
   int refundedTenge,
   String currency,
   DateTime createdAt,
-
   /// `direct` (the client pays the business; nothing passes through ZANGAR) or `online`. Stored per payment.
   String mode,
   String? method,
-
   /// `business` or `specialist`: a person's statement, never a bank verification.
   String? confirmedByRole,
   DateTime? confirmedAt,
