@@ -1,5 +1,6 @@
 package com.zangar.homeservices.geo.infrastructure;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.geo.application.control.CityAdminModels.CityAdminView;
 import com.zangar.homeservices.geo.application.control.CityAdminModels.CityInput;
 import com.zangar.homeservices.web.ControlAudit;
@@ -21,7 +22,7 @@ public class CityAdminRepository {
         return jdbc.sql("""
                         SELECT slug, name_ru, name_kk, name_en, active, center_lat, center_lon,
                                south, west, north, east
-                        FROM city ORDER BY (slug = 'almaty') DESC, slug""")
+                        FROM city ORDER BY (slug = '""" + Defaults.CITY + "') DESC, slug")
                 .query((rs, n) -> new CityAdminView(rs.getString("slug"), rs.getString("name_ru"), rs.getString("name_kk"),
                         rs.getString("name_en"), rs.getBoolean("active"),
                         rs.getObject("center_lat", Double.class), rs.getObject("center_lon", Double.class),

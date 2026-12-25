@@ -1,5 +1,6 @@
 package com.zangar.homeservices.analytics.application;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.analytics.application.OverviewModels.Day;
 import com.zangar.homeservices.analytics.application.OverviewModels.Overview;
 import com.zangar.homeservices.analytics.domain.ReportFilter;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class OverviewService {
-    private static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    private static final ZoneId ZONE = WireTime.ZONE;
 
     private final OverviewRepository repository;
 

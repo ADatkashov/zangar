@@ -1,5 +1,6 @@
 package com.zangar.homeservices.disputes.application.control;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.disputes.application.DisputeViews.ResolveDispute;
 import com.zangar.homeservices.disputes.application.ControlDisputeDtos.*;
 import com.zangar.homeservices.disputes.infrastructure.ControlDisputeRepository;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Paged dispute queue and history, the dispute card with evidence, and the decision with an optional same-transaction refund. */
 @Service
 public class ControlDisputeService {
-    private static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    private static final ZoneId ZONE = WireTime.ZONE;
     private static final Set<String> STATUSES = Set.of("open", "resolved", "rejected", "cancelled");
     private static final Set<String> REASONS = Set.of("price", "quality", "no_show", "damage", "other");
 

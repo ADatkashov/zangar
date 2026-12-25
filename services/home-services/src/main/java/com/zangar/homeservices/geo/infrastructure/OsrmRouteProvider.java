@@ -36,7 +36,7 @@ class OsrmRouteProvider implements RouteProvider {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Cached> e) { return size() > CACHE_SIZE; }
     };
 
-    OsrmRouteProvider(@Value("${zangar.geo.router-url:https://router.project-osrm.org}") String baseUrl, ObjectMapper json) {
+    OsrmRouteProvider(@Value("${zangar.geo.router-url}") String baseUrl, ObjectMapper json) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.json = json;
     }

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.geo.api.shared;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.geo.application.GeoLookupService;
 import com.zangar.homeservices.geo.application.GeoViews.CityListView;
 import com.zangar.homeservices.geo.application.GeoViews.CityView;
@@ -21,7 +22,7 @@ class GeoController {
 
     /** The map's starting point and bounds for a city. */
     @GetMapping("/city")
-    CityView cityOf(@RequestParam(defaultValue = "almaty") String city) { return geo.city(city.strip().toLowerCase()); }
+    CityView cityOf(@RequestParam(defaultValue = Defaults.CITY) String city) { return geo.city(city.strip().toLowerCase()); }
 
     /** Active cities with a geo box, for the city selector; the default city (almaty) is listed first. */
     @GetMapping("/cities")
@@ -30,13 +31,13 @@ class GeoController {
     }
 
     @GetMapping("/search")
-    List<PlaceView> search(@RequestParam String q, @RequestParam(defaultValue = "almaty") String city, @RequestParam(defaultValue = "ru") String lang) {
+    List<PlaceView> search(@RequestParam String q, @RequestParam(defaultValue = Defaults.CITY) String city, @RequestParam(defaultValue = "ru") String lang) {
         return geo.search(q, city, lang);
     }
 
     /** The address at a point inside the city; 404 `address_not_found` when the point has none. */
     @GetMapping("/reverse")
-    PlaceView reverse(@RequestParam double lat, @RequestParam double lon, @RequestParam(defaultValue = "almaty") String city,
+    PlaceView reverse(@RequestParam double lat, @RequestParam double lon, @RequestParam(defaultValue = Defaults.CITY) String city,
                       @RequestParam(defaultValue = "ru") String lang) {
         return geo.reverse(lat, lon, city, lang);
     }
@@ -46,7 +47,7 @@ class GeoController {
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_pro')")
     RouteView route(@RequestParam double fromLat, @RequestParam double fromLon,
                     @RequestParam double toLat, @RequestParam double toLon,
-                    @RequestParam(defaultValue = "almaty") String city,
+                    @RequestParam(defaultValue = Defaults.CITY) String city,
                     @RequestParam(defaultValue = "driving") String profile) {
         return geo.route(fromLat, fromLon, toLat, toLon, city, profile);
     }

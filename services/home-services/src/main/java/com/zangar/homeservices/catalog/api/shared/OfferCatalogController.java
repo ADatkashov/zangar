@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.api.shared;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.catalog.application.CatalogDtos.*;
 import com.zangar.homeservices.catalog.application.OfferCatalogService;
 import java.util.List;
@@ -17,7 +18,7 @@ class OfferCatalogController {
     }
 
     @GetMapping("/services")
-    List<ServiceView> services(@RequestParam(defaultValue = "almaty") String city, @RequestParam(required = false) UUID category) {
+    List<ServiceView> services(@RequestParam(defaultValue = Defaults.CITY) String city, @RequestParam(required = false) UUID category) {
         return service.services(city.strip().toLowerCase(), category);
     }
 

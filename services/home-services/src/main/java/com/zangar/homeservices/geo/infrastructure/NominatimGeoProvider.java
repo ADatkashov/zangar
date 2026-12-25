@@ -50,7 +50,7 @@ class NominatimGeoProvider implements GeoProvider {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Cached> e) { return size() > CACHE_SIZE; }
     };
 
-    NominatimGeoProvider(@Value("${zangar.geo.base-url:https://nominatim.openstreetmap.org}") String baseUrl,
+    NominatimGeoProvider(@Value("${zangar.geo.base-url}") String baseUrl,
                          @Value("${zangar.geo.user-agent:ZANGAR-HomeServices/1.0}") String userAgent, ObjectMapper json) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.userAgent = userAgent;

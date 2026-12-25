@@ -1,5 +1,6 @@
 package com.zangar.homeservices.geo.application;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.geo.application.GeoViews.CityListView;
 import com.zangar.homeservices.geo.application.GeoViews.CityView;
 import com.zangar.homeservices.geo.application.GeoViews.PlaceView;
@@ -36,7 +37,7 @@ public class GeoLookupService {
     }
 
     private static String lang(String l) {
-        if (!List.of("ru", "kk", "en").contains(l)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Unsupported language");
+        if (!Defaults.LANGUAGES.contains(l)) throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Unsupported language");
         return l;
     }
 

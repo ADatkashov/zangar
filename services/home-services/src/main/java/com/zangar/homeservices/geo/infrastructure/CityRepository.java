@@ -1,5 +1,6 @@
 package com.zangar.homeservices.geo.infrastructure;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.geo.application.GeoViews.CityListView;
 import com.zangar.homeservices.geo.application.GeoViews.CityView;
 import java.util.List;
@@ -26,7 +27,7 @@ public class CityRepository {
 
     /** @param l a validated language code */
     public List<CityListView> list(String l) {
-        return jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE active AND south IS NOT NULL ORDER BY (slug = 'almaty') DESC, slug")
+        return jdbc.sql("SELECT slug, name_" + l + " FROM city WHERE active AND south IS NOT NULL ORDER BY (slug = '" + Defaults.CITY + "') DESC, slug")
                 .query((rs, n) -> new CityListView(rs.getString("slug"), rs.getString("name_" + l)))
                 .list();
     }
