@@ -30,166 +30,8 @@ import '../ui/strings.dart';
 import '../ui/support_queue_screen.dart';
 import 'app_settings.dart';
 import 'overview_screen.dart';
+import 'control_section.dart';
 import 'profile_screen.dart';
-
-/// Canonical Control sections, in the reference sidebar order
-/// (docs/control/CONTROL_IMPLEMENTATION_MATRIX.md §2). Sections without a backend
-/// contract yet render an honest blocked state instead of fake data.
-/// Sections whose screen draws its own page heading.
-const _ownHeading = {
-  _Section.clients,
-  _Section.business,
-  _Section.specialists,
-  _Section.catalog,
-  _Section.finance,
-  _Section.disputesSupport,
-  _Section.reviews,
-  _Section.marketing,
-  _Section.analytics,
-  _Section.geography,
-  _Section.admins,
-  _Section.settings,
-};
-
-enum _Section {
-  overview,
-  clients,
-  business,
-  specialists,
-  orders,
-  catalog,
-  finance,
-  disputesSupport,
-  reviews,
-  marketing,
-  analytics,
-  geography,
-  admins,
-  settings,
-}
-
-class _Dest {
-  const _Dest(
-    this.section,
-    this.key,
-    this.labelKey,
-    this.icon,
-    this.selectedIcon,
-  );
-  final _Section section;
-  final String key;
-  final String labelKey;
-  final IconData icon;
-  final IconData selectedIcon;
-}
-
-const _allDestinations = <_Dest>[
-  _Dest(
-    _Section.overview,
-    'tab-overview',
-    'tabOverview',
-    Icons.home_outlined,
-    Icons.home,
-  ),
-  _Dest(
-    _Section.clients,
-    'tab-clients',
-    'tabClients',
-    Icons.people_outline,
-    Icons.people,
-  ),
-  _Dest(
-    _Section.business,
-    'tab-business',
-    'tabBusiness',
-    Icons.business_outlined,
-    Icons.business,
-  ),
-  _Dest(
-    _Section.specialists,
-    'tab-specialists',
-    'tabSpecialists',
-    Icons.badge_outlined,
-    Icons.badge,
-  ),
-  _Dest(
-    _Section.orders,
-    'tab-orders',
-    'tabOrders',
-    Icons.receipt_long_outlined,
-    Icons.receipt_long,
-  ),
-  _Dest(
-    _Section.catalog,
-    'tab-catalog',
-    'tabCatalog',
-    Icons.inventory_2_outlined,
-    Icons.inventory_2,
-  ),
-  _Dest(
-    _Section.finance,
-    'tab-finance',
-    'tabFinance',
-    Icons.account_balance_wallet_outlined,
-    Icons.account_balance_wallet,
-  ),
-  _Dest(
-    _Section.disputesSupport,
-    'tab-disputes-support',
-    'tabDisputesSupport',
-    Icons.support_agent_outlined,
-    Icons.support_agent,
-  ),
-  _Dest(
-    _Section.reviews,
-    'tab-reviews',
-    'tabReviews',
-    Icons.star_outline,
-    Icons.star,
-  ),
-  _Dest(
-    _Section.marketing,
-    'tab-marketing',
-    'tabMarketing',
-    Icons.campaign_outlined,
-    Icons.campaign,
-  ),
-  _Dest(
-    _Section.analytics,
-    'tab-analytics',
-    'tabAnalytics',
-    Icons.analytics_outlined,
-    Icons.analytics,
-  ),
-  _Dest(
-    _Section.geography,
-    'tab-geography',
-    'tabGeography',
-    Icons.place_outlined,
-    Icons.place,
-  ),
-  _Dest(
-    _Section.admins,
-    'tab-admins',
-    'tabAdmins',
-    Icons.admin_panel_settings_outlined,
-    Icons.admin_panel_settings,
-  ),
-  _Dest(
-    _Section.settings,
-    'tab-settings',
-    'tabSettings',
-    Icons.settings_outlined,
-    Icons.settings,
-  ),
-];
-
-const _primaryMobile = <_Section>[
-  _Section.overview,
-  _Section.business,
-  _Section.orders,
-  _Section.disputesSupport,
-];
 
 /// Deep-violet sidebar measured from the canonical references (#402577 family),
 /// primary accent #7939E4. Kept app-local: shared-package tokens stay untouched.
@@ -245,47 +87,42 @@ class _ControlShellState extends State<ControlShell> {
   final GlobalKey<ScaffoldState> _compactScaffoldKey =
       GlobalKey<ScaffoldState>();
   /// Navigator of each section's content area (wide layout); one key per section so state is never shared.
-  final Map<_Section, GlobalKey<NavigatorState>> _nestedKeys = {};
-  GlobalKey<NavigatorState> _nestedKey(_Section section) => _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
-  _Section _section = _Section.overview;
+  final Map<ControlSection, GlobalKey<NavigatorState>> _nestedKeys = {};
+  GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent(section, GlobalKey<NavigatorState>.new);
+  ControlSection _section = ControlSection.overview;
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
 
-  void _select(_Section section) => setState(() => _section = section);
+  void _select(ControlSection section) => setState(() => _section = section);
 
   Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
     didPop: didPop,
     scaffold: _compactScaffoldKey.currentState,
     nested: _nestedKey(_section).currentState,
-    atHome: _section == _Section.overview,
+    atHome: _section == ControlSection.overview,
     goHome: () {
-      if (mounted) _select(_Section.overview);
+      if (mounted) _select(ControlSection.overview);
     },
   );
 
   void _openDisputesSupport(int segment) => setState(() {
-    _section = _Section.disputesSupport;
+    _section = ControlSection.disputesSupport;
     _disputesSegment = segment;
   });
 
-  List<_Dest> get _destinations => [
-    for (final d in _allDestinations)
-      if (switch (d.section) {
-        _Section.orders => widget.orders != null,
-        _Section.clients || _Section.catalog => widget.catalog != null,
-        _Section.admins => widget.access?.showAdmins ?? true,
-        _ => true,
-      })
-        d,
-  ];
+  bool _isVisible(ControlSection section) => section.isVisible(
+    hasOrders: widget.orders != null,
+    hasCatalog: widget.catalog != null,
+    showAdmins: widget.access?.showAdmins ?? true,
+  );
 
-  String _label(Strings s, _Section section) => s[_allDestinations.firstWhere((d) => d.section == section).labelKey];
+  String _label(Strings s, ControlSection section) => s[section.labelKey];
 
-  Widget _blocked(Strings s, _Section section, IconData icon, String bodyKey) =>
+  Widget _blocked(Strings s, ControlSection section, IconData icon, String bodyKey) =>
       BlockedScreen(icon: icon, title: _label(s, section), body: s[bodyKey]);
 
-  Widget _body(Strings s, [_Section? only]) => switch (only ?? _section) {
-    _Section.overview => OverviewScreen(
+  Widget _body(Strings s, [ControlSection? only]) => switch (only ?? _section) {
+    ControlSection.overview => OverviewScreen(
       disputes: widget.api,
       support: widget.support,
       orders: widget.orders,
@@ -293,52 +130,52 @@ class _ControlShellState extends State<ControlShell> {
       catalog: widget.catalog,
       onDisputes: () => _openDisputesSupport(0),
       onSupport: () => _openDisputesSupport(1),
-      onOrders: () => _select(_Section.orders),
+      onOrders: () => _select(ControlSection.orders),
     ),
-    _Section.clients => ClientsScreen(
+    ControlSection.clients => ClientsScreen(
       key: const Key('section-clients'),
       api: widget.catalog!,
       access: widget.access,
-      onGoHome: () => _select(_Section.overview),
-      onGoSettings: () => _select(_Section.settings),
+      onGoHome: () => _select(ControlSection.overview),
+      onGoSettings: () => _select(ControlSection.settings),
     ),
-    _Section.business => BusinessScreen(
+    ControlSection.business => BusinessScreen(
       key: const Key('section-business'),
       orders: widget.orders,
       partners: widget.partners,
       applications: widget.applications,
-      onGoHome: () => _select(_Section.overview),
-      onGoSettings: () => _select(_Section.settings),
+      onGoHome: () => _select(ControlSection.overview),
+      onGoSettings: () => _select(ControlSection.settings),
     ),
-    _Section.specialists => SpecialistsScreen(
+    ControlSection.specialists => SpecialistsScreen(
       key: const Key('section-specialists'),
       api: widget.partners,
       orders: widget.orders,
-      onGoHome: () => _select(_Section.overview),
-      onGoSettings: () => _select(_Section.settings),
+      onGoHome: () => _select(ControlSection.overview),
+      onGoSettings: () => _select(ControlSection.settings),
     ),
-    _Section.orders => OrdersScreen(
+    ControlSection.orders => OrdersScreen(
       key: const Key('section-orders'),
       api: widget.orders!,
     ),
-    _Section.catalog => CatalogScreen(
+    ControlSection.catalog => CatalogScreen(
       key: const Key('section-catalog'),
       catalog: widget.catalog!, access: widget.access,
     ),
-    _Section.finance => widget.orders != null
+    ControlSection.finance => widget.orders != null
         ? FinanceScreen(
             key: const Key('section-finance'),
             api: widget.orders!,
-            onGoHome: () => _select(_Section.overview),
-            onGoSettings: () => _select(_Section.settings),
+            onGoHome: () => _select(ControlSection.overview),
+            onGoSettings: () => _select(ControlSection.settings),
           )
         : _blocked(
             s,
-            _Section.finance,
+            ControlSection.finance,
             Icons.account_balance_wallet_outlined,
             'blockedFinance',
           ),
-    _Section.disputesSupport => Column(
+    ControlSection.disputesSupport => Column(
       key: const Key('section-disputes-support'),
       children: [
         SafeArea(
@@ -376,72 +213,72 @@ class _ControlShellState extends State<ControlShell> {
               ? QueueScreen(
                   key: const Key('tab-body-queue'),
                   api: widget.api,
-                  onGoHome: () => _select(_Section.overview),
-                  onGoSettings: () => _select(_Section.settings),
+                  onGoHome: () => _select(ControlSection.overview),
+                  onGoSettings: () => _select(ControlSection.settings),
                 )
               : SupportQueueScreen(
                   key: const Key('tab-body-support'),
                   api: widget.support,
-                  onGoHome: () => _select(_Section.overview),
-                  onGoSettings: () => _select(_Section.settings),
+                  onGoHome: () => _select(ControlSection.overview),
+                  onGoSettings: () => _select(ControlSection.settings),
                 ),
         ),
       ],
     ),
-    _Section.reviews =>
+    ControlSection.reviews =>
       widget.reviews == null
-          ? _blocked(s, _Section.reviews, Icons.star_outline, 'blockedReviews')
+          ? _blocked(s, ControlSection.reviews, Icons.star_outline, 'blockedReviews')
           : ReviewsScreen(
               key: const Key('section-reviews'),
               api: widget.reviews!,
-              onGoHome: () => _select(_Section.overview),
-              onGoSettings: () => _select(_Section.settings),
+              onGoHome: () => _select(ControlSection.overview),
+              onGoSettings: () => _select(ControlSection.settings),
             ),
-    _Section.marketing => widget.banners != null
+    ControlSection.marketing => widget.banners != null
         ? MarketingScreen(
             key: const Key('section-marketing'),
             api: widget.banners!,
-            onGoHome: () => _select(_Section.overview),
-            onGoSettings: () => _select(_Section.settings),
+            onGoHome: () => _select(ControlSection.overview),
+            onGoSettings: () => _select(ControlSection.settings),
           )
         : _blocked(
             s,
-            _Section.marketing,
+            ControlSection.marketing,
             Icons.campaign_outlined,
             'blockedMarketing',
           ),
-    _Section.analytics => widget.orders != null
+    ControlSection.analytics => widget.orders != null
         ? AnalyticsScreen(
             key: const Key('section-analytics'),
             api: widget.orders!,
             catalog: widget.catalog,
             partners: widget.partners, access: widget.access,
-            onGoHome: () => _select(_Section.overview),
-            onGoSettings: () => _select(_Section.settings),
+            onGoHome: () => _select(ControlSection.overview),
+            onGoSettings: () => _select(ControlSection.settings),
           )
         : _blocked(
             s,
-            _Section.analytics,
+            ControlSection.analytics,
             Icons.analytics_outlined,
             'blockedAnalytics',
           ),
-    _Section.geography => widget.catalog != null
+    ControlSection.geography => widget.catalog != null
         ? GeographyScreen(
             key: const Key('section-geography'),
             api: widget.catalog!, access: widget.access,
-            onGoHome: () => _select(_Section.overview),
-            onGoSettings: () => _select(_Section.settings),
+            onGoHome: () => _select(ControlSection.overview),
+            onGoSettings: () => _select(ControlSection.settings),
           )
         : _blocked(
             s,
-            _Section.geography,
+            ControlSection.geography,
             Icons.place_outlined,
             'blockedGeography',
           ),
-    _Section.admins => widget.access?.showAdmins == true
+    ControlSection.admins => widget.access?.showAdmins == true
         ? AdminsScreen(key: const Key('section-admins'), access: widget.access!)
-        : _blocked(s, _Section.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
-    _Section.settings => ProfileScreen(
+        : _blocked(s, ControlSection.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
+    ControlSection.settings => ProfileScreen(
       settings: widget.settings,
       onSignOut: widget.onSignOut,
       catalog: widget.catalog,
@@ -456,7 +293,7 @@ class _ControlShellState extends State<ControlShell> {
     VoidCallback? onToggleCollapse,
     bool popOnSelect = false,
   }) {
-    final destinations = _destinations;
+    final destinations = ControlSection.values.where(_isVisible).toList();
     return Container(
       key: const Key('control-sidebar'),
       width: collapsed ? 76 : 252,
@@ -532,7 +369,7 @@ class _ControlShellState extends State<ControlShell> {
                         key: Key(d.key),
                         borderRadius: BorderRadius.circular(10),
                         onTap: () {
-                          _select(d.section);
+                          _select(d);
                           if (popOnSelect) Navigator.of(context).pop();
                         },
                         child: Container(
@@ -541,7 +378,7 @@ class _ControlShellState extends State<ControlShell> {
                             vertical: 11,
                           ),
                           decoration: BoxDecoration(
-                            color: _section == d.section
+                            color: _section == d
                                 ? _accent
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
@@ -549,9 +386,9 @@ class _ControlShellState extends State<ControlShell> {
                           child: Row(
                             children: [
                               Icon(
-                                _section == d.section ? d.selectedIcon : d.icon,
+                                _section == d ? d.selectedIcon : d.icon,
                                 size: 21,
-                                color: _section == d.section
+                                color: _section == d
                                     ? Colors.white
                                     : Colors.white70,
                               ),
@@ -566,10 +403,10 @@ class _ControlShellState extends State<ControlShell> {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: _section == d.section
+                                          color: _section == d
                                               ? Colors.white
                                               : Colors.white70,
-                                          fontWeight: _section == d.section
+                                          fontWeight: _section == d
                                               ? FontWeight.w600
                                               : FontWeight.normal,
                                         ),
@@ -648,7 +485,7 @@ class _ControlShellState extends State<ControlShell> {
               // Screens that draw their own page heading get the section as
               // a quiet breadcrumb (as in the references) instead of a second
               // big title.
-              style: _ownHeading.contains(_section)
+              style: _section.hasOwnHeading
                   ? Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                         color: ZangarColors.of(context).muted,
@@ -671,7 +508,7 @@ class _ControlShellState extends State<ControlShell> {
             InkWell(
               key: const Key('admin-chip'),
               borderRadius: BorderRadius.circular(24),
-              onTap: () => _select(_Section.settings),
+              onTap: () => _select(ControlSection.settings),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
@@ -729,7 +566,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, showAdminChip: true),
-                      Expanded(child: SectionStack(current: _section.index, count: _Section.values.length, navigatorKey: (i) => _nestedKey(_Section.values[i]), build: (i) => _body(s, _Section.values[i]))),
+                      Expanded(child: SectionStack(current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => _body(s, ControlSection.values[i]))),
                     ],
                   ),
                 ),
@@ -737,12 +574,8 @@ class _ControlShellState extends State<ControlShell> {
             ),
           );
         }
-        final primary = [
-          for (final section in _primaryMobile)
-            if (_destinations.any((d) => d.section == section))
-              _destinations.firstWhere((d) => d.section == section),
-        ];
-        final primaryIndex = primary.indexWhere((d) => d.section == _section);
+        final primary = ControlSection.primaryMobile.where(_isVisible).toList();
+        final primaryIndex = primary.indexOf(_section);
         return Scaffold(
           key: _compactScaffoldKey,
           appBar: AppBar(
@@ -766,12 +599,12 @@ class _ControlShellState extends State<ControlShell> {
           drawer: Drawer(
             child: _sidebar(s, collapsed: false, popOnSelect: true),
           ),
-          body: SectionStack(current: _section.index, count: _Section.values.length, build: (i) => _body(s, _Section.values[i])),
+          body: SectionStack(current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i])),
           bottomNavigationBar: NavigationBar(
             selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
             onDestinationSelected: (index) {
               if (index < primary.length) {
-                _select(primary[index].section);
+                _select(primary[index]);
               } else {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
