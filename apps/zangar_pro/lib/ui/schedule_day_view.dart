@@ -9,6 +9,7 @@ import 'schedule_time_rail.dart';
 import 'strings.dart';
 
 import 'schedule_widgets.dart';
+import 'pro_palette.dart';
 
 /// Ref 57 day view: date switcher pill + a vertical timeline of the selected day's jobs,
 /// tinted by status. Durations are not in the Pro contract, so cards show the start time.
@@ -50,13 +51,13 @@ class ScheduleDayTimeline extends StatelessWidget {
       if (status == JobStatus.cancelled) {
         return (
           dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC),
-          dark ? const Color(0xFFFF8A80) : const Color(0xFFD92D20),
+          dark ? const Color(0xFFFF8A80) : ProPalette.alertRed,
         );
       }
       final done = status == JobStatus.completed || status == JobStatus.inProgress;
       return (
         done
-            ? (dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB))
+            ? (dark ? ProPalette.tileDark : ProPalette.tileMint)
             : (dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB)),
         ScheduleDayRow.accent(status, dark: dark),
       );
@@ -261,7 +262,7 @@ class ScheduleDayTimeline extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF007048),
+              backgroundColor: ProPalette.forest,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

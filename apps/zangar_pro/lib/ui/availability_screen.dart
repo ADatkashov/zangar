@@ -195,7 +195,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               key: const Key('availability-save'),
               onPressed: _busy ? null : _save,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF047857),
+                backgroundColor: ProPalette.emerald,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

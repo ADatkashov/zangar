@@ -13,6 +13,7 @@ import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
+import 'ui/pro_palette.dart';
 
 /// Pro accent from the owner's design references: emerald `#047857` instead of the shared
 /// design-system indigo primary (same app-local pattern as Business). Only this app recolors;
@@ -84,10 +85,10 @@ ThemeData proLightTheme() => _proTheme(
   zangarLightTheme(),
   _proColors(
     ZangarColors.light,
-    primary: const Color(0xFF047857),
+    primary: ProPalette.emerald,
     onPrimary: const Color(0xFFFFFFFF),
     primaryContainer: const Color(0xFFD1FAE5),
-    onPrimaryContainer: const Color(0xFF065F46),
+    onPrimaryContainer: ProPalette.emeraldDeep,
     // warm pink-cream ground sampled from the references (#FDF5F2 / #FEF5F0)
     background: const Color(0xFFFDF6F2),
   ),
@@ -98,7 +99,7 @@ ThemeData proDarkTheme() => _proTheme(
   zangarDarkTheme(),
   _proColors(
     ZangarColors.dark,
-    primary: const Color(0xFF34D399),
+    primary: ProPalette.emeraldMint,
     onPrimary: const Color(0xFF022C22),
     primaryContainer: const Color(0xFF064E3B),
     onPrimaryContainer: const Color(0xFFA7F3D0),

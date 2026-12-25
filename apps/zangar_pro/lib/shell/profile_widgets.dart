@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import '../ui/pro_palette.dart';
 
 /// Rounded card that stacks menu rows with hairline dividers.
 class ProfileMenuCard extends StatelessWidget {
@@ -69,7 +70,7 @@ class ProfileMenuRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 28),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFF047857), size: 22),
+              Icon(icon, color: ProPalette.emerald, size: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

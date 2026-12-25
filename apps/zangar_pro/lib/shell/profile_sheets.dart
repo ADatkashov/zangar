@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'profile_green_scaffold.dart';
+import '../ui/pro_palette.dart';
 
 /// Refs 71/72: language and theme are full screens (title + hint, selectable
 /// cards, [Подтвердить]); the choice is applied only on confirm.
@@ -235,8 +236,8 @@ Future<bool> confirmProfileSignOut(BuildContext context) async {
                 height: 64,
                 decoration: BoxDecoration(
                   color: dark
-                      ? const Color(0xFF3A1A20)
-                      : const Color(0xFFFDE6E4),
+                      ? ProPalette.dangerTintDark
+                      : ProPalette.dangerTintLight,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Icon(Icons.logout, color: z.danger, size: 30),

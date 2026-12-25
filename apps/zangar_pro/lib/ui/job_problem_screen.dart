@@ -210,7 +210,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF3A1A20) : const Color(0xFFFDE6E4),
+              color: dark ? ProPalette.dangerTintDark : ProPalette.dangerTintLight,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(

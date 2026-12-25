@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// Status banner of the estimate card (refs 43/44/45): amber while waiting for the customer,
 /// mint when approved, rose when rejected. Withdrawn estimates keep the plain card.
@@ -32,14 +33,14 @@ class JobEstimateBanner extends StatelessWidget {
         s['estWaitingBody'],
       ),
       EstimateStatus.approved => (
-        dark ? ProPalette.tileDark : const Color(0xFFD9F2E4),
+        dark ? ProPalette.tileDark : ProPalette.tileSoft,
         Icons.check_circle,
         z.primary,
         s['estApprovedTitle'],
         s['estApprovedBody'],
       ),
       EstimateStatus.rejected => (
-        dark ? const Color(0xFF3A1A20) : const Color(0xFFFDE6E4),
+        dark ? ProPalette.dangerTintDark : ProPalette.dangerTintLight,
         Icons.cancel,
         z.danger,
         s['estRejectedTitle'],

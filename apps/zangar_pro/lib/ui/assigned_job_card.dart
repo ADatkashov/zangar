@@ -294,7 +294,7 @@ class AssignedActions extends StatelessWidget {
           onPressed: busy ? null : onAccept,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(54),
-            backgroundColor: const Color(0xFF028156),
+            backgroundColor: ProPalette.action,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),

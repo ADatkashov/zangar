@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'pro_palette.dart';
 
 
 
@@ -11,7 +12,7 @@ class ProKit {
 
   static const ctaGreen = Color(0xFF066E47);
   static const mint = Color(0xFFE6F4EC);
-  static const mintDark = Color(0xFF173325);
+  static const mintDark = ProPalette.tileDark;
   static const hairline = Color(0xFFE9E5E6);
   static const fieldLine = Color(0xFFDAD8D9);
   static const required = Color(0xFFC21A1A);

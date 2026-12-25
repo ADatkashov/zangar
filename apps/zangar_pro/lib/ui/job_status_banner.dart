@@ -50,7 +50,7 @@ class JobStatusBanner extends StatelessWidget {
       ),
       _ => (Icons.play_arrow_rounded, s['bnWorkT'], s['bnWorkB']),
     };
-    final tint = dark ? ProPalette.tileDark : const Color(0xFFDDF4E6);
+    final tint = dark ? ProPalette.tileDark : ProPalette.tileSelected;
     final hero = status == JobStatus.arrived;
     final working = status == JobStatus.inProgress;
     return LayoutBuilder(
@@ -136,7 +136,7 @@ class JobStatusBanner extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: dark
-                              ? const Color(0xFF173325)
+                              ? ProPalette.tileDark
                               : const Color(0xFFCFEBDD),
                           borderRadius: BorderRadius.circular(12),
                         ),

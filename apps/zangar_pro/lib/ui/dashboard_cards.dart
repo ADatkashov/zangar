@@ -7,6 +7,7 @@ import 'job_maps.dart';
 import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// «Ближайший заказ» card of ref 10: tool tile, title + soft status pill, address/time rows and a
 /// full-width emerald button.
@@ -168,7 +169,7 @@ class DashboardNextJobCard extends StatelessWidget {
                 ),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF028156),
+                backgroundColor: ProPalette.action,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -327,7 +328,7 @@ class _AssignedCard extends StatelessWidget {
               icon: const Icon(Icons.check, size: 24),
               label: Text(s['accept']),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF028156),
+                backgroundColor: ProPalette.action,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

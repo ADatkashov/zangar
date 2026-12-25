@@ -5,6 +5,7 @@ import '../jobs/models.dart';
 import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// Ref 29: the action row under the route map - open navigation (external navigator
 /// for the customer point, copy-address without one) and the platform-mediated
@@ -31,7 +32,7 @@ class JobRouteActions extends StatelessWidget {
       label: Text(s['openNavigation'], maxLines: 1, overflow: TextOverflow.ellipsis),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        backgroundColor: const Color(0xFF028156),
+        backgroundColor: ProPalette.action,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: label,

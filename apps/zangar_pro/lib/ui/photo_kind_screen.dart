@@ -8,6 +8,7 @@ import 'photo_order_card.dart';
 import 'photo_tips.dart';
 import 'photos_section.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// Opens the dedicated photo screen of one kind (refs 46/52): order context,
 /// photos of that kind only, photo tips and a [Продолжить] button that stays
@@ -150,7 +151,7 @@ class _PhotoKindScreenState extends State<PhotoKindScreen> {
                       : () => Navigator.of(context).pop(_toReport),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),
-                    backgroundColor: const Color(0xFF028156),
+                    backgroundColor: ProPalette.action,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

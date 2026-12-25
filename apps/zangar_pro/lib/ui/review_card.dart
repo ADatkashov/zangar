@@ -4,9 +4,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// Gold used by the rating stars of refs 61/62.
-const reviewStarColor = Color(0xFFF59E0B);
+const reviewStarColor = ProPalette.amber;
 
 /// Unfilled stars of refs 61/62 (solid grey, not an outline).
 const emptyStarColor = Color(0xFFC4C9CF);

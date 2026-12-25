@@ -277,8 +277,8 @@ class DisputeDetailsScreen extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF3A1A20)
-                        : const Color(0xFFFDE6E4),
+                        ? ProPalette.dangerTintDark
+                        : ProPalette.dangerTintLight,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.warning_amber, color: z.danger, size: 22),

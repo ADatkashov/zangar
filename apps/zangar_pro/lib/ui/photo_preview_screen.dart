@@ -6,6 +6,7 @@ import '../jobs/photo_io.dart';
 import 'photo_grid.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// Ref 49: full-screen preview before uploading. Several picked photos page with
 /// arrows or swipes, with a counter and a thumbnail strip; [Удалить] drops the
@@ -139,7 +140,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                       label: Text(s['photoUse'], maxLines: 1, overflow: TextOverflow.ellipsis),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(54),
-                        backgroundColor: const Color(0xFF028156),
+                        backgroundColor: ProPalette.action,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         textStyle: t.labelLarge?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
@@ -177,7 +178,7 @@ class _KindPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: const Color(0xFF028156), borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(color: ProPalette.action, borderRadius: BorderRadius.circular(999)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

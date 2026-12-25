@@ -22,6 +22,7 @@ import 'profile_security_screens.dart';
 import 'profile_sheets.dart';
 import 'profile_specialization_screen.dart';
 import 'profile_widgets.dart';
+import '../ui/pro_palette.dart';
 
 /// Profile tab: the specialist's server profile (name, company, rating), own reviews/disputes/support,
 /// company and personal data (read-only: the company owns the specialist record), theme/language,
@@ -304,7 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           const Icon(
                             Icons.logout,
-                            color: Color(0xFFD92D20),
+                            color: ProPalette.alertRed,
                             size: 22,
                           ),
                           const SizedBox(width: ZSpace.sm),
@@ -312,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: Text(
                               s['signOut'],
                               style: t.titleMedium?.copyWith(
-                                color: const Color(0xFFD92D20),
+                                color: ProPalette.alertRed,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

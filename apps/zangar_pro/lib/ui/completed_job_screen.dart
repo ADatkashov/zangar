@@ -210,7 +210,7 @@ class _CompletedJobScreenState extends State<CompletedJobScreen> {
             label: Text(s['toOrders']),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFF028156),
+              backgroundColor: ProPalette.action,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

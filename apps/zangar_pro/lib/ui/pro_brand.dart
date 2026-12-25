@@ -371,7 +371,7 @@ class ProStackedLockup extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const ZangarSparkleMark(size: 44, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
+          const ZangarSparkleMark(size: 44, colors: [ProPalette.emeraldMint, ProPalette.emeraldMid, ProPalette.emerald]),
           const SizedBox(height: 4),
           Text(
             'ZANGAR',
