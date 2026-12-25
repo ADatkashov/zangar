@@ -5,7 +5,7 @@ import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
-import '../payments/payments_api.dart';
+import '../payments/orders_payments.dart';
 import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
@@ -339,11 +339,11 @@ class _OrderScreenState extends State<OrderScreen> {
                 else ...[
                   _summary(),
                   // Direct payment: a finished order's payment comes right after the order card.
-                  if (_order.status == OrderStatus.completed && widget.api is PaymentsProvider && PartnerAccessScope.of(context).canHandlePayments) ...[
+                  if (_order.status == OrderStatus.completed && paymentsOf(widget.api) != null && PartnerAccessScope.of(context).canHandlePayments) ...[
                     const SizedBox(height: ZSpace.md),
                     OrderPaymentSection(
                       key: ValueKey('payment-${_order.id}'),
-                      api: (widget.api as PaymentsProvider).payments,
+                      api: paymentsOf(widget.api)!,
                       orderId: _order.id,
                       orderNumber: _order.orderNumber,
                     ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
+import '../payments/orders_payments.dart';
 import 'payments_screen.dart';
 import 'strings.dart';
 
@@ -26,7 +27,7 @@ String _title(BuildContext context) =>
 
 /// Opens payments and finance: the direct-payment screen, or the settlement report in online mode.
 Future<void> openCompanyPayments(BuildContext context, HttpOrdersApi api) => Navigator.of(context).push(
-  MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: api.payments, onlineBuilder: (_) => CompanyFinance(api: api))),
+  MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: paymentsOf(api)!, onlineBuilder: (_) => CompanyFinance(api: api))),
 );
 
 /// Entry from the overview.

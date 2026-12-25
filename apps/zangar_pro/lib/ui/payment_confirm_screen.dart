@@ -44,7 +44,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
     setState(() => _busy = true);
     Object result;
     try {
-      result = await widget.api.confirmPayment(
+      result = await jobPaymentsOf(widget.api)!.confirmPayment(
         widget.job.id,
         amountTenge: widget.data.amountTenge!,
         method: method,

@@ -17,6 +17,7 @@ import 'orders_test.dart' show FakeOrders;
 import 'support/admin_fakes.dart';
 import 'support/shot.dart';
 import 'ui_test.dart' show FakeApi;
+part 'support/manual_return.dart';
 
 final _at = DateTime.utc(2026, 12, 12, 9, 1);
 
@@ -47,24 +48,6 @@ FinancePayment row({
   confirmedByRole: confirmedByRole,
   confirmedAt: confirmedByRole == null ? null : _at,
   openReturns: openReturns,
-);
-
-PaymentReturn manualReturn({String id = 'r1', String state = 'sent', String? disputeId}) => (
-  id: id,
-  intentId: 'p1',
-  orderId: 'o1',
-  orderNumber: 'Z-100045',
-  amountTenge: 500,
-  reason: 'Работа выполнена не полностью',
-  state: state,
-  method: state == 'requested' ? null : 'cash',
-  requestedByRole: 'control',
-  createdAt: _at,
-  sentAt: state == 'sent' ? _at : null,
-  closedAt: null,
-  closedByRole: null,
-  closeNote: null,
-  disputeId: disputeId,
 );
 
 class FakeFinance implements FinanceApi {

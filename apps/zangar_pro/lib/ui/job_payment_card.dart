@@ -38,7 +38,7 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
       _error = null;
     });
     try {
-      final data = await widget.api.payment(widget.job.id);
+      final data = await jobPaymentsOf(widget.api)!.payment(widget.job.id);
       if (!mounted) return;
       setState(() {
         _data = data;

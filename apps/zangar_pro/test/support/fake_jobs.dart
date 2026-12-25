@@ -38,7 +38,7 @@ Job job(
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
-class FakeApi implements JobsApi {
+class FakeApi implements JobsApi, JobPaymentApi {
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
 

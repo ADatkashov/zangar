@@ -157,6 +157,13 @@ class _DisputeScreenState extends State<DisputeScreen> {
       ? widget.dispute.id.substring(0, 8)
       : widget.dispute.id;
 
+  void _decided(DisputeDecisionResult r) {
+    setState(() => _case = r.dispute);
+    if (r.returnRequestedTenge <= 0) return;
+    final text = '${Loc.of(context)['pay.dsp.requested']}: ${formatTenge(r.returnRequestedTenge)}';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -209,18 +216,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
             CaseDecisionForm(
               api: _cases!,
               detail: detail,
-              onDecided: (r) {
-                setState(() => _case = r.dispute);
-                if (r.returnRequestedTenge > 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '${Loc.of(context)['pay.dsp.requested']}: ${formatTenge(r.returnRequestedTenge)}',
-                      ),
-                    ),
-                  );
-                }
-              },
+              onDecided: _decided,
               onStale: _loadCase,
             ),
             const SizedBox(height: ZSpace.sm),

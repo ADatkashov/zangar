@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
-import '../payments/payments_api.dart';
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -107,10 +106,7 @@ abstract class OrdersApi {
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi implements OrdersApi, PaymentsProvider {
-  @override
-  late final PaymentsApi payments = HttpPaymentsApi(baseUrl: baseUrl, send: send, timeout: timeout);
-
+class HttpOrdersApi implements OrdersApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;

@@ -29,6 +29,7 @@ import 'ops/refunds_view.dart';
 import 'wired/derive.dart';
 import 'section_tab.dart';
 export 'partner_accrual.dart' show showPartnerAccrual;
+part 'finance_mode.dart';
 
 /// Finance section (slots 061-066). With the finance backend: server-paged payments, payment card with refund, refunds,
 /// accruals and CSV export. Without it (fakes) the screen keeps the list over the latest 500 payments. Reports always use
@@ -52,7 +53,7 @@ class FinanceScreen extends StatefulWidget {
   State<FinanceScreen> createState() => _FinanceScreenState();
 }
 
-class _FinanceScreenState extends State<FinanceScreen> {
+class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
   List<ControlPayment>? _items;
   Object? _error;
   bool _loading = true;
@@ -60,12 +61,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
   int _segment = 0; // 0 all, 1 refunds, 2 failures
   int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds, 4 manual returns, 5 reconciliation, 6 payment mode
 
-  /// Platform mode; null while unknown (the online screens stay). [_modeLoading] holds the tabs until it answers once.
-  String? _platformMode;
-  late bool _modeLoading = _finance != null;
-  String? _statusFilter;
-  String? _returnFilter;
-  bool get _direct => _platformMode == 'direct';
   late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
   int _reload = 0;
   bool _requested = false;
@@ -80,27 +75,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
     if (_finance == null) {
       _load();
     } else {
+      _modeLoading = true;
       _loadMode(_finance);
     }
-  }
-
-  Future<void> _loadMode(FinanceApi api) async {
-    String? mode;
-    try {
-      mode = (await api.paymentMode()).mode;
-    } on Object {
-      mode = null; // the mode tab shows the error and offers a retry
-    }
-    if (!mounted) return;
-    setState(() {
-      _platformMode = mode;
-      _modeLoading = false;
-    });
-  }
-
-  void _setMode(PaymentModeInfo info) {
-    if (info.mode == _platformMode) return;
-    setState(() => _platformMode = info.mode);
   }
 
   void _openPayments(String status) {
@@ -236,17 +213,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                     onTap: () => _select(3),
                   ),
                 ),
-              // Returns and reconciliation exist in both modes: unfinished direct payments are still finished directly.
-              if (_finance != null && _platformMode != null) ...[
-                KeyedSubtree(
-                  key: const Key('fin-tab-returns'),
-                  child: SectionTab(label: l['pay.returns.tab'], selected: _topTab == 4, onTap: () => _select(4)),
-                ),
-                KeyedSubtree(
-                  key: const Key('fin-tab-reconciliation'),
-                  child: SectionTab(label: l['pay.rec.tab'], selected: _topTab == 5, onTap: () => _select(5)),
-                ),
-              ],
+              ..._returnTabs(l, _topTab, _select),
               // No accruals to or from partners in direct mode.
               if (!_direct)
                 KeyedSubtree(

@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 import '../events/events_api.dart';
 import '../shell/insights_api.dart';
+part 'control_payment.dart';
 
 /// One order as Control sees it: every partner, no customer identity.
 class ControlOrder {
@@ -175,42 +176,6 @@ class OrderSettlement {
   final int partnerPayableTenge;
   final int platformCommissionTenge;
   final List<SettlementEntry> entries;
-}
-
-/// One payment intent in Control's finance list (slot 061). No consumer identity.
-class ControlPayment {
-  const ControlPayment({
-    required this.intentId,
-    required this.orderId,
-    this.orderNumber = '',
-    this.serviceTitle = '',
-    this.partnerName = '',
-    required this.status,
-    required this.provider,
-    required this.amountTenge,
-    required this.commissionTenge,
-    required this.refundedTenge,
-    this.currency = 'KZT',
-    this.createdAt,
-    this.mode = 'online',
-    this.method,
-  });
-  final String mode;
-  final String? method;
-  final String intentId;
-  final String orderId;
-  final String orderNumber;
-  final String serviceTitle;
-  final String partnerName;
-  final String status;
-  final String provider;
-  final int amountTenge;
-  final int commissionTenge;
-  final int refundedTenge;
-  final String currency;
-  final DateTime? createdAt;
-
-  bool get hasRefund => refundedTenge > 0;
 }
 
 /// One partner's simulated settlement accrual (slots 064-065): ledger legs, not transfers.

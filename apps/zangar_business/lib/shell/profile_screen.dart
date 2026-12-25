@@ -8,6 +8,7 @@ import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
+part 'profile_ref_card.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -625,26 +626,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return _RefCard(
       padding: EdgeInsets.zero,
       child: Column(children: rows),
-    );
-  }
-}
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({super.key, required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
     );
   }
 }

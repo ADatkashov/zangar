@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'models.dart';
+part 'payment_api.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(
@@ -42,17 +42,6 @@ abstract class JobsApi {
     List<EstimateLine> lines = const [],
   });
   Future<Estimate> withdraw(String jobId, String estimateId);
-
-  /// The direct payment of a job: amount, method, status and whether this specialist may confirm receipt.
-  Future<OrderPayment> payment(String jobId);
-
-  /// The specialist states the money was received (idempotent). 403 `not_collector` without the grant,
-  /// 409 `amount_mismatch` when the server's amount differs.
-  Future<OrderPayment> confirmPayment(
-    String jobId, {
-    required int amountTenge,
-    required PaymentMethod method,
-  });
 
   // ---- specialist workspace (profile, reviews, disputes, support) ---------------------------------------------------
 
@@ -590,39 +579,6 @@ class HttpJobsApi implements JobsApi {
       )..headers['Accept'] = 'application/json',
     );
     return (body as Map<String, dynamic>)['url'] as String;
-  }
-
-  @override
-  Future<OrderPayment> payment(String jobId) async {
-    final body = await _json(
-      () => http.Request(
-        'GET',
-        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/payment'),
-      )..headers['Accept'] = 'application/json',
-    );
-    return OrderPayment.fromJson(body as Map<String, dynamic>);
-  }
-
-  @override
-  Future<OrderPayment> confirmPayment(
-    String jobId, {
-    required int amountTenge,
-    required PaymentMethod method,
-  }) async {
-    final body = await _json(
-      () =>
-          http.Request(
-              'POST',
-              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/payment/confirm'),
-            )
-            ..headers['Accept'] = 'application/json'
-            ..headers['Content-Type'] = 'application/json'
-            ..body = jsonEncode({
-              'amountTenge': amountTenge,
-              'method': method.wire,
-            }),
-    );
-    return OrderPayment.fromJson(body as Map<String, dynamic>);
   }
 
   static JobPhoto _photo(Map<String, dynamic> j) => JobPhoto(

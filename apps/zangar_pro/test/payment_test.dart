@@ -139,7 +139,7 @@ void main() {
   group('wire contract', () {
     test('GET /pro/jobs/{id}/payment', () async {
       final log = <http.Request>[];
-      final p = await httpApi(reply(wire(status: 'processing')), log).payment('j1');
+      final p = await HttpJobPaymentApi(httpApi(reply(wire(status: 'processing')), log)).payment('j1');
       expect(log.single.method, 'GET');
       expect(log.single.url.path, '/api/v1/pro/jobs/j1/payment');
       expect(p.amountTenge, 25000);
@@ -152,7 +152,7 @@ void main() {
 
     test('POST confirm sends exactly amountTenge and method', () async {
       final log = <http.Request>[];
-      await httpApi(reply(wire(status: 'succeeded')), log)
+      await HttpJobPaymentApi(httpApi(reply(wire(status: 'succeeded')), log))
           .confirmPayment('j1', amountTenge: 25000, method: PaymentMethod.cardPos);
       expect(log.single.method, 'POST');
       expect(log.single.url.path, '/api/v1/pro/jobs/j1/payment/confirm');
@@ -161,7 +161,7 @@ void main() {
 
     test('403 not_collector and 409 amount_mismatch are typed', () async {
       for (final (status, code) in [(403, 'not_collector'), (409, 'amount_mismatch')]) {
-        final api = httpApi(reply({'code': code}, status), []);
+        final api = HttpJobPaymentApi(httpApi(reply({'code': code}, status), []));
         final e = await api
             .confirmPayment('j1', amountTenge: 1, method: PaymentMethod.cash)
             .then<Object>((_) => 'ok', onError: (Object e) => e) as JobsApiException;
