@@ -19,7 +19,8 @@ import '../orders/orders_models.dart';
 import '../home/home_models.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
-import '../shell/address_book.dart';
+import '../addresses/address_api.dart';
+import '../addresses/http_address_api.dart';
 import '../shell/city_api.dart';
 import '../shell/http_notifications_api.dart';
 import '../shell/notification_center.dart';
@@ -224,39 +225,16 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) =>
       _search.searchCompanies(city: city, query: query, page: page, size: size);
 
-  // ---- saved addresses (account data, available on every device) ----------------------------------------------------
+  late final _addresses = HttpAddressApi(_transport);
 
   @override
-  Future<List<SavedAddress>> listAddresses() async {
-    final list = await _json(() => _get(_u('/api/v1/me/addresses'))) as List<dynamic>;
-    return [for (final j in list) ?SavedAddress.fromJson(j)];
-  }
+  Future<List<SavedAddress>> listAddresses() => _addresses.listAddresses();
 
   @override
-  Future<void> putAddress(SavedAddress a) async {
-    try {
-      await _json(() => http.Request('PUT', _u('/api/v1/me/addresses/${a.id}'))
-        ..headers['Content-Type'] = 'application/json'
-        ..headers['Accept'] = 'application/json'
-        ..body = jsonEncode({
-          'label': a.label,
-          'street': a.street,
-          'apartment': a.apartment,
-          if (a.latitude != null && a.longitude != null) ...{'latitude': a.latitude, 'longitude': a.longitude},
-          if (a.entrance.isNotEmpty) 'entrance': a.entrance,
-          if (a.floor.isNotEmpty) 'floor': a.floor,
-          if (a.comment.isNotEmpty) 'comment': a.comment,
-        }));
-    } on BookingApiException catch (e) {
-      if (e.status == 422 && e.code == 'address_limit') throw const AddressLimitReached();
-      rethrow;
-    }
-  }
+  Future<void> putAddress(SavedAddress a) => _addresses.putAddress(a);
 
   @override
-  Future<void> deleteAddress(String id) async {
-    await _json(() => http.Request('DELETE', _u('/api/v1/me/addresses/$id'))..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
+  Future<void> deleteAddress(String id) => _addresses.deleteAddress(id);
 
   // ---- catalog -----------------------------------------------------------------------------------------------------
 
