@@ -9,3 +9,9 @@ Fixed: badge reads «После работ» / «До работ»; capture now 
 Matches: title bar, rounded photo with badge top-left, Удалить / Использовать фото pair.
 Remaining: thumbnail strip, ‹ › arrows and counter «Фото 2 из 5» (major: the picker hands over one photo and it is previewed before upload; there is no multi-photo draft flow); «Результат работ» caption card (no caption field in the API); overflow menu.
 Verdict: NOT passed (gallery composition).
+
+## Round 2026-12-25 (compare-gallery.jpg: reference | light | dark)
+The gallery now takes several photos at once; the preview has the counter «Фото 2 из 5», ‹ › arrows, swipe and a thumbnail strip, and «Удалить» drops the shown photo. Two compare rounds: the first showed the fifth thumbnail cut off (tile 72 -> 66) and a low-contrast badge in dark theme (fixed green).
+Deviations kept: no «Результат работ» caption card (the API has no caption field); no overflow menu (no actions for it); arrows are hidden at the first and last photo; the camera still returns one photo per shot.
+Evidence is a headless 400x800 render with gradient placeholders, not a device or DEV capture. The system gallery picker was not exercised on a device.
+Verdict: composition matches apart from the recorded deviations.

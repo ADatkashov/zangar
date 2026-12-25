@@ -65,6 +65,7 @@ class _PhotosSectionState extends State<PhotosSection> {
   List<JobPhoto> _photos = const [];
   final _uploads = <_Upload>[];
   int _nextId = 0;
+  bool _errorDialogOpen = false;
   late PhotoKind _kind =
       widget.fixedKind ??
       (widget.status == JobStatus.inProgress ? PhotoKind.after : PhotoKind.before);
@@ -106,42 +107,57 @@ class _PhotosSectionState extends State<PhotosSection> {
   }
 
   Future<void> _add(PhotoSource source) async {
-    final s = Strings.of(context);
-    PickedPhoto? picked;
-    try {
-      picked = await widget.picker.pick(source);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['photoPickFailed'])));
-      return;
-    }
-    if (picked == null || !mounted) return;
-    if (picked.contentType == 'application/octet-stream') {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['photoBadType'])));
-      return;
-    }
-    if (picked.bytes.length > maxPhotoBytes) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['photoTooBig'])));
-      return;
-    }
-    final ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => PhotoPreviewScreen(bytes: picked!.bytes, kind: _kind),
-      ),
+    final picked = await _pickUsable(source);
+    if (picked.isEmpty || !mounted) return;
+    final kept = await Navigator.of(context).push<List<PickedPhoto>>(
+      MaterialPageRoute(builder: (_) => PhotoPreviewScreen(photos: picked, kind: _kind)),
     );
-    if (ok != true || !mounted) return;
-    final u = _Upload(_nextId++, _kind, picked);
-    setState(() => _uploads.add(u));
+    if (kept == null || kept.isEmpty || !mounted) return;
+    final batch = [for (final photo in kept) _Upload(_nextId++, _kind, photo)];
+    setState(() => _uploads.addAll(batch));
     _queueChanged();
-    await _run(u);
+    // One at a time, and on to the end even if the screen is left; a cancelled row is skipped.
+    for (final u in batch) {
+      if (_uploads.contains(u)) await _run(u);
+    }
+  }
+
+  /// What the server would accept, no more than the job still has room for. Says why anything was left out.
+  Future<List<PickedPhoto>> _pickUsable(PhotoSource source) async {
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) => messenger.showSnackBar(SnackBar(content: Text(text)));
+    final room = maxPhotosPerJob - _photos.length - _uploads.length;
+    final picker = widget.picker;
+    final List<PickedPhoto> picked;
+    try {
+      picked = source == PhotoSource.gallery && picker is MultiPhotoPicker && room > 1
+          ? await picker.pickMany(room)
+          : [?await picker.pick(source)];
+    } catch (_) {
+      if (mounted) say(s['photoPickFailed']);
+      return const [];
+    }
+    if (!mounted || picked.isEmpty) return const [];
+    final typed = picked.where((p) => p.contentType != 'application/octet-stream').toList();
+    final usable = typed.where((p) => p.bytes.length <= maxPhotoBytes).toList();
+    final skipped = picked.length - usable.length;
+    if (usable.isEmpty) {
+      say(s[typed.isEmpty ? 'photoBadType' : 'photoTooBig']);
+    } else if (skipped > 0) {
+      say(s['photoSkipped'].replaceAll('{n}', '$skipped'));
+    } else if (room > 0 && usable.length > room) {
+      say(s['photoLimit']);
+    }
+    return room > 0 && usable.length > room ? usable.sublist(0, room) : usable;
   }
 
   Future<void> _run(_Upload u) async {
     final id = widget.jobId;
-    setState(() {
-      u.phase = _Phase.uploading;
-      u.errorKey = null;
-      u.progress = 0;
-    });
+    u.phase = _Phase.uploading;
+    u.errorKey = null;
+    u.progress = 0;
+    if (mounted) setState(() {});
     try {
       var r = u.reservation;
       if (r == null || !r.expiresAt.isAfter(DateTime.now())) {
@@ -172,7 +188,11 @@ class _PhotosSectionState extends State<PhotosSection> {
       u.phase = _Phase.failed;
       u.errorKey = key;
     });
+    // One dialog at a time: the other failed rows of a batch keep their own retry button.
+    if (_errorDialogOpen) return;
+    _errorDialogOpen = true;
     unawaited(showUploadErrorDialog(context, key).then((retry) {
+      _errorDialogOpen = false;
       if (retry == true && mounted && _uploads.contains(u)) _run(u);
     }));
   }

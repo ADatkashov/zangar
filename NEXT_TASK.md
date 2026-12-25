@@ -1,5 +1,10 @@
 # Next task
 
+## Pro — working order and photo preview, 2026-12-25
+- #939 merged: details and photo cards on the in-progress order (screen 33 stays not passed: photos below the first screen).
+- Screen 49: several gallery photos per pick, preview with counter, arrows and thumbnails; no caption (no API field). Headless evidence only.
+- Next: DEV capture and a device check of the multi-photo picker; screen 33 first-screen fit.
+
 ## Control — finance, disputes and administrators lists, 2026-12-25
 - #928 (lists follow refs), #932 (audited operator CSV export, dispute amount), #938 (amount on the phone dispute card) merged.
 - DEV: service image from 86825629 migrated (run 51722702445) and deployed (run 51722930106). Phone captures: 51670670798 (after #928), 51722702549 (administrators «Export» button), 51726712425 (amount on the dispute card, APK 51723791992).
