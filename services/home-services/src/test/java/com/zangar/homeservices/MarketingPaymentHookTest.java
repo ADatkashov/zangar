@@ -16,12 +16,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A successful payment qualifies the referee's referral after commit; marketing never affects the payment itself. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000",
+        "zangar.control.bootstrap-super-admins=ctl"})
 class MarketingPaymentHookTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
@@ -66,6 +68,28 @@ class MarketingPaymentHookTest extends IntegrationBase {
 
     private String referralStatus(String referee) {
         return jdbc.sql("SELECT status FROM mkt_referral WHERE referee_subject = :s").param("s", referee).query(String.class).single();
+    }
+
+    /** The discount is not taken off the payment (matrix 4.3a), so a paid order gives its reservation back. */
+    @Test void payingAnOrderReleasesItsPromoReservationAndClosesItForNewCodes() throws Exception {
+        String code = "PAID" + BookingApiTest.uid().replace("-", "").toUpperCase();
+        java.time.OffsetDateTime now = java.time.OffsetDateTime.now();
+        mvc.perform(post("/api/v1/control/marketing/promos").with(BookingApiTest.control()).contentType("application/json")
+                .content("{\"code\":\"" + code + "\",\"kind\":\"percent\",\"value\":10,\"startsAt\":\"" + now.minusHours(1)
+                        + "\",\"endsAt\":\"" + now.plusDays(1) + "\"}")).andExpect(status().isCreated());
+        JobFlow.Job j = completedConfirmed(27);
+        String url = "/api/v1/me/marketing/orders/" + j.id() + "/promo";
+        String apply = "{\"code\":\"" + code + "\"}";
+        mvc.perform(post(url).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(apply)).andExpect(status().isOk());
+
+        pay(j, "promo-1");
+
+        assertThat(jdbc.sql("SELECT status FROM mkt_promo_redemption WHERE order_id = :o").param("o", j.id()).query(String.class).single())
+                .isEqualTo("released");
+        assertThat(jdbc.sql("SELECT reserved_tenge || ':' || spent_tenge FROM mkt_promo_code WHERE code = :c").param("c", code)
+                .query(String.class).single()).isEqualTo("0:0");
+        mvc.perform(post(url).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(apply))
+                .andExpect(status().is(422)).andExpect(jsonPath("$.code").value("promo_order_paid"));
     }
 
     @Test void successfulPaymentRewardsReferralWhenEnabled() throws Exception {

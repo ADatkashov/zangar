@@ -19,11 +19,13 @@ class MarketingPaymentHooks {
     private static final Logger LOG = LoggerFactory.getLogger(MarketingPaymentHooks.class);
 
     private final ReferralService referrals;
+    private final PromoService promos;
     private final MarketingFlags flags;
     private final TransactionTemplate tx;
 
-    MarketingPaymentHooks(ReferralService referrals, MarketingFlags flags, PlatformTransactionManager txManager) {
+    MarketingPaymentHooks(ReferralService referrals, PromoService promos, MarketingFlags flags, PlatformTransactionManager txManager) {
         this.referrals = referrals;
+        this.promos = promos;
         this.flags = flags;
         this.tx = new TransactionTemplate(txManager);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -36,6 +38,16 @@ class MarketingPaymentHooks {
             tx.executeWithoutResult(s -> referrals.qualifyOrder(event.orderId()));
         } catch (RuntimeException e) {
             LOG.warn("referral qualification skipped for order {}: {}", event.orderId(), e.toString());
+        }
+    }
+
+    /** Runs whatever the flags say: an existing reservation must not outlive the payment of its order. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void releasePromoOfPaidOrder(OrderPaid event) {
+        try {
+            tx.executeWithoutResult(s -> promos.releasePaidOrder(event.orderId()));
+        } catch (RuntimeException e) {
+            LOG.warn("promo reservation not released for paid order {}: {}", event.orderId(), e.toString());
         }
     }
 }
