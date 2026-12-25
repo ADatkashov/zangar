@@ -29,7 +29,7 @@ class HttpJobPaymentApi implements JobPaymentApi {
 
   @override
   Future<OrderPayment> payment(String jobId) async {
-    final body = await _api._json(
+    final body = await _api._transport.json(
       () => http.Request(
         'GET',
         Uri.parse('${_api.baseUrl}/api/v1/pro/jobs/$jobId/payment'),
@@ -44,7 +44,7 @@ class HttpJobPaymentApi implements JobPaymentApi {
     required int amountTenge,
     required PaymentMethod method,
   }) async {
-    final body = await _api._json(
+    final body = await _api._transport.json(
       () =>
           http.Request(
               'POST',
