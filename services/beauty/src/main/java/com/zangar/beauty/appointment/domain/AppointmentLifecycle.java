@@ -1,0 +1,50 @@
+package com.zangar.beauty.appointment.domain;
+
+import com.zangar.beauty.web.ApiException;
+import java.time.Instant;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+
+/**
+ * Beauty appointment lifecycle. The server owns every transition; clients call fixed
+ * action endpoints and never send a target status or price.
+ */
+public final class AppointmentLifecycle {
+    private static final Set<String> STATUSES = Set.of(
+            "pending", "confirmed", "declined", "assigned", "accepted", "in_progress", "completed", "cancelled", "no_show");
+    private static final Set<String> RESCHEDULABLE = Set.of("pending", "confirmed", "assigned", "accepted");
+
+    private AppointmentLifecycle() {}
+
+    /** Optional status filter of the appointment lists. */
+    public static String checkedStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        if (!STATUSES.contains(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid appointment status");
+        }
+        return status;
+    }
+
+    public static void requireReschedulable(String status) {
+        if (!RESCHEDULABLE.contains(status)) throw invalidState();
+    }
+
+    /** An accepted visit returns to assigned so the specialist accepts the new time. */
+    public static String statusAfterReschedule(String status) {
+        return "accepted".equals(status) ? "assigned" : status;
+    }
+
+    public static void requireCompleted(String status) {
+        if (!"completed".equals(status)) throw invalidState();
+    }
+
+    public static void requireNoShowAllowed(String status, Instant slotStart, Instant now) {
+        if (!AppointmentTransition.BUSINESS_NO_SHOW.allows(status) || now.isBefore(slotStart)) {
+            throw invalidState();
+        }
+    }
+
+    public static ApiException invalidState() {
+        return new ApiException(HttpStatus.CONFLICT, "invalid_state", "Appointment cannot perform this action in its current status");
+    }
+}

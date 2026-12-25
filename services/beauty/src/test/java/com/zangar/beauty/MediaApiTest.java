@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.zangar.beauty.media.PhotoStorage;
+import com.zangar.beauty.media.domain.PhotoStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
