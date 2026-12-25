@@ -80,8 +80,9 @@ and contract comparison green.
 | beauty | notifications | done |
 | beauty | media | done |
 
-`api/shared` holds the four controllers whose one URL serves several roles (devices in both services,
-geo lookups, account sessions). `web`, `security`, `config` and `shared` are technical packages.
+`api/shared` holds the controllers whose URL serves several roles or guests: devices (both services),
+geo, account sessions, the Home Services catalog browse, offer, home and service-details reads, and the
+Beauty catalog and slot reads. `web`, `security`, `config` and `shared` are technical packages.
 
 ## Metrics, both services, production Java (main `bd77cdb` -> this refactoring)
 
@@ -104,13 +105,20 @@ geo lookups, account sessions). `web`, `security`, `config` and `shared` are tec
 | repeated 10-line windows | 312 | 288 |
 
 Line, file and complexity-estimate totals grew: splitting classes adds headers, imports and constructors,
-and the estimate counts every method. Decisions weighted by nesting went down. The two remaining files with
-SQL outside `infrastructure` are technical (`web/ControlAudit`, Beauty `security/TenantAccess`).
+and the estimate counts every method. Decisions weighted by nesting went down. Files with SQL outside
+`infrastructure` are technical: `web/ControlAudit`, Beauty `security/TenantAccess` (the two the metric counts)
+and `shared/ControlEventLog` (which the metric misses).
 
 ## Known limits
 
 - Repositories of one module still read, and in places write, tables owned by another module; the gate checks
   Java dependencies, not SQL table ownership.
+- The gate exempts the technical packages from the `sql` rule and does not follow dependencies through them.
+- The Spring Security `Jwt` type still reaches many `application` classes; some use cases also use
+  `jakarta.validation`, and domain rules throw `web.ApiException`.
+- `booking/application/Dtos.java` still gathers many unrelated records, and `BookingRecords` is a thin facade.
+- Two behaviours that predate this work are unchanged: promo reservations are never redeemed on payment or
+  released on cancellation, and posting a Pro support message with invalid photos is not transactional.
 - Flutter applications are untouched; no device or DEV run was made for this refactoring.
 
 ## Baseline (main `bd77cdb`, before the refactoring)
