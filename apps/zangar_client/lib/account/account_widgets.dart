@@ -28,7 +28,7 @@ class AccountCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: p(10)),
-        child: Column(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, indent: p(126), endIndent: p(30), color: c.cardBorder),
             children[i],
