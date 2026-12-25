@@ -67,8 +67,40 @@ class FinanceReport {
     View report(LocalDate from, LocalDate to, UUID partner, String city, UUID category, String status) {
         if (to.isBefore(from) || to.toEpochDay()-from.toEpochDay() > 365)
             throw new ApiException(HttpStatus.BAD_REQUEST,"validation_failed","Choose 1 to 366 days");
+        var rows = onlineRows(from, to, partner, city, category, status);
+        var direct = directRows(from, to, partner, city, category, status);
+        long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
+        long directReceived = direct.stream().mapToLong(o -> o.amountTenge() - o.refundedTenge()).sum();
+        gross += direct.stream().mapToLong(Order::amountTenge).sum();
+        refunds += direct.stream().mapToLong(Order::refundedTenge).sum();
+        long outstanding = 0, debt = 0, paid = 0, acquiring = 0;
+        boolean anyTransfer = false, feesComplete = !rows.isEmpty();
+        for (Order row : rows) {
+            outstanding = Math.addExact(outstanding,row.outstandingTenge());
+            debt = Math.addExact(debt,row.debtTenge());
+            if (row.transferredTenge() != null && !"mock".equals(row.provider())) {
+                paid = Math.addExact(paid,row.transferredTenge());
+                anyTransfer = true;
+            }
+            if (row.acquiringTenge() == null || "mock".equals(row.provider())) feesComplete = false;
+            else acquiring = Math.addExact(acquiring,row.acquiringTenge());
+            gross = Math.addExact(gross, row.amountTenge());
+            refunds = Math.addExact(refunds, row.refundedTenge());
+            fees = Math.addExact(fees, row.commissionTenge());
+            payable = Math.addExact(payable, row.payableTenge());
+            if (row.discrepancyTenge() != 0) differences++;
+        }
+        rows = merged(rows, direct);
+        var rate = gross == refunds ? null : BigDecimal.valueOf(fees).movePointRight(4)
+                .divide(BigDecimal.valueOf(gross-refunds), 2, RoundingMode.HALF_UP);
+        return new View(gross,refunds,fees,payable,anyTransfer ? paid : null,feesComplete ? acquiring : null,
+                rate,differences,outstanding,debt,rows,
+                partner == null || modes.direct() ? List.of() : CommissionRules.terms(jdbc,partner,fallback), directReceived);
+    }
+
+    private java.util.List<Order> onlineRows(LocalDate from, LocalDate to, UUID partner, String city, UUID category, String status) {
         var zone = ZoneId.of("Asia/Almaty");
-        var rows = jdbc.sql("""
+        return jdbc.sql("""
                 SELECT i.id AS intent_id,i.order_id,b.order_number,a.partner_id,p.name AS partner_name,
                     a.created_at AS captured_at,i.status,i.pricing_model AS model,i.commission_bps AS bps,
                     i.amount_tenge,i.refunded_tenge,s.fee AS commission_tenge,
@@ -102,34 +134,6 @@ class FinanceReport {
                 .param("hi",to.plusDays(1).atStartOfDay(zone).toOffsetDateTime())
                 .param("partner",partner).param("city",city).param("category",category).param("status",status)
                 .query(Order.class).list();
-        var direct = directRows(from, to, partner, city, category, status);
-        long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
-        long directReceived = direct.stream().mapToLong(o -> o.amountTenge() - o.refundedTenge()).sum();
-        gross += direct.stream().mapToLong(Order::amountTenge).sum();
-        refunds += direct.stream().mapToLong(Order::refundedTenge).sum();
-        long outstanding = 0, debt = 0, paid = 0, acquiring = 0;
-        boolean anyTransfer = false, feesComplete = !rows.isEmpty();
-        for (Order row : rows) {
-            outstanding = Math.addExact(outstanding,row.outstandingTenge());
-            debt = Math.addExact(debt,row.debtTenge());
-            if (row.transferredTenge() != null && !"mock".equals(row.provider())) {
-                paid = Math.addExact(paid,row.transferredTenge());
-                anyTransfer = true;
-            }
-            if (row.acquiringTenge() == null || "mock".equals(row.provider())) feesComplete = false;
-            else acquiring = Math.addExact(acquiring,row.acquiringTenge());
-            gross = Math.addExact(gross, row.amountTenge());
-            refunds = Math.addExact(refunds, row.refundedTenge());
-            fees = Math.addExact(fees, row.commissionTenge());
-            payable = Math.addExact(payable, row.payableTenge());
-            if (row.discrepancyTenge() != 0) differences++;
-        }
-        rows = merged(rows, direct);
-        var rate = gross == refunds ? null : BigDecimal.valueOf(fees).movePointRight(4)
-                .divide(BigDecimal.valueOf(gross-refunds), 2, RoundingMode.HALF_UP);
-        return new View(gross,refunds,fees,payable,anyTransfer ? paid : null,feesComplete ? acquiring : null,
-                rate,differences,outstanding,debt,rows,
-                partner == null || modes.direct() ? List.of() : CommissionRules.terms(jdbc,partner,fallback), directReceived);
     }
 
     /** Money the clients paid straight to the business: no commission, nothing payable or owed. */
