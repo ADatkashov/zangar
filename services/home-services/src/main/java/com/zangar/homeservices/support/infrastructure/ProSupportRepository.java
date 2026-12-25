@@ -1,0 +1,39 @@
+package com.zangar.homeservices.support.infrastructure;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** The specialist behind a support call, the job it is about and the audit event on that job. */
+@Repository
+public class ProSupportRepository {
+    private final JdbcClient jdbc;
+
+    ProSupportRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Specialist id and whether it is active. */
+    public Optional<Map.Entry<UUID, Boolean>> specialist(String subject) {
+        return jdbc.sql("SELECT id, active FROM specialist WHERE subject = :s").param("s", subject)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getBoolean(2))).optional();
+    }
+
+    /** Locks the job row; empty when it is not this specialist's job. */
+    public Optional<String> lockJobStatus(UUID specialistId, UUID bookingId) {
+        return jdbc.sql("SELECT status FROM booking_request WHERE id = :b AND specialist_id = :s FOR UPDATE")
+                .param("b", bookingId).param("s", specialistId).query(String.class).optional();
+    }
+
+    public void recordRescheduleRequest(UUID bookingId, String owner, String status, String requestedSlot) {
+        jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'reschedule_requested', :st, :st, :d)")
+                .param("b", bookingId).param("o", owner).param("st", status).param("d", requestedSlot).update();
+    }
+
+    public void recordProblemReport(UUID bookingId, String owner, String status, String reason) {
+        jdbc.sql("INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, from_status, to_status, detail) VALUES (:b, 'pro', :o, 'problem_reported', :st, :st, :d)")
+                .param("b", bookingId).param("o", owner).param("st", status).param("d", reason).update();
+    }
+}

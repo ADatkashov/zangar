@@ -1,0 +1,73 @@
+package com.zangar.homeservices.orders.api.control;
+
+import com.zangar.homeservices.orders.application.control.ControlOrderActionService;
+import com.zangar.homeservices.orders.application.control.ControlOrderCommunications;
+import com.zangar.homeservices.orders.application.ControlOrderDtos.Feed;
+import com.zangar.homeservices.orders.application.ControlOrderDtos.Item;
+import com.zangar.homeservices.orders.application.ControlOrderDtos.Result;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Operator actions on an order (slots 044, 045, 046; ADR-018). Writes need DISPUTES_RESOLVE, reading needs ORDERS_READ. */
+@RestController
+@RequestMapping("/api/v1/control/booking-requests/{id}")
+class ControlOrderActionsController {
+    record CancelBody(@NotNull String category, @NotNull @Size(max = 300) String reason) {}
+
+    record RescheduleBody(@NotNull OffsetDateTime slot, @NotNull @Size(max = 300) String reason) {}
+
+    record NoteBody(@NotNull @Size(max = 1000) String body) {}
+
+    private static final String WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+    private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
+    private final ControlOrderActionService actions;
+    private final ControlOrderCommunications communications;
+
+    ControlOrderActionsController(ControlOrderActionService actions, ControlOrderCommunications communications) {
+        this.actions = actions;
+        this.communications = communications;
+    }
+
+    @PostMapping("/cancel")
+    @PreAuthorize(WRITE)
+    Result cancel(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
+                                            @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody CancelBody body) {
+        return actions.cancel(actor, key, id, body.category(), body.reason());
+    }
+
+    @PostMapping("/reschedule")
+    @PreAuthorize(WRITE)
+    Result reschedule(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
+                                                @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RescheduleBody body) {
+        return actions.reschedule(actor, key, id, body.slot(), body.reason());
+    }
+
+    @GetMapping("/communications")
+    @PreAuthorize(READ)
+    Feed communications(@PathVariable UUID id) {
+        return communications.feed(id);
+    }
+
+    @PostMapping("/notes")
+    @PreAuthorize(WRITE)
+    @ResponseStatus(HttpStatus.CREATED)
+    Item note(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody NoteBody body) {
+        return communications.addNote(actor, id, body.body());
+    }
+}

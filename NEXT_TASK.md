@@ -1,5 +1,11 @@
 # Next task
 
+## Backend role-aware modular monolith (ADR-020), 2026-12-25
+- Home Services and Beauty restructured into `<module>/{api/<role>,application,domain,infrastructure}`; see `docs/engineering/BACKEND_MODULES.md` (matrix, metrics, limits). New gate `scripts/layering_quality.py`.
+- Local: Home Services 461 and Beauty 64 tests, 0 failures. OpenAPI and handler mappings (authorization, status) identical to `bd77cdb`. No migrations, no Flutter changes. Not deployed to DEV.
+- Found, not changed (behaviour preserved), needs a separate fix: promo reservations are never redeemed on payment or released on order cancellation (`PromoService.redeemOrder/releaseOrder/reverseOrder` have no lifecycle caller); posting a specialist support message is not transactional, so a rejected photo can leave the message saved (read from code, not reproduced).
+- Next: deploy both services to DEV and run the DEV smoke workflows; fix the two findings above.
+
 ## R11 — Restore Pro order captures
 
 Both opt-in Stitch tests failed on 057c718 because the shell starts outside Orders. Open the Orders tab, use the job back key and assert detail navigation in both themes. Both scenarios now pass and produce all six expected PNGs. Test file 94 → 106 lines, no production changes or golden updates. Analyzer clean.

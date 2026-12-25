@@ -1,13 +1,12 @@
 package com.zangar.homeservices.web;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import jakarta.servlet.FilterChain;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** The guest read limit: 180 anonymous requests per minute per IP, authenticated traffic uncounted. */
 class PublicReadRateLimitFilterTest {

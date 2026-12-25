@@ -91,7 +91,7 @@ class PushApiTest extends IntegrationBase {
         return jdbc.sql("SELECT count(*) FROM notification_outbox WHERE subject = :s").param("s", subject).query(Long.class).single();
     }
 
-    private static final class FakeProvider implements com.zangar.beauty.notifications.PushProvider {
+    private static final class FakeProvider implements com.zangar.beauty.notifications.domain.PushProvider {
         final java.util.List<Map<String, String>> sent = new java.util.ArrayList<>();
         Result next = Result.SENT;
         @Override public Result send(String token, String locale, Map<String, String> data) { sent.add(data); return next; }
@@ -209,7 +209,7 @@ class PushApiTest extends IntegrationBase {
         String id = createAppointment(s, "consumer-1", "push-key-02", s.specialistA());
         mvc.perform(post("/api/v1/partner/appointments/" + id + "/confirm").with(as(s.bizA(), "business"))).andExpect(status().isOk());
         var provider = new FakeProvider();
-        var worker = new com.zangar.beauty.notifications.PushWorker(jdbc, provider, new SimpleMeterRegistry());
+        var worker = new com.zangar.beauty.notifications.infrastructure.PushWorker(jdbc, provider, new SimpleMeterRegistry());
         assertThat(worker.deliverOne()).isTrue();
         assertThat(worker.deliverOne()).isFalse();
         assertThat(provider.sent).hasSize(1);
@@ -218,7 +218,7 @@ class PushApiTest extends IntegrationBase {
                 .containsEntry("targetId", id).containsOnlyKeys("app", "domain", "action", "eventId", "targetId");
         assertThat(jdbc.sql("SELECT status FROM notification_outbox").query(String.class).single()).isEqualTo("accepted");
 
-        provider.next = com.zangar.beauty.notifications.PushProvider.Result.INVALID;
+        provider.next = com.zangar.beauty.notifications.domain.PushProvider.Result.INVALID;
         jdbc.sql("UPDATE notification_outbox SET status='queued', attempts=0, due_at=now()").update();
         while (worker.deliverOne()) { }
         assertThat(jdbc.sql("SELECT count(*) FROM notification_device").query(Long.class).single()).isZero();

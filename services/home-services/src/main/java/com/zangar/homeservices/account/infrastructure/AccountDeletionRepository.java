@@ -1,0 +1,109 @@
+package com.zangar.homeservices.account.infrastructure;
+
+import com.zangar.homeservices.account.application.DeletionView;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Deletion requests and the statements that execute one. */
+@Repository
+public class AccountDeletionRepository {
+    private final JdbcClient jdbc;
+
+    AccountDeletionRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<DeletionView> pending(String subject) {
+        return jdbc.sql("SELECT requested_at, scheduled_for FROM account_deletion_request WHERE subject = :s AND status = 'pending'")
+                .param("s", subject)
+                .query((rs, n) -> new DeletionView("pending", rs.getObject(1, OffsetDateTime.class).toInstant().toString(),
+                        rs.getObject(2, OffsetDateTime.class).toInstant().toString()))
+                .optional();
+    }
+
+    public void request(String subject, OffsetDateTime now, OffsetDateTime scheduledFor) {
+        jdbc.sql("""
+                INSERT INTO account_deletion_request(subject, status, requested_at, scheduled_for) VALUES (:s, 'pending', :r, :f)
+                ON CONFLICT (subject) DO UPDATE SET status = 'pending', requested_at = EXCLUDED.requested_at,
+                    scheduled_for = EXCLUDED.scheduled_for, last_attempt_at = NULL, cancelled_at = NULL, completed_at = NULL
+                WHERE account_deletion_request.status <> 'pending'""")
+                .param("s", subject).param("r", now).param("f", scheduledFor).update();
+    }
+
+    public void cancel(String subject, OffsetDateTime now) {
+        jdbc.sql("UPDATE account_deletion_request SET status = 'cancelled', cancelled_at = :n WHERE subject = :s AND status = 'pending'")
+                .param("s", subject).param("n", now).update();
+    }
+
+    public List<String> due(OffsetDateTime now, int batch) {
+        return jdbc.sql("SELECT subject FROM account_deletion_request WHERE status = 'pending' AND scheduled_for <= :n "
+                        + "ORDER BY last_attempt_at NULLS FIRST, scheduled_for LIMIT " + batch)
+                .param("n", now).query(String.class).list();
+    }
+
+    public void attempted(String subject, OffsetDateTime now) {
+        jdbc.sql("UPDATE account_deletion_request SET last_attempt_at = :n WHERE subject = :s").param("n", now).param("s", subject).update();
+    }
+
+    /** Locks the request when it is still pending and due. */
+    public boolean lockDue(String subject, OffsetDateTime now) {
+        return jdbc.sql("SELECT 1 FROM account_deletion_request WHERE subject = :s AND status = 'pending' AND scheduled_for <= :n FOR UPDATE")
+                .param("s", subject).param("n", now).query(Integer.class).optional().isPresent();
+    }
+
+    public List<String> avatarKeys(String subject) {
+        return keys("SELECT storage_key FROM user_avatar WHERE subject = :s", subject);
+    }
+
+    public List<String> unattachedReviewPhotoKeys(String subject) {
+        return keys("SELECT storage_key FROM review_photo WHERE owner_subject = :s AND review_id IS NULL", subject);
+    }
+
+    public List<String> unattachedOrderPhotoKeys(String subject) {
+        return keys("SELECT storage_key FROM order_photo WHERE owner_subject = :s AND booking_id IS NULL", subject);
+    }
+
+    private List<String> keys(String query, String subject) {
+        return jdbc.sql(query).param("s", subject).query(String.class).list();
+    }
+
+    /** Removes the person's own data; business records stay. */
+    public void purge(String subject) {
+        for (String delete : List.of(
+                "DELETE FROM user_avatar WHERE subject = :s",
+                "DELETE FROM review_photo WHERE owner_subject = :s AND review_id IS NULL",
+                "DELETE FROM order_photo WHERE owner_subject = :s AND booking_id IS NULL",
+                "DELETE FROM user_profile WHERE subject = :s",
+                "DELETE FROM user_address WHERE owner_subject = :s",
+                "DELETE FROM user_favorite WHERE subject = :s",
+                "DELETE FROM order_draft WHERE owner_subject = :s",
+                "DELETE FROM payment_method WHERE consumer_subject = :s",
+                "DELETE FROM notification_device WHERE subject = :s",
+                "DELETE FROM mkt_consent WHERE subject = :s",
+                "DELETE FROM mkt_delivery_pref WHERE subject = :s")) {
+            jdbc.sql(delete).param("s", subject).update();
+        }
+    }
+
+    public void complete(String subject, OffsetDateTime now) {
+        jdbc.sql("UPDATE account_deletion_request SET status = 'completed', completed_at = :n WHERE subject = :s")
+                .param("s", subject).param("n", now).update();
+    }
+
+    public boolean hasActiveOrders(String subject) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM booking_request WHERE consumer_subject = :s "
+                        + "AND status NOT IN ('completed', 'cancelled', 'declined'))")
+                .param("s", subject).query(Boolean.class).single();
+    }
+
+    public boolean isStaffMember(String subject) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM partner_member WHERE subject = :s)
+                    OR EXISTS (SELECT 1 FROM specialist WHERE subject = :s)
+                    OR EXISTS (SELECT 1 FROM control_operator WHERE subject = :s)""")
+                .param("s", subject).query(Boolean.class).single();
+    }
+}

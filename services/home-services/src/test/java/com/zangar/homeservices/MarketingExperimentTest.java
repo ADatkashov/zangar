@@ -1,11 +1,6 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.zangar.homeservices.marketing.ExperimentService;
+import com.zangar.homeservices.marketing.domain.ExperimentRules;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +14,10 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Experiments: validated variants, stable assignment, lifecycle, and no verdict while running or under the minimum sample. */
 @SpringBootTest
@@ -93,10 +92,10 @@ class MarketingExperimentTest extends IntegrationBase {
     @Test void deterministicBucketsFollowWeights() {
         UUID id = UUID.randomUUID();
         int control = 0;
-        var variants = java.util.List.of(new ExperimentService.Variant("control", 30), new ExperimentService.Variant("b", 70));
+        var variants = java.util.List.of(new ExperimentRules.Variant("control", 30), new ExperimentRules.Variant("b", 70));
         for (int i = 0; i < 2000; i++) {
-            String v = ExperimentService.pick(variants, id, "subject-" + i);
-            assertThat(v).isEqualTo(ExperimentService.pick(variants, id, "subject-" + i));
+            String v = ExperimentRules.pick(variants, id, "subject-" + i);
+            assertThat(v).isEqualTo(ExperimentRules.pick(variants, id, "subject-" + i));
             if (v.equals("control")) control++;
         }
         assertThat(control).isBetween(500, 700); // ~30% of 2000

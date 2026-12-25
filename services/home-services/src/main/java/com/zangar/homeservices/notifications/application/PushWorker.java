@@ -1,0 +1,101 @@
+package com.zangar.homeservices.notifications.application;
+
+import com.zangar.homeservices.notifications.domain.PushProvider;
+import com.zangar.homeservices.notifications.domain.PushTemplates;
+import com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRepository;
+import com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRepository.Claim;
+import com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRepository.Recipient;
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import java.util.HashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+/** A single bounded sender, independent of the booking deadline scheduler. No transaction spans I/O. */
+@Component
+@ConditionalOnProperty(name = "notifications.push.enabled", havingValue = "true")
+public final class PushWorker {
+    private final NotificationOutboxRepository outbox;
+    private final PushProvider provider;
+    private final MeterRegistry metrics;
+    private final java.util.concurrent.ScheduledExecutorService executor =
+            Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("home-push").factory());
+
+    public PushWorker(NotificationOutboxRepository outbox, PushProvider provider, MeterRegistry metrics) {
+        this.outbox = outbox;
+        this.provider = provider;
+        this.metrics = metrics;
+    }
+
+    @PostConstruct
+    void start() {
+        executor.scheduleWithFixedDelay(() -> {
+            try {
+                reminders();
+                outbox.expire();
+                for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
+                    // Claim only as capacity becomes available.
+                }
+            } catch (RuntimeException ignored) {
+                metrics.counter("notifications.worker.errors").increment();
+            }
+        }, 5, 15, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    void stop() { executor.shutdownNow(); }
+
+    public void reminders() {
+        outbox.insertReminders();
+    }
+
+    static long retrySeconds(int attempt) {
+        long base = 60L << (attempt - 1);
+        return base + ThreadLocalRandom.current().nextLong(base / 2);
+    }
+
+    public boolean deliverOne() {
+        Claim claim = outbox.claim().orElse(null);
+        if (claim == null) return false;
+        Recipient recipient = outbox.recipient(claim.id()).orElse(null);
+        String status = "suppressed";
+        if (recipient != null && PushTemplates.silent(PushTemplates.HOME,recipient.app(),recipient.action())) {
+            recipient = null; // internal step, never shown to this audience
+        }
+        if (recipient != null) {
+            var data = new HashMap<String,String>();
+            data.put("app",recipient.app());
+            data.put("domain","home");
+            data.put("action",recipient.action());
+            data.put("eventId",recipient.event().replaceFirst("^booking_event:", ""));
+            if (recipient.booking() != null) data.put("bookingId",recipient.booking());
+            if (recipient.target() != null) data.put("targetId",recipient.target());
+            var content = PushTemplates.render(new PushTemplates.Facts(PushTemplates.HOME,recipient.app(),recipient.action(),
+                    recipient.locale(),recipient.orderNumber(),recipient.service(),recipient.slot(),recipient.status(),
+                    recipient.hideDetails(),java.time.Instant.now()));
+            boolean wanted = switch (PushTemplates.Category.ofChannel(content.category())) {
+                case ORDERS -> recipient.orders();
+                case REMINDERS -> recipient.reminders();
+                case SUPPORT -> recipient.support();
+            };
+            var result = wanted ? provider.send(recipient.token(),content,data) : PushProvider.Result.SUPPRESSED;
+            metrics.counter("notifications.push","result",result.name(),"app",recipient.app()).increment();
+            status = switch (result) {
+                case SENT -> "accepted";
+                case SUPPRESSED -> "suppressed"; // the user switched this category off
+                case FAILED -> "dead";
+                case RETRY -> claim.attempt() == 7 ? "dead" : "queued";
+                case INVALID -> {
+                    outbox.deleteDevice(recipient.id(), recipient.token());
+                    yield "suppressed";
+                }
+            };
+        }
+        outbox.finish(claim, status, retrySeconds(claim.attempt()));
+        return true;
+    }
+}

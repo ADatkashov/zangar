@@ -1,0 +1,111 @@
+package com.zangar.beauty.appointment.infrastructure;
+
+import com.zangar.beauty.appointment.domain.ReviewInput;
+import com.zangar.beauty.appointment.domain.ReviewView;
+import com.zangar.beauty.web.Inputs;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Review storage; each read carries its own audience predicate. */
+@Repository
+public class ReviewRepository {
+    private final JdbcClient jdbc;
+
+    ReviewRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public int insert(UUID reviewId, UUID appointmentId, String consumer, ReviewInput input) {
+        return jdbc.sql("""
+                        INSERT INTO review (id, appointment_id, consumer_subject, rating, punctual, quality, tidy, comment)
+                        VALUES (:id, :appointment, :consumer, :rating, :punctual, :quality, :tidy, :comment)
+                        ON CONFLICT (appointment_id) DO NOTHING
+                        """)
+                .param("id", reviewId)
+                .param("appointment", appointmentId)
+                .param("consumer", consumer)
+                .param("rating", input.rating())
+                .param("punctual", input.punctual())
+                .param("quality", input.quality())
+                .param("tidy", input.tidy())
+                .param("comment", Inputs.blankToNull(input.comment()))
+                .update();
+    }
+
+    public Optional<ReviewView> findForConsumer(String consumer, UUID appointmentId) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM
+                        + "WHERE a.id = :appointment AND r.consumer_subject = :consumer")
+                .param("appointment", appointmentId)
+                .param("consumer", consumer)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .optional();
+    }
+
+    public Optional<ReviewView> findForPartner(UUID partnerId, UUID appointmentId) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM
+                        + "WHERE a.id = :appointment AND a.partner_id = :partner")
+                .param("appointment", appointmentId)
+                .param("partner", partnerId)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .optional();
+    }
+
+    public List<ReviewView> listForPartner(UUID partnerId, Boolean published) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
+                        WHERE a.partner_id = :partner
+                          AND (CAST(:published AS boolean) IS NULL OR r.published = :published)
+                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        """)
+                .param("partner", partnerId)
+                .param("published", published)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .list();
+    }
+
+    public List<ReviewView> listForSpecialist(UUID specialistId) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
+                        WHERE a.specialist_id = :specialist
+                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        """)
+                .param("specialist", specialistId)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .list();
+    }
+
+    public List<ReviewView> listAll(Boolean published) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
+                        WHERE CAST(:published AS boolean) IS NULL OR r.published = :published
+                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        """)
+                .param("published", published)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .list();
+    }
+
+    public int setPublished(UUID reviewId, boolean published) {
+        int updated = jdbc.sql("""
+                        UPDATE review
+                        SET published = :published,
+                            published_at = CASE
+                                WHEN :published AND NOT published THEN current_timestamp
+                                WHEN NOT :published THEN NULL
+                                ELSE published_at
+                            END
+                        WHERE id = :id
+                        """)
+                .param("published", published)
+                .param("id", reviewId)
+                .update();
+        return updated;
+    }
+
+    public Optional<ReviewView> findById(UUID reviewId) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + "WHERE r.id = :id")
+                .param("id", reviewId)
+                .query((rs, i) -> ReviewRows.map(rs))
+                .optional();
+    }
+}
