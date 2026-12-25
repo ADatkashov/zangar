@@ -12,7 +12,6 @@ import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,14 +56,12 @@ class ClientDirectPaymentController {
 
     @PostMapping("/me/payments/{intentId}/returns/{returnId}/confirm")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     Detail confirmReturn(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId, @PathVariable UUID returnId) {
         return payments.confirmReturn(jwt.getSubject(), intentId, returnId);
     }
 
     @PostMapping("/me/payments/{intentId}/returns/{returnId}/reject")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     Detail rejectReturn(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId, @PathVariable UUID returnId,
                         @Valid @RequestBody Reason in) {
         return payments.rejectReturn(jwt.getSubject(), intentId, returnId, in.reason().strip());

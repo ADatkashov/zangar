@@ -35,6 +35,12 @@ class LayeringQualityTest(unittest.TestCase):
                  'import org.springframework.jdbc.core.simple.JdbcClient;'),
             java('order/infrastructure', 'OrderRepository')))
 
+    def test_transaction_boundaries_stay_out_of_the_api(self):
+        self.assertEqual(['transaction'], rules(java('order/api/client', 'ClientOrders', annotation='@Transactional')))
+        self.assertEqual(['transaction'], rules(java(
+            'order/api/shared', 'Orders', annotation='@org.springframework.transaction.annotation.Transactional(readOnly = true)')))
+        self.assertEqual([], rules(java('order/application', 'Orders', annotation='@Transactional')))
+
     def test_roles_are_isolated(self):
         self.assertEqual(['role'], rules(
             java('order/api/pro', 'ProOrders', 'import com.zangar.svc.order.api.client.ClientOrders;'),

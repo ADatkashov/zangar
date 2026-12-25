@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Banner and category images, the Home "popular" lead and specialist verification. */
 @Service
@@ -38,6 +39,7 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/banners/" + id, spec);
     }
 
+    @Transactional
     public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
         bannerExists(id);
         String key = images.confirm("catalog/banners/" + id, spec);
@@ -50,22 +52,26 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/categories/" + id, spec);
     }
 
+    @Transactional
     public void confirmCategory(UUID id, ImageSpec spec) {
         categoryExists(id);
         repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
     }
 
     /** Idempotent. */
+    @Transactional
     public void setFeatured(UUID id, Boolean featured) {
         if (repo.setFeatured(id, featured) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
     }
 
     /** Idempotent. */
+    @Transactional
     public void verify(UUID id, Boolean verified) {
         if (repo.setVerified(id, verified) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
     }
 
     /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
+    @Transactional
     public void restrict(UUID id, Boolean restricted) {
         if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
     }

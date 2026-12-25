@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Content of the company's services: cover, gallery, texts and linked specialists. */
@@ -31,7 +30,6 @@ class BusinessServiceContentController {
 
     @PostMapping("/partner/services/{id}/image/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> confirmServiceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmCover(jwt.getSubject(), id, spec);
         return ResponseEntity.noContent().build();
@@ -53,7 +51,6 @@ class BusinessServiceContentController {
     /** Hides one gallery image without deleting it (the same soft-hide the catalog read side honours). Idempotent. */
     @DeleteMapping("/partner/services/{id}/gallery/{imageId}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> galleryRemove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID imageId) {
         service.hideImage(jwt.getSubject(), id, imageId);
         return ResponseEntity.noContent().build();
@@ -62,7 +59,6 @@ class BusinessServiceContentController {
     /** Idempotent per revision: confirming the same upload twice keeps one gallery row. New images go to the end of the gallery. */
     @PostMapping("/partner/services/{id}/gallery/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> galleryConfirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmImage(jwt.getSubject(), id, spec);
         return ResponseEntity.noContent().build();
@@ -71,7 +67,6 @@ class BusinessServiceContentController {
     /** Full replacement of the localised content. Works are matched by position, so repeating the call changes nothing. */
     @PutMapping("/partner/services/{id}/content")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> content(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Content body) {
         service.setContent(jwt.getSubject(), id, body);
         return ResponseEntity.noContent().build();
@@ -80,7 +75,6 @@ class BusinessServiceContentController {
     /** Links one of the partner's own specialists to one of its services. Idempotent. */
     @PutMapping("/partner/services/{id}/specialists/{specialistId}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> link(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID specialistId) {
         service.link(jwt.getSubject(), id, specialistId);
         return ResponseEntity.noContent().build();
@@ -88,7 +82,6 @@ class BusinessServiceContentController {
 
     @DeleteMapping("/partner/services/{id}/specialists/{specialistId}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> unlink(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID specialistId) {
         service.unlink(jwt.getSubject(), id, specialistId);
         return ResponseEntity.noContent().build();
@@ -96,7 +89,6 @@ class BusinessServiceContentController {
 
     @PutMapping("/partner/specialists/{id}/profile")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> profile(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Profile body) {
         service.setProfile(jwt.getSubject(), id, body);
         return ResponseEntity.noContent().build();
@@ -110,7 +102,6 @@ class BusinessServiceContentController {
 
     @PostMapping("/partner/specialists/{id}/photo/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> photoConfirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmPhoto(jwt.getSubject(), id, spec);
         return ResponseEntity.noContent().build();

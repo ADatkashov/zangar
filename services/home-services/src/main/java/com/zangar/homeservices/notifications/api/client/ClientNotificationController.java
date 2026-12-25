@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** The customer's notifications. */
@@ -26,7 +25,6 @@ class ClientNotificationController {
 
     @PostMapping("/me/notifications/read")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     ResponseEntity<Void> consumerRead(@AuthenticationPrincipal Jwt jwt) {
         notifications.markRead(Viewer.CLIENT, jwt.getSubject());
         return ResponseEntity.noContent().build();
@@ -34,7 +32,6 @@ class ClientNotificationController {
 
     @PostMapping("/me/notifications/{id}/read")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     ResponseEntity<Void> consumerReadOne(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         return notifications.markOneRead(Viewer.CLIENT, jwt.getSubject(), id)
                 ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();

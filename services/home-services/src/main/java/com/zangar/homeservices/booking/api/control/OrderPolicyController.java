@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,7 +37,6 @@ class OrderPolicyController {
 
     @PutMapping
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')")
-    @Transactional
     Policy put(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PolicyBody body) {
         return policy.change(actor, body.decisionWindowMinutes(), body.minLeadMinutes(), body.version());
     }

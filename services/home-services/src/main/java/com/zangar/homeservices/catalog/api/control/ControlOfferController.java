@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Control's categories, offers list, visibility and moderation. */
@@ -54,7 +53,6 @@ class ControlOfferController {
 
     @PostMapping("/control/services/{id}/moderation")
     @PreAuthorize(CATALOG_WRITE)
-    @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void moderate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ModerationDecision body) {
         service.moderate(jwt, id, body);

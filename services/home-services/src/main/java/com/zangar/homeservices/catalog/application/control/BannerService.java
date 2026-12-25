@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Home banners (slots 083-084): texts, typed action, ordering, city targeting and visibility. */
 @Service
@@ -38,6 +39,7 @@ public class BannerService {
         return repo.list(images::url);
     }
 
+    @Transactional
     public BannerView create(Jwt actor, BannerInput in) {
         in.validateAction();
         in.validateWindow();
@@ -48,6 +50,7 @@ public class BannerService {
         return repo.one(id, images::url);
     }
 
+    @Transactional
     public BannerView update(Jwt actor, UUID id, BannerInput in) {
         in.validateAction();
         in.validateWindow();

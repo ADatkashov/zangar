@@ -15,7 +15,6 @@ import java.time.OffsetDateTime;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,28 +73,24 @@ class SettingsController {
 
     @PutMapping("/maintenance/mode")
     @PreAuthorize(MANAGE)
-    @Transactional
     State setMode(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody ModeBody body) {
         return maintenance.setMode(actor, body.enabled(), body.message());
     }
 
     @PutMapping("/maintenance/window")
     @PreAuthorize(MANAGE)
-    @Transactional
     State setWindow(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody WindowBody body) {
         return maintenance.setWindow(actor, body.startsAt(), body.endsAt(), body.reason());
     }
 
     @DeleteMapping("/maintenance/window")
     @PreAuthorize(MANAGE)
-    @Transactional
     State clearWindow(@AuthenticationPrincipal Jwt actor) {
         return maintenance.clearWindow(actor);
     }
 
     @PostMapping("/maintenance/integrity-check")
     @PreAuthorize(READ)
-    @Transactional
     Result integrityCheck(@AuthenticationPrincipal Jwt actor) {
         return integrity.run(actor);
     }

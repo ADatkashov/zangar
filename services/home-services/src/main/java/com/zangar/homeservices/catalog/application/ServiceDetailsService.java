@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** One aggregated, localised read of a service. Everything shown is stored data; a missing part is null/empty. */
 @Service
@@ -23,6 +24,7 @@ public class ServiceDetailsService {
         this.images = images;
     }
 
+    @Transactional(readOnly = true)
     public Details details(String me, UUID id, String city, String lang) {
         String l = CatalogLanguage.of(lang);
         if (city != null && !city.matches("[a-z][a-z-]{1,39}")) {

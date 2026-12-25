@@ -7,6 +7,7 @@ import com.zangar.homeservices.booking.domain.BookingLifecycle;
 import com.zangar.homeservices.booking.domain.BookingScope;
 import com.zangar.homeservices.orders.application.ControlOrderDtos.Result;
 import com.zangar.homeservices.orders.infrastructure.ControlOrderActionRepository;
+import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.web.ApiException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,11 +40,14 @@ public class ControlOrderActionService {
     private final BookingRecords bookings;
     private final BookingSlotService availability;
     private final ControlOrderActionRepository repo;
+    private final ControlEventLog audit;
 
-    ControlOrderActionService(BookingRecords bookings, BookingSlotService availability, ControlOrderActionRepository repo) {
+    ControlOrderActionService(BookingRecords bookings, BookingSlotService availability, ControlOrderActionRepository repo,
+                              ControlEventLog audit) {
         this.bookings = bookings;
         this.availability = availability;
         this.repo = repo;
+        this.audit = audit;
     }
 
     /** Guarded transition plus its history event: the same machine the other actors use, with actor role control. */
@@ -105,7 +110,8 @@ public class ControlOrderActionService {
     }
 
     @Transactional
-    public Result cancel(String actor, String idemKey, UUID id, String category, String reasonText) {
+    public Result cancel(Jwt operator, String idemKey, UUID id, String category, String reasonText) {
+        String actor = operator.getSubject();
         key(idemKey);
         String note = reason(reasonText);
         if (category == null || !CATEGORIES.contains(category)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_category", "Unknown cancellation category");
@@ -113,17 +119,22 @@ public class ControlOrderActionService {
         repo.lockOrder(id).orElseThrow(BookingAccess::notFound);
         if (!claim(actor, idemKey, id, "cancel", hash("cancel", id.toString(), category, note), note, "cancel")) return view(id, "cancel", true);
         doCancel(actor, id, category, note);
-        return view(id, "cancel", false);
+        Result result = view(id, "cancel", false);
+        audit.record(operator, "order.cancel", id); // a replay returned above and is not audited again
+        return result;
     }
 
     @Transactional
-    public Result reschedule(String actor, String idemKey, UUID id, OffsetDateTime slot, String reasonText) {
+    public Result reschedule(Jwt operator, String idemKey, UUID id, OffsetDateTime slot, String reasonText) {
+        String actor = operator.getSubject();
         key(idemKey);
         String note = reason(reasonText);
         if (slot == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "A new slot is required");
         repo.lockOrder(id).orElseThrow(BookingAccess::notFound);
         if (!claim(actor, idemKey, id, "reschedule", hash("reschedule", id.toString(), slot.toInstant().toString(), note), note, "reschedule")) return view(id, "reschedule", true);
         doReschedule(actor, id, slot);
-        return view(id, "reschedule", false);
+        Result result = view(id, "reschedule", false);
+        audit.record(operator, "order.reschedule", id);
+        return result;
     }
 }

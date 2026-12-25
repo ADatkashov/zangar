@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import static com.zangar.homeservices.payments.application.control.ControlFinanceDtos.*;
 
@@ -65,7 +64,6 @@ class ControlFinanceController {
 
     @PostMapping("/payments/{id}/refund")
     @PreAuthorize(WRITE)
-    @Transactional
     PaymentDetail refund(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                          @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RefundBody body) {
         return actions.refund(actor, id, key, body.amountTenge(), body.reason());
@@ -80,14 +78,12 @@ class ControlFinanceController {
 
     @PostMapping("/payment-returns/{returnId}/confirm")
     @PreAuthorize(WRITE)
-    @Transactional
     PaymentDetail confirmReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
         return actions.confirmReturn(actor, returnId, body.reason());
     }
 
     @PostMapping("/payment-returns/{returnId}/cancel")
     @PreAuthorize(WRITE)
-    @Transactional
     PaymentDetail cancelReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
         return actions.cancelReturn(actor, returnId, body.reason());
     }
@@ -133,7 +129,6 @@ class ControlFinanceController {
 
     @GetMapping("/export")
     @PreAuthorize(READ)
-    @Transactional
     ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt actor, @RequestParam String kind,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {

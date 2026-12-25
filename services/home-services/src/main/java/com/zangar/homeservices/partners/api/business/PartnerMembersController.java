@@ -36,7 +36,6 @@ class PartnerMembersController {
     record RoleChange(String role) {}
 
     @PutMapping("/members/{id}/role")
-    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAuthority('ROLE_business')")
     Member changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
         return service.changeRole(jwt.getSubject(), id, body == null || body.role() == null ? "" : body.role());
@@ -47,7 +46,6 @@ class PartnerMembersController {
     /** Links a member account to one of the business's own specialists (or unlinks with null). OWNER only. */
     @PutMapping("/members/{id}/specialist")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @org.springframework.transaction.annotation.Transactional
     Member linkSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody SpecialistLink body) {
         return service.linkSpecialist(jwt.getSubject(), id, body == null ? null : body.specialistId());
     }

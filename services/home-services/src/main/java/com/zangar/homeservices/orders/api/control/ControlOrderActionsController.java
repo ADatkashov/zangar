@@ -5,7 +5,6 @@ import com.zangar.homeservices.orders.application.control.ControlOrderCommunicat
 import com.zangar.homeservices.orders.application.ControlOrderDtos.Feed;
 import com.zangar.homeservices.orders.application.ControlOrderDtos.Item;
 import com.zangar.homeservices.orders.application.ControlOrderDtos.Result;
-import com.zangar.homeservices.shared.ControlEventLog;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -39,32 +38,24 @@ class ControlOrderActionsController {
 
     private final ControlOrderActionService actions;
     private final ControlOrderCommunications communications;
-    private final ControlEventLog audit;
 
-    ControlOrderActionsController(ControlOrderActionService actions, ControlOrderCommunications communications, ControlEventLog audit) {
+    ControlOrderActionsController(ControlOrderActionService actions, ControlOrderCommunications communications) {
         this.actions = actions;
         this.communications = communications;
-        this.audit = audit;
     }
 
     @PostMapping("/cancel")
     @PreAuthorize(WRITE)
-    @org.springframework.transaction.annotation.Transactional
     Result cancel(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                                             @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody CancelBody body) {
-        var r = actions.cancel(actor.getSubject(), key, id, body.category(), body.reason());
-        if (!r.replayed()) audit.record(actor, "order.cancel", id);
-        return r;
+        return actions.cancel(actor, key, id, body.category(), body.reason());
     }
 
     @PostMapping("/reschedule")
     @PreAuthorize(WRITE)
-    @org.springframework.transaction.annotation.Transactional
     Result reschedule(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                                                 @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RescheduleBody body) {
-        var r = actions.reschedule(actor.getSubject(), key, id, body.slot(), body.reason());
-        if (!r.replayed()) audit.record(actor, "order.reschedule", id);
-        return r;
+        return actions.reschedule(actor, key, id, body.slot(), body.reason());
     }
 
     @GetMapping("/communications")
@@ -76,10 +67,7 @@ class ControlOrderActionsController {
     @PostMapping("/notes")
     @PreAuthorize(WRITE)
     @ResponseStatus(HttpStatus.CREATED)
-    @org.springframework.transaction.annotation.Transactional
     Item note(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody NoteBody body) {
-        var item = communications.addNote(actor.getSubject(), id, body.body());
-        audit.record(actor, "order.note", id);
-        return item;
+        return communications.addNote(actor, id, body.body());
     }
 }

@@ -28,6 +28,7 @@ Only packages with content exist. An interface is introduced only for a real por
 | infrastructure | no `api`; from `application` only plain models, never Spring beans |
 | api | controllers never use repositories or adapters directly |
 | sql | JDBC only in `infrastructure` |
+| transaction | `api` never declares `@Transactional`; the boundary is the application use case |
 | role | `api/<role>` and `application/<role>` never depend on another role |
 | module | another module is used through its `application` or `domain` only |
 | cycle | no cycles between modules |

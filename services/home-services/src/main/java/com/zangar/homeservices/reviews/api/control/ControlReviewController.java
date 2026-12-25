@@ -12,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Control-only review moderation, separate from consumer catalog access. */
@@ -27,14 +26,12 @@ class ControlReviewController {
 
     @GetMapping("/control/reviews/summary")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    @Transactional(readOnly = true)
     ReviewSummary reviewSummary() {
         return service.summary();
     }
 
     @GetMapping("/control/reviews")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    @Transactional(readOnly = true)
     List<ControlReview> controlReviews(@RequestParam(required = false) Boolean published,
                                        @RequestParam(required = false) Integer rating,
                                        @RequestParam(defaultValue = "") String q,
@@ -49,7 +46,6 @@ class ControlReviewController {
 
     @GetMapping("/control/reviews/{id}")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     ControlReviewDetail controlReview(@PathVariable UUID id) {
         return service.detail(id);
     }
@@ -58,7 +54,6 @@ class ControlReviewController {
 
     @PutMapping("/control/reviews/{id}/publication")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    @Transactional
     ResponseEntity<Void> publishReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                        @Valid @RequestBody Publication publication) {
         service.publish(jwt.getSubject(), id, publication.published(), publication.reason());

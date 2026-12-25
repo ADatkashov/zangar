@@ -27,7 +27,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -82,7 +81,6 @@ class AnalyticsController {
 
     @GetMapping("/reports/export")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
-    @Transactional
     ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt actor, @RequestParam String type, @RequestParam OffsetDateTime from,
                                   @RequestParam OffsetDateTime to, @RequestParam(required = false) String group,
                                   @RequestParam(required = false) String city, @RequestParam(required = false) UUID categoryId,
@@ -109,7 +107,6 @@ class AnalyticsController {
     @PostMapping("/reports/templates")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Transactional
     Template createTemplate(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody TemplateBody body) {
         return templates.create(actor, body.name(), body.type(), body.params());
     }
@@ -117,7 +114,6 @@ class AnalyticsController {
     @DeleteMapping("/reports/templates/{id}")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Transactional
     void deleteTemplate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         templates.delete(actor, id);
     }

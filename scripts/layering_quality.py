@@ -48,6 +48,8 @@ def analyse(files):
             continue
         if layer != 'infrastructure' and re.search(r'\b(JdbcClient|JdbcTemplate|NamedParameterJdbcTemplate)\b', code):
             report('sql', 'JDBC access outside infrastructure')
+        if layer == 'api' and re.search(r'\bTransactional\b', code):
+            report('transaction', '@Transactional in the API layer')
         if layer == 'domain' and re.search(r'org\.springframework\.(web|jdbc)\b', code):
             report('domain', 'Spring web or JDBC in the domain')
 

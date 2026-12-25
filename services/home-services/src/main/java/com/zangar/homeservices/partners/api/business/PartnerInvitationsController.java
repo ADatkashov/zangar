@@ -13,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Invitations into the caller's business (ADR 015); acceptance by the invited applicant. */
@@ -30,7 +29,6 @@ class PartnerInvitationsController {
 
     @PostMapping("/partner/invitations")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<InviteView> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Invite body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(jwt.getSubject(), body.phone(), body.role()));
     }
@@ -43,7 +41,6 @@ class PartnerInvitationsController {
 
     @DeleteMapping("/partner/invitations/{id}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         service.revoke(jwt.getSubject(), id);
         return ResponseEntity.noContent().build();
@@ -52,7 +49,6 @@ class PartnerInvitationsController {
     /** Called by the Business app after sign-in: claims the invitation waiting for the caller's verified phone. */
     @PostMapping("/business-onboarding/invitation/accept")
     @PreAuthorize("hasAuthority('ROLE_business_applicant')")
-    @Transactional
     Map<String, String> accept(@AuthenticationPrincipal Jwt jwt) {
         return Map.of("role", service.accept(jwt.getSubject()));
     }

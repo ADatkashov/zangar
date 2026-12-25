@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import static com.zangar.homeservices.shared.Texts.blankToNull;
 
 /** The owning partner's maintenance of service content; another tenant's service or specialist is indistinguishable from a missing one. */
@@ -41,6 +42,7 @@ public class PartnerContentService {
         return images.prepare("catalog/services/" + id, spec);
     }
 
+    @Transactional
     public void confirmCover(String subject, UUID id, ImageSpec spec) {
         ownOffer(partnerOf(subject), id);
         repo.setCover(id, images.confirm("catalog/services/" + id, spec));
@@ -56,17 +58,20 @@ public class PartnerContentService {
         return repo.gallery(id, images::url);
     }
 
+    @Transactional
     public void hideImage(String subject, UUID id, UUID imageId) {
         ownOffer(partnerOf(subject), id);
         if (repo.hideImage(id, imageId) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "gallery_image_not_found", "Gallery image not found");
     }
 
+    @Transactional
     public void confirmImage(String subject, UUID id, ImageSpec spec) {
         ownOffer(partnerOf(subject), id);
         String key = images.confirm("catalog/services/" + id + "/gallery", spec);
         repo.addImage(id, key, spec.revision());
     }
 
+    @Transactional
     public void setContent(String subject, UUID id, Content body) {
         ownOffer(partnerOf(subject), id);
         repo.setContent(id, blankToNull(body.titleKk()), blankToNull(body.titleEn()), blankToNull(body.summaryKk()), blankToNull(body.summaryEn()),
@@ -85,6 +90,7 @@ public class PartnerContentService {
         }
     }
 
+    @Transactional
     public void link(String subject, UUID id, UUID specialistId) {
         UUID partner = partnerOf(subject);
         ownOffer(partner, id);
@@ -92,6 +98,7 @@ public class PartnerContentService {
         repo.linkSpecialist(id, specialistId);
     }
 
+    @Transactional
     public void unlink(String subject, UUID id, UUID specialistId) {
         UUID partner = partnerOf(subject);
         ownOffer(partner, id);
@@ -99,6 +106,7 @@ public class PartnerContentService {
         repo.unlinkSpecialist(id, specialistId);
     }
 
+    @Transactional
     public void setProfile(String subject, UUID id, Profile body) {
         ownSpecialist(partnerOf(subject), id);
         repo.setSpecialistProfile(id, body.specialtyRu().strip(), blankToNull(body.specialtyKk()), blankToNull(body.specialtyEn()),
@@ -110,6 +118,7 @@ public class PartnerContentService {
         return images.prepare("catalog/specialists/" + id, spec);
     }
 
+    @Transactional
     public void confirmPhoto(String subject, UUID id, ImageSpec spec) {
         ownSpecialist(partnerOf(subject), id);
         repo.setSpecialistPhoto(id, images.confirm("catalog/specialists/" + id, spec));

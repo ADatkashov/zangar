@@ -19,7 +19,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,14 +60,12 @@ class BusinessPaymentController {
 
     @PostMapping("/partner/orders/{id}/payment/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     OrderPayment confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ConfirmReceipt in) {
         return payments.confirm(jwt.getSubject(), id, in.amountTenge(), in.method());
     }
 
     @PostMapping("/partner/orders/{id}/payment/reject")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     OrderPayment reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Reason in) {
         return payments.reject(jwt.getSubject(), id, in.reason().strip());
     }

@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Pro: assignments and everything the partner, the customer, Control or the system did on the specialist's jobs. */
@@ -26,7 +25,6 @@ class ProNotificationController {
 
     @PostMapping("/pro/notifications/read")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    @Transactional
     ResponseEntity<Void> proRead(@AuthenticationPrincipal Jwt jwt) {
         notifications.markRead(Viewer.PRO, jwt.getSubject());
         return ResponseEntity.noContent().build();
@@ -34,7 +32,6 @@ class ProNotificationController {
 
     @PostMapping("/pro/notifications/{id}/read")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    @Transactional
     ResponseEntity<Void> proReadOne(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         return notifications.markOneRead(Viewer.PRO, jwt.getSubject(), id)
                 ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();

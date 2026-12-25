@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** The customer's favourite services. The subject always comes from the token. */
@@ -28,7 +27,6 @@ class FavoriteController {
      */
     @GetMapping("/me/favorites")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional(readOnly = true)
     List<ServiceItem> favorites(@AuthenticationPrincipal Jwt jwt,
                                                          @RequestParam(defaultValue = "ru") String langParam) {
         return favorites.favorites(jwt.getSubject(), langParam);
@@ -37,7 +35,6 @@ class FavoriteController {
     /** Idempotent: marking an already favourite service again is a no-op. Only active services can be added. */
     @PutMapping("/me/favorites/{serviceId}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     ResponseEntity<Void> addFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
         favorites.add(jwt.getSubject(), serviceId);
         return ResponseEntity.noContent().build();
@@ -46,7 +43,6 @@ class FavoriteController {
     /** Idempotent: removing a service that is not a favourite is a no-op. */
     @DeleteMapping("/me/favorites/{serviceId}")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    @Transactional
     ResponseEntity<Void> removeFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
         favorites.remove(jwt.getSubject(), serviceId);
         return ResponseEntity.noContent().build();

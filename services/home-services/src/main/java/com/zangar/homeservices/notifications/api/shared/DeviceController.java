@@ -7,7 +7,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** Push registration and preferences: one URL for all four applications, told apart by the {@code app} value. */
@@ -20,7 +19,6 @@ class DeviceController {
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_business', 'ROLE_pro', 'ROLE_control')")
     @PutMapping("/devices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Transactional
     void register(Authentication auth, @RequestBody Device d) {
         devices.register(auth, d);
     }

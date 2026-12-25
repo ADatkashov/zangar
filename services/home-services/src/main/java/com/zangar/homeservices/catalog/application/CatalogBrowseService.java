@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The catalog as guests and customers search it: validation and the city default. */
 @Service
@@ -22,6 +23,7 @@ public class CatalogBrowseService {
         this.images = images;
     }
 
+    @Transactional(readOnly = true)
     public CategoryPage categories(String subject, String city, String lang, String query, UUID categoryId, int page, int size) {
         String language = CatalogLanguage.of(lang);
         if (query.length() > 120 || page < 0 || size < 1 || size > 100
@@ -35,6 +37,7 @@ public class CatalogBrowseService {
         return repo.categories(language, citySlug, query, categoryId, page, size, images::url);
     }
 
+    @Transactional(readOnly = true)
     public ServicePage services(String subject, String city, String lang, String query, UUID categoryId, String sort, Integer minPrice, Integer maxPrice, BigDecimal minRating, int page, int size) {
         String language = CatalogLanguage.of(lang);
         if (query.length() > 120 || page < 0 || size < 1 || size > 100
@@ -59,6 +62,7 @@ public class CatalogBrowseService {
         return repo.services(language, citySlug, order, me, query, categoryId, minPrice, maxPrice, minRating, page, size, images::url);
     }
 
+    @Transactional(readOnly = true)
     public MasterPage masters(String subject, String city, String lang, String query, int page, int size) {
         String language = CatalogLanguage.of(lang);
         if (query.length() > 120 || page < 0 || size < 1 || size > 100
@@ -72,6 +76,7 @@ public class CatalogBrowseService {
         return repo.masters(language, citySlug, query, page, size, images::url);
     }
 
+    @Transactional(readOnly = true)
     public CompanyPage companies(String subject, String city, String query, int page, int size) {
         if (query.length() > 120 || page < 0 || size < 1 || size > 100
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {

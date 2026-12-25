@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /** The catalog search tabs. Public: a consumer token personalizes city and favourites. */
@@ -20,7 +19,6 @@ class CatalogBrowseController {
     }
 
     @GetMapping("/me/catalog/categories")
-    @Transactional(readOnly = true)
     CategoryPage categories(@AuthenticationPrincipal Jwt jwt,
                             @RequestParam(required = false) String city,
                             @RequestParam(defaultValue = "ru") String lang,
@@ -36,7 +34,6 @@ class CatalogBrowseController {
      * rating and the caller's favourite flag. The category list above stays the entry point; this answers "what is inside a category".
      */
     @GetMapping("/me/catalog/services")
-    @Transactional(readOnly = true)
     ServicePage services(@AuthenticationPrincipal Jwt jwt,
                          @RequestParam(required = false) String city,
                          @RequestParam(defaultValue = "ru") String lang,
@@ -56,7 +53,6 @@ class CatalogBrowseController {
      * ("Алмат С.") leaves the server; the rating counts published reviews on completed jobs only.
      */
     @GetMapping("/me/catalog/masters")
-    @Transactional(readOnly = true)
     MasterPage masters(@AuthenticationPrincipal Jwt jwt,
                        @RequestParam(required = false) String city,
                        @RequestParam(defaultValue = "ru") String lang,
@@ -71,7 +67,6 @@ class CatalogBrowseController {
      * reviews on completed orders of the partner's offers; the cover is the first active offer's main photo.
      */
     @GetMapping("/me/catalog/companies")
-    @Transactional(readOnly = true)
     CompanyPage companies(@AuthenticationPrincipal Jwt jwt,
                           @RequestParam(required = false) String city,
                           @RequestParam(defaultValue = "") String query,
