@@ -1,5 +1,13 @@
 # Next task
 
+## External navigation in all four apps, 2026-12-25
+- `packages/zangar_maps_launcher`: 2GIS, Google Maps, Яндекс Карты/Навигатор, Apple Maps by deep link; sheet, remembered navigator (settings), web map or copy-address fallback. Only backend coordinates leave the app. ZANGAR (KUNDE) in-app maps unchanged. ADR-010 update.
+- Android wired in Client, Business, Pro (replaces the Google-only directions channel), Control. Local: all analyze clean; tests Client 421, Business 253, Pro 317, Control 363, package 11; architecture and complexity gates pass.
+- Not verified: any device or emulator run with real navigators, APK build locally, design-reference comparison (the new buttons are additions the references do not show).
+- iOS: `LSApplicationQueriesSchemes` (dgis, comgooglemaps, yandexmaps, yandexnavi, maps) for the four apps after #927 (iOS projects) merges; also drop its now-unused Pro `DirectionsChannel` in AppDelegate.
+- Contract gaps: client `OrderCard`/`OrderDetail` have no coordinates (details screen reads the booking request); partner/business profiles have address only.
+- Owner: Yandex opens only 5 unsigned links per device per 24 h; an access key (signed on the backend) is needed for more. Yandex data terms for staff use need legal review (package README).
+
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.
