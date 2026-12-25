@@ -27,6 +27,8 @@ class ProDispute {
   final DateTime createdAt;
   final DateTime? resolvedAt;
 
+  bool get isOpen => status == 'open';
+
   /// Parses one `ProDispute` of the API (services/home-services/api/openapi.yaml).
   factory ProDispute.fromJson(Map<String, dynamic> j) => ProDispute(
     id: j['id'] as String,

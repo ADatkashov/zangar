@@ -291,7 +291,7 @@ class HttpJobsApi implements JobsApi {
         : EstimateLineKind.service,
     title: j['title'] as String,
     qty: (j['qty'] as num).toInt(),
-    unit: (j['unit'] as String?) ?? 'шт',
+    unit: (j['unit'] as String?) ?? unitPieces,
     unitPriceTenge: (j['unitPriceTenge'] as num).toInt(),
   );
 
