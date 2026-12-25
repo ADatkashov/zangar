@@ -6,6 +6,7 @@ import '../account/account_scope.dart';
 import '../account/reviews_screen.dart' show shortDate;
 import '../payments/payment_config.dart';
 import '../shell/preference_widgets.dart' show settingsHeader;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 
 /// Delete account: files a real deletion request (`/api/v1/me/account-deletion`) after an explicit confirmation.
@@ -21,7 +22,7 @@ class DeleteAccountScreen extends StatefulWidget {
 }
 
 class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
-  static const _danger = Color(0xFFD92D20);
+  static const _danger = refDanger;
   bool _understood = false;
   bool _busy = false;
   bool _started = false;

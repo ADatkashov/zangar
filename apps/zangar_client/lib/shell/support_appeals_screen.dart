@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/thread_screens.dart';
+import '../ui/ref_colors.dart';
 import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort, formatTime;
@@ -152,7 +153,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
                                   child: Text(
                                     s['supportListFailed'],
                                     key: const Key('support-list-failed'),
-                                    style: zHomeText(size: u(28), color: const Color(0xFFD92D20)),
+                                    style: zHomeText(size: u(28), color: refDanger),
                                   ),
                                 ),
                               if (filtered.isEmpty && !center.loading)

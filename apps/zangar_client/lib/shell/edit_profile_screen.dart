@@ -11,6 +11,7 @@ import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
 import '../security/security_api.dart';
 import '../security/security_screen.dart';
+import '../ui/ref_colors.dart';
 import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/strings.dart';
 import 'addresses_screen.dart';
@@ -309,7 +310,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(height: u(20)),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: u(37)),
-                            child: Text(s['profileNameFailed'], key: const Key('profile-name-failed'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                            child: Text(s['profileNameFailed'], key: const Key('profile-name-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                           ),
                         ],
                       ],

@@ -8,6 +8,7 @@ import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show networkImage;
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
+import '../ui/ref_colors.dart';
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
@@ -494,7 +495,7 @@ class _Row extends StatelessWidget {
                     child: Container(width: u(18), height: u(18), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
                   )
                 else
-                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? const Color(0xFFD93A3A) : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
+                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? refDangerSoft : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
                 if (!last) Expanded(child: Container(width: u(4), color: c.dotIdle)),
               ]),
             ),

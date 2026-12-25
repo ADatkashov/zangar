@@ -7,6 +7,7 @@ import '../shell/city_api.dart';
 import '../shell/city_picker_screen.dart';
 import '../shell/scope.dart';
 import '../shell/user_profile.dart';
+import '../ui/ref_colors.dart';
 import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/sign_in_header.dart';
 import '../ui/strings.dart';
@@ -157,7 +158,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         _consent(s, c),
         if (_failed) ...[
           const SizedBox(height: 10),
-          Text(s['regFailed'], key: const Key('reg-failed'), style: zHomeText(size: 13, color: const Color(0xFFD92D20))),
+          Text(s['regFailed'], key: const Key('reg-failed'), style: zHomeText(size: 13, color: refDanger)),
         ],
         const SizedBox(height: 18),
         RefGradientButton(buttonKey: const Key('reg-create'), label: s['regCreate'], onPressed: _canCreate ? _create : null),

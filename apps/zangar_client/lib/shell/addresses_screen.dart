@@ -5,7 +5,9 @@ import '../checkout/address_map.dart';
 import '../checkout/checkout_api.dart' show GeoCity, GeoPlace;
 import '../checkout/scope.dart';
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../service_area.dart';
 import '../ui/components.dart';
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
 import 'address_menu.dart';
@@ -331,7 +333,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   }
 
   Future<void> _loadCity() async {
-    final slug = ShellScope.of(context).home.data?.city.slug ?? 'almaty';
+    final slug = ShellScope.of(context).home.data?.city.slug ?? defaultCitySlug;
     final api = CheckoutScope.of(context).api;
     try {
       final city = await api.cityBounds(slug);
@@ -524,7 +526,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               _field(key: const Key('address-comment'), controller: _comment),
                               if (_failed) ...[
                                 SizedBox(height: u(18)),
-                                Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                                Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                               ],
                               SizedBox(height: u(36)),
                               GradientPill(key: const Key('address-save'), label: s['saveAddress'], busy: _busy, onPressed: _busy ? null : _save),
@@ -727,7 +729,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         filled: true,
         fillColor: c.card,
         errorText: errorText,
-        errorStyle: zHomeText(size: u(25), color: const Color(0xFFD92D20)),
+        errorStyle: zHomeText(size: u(25), color: refDanger),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.cardBorder, width: 1.2)),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.cardBorder, width: 1.2)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.accent, width: 1.6)),

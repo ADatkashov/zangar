@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'ref_colors.dart';
 import 'ref_widgets.dart';
 
 /// Gem + wordmark at the top of the phone and code screens (references 26/27). The mark's artwork leaves air
@@ -42,7 +43,7 @@ class SignInLanguageSwitch extends StatelessWidget {
             decoration: BoxDecoration(
               color: h.card,
               borderRadius: BorderRadius.circular(17),
-              boxShadow: [BoxShadow(color: const Color(0xFF6D28D9).withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 3))],
+              boxShadow: [BoxShadow(color: refViolet.withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 3))],
             ),
             child: Padding(
               padding: const EdgeInsets.only(left: 10, right: 6),

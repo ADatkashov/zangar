@@ -5,6 +5,7 @@ import '../checkout/scope.dart' show CheckoutScope;
 import '../disputes/scope.dart' show ThreadsScope;
 import '../disputes/thread_controller.dart';
 import '../disputes/threads_api.dart' show SupportThreadRef;
+import '../ui/ref_colors.dart';
 import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/strings.dart';
 import '../ui/unsaved_guard.dart';
@@ -181,7 +182,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         decoration: BoxDecoration(
                           color: c.card,
                           borderRadius: BorderRadius.circular(u(24)),
-                          border: Border.all(color: _error != null ? const Color(0xFFD92D20) : c.cardBorder, width: _error != null ? 1.8 : 1.2),
+                          border: Border.all(color: _error != null ? refDanger : c.cardBorder, width: _error != null ? 1.8 : 1.2),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,7 +226,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         Text(
                           _error!,
                           key: const Key('support-error'),
-                          style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3),
+                          style: zHomeText(size: u(27), color: refDanger, height: 1.3),
                         ),
                       ],
                       SizedBox(height: u(36)),

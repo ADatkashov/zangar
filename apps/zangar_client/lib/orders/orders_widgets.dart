@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show networkImage;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
 import 'orders_models.dart';
@@ -310,7 +311,7 @@ class OrderCardView extends StatelessWidget {
                   else
                     Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: u(12), runSpacing: u(6), children: [
                       Text('${s['orYourRating']}:', style: zHomeText(size: u(26), color: c.hint)),
-                      Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 1; i <= 5; i++) Icon(i <= o.review!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(36), color: const Color(0xFFF5A623))]),
+                      Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 1; i <= 5; i++) Icon(i <= o.review!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(36), color: refStar)]),
                       Text(o.review!.published ? s['orReviewPublished'] : s['orReviewPending'], style: zHomeText(size: u(24), color: c.hint)),
                     ]),
                 ],
@@ -453,7 +454,7 @@ class StarRating extends StatelessWidget {
             onTap: () => onChanged(i),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? const Color(0xFFF5A623) : ZHomeColors.of(context).dotIdle),
+              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? refStar : ZHomeColors.of(context).dotIdle),
             ),
           ),
         ),

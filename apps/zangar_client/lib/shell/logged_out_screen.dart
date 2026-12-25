@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 
 /// Shown right after a real sign-out ("До новых встреч!", ref 46): sign in again, register
@@ -49,7 +50,7 @@ class LoggedOutScreen extends StatelessWidget {
                       height: 56,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
+                        gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: refCtaGradient),
                         borderRadius: BorderRadius.circular(28),
                       ),
                       child: Row(
@@ -127,7 +128,7 @@ class _FourPetalMark extends StatelessWidget {
           petal(0, 0, const Color(0xFF7C3AED)),
           petal(size - d, 0, const Color(0xFFB79CFF)),
           petal(0, size - d, const Color(0xFFA855F7)),
-          petal(size - d, size - d, const Color(0xFF6D28D9)),
+          petal(size - d, size - d, refViolet),
         ],
       ),
     );
