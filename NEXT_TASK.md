@@ -32,8 +32,10 @@
 
 ## Direct Payment Mode (ADR 019), 2026-12-25
 - Backend (migration V81, `zangar.payments.mode=direct` by default), OpenAPI 1.98.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
-- Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
-- Next: deploy V80 (iOS push) and V81 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
+- Merged as #943 (`6ac828c`). DEV: image `sha256:c96a6086…` (run 51778193000), V80 and V81 applied with runtime grants (DB run 51778890620), deployed (run 51779130654), DEV smoke 51779698834 passed.
+- APKs from the merge commit: client 51778193065, business 51778193007, pro 51778193026, control 51778193080.
+- Not verified: the payment screens against the DEV backend, on a device or captured on DEV; no owner reference exists for Business payment screens.
+- Next: DEV capture of the payment screens in the four apps (`dev-app-login-capture.yml`).
 
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
