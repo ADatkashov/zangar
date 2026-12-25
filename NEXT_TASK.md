@@ -1,5 +1,11 @@
 # Next task
 
+## iOS for the four apps, 2026-12-24 (PR #927)
+- Native iOS projects, iOS push (Home Services V80 + `zangar_push`), parity fixes, `iOS build` and TestFlight workflows. Status per app and evidence: `docs/mobile/IOS.md`.
+- All four apps: unsigned release build and simulator launch passed (run 51665701727). Nothing signed, uploaded or run on an iPhone.
+- Blocked on owner: `docs/mobile/IOS_OWNER_ACTIONS.md` (Apple enrolment, API key, signing key, app records, Firebase iOS apps, APNs key).
+- Next: after the owner adds the secrets, dispatch `ios-testflight-dev.yml` and check the first upload; deploy Home Services with V80 to DEV before testing iOS push.
+
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.

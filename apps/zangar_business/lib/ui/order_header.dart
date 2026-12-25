@@ -33,7 +33,7 @@ class OrderHeader extends StatelessWidget {
     final closed = order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
     final title =
         specialTitle ?? (order.orderNumber.isNotEmpty ? '${s['orderDetails']} №${order.orderNumber}' : s['orderDetails']);
-    return Container(
+    return ZIosStatusBarOnDark(child: Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -99,7 +99,7 @@ class OrderHeader extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _stepper(BuildContext context, Strings s) {

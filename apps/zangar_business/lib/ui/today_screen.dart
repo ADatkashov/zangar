@@ -170,7 +170,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Widget _header(Strings s) {
     final t = Theme.of(context).textTheme;
-    return SafeArea(
+    return ZIosStatusBarOnDark(child: SafeArea(
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, 0),
@@ -215,7 +215,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _body(Strings s) {
