@@ -45,27 +45,75 @@ multiset of string literals (SQL, error codes, rules).
 
 ## Progress matrix
 
-Status: `placed` = classes are in the layer packages; `done` = roles split, SQL in infrastructure,
-no findings for the module, tests and contract comparison green.
+`done` = roles split, use cases in `application`, SQL in `infrastructure`, no gate findings, service tests
+and contract comparison green.
 
 | Service | Module | Status |
 |---|---|---|
-| home-services | booking | placed |
-| home-services | orders | placed |
-| home-services | jobs | placed |
-| home-services | partners | placed |
-| home-services | specialists | placed |
-| home-services | catalog | placed |
-| home-services | reviews | placed |
-| home-services | disputes | placed |
-| home-services | media | placed |
-| home-services | payments | placed |
-| home-services | marketing, marketing/ai | placed |
-| home-services | support | placed |
-| home-services | analytics, clients, operators, settings, system | placed |
-| home-services | notifications, account, profile, addresses, onboarding, geo | placed |
-| beauty | appointment, catalog, partner, notifications, media | pending |
+| home-services | booking | done |
+| home-services | orders | done |
+| home-services | jobs | done |
+| home-services | partners | done |
+| home-services | specialists | done |
+| home-services | catalog | done |
+| home-services | reviews | done |
+| home-services | disputes | done |
+| home-services | media | done |
+| home-services | payments | done |
+| home-services | marketing | done |
+| home-services | marketing/ai | done |
+| home-services | support | done |
+| home-services | analytics | done |
+| home-services | clients | done |
+| home-services | operators | done |
+| home-services | settings | done |
+| home-services | system | done |
+| home-services | notifications | done |
+| home-services | account | done |
+| home-services | profile | done |
+| home-services | addresses | done |
+| home-services | onboarding | done |
+| home-services | geo | done |
+| beauty | appointment | done |
+| beauty | catalog | done |
+| beauty | partner | done |
+| beauty | notifications | done |
+| beauty | media | done |
+
+`api/shared` holds the four controllers whose one URL serves several roles (devices in both services,
+geo lookups, account sessions). `web`, `security`, `config` and `shared` are technical packages.
+
+## Metrics, both services, production Java (main `bd77cdb` -> this refactoring)
+
+| Metric | Before | After |
+|---|---:|---:|
+| production files | 306 | 656 |
+| lines | 30295 | 40166 |
+| longest file | 434 | 432 |
+| files > 300 lines | 11 | 1 |
+| files > 200 lines | 33 | 11 |
+| controllers | 81 | 131 |
+| controllers mixing roles | 27 | 4 |
+| controllers running SQL | 27 | 0 |
+| controllers with @Transactional | 30 | 0 |
+| files running SQL outside infrastructure | 121 | 2 |
+| complexity estimate (methods + decisions) | 5217 | 6355 |
+| weighted decisions | 4011 | 3899 |
+| longest method, lines | 90 | 59 |
+| max distinct types in one class | 44 | 38 |
+| repeated 10-line windows | 312 | 288 |
+
+Line, file and complexity-estimate totals grew: splitting classes adds headers, imports and constructors,
+and the estimate counts every method. Decisions weighted by nesting went down. The two remaining files with
+SQL outside `infrastructure` are technical (`web/ControlAudit`, Beauty `security/TenantAccess`).
+
+## Known limits
+
+- Repositories of one module still read, and in places write, tables owned by another module; the gate checks
+  Java dependencies, not SQL table ownership.
+- Flutter applications are untouched; no device or DEV run was made for this refactoring.
 
 ## Baseline (main `bd77cdb`, before the refactoring)
 
 Home Services 454 tests, Beauty 64 tests, 0 failures, 0 skipped. 465 `/api/v1` operations (Home Services).
+After: Home Services 461, Beauty 64, 0 failures, 0 skipped.
