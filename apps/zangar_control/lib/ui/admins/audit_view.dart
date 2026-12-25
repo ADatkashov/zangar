@@ -12,6 +12,7 @@ const auditActions = [
   'operator.role_changed',
   'operator.deactivated',
   'operator.activated',
+  'operator.exported',
   'client.viewed',
   'client.orders_viewed',
   'client.addresses_viewed',

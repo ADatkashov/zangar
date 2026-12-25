@@ -72,6 +72,7 @@ const adminKk = <String, String>{
   'act.operator.role_changed': 'Рөл өзгертілді',
   'act.operator.deactivated': 'Әкімші өшірілді',
   'act.operator.activated': 'Қолжетімділік қайтарылды',
+  'act.operator.exported': 'Әкімшілер тізімін жүктеу',
   'act.client.viewed': 'Клиент карточкасын қарау',
   'act.client.orders_viewed': 'Клиент тапсырыстарын қарау',
   'act.client.addresses_viewed': 'Клиент мекенжайларын қарау',

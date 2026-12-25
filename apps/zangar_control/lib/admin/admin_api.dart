@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../disputes/models.dart';
 import '../disputes/disputes_api.dart';
 
 /// Operator roles (ADR-016). Wire codes are the snake_case names.
@@ -63,6 +64,9 @@ abstract interface class AdminApi {
     int limit = 20,
     int offset = 0,
   });
+
+  /// The list under the same filters as server CSV (audited).
+  Future<String> exportCsv({String? role, bool? active, String q = ''});
 
   Future<Operator> invite({
     required String subject,
@@ -201,6 +205,19 @@ class HttpAdminApi implements AdminApi {
       'offset': '$offset',
     }),
   );
+
+  @override
+  Future<String> exportCsv({String? role, bool? active, String q = ''}) async {
+    final res = await send(
+      () => _req('GET', '/admins/export', {
+        'role': ?role,
+        if (active != null) 'active': '$active',
+        if (q.isNotEmpty) 'q': q,
+      }),
+    ).timeout(timeout);
+    if (res.statusCode != 200) throw ControlApiException(res.statusCode, 'http_${res.statusCode}');
+    return utf8.decode(res.bodyBytes);
+  }
 
   @override
   Future<Operator> invite({
