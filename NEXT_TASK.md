@@ -1,5 +1,9 @@
 # Next task
 
+## R6 — Client saved addresses
+
+Moved the saved address model and HTTP contract out of the shell. HttpAddressApi uses the existing authorized transport. Cache and PUT share one field mapping, with the ID retained only in cache and URL. HttpBackend 769 → 747 lines, address_book.dart 207 → 150, new modules 74 and 39 lines. Estimated CC 162 → 165 including delegations, weighted branches 70 → 69. Analyzer and 56 tests passed, including three new cases for denied access and payload parity. Gate reports 27 size exceptions, zero cycles and zero boundary violations. Continue reducing HttpBackend by feature.
+
 ## R10 — Separate Home and service detail widgets
 
 Split Home (422 lines) and service details (439) by responsibility behind compatible exports. Largest module 258 lines. Shared the favorite token and retained the 48 dp touch targets from #889. Estimated CC 73 → 73 and weighted branches 47 → 47. Four repeated windows contain punctuation only. Both analyzers clean, 66 design tests including goldens and 51 Client tests including accessibility passed. All 16 Client captures match byte for byte on 0c4a957. No golden updates.
