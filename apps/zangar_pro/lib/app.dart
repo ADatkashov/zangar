@@ -207,7 +207,6 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
         navigatorKey: _navigator,
         title: 'ZANGAR Pro',
         debugShowCheckedModeBanner: false,
-        builder: (context, child) => MapsScope(launcher: _maps, child: child!),
         theme: proLightTheme(),
         darkTheme: proDarkTheme(),
         themeMode: _settings.themeMode,
@@ -218,6 +217,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
+        builder: (context, child) => MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!)),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

@@ -57,9 +57,9 @@ on:
         options: [none, ru, kk]
         default: none
       client_tour:
-        description: Client role - read-only sweep of the order, profile or settings screens
+        description: Client role - read-only screen sweep; photo uploads a profile photo through the picker and removes it
         type: choice
-        options: [none, orders, profile, settings, account, sessions, support]
+        options: [none, orders, profile, settings, account, sessions, support, photo]
         default: none
       verify_new_screens:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)

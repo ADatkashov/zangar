@@ -1,0 +1,104 @@
+name: iOS build
+# Unsigned iOS verification of the four Flutter apps: release device build plus a simulator
+# install/launch in light and dark appearance. No secrets. Analyze and unit tests stay in the
+# Linux app workflows; this one only proves what needs Xcode.
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - '!apps/**/*.md'
+      - '!apps/*/android/**'
+      - '!apps/*/test/**'
+      - 'packages/**'
+      - 'services/home-services/api/openapi.yaml'
+      - '.github/workflows/ios.yml'
+      - '.github/actions/ios-flutter-setup/**'
+      - 'scripts/ios/**'
+      - 'scripts/check_google_services.py'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - '!apps/**/*.md'
+      - '!apps/*/android/**'
+      - '!apps/*/test/**'
+      - 'packages/**'
+      - 'services/home-services/api/openapi.yaml'
+      - '.github/workflows/ios.yml'
+      - '.github/actions/ios-flutter-setup/**'
+      - 'scripts/ios/**'
+      - 'scripts/check_google_services.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # Every main commit keeps its own run: the TestFlight gate reads the result per SHA.
+  group: ios-build-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FLUTTER_VERSION: '3.50.1'
+  ZANGAR_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
+  ZANGAR_HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+jobs:
+  plan:
+    name: Affected apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Firebase client configs (Android and iOS)
+        run: python3 scripts/check_google_services.py
+      - id: apps
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) apps=$(python3 scripts/ios/affected_apps.py --base "$PR_BASE" --head "$PR_HEAD" --merge-base) ;;
+            push) apps=$(python3 scripts/ios/affected_apps.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA") ;;
+            *) apps=$(python3 scripts/ios/affected_apps.py) ;;
+          esac
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "iOS apps to build: \`$apps\`" >> "$GITHUB_STEP_SUMMARY"
+  build:
+    name: Build and launch (${{ matrix.app }})
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    runs-on: macos-26
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/ios-flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          app: ${{ matrix.app }}
+      - name: Release device build (unsigned)
+        working-directory: apps/zangar_${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          flutter build ios --release --no-codesign --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+          built=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)
+          test "$built" = "kz.zangar.$APP.dev" || { echo "::error::unexpected bundle id $built"; exit 1; }
+      - name: Simulator build
+        working-directory: apps/zangar_${{ matrix.app }}
+        run: flutter build ios --simulator --debug --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+      - name: Install, launch (light and dark), screenshot
+        run: bash scripts/ios/sim_smoke.sh apps/zangar_${{ matrix.app }}/build/ios/iphonesimulator/Runner.app shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zangar-${{ matrix.app }}-ios-simulator
+          path: shots
+          retention-days: 30
+          if-no-files-found: warn

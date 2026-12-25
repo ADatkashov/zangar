@@ -14,6 +14,7 @@ import 'job_cards.dart';
 import 'job_details_card.dart';
 import 'job_maps.dart';
 import 'job_progress.dart';
+import 'job_work_cards.dart';
 import 'job_status_banner.dart';
 import 'job_client_screen.dart';
 import 'assigned_job_card.dart';
@@ -315,7 +316,9 @@ class _JobScreenState extends State<JobScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Widget _photosCard() => JobPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl);
+  Widget _photosCard() => _job.status == JobStatus.inProgress
+      ? JobWorkPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl)
+      : JobPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl);
 
   String _title(Strings s) {
     final number = _job.orderNumber;

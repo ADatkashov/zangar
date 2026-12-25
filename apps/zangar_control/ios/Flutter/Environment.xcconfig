@@ -1,0 +1,2 @@
+// DEV is the default environment. PROD builds override APP_BUNDLE_ID in Signing.xcconfig (written by CI).
+APP_BUNDLE_ID=kz.zangar.control.dev

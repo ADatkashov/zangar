@@ -135,6 +135,22 @@ class NotificationApiTest extends IntegrationBase {
 
     @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
 
+    @Test void registersAnIosDeviceAndRejectsOtherPlatforms() throws Exception {
+        UUID installation = UUID.randomUUID();
+        String owner = UUID.randomUUID().toString();
+        String body = """
+                {"app":"client","platform":"%s","installationId":"%s","locale":"ru","token":"%s"}
+                """;
+        for (String platform : List.of("android","ios","web")) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/notifications/devices")
+                            .with(client(owner)).contentType("application/json")
+                            .content(body.formatted(platform,installation,UUID.randomUUID())))
+                    .andExpect("web".equals(platform) ? status().isBadRequest() : status().isNoContent());
+        }
+        org.assertj.core.api.Assertions.assertThat(db.sql("SELECT platform FROM notification_device WHERE installation_id=?")
+                .param(installation).query(String.class).single()).isEqualTo("ios");
+    }
+
     @Test void rotateRebindAndRevokeOnlyOwnInstallation() throws Exception {
         UUID installation = UUID.randomUUID();
         String a = UUID.randomUUID().toString(), b = UUID.randomUUID().toString();

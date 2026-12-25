@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/strings.dart';
@@ -31,24 +32,42 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   String? _baseline;
   bool _touched = false;
 
+  /// iOS only: a route with `canPop: false` loses the swipe-back gesture, so a clean form must allow the pop.
+  bool _swipeable = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_touched) _baseline = formSnapshot(context);
     });
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      WidgetsBinding.instance.addPostFrameCallback(_watchDirty);
+    }
   }
+
+  /// Re-evaluated after every drawn frame: any input change draws one. Does not schedule frames itself.
+  void _watchDirty(Duration _) {
+    if (!mounted) return;
+    // Before the first touch only focused typing counts: late-loaded data must not block the gesture.
+    final clean = widget.isDirty == null && !_touched && !_typing
+        ? true
+        : !_dirty;
+    if (clean != _swipeable) setState(() => _swipeable = clean);
+    WidgetsBinding.instance.addPostFrameCallback(_watchDirty);
+  }
+
+  bool get _typing =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EditableText>() !=
+      null;
 
   void _touch() {
     if (_touched) return;
     _touched = true;
     // Data may have loaded after the first frame: re-baseline on the first touch, unless a text field already has focus
     // (autofocus) and the operator may have typed before touching anything.
-    final typing =
-        FocusManager.instance.primaryFocus?.context
-            ?.findAncestorWidgetOfExactType<EditableText>() !=
-        null;
-    if (!typing || _baseline == null) _baseline = formSnapshot(context);
+    if (!_typing || _baseline == null) _baseline = formSnapshot(context);
   }
 
   bool get _dirty =>
@@ -65,7 +84,7 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: false,
+    canPop: _swipeable,
     onPopInvokedWithResult: _onPop,
     child: Listener(
       behavior: HitTestBehavior.translucent,

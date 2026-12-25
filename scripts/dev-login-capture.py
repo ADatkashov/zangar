@@ -798,6 +798,18 @@ def capture_business_screens(package, output):
         raise
 
 
+def _tap_team_menu_item(package, labels, description):
+    """Invite and team statistics sit in the team screen's «…» menu."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"More", "Ещё", "Тағы"}), "Business team menu", 30))
+    time.sleep(2)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), description, 20))
+    except RuntimeError:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # close the menu so the next step starts on the list
+        raise
+    time.sleep(2)
+
+
 @contextlib.contextmanager
 def _optional_step(package, step):
     """A failed step is logged and skipped; BACK returns to the tab bar so the tour can go on."""
@@ -886,8 +898,7 @@ def _business_flow(package, output):
         capture_png(screen("team"))
         # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Invite specialist", "Пригласить специалиста", "Маманды шақыру"}), "Business invite button", 20))
-            time.sleep(2)
+            _tap_team_menu_item(package, {"Invite specialist", "Пригласить сотрудника", "Маманды шақыру"}, "Business invite item")
             capture_png(screen("team-invite"))
             back()
         except RuntimeError as error:
@@ -895,9 +906,8 @@ def _business_flow(package, output):
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics button", 45))
+            _tap_team_menu_item(package, {"Team statistics", "Статистика команды", "Команда статистикасы"}, "Business team statistics item")
             stats_opened = True
-            time.sleep(2)
             wait_for(
                 package,
                 lambda tree: labelled(tree, {"Completed orders", "Завершённые заказы", "Аяқталған тапсырыстар"}) is not None,
@@ -1984,7 +1994,11 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix), verify_pay=verify_pay)
             return
 
-        if client_tour:
+        if client_tour == "photo":
+            import dev_client_photo
+
+            dev_client_photo.run(sys.modules[__name__], package, output)
+        elif client_tour:
             import dev_client_tour
 
             dev_client_tour.run(sys.modules[__name__], package, output, client_tour)
@@ -2046,7 +2060,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "sessions", "support"), help="Client role: read-only sweep of the order, profile or settings screens")
+    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "sessions", "support", "photo"), help="Client role: read-only sweep of the order, profile or settings screens; photo uploads and removes a profile photo")
     args = parser.parse_args()
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")

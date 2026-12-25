@@ -28,6 +28,9 @@ class ProfileGreenScaffold extends StatelessWidget {
   final Widget? bottom;
   final bool light;
 
+  Widget _statusBar(Widget header) =>
+      light ? header : ZIosStatusBarOnDark(child: header);
+
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
@@ -38,60 +41,62 @@ class ProfileGreenScaffold extends StatelessWidget {
       backgroundColor: light ? surface : const Color(0xFF065F46),
       body: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: light ? surface : null,
-              gradient: light ? null : _bandGradient,
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  4,
-                  6,
-                  4,
-                  subtitle == null ? ZSpace.sm : ZSpace.lg,
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        BackButton(color: fg),
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Manrope',
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: fg,
-                              height: 1.25,
+          _statusBar(
+            Container(
+              decoration: BoxDecoration(
+                color: light ? surface : null,
+                gradient: light ? null : _bandGradient,
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    4,
+                    6,
+                    4,
+                    subtitle == null ? ZSpace.sm : ZSpace.lg,
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          BackButton(color: fg),
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Manrope',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: fg,
+                                height: 1.25,
+                              ),
+                            ),
                             ),
                           ),
-                          ),
-                        ),
-                        // Mirrors the back button so the title stays centered.
-                        const SizedBox(width: kMinInteractiveDimension),
-                      ],
-                    ),
-                    if (subtitle != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: light ? z.muted : const Color(0xE6FFFFFF),
-                          ),
-                        ),
+                          // Mirrors the back button so the title stays centered.
+                          const SizedBox(width: kMinInteractiveDimension),
+                        ],
                       ),
-                  ],
+                      if (subtitle != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: light ? z.muted : const Color(0xE6FFFFFF),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

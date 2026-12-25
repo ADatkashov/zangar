@@ -216,7 +216,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(child ?? const SizedBox.shrink())))),
+      builder: (context, child) => MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink()))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

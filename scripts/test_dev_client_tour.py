@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import dev_client_photo
 import dev_client_tour
 
 
@@ -47,7 +48,7 @@ class ClientTourTest(unittest.TestCase):
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
         for part in ("settings", "account", "sessions", "support"):
             dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), part)
-        for name in ("my-reviews", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
+        for name in ("my-reviews", "edit-profile", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)
 
     def test_a_missing_screen_is_skipped_and_the_tour_goes_on(self):
@@ -64,6 +65,12 @@ class ClientTourTest(unittest.TestCase):
         source = Path(dev_client_tour.__file__).read_text()
         for label in ("Отправить", "Подтвердить", "Удалить", "Согласиться", "Сохранить"):
             self.assertNotIn(f'"{label}', source)
+
+    def test_the_photo_check_reads_the_picker_and_makes_a_real_png(self):
+        self.assertTrue(dev_client_photo.picture(8).startswith(b"\x89PNG"))
+        grid = [{"content-desc": "Albums"}, {"content-desc": "Photo taken on Dec 25, 2026"}]
+        self.assertEqual(dev_client_photo.thumbnail(grid), grid[1])
+        self.assertIsNone(dev_client_photo.thumbnail(grid[:1]))
 
 
 if __name__ == "__main__":

@@ -3,5 +3,5 @@
 useDefault = true
 
 [allowlist]
-description = "Firebase Android client configuration (public identifiers, not service-account keys). scripts/check_google_services.py rejects private keys."
-paths = ['''^apps/zangar_(client|business|pro|control)/android/app/google-services\.json$''']
+description = "Firebase Android and iOS client configuration (public identifiers, not service-account keys). scripts/check_google_services.py rejects private keys."
+paths = ['''^apps/zangar_(client|business|pro|control)/android/app/google-services\.json$''', '''^apps/zangar_(client|business|pro|control)/ios/Runner/GoogleService-Info\.plist$''']

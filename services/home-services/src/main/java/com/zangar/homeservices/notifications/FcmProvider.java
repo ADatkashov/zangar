@@ -9,6 +9,7 @@ import jakarta.annotation.PreDestroy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.function.Function;
@@ -133,17 +134,7 @@ final class FcmProvider implements PushProvider {
     public Result send(String token, PushContent content, Map<String,String> data) {
         FcmHttpTransport.reset();
         try {
-            // Channel per category; an app build that predates the channel falls back to its default channel.
-            // collapseKey + tag = eventId: a re-send of the same event replaces, never duplicates.
-            var android = AndroidConfig.builder().setTtl(600_000)
-                    .setPriority(content.high() ? AndroidConfig.Priority.HIGH : AndroidConfig.Priority.NORMAL)
-                    .setCollapseKey(data.get("eventId"))
-                    .setRestrictedPackageName("kz.zangar.zangar_" + data.get("app"))
-                    .setNotification(AndroidNotification.builder().setTag(data.get("eventId"))
-                            .setChannelId(content.category() == null ? CHANNEL_ID : content.category()).build()).build();
-            messaging().send(Message.builder().setToken(token).putAllData(data)
-                    .setNotification(Notification.builder().setTitle(content.title()).setBody(content.body()).build())
-                    .setAndroidConfig(android).build());
+            messaging().send(PushMessages.of(token, content, data, Instant.now()));
             return Result.SENT; // FCM accepted, not proof of device delivery
         } catch (FirebaseMessagingException e) {
             var code = e.getMessagingErrorCode();

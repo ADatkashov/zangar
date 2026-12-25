@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:zangar_push/zangar_push.dart';
@@ -89,6 +90,25 @@ void main() {
     await s.beforeSignOut();
     await s.signedIn();
     expect(calls.bodies.last['installationId'], first, reason: 'the installation id survives sign-out');
+  });
+
+  test('an iOS device registers as ios', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await s.start();
+    await s.signedIn();
+    expect(calls.bodies.single['platform'], 'ios');
+  });
+
+  test('a token that is not available yet stays pending and registers on resume', () async {
+    t.tokenValue = null;
+    await s.start();
+    await s.signedIn();
+    expect(s.status, PushStatus.pending);
+    expect(calls.requests, isEmpty);
+    t.tokenValue = 'tok-cccccccccccccccccccccccc';
+    await s.resume();
+    expect(s.status, PushStatus.registered);
   });
 
   test('a refused permission registers nothing', () async {

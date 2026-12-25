@@ -163,6 +163,7 @@ def profile(t):
         t.back()
     t.step("addresses", addresses)
     t.visit("my-reviews", "Мои отзывы", "Мои отзывы")
+    t.visit("edit-profile", "+7 701", "Редактировать профиль")
 
 
 def _open_settings(t):

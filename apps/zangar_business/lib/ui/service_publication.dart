@@ -121,7 +121,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
     // Server-side moderation may hold a new offer back: never claim it passed the check then.
     final pending = offer.awaitsModeration;
     final dark = theme.brightness == Brightness.dark;
-    return Scaffold(
+    return ZIosStatusBarOnDark(child: Scaffold(
       body: DecoratedBox(
         // Ref 39: the violet header fades into the page behind the illustration.
         decoration: BoxDecoration(
@@ -305,7 +305,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
