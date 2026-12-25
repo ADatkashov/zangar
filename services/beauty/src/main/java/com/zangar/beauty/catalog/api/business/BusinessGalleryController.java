@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -30,14 +29,12 @@ public class BusinessGalleryController {
 
     @GetMapping("/api/v1/partner/services/{id}/gallery")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional(readOnly = true)
     List<GalleryView> gallery(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return gallery.list(jwt, id);
     }
 
     @PostMapping("/api/v1/partner/services/{id}/gallery/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> galleryConfirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         gallery.confirm(jwt, id, spec);
         return ResponseEntity.noContent().build();
@@ -45,7 +42,6 @@ public class BusinessGalleryController {
 
     @DeleteMapping("/api/v1/partner/services/{id}/gallery/{imageId}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> galleryRemove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID imageId) {
         gallery.remove(jwt, id, imageId);
         return ResponseEntity.noContent().build();

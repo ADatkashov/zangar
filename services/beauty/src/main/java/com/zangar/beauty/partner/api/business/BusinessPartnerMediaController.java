@@ -9,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -28,7 +27,6 @@ public class BusinessPartnerMediaController {
 
     @PostMapping("/api/v1/partner/specialists/{id}/photo/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> specialistPhotoConfirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         media.confirmSpecialistPhoto(jwt, id, spec);
         return ResponseEntity.noContent().build();
@@ -42,7 +40,6 @@ public class BusinessPartnerMediaController {
 
     @PostMapping("/api/v1/partner/logo/confirm")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> logoConfirm(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ImageSpec spec) {
         media.confirmLogo(jwt, spec);
         return ResponseEntity.noContent().build();

@@ -5,7 +5,6 @@ import com.zangar.beauty.partner.domain.PartnerView;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,7 +17,6 @@ public class BusinessPartnerController {
 
     @GetMapping("/api/v1/partner/me")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional(readOnly = true)
     PartnerView me(@AuthenticationPrincipal Jwt jwt) {
         return partners.me(jwt);
     }

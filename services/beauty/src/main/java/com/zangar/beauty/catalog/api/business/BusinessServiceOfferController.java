@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,14 +23,12 @@ public class BusinessServiceOfferController {
 
     @GetMapping("/api/v1/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional(readOnly = true)
     List<ServiceView> services(@AuthenticationPrincipal Jwt jwt) {
         return offers.services(jwt);
     }
 
     @PostMapping("/api/v1/partner/services")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<ServiceView> createService(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ServiceWrite body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(offers.create(jwt, body));
@@ -39,7 +36,6 @@ public class BusinessServiceOfferController {
 
     @PutMapping("/api/v1/partner/services/{id}")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ServiceView updateService(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ServiceWrite body) {
         return offers.update(jwt, id, body);

@@ -9,7 +9,6 @@ import com.zangar.beauty.catalog.domain.ServiceView;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,14 +21,12 @@ public class CatalogController {
 
     @GetMapping("/api/v1/catalog/categories")
     @PreAuthorize(ANY_ROLE)
-    @Transactional(readOnly = true)
     List<CategoryView> categories(@RequestParam(defaultValue = "ru") String lang) {
         return catalog.categories(lang);
     }
 
     @GetMapping("/api/v1/catalog/services")
     @PreAuthorize(ANY_ROLE)
-    @Transactional(readOnly = true)
     ServicePage services(
             @RequestParam(required = false) String city,
             @RequestParam(defaultValue = "ru") String lang,
@@ -42,7 +39,6 @@ public class CatalogController {
 
     @GetMapping("/api/v1/catalog/services/{id}")
     @PreAuthorize(ANY_ROLE)
-    @Transactional(readOnly = true)
     ServiceView service(@PathVariable UUID id, @RequestParam(defaultValue = "ru") String lang) {
         return catalog.service(id, lang);
     }

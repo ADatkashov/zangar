@@ -12,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,21 +24,18 @@ public class BusinessSpecialistController {
 
     @GetMapping("/api/v1/partner/specialists")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional(readOnly = true)
     List<SpecialistView> specialists(@AuthenticationPrincipal Jwt jwt) {
         return specialists.specialists(jwt);
     }
 
     @PostMapping("/api/v1/partner/specialists")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<SpecialistView> createSpecialist(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SpecialistWrite body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(specialists.create(jwt, body));
     }
 
     @PutMapping("/api/v1/partner/specialists/{id}/availability")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    @Transactional
     ResponseEntity<Void> specialistAvailability(
             @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody AvailabilityWrite body) {
         specialists.setAvailability(jwt, id, body);
