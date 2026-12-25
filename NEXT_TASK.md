@@ -2,9 +2,10 @@
 
 ## Backend role-aware modular monolith (ADR-020), 2026-12-25
 - Home Services and Beauty restructured into `<module>/{api/<role>,application,domain,infrastructure}`; see `docs/engineering/BACKEND_MODULES.md` (matrix, metrics, limits). New gate `scripts/layering_quality.py`.
-- Local: Home Services 461 and Beauty 64 tests, 0 failures. OpenAPI and handler mappings (authorization, status) identical to `bd77cdb`. No migrations, no Flutter changes. Not deployed to DEV.
+- Local: Home Services 461 and Beauty 64 tests, 0 failures. OpenAPI and handler mappings (authorization, status) identical to `bd77cdb`. No migrations, no Flutter changes.
+- Merged as `e4b6957` (#955); all four Flutter app pipelines passed (analyze, tests, APK, emulator smoke). Home Services deployed to DEV (run 51841566961, `sha256:2b2f75bd…a92afb`, previous `sha256:c96a6086…fef6f`); DEV smoke run 51842168168 passed. Beauty is not deployed anywhere.
 - Found, not changed (behaviour preserved), needs a separate fix: promo reservations are never redeemed on payment or released on order cancellation (`PromoService.redeemOrder/releaseOrder/reverseOrder` have no lifecycle caller); posting a specialist support message is not transactional, so a rejected photo can leave the message saved (read from code, not reproduced).
-- Next: deploy both services to DEV and run the DEV smoke workflows; fix the two findings above.
+- Next: owner checks the four DEV APKs on a phone; fix the two findings above.
 
 ## R11 — Restore Pro order captures
 
