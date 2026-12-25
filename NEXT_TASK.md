@@ -14,7 +14,7 @@
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
 - Seen on DEV (APK 51648843220): orders list (run 51661203179) and team list (run 51667012880). Employee profile and tabs are NOT verified on DEV: the emulator disappears about 4 minutes after boot in every Business run (RenderThread segfault seen in one; cause not established; pinning 36.4.10 did not help).
-- Fixed locally, not yet seen on DEV: long names and the search/add captions in the team list are no longer cut; the capture script opens invite and team statistics from the «…» menu.
+- DEV run 51725432349 (APK 51723113801): the long name «Линк Специалист DEV» is shown in full in the team list (English UI, so the Russian search/add captions are checked locally only). The emulator disappeared again before invite, statistics and the employee profile.
 - Next: owner checks the tabs on a phone, or try another emulator GPU mode.
 
 ## Business — screen review finished, 2026-12-24
