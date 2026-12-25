@@ -38,6 +38,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python scripts/architecture_quality.py --base "$BASE"
+      - name: Backend layering, role isolation and module cycles (no baseline)
+        run: python scripts/layering_quality.py
       - name: Ratchet existing production complexity
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
