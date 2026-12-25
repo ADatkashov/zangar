@@ -28,6 +28,16 @@ const _photoPngs = [
 
 /// Picker stand-in for the photo-flow captures: always returns the same tiny
 /// PNG, so the preview dialog (ref 49) renders without a platform picker.
+/// Gallery with several images (ref 49).
+class _FakeGallery extends _FakePicker implements MultiPhotoPicker {
+  _FakeGallery(this.all) : super(all.first);
+
+  final List<Uint8List> all;
+
+  @override
+  Future<List<PickedPhoto>> pickMany(int limit) async => [for (final b in all) PickedPhoto(b, 'image/png')];
+}
+
 class _FakePicker implements PhotoPicker {
   _FakePicker(this.bytes);
 
@@ -302,7 +312,7 @@ void registerCompletionCaptures() {
   ) async {
     // padded to a phone-photo size (decoders ignore trailing bytes) so the queue shows real megabytes
     final shot = Uint8List(4400000)..setAll(0, base64Decode(_photoPngs[0]));
-    Widget section(JobStatus status, PhotoUploader uploader) {
+    Widget section(JobStatus status, PhotoUploader uploader, {PhotoPicker? picker}) {
       final api = tripApi();
       for (var i = 0; i < 3; i++) {
         api.photos_.add(
@@ -316,7 +326,7 @@ void registerCompletionCaptures() {
         job: api.jobs.firstWhere((j) => j.status == status),
         kind: PhotoKind.after,
         api: api,
-        picker: _FakePicker(shot),
+        picker: picker ?? _FakePicker(shot),
         uploader: uploader,
       ));
     }
@@ -376,13 +386,19 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro49',
-      section(JobStatus.inProgress, _FakeUploader()),
+      section(
+        JobStatus.inProgress,
+        _FakeUploader(),
+        picker: _FakeGallery([for (var i = 0; i < 5; i++) base64Decode(_photoPngs[i % 3])]),
+      ),
       logical: const Size(400, 800),
       settle: (t) async {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-add-tile')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('photo-camera')));
+        await t.tap(find.byKey(const Key('photo-gallery')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('photo-next')));
         await t.pumpAndSettle();
         // the preview decodes on a real async tick the fake clock skips
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
