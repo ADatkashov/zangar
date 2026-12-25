@@ -7,6 +7,7 @@ import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
+import com.zangar.beauty.catalog.domain.Languages;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -47,7 +48,7 @@ class AppointmentTransitions {
 
     /** A plain business or specialist action: no specialist change, no consumer reason. */
     AppointmentView apply(AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String actorSubject) {
-        return apply(scope, current, transition, transition.to(), actorSubject, null, null, false, "ru", false);
+        return apply(scope, current, transition, transition.to(), actorSubject, null, null, false, Languages.DEFAULT, false);
     }
 
     AppointmentView apply(

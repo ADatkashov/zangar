@@ -23,6 +23,10 @@ public final class PushWorker {
     private final java.util.concurrent.ScheduledExecutorService executor =
             Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("beauty-push").factory());
 
+    /** A push that failed this often, or is older than the outbox lifetime, is marked dead. */
+    private static final int MAX_ATTEMPTS = 7;
+    private static final int OUTBOX_TTL_HOURS = 24;
+
     public PushWorker(JdbcClient db, PushProvider provider, MeterRegistry metrics) {
         this.db = db;
         this.provider = provider;
@@ -37,8 +41,8 @@ public final class PushWorker {
                 db.sql("""
                     UPDATE notification_outbox SET status='dead', updated_at=now()
                     WHERE status IN ('queued','sending') AND due_at<=now()
-                    AND (attempts>=7 OR created_at<now()-interval '24 hours')
-                    """).update();
+                    AND (attempts>=:maxAttempts OR created_at<now()-:ttlHours*interval '1 hour')
+                    """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS).update();
                 for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
                     // Claim only as capacity becomes available.
                 }
@@ -80,10 +84,11 @@ public final class PushWorker {
             UPDATE notification_outbox SET status='sending', attempts=attempts+1,
               due_at=now()+interval '5 minutes', updated_at=now()
             WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
-              AND due_at<=now() AND attempts<7 AND created_at>=now()-interval '24 hours'
+              AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
               ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING id,attempts
-            """).query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);
+            """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
+                .query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);
         if (claim == null) return false;
         // Authorization is re-evaluated at send time: a removed member or a reassigned appointment gets nothing.
         Recipient recipient = db.sql("""
@@ -118,7 +123,7 @@ public final class PushWorker {
             status = switch (result) {
                 case SENT -> "accepted";
                 case FAILED -> "dead";
-                case RETRY -> claim.attempt == 7 ? "dead" : "queued";
+                case RETRY -> claim.attempt == MAX_ATTEMPTS ? "dead" : "queued";
                 case INVALID -> {
                     // A concurrent refresh must never revoke a fresh token.
                     db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")

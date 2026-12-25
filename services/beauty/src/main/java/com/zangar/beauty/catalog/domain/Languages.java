@@ -6,12 +6,14 @@ import org.springframework.http.HttpStatus;
 
 /** Supported content languages and the Russian fallback for untranslated catalog text. */
 public final class Languages {
-    private static final Set<String> LANGS = Set.of("ru", "kk", "en");
+    /** Language of staff views and of requests that do not ask for one. */
+    public static final String DEFAULT = "ru";
+    private static final Set<String> LANGS = Set.of(DEFAULT, "kk", "en");
 
     private Languages() {}
 
     public static String language(String lang) {
-        String value = lang == null ? "ru" : lang;
+        String value = lang == null ? DEFAULT : lang;
         if (!LANGS.contains(value)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_language", "Language must be ru, kk or en");
         }

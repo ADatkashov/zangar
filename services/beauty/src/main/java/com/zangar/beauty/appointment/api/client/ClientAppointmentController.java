@@ -69,7 +69,7 @@ public class ClientAppointmentController {
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<AppointmentView> list(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(defaultValue = "ru") String lang,
+            @RequestParam(defaultValue = Languages.DEFAULT) String lang,
             @RequestParam(required = false) String status) {
         return appointments.appointments(jwt.getSubject(), Languages.language(lang), status);
     }
@@ -79,7 +79,7 @@ public class ClientAppointmentController {
     AppointmentView detail(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
-            @RequestParam(defaultValue = "ru") String lang) {
+            @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return appointments.appointment(jwt.getSubject(), id, Languages.language(lang));
     }
 
