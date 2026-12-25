@@ -4,6 +4,10 @@
 
 Moved the saved address model and HTTP contract out of the shell. HttpAddressApi uses the existing authorized transport. Cache and PUT share one field mapping, with the ID retained only in cache and URL. HttpBackend 769 → 747 lines, address_book.dart 207 → 150, new modules 74 and 39 lines. Estimated CC 162 → 165 including delegations, weighted branches 70 → 69. Analyzer and 56 tests passed, including three new cases for denied access and payload parity. Gate reports 27 size exceptions, zero cycles and zero boundary violations. Continue reducing HttpBackend by feature.
 
+## R8 — Isolate Pro job transport, support and photos
+
+Jobs API 737 → 391 lines. Extracted the contract, authenticated transport, photo operations and support requests. Disputes and support share message reads and writes. Preserved all 28 HTTP method and route pairs, payment fields, response handling and notification read semantics. Size exceptions 27 → 26, cycles and boundary violations zero. Estimated CC 68 → 85 including delegation, weighted branches 29 → 28. Four new tests cover denial across 13 operations, message retries and idempotent creation. Analyzer clean. In isolation 389 passed with two pre-existing opt-in capture failures reproduced on 057c718. With #953 all 391 passed and six Pro captures matched byte for byte.
+
 ## R10 — Separate Home and service detail widgets
 
 Split Home (422 lines) and service details (439) by responsibility behind compatible exports. Largest module 258 lines. Shared the favorite token and retained the 48 dp touch targets from #889. Estimated CC 73 → 73 and weighted branches 47 → 47. Four repeated windows contain punctuation only. Both analyzers clean, 66 design tests including goldens and 51 Client tests including accessibility passed. All 16 Client captures match byte for byte on 0c4a957. No golden updates.
