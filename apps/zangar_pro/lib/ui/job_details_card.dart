@@ -40,6 +40,62 @@ class JobDetailsCard extends StatelessWidget {
 
   String _timeLine() => formatTimeRange(job.slot, job.slotEnd);
 
+  Widget _customerCard(BuildContext context, Strings s, ZangarColors z, bool dark) {
+    return JobSubCard(
+            key: const Key('job-customer-card'),
+            onTap: onClient,
+            child: Row(
+              children: [
+                Icon(Icons.person_outline, color: z.primary, size: 28),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['customer'],
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: z.muted,
+                          height: 1.2,
+                        ),
+                      ),
+                      Text(
+                        job.customerName!,
+                        key: const Key('job-customer'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_callable) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const Key('job-call'),
+                    tooltip: s['callCustomer'],
+                    onPressed: busy ? null : onCall,
+                    icon: Icon(Icons.call_outlined, color: z.primary, size: 26),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      backgroundColor: ProPalette.tile(dark),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -190,59 +246,7 @@ class JobDetailsCard extends StatelessWidget {
           JobCancelReason(category: job.cancelReasonCategory!),
         if (job.customerName != null) ...[
           const SizedBox(height: 8),
-          JobSubCard(
-            key: const Key('job-customer-card'),
-            onTap: onClient,
-            child: Row(
-              children: [
-                Icon(Icons.person_outline, color: z.primary, size: 28),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['customer'],
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: z.muted,
-                          height: 1.2,
-                        ),
-                      ),
-                      Text(
-                        job.customerName!,
-                        key: const Key('job-customer'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_callable) ...[
-                  const SizedBox(width: 8),
-                  IconButton(
-                    key: const Key('job-call'),
-                    tooltip: s['callCustomer'],
-                    onPressed: busy ? null : onCall,
-                    icon: Icon(Icons.call_outlined, color: z.primary, size: 26),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      backgroundColor: ProPalette.tile(dark),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+                    _customerCard(context, s, z, dark),
         ],
         if (job.status != JobStatus.cancelled && job.note != null && job.note!.trim().isNotEmpty) ...[
           const SizedBox(height: 8),

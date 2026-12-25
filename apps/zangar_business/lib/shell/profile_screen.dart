@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
@@ -9,6 +8,7 @@ import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
+import 'ref_card.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -164,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
                   ),
                   const SizedBox(height: ZSpace.lg),
-                  _navigatorCard(),
+                  const NavigatorCard(accent: _violet),
                   const SizedBox(height: ZSpace.lg),
                   FilledButton(
                     key: const Key('sign-out'),
@@ -182,20 +182,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// Which external navigator opens order addresses.
-  Widget _navigatorCard() {
-    final t = Theme.of(context).textTheme;
-    return _RefCard(
-      padding: EdgeInsets.zero,
-      child: ListTileTheme.merge(
-        iconColor: _violet,
-        titleTextStyle: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-        subtitleTextStyle: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
-        child: const NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: ZSpace.md)),
       ),
     );
   }
@@ -229,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (snapshot.hasError) {
           final t = Theme.of(context).textTheme;
           final z = ZangarColors.of(context);
-          return _RefCard(
+          return RefCard(
             key: const Key('company-error-card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,7 +259,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: ZSpace.md),
-          _RefCard(
+          RefCard(
             padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -331,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: const Key('company-hub'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RefCard(
+        RefCard(
           padding: EdgeInsets.zero,
           child: InkWell(
             key: const Key('company-edit'),
@@ -383,7 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (profile.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: ZSpace.md),
-            child: _RefCard(
+            child: RefCard(
               child: Text(
                 s['companyEmpty'],
                 key: const Key('company-empty'),
@@ -469,7 +455,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: ZSpace.md),
-            _RefCard(
+            RefCard(
               padding: EdgeInsets.zero,
               child: InkWell(
                 onTap: canEdit ? _editCompany : null,
@@ -627,7 +613,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: () => _openSupport(s),
     ));
 
-    return _RefCard(
+    return RefCard(
       padding: EdgeInsets.zero,
       child: Column(children: rows),
     );
@@ -635,21 +621,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 /// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({super.key, required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}

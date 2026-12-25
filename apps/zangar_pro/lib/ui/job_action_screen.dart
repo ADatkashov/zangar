@@ -339,18 +339,38 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
       children.add(card(facts));
     }
 
-    // Start/arrive happen on site: only the point is offered there.
-    children.add(const SizedBox(height: ZSpace.sm));
-    children.add(
-      JobMapButtons(
-        job: job,
-        showRoute: widget.action == JobAction.accept || widget.action == JobAction.depart,
-      ),
-    );
+    children.addAll(_mapButtons(job));
 
     // Buttons are pinned below the scrollable card (as on the estimate editor):
     // at 200% text / small heights the confirm action must stay reachable.
-    final bottomButtons = <Widget>[
+    return Scaffold(
+      appBar: proSubAppBar(context, title),
+      body: ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: children,
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _bottomButtons(context, s, z, confirmIcon, confirmLabel),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Start/arrive happen on site: only the point is offered there.
+  List<Widget> _mapButtons(Job job) => [
+    const SizedBox(height: ZSpace.sm),
+    JobMapButtons(job: job, showRoute: widget.action == JobAction.accept || widget.action == JobAction.depart),
+  ];
+
+
+  List<Widget> _bottomButtons(BuildContext context, Strings s, ZangarColors z, IconData confirmIcon, String confirmLabel) {
+    return <Widget>[
       actionPrimaryButton(
         _busy,
         _confirm,
@@ -397,23 +417,5 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
         ),
       ],
     ];
-
-    return Scaffold(
-      appBar: proSubAppBar(context, title),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: children,
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: bottomButtons,
-          ),
-        ),
-      ),
-    );
   }
 }
