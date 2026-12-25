@@ -92,7 +92,10 @@ class JobActionBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (depart && !busy) ...[const Icon(Icons.near_me_outlined, size: 24), const SizedBox(width: 10)],
+          if (!busy && (depart || next == JobAction.complete)) ...[
+            Icon(depart ? Icons.near_me_outlined : Icons.check_circle_outline, size: 24),
+            const SizedBox(width: 10),
+          ],
           Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
         ],
       ),
