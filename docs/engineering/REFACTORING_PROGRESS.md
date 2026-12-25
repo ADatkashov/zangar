@@ -1,5 +1,9 @@
 # Verified progress
 
+## R10 — Separate Home and service detail widgets
+
+Split Home (422 lines) and service details (439) by responsibility behind compatible exports. Largest module 258 lines. Shared the favorite token and retained the 48 dp touch targets from #889. Estimated CC 73 → 73 and weighted branches 47 → 47. Four repeated windows contain punctuation only. Both analyzers clean, 66 design tests including goldens and 51 Client tests including accessibility passed. All 16 Client captures match byte for byte on 0c4a957. No golden updates.
+
 ## Measured checkpoint at f1fc5b7
 
 Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked files 2052 → 2290. Zero Java or Dart parse errors. Maxima and counts above 1000 exclude test directories. Other columns include tests and parallel feature work.
