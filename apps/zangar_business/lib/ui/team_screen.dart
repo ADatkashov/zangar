@@ -28,6 +28,19 @@ class TeamScreen extends StatefulWidget {
 enum _TeamFilter { all, active, inactive }
 
 class _TeamScreenState extends State<TeamScreen> {
+  static const _toolbarFont = 14.0;
+
+  double _captionWidth(BuildContext context, String text, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: (style ?? DefaultTextStyle.of(context).style).copyWith(fontSize: _toolbarFont)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
   List<Specialist>? _list;
   final Map<String, SpecialistStats> _stats = {};
   int _generation = 0;
@@ -220,6 +233,7 @@ class _TeamScreenState extends State<TeamScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: s['teamSearch'],
+                  hintStyle: const TextStyle(fontSize: _toolbarFont),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
                   fillColor: const Color(0xFFF1EEFB),
@@ -237,13 +251,17 @@ class _TeamScreenState extends State<TeamScreen> {
                 onPressed: () => _edit(),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 icon: const Icon(Icons.add),
-                label: Text(s['teamAddEmployee'], maxLines: 1, overflow: TextOverflow.ellipsis),
+                label: Text(s['teamAddEmployee'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: _toolbarFont)),
               );
-              // Narrow screens or large text: stack the search field above the add button.
-              if (c.maxWidth < 380 || MediaQuery.textScalerOf(context).scale(14) > 18) {
+              // Side by side as on ref 47 only while both captions fit; otherwise the search sits above the button.
+              final row = (c.maxWidth - ZSpace.sm) / 11;
+              final fits = _captionWidth(context, s['teamSearch'], Theme.of(context).textTheme.bodyLarge) + 56 <= row * 5 &&
+                  _captionWidth(context, s['teamAddEmployee'], Theme.of(context).textTheme.labelLarge) + 56 <= row * 6;
+              if (!fits || MediaQuery.textScalerOf(context).scale(14) > 18) {
                 return Column(
                   children: [
                     SizedBox(height: 52, child: field),

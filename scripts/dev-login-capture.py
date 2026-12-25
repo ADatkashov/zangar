@@ -798,6 +798,18 @@ def capture_business_screens(package, output):
         raise
 
 
+def _tap_team_menu_item(package, labels, description):
+    """Invite and team statistics sit in the team screen's «…» menu."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"More", "Ещё", "Тағы"}), "Business team menu", 30))
+    time.sleep(2)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), description, 20))
+    except RuntimeError:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # close the menu so the next step starts on the list
+        raise
+    time.sleep(2)
+
+
 @contextlib.contextmanager
 def _optional_step(package, step):
     """A failed step is logged and skipped; BACK returns to the tab bar so the tour can go on."""
@@ -886,8 +898,7 @@ def _business_flow(package, output):
         capture_png(screen("team"))
         # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Invite specialist", "Пригласить специалиста", "Маманды шақыру"}), "Business invite button", 20))
-            time.sleep(2)
+            _tap_team_menu_item(package, {"Invite specialist", "Пригласить сотрудника", "Маманды шақыру"}, "Business invite item")
             capture_png(screen("team-invite"))
             back()
         except RuntimeError as error:
@@ -895,9 +906,8 @@ def _business_flow(package, output):
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics button", 45))
+            _tap_team_menu_item(package, {"Team statistics", "Статистика команды", "Команда статистикасы"}, "Business team statistics item")
             stats_opened = True
-            time.sleep(2)
             wait_for(
                 package,
                 lambda tree: labelled(tree, {"Completed orders", "Завершённые заказы", "Аяқталған тапсырыстар"}) is not None,
