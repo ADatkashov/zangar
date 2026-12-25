@@ -1,17 +1,19 @@
 package com.zangar.homeservices.marketing.ai.api.control;
 
-import com.zangar.homeservices.marketing.ai.application.AiMarketingService;
-import com.zangar.homeservices.web.ControlAudit;
+import com.zangar.homeservices.marketing.ai.application.AiModels.PlanResult;
+import com.zangar.homeservices.marketing.ai.application.AiModels.Settings;
+import com.zangar.homeservices.marketing.ai.application.AiModels.SettingsInput;
+import com.zangar.homeservices.marketing.ai.application.AiModels.Usage;
+import com.zangar.homeservices.marketing.ai.application.AiSettingsService;
+import com.zangar.homeservices.marketing.ai.application.control.AiAssistantAdminService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,42 +30,37 @@ class AiMarketingControlController {
 
     record PlanBody(@NotBlank @Size(max = 2000) String brief) {}
 
-    private final AiMarketingService ai;
-    private final JdbcClient jdbc;
+    private final AiSettingsService ai;
+    private final AiAssistantAdminService admin;
 
-    AiMarketingControlController(AiMarketingService ai, JdbcClient jdbc) {
+    AiMarketingControlController(AiSettingsService ai, AiAssistantAdminService admin) {
         this.ai = ai;
-        this.jdbc = jdbc;
+        this.admin = admin;
     }
 
     @GetMapping("/settings")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiMarketingService.Settings settings() {
+    Settings settings() {
         return ai.settings();
     }
 
     @PutMapping("/settings")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    @Transactional
-    AiMarketingService.Settings update(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody SettingsBody b) {
-        AiMarketingService.Settings s = ai.updateSettings(actor.getSubject(), new AiMarketingService.SettingsInput(b.autonomyLevel(),
+    Settings update(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody SettingsBody b) {
+        return admin.updateSettings(actor, new SettingsInput(b.autonomyLevel(),
                 b.emergencyStop(), b.externalOpsEnabled(), b.autopilotEnabled(), b.monthlyLimitMicroUsd(), b.maxDailySpendTenge(),
                 b.maxTotalSpendTenge()));
-        ControlAudit.record(jdbc, actor, "marketing.ai.settings", "level=" + b.autonomyLevel() + ",stop=" + b.emergencyStop());
-        return s;
     }
 
     @GetMapping("/usage")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiMarketingService.Usage usage() {
+    Usage usage() {
         return ai.usage();
     }
 
     @PostMapping("/plan")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiMarketingService.PlanResult plan(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PlanBody b) {
-        AiMarketingService.PlanResult r = ai.plan(actor.getSubject(), b.brief());
-        ControlAudit.record(jdbc, actor, "marketing.ai.plan", r.campaign().id().toString());
-        return r;
+    PlanResult plan(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PlanBody b) {
+        return admin.plan(actor, b.brief());
     }
 }

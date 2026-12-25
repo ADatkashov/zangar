@@ -1,39 +1,20 @@
-package com.zangar.homeservices.marketing.application;
+package com.zangar.homeservices.marketing.infrastructure;
 
-import com.zangar.homeservices.web.ApiException;
-import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Repository;
+import com.zangar.homeservices.marketing.application.control.DashboardModels.Activity;
+import com.zangar.homeservices.marketing.application.control.DashboardModels.BannerRow;
+import com.zangar.homeservices.marketing.application.control.DashboardModels.Point;
+import com.zangar.homeservices.marketing.application.control.DashboardModels.Source;
 
-/**
- * Marketing dashboard (slot 081). Every number is derived from stored first-party data: client banner events, paid orders
- * ({@code payment_intent}), promo redemptions and attribution touches. Nothing is invented; a number that cannot be
- * computed is listed in {@code unavailable}. "Marketing order" = a paid order with a redeemed/reserved promo or a prior
- * attribution touch of the same customer in the 30 days before the payment (last touch, best effort).
- */
-@Service
-public class MarketingDashboardService {
-    public record Kpi(long value, long previous) {}
-
-    public record Kpis(Kpi impressions, Kpi clicks, Kpi marketingOrders, Kpi promoUses, Long conversionBps, Long previousConversionBps) {}
-
-    public record Point(String day, long impressions, long clicks, long orders) {}
-
-    public record Source(String key, long orders) {}
-
-    public record BannerRow(UUID id, String title, boolean hasImage, long impressions, long clicks, Long ctrBps) {}
-
-    public record Activity(String at, String type, String title, String result) {}
-
-    public record Dashboard(String from, String to, Kpis kpis, List<Point> series, List<Source> sources, List<BannerRow> banners,
-                            List<Activity> activities, Map<String, String> definitions, List<MarketingOverviewService.Unavailable> unavailable) {}
-
+/** Read-only aggregates of the Control dashboard and overview, over stored first-party data only. */
+@Repository
+public class MarketingDashboardRepository {
     private static final String ATTRIBUTED_ORDERS = """
             WITH paid AS (
                 SELECT p.order_id, p.consumer_subject, p.created_at FROM payment_intent p
@@ -47,32 +28,17 @@ public class MarketingDashboardService {
                 FROM paid o)
             """;
 
+    /** Redeemed promo count and the discount with its funding split. */
+    public record PromoTotals(long redemptions, long discountTenge, long platformFundedTenge, long partnerFundedTenge) {}
+
     private final JdbcClient jdbc;
 
-    MarketingDashboardService(JdbcClient jdbc) {
+    MarketingDashboardRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    @Transactional(readOnly = true)
-    public Dashboard dashboard(OffsetDateTime from, OffsetDateTime to) {
-        if (!to.isAfter(from) || Duration.between(from, to).toDays() > 366) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_period", "The reporting period is invalid");
-        }
-        OffsetDateTime prevFrom = from.minus(Duration.between(from, to));
-        long[] cur = totals(from, to);
-        long[] prev = totals(prevFrom, from);
-        Kpis kpis = new Kpis(new Kpi(cur[0], prev[0]), new Kpi(cur[1], prev[1]), new Kpi(cur[2], prev[2]), new Kpi(cur[3], prev[3]),
-                bps(cur[2], cur[1]), bps(prev[2], prev[1]));
-        return new Dashboard(from.toString(), to.toString(), kpis, series(from, to), sources(from, to), banners(from, to), activities(from, to),
-                Map.of("marketingOrders", "Paid orders with a promo redemption or an attribution touch in the 30 days before payment (last touch)",
-                        "conversion", "Marketing orders divided by banner clicks in the period",
-                        "sources", "promo wins over campaign touch; other = touch without a campaign"),
-                List.of(new MarketingOverviewService.Unavailable("bannerOrders", "Banner clicks are not linked to orders (no click-to-order attribution)"),
-                        new MarketingOverviewService.Unavailable("adSpend", "No paid-ads spend ingestion; spend is limited to promo budgets")));
-    }
-
     /** impressions, clicks, marketing orders, promo uses for the window. */
-    private long[] totals(OffsetDateTime from, OffsetDateTime to) {
+    public long[] totals(OffsetDateTime from, OffsetDateTime to) {
         long[] ev = jdbc.sql("""
                 SELECT count(*) FILTER (WHERE name = 'banner_impression'), count(*) FILTER (WHERE name = 'banner_clicked')
                 FROM mkt_event WHERE occurred_at >= :f AND occurred_at < :t AND name IN ('banner_impression', 'banner_clicked')""")
@@ -84,11 +50,7 @@ public class MarketingDashboardService {
         return new long[] {ev[0], ev[1], orders, uses};
     }
 
-    private static Long bps(long orders, long clicks) {
-        return clicks > 0 ? orders * 10_000 / clicks : null;
-    }
-
-    private List<Point> series(OffsetDateTime from, OffsetDateTime to) {
+    public List<Point> series(OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql("""
                 WITH days AS (SELECT d::date AS day FROM generate_series((CAST(:f AS timestamptz) AT TIME ZONE 'Asia/Almaty')::date, ((CAST(:t AS timestamptz) - interval '1 second') AT TIME ZONE 'Asia/Almaty')::date, interval '1 day') d),
                 ev AS (SELECT (occurred_at AT TIME ZONE 'Asia/Almaty')::date AS day,
@@ -106,12 +68,12 @@ public class MarketingDashboardService {
                 .query((rs, n) -> new Point(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).list();
     }
 
-    private List<Source> sources(OffsetDateTime from, OffsetDateTime to) {
+    public List<Source> sources(OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql(ATTRIBUTED_ORDERS + "SELECT source, count(*) FROM tagged WHERE source IS NOT NULL GROUP BY source ORDER BY 2 DESC, 1")
                 .param("f", from).param("t", to).query((rs, n) -> new Source(rs.getString(1), rs.getLong(2))).list();
     }
 
-    private List<BannerRow> banners(OffsetDateTime from, OffsetDateTime to) {
+    public List<BannerRow> banners(OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql("""
                 SELECT b.id, b.title_ru, b.image_key IS NOT NULL,
                        count(e.id) FILTER (WHERE e.name = 'banner_impression'), count(e.id) FILTER (WHERE e.name = 'banner_clicked')
@@ -126,7 +88,7 @@ public class MarketingDashboardService {
     }
 
     /** Latest real marketing changes: campaign lifecycle events, promo creation, banner creation. */
-    private List<Activity> activities(OffsetDateTime from, OffsetDateTime to) {
+    public List<Activity> activities(OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql("""
                 SELECT at, type, title, result FROM (
                     SELECT e.created_at AS at, 'campaign' AS type, c.name AS title, e.action AS result
@@ -136,5 +98,27 @@ public class MarketingDashboardService {
                 ) x WHERE at >= :f AND at < :t ORDER BY at DESC LIMIT 10""")
                 .param("f", from).param("t", to)
                 .query((rs, n) -> new Activity(rs.getObject(1, OffsetDateTime.class).toString(), rs.getString(2), rs.getString(3), rs.getString(4))).list();
+    }
+
+    public Map<String, Long> campaignsByStatus() {
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        jdbc.sql("SELECT status, count(*) FROM mkt_campaign GROUP BY status ORDER BY status")
+                .query((rs, n) -> byStatus.put(rs.getString(1), rs.getLong(2))).list();
+        return byStatus;
+    }
+
+    public PromoTotals redeemedPromoTotals(OffsetDateTime from, OffsetDateTime to) {
+        return jdbc.sql("""
+                SELECT count(*), coalesce(sum(discount_tenge), 0), coalesce(sum(platform_funded_tenge), 0), coalesce(sum(partner_funded_tenge), 0)
+                FROM mkt_promo_redemption WHERE status = 'redeemed' AND updated_at >= :f AND updated_at < :t""")
+                .param("f", from).param("t", to)
+                .query((rs, n) -> new PromoTotals(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).single();
+    }
+
+    public Map<String, Long> eventsByName(OffsetDateTime from, OffsetDateTime to) {
+        Map<String, Long> events = new LinkedHashMap<>();
+        jdbc.sql("SELECT name, count(*) FROM mkt_event WHERE occurred_at >= :f AND occurred_at < :t GROUP BY name ORDER BY name")
+                .param("f", from).param("t", to).query((rs, n) -> events.put(rs.getString(1), rs.getLong(2))).list();
+        return events;
     }
 }

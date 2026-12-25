@@ -1,9 +1,13 @@
 package com.zangar.homeservices.marketing.api.control;
 
-import com.zangar.homeservices.marketing.application.MarketingDashboardService;
+import com.zangar.homeservices.marketing.application.control.MarketingDashboardService;
 import com.zangar.homeservices.marketing.application.MarketingFlags;
-import com.zangar.homeservices.marketing.application.MarketingListingService;
-import java.time.Duration;
+import com.zangar.homeservices.marketing.application.control.MarketingListingService;
+import com.zangar.homeservices.marketing.application.control.DashboardModels.Dashboard;
+import com.zangar.homeservices.marketing.application.control.ListingModels.CampaignPage;
+import com.zangar.homeservices.marketing.application.control.ListingModels.MailingPage;
+import com.zangar.homeservices.marketing.application.control.ListingModels.Page;
+import com.zangar.homeservices.marketing.application.control.ListingModels.PromoRow;
 import java.time.OffsetDateTime;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,16 +31,14 @@ class MarketingCenterController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    MarketingDashboardService.Dashboard dashboard(@RequestParam(required = false) OffsetDateTime from,
+    Dashboard dashboard(@RequestParam(required = false) OffsetDateTime from,
                                                   @RequestParam(required = false) OffsetDateTime to) {
-        OffsetDateTime end = to == null ? OffsetDateTime.now().plusDays(1) : to;
-        OffsetDateTime start = from == null ? end.minus(Duration.ofDays(30)) : from;
-        return dashboard.dashboard(start, end);
+        return dashboard.dashboard(from, to);
     }
 
     @GetMapping("/promos/page")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    MarketingListingService.Page<MarketingListingService.PromoRow> promos(
+    Page<PromoRow> promos(
             @RequestParam(required = false) String status, @RequestParam(required = false) String kind, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,
             @RequestParam(required = false) OffsetDateTime to,
@@ -47,7 +49,7 @@ class MarketingCenterController {
 
     @GetMapping("/campaigns/page")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    MarketingListingService.CampaignPage campaigns(
+    CampaignPage campaigns(
             @RequestParam(required = false) String status, @RequestParam(required = false) String channel,
             @RequestParam(required = false) String objective, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,
@@ -59,7 +61,7 @@ class MarketingCenterController {
 
     @GetMapping("/mailings")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    MarketingListingService.MailingPage mailings(
+    MailingPage mailings(
             @RequestParam(required = false) String channel, @RequestParam(required = false) String status, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,
             @RequestParam(required = false) OffsetDateTime to,

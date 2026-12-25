@@ -1,7 +1,8 @@
 package com.zangar.homeservices.marketing.ai.api.control;
 
 import com.zangar.homeservices.marketing.ai.application.AiApprovalService;
-import com.zangar.homeservices.web.ControlAudit;
+import com.zangar.homeservices.marketing.ai.application.AiModels.Approval;
+import com.zangar.homeservices.marketing.ai.application.control.AiApprovalAdminService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -10,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,47 +32,41 @@ class AiApprovalControlController {
     record DecisionBody(@NotBlank @Pattern(regexp = "approve|reject|cancel") String decision, @Size(max = 300) String note) {}
 
     private final AiApprovalService approvals;
-    private final JdbcClient jdbc;
+    private final AiApprovalAdminService admin;
 
-    AiApprovalControlController(AiApprovalService approvals, JdbcClient jdbc) {
+    AiApprovalControlController(AiApprovalService approvals, AiApprovalAdminService admin) {
         this.approvals = approvals;
-        this.jdbc = jdbc;
+        this.admin = admin;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_control')")
-    List<AiApprovalService.Approval> list(@RequestParam(required = false) @Pattern(regexp = "[A-Z_]{4,20}") String status) {
+    List<Approval> list(@RequestParam(required = false) @Pattern(regexp = "[A-Z_]{4,20}") String status) {
         return approvals.list(status);
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_control')")
     @ResponseStatus(HttpStatus.CREATED)
-    AiApprovalService.Approval request(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody RequestBodyDto b) {
-        AiApprovalService.Approval a = approvals.request(actor.getSubject(), b.campaignId(), b.rationale(), b.idempotencyKey());
-        ControlAudit.record(jdbc, actor, "marketing.ai.approval.request", a.id());
-        return a;
+    Approval request(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody RequestBodyDto b) {
+        return admin.request(actor, b.campaignId(), b.rationale(), b.idempotencyKey());
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiApprovalService.Approval get(@PathVariable UUID id) {
+    Approval get(@PathVariable UUID id) {
         return approvals.get(id);
     }
 
     @PostMapping("/{id}/decision")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiApprovalService.Approval decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody DecisionBody b) {
-        AiApprovalService.Approval a = approvals.decide(actor.getSubject(), id, b.decision(), b.note());
-        ControlAudit.record(jdbc, actor, "marketing.ai.approval." + b.decision(), id);
-        return a;
+    Approval decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody DecisionBody b) {
+        return admin.decide(actor, id, b.decision(), b.note());
     }
 
     @PostMapping("/{id}/execute")
     @PreAuthorize("hasAuthority('ROLE_control')")
-    AiApprovalService.Approval execute(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
-        AiApprovalService.Approval a = approvals.execute(actor.getSubject(), id);
-        ControlAudit.record(jdbc, actor, "marketing.ai.approval.execute", id + ":" + a.status());
-        return a;
+    Approval execute(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
+        return admin.execute(actor, id);
     }
 }

@@ -1,6 +1,5 @@
 package com.zangar.homeservices.marketing.application;
 
-import com.zangar.homeservices.marketing.domain.MarketingEvents;
 import com.zangar.homeservices.web.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -9,20 +8,22 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
+import com.zangar.homeservices.marketing.domain.MarketingEvents;
+import com.zangar.homeservices.marketing.infrastructure.MarketingEventRepository;
 
 /** Writes catalogued marketing events. Idempotent per (name, dedupe key); subjects are stored only as a salted hash. */
 @Service
 public class MarketingEventService {
-    private final JdbcClient jdbc;
+    private final MarketingEventRepository repository;
     private final ObjectMapper mapper;
     private final String salt;
 
-    MarketingEventService(JdbcClient jdbc, ObjectMapper mapper, @Value("${zangar.marketing.subject-hash-salt:zangar-dev-salt}") String salt) {
-        this.jdbc = jdbc;
+    MarketingEventService(MarketingEventRepository repository, ObjectMapper mapper,
+                          @Value("${zangar.marketing.subject-hash-salt:zangar-dev-salt}") String salt) {
+        this.repository = repository;
         this.mapper = mapper;
         this.salt = salt;
     }
@@ -50,18 +51,21 @@ public class MarketingEventService {
         } catch (RuntimeException e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_props", "Invalid event properties");
         }
-        return jdbc.sql("""
-                INSERT INTO mkt_event (name, schema_version, dedupe_key, subject_hash, service, city, campaign_id, props)
-                VALUES (:n, :v, :d, :s, :svc, :city, :c, CAST(:p AS jsonb))
-                ON CONFLICT (name, dedupe_key) DO NOTHING
-                """).param("n", name).param("v", def.version()).param("d", dedupeKey)
-                .param("s", subject == null ? null : hash(subject)).param("svc", service).param("city", city)
-                .param("c", campaignId).param("p", json).update() == 1;
+        return repository.insert(name, def.version(), dedupeKey, subject == null ? null : hash(subject), service, city, campaignId, json);
+    }
+
+    /** Records an event reported by a client; backend-owned events are refused. */
+    @Transactional
+    public void reportFromClient(String name, String dedupeKey, String subject, String service, String city, UUID campaignId,
+                                 Map<String, Object> props) {
+        if (!MarketingEvents.clientReportable(name)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "event_not_allowed", "This event cannot be reported by a client");
+        }
+        record(name, dedupeKey, subject, service, city, campaignId, props);
     }
 
     /** Number of events with this name by this subject in the last {@code minutes}. Used as an abuse limiter. */
     public long recentCount(String name, String subject, int minutes) {
-        return jdbc.sql("SELECT count(*) FROM mkt_event WHERE name = :n AND subject_hash = :s AND occurred_at > current_timestamp - make_interval(mins => :m)")
-                .param("n", name).param("s", hash(subject)).param("m", minutes).query(Long.class).single();
+        return repository.recentCount(name, hash(subject), minutes);
     }
 }
