@@ -593,29 +593,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       ));
     }
-    if (widget.onOpenPayments != null) {
-      addRow(row(
-        key: const Key('open-payments'),
-        icon: Icons.payments_outlined,
-        title: s['payHubTitle'],
-        onTap: widget.onOpenPayments,
-      ));
-    }
-    if (widget.onOpenReviews != null) {
-      addRow(row(
-        key: const Key('open-reviews'),
-        icon: Icons.star_outline,
-        title: s['reviewsTitle'],
-        onTap: widget.onOpenReviews,
-      ));
-    }
-    if (widget.onOpenDisputes != null) {
-      addRow(row(
-        key: const Key('open-disputes'),
-        icon: Icons.gavel_outlined,
-        title: s['disputesTitle'],
-        onTap: widget.onOpenDisputes,
-      ));
+    for (final (key, icon, title, onTap) in [
+      ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
+      ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
+      ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
+    ]) {
+      if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
     }
     addRow(row(
       key: const Key('open-support'),
