@@ -17,6 +17,10 @@ The aggregate CC estimate counts method bodies as well as decisions. For changed
 
 The remaining production file above 1000 lines is Control finance. Outstanding test files above 800 are Business ui_test.dart, design_capture_test.dart and mvp_batch_test.dart. Release validation remains open.
 
+## R10 — Separate phone input parsing, editing and flag rendering
+
+Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
+
 ## R4 — Beauty appointment scope
 
 Moved single-appointment reads to AppointmentReadRepository. Only three factories can construct AppointmentScope for consumer, partner and specialist. Updates still use the same bound predicates and transactional entry points. Added negative read and cancel assertions for a second consumer and verified the expected pending state in the owner assertion. AppointmentService 434 → 400 lines. Estimated cyclomatic sum 78 → 81, weighted score unchanged at 38. Integration validation pending CI.

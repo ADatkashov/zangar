@@ -9,6 +9,10 @@ Split Home (422 lines) and service details (439) by responsibility behind compat
 - Screen 49: several gallery photos per pick, preview with counter, arrows and thumbnails; no caption (no API field). Headless evidence only.
 - Next: DEV capture and a device check of the multi-photo picker; screen 33 first-screen fit.
 
+## R10 — Separate phone input parsing, editing and flag rendering
+
+Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
+
 ## External navigation in all four apps, 2026-12-25
 - `packages/zangar_maps_launcher`: 2GIS, Google Maps, Яндекс Карты/Навигатор, Apple Maps by deep link; sheet, remembered navigator (settings), web map or copy-address fallback. Only backend coordinates leave the app. ZANGAR (KUNDE) in-app maps unchanged. ADR-010 update.
 - Android wired in Client, Business, Pro (replaces the Google-only directions channel), Control. Local: all analyze clean; tests Client 421, Business 253, Pro 317, Control 363, package 11; architecture and complexity gates pass.
