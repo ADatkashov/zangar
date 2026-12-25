@@ -86,8 +86,7 @@ public final class PushWorker {
             WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
               AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
               ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id,attempts
-            """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
+            RETURNING id,attempts""").param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
                 .query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);
         if (claim == null) return false;
         // Authorization is re-evaluated at send time: a removed member or a reassigned appointment gets nothing.
