@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_info_card.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'job_progress.dart';
 import 'job_route_actions.dart';
 import 'job_route_strip.dart';
@@ -69,6 +70,9 @@ class JobActiveSummary extends StatelessWidget {
           gap,
           JobInfoCard(dense: true, rows: [_address(context, s), _time(s), ..._notes(s)]),
           gap,
+          // The route action follows in the row below.
+          JobMapButtons(job: job, showRoute: false),
+          gap,
           JobRouteActions(job: job, busy: busy, onDirections: onDirections, onCall: onCall),
         ],
         JobStatus.arrived => [
@@ -83,11 +87,15 @@ class JobActiveSummary extends StatelessWidget {
               ..._notes(s),
             ],
           ),
+          gap,
+          JobMapButtons(job: job),
         ],
         _ => [
           _workCard(context, s, banner),
           gap,
           JobInfoCard(dense: true, rows: [_address(context, s)]),
+          gap,
+          JobMapButtons(job: job),
           if (job.customerName != null) ...[gap, JobInfoCard(dense: true, rows: [_client(context, s)])],
           gap,
           JobWorkDetailsCard(job: job, estimate: _current, onEstimate: onEstimate),

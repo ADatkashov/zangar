@@ -167,6 +167,9 @@ void main() {
 
     await t.tap(find.byKey(const Key('menu-settings')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('settings-logout')), 200, scrollable: find.descendant(of: find.byKey(const Key('settings')), matching: find.byType(Scrollable)).first);
+    await t.ensureVisible(find.byKey(const Key('settings-logout')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('settings-logout')));
     await t.pumpAndSettle();
     // the confirmation asks first: cancelling keeps the session untouched

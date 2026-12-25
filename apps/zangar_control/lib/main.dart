@@ -11,6 +11,7 @@ import 'clients/client_directory_api.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -23,6 +24,7 @@ import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'shell/app_settings.dart';
+import 'shell/navigator_store.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
 import 'orders/orders_api.dart';
@@ -39,6 +41,7 @@ Future<void> main() async {
   final AuthorizedSend send;
   final String baseUrl;
   PushService? push; // Android only: the web console has no FCM registration
+  MapsLauncher? maps; // web console: web maps only, nothing to remember
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
@@ -49,6 +52,7 @@ Future<void> main() async {
     final store = KeystoreStore();
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
     settings = AppSettings(store: store);
+    maps = MapsLauncher(store: SecureNavigatorStore(store));
     await settings.load();
     late final PushService service;
     auth = ControlAuth(session: session, beforeSignOut: () => service.beforeSignOut());
@@ -97,6 +101,7 @@ Future<void> main() async {
       reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
       settings: settings,
       push: push,
+      maps: maps,
     ),
   );
   await auth.bootstrap();

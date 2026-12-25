@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'order_presentation.dart' show kindOf, priceText, statusLabel;
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 const _violet = Color(0xFF7025EF);
@@ -124,7 +125,10 @@ class EmployeeOrderCard extends StatelessWidget {
     final colors = ZangarColors.of(context);
     return ZCard(
       onTap: onTap,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
         children: [
           _left(context, s),
           const SizedBox(width: ZSpace.sm),
@@ -147,6 +151,9 @@ class EmployeeOrderCard extends StatelessWidget {
             ),
           ),
           Icon(Icons.chevron_right, color: colors.muted),
+        ],
+          ),
+          if (order.isOpen) OrderMapActions(order: order),
         ],
       ),
     );

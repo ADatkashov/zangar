@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../disputes/models.dart' show ControlApiException;
 import '../finance/finance_api.dart';
@@ -56,6 +57,10 @@ class OrderOverviewTab extends StatelessWidget {
           OrderSectionTitle(Icons.location_on_outlined, s['odAddress']),
           const SizedBox(height: ZSpace.sm),
           Text(o.address, style: t.bodyLarge),
+          if (o.address.isNotEmpty || o.hasMapPoint) ...[
+            const SizedBox(height: ZSpace.sm),
+            MapActionButtons(latitude: o.latitude, longitude: o.longitude, address: o.address),
+          ],
           if (o.hasMapPoint) ...[
             const SizedBox(height: ZSpace.md),
             ControlOrderMap(order: o),

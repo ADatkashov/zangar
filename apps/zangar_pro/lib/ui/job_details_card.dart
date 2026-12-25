@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
@@ -38,6 +39,62 @@ class JobDetailsCard extends StatelessWidget {
   }
 
   String _timeLine() => formatTimeRange(job.slot, job.slotEnd);
+
+  Widget _customerCard(BuildContext context, Strings s, ZangarColors z, bool dark) {
+    return JobSubCard(
+            key: const Key('job-customer-card'),
+            onTap: onClient,
+            child: Row(
+              children: [
+                Icon(Icons.person_outline, color: z.primary, size: 28),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s['customer'],
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: z.muted,
+                          height: 1.2,
+                        ),
+                      ),
+                      Text(
+                        job.customerName!,
+                        key: const Key('job-customer'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: z.ink,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_callable) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const Key('job-call'),
+                    tooltip: s['callCustomer'],
+                    onPressed: busy ? null : onCall,
+                    icon: Icon(Icons.call_outlined, color: z.primary, size: 26),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      backgroundColor: ProPalette.tile(dark),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -182,63 +239,14 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        // An accepted order keeps its one-tap route in the address row above.
+        JobMapButtons(job: job, showRoute: false),
         if (job.status == JobStatus.cancelled && job.cancelReasonCategory != null)
           JobCancelReason(category: job.cancelReasonCategory!),
         if (job.customerName != null) ...[
           const SizedBox(height: 8),
-          JobSubCard(
-            key: const Key('job-customer-card'),
-            onTap: onClient,
-            child: Row(
-              children: [
-                Icon(Icons.person_outline, color: z.primary, size: 28),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['customer'],
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: z.muted,
-                          height: 1.2,
-                        ),
-                      ),
-                      Text(
-                        job.customerName!,
-                        key: const Key('job-customer'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_callable) ...[
-                  const SizedBox(width: 8),
-                  IconButton(
-                    key: const Key('job-call'),
-                    tooltip: s['callCustomer'],
-                    onPressed: busy ? null : onCall,
-                    icon: Icon(Icons.call_outlined, color: z.primary, size: 26),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      backgroundColor: ProPalette.tile(dark),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+                    _customerCard(context, s, z, dark),
         ],
         if (job.status != JobStatus.cancelled && job.note != null && job.note!.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -328,7 +336,7 @@ class _AddressTrailing extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
     // En route the same action sits in the route action row above the card (ref 29).
-    if (job.status == JobStatus.accepted && job.street.trim().isNotEmpty) {
+    if (job.status == JobStatus.accepted && hasDestination(job)) {
       return IconButton(
         key: const Key('job-directions'),
         tooltip: Strings.of(context)['openDirections'],

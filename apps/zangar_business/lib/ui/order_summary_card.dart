@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'order_presentation.dart';
+import 'order_map_actions.dart';
 import 'strings.dart';
 import 'order_surface.dart';
 
@@ -190,6 +191,7 @@ class OrderSummaryCard extends StatelessWidget {
               ),
             ),
           ],
+          OrderMapActions(order: order),
           if (!compact) ...[_divider(context)],
           if (!compact) _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
           if (order.customerName != null) ...[

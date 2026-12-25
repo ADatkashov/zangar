@@ -8,7 +8,7 @@ import '../ui/biz_chrome.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
-part 'profile_ref_card.dart';
+import 'ref_card.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -168,6 +168,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
                   ),
                   const SizedBox(height: ZSpace.lg),
+                  const NavigatorCard(accent: _violet),
+                  const SizedBox(height: ZSpace.lg),
                   FilledButton(
                     key: const Key('sign-out'),
                     onPressed: widget.onSignOut,
@@ -217,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (snapshot.hasError) {
           final t = Theme.of(context).textTheme;
           final z = ZangarColors.of(context);
-          return _RefCard(
+          return RefCard(
             key: const Key('company-error-card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -261,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: ZSpace.md),
-          _RefCard(
+          RefCard(
             padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +321,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: const Key('company-hub'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RefCard(
+        RefCard(
           padding: EdgeInsets.zero,
           child: InkWell(
             key: const Key('company-edit'),
@@ -371,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (profile.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: ZSpace.md),
-            child: _RefCard(
+            child: RefCard(
               child: Text(
                 s['companyEmpty'],
                 key: const Key('company-empty'),
@@ -457,7 +459,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: ZSpace.md),
-            _RefCard(
+            RefCard(
               padding: EdgeInsets.zero,
               child: InkWell(
                 onTap: canEdit ? _editCompany : null,
@@ -623,7 +625,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: () => _openSupport(s),
     ));
 
-    return _RefCard(
+    return RefCard(
       padding: EdgeInsets.zero,
       child: Column(children: rows),
     );

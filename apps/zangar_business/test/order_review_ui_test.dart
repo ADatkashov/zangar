@@ -34,7 +34,7 @@ Order _withPhotos(int count) => Order(
 
 Future<void> _open(WidgetTester t, FakeApi api) async {
   await pump(t, api);
-  await t.tap(find.byKey(const Key('order-o1')));
+  await openCard(t, 'o1');
   await t.pumpAndSettle();
 }
 

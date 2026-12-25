@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../booking/models.dart';
 import '../orders/order_history_screen.dart';
@@ -92,6 +93,12 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         ZNextStep(title: s['coNext3'], subtitle: s['coNext3Sub'], done: started),
                         ZNextStep(title: s['coNext4'], subtitle: s['coNext4Sub'], done: status == BookingStatus.completed),
                       ]),
+                      // Only with a real point: a confirmation screen is not the place to offer copying one's own address.
+                      if (MapDestination.tryParse(r.draft.latitude, r.draft.longitude) != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0),
+                          child: Center(child: MapActionButtons(latitude: r.draft.latitude, longitude: r.draft.longitude, address: address)),
+                        ),
                     ]),
                   ),
                   ZCheckoutBar(

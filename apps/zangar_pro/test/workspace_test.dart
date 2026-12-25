@@ -376,6 +376,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       expect(find.byType(KundeMapView), findsOneWidget);
       expect(find.byKey(const Key('route-start')), findsOneWidget);
+      // External map next to the in-app one; the route button stays the pinned one.
+      expect(find.byKey(const Key('map-show')), findsOneWidget);
+      expect(find.byKey(const Key('map-route')), findsNothing);
       // No device position / routing: the chip and the route row are hidden, never faked.
       expect(find.byKey(const Key('route-distance-chip')), findsNothing);
       expect(find.byKey(const Key('route-row')), findsNothing);

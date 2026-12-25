@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/pro_auth.dart';
 import 'jobs/jobs_api.dart';
 import 'shell/app_settings.dart';
+import 'shell/navigator_store.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
 import 'ui/notifications_screen.dart';
@@ -110,6 +112,7 @@ class ProApp extends StatefulWidget {
     required this.api,
     this.settings,
     this.push,
+    this.maps,
   });
   final ProAuth auth;
   final JobsApi api;
@@ -120,12 +123,18 @@ class ProApp extends StatefulWidget {
   /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
   final PushService? push;
 
+
+  /// External navigation. Default: the installed navigators, remembered in the settings store.
+  final MapsLauncher? maps;
+
   @override
   State<ProApp> createState() => _ProAppState();
 }
 
 class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  late final MapsLauncher _maps = widget.maps ??
+      MapsLauncher(store: switch (_settings.store) { final store? => SecureNavigatorStore(store), null => null });
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
 
@@ -208,7 +217,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
-        builder: (context, child) => ZIosAdaptations(child: child!),
+        builder: (context, child) => MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!)),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

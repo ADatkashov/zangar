@@ -1241,6 +1241,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_maps_launcher:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_maps_launcher"
+      relative: true
+    source: path
+    version: "0.1.0"
   zangar_phone_signin:
     dependency: "direct main"
     description:

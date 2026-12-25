@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
@@ -108,6 +109,18 @@ class ProfileAppSettingsScreen extends StatelessWidget {
                     ThemeMode.system => s['themeSystem'],
                   },
                   onTap: () => showProfileThemeSheet(context, settings),
+                ),
+              ],
+            ),
+            const SizedBox(height: ZSpace.sm),
+            ProfileMenuCard(
+              children: [
+                ListTileTheme.merge(
+                  iconColor: z.primary,
+                  horizontalTitleGap: 14,
+                  titleTextStyle: t.bodyMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600, color: z.ink),
+                  subtitleTextStyle: t.bodySmall?.copyWith(fontSize: 12, color: z.muted),
+                  child: const NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: 14)),
                 ),
               ],
             ),

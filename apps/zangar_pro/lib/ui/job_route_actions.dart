@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 
-/// Ref 29: the action row under the route map - open navigation (real address or
-/// coordinates through the existing directions channel) and the platform-mediated
+/// Ref 29: the action row under the route map - open navigation (external navigator
+/// for the customer point, copy-address without one) and the platform-mediated
 /// call (the consumer number is never shown). The mock's chat button stays absent:
 /// there is no consumer-Pro messaging in the Pro MVP.
 class JobRouteActions extends StatelessWidget {
@@ -21,7 +22,7 @@ class JobRouteActions extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final canNavigate = job.street.trim().isNotEmpty || (job.latitude != null && job.longitude != null);
+    final canNavigate = hasDestination(job);
     final label = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
     final nav = FilledButton.icon(
       key: const Key('job-directions'),

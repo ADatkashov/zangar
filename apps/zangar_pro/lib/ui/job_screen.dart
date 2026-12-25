@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -13,6 +12,7 @@ import 'photo_kind_screen.dart';
 import 'strings.dart';
 import 'job_cards.dart';
 import 'job_details_card.dart';
+import 'job_maps.dart';
 import 'job_progress.dart';
 import 'job_work_cards.dart';
 import 'job_status_banner.dart';
@@ -133,25 +133,7 @@ class _JobScreenState extends State<JobScreen> {
     );
   }
 
-  Future<void> _openDirections() async {
-    const channel = MethodChannel('kz.zangar.zangar_pro/directions');
-    try {
-      // The exact customer point wins; the street text is the fallback for orders without one.
-      await channel.invokeMethod<void>('openDirections', {
-        'street': _job.street.trim(),
-        'latitude': _job.latitude,
-        'longitude': _job.longitude,
-      });
-      return;
-    } on PlatformException {
-      // Android could not open a supported application.
-    } on MissingPluginException {
-      // Directions are available through Android intents.
-    }
-    if (!mounted) return;
-    final s = Strings.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['directionsFailed'])));
-  }
+  Future<void> _openDirections() => openJobMap(context, _job);
 
   /// Applies a successful action result coming back from the confirm screen (refs 22/28/30/32)
   /// or from the inline complete dialog: the server answer replaces the local job wholesale.
