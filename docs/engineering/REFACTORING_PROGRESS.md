@@ -17,6 +17,9 @@ The remaining production file above 1000 lines is Control finance. Outstanding t
 
 Moved single-appointment reads to AppointmentReadRepository. Only three factories can construct AppointmentScope for consumer, partner and specialist. Updates still use the same bound predicates and transactional entry points. Added negative read and cancel assertions for a second consumer and verified the expected pending state in the owner assertion. AppointmentService 434 → 400 lines. Estimated cyclomatic sum 78 → 81, weighted score unchanged at 38. Integration validation pending CI.
 
+## R6 — Isolate Client catalog search requests
+
+Moved three search queries into CatalogSearchQueries (49 lines) using the existing authorized transport. HttpBackend 795 → 769 lines. Preserved URL order, pagination, filters and shared favorite writes. Weighted branches 40 → 40, estimated CC 123 → 127 including delegation and the shared GET method. Extracted a shared denial fixture and added two tests covering 401 and 403 with correlation IDs across all tabs. Analyzer clean and 46 tests passed across search, security, backend and favorites.
 ## R4 — Beauty appointment reads
 
 Moved consumer, partner, Pro and Control appointment lists, Control detail and idempotency lookup to AppointmentReadRepository (83 lines). AppointmentService 478 to 434 lines. CC estimate 72 to 78, weighted branches unchanged at 38. SQL literals and transaction annotations preserved. Added AppointmentApiTest assertions for owners and unrelated consumers and partners. JVM checks require CI because local Gradle distribution downloads fail.

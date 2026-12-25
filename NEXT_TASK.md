@@ -13,6 +13,9 @@
 - Contract gaps: client `OrderCard`/`OrderDetail` have no coordinates (details screen reads the booking request); partner/business profiles have address only.
 - Owner: Yandex opens only 5 unsigned links per device per 24 h; an access key (signed on the backend) is needed for more. Yandex data terms for staff use need legal review (package README).
 
+## R6 — Isolate Client catalog search requests
+
+Moved three search queries into CatalogSearchQueries (49 lines) using the existing authorized transport. HttpBackend 795 → 769 lines. Preserved URL order, pagination, filters and shared favorite writes. Weighted branches 40 → 40, estimated CC 123 → 127 including delegation and the shared GET method. Extracted a shared denial fixture and added two tests covering 401 and 403 with correlation IDs across all tabs. Analyzer clean and 46 tests passed across search, security, backend and favorites.
 ## Control — finance, disputes and administrators lists, 2026-12-25
 - #928 (lists follow refs), #932 (audited operator CSV export, dispute amount), #938 (amount on the phone dispute card) merged.
 - DEV: service image from 86825629 migrated (run 51722702445) and deployed (run 51722930106). Phone captures: 51670670798 (after #928), 51722702549 (administrators «Export» button), 51726712425 (amount on the dispute card, APK 51723791992).
