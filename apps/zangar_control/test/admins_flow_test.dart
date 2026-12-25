@@ -24,6 +24,16 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('export sends the current search to the server', (t) async {
+    final api = await open(t);
+    await t.enterText(find.byKey(const Key('admin-search')), 'aig');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('admin-export')));
+    await t.pump();
+    expect(api.exports.single, (null, null, 'aig'));
+  });
+
   testWidgets('compact: cards, no overflow, invite is an icon button', (t) async {
     await open(t, size: const Size(390, 800));
     expect(find.byKey(const Key('operators-table')), findsNothing);
