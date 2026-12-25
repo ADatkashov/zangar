@@ -1,5 +1,11 @@
 # Next task
 
+## Control — finance, disputes and administrators lists, 2026-12-25
+- #928 (lists follow refs), #932 (audited operator CSV export, dispute amount), #938 (amount on the phone dispute card) merged.
+- DEV: service image from 86825629 migrated (run 51722702445) and deployed (run 51722930106). Phone captures: 51670670798 (after #928), 51722702549 (administrators «Export» button), 51726712425 (amount on the dispute card, APK 51723791992).
+- Not verified on DEV: the export download itself (the capture does not tap it; covered by `OperatorAdminsApiTest` in CI, and the DEV endpoint answers 401 without a token); wide layouts.
+- Next: remaining DESIGN_MISMATCH screens in `docs/production/control/SCREEN_STATUS_MATRIX.md`, then the a11y and KK/EN pass.
+
 ## iOS for the four apps, 2026-12-24 (PR #927)
 - Native iOS projects, iOS push (Home Services V80 + `zangar_push`), parity fixes, `iOS build` and TestFlight workflows. Status per app and evidence: `docs/mobile/IOS.md`.
 - All four apps: unsigned release build and simulator launch passed (run 51665701727). Nothing signed, uploaded or run on an iPhone.
