@@ -1,9 +1,5 @@
 # Verified progress
 
-## R10 — Separate phone input parsing, editing and flag rendering
-
-Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
-
 ## Measured checkpoint at f1fc5b7
 
 Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked files 2052 → 2290. Zero Java or Dart parse errors. Maxima and counts above 1000 exclude test directories. Other columns include tests and parallel feature work.
@@ -16,6 +12,10 @@ Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked
 The aggregate CC estimate counts method bodies as well as decisions. For changed production files only, including extracted modules, #715 increased CC 147 → 162 with weighted branches steady at 143. #720 decreased CC 218 → 208 and weighted branches 202 → 191. #722 and #723 kept both measures unchanged. These are per-merge comparisons with the first parent. They do not establish a repository-wide complexity reduction.
 
 The remaining production file above 1000 lines is Control finance. Outstanding test files above 800 are Business ui_test.dart, design_capture_test.dart and mvp_batch_test.dart. Release validation remains open.
+
+## R10 — Separate phone input parsing, editing and flag rendering
+
+Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
 
 ## R4 — Beauty appointment scope
 
