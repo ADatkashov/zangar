@@ -1,0 +1,28 @@
+name: iOS Flutter setup
+description: Flutter SDK with pub and Swift Package Manager caches, then pub get for one app (checkout first).
+inputs:
+  flutter-version:
+    required: true
+  app:
+    description: client, business, pro or control
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+        pub-cache: true
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/Library/Caches/org.swift.swiftpm
+          ~/Library/Caches/CocoaPods
+        key: ios-deps-${{ inputs.app }}-${{ hashFiles(format('apps/zangar_{0}/pubspec.lock', inputs.app)) }}
+        restore-keys: |
+          ios-deps-${{ inputs.app }}-
+    - shell: bash
+      working-directory: apps/zangar_${{ inputs.app }}
+      run: flutter pub get

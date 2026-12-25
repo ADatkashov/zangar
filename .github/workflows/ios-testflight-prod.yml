@@ -1,0 +1,148 @@
+name: iOS TestFlight PROD
+# Manual only. Uploads PROD builds (bundle ids without .dev) to TestFlight and stops there:
+# releasing in the App Store is the owner's manual action in App Store Connect. Configure
+# required reviewers on the `testflight-prod` environment.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to build from the current main
+        type: choice
+        options: [all, client, business, pro, control]
+        default: all
+      confirm:
+        description: Type UPLOAD-PROD to confirm
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight-prod
+  cancel-in-progress: false
+env:
+  FLUTTER_VERSION: '3.50.1'
+  BUILD_NUMBER_OFFSET: '100'
+jobs:
+  gate:
+    name: Confirmation and green main gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      apps: ${{ steps.select.outputs.apps }}
+    steps:
+      - name: Require main and explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::run from main only"; exit 1; }
+          test "$CONFIRM" = UPLOAD-PROD || { echo "::error::confirmation text does not match"; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: select
+        env:
+          CHOICE: ${{ inputs.app }}
+        run: |
+          case "$CHOICE" in
+            client|business|pro|control) apps="[\"$CHOICE\"]" ;;
+            all) apps='["client","business","pro","control"]' ;;
+            *) echo "::error::unknown app"; exit 1 ;;
+          esac
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+      - name: Require a green main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPS: ${{ steps.select.outputs.apps }}
+        run: |
+          workflows=$(echo "$APPS" | jq -r '.[] + "-app.yml"' | tr '\n' ' ')
+          # shellcheck disable=SC2086
+          python3 scripts/ios/green_main.py --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" --latest $workflows
+  prepare:
+    name: PROD configuration and signing preparation
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testflight-prod
+    concurrency:
+      group: ios-asc-account
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      apps: ${{ steps.prepare.outputs.apps }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: PROD endpoints must exist and must not be DEV (fail closed)
+        env:
+          PROD_IDENTITY_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
+          PROD_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          PROD_KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
+          PROD_KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
+          PROD_KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
+          PROD_KUNDE_TILE_URL: ${{ vars.PROD_KUNDE_TILE_URL }}
+        run: python3 scripts/ios/prod_config.py check
+      - id: prepare
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_PRIVATE_KEY_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_BASE64 }}
+          APPS: ${{ needs.gate.outputs.apps }}
+        run: python3 scripts/ios/asc_signing.py prepare --flavor prod --apps "$APPS"
+  publish:
+    name: TestFlight PROD (${{ matrix.app }})
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.apps != '' && needs.prepare.outputs.apps != '[]' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: testflight-prod
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ios-flutter-setup
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          app: ${{ matrix.app }}
+      - name: Never ship another environment's Firebase config
+        env:
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/prod_config.py firebase --app "$APP"
+      - name: Install signing identity and profile
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_PRIVATE_KEY_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_BASE64 }}
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/asc_signing.py install --flavor prod --app "$APP"
+      - name: Build signed IPA
+        working-directory: apps/zangar_${{ matrix.app }}
+        env:
+          ZANGAR_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
+          ZANGAR_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
+          KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
+          KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
+          KUNDE_TILE_URL: ${{ vars.PROD_KUNDE_TILE_URL }}
+        run: |
+          number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER)).$GITHUB_RUN_ATTEMPT"
+          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=PROD --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=KUNDE_MAPS_PRODUCTION=true --dart-define=KUNDE_WEB_URL="$KUNDE_WEB_URL" --dart-define=KUNDE_SEARCH_URL="$KUNDE_SEARCH_URL" --dart-define=KUNDE_ROUTING_URL="$KUNDE_ROUTING_URL" --dart-define=KUNDE_TILE_URL="$KUNDE_TILE_URL"
+      - name: Upload to TestFlight (no App Store submission)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/asc_signing.py upload --ipa-dir "apps/zangar_$APP/build/ios/ipa"
+      - name: Delete keychain, keys and profiles
+        if: always()
+        env:
+          APP: ${{ matrix.app }}
+        run: python3 scripts/ios/asc_signing.py cleanup --app "$APP"

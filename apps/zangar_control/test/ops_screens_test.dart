@@ -595,6 +595,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('disputes on a phone show the order amount', (t) async {
+    _phone(t);
+    await t.pumpWidget(_app(QueueScreen(api: FakeApi([]), cases: FakeCases())));
+    await t.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'24\s000')), findsOneWidget);
+  });
+
   testWidgets('disputes: server counts and filters', (t) async {
     _phone(t);
     final cases = FakeCases();

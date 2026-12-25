@@ -120,7 +120,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => Padding(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(
           ZSpace.md,
           ZSpace.sm,
@@ -133,6 +135,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           onChanged: (updated) {
             if (mounted) setState(() => _me = updated);
           },
+        ),
         ),
       ),
     );

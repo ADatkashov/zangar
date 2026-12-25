@@ -18,4 +18,15 @@ void main() {
     final name = t.renderObject<RenderParagraph>(find.byKey(const Key('specialist-name-b')));
     expect(name.didExceedMaxLines, isFalse);
   });
+
+  testWidgets('team search hint and add button captions are never cut', (t) async {
+    for (final width in [360.0, 412.0, 600.0]) {
+      await pump(t, FakeApi([], team: const []), size: Size(width, 915));
+      await t.tap(find.byKey(const Key('tab-team')));
+      await t.pumpAndSettle();
+      for (final label in ['Поиск сотрудника', 'Добавить сотрудника']) {
+        expect(t.renderObject<RenderParagraph>(find.text(label).first).didExceedMaxLines, isFalse, reason: '$label at $width');
+      }
+    }
+  });
 }

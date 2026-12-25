@@ -13,11 +13,15 @@ class JobPhotoRow extends StatelessWidget {
     required this.kind,
     required this.onOpen,
     required this.thumbnail,
+    this.compact = false,
   });
   final List<JobPhoto> photos;
   final PhotoKind kind;
   final ValueChanged<PhotoKind> onOpen;
   final Future<String?> Function(String) thumbnail;
+
+  /// Inside the ref 33 photo card: no icon tile, and an empty kind reads «Добавить фото».
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +44,7 @@ class JobPhotoRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
+            if (!compact) ...[
             Container(
               width: 44,
               height: 44,
@@ -50,22 +55,27 @@ class JobPhotoRow extends StatelessWidget {
               child: Icon(icon, color: z.primary, size: 24),
             ),
             const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    s['photoKind_${kind.name}'],
+                    s[compact && kind != PhotoKind.evidence ? (kind == PhotoKind.before ? 'photosBefore' : 'photosAfter') : 'photoKind_${kind.name}'],
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: z.ink,
+                      fontSize: compact ? 13 : 16,
+                      fontWeight: compact ? FontWeight.w400 : FontWeight.w700,
+                      color: compact ? z.muted : z.ink,
                       height: 1.25,
                     ),
                   ),
                   Text(
-                    s.plural('photoCount', mine.length),
-                    style: TextStyle(fontSize: 13, color: z.muted),
+                    compact && mine.isEmpty ? s['addPhotoLink'] : s.plural('photoCount', mine.length),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: compact ? FontWeight.w700 : FontWeight.w400,
+                      color: compact ? (mine.isEmpty ? z.primary : z.ink) : z.muted,
+                    ),
                   ),
                 ],
               ),

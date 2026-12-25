@@ -275,7 +275,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final company = data.company;
     final companyName = company?.tradeName ?? company?.legalName ?? s['appName'];
     final isActive = company?.status.toUpperCase() == 'ACTIVE';
-    return Container(
+    return ZIosStatusBarOnDark(child: Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -416,7 +416,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
           ),
         ),
       ),
-    );
+    ));
   }
 
   /// Section title + trailing link. Below 300dp of content width the link drops under the

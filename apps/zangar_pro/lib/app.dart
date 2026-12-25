@@ -208,6 +208,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
+        builder: (context, child) => ZIosAdaptations(child: child!),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

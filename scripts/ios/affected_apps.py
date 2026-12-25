@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Which iOS apps does a diff affect? Prints a JSON list for the workflow matrix.
+
+An app's own non-Android, non-test, non-docs files affect that app; shared packages, the
+backend contract and the iOS tooling itself affect all of them. Unknown base -> all.
+"""
+import argparse
+import json
+import subprocess
+import sys
+
+APPS = ("client", "business", "pro", "control")
+SHARED_PREFIXES = ("packages/", "scripts/ios/", ".github/actions/ios-flutter-setup/")
+SHARED_FILES = ("services/home-services/api/openapi.yaml", ".github/workflows/ios.yml")
+
+
+def affected(paths):
+    hit = set()
+    for path in paths:
+        if path.endswith(".md"):
+            continue
+        if path in SHARED_FILES or path.startswith(SHARED_PREFIXES):
+            return list(APPS)
+        for app in APPS:
+            prefix = f"apps/zangar_{app}/"
+            if path.startswith(prefix) and not path[len(prefix):].startswith(("android/", "test/", "docs/")):
+                hit.add(app)
+    return [a for a in APPS if a in hit]
+
+
+def changed(base, head, merge_base):
+    spec = [f"{base}...{head}"] if merge_base else [base, head]
+    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", *spec, "--"],
+                         capture_output=True, check=True).stdout.decode("utf-8", errors="surrogateescape")
+    return [p for p in out.split("\0") if p]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", default="")
+    parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--merge-base", action="store_true")
+    args = parser.parse_args(argv)
+    apps = list(APPS)
+    if args.base.strip("0"):
+        try:
+            apps = affected(changed(args.base, args.head, args.merge_base))
+        except subprocess.CalledProcessError:
+            print("diff failed; building every app", file=sys.stderr)
+    print(json.dumps(apps))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

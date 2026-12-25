@@ -2,10 +2,10 @@ import 'models.dart';
 
 /// Everything the service needs from Firebase and the OS, behind one seam so the logic is testable without a device.
 abstract interface class PushTransport {
-  /// Initializes Firebase and the Android channel. Idempotent.
+  /// Initializes Firebase and local notifications (Android channels). Idempotent.
   Future<void> initialize();
 
-  /// Android 13+ runtime permission. Returns whether notifications may be shown.
+  /// Android 13+ / iOS notification permission. Returns whether notifications may be shown.
   Future<bool> requestPermission();
 
   Future<String?> token();

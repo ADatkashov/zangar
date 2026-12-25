@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
 
 /// Transport for authenticated requests: the app passes `session.send` (Bearer + refresh-once).
 typedef AuthedSend = Future<http.Response> Function(http.BaseRequest Function() build);
+
+/// The platform the backend stores with the device: it accepts `android` and `ios` only.
+String get pushPlatform => defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
 class PushApiException implements Exception {
   const PushApiException(this.status);
@@ -24,7 +28,7 @@ class PushApi {
   Uri _uri(String path, [Map<String, String>? query]) => Uri.parse('$baseUrl/api/v1/notifications$path').replace(queryParameters: query);
 
   Future<void> register({required PushApp app, required String installationId, required String token, required String locale}) async {
-    final body = jsonEncode({'app': app.wire, 'installationId': installationId, 'platform': 'android', 'token': token, 'locale': locale});
+    final body = jsonEncode({'app': app.wire, 'installationId': installationId, 'platform': pushPlatform, 'token': token, 'locale': locale});
     final r = await send(() => http.Request('PUT', _uri('/devices'))
       ..headers['content-type'] = 'application/json'
       ..body = body);

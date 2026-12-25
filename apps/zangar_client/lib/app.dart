@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/auth_controller.dart';
@@ -34,7 +35,6 @@ import 'shell/welcome_screen.dart';
 import 'ui/route_guard.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/strings.dart';
-import 'ui/theme.dart';
 
 class ZangarApp extends StatefulWidget {
   const ZangarApp({
@@ -242,7 +242,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
               uploader: _uploader,
               location: widget.location ?? const SystemLocationSource(),
               mapBuilder: widget.mapBuilder ?? kundeAddressMap,
-              child: child!,
+              child: ZIosAdaptations(child: child!),
                 ),
               ),
             ),

@@ -15,6 +15,7 @@ export 'src/home/zangar_logo.dart';
 export 'src/home/zangar_sparkle.dart';
 export 'src/home/zangar_splash_backdrop.dart';
 export 'src/home/zangar_waves.dart';
+export 'src/ios_adaptations.dart';
 export 'src/service/service_components.dart';
 export 'src/notifications_view.dart';
 export 'src/states.dart';
