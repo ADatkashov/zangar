@@ -1,6 +1,6 @@
 package com.zangar.homeservices;
 
-import com.zangar.homeservices.account.infrastructure.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

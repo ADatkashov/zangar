@@ -1,5 +1,6 @@
 package com.zangar.homeservices.analytics.application;
 
+import com.zangar.homeservices.analytics.application.ReportModels.Export;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -7,7 +8,7 @@ import java.util.List;
 public final class ReportCsv {
     private ReportCsv() {}
 
-    public static byte[] render(ReportService.Export export) {
+    public static byte[] render(Export export) {
         return render(export.header(), export.rows());
     }
 

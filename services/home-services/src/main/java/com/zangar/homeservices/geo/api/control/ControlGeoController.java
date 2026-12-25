@@ -1,8 +1,8 @@
 package com.zangar.homeservices.geo.api.control;
 
-import com.zangar.homeservices.geo.application.ControlGeoCoverageService;
-import com.zangar.homeservices.geo.application.ControlGeoDtos.*;
-import com.zangar.homeservices.geo.application.ControlGeoService;
+import com.zangar.homeservices.geo.application.control.ControlGeoCoverageService;
+import com.zangar.homeservices.geo.application.control.ControlGeoDtos.*;
+import com.zangar.homeservices.geo.application.control.ControlGeoService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.zangar.homeservices.account.api.client;
 
 import com.zangar.homeservices.account.application.AccountDeletionService;
-import com.zangar.homeservices.account.application.AccountDeletionService.DeletionView;
+import com.zangar.homeservices.account.application.DeletionView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import org.springframework.security.access.prepost.PreAuthorize;

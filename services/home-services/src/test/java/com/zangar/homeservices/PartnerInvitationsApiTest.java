@@ -1,6 +1,6 @@
 package com.zangar.homeservices;
 
-import com.zangar.homeservices.account.infrastructure.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import java.util.Map;
 import java.util.Optional;

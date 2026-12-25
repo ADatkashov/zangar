@@ -2,12 +2,17 @@ package com.zangar.homeservices.analytics.api.control;
 
 import com.zangar.homeservices.analytics.application.OverviewService;
 import com.zangar.homeservices.analytics.application.ReportCsv;
-import com.zangar.homeservices.analytics.application.ReportFilter;
+import com.zangar.homeservices.analytics.application.OverviewModels.Overview;
+import com.zangar.homeservices.analytics.application.ReportModels.Export;
+import com.zangar.homeservices.analytics.application.ReportModels.Preview;
+import com.zangar.homeservices.analytics.application.RetentionModels.Retention;
+import com.zangar.homeservices.analytics.application.TemplateModels.Params;
+import com.zangar.homeservices.analytics.application.TemplateModels.Template;
+import com.zangar.homeservices.analytics.domain.ReportFilter;
 import com.zangar.homeservices.analytics.application.ReportService;
 import com.zangar.homeservices.analytics.application.ReportTemplateService;
 import com.zangar.homeservices.analytics.application.RetentionService;
 import com.zangar.homeservices.web.ApiException;
-import com.zangar.homeservices.web.ControlAudit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,7 +24,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -38,40 +42,38 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/analytics")
 class AnalyticsController {
-    record TemplateBody(@NotBlank @Size(max = 80) String name, @NotBlank String type, @NotNull @Valid ReportTemplateService.Params params) {}
+    record TemplateBody(@NotBlank @Size(max = 80) String name, @NotBlank String type, @NotNull @Valid Params params) {}
 
     private final RetentionService retention;
     private final ReportService reports;
     private final OverviewService overviews;
     private final ReportTemplateService templates;
-    private final JdbcClient jdbc;
 
-    AnalyticsController(RetentionService retention, ReportService reports, ReportTemplateService templates, JdbcClient jdbc,
+    AnalyticsController(RetentionService retention, ReportService reports, ReportTemplateService templates,
                         OverviewService overviews) {
         this.retention = retention;
         this.reports = reports;
         this.overviews = overviews;
         this.templates = templates;
-        this.jdbc = jdbc;
     }
 
     @GetMapping("/retention")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
-    RetentionService.Retention retention(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to) {
+    Retention retention(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to) {
         OffsetDateTime end = to == null ? OffsetDateTime.now().plusDays(1) : to;
         return retention.retention(from == null ? end.minus(Duration.ofDays(30)) : from, end);
     }
 
     @GetMapping("/overview")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
-    OverviewService.Overview overview(@RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
+    Overview overview(@RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
                                       @RequestParam(required = false) String city, @RequestParam(required = false) UUID categoryId) {
         return overviews.overview(ReportFilter.of("orders", from, to, null, city, categoryId, null, null, false));
     }
 
     @GetMapping("/reports/preview")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
-    ReportService.Preview preview(@RequestParam String type, @RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
+    Preview preview(@RequestParam String type, @RequestParam OffsetDateTime from, @RequestParam OffsetDateTime to,
                                   @RequestParam(required = false) String group, @RequestParam(required = false) String city,
                                   @RequestParam(required = false) UUID categoryId, @RequestParam(required = false) UUID partnerId,
                                   @RequestParam(required = false) List<String> status, @RequestParam(defaultValue = "false") boolean paidOnly) {
@@ -89,8 +91,7 @@ class AnalyticsController {
         if (!"csv".equals(format)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "unsupported_format", "Only csv export is available");
         }
-        ReportService.Export out = reports.export(ReportFilter.of(type, from, to, group, city, categoryId, partnerId, status, paidOnly));
-        ControlAudit.record(jdbc, actor, "analytics.report.export", type);
+        Export out = reports.export(actor, ReportFilter.of(type, from, to, group, city, categoryId, partnerId, status, paidOnly));
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header("Content-Disposition", "attachment; filename=\"" + out.filename() + "\"")
                 .header("X-Report-Rows", String.valueOf(out.rows().size()))
@@ -101,7 +102,7 @@ class AnalyticsController {
 
     @GetMapping("/reports/templates")
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
-    List<ReportTemplateService.Template> templates() {
+    List<Template> templates() {
         return templates.list();
     }
 
@@ -109,10 +110,8 @@ class AnalyticsController {
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ANALYTICS_READ')")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    ReportTemplateService.Template createTemplate(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody TemplateBody body) {
-        ReportTemplateService.Template t = templates.create(actor.getSubject(), body.name(), body.type(), body.params());
-        ControlAudit.record(jdbc, actor, "analytics.template.create", t.id());
-        return t;
+    Template createTemplate(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody TemplateBody body) {
+        return templates.create(actor, body.name(), body.type(), body.params());
     }
 
     @DeleteMapping("/reports/templates/{id}")
@@ -120,7 +119,6 @@ class AnalyticsController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void deleteTemplate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
-        templates.delete(id);
-        ControlAudit.record(jdbc, actor, "analytics.template.delete", id);
+        templates.delete(actor, id);
     }
 }

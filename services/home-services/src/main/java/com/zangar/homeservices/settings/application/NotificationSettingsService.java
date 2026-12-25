@@ -2,13 +2,15 @@ package com.zangar.homeservices.settings.application;
 
 import com.zangar.homeservices.notifications.domain.PushProvider;
 import com.zangar.homeservices.notifications.domain.PushTemplates;
+import com.zangar.homeservices.settings.application.NotificationSettingsModels.Channel;
+import com.zangar.homeservices.settings.application.NotificationSettingsModels.Settings;
+import com.zangar.homeservices.settings.application.NotificationSettingsModels.TemplateRow;
+import com.zangar.homeservices.settings.infrastructure.PushDeliveryStatsRepository;
 import com.zangar.homeservices.web.ApiException;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,19 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class NotificationSettingsService {
-    public record Channel(String key, String status, String note) {}
-
-    public record TemplateRow(String code, String app, String event, String category, boolean highPriority, boolean silent, List<String> locales, List<String> channels) {}
-
-    public record Delivery(long devices, long queued, long accepted, long dead, long suppressed, String lastAcceptedAt) {}
-
-    public record Settings(List<Channel> channels, Delivery delivery, int templateTotal, List<TemplateRow> templates, int offset, int limit) {}
-
-    private final JdbcClient jdbc;
+    private final PushDeliveryStatsRepository repository;
     private final ObjectProvider<PushProvider> push;
 
-    NotificationSettingsService(JdbcClient jdbc, ObjectProvider<PushProvider> push) {
-        this.jdbc = jdbc;
+    NotificationSettingsService(PushDeliveryStatsRepository repository, ObjectProvider<PushProvider> push) {
+        this.repository = repository;
         this.push = push;
     }
 
@@ -49,7 +43,7 @@ public class NotificationSettingsService {
                         t.locales(), List.of("push"))).toList();
         int off = Math.max(offset, 0), lim = Math.min(Math.max(limit, 1), 100);
         List<TemplateRow> page = all.subList(Math.min(off, all.size()), Math.min(off + lim, all.size()));
-        return new Settings(channels(), delivery(), all.size(), page, off, lim);
+        return new Settings(channels(), repository.delivery(), all.size(), page, off, lim);
     }
 
     private List<Channel> channels() {
@@ -58,16 +52,5 @@ public class NotificationSettingsService {
                 new Channel("push", pushOn ? "connected" : "not_configured", pushOn ? "Firebase Cloud Messaging sender is active" : "Push sender is disabled in this environment"),
                 new Channel("sms", "not_configured", "Transactional SMS is not sent by this service (sign-in codes are issued by the identity provider)"),
                 new Channel("email", "not_configured", "No email provider is connected"));
-    }
-
-    private Delivery delivery() {
-        return jdbc.sql("""
-                SELECT (SELECT count(*) FROM notification_device),
-                       count(*) FILTER (WHERE status IN ('queued', 'sending')), count(*) FILTER (WHERE status = 'accepted'),
-                       count(*) FILTER (WHERE status = 'dead'), count(*) FILTER (WHERE status = 'suppressed'),
-                       max(updated_at) FILTER (WHERE status = 'accepted')
-                FROM notification_outbox""")
-                .query((rs, n) -> new Delivery(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5),
-                        rs.getObject(6, OffsetDateTime.class) == null ? null : rs.getObject(6, OffsetDateTime.class).toString())).single();
     }
 }

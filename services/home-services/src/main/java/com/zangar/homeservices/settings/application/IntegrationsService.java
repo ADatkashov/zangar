@@ -1,13 +1,14 @@
 package com.zangar.homeservices.settings.application;
 
 import com.zangar.homeservices.notifications.domain.PushProvider;
-import java.time.OffsetDateTime;
+import com.zangar.homeservices.settings.application.IntegrationModels.Integration;
+import com.zangar.homeservices.settings.application.IntegrationModels.Integrations;
+import com.zangar.homeservices.settings.infrastructure.IntegrationActivityRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,16 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class IntegrationsService {
-    public record Integration(String key, String status, String provider, Long todayCount, String lastActivityAt, String note) {}
-
-    public record Integrations(List<Integration> items, Map<String, Long> counts) {}
-
-    private final JdbcClient jdbc;
+    private final IntegrationActivityRepository activity;
     private final Environment env;
     private final ObjectProvider<PushProvider> push;
 
-    IntegrationsService(JdbcClient jdbc, Environment env, ObjectProvider<PushProvider> push) {
-        this.jdbc = jdbc;
+    IntegrationsService(IntegrationActivityRepository activity, Environment env, ObjectProvider<PushProvider> push) {
+        this.activity = activity;
         this.env = env;
         this.push = push;
     }
@@ -54,17 +51,15 @@ public class IntegrationsService {
         String provider = env.getProperty("zangar.payments.provider", "none");
         String status = "none".equals(provider) ? "not_configured" : "mock".equals(provider) ? "sandbox" : "connected";
         boolean webhook = !env.getProperty("zangar.payments.webhook-secret", "").isBlank();
-        long today = jdbc.sql("SELECT count(*) FROM payment_intent WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Almaty') AT TIME ZONE 'Asia/Almaty'")
-                .query(Long.class).single();
-        return new Integration("payments", status, provider, today, last("SELECT max(updated_at) FROM payment_intent"),
+        long today = activity.paymentsToday();
+        return new Integration("payments", status, provider, today, activity.lastPaymentAt(),
                 webhook ? "Signed provider webhook is enabled" : "Provider webhook is disabled (no signing key configured)");
     }
 
     private Integration push() {
         boolean on = push.getIfAvailable() != null;
-        long today = jdbc.sql("SELECT count(*) FROM notification_outbox WHERE status = 'accepted' AND updated_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Almaty') AT TIME ZONE 'Asia/Almaty'")
-                .query(Long.class).single();
-        return new Integration("push", on ? "connected" : "not_configured", "fcm", today, last("SELECT max(updated_at) FROM notification_outbox WHERE status = 'accepted'"),
+        long today = activity.pushesAcceptedToday();
+        return new Integration("push", on ? "connected" : "not_configured", "fcm", today, activity.lastPushAt(),
                 on ? "Firebase Cloud Messaging sender is active" : "Push sender is disabled in this environment");
     }
 
@@ -79,10 +74,5 @@ public class IntegrationsService {
         boolean oidc = !env.getProperty("zangar.security.issuer", "").isBlank();
         return new Integration("identity", oidc ? "connected" : "not_configured", "keycloak", null, null,
                 admin ? "Token validation and account-security admin API are configured" : "Token validation is configured; account-security admin API is not");
-    }
-
-    private String last(String sql) {
-        return jdbc.sql(sql).query((rs, n) -> String.valueOf(rs.getObject(1, OffsetDateTime.class))).list().stream()
-                .filter(v -> !"null".equals(v)).findFirst().orElse(null);
     }
 }

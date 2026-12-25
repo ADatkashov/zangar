@@ -37,10 +37,6 @@ public final class ClientDtos {
     /** kind selects which list is filled; the other is empty. total counts the selected kind. */
     public record ClientFeedbackPage(String kind, long total, List<ClientReview> reviews, List<ClientDispute> disputes) {}
 
-    public record BlockRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500) String reason) {}
-
-    public record UnblockRequest(@jakarta.validation.constraints.Size(max = 500) String reason) {}
-
     public record BlockedClient(String subject, String displayName, String reason, String blockedAt, String blockedBy) {}
 
     public record BlockedPage(long total, List<BlockedClient> items) {}

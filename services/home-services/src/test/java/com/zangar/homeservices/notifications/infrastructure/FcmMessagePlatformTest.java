@@ -2,7 +2,6 @@ package com.zangar.homeservices.notifications.infrastructure;
 
 import com.google.api.client.json.gson.GsonFactory;
 import com.zangar.homeservices.notifications.domain.PushContent;
-import com.zangar.homeservices.notifications.domain.PushMessages;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;

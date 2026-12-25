@@ -1,6 +1,6 @@
 package com.zangar.homeservices.partners.api.business;
 
-import com.zangar.homeservices.account.infrastructure.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.partners.application.PartnerAccess;
 import com.zangar.homeservices.partners.application.PartnerAudit;
 import com.zangar.homeservices.partners.domain.PartnerRole;

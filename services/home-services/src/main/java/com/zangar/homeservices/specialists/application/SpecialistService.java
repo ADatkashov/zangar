@@ -21,11 +21,11 @@ public class SpecialistService {
     private final BookingScheduleRepository schedules;
     private final BookingAccess access;
     private final Clock clock;
-    private final com.zangar.homeservices.account.infrastructure.IdentityAdminClient identities;
+    private final com.zangar.homeservices.account.domain.IdentityAdminClient identities;
     private final InviteNotifier invites;
 
     public SpecialistService(SpecialistRepository repo, BookingScheduleRepository schedules, BookingAccess access,
-                      Clock clock, com.zangar.homeservices.account.infrastructure.IdentityAdminClient identities, InviteNotifier invites) {
+                      Clock clock, com.zangar.homeservices.account.domain.IdentityAdminClient identities, InviteNotifier invites) {
         this.repo = repo;
         this.schedules = schedules;
         this.access = access;

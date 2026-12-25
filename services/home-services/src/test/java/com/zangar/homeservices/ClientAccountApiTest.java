@@ -1,6 +1,6 @@
 package com.zangar.homeservices;
 
-import com.zangar.homeservices.account.infrastructure.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Instant;
