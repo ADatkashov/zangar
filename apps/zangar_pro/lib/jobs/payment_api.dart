@@ -29,12 +29,7 @@ class HttpJobPaymentApi implements JobPaymentApi {
 
   @override
   Future<OrderPayment> payment(String jobId) async {
-    final body = await _api._transport.json(
-      () => http.Request(
-        'GET',
-        Uri.parse('${_api.baseUrl}/api/v1/pro/jobs/$jobId/payment'),
-      )..headers['Accept'] = 'application/json',
-    );
+    final body = await _api._transport.request('GET', 'jobs/$jobId/payment');
     return OrderPayment.fromJson(body as Map<String, dynamic>);
   }
 
@@ -44,18 +39,10 @@ class HttpJobPaymentApi implements JobPaymentApi {
     required int amountTenge,
     required PaymentMethod method,
   }) async {
-    final body = await _api._transport.json(
-      () =>
-          http.Request(
-              'POST',
-              Uri.parse('${_api.baseUrl}/api/v1/pro/jobs/$jobId/payment/confirm'),
-            )
-            ..headers['Accept'] = 'application/json'
-            ..headers['Content-Type'] = 'application/json'
-            ..body = jsonEncode({
-              'amountTenge': amountTenge,
-              'method': method.wire,
-            }),
+    final body = await _api._transport.request(
+      'POST',
+      'jobs/$jobId/payment/confirm',
+      body: {'amountTenge': amountTenge, 'method': method.wire},
     );
     return OrderPayment.fromJson(body as Map<String, dynamic>);
   }

@@ -24,7 +24,7 @@ class JobsTransport {
     Map<String, Object?>? body,
     int okStatus = 200,
     int? alsoOk,
-  }) => json(
+  }) => _json(
     () {
       final request = http.Request(
         method,
@@ -40,7 +40,7 @@ class JobsTransport {
     alsoOk: alsoOk,
   );
 
-  Future<Object?> json(
+  Future<Object?> _json(
     http.BaseRequest Function() build, {
     int okStatus = 200,
     int? alsoOk,

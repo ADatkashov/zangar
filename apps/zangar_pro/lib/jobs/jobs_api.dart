@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
@@ -41,11 +39,7 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<List<Job>> list() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/jobs'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'jobs');
     return [
       for (final j in body as List<dynamic>) _job(j as Map<String, dynamic>),
     ];
@@ -58,32 +52,25 @@ class HttpJobsApi implements JobsApi {
     String? declineReason,
     String? declineComment,
   }) async {
-    final body = await _transport.json(() {
-      final req = http.Request(
-        'POST',
-        Uri.parse('$baseUrl/api/v1/pro/jobs/$id/${_paths[action]}'),
-      )..headers['Accept'] = 'application/json';
-      if (action == JobAction.decline &&
-          (declineReason != null || declineComment != null)) {
-        req.headers['Content-Type'] = 'application/json';
-        req.body = jsonEncode({
-          'reason': declineReason,
-          'comment': declineComment,
-        });
-      }
-      return req;
-    }) as Map<String, dynamic>;
+    final includeReason =
+        action == JobAction.decline &&
+        (declineReason != null || declineComment != null);
+    final body = await _transport.request(
+      'POST',
+      'jobs/$id/${_paths[action]}',
+      body: includeReason
+          ? {'reason': declineReason, 'comment': declineComment}
+          : null,
+    ) as Map<String, dynamic>;
     if (body['status'] == 'declined') return JobHandedBack(id);
     return _job(body);
   }
 
   @override
   Future<CallSession> requestCall(String jobId) async {
-    final body = await _transport.json(
-      () => http.Request(
-        'POST',
-        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/call'),
-      )..headers['Accept'] = 'application/json',
+    final body = await _transport.request(
+      'POST',
+      'jobs/$jobId/call',
     ) as Map<String, dynamic>;
     return CallSession(
       id: body['id'] as String,
@@ -97,11 +84,7 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<Feed> notifications() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/notifications'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'notifications');
     return Feed.fromJson(body as Map<String, dynamic>);
   }
 
@@ -120,12 +103,7 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<List<Estimate>> estimates(String jobId) async {
-    final body = await _transport.json(
-      () => http.Request(
-        'GET',
-        Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'),
-      )..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'jobs/$jobId/estimates');
     return [
       for (final j in body as List<dynamic>)
         _estimate(j as Map<String, dynamic>),
@@ -141,31 +119,26 @@ class HttpJobsApi implements JobsApi {
     String? note,
     List<EstimateLine> lines = const [],
   }) async {
-    final body = await _transport.json(
-      () =>
-          http.Request(
-              'POST',
-              Uri.parse('$baseUrl/api/v1/pro/jobs/$jobId/estimates'),
-            )
-            ..headers['Accept'] = 'application/json'
-            ..headers['Content-Type'] = 'application/json'
-            ..body = jsonEncode({
-              'kind': kind.name,
-              'title': title,
-              'amountTenge': amountTenge,
-              if (note != null && note.isNotEmpty) 'note': note,
-              if (lines.isNotEmpty)
-                'lines': [
-                  for (final l in lines)
-                    {
-                      'kind': l.kind.name,
-                      'title': l.title,
-                      'qty': l.qty,
-                      'unit': l.unit,
-                      'unitPriceTenge': l.unitPriceTenge,
-                    },
-                ],
-            }),
+    final body = await _transport.request(
+      'POST',
+      'jobs/$jobId/estimates',
+      body: {
+        'kind': kind.name,
+        'title': title,
+        'amountTenge': amountTenge,
+        if (note != null && note.isNotEmpty) 'note': note,
+        if (lines.isNotEmpty)
+          'lines': [
+            for (final l in lines)
+              {
+                'kind': l.kind.name,
+                'title': l.title,
+                'qty': l.qty,
+                'unit': l.unit,
+                'unitPriceTenge': l.unitPriceTenge,
+              },
+          ],
+      },
       okStatus: 201,
     );
     return _estimate(body as Map<String, dynamic>);
@@ -173,42 +146,29 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<ProMe> me() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/me'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'me');
     return _me(body as Map<String, dynamic>);
   }
 
   @override
   Future<ProMe> acceptInvite() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('POST', Uri.parse('$baseUrl/api/v1/pro/invite/accept'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('POST', 'invite/accept');
     return _me(body as Map<String, dynamic>);
   }
 
   @override
   Future<ProMe> setAvailability(bool available) async {
-    final body = await _transport.json(
-      () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/pro/availability'))
-        ..headers['Accept'] = 'application/json'
-        ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'available': available}),
+    final body = await _transport.request(
+      'PUT',
+      'availability',
+      body: {'available': available},
     );
     return _me(body as Map<String, dynamic>);
   }
 
   @override
   Future<List<ProReview>> reviews() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/reviews'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'reviews');
     return [
       for (final j in body as List<dynamic>) _review(j as Map<String, dynamic>),
     ];
@@ -299,13 +259,9 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<Estimate> withdraw(String jobId, String estimateId) async {
-    final body = await _transport.json(
-      () => http.Request(
-        'POST',
-        Uri.parse(
-          '$baseUrl/api/v1/pro/jobs/$jobId/estimates/$estimateId/withdraw',
-        ),
-      )..headers['Accept'] = 'application/json',
+    final body = await _transport.request(
+      'POST',
+      'jobs/$jobId/estimates/$estimateId/withdraw',
     );
     return _estimate(body as Map<String, dynamic>);
   }
@@ -370,11 +326,7 @@ class HttpJobsApi implements JobsApi {
 
   @override
   Future<List<ProScheduleDay>> companySchedule() async {
-    final body = await _transport.json(
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/pro/schedule'))
-            ..headers['Accept'] = 'application/json',
-    );
+    final body = await _transport.request('GET', 'schedule');
     final days =
         (body as Map<String, dynamic>)['days'] as List<dynamic>? ?? const [];
     return [
