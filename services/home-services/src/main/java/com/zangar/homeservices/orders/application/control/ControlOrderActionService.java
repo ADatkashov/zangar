@@ -1,5 +1,7 @@
 package com.zangar.homeservices.orders.application.control;
 
+import com.zangar.homeservices.booking.domain.OrderClosed;
+import org.springframework.context.ApplicationEventPublisher;
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.application.BookingSlotService;
@@ -42,8 +44,11 @@ public class ControlOrderActionService {
     private final ControlOrderActionRepository repo;
     private final ControlEventLog audit;
 
+    private final ApplicationEventPublisher published;
+
     ControlOrderActionService(BookingRecords bookings, BookingSlotService availability, ControlOrderActionRepository repo,
-                              ControlEventLog audit) {
+                              ControlEventLog audit, ApplicationEventPublisher published) {
+        this.published = published;
         this.bookings = bookings;
         this.availability = availability;
         this.repo = repo;
@@ -58,6 +63,7 @@ public class ControlOrderActionService {
         }
         bookings.addEvent(id, "control", actor, "cancel", before, "cancelled", note);
         bookings.setCancelReasonCategory(id, category);
+        published.publishEvent(new OrderClosed(id));
     }
 
     private void doReschedule(String actor, UUID id, OffsetDateTime requested) {

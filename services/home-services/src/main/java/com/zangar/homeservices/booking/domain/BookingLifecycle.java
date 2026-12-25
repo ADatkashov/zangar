@@ -11,6 +11,8 @@ import java.util.UUID;
 public final class BookingLifecycle {
     private BookingLifecycle() {}
 
+    /** Statuses in which an order ends without the work being done. */
+    public static final Set<String> CLOSED = Set.of("cancelled", "declined");
     public static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted",
             "en_route", "arrived", "in_progress", "completed");
 

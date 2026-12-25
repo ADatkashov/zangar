@@ -64,7 +64,7 @@ public class ProSupportService {
 
     public Posted proPostMessage(String owner, UUID id, ThreadMessageInput in) {
         requirePro(owner);
-        return requests.append(owner, "pro", id, in);
+        return requests.postMessage(owner, "pro", id, in);
     }
 
     /**

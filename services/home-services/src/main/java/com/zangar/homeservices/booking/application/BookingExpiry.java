@@ -1,9 +1,11 @@
 package com.zangar.homeservices.booking.application;
 
+import com.zangar.homeservices.booking.domain.OrderClosed;
 import com.zangar.homeservices.booking.infrastructure.BookingEventRepository;
 import com.zangar.homeservices.booking.infrastructure.BookingRepository;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +19,10 @@ public class BookingExpiry {
     private final BookingEventRepository events;
     private final Clock clock;
 
-    BookingExpiry(BookingRepository repo, BookingEventRepository events, Clock clock) {
+    private final ApplicationEventPublisher published;
+
+    BookingExpiry(BookingRepository repo, BookingEventRepository events, Clock clock, ApplicationEventPublisher published) {
+        this.published = published;
         this.repo = repo;
         this.events = events;
         this.clock = clock;
@@ -27,6 +32,7 @@ public class BookingExpiry {
     public boolean expireIfDue(UUID id) {
         if (!repo.expirePending(id, clock.instant())) return false;
         events.addEvent(id, "system", "system", "auto_decline", "pending", "declined", "decision_deadline_expired");
+        published.publishEvent(new OrderClosed(id));
         return true;
     }
 

@@ -117,8 +117,8 @@ and `shared/ControlEventLog` (which the metric misses).
 - The Spring Security `Jwt` type still reaches many `application` classes; some use cases also use
   `jakarta.validation`, and domain rules throw `web.ApiException`.
 - `booking/application/Dtos.java` still gathers many unrelated records, and `BookingRecords` is a thin facade.
-- Two behaviours that predate this work are unchanged: promo reservations are never redeemed on payment or
-  released on cancellation, and posting a Pro support message with invalid photos is not transactional.
+- A promo reservation is released when its order is cancelled or declined, but is not yet redeemed or
+  reversed by payments (waits for the settlement decision, marketing matrix row 4.3a).
 - Flutter applications are untouched; no device or DEV run was made for this refactoring.
 
 ## Baseline (main `bd77cdb`, before the refactoring)
