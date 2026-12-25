@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../checkout/address_map.dart';
@@ -9,6 +8,7 @@ import '../orders/orders_widgets.dart' show GradientPill;
 import '../ui/components.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
+import 'address_menu.dart';
 import 'scope.dart';
 import '../ui/unsaved_guard.dart';
 
@@ -170,10 +170,6 @@ class _AddressesScreenState extends State<AddressesScreen> {
       if (a.apartment.isNotEmpty) '${s['apartmentShort']} ${a.apartment}',
     ].join(', ');
     final title = a.label.isNotEmpty ? a.label : a.street;
-    final maps = MapStrings.of(context);
-    final to = MapDestination.tryParse(a.latitude, a.longitude);
-    final fullAddress = [a.street, if (a.apartment.isNotEmpty) '${s['apartmentShort']} ${a.apartment}'].join(', ');
-    void open(MapAction action) => openInMaps(context, action: action, destination: to, address: fullAddress);
     return Container(
       key: Key('address-${a.id}'),
       decoration: BoxDecoration(
@@ -203,27 +199,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                key: Key('address-menu-${a.id}'),
-                icon: Icon(Icons.more_horiz_rounded, size: u(44), color: c.hint),
-                onSelected: (value) {
-                  if (value == 'map') {
-                    open(MapAction.show);
-                  } else if (value == 'route') {
-                    open(MapAction.route);
-                  } else if (value == 'edit') {
-                    _openForm(context, a);
-                  } else if (value == 'delete') {
-                    _delete(context, a);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(key: Key('address-map-${a.id}'), value: 'map', child: Text(maps['showOnMap'])),
-                  if (to != null) PopupMenuItem(key: Key('address-route-${a.id}'), value: 'route', child: Text(maps['buildRoute'])),
-                  PopupMenuItem(key: Key('address-edit-${a.id}'), value: 'edit', child: Text(s['editAddress'])),
-                  PopupMenuItem(key: Key('address-delete-${a.id}'), value: 'delete', child: Text(s['delete'])),
-                ],
-              ),
+              AddressMenu(a, onEdit: () => _openForm(context, a), onDelete: () => _delete(context, a)),
             ],
           ),
         ),
