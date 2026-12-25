@@ -24,6 +24,16 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('export sends the current search to the server', (t) async {
+    final api = await open(t);
+    await t.enterText(find.byKey(const Key('admin-search')), 'aig');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('admin-export')));
+    await t.pump();
+    expect(api.exports.single, (null, null, 'aig'));
+  });
+
   testWidgets('compact: cards, no overflow, invite is an icon button', (t) async {
     await open(t, size: const Size(390, 800));
     expect(find.byKey(const Key('operators-table')), findsNothing);
@@ -196,11 +206,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('audit-table')), findsOneWidget);
     expect(find.byKey(const Key('paged-range')), findsOneWidget);
-    expect(find.text('1–20 из 25'), findsOneWidget);
+    expect(find.text('Показано 1–20 из 25'), findsOneWidget);
     await t.tap(find.byKey(const Key('paged-next')));
     await t.pumpAndSettle();
     expect(api.auditQueries.last['offset'], 20);
-    expect(find.text('21–25 из 25'), findsOneWidget);
+    expect(find.text('Показано 21–25 из 25'), findsOneWidget);
     await t.tap(find.byKey(const Key('audit-filter-action')));
     await t.pumpAndSettle();
     await t.tap(find.text('Клиент заблокирован').last);

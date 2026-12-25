@@ -72,6 +72,7 @@ const adminEn = <String, String>{
   'act.operator.role_changed': 'Role changed',
   'act.operator.deactivated': 'Administrator deactivated',
   'act.operator.activated': 'Access restored',
+  'act.operator.exported': 'Operator list exported',
   'act.client.viewed': 'Client card viewed',
   'act.client.orders_viewed': 'Client orders viewed',
   'act.client.addresses_viewed': 'Client addresses viewed',

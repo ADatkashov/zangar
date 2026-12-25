@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../admin/admin_errors.dart';
 import '../disputes/models.dart';
 import 'localization/admin_strings.dart';
+import 'table/table_kit.dart';
 
 typedef PageFetch<T> = Future<({int total, List<T> items})> Function(int offset, int limit);
 
@@ -51,6 +52,8 @@ class PagedView<T> extends StatefulWidget {
     this.forbidden,
     this.header,
     this.bodyBuilder,
+    this.card = false,
+    this.sizes = const [],
   });
   final PageFetch<T> fetch;
   final Widget Function(BuildContext context, T item) itemBuilder;
@@ -59,6 +62,12 @@ class PagedView<T> extends StatefulWidget {
   final int version;
   final (String, String)? forbidden;
   final Widget? header;
+
+  /// Header (filters), rows and pager inside one card (ref 129).
+  final bool card;
+
+  /// Page sizes offered in the footer; empty hides the choice.
+  final List<int> sizes;
 
   /// Lays the page out (table header + rows on wide screens); default is the items in a column.
   final Widget Function(BuildContext context, List<T> items)? bodyBuilder;
@@ -73,6 +82,7 @@ class _PagedViewState<T> extends State<PagedView<T>> {
   int _page = 0;
   Object? _error;
   int _generation = 0;
+  late int _size = widget.pageSize;
 
   @override
   void initState() {
@@ -93,7 +103,7 @@ class _PagedViewState<T> extends State<PagedView<T>> {
       _error = null;
     });
     try {
-      final r = await widget.fetch(_page * widget.pageSize, widget.pageSize);
+      final r = await widget.fetch(_page * _size, _size);
       if (!mounted || generation != _generation) return;
       if (r.items.isEmpty && _page > 0) {
         _page = 0;
@@ -117,7 +127,6 @@ class _PagedViewState<T> extends State<PagedView<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AdminStrings.of(context);
     final items = _items;
     if (_error != null) {
       return LoadFailure(error: _error!, onRetry: _load, forbidden: widget.forbidden);
@@ -140,52 +149,38 @@ class _PagedViewState<T> extends State<PagedView<T>> {
         ],
       );
     }
-    final from = _page * widget.pageSize + 1;
-    final to = _page * widget.pageSize + items.length;
-    final muted = ZangarColors.of(context).muted;
+    final rows = <Widget>[
+      ?widget.header,
+      if (widget.bodyBuilder != null)
+        widget.bodyBuilder!(context, items)
+      else
+        for (final item in items)
+          Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: widget.itemBuilder(context, item)),
+    ];
+    final pager = NumberedPager(
+      prefix: 'paged',
+      page: _page,
+      pageSize: _size,
+      count: items.length,
+      total: _total,
+      onPage: _go,
+      sizes: widget.sizes,
+      onSize: (n) {
+        _size = n;
+        _go(0);
+      },
+    );
+    // The card keeps its footer with the rows (ref 129); a plain list keeps the pager pinned below.
+    if (widget.card) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [ListCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...rows, pager]))],
+      );
+    }
     return Column(
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              ?widget.header,
-              if (widget.bodyBuilder != null)
-                widget.bodyBuilder!(context, items)
-              else
-                for (final item in items)
-                  Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: widget.itemBuilder(context, item)),
-            ],
-          ),
-        ),
-        if (_total > widget.pageSize)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  key: const Key('paged-prev'),
-                  tooltip: s['adPrev'],
-                  onPressed: _page == 0 ? null : () => _go(_page - 1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Flexible(
-                  child: Text(
-                    '$from–$to ${s['adOf']} $_total',
-                    key: const Key('paged-range'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                ),
-                IconButton(
-                  key: const Key('paged-next'),
-                  tooltip: s['adNext'],
-                  onPressed: to >= _total ? null : () => _go(_page + 1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-          ),
+        Expanded(child: ListView(padding: const EdgeInsets.all(ZSpace.md), children: rows)),
+        if (_total > _size) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: pager),
       ],
     );
   }

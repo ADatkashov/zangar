@@ -22,7 +22,7 @@ class ScheduleOrdersSection extends StatelessWidget {
   final bool monthStyle;
   final ValueChanged<Job> onOpen;
 
-  List<Widget> _hourGrid() {
+  List<Widget> _hourGrid(bool dark) {
     final (from, to) = scheduleHourRange([for (final j in jobs) (j.slot, j.slotEnd)]);
     return [
       for (var h = from; h <= to; h++)
@@ -30,7 +30,7 @@ class ScheduleOrdersSection extends StatelessWidget {
           for (final j in jobs.where((j) => j.slot.hour == h))
             ScheduleTimeRail(
               time: j.slot,
-              color: ScheduleDayRow.accent(j.status),
+              color: ScheduleDayRow.accent(j.status, dark: dark),
               last: true,
               child: _row(j),
             )
@@ -99,7 +99,7 @@ class ScheduleOrdersSection extends StatelessWidget {
               child: _row(j),
             )
         else
-          ..._hourGrid(),
+          ..._hourGrid(Theme.of(context).brightness == Brightness.dark),
       ],
     );
   }

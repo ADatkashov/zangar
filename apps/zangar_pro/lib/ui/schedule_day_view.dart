@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_status.dart' show statusLabel;
+import 'schedule_day_row.dart';
 import 'schedule_job_title_row.dart';
 import 'schedule_time_rail.dart';
 import 'strings.dart';
@@ -45,28 +46,21 @@ class ScheduleDayTimeline extends StatelessWidget {
         ? '${s['today']}, ${formatDayLong(s.lang, selected)}'
         : formatDayLong(s.lang, selected);
 
-    (Color, Color, Color) tint(JobStatus status) => switch (status) {
-      JobStatus.completed || JobStatus.inProgress => (
-        dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB),
-        const Color(0xFF007048),
-        const Color(0xFF007048),
-      ),
-      JobStatus.arrived || JobStatus.enRoute => (
-        dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB),
-        const Color(0xFF2663BC),
-        const Color(0xFF2663BC),
-      ),
-      JobStatus.cancelled => (
-        dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC),
-        const Color(0xFFD92D20),
-        const Color(0xFFD92D20),
-      ),
-      _ => (
-        dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB),
-        const Color(0xFF2663BC),
-        const Color(0xFF2663BC),
-      ),
-    };
+    (Color, Color) tint(JobStatus status) {
+      if (status == JobStatus.cancelled) {
+        return (
+          dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC),
+          dark ? const Color(0xFFFF8A80) : const Color(0xFFD92D20),
+        );
+      }
+      final done = status == JobStatus.completed || status == JobStatus.inProgress;
+      return (
+        done
+            ? (dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB))
+            : (dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB)),
+        ScheduleDayRow.accent(status, dark: dark),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,9 +92,9 @@ class ScheduleDayTimeline extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_month_outlined,
-                        color: Color(0xFF007048),
+                        color: ScheduleDayRow.green(dark),
                         size: 22,
                       ),
                       const SizedBox(width: ZSpace.sm),
@@ -144,7 +138,7 @@ class ScheduleDayTimeline extends StatelessWidget {
           for (var i = 0; i < jobs.length; i++)
             ScheduleTimeRail(
               time: jobs[i].slot,
-              color: tint(jobs[i].status).$3,
+              color: tint(jobs[i].status).$2,
               last: i == jobs.length - 1,
               child: Material(
                       color: tint(jobs[i].status).$1,

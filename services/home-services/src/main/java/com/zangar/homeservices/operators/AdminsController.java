@@ -1,10 +1,13 @@
 package com.zangar.homeservices.operators;
 
+import com.zangar.homeservices.analytics.ReportCsv;
 import com.zangar.homeservices.operators.AdminDtos.*;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,11 +30,32 @@ class AdminsController {
     OperatorPage list(@RequestParam(required = false) String role, @RequestParam(required = false) Boolean active,
                       @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "20") int limit,
                       @RequestParam(defaultValue = "0") int offset) {
-        if (limit < 1 || limit > 100 || offset < 0 || q.length() > 128 || (role != null && !ROLES.contains(role))) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_admins_query",
-                    "limit 1-100, offset >= 0, a known role and q up to 128 characters are required");
-        }
+        if (limit < 1 || limit > 100 || offset < 0) throw invalidQuery();
+        check(role, q);
         return admins.list(role, active, q, limit, offset);
+    }
+
+    private static void check(String role, String q) {
+        if (q.length() > 128 || (role != null && !ROLES.contains(role))) throw invalidQuery();
+    }
+
+    private static ApiException invalidQuery() {
+        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_admins_query",
+                "limit 1-100, offset >= 0, a known role and q up to 128 characters are required");
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize(MANAGE)
+    ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String role,
+                                  @RequestParam(required = false) Boolean active, @RequestParam(defaultValue = "") String q) {
+        check(role, q);
+        AdminService.Export out = admins.export(jwt, role, active, q);
+        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header("Content-Disposition", "attachment; filename=\"administrators.csv\"")
+                .header("X-Report-Rows", String.valueOf(out.rows().size()))
+                .header("X-Report-Truncated", String.valueOf(out.truncated()))
+                .header("Cache-Control", "no-store")
+                .body(ReportCsv.render(out.header(), out.rows()));
     }
 
     @PostMapping

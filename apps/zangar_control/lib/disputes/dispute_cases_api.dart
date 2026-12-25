@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'models.dart';
 import 'disputes_api.dart';
 
 /// Control disputes 067-073 over `/api/v1/control/dispute-cases`: paged queue and history, the card with evidence and the
@@ -21,6 +22,9 @@ typedef DisputeCaseRow = ({
   int ageHours,
   int messages,
   int photos,
+  String? priceType,
+  int? priceFrom,
+  String? currency,
 });
 
 typedef DisputeCaseCounts = ({
@@ -100,6 +104,9 @@ abstract class DisputeCasesApi {
     int offset = 0,
   });
 
+  /// The queue under the same filters as server CSV (audited, without client identity).
+  Future<String> exportCsv({String? status, String? reason, String q = '', DateTime? from, DateTime? to});
+
   Future<DisputeCaseDetail> detail(String id);
 
   /// [outcome] is resolved or rejected; [refundTenge] only with resolved.
@@ -129,6 +136,9 @@ DisputeCaseRow parseDisputeCaseRow(Map<String, dynamic> j) => (
   ageHours: j['ageHours'] as int,
   messages: j['messages'] as int,
   photos: j['photos'] as int,
+  priceType: j['priceType'] as String?,
+  priceFrom: j['priceFrom'] as int?,
+  currency: j['currency'] as String?,
 );
 
 DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
@@ -219,6 +229,22 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
       return r;
     });
     return json! as Map<String, dynamic>;
+  }
+
+  @override
+  Future<String> exportCsv({String? status, String? reason, String q = '', DateTime? from, DateTime? to}) async {
+    final uri = Uri.parse('$baseUrl/api/v1/control/dispute-cases/export').replace(
+      queryParameters: {
+        'status': ?status,
+        'reason': ?reason,
+        if (q.isNotEmpty) 'q': q,
+        if (from != null) 'from': _day(from),
+        if (to != null) 'to': _day(to),
+      },
+    );
+    final res = await send(() => http.Request('GET', uri)).timeout(timeout);
+    if (res.statusCode != 200) throw ControlApiException(res.statusCode, 'http_${res.statusCode}');
+    return utf8.decode(res.bodyBytes);
   }
 
   @override
