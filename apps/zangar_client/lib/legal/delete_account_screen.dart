@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_api.dart';
 import '../account/account_scope.dart';
 import '../account/reviews_screen.dart' show shortDate;
+import '../payments/payment_config.dart';
 import '../shell/preference_widgets.dart' show settingsHeader;
 import '../ui/strings.dart';
 
@@ -126,7 +127,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _item(c, Icons.person_outline_rounded, s['delProfile']),
             _item(c, Icons.layers_outlined, s['delHistory']),
-            _item(c, Icons.credit_card_rounded, s['delPayments']),
+            PaymentConfigBuilder(
+              api: paymentsApiOf(context),
+              builder: (context, config) => config.savedCards ? _item(c, Icons.credit_card_rounded, s['delPayments']) : const SizedBox.shrink(),
+            ),
             _item(c, Icons.notifications_none_rounded, s['delSettings'], divider: false),
             const SizedBox(height: 8),
             Text(s['delKeep'], style: zHomeText(size: 13, color: c.hint, height: 1.4)),

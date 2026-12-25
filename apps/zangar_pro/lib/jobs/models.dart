@@ -1,5 +1,5 @@
 export 'dispute_model.dart';
-
+export 'payment_model.dart';
 /// Server state machine as the specialist sees it (services/home-services/api/openapi.yaml, `ProJob`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
 /// `cancelled` is last on purpose: progress comparisons use enum indexes.

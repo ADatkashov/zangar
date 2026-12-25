@@ -1,0 +1,44 @@
+part of 'finance_screen.dart';
+
+/// Platform payment mode of the finance screen and the tabs that depend on it.
+mixin _FinanceMode on State<FinanceScreen> {
+  /// Null while unknown (the online screens stay). [_modeLoading] holds the tabs until it answers once.
+  String? _platformMode;
+  bool _modeLoading = false;
+  String? _statusFilter;
+  String? _returnFilter;
+  bool get _direct => _platformMode == 'direct';
+
+  Future<void> _loadMode(FinanceApi api) async {
+    String? mode;
+    try {
+      mode = (await api.paymentMode()).mode;
+    } on Object {
+      mode = null; // the mode tab shows the error and offers a retry
+    }
+    if (!mounted) return;
+    setState(() {
+      _platformMode = mode;
+      _modeLoading = false;
+    });
+  }
+
+  void _setMode(PaymentModeInfo info) {
+    if (info.mode == _platformMode) return;
+    setState(() => _platformMode = info.mode);
+  }
+
+  /// Returns and reconciliation exist in both modes: unfinished direct payments are still finished directly.
+  List<Widget> _returnTabs(Loc l, int selected, void Function(int) select) => [
+    if (_platformMode != null) ...[
+      KeyedSubtree(
+        key: const Key('fin-tab-returns'),
+        child: SectionTab(label: l['pay.returns.tab'], selected: selected == 4, onTap: () => select(4)),
+      ),
+      KeyedSubtree(
+        key: const Key('fin-tab-reconciliation'),
+        child: SectionTab(label: l['pay.rec.tab'], selected: selected == 5, onTap: () => select(5)),
+      ),
+    ],
+  ];
+}

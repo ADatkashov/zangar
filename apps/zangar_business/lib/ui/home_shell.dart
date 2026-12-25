@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/onboarding_api.dart';
+import '../access/partner_access.dart';
 import '../orders/orders_api.dart';
+import 'finance.dart';
 import '../services/services_api.dart';
 import '../shell/app_settings.dart';
 import '../shell/company_edit_screen.dart';
@@ -74,6 +76,9 @@ class _HomeShellState extends State<HomeShell> {
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
             onOpenNotifications: () => _openNotifications(s),
+            onOpenPayments: widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments
+                ? () => openCompanyPayments(context, widget.api as HttpOrdersApi)
+                : null,
             onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             scheduleLoader: widget.api.schedule,

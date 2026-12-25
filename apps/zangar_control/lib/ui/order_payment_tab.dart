@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import 'order_direct_payment.dart';
 import 'order_info_card.dart';
 import 'order_parts.dart';
 import 'strings.dart';
@@ -10,7 +12,20 @@ import 'strings.dart';
 /// Payment tab (slot 048): the order's latest intent settlement from the server —
 /// amounts are never computed client-side. No intent means an honest empty state.
 class OrderPaymentTab extends StatefulWidget {
-  const OrderPaymentTab({super.key, required this.order, required this.api, this.extras});
+  const OrderPaymentTab({
+    super.key,
+    required this.order,
+    required this.api,
+    this.extras,
+    this.finance,
+    this.direct,
+    this.onChanged,
+  });
+
+  /// Resolves to the payment when it is direct; then the settlement is not read at all.
+  final Future<FinancePaymentDetail?>? direct;
+  final FinanceApi? finance;
+  final VoidCallback? onChanged;
 
   final OrderExtras? extras;
 
@@ -36,8 +51,6 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final o = widget.order;
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final intentId = o.paymentIntentId;
     if (intentId == null) {
       return ListView(
@@ -47,6 +60,53 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
         ],
       );
     }
+    final direct = widget.direct;
+    final finance = widget.finance;
+    if (direct == null || finance == null) return _settlementView(context, s, o, intentId);
+    return FutureBuilder<FinancePaymentDetail?>(
+      future: direct,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: const [ZSkeleton(key: Key('pay-loading'), height: 160)],
+          );
+        }
+        final d = snapshot.data;
+        if (d == null) return _settlementView(context, s, o, intentId);
+        return ListView(
+          key: const Key('pay-body'),
+          padding: const EdgeInsets.all(ZSpace.md),
+          children: [
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final info = OrderInfoCard(order: o, extras: widget.extras);
+                final cards = OrderDirectPaymentCards(detail: d, finance: finance, onChanged: widget.onChanged);
+                if (bounds.maxWidth < 900) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [info, const SizedBox(height: ZSpace.md), cards],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: info),
+                    const SizedBox(width: ZSpace.md),
+                    Expanded(flex: 5, child: cards),
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _settlementView(BuildContext context, Strings s, ControlOrder o, String intentId) {
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
     Widget fact(String label, String value) => Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(

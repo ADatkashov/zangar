@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'order_navigation.dart';
+import 'order_presentation.dart' show eventActionLabel;
 import 'strings.dart';
 
 enum _NtfFilter { all, orders, company, system }
@@ -102,6 +103,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'create' => _numbered(s['newOrderTitle'], n),
         'confirm' => s['ntfTitleNeedsSpecialist'],
         'complete' || 'completion_confirmed' => _numbered(s['ntfTitleCompleted'], n),
+        // The shared feed helper does not know the payment events yet.
+        _ when n.action.startsWith('payment_') => _numbered(eventActionLabel(s, n.action), n),
         _ => describeFeedItem(n, (k) => s[k]),
       };
 
@@ -111,13 +114,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String _subtitle(Strings s, FeedItem n) => switch (n.action) {
         'create' => s['ntfSubService'].replaceAll('{title}', n.serviceTitle),
         'completion_confirmed' => s['ntfSubClientConfirmed'],
-        _ when n.action == 'complete' || n.orderNumber == null => n.serviceTitle,
+        _ when n.action == 'complete' || n.action.startsWith('payment_') || n.orderNumber == null => n.serviceTitle,
         _ => '№${n.orderNumber} · ${n.serviceTitle}',
       };
 
   ({IconData icon, Color medallionBg, Color iconColor, Color? cardBg}) _kind(FeedItem n) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return switch (n.action) {
+      _ when n.action.startsWith('payment_') => (
+          icon: Icons.payments_outlined,
+          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          iconColor: const Color(0xFF7025EF),
+          cardBg: null,
+        ),
       'create' => (
           icon: Icons.event_available_outlined,
           medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),

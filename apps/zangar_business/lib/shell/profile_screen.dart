@@ -25,6 +25,7 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenReviews,
     this.onOpenDisputes,
     this.onOpenNotifications,
+    this.onOpenPayments,
     this.onEditCompany,
   });
   final AppSettings settings;
@@ -38,6 +39,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Opens the notifications feed; null hides the entry row.
   final VoidCallback? onOpenNotifications;
+
+  /// Opens payments and finance (OWNER/MANAGER); null hides the row.
+  final VoidCallback? onOpenPayments;
 
   /// Opens the company edit form for the loaded profile; null keeps the honest
   /// "editing unavailable" note (hosts without an onboarding/partner API).
@@ -589,21 +593,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       ));
     }
-    if (widget.onOpenReviews != null) {
-      addRow(row(
-        key: const Key('open-reviews'),
-        icon: Icons.star_outline,
-        title: s['reviewsTitle'],
-        onTap: widget.onOpenReviews,
-      ));
-    }
-    if (widget.onOpenDisputes != null) {
-      addRow(row(
-        key: const Key('open-disputes'),
-        icon: Icons.gavel_outlined,
-        title: s['disputesTitle'],
-        onTap: widget.onOpenDisputes,
-      ));
+    for (final (key, icon, title, onTap) in [
+      ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
+      ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
+      ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
+    ]) {
+      if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
     }
     addRow(row(
       key: const Key('open-support'),
@@ -619,5 +614,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.

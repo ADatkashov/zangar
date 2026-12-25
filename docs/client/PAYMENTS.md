@@ -1,5 +1,14 @@
 # Payments design (stage 9)
 
+## Current client behaviour: direct payment (2026-12-25)
+
+The binding contract is `docs/payments/DIRECT_PAYMENT.md`. The app branches on `mode`
+(`GET /me/payment-config`, and each payment's own `mode`); if the config cannot be read it behaves as direct.
+In direct mode saved cards, wallets and provider screens are hidden; the client chooses a method the business
+accepts, pays the business, reports «Я оплатил» and sees "awaiting confirmation" until the business confirms.
+History, payment detail with timeline, return confirmation and the order dispute entry are available.
+The sections below describe the `mode=online` path, which is kept for a future provider.
+
 Decision (owner, 2026-12-12): the client pays **after** confirming completion of the work — not at booking.
 References: "Оплата заказа", "Способы оплаты", wallet/history tiles in Profile. Real PSP integration is a
 separate owner-approved step; this document defines the contract so screens never need rework when a real

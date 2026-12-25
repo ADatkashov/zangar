@@ -17,6 +17,7 @@ import 'orders_test.dart' show FakeOrders;
 import 'support/admin_fakes.dart';
 import 'support/shot.dart';
 import 'ui_test.dart' show FakeApi;
+part 'support/manual_return.dart';
 
 final _at = DateTime.utc(2026, 12, 12, 9, 1);
 
@@ -24,6 +25,10 @@ FinancePayment row({
   String id = 'p1',
   int refunded = 0,
   String status = 'succeeded',
+  String mode = 'online',
+  String? method,
+  String? confirmedByRole,
+  int openReturns = 0,
 }) => (
   intentId: id,
   orderId: 'o1',
@@ -38,6 +43,11 @@ FinancePayment row({
   refundedTenge: refunded,
   currency: 'KZT',
   createdAt: _at,
+  mode: mode,
+  method: method,
+  confirmedByRole: confirmedByRole,
+  confirmedAt: confirmedByRole == null ? null : _at,
+  openReturns: openReturns,
 );
 
 class FakeFinance implements FinanceApi {
@@ -49,12 +59,30 @@ class FakeFinance implements FinanceApi {
   int refunded = 0;
   int count = 2;
 
+  /// `direct` turns the platform and its payments into direct mode.
+  String mode = 'online';
+  Object? modeError;
+  String paymentState = 'succeeded';
+  String? confirmedByRole;
+  List<PaymentReturn> returns = [];
+  final returnCalls = <(String, String, String)>[];
+  final filters = <(String?, String?)>[];
+  Object? returnError;
+
+  bool get _direct => mode == 'direct';
+
+  FinancePayment _row(String id) => row(
+    id: id,
+    refunded: refunded,
+    status: paymentState != 'succeeded' ? paymentState : (refunded == 0 ? 'succeeded' : 'partially_refunded'),
+    mode: mode,
+    method: _direct ? 'kaspi_qr' : null,
+    confirmedByRole: confirmedByRole ?? (_direct && paymentState == 'succeeded' ? 'business' : null),
+    openReturns: returns.where((r) => r.state != 'confirmed' && r.state != 'cancelled').length,
+  );
+
   FinancePaymentDetail _detail(String id) => (
-    payment: row(
-      id: id,
-      refunded: refunded,
-      status: refunded == 0 ? 'succeeded' : 'partially_refunded',
-    ),
+    payment: _row(id),
     clientSubject: 'opaque-subject',
     partnerPayableTenge: 2250,
     platformCommissionTenge: 250,
@@ -67,14 +95,17 @@ class FakeFinance implements FinanceApi {
         createdAt: _at,
         amountTenge: null,
         reason: null,
+        actorRole: _direct ? 'consumer' : null,
       ),
       (
-        type: 'payment.succeeded',
+        type: _direct ? 'payment.confirmed' : 'payment.succeeded',
         createdAt: _at,
         amountTenge: null,
         reason: null,
+        actorRole: _direct ? 'business' : null,
       ),
     ],
+    returns: returns,
   );
 
   @override
@@ -82,6 +113,8 @@ class FakeFinance implements FinanceApi {
     String? status,
     String? provider,
     String? partnerId,
+    String? mode,
+    String? method,
     String q = '',
     DateTime? from,
     DateTime? to,
@@ -89,10 +122,11 @@ class FakeFinance implements FinanceApi {
     int offset = 0,
   }) async {
     if (listError != null) throw listError!;
+    filters.add((mode, method));
     queries.add((status, q, offset));
     final items = [
       for (var i = offset; i < count && i < offset + limit; i++)
-        row(id: 'p${i + 1}'),
+        _row('p${i + 1}'),
     ];
     return (
       total: count,
@@ -102,6 +136,7 @@ class FakeFinance implements FinanceApi {
         commissionTenge: 250 * count,
         refundedTenge: refunded,
         byStatus: {'succeeded': count},
+        awaitingConfirmation: _direct ? 1 : 0,
       ),
       items: items,
     );
@@ -109,6 +144,57 @@ class FakeFinance implements FinanceApi {
 
   @override
   Future<FinancePaymentDetail> payment(String id) async => _detail(id);
+
+  @override
+  Future<PaymentModeInfo> paymentMode() async {
+    if (modeError != null) throw modeError!;
+    return (
+      mode: mode,
+      provider: _direct ? null : 'mock',
+      commissionBps: _direct ? 0 : 1000,
+      onlineReady: false,
+      blockers: ['provider_is_test', 'owner_approval_missing'],
+    );
+  }
+
+  @override
+  Future<Reconciliation> reconciliation() async => (
+    awaitingCount: 1,
+    awaitingTenge: 2500,
+    awaitingOldestAt: _at,
+    unpaidCompleted: 2,
+    receivedCount: 7,
+    receivedTenge: 42000,
+    receivedByBusiness: 5,
+    receivedBySpecialist: 2,
+    rejectedCount: 1,
+    returnsRequestedCount: 1,
+    returnsRequestedTenge: 500,
+    returnsSentCount: 1,
+    returnsSentTenge: 700,
+  );
+
+  @override
+  Future<PaymentReturnPage> paymentReturns({String? state, int limit = 20, int offset = 0}) async {
+    final items = [for (final r in returns) if (state == null || r.state == state) r];
+    return (total: items.length, items: items);
+  }
+
+  Future<FinancePaymentDetail> _close(String id, String action, String reason) async {
+    returnCalls.add((id, action, reason));
+    if (returnError != null) throw returnError!;
+    final state = action == 'confirm' ? 'confirmed' : 'cancelled';
+    returns = [for (final r in returns) r.id == id ? manualReturn(id: id, state: state) : r];
+    return _detail('p1');
+  }
+
+  @override
+  Future<FinancePaymentDetail> confirmReturn(String returnId, {required String reason}) =>
+      _close(returnId, 'confirm', reason);
+
+  @override
+  Future<FinancePaymentDetail> cancelReturn(String returnId, {required String reason}) =>
+      _close(returnId, 'cancel', reason);
 
   @override
   Future<FinancePaymentDetail> refund(
@@ -211,7 +297,7 @@ class FakeFinance implements FinanceApi {
   }
 }
 
-DisputeCaseDetail caseDetail({String status = 'open', String? resolution}) => (
+DisputeCaseDetail caseDetail({String status = 'open', String? resolution, String? mode}) => (
   id: 'd1',
   bookingId: 'b1',
   orderNumber: 'Z-100065',
@@ -238,6 +324,7 @@ DisputeCaseDetail caseDetail({String status = 'open', String? resolution}) => (
     refundedTenge: 0,
     refundableTenge: 2500,
     currency: 'KZT',
+    mode: mode,
   ),
   messages: 1,
   evidence: [
@@ -320,8 +407,15 @@ class FakeCases implements DisputeCasesApi {
   }) async {
     decisions.add((idempotencyKey, outcome, refundTenge));
     if (decideError != null) throw decideError!;
-    current = caseDetail(status: outcome, resolution: resolution);
-    return (dispute: current, refundedTenge: refundTenge ?? 0, replayed: false);
+    final mode = current.payment?.mode;
+    current = caseDetail(status: outcome, resolution: resolution, mode: mode);
+    final direct = mode == 'direct';
+    return (
+      dispute: current,
+      refundedTenge: direct ? 0 : refundTenge ?? 0,
+      returnRequestedTenge: direct ? refundTenge ?? 0 : 0,
+      replayed: false,
+    );
   }
 }
 

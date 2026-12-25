@@ -30,6 +30,11 @@
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.
 - DEV smoke 51663431622 and sessions run 51663434643 passed. Photo picking verified on the DEV emulator (run 51722473825, 2026-12-25). Open: deletion execution (owner decision); owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
 
+## Direct Payment Mode (ADR 019), 2026-12-25
+- Backend (migration V81, `zangar.payments.mode=direct` by default), OpenAPI 1.98.0 and all four apps implement direct payment to the business, 0% commission. Contract: `docs/payments/DIRECT_PAYMENT.md`.
+- Not verified: no DEV deploy, live-backend, device or iOS run for these screens yet; no owner reference exists for Business payment screens.
+- Next: deploy V80 (iOS push) and V81 to DEV (DB run with runtime grants, then deploy), APK runs, DEV capture of the payment screens.
+
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
 - Seen on DEV (APK 51648843220): orders list (run 51661203179) and team list (run 51667012880). Employee profile and tabs are NOT verified on DEV: the emulator disappears about 4 minutes after boot in every Business run (RenderThread segfault seen in one; cause not established; pinning 36.4.10 did not help).

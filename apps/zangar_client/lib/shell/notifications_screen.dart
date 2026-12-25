@@ -141,6 +141,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  static const _paymentActions = {
+    'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
+  };
+
   String _body(AppNotification n, Strings s) {
     final number = n.orderNumber?.trim();
     if (n.action == 'reschedule' && n.detail != null) {
@@ -152,7 +156,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return result;
       }
     }
-    final bodyStatus = n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!);
+    final bodyStatus = _paymentActions.contains(n.action)
+        ? s['orEv_${n.action}']
+        : n.status == null
+            ? s['notificationGeneric']
+            : statusLabel(s, n.status!);
     if (number != null && number.isNotEmpty) return '${s['order']}: $number · $bodyStatus';
     return bodyStatus;
   }

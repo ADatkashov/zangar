@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 /** Control finance 061-066 (payments, refunds, payouts, export) and dispute queue, card and decision with refund 067-073. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
 class ControlFinanceDisputeApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

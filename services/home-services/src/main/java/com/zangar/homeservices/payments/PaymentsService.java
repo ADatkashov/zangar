@@ -27,8 +27,6 @@ public class PaymentsService {
 
     private record MethodRow(UUID id, String brand, String last4) {}
 
-    private record OrderAmount(String status, String priceType, Integer priceFrom, int approvedTotal, int approvedCount, boolean confirmed) {}
-
     private static final Set<String> SCENARIOS = Set.of("declined", "pending", "timeout");
 
     private final JdbcClient jdbc;
@@ -36,10 +34,13 @@ public class PaymentsService {
     private final int commissionBps;
     private final SettlementLedger ledger;
     private final PaymentIntentRepository intents;
+    private final PaymentModes modes;
+    private final DirectPayments direct;
 
     PaymentsService(JdbcClient jdbc, PaymentProvider provider,
                     @Value("${zangar.payments.commission-bps:0}") int commissionBps,
-                    SettlementLedger ledger, PaymentIntentRepository intents) {
+                    SettlementLedger ledger, PaymentIntentRepository intents,
+                    PaymentModes modes, DirectPayments direct) {
         if (commissionBps < 0 || commissionBps > 10_000) {
             throw new IllegalStateException("zangar.payments.commission-bps must be between 0 and 10000");
         }
@@ -48,6 +49,8 @@ public class PaymentsService {
         this.commissionBps = commissionBps;
         this.intents = intents;
         this.ledger = ledger;
+        this.modes = modes;
+        this.direct = direct;
     }
 
     private static String jsonValue(String v) {
@@ -61,8 +64,8 @@ public class PaymentsService {
     // ---- intents ---------------------------------------------------------------------------------------------------
 
     @Transactional
-    public Created createIntent(String consumer, UUID orderId, String idempotencyKey) {
-        requireProvider();
+    public Created createIntent(String consumer, UUID orderId, String idempotencyKey, String method) {
+        if (!modes.direct()) requireProvider();
         String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.strip();
         jdbc.sql("SELECT id FROM booking_request WHERE id = :id AND consumer_subject = :c FOR UPDATE")
                 .param("id", orderId).param("c", consumer).query(UUID.class).optional()
@@ -76,30 +79,18 @@ public class PaymentsService {
                 return new Created(replay.get(), false);
             }
         }
-        OrderAmount order = jdbc.sql("""
-                        SELECT b.status, b.price_type, b.price_from,
-                               (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_total,
-                               (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_count,
-                               EXISTS (SELECT 1 FROM completion_confirmation cc WHERE cc.booking_id = b.id) AS confirmed
-                        FROM booking_request b WHERE b.id = :id AND b.consumer_subject = :c
-                        """)
-                .param("id", orderId).param("c", consumer)
-                .query((rs, n) -> new OrderAmount(rs.getString("status"), rs.getString("price_type"),
-                        (Integer) rs.getObject("price_from"), rs.getInt("approved_total"), rs.getInt("approved_count"), rs.getBoolean("confirmed")))
-                .optional().orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
-        if (!"completed".equals(order.status()) || !order.confirmed()) {
-            throw invalidState("Completion must be confirmed before payment");
-        }
-        Integer amount = null;
-        if (order.approvedCount() > 0) amount = order.approvedTotal();
-        else if ("fixed".equals(order.priceType())) amount = order.priceFrom();
-        if (amount == null || amount <= 0) {
-            throw invalidState("Order has no payable amount");
-        }
+        OrderMoney order = OrderMoney.of(jdbc, orderId, false);
+        if (!order.paid()) order.requirePayable();
         Optional<IntentView> active = intents.active(orderId);
-        if (active.isPresent()) return new Created(active.get(), false);
-
-        if (intents.alreadyPaid(orderId)) throw invalidState("Order already paid");
+        if (active.isPresent() && !(modes.direct() && direct.dropTestIntent(active.get()))) {
+            return new Created(PaymentModes.DIRECT.equals(active.get().mode())
+                    ? direct.changeMethod(order, active.get(), method) : active.get(), false);
+        }
+        if (order.paid()) throw invalidState("Order already paid");
+        if (modes.direct()) {
+            return new Created(intents.viewById(direct.open(order, method, "consumer", consumer, key)), true);
+        }
+        int amount = order.amount();
         UUID id = UUID.randomUUID();
         // Commission is snapshot on the intent at creation: later config changes never rewrite history.
         var rate = CommissionRules.resolve(jdbc, orderId, commissionBps);
@@ -119,12 +110,13 @@ public class PaymentsService {
 
     @Transactional
     public IntentView confirm(String consumer, UUID intentId, UUID methodId, String scenario) {
-        requireProvider();
         if (scenario != null && !SCENARIOS.contains(scenario)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown scenario");
         }
         IntentRow in = intents.ownedIntent(consumer, intentId)
                 .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
+        if (PaymentModes.DIRECT.equals(in.mode())) throw invalidState("A direct payment is confirmed by the business");
+        requireProvider();
         if (!"created".equals(in.status()) && !"processing".equals(in.status())) {
             throw invalidState("Payment cannot be confirmed in its current state");
         }
@@ -143,6 +135,7 @@ public class PaymentsService {
     public IntentView cancel(String consumer, UUID intentId) {
         IntentRow in = intents.ownedIntent(consumer, intentId)
                 .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
+        if (PaymentModes.DIRECT.equals(in.mode())) return direct.cancel(in, consumer);
         if (!"created".equals(in.status()) && !"processing".equals(in.status())) {
             throw invalidState("Payment cannot be cancelled in its current state");
         }
@@ -195,6 +188,8 @@ public class PaymentsService {
 
     @Transactional
     public List<MethodView> methods(String consumer) {
+        // Direct mode has no saved cards: nothing to list, nothing seeded.
+        if (modes.direct()) return List.of();
         ensureSeedMethods(consumer);
         return jdbc.sql("""
                         SELECT id, provider, brand, last4, is_default FROM payment_method
@@ -208,6 +203,9 @@ public class PaymentsService {
 
     @Transactional
     public MethodView createMethod(String consumer, String brand, String last4) {
+        if (modes.direct()) {
+            throw new ApiException(HttpStatus.CONFLICT, "payment_mode_direct", "Saved cards are not used with direct payment");
+        }
         requireProvider();
         ensureSeedMethods(consumer);
         long count = jdbc.sql("SELECT count(*) FROM payment_method WHERE consumer_subject = :c")

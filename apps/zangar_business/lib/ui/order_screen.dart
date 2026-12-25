@@ -5,6 +5,7 @@ import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'order_work_blocks.dart';
 import '../orders/orders_api.dart';
+import '../payments/orders_payments.dart';
 import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
@@ -25,6 +26,7 @@ import 'order_confirmation.dart';
 import 'closed_order_body.dart';
 import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
+import 'order_payment_section.dart';
 import 'work_report_controller.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
@@ -336,6 +338,16 @@ class _OrderScreenState extends State<OrderScreen> {
                   )
                 else ...[
                   _summary(),
+                  // Direct payment: a finished order's payment comes right after the order card.
+                  if (_order.status == OrderStatus.completed && paymentsOf(widget.api) != null && PartnerAccessScope.of(context).canHandlePayments) ...[
+                    const SizedBox(height: ZSpace.md),
+                    OrderPaymentSection(
+                      key: ValueKey('payment-${_order.id}'),
+                      api: paymentsOf(widget.api)!,
+                      orderId: _order.id,
+                      orderNumber: _order.orderNumber,
+                    ),
+                  ],
                   // Ref 24 (execution) goes straight to the progress; ref 18 shows the customer's comment first.
                   if (_executing) OrderProgressCard(events: _events) else ..._comment(),
                   const SizedBox(height: ZSpace.md),

@@ -19,9 +19,9 @@ final class ControlDisputeDtos {
 
     /** {@code commissionTenge} and {@code partnerPayableTenge} come from the settlement ledger and are null without FINANCE_READ. */
     record Payment(UUID intentId, String status, String provider, int amountTenge, int refundedTenge, int refundableTenge, String currency,
-                   Integer commissionTenge, Integer partnerPayableTenge) {
+                   Integer commissionTenge, Integer partnerPayableTenge, String mode) {
         Payment withoutSettlement() {
-            return new Payment(intentId, status, provider, amountTenge, refundedTenge, refundableTenge, currency, null, null);
+            return new Payment(intentId, status, provider, amountTenge, refundedTenge, refundableTenge, currency, null, null, mode);
         }
     }
 
@@ -37,6 +37,9 @@ final class ControlDisputeDtos {
         }
     }
 
-    /** Outcome of a decision. {@code refundedTenge} is the amount returned in the same transaction (0 when none). */
-    record Decision(Detail dispute, int refundedTenge, boolean replayed) {}
+    /**
+     * Outcome of a decision. {@code refundedTenge} is the amount returned in the same transaction (0 when none);
+     * {@code returnRequestedTenge} is what the business was asked to return for a direct payment.
+     */
+    record Decision(Detail dispute, int refundedTenge, boolean replayed, int returnRequestedTenge) {}
 }

@@ -34,7 +34,11 @@ class RefundDialog extends StatefulWidget {
     required this.intentId,
     required this.refundable,
     required this.attempt,
+    this.direct = false,
   });
+
+  /// A direct payment: the submit only asks the business to return money.
+  final bool direct;
   final FinanceApi api;
   final String intentId;
   final int refundable;
@@ -103,7 +107,7 @@ class _RefundDialogState extends State<RefundDialog> {
         _busy = false;
         _error = rejected
             ? '${l['op.refundRejected']}. ${failureText(l, e)}'
-            : l['op.refundUnknown'];
+            : l[widget.direct ? 'pay.refundUnknown' : 'op.refundUnknown'];
       });
     }
   }
@@ -116,10 +120,14 @@ class _RefundDialogState extends State<RefundDialog> {
       canPop: !_busy,
       child: AlertDialog(
         scrollable: true,
-        title: Text(l['op.refund']),
+        title: Text(l[widget.direct ? 'pay.refund' : 'op.refund']),
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.direct) ...[
+              Text(l['pay.refundNote'], key: const Key('refund-direct-note')),
+              const SizedBox(height: ZSpace.sm),
+            ],
             Text('${l['op.refundable']}: ${formatTenge(widget.refundable)}'),
             const SizedBox(height: ZSpace.sm),
             TextField(
@@ -154,7 +162,7 @@ class _RefundDialogState extends State<RefundDialog> {
           FilledButton(
             key: const Key('refund-submit'),
             onPressed: _busy ? null : _submit,
-            child: Text(l['op.refundConfirm']),
+            child: Text(l[widget.direct ? 'pay.refundConfirm' : 'op.refundConfirm']),
           ),
         ],
       ),

@@ -23,6 +23,7 @@ import '../shell/city_api.dart';
 import '../shell/http_notifications_api.dart';
 import '../shell/notification_center.dart';
 import '../payments/http_payments_api.dart';
+import '../payments/payments_delegate.dart';
 import '../payments/payments_api.dart';
 import '../shell/http_support_api.dart';
 import '../shell/support_center.dart';
@@ -39,7 +40,7 @@ export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
+class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -67,7 +68,8 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
   late final _notificationsApi = HttpNotificationsApi(_transport);
   late final _security = HttpSecurityApi(_transport);
   late final _supportApi = HttpSupportApi(_transport);
-  late final _payments = HttpPaymentsApi(_transport);
+  @override
+  late final HttpPaymentsApi paymentsHttp = HttpPaymentsApi(_transport);
   late final _threads = HttpThreadsApi(_transport);
 
   Uri _u(String path, [Map<String, String>? q]) => _transport.uri(path, q);
@@ -422,32 +424,6 @@ class HttpBackend implements ServiceCatalog, BookingApi, AddressApi, ProfileApi,
       ..headers['Accept'] = 'application/json'
       ..body = jsonEncode({'city': slug}));
   }
-
-  // ---- payments ----------------------------------------------------------------------------------------------------
-
-  @override
-  Future<PaymentIntent?> orderPayment(String orderId) => _payments.orderPayment(orderId);
-
-  @override
-  Future<PaymentIntent> createIntent(String orderId, String idempotencyKey) => _payments.createIntent(orderId, idempotencyKey);
-
-  @override
-  Future<PaymentIntent> confirm(String intentId, String? methodId) => _payments.confirm(intentId, methodId);
-
-  @override
-  Future<PaymentIntent> cancel(String intentId) => _payments.cancel(intentId);
-
-  @override
-  Future<List<PaymentIntent>> payments() => _payments.payments();
-
-  @override
-  Future<List<PaymentMethod>> methods() => _payments.methods();
-
-  @override
-  Future<PaymentMethod> createMethod(String brand, String last4) => _payments.createMethod(brand, last4);
-
-  @override
-  Future<void> deleteMethod(String methodId) => _payments.deleteMethod(methodId);
 
   @override
   Future<Map<String, Object?>?> loadDraft(String serviceId) async {

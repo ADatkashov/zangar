@@ -1,5 +1,6 @@
 package com.zangar.homeservices.control;
 
+import com.zangar.homeservices.payments.DirectReturns;
 import com.zangar.homeservices.payments.PaymentRefundService;
 import com.zangar.homeservices.web.ApiException;
 import java.nio.charset.StandardCharsets;
@@ -17,9 +18,12 @@ class ControlDisputeRefunds {
     private final JdbcClient jdbc;
     private final PaymentRefundService refunds;
 
-    ControlDisputeRefunds(JdbcClient jdbc, PaymentRefundService refunds) {
+    private final DirectReturns returns;
+
+    ControlDisputeRefunds(JdbcClient jdbc, PaymentRefundService refunds, DirectReturns returns) {
         this.jdbc = jdbc;
         this.refunds = refunds;
+        this.returns = returns;
     }
 
     static String hash(UUID dispute, String outcome, String resolution, Integer refundTenge) {
@@ -52,19 +56,34 @@ class ControlDisputeRefunds {
     /** Fails before the dispute is touched when the amount cannot be refunded, so the decision never half-applies. */
     void checkRefundable(UUID disputeId, int amountTenge) {
         UUID intent = intentOf(disputeId);
-        int remaining = jdbc.sql("SELECT amount_tenge - refunded_tenge FROM payment_intent WHERE id = :i").param("i", intent).query(Integer.class).single();
+        int remaining = direct(intent) ? returns.returnable(intent)
+                : jdbc.sql("SELECT amount_tenge - refunded_tenge FROM payment_intent WHERE id = :i").param("i", intent).query(Integer.class).single();
         if (amountTenge < 1 || amountTenge > remaining) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "refund_exceeds_payment", "The refund exceeds the refundable amount (" + remaining + ")");
         }
     }
 
-    int refund(UUID disputeId, UUID key, int amountTenge, String actor, String reason) {
+    private boolean direct(UUID intent) {
+        return "direct".equals(jdbc.sql("SELECT mode FROM payment_intent WHERE id = :i").param("i", intent).query(String.class).single());
+    }
+
+    /** What moved now and what the business was only asked to return (direct payments). */
+    record Result(int refundedTenge, int returnRequestedTenge) {}
+
+    Result refund(UUID disputeId, UUID key, int amountTenge, String actor, String reason) {
         UUID intent = intentOf(disputeId);
-        refunds.refund(intent, amountTenge, key, actor);
-        jdbc.sql("UPDATE payment_event SET payload = payload || jsonb_build_object('reason', CAST(:r AS text), 'disputeId', CAST(:d AS text))"
-                        + " WHERE intent_id = :i AND refund_key = :k")
-                .param("r", reason).param("d", disputeId.toString()).param("i", intent).param("k", key).update();
-        return amountTenge;
+        if (direct(intent)) {
+            returns.create(intent, amountTenge, reason, null, "control", actor, key, disputeId);
+            return new Result(0, amountTenge);
+        }
+        refunds.refund(intent, amountTenge, key, actor, reason, disputeId);
+        return new Result(amountTenge, 0);
+    }
+
+    /** The return a decision made with this key asked for, or 0. */
+    int requestedBy(UUID disputeId, UUID key) {
+        return jdbc.sql("SELECT coalesce(sum(amount_tenge), 0) FROM payment_return WHERE dispute_id = :d AND request_key = :k")
+                .param("d", disputeId).param("k", key).query(Integer.class).single();
     }
 
     void record(String actor, UUID key, UUID disputeId, String hash, String outcome, int refundedTenge) {

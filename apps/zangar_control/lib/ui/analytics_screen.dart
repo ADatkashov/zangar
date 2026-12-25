@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../analytics/analytics_sample.dart';
+import '../finance/finance_api.dart';
+import 'finance_display.dart';
+import 'wired/derive.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
@@ -13,7 +16,6 @@ import 'analytics/analytics_overview_tab.dart';
 import 'analytics/analytics_reports_tab.dart';
 import 'analytics/analytics_retention_tab.dart';
 import '../admin/access.dart';
-import 'wired/derive.dart';
 import '../analytics/analytics_reports_api.dart';
 import 'analytics/analytics_people_tabs.dart';
 import 'analytics/analytics_services_tab.dart';
@@ -31,6 +33,7 @@ class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({
     super.key,
     required this.api,
+    this.finance,
     this.catalog,
     this.partners,
     this.reports,
@@ -39,6 +42,9 @@ class AnalyticsScreen extends StatefulWidget {
     this.onGoSettings,
   });
   final ControlOrdersApi api;
+
+  /// Overrides the client derived from [api] (tests).
+  final FinanceApi? finance;
   final CatalogApi? catalog;
   final PartnersApi? partners;
 
@@ -78,7 +84,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     try {
       final sample = await AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners);
       if (!mounted) return;
+      final direct = await isDirectPlatform(widget.finance ?? deriveFinance(widget.api));
+      if (!mounted) return;
       setState(() {
+        _direct = direct;
         _sample = sample;
         _loading = false;
       });
@@ -94,6 +103,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
+  bool _direct = false;
   AnalyticsReportsApi? get _reports => widget.reports ?? deriveAnalyticsReports(widget.api);
   bool get _hasReports => _reports != null && widget.access?.can(Perm.analyticsRead) == true;
 
@@ -186,10 +196,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 4 => AnalyticsServicesTab(sample: _sample),
                 6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
                 7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!),
-                _ => AnalyticsFinanceTab(sample: _sample),
+                _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),
               },
               const SizedBox(height: ZSpace.md),
-              Text(s[_sample.ledgerIncomplete ? 'anaNoteLedgerGap' : 'anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
+              Text(s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
               const SizedBox(height: ZSpace.xs),
               Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
             ],

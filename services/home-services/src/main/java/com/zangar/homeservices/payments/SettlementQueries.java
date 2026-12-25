@@ -157,6 +157,9 @@ public class SettlementQueries {
                   SELECT s.intent_id, i.amount_tenge, i.refunded_tenge, s.created_at
                   FROM payment_settlement s JOIN payment_intent i ON i.id=s.intent_id
                   WHERE s.partner_id=:p AND s.kind='partner_payable'
+                  UNION ALL
+                  SELECT i.id, i.amount_tenge, i.refunded_tenge, i.confirmed_at FROM payment_intent i
+                  WHERE i.settlement_partner_id=:p AND i.mode='direct' AND i.status IN ('succeeded','partially_refunded','refunded')
                 ), totals AS (
                   SELECT count(*) AS payments, coalesce(sum(refunded_tenge),0) AS refunds,
                          round(avg(amount_tenge) FILTER (WHERE (created_at AT TIME ZONE 'Asia/Almaty')::date
@@ -170,7 +173,10 @@ public class SettlementQueries {
                 SELECT payments, refunds, average,
                        (SELECT coalesce(sum(amount),0) FROM legs) AS payable,
                        (SELECT coalesce(sum(amount),0) FROM legs WHERE (created_at AT TIME ZONE 'Asia/Almaty')::date
-                            = (now() AT TIME ZONE 'Asia/Almaty')::date) AS today
+                            = (now() AT TIME ZONE 'Asia/Almaty')::date)
+                       + (SELECT coalesce(sum(amount_tenge - refunded_tenge),0) FROM payment_intent WHERE settlement_partner_id=:p
+                            AND mode='direct' AND status IN ('succeeded','partially_refunded','refunded')
+                            AND (confirmed_at AT TIME ZONE 'Asia/Almaty')::date = (now() AT TIME ZONE 'Asia/Almaty')::date) AS today
                 FROM totals
                 """).param("p", partnerId).query((rs,n) ->
                         new PartnerFinanceView("KZT",rs.getLong("today"),rs.getLong("payable"),

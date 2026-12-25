@@ -10,8 +10,11 @@ import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
 import '../favorites/favorites_api.dart';
 import '../favorites/favorites_screen.dart';
-import '../payments/payment_methods_screen.dart';
+import '../payments/payment_config.dart';
+import '../payments/order_payment_entry.dart' show paymentScreenFor;
+import '../payments/payment_history_screen.dart';
 import '../payments/payments_api.dart';
+import '../payments/payment_methods_screen.dart';
 import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import 'addresses_screen.dart';
@@ -44,11 +47,6 @@ class _ProfileTabState extends State<ProfileTab> {
   bool _autoOpened = false;
 
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-
-  PaymentsApi _paymentsApi(BuildContext context) {
-    final api = CheckoutScope.of(context).api;
-    return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
-  }
 
   FavoritesApi _favoritesApi(BuildContext context) {
     final api = CheckoutScope.of(context).api;
@@ -101,7 +99,18 @@ class _ProfileTabState extends State<ProfileTab> {
                     SizedBox(width: p(11)),
                     Expanded(child: _QuickTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen()))),
                     SizedBox(width: p(11)),
-                    Expanded(child: _QuickTile(key: const Key('menu-payments'), icon: Icons.credit_card_outlined, label: s['paymentMethods'], onTap: () => _push(context, PaymentMethodsScreen(api: _paymentsApi(context))))),
+                    // Saved cards exist only in online mode; direct mode keeps the history of what was paid.
+                    Expanded(
+                      child: PaymentConfigBuilder(
+                        api: paymentsApiOf(context),
+                        builder: (context, config) => _QuickTile(
+                          key: const Key('menu-payments'),
+                          icon: config.savedCards ? Icons.credit_card_outlined : Icons.receipt_long_outlined,
+                          label: config.savedCards ? s['paymentMethods'] : s['paymentHistory'],
+                          onTap: () => _push(context, config.savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
                 SizedBox(height: p(34)),
@@ -176,3 +185,5 @@ class _QuickTile extends StatelessWidget {
     );
   }
 }
+
+Widget Function(PaymentIntent) _payScreen(PaymentsApi api) => (p) => paymentScreenFor(api, p);

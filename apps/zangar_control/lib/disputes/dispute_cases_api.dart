@@ -56,6 +56,7 @@ typedef DisputePayment = ({
   int refundedTenge,
   int refundableTenge,
   String currency,
+  String? mode,
 });
 
 typedef DisputeCaseDetail = ({
@@ -88,6 +89,9 @@ typedef DisputeCaseDetail = ({
 typedef DisputeDecisionResult = ({
   DisputeCaseDetail dispute,
   int refundedTenge,
+
+  /// Direct payment: the decision only asks the business to return this much; nothing is refunded yet.
+  int returnRequestedTenge,
   bool replayed,
 });
 
@@ -172,6 +176,7 @@ DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
             refundedTenge: p['refundedTenge'] as int,
             refundableTenge: p['refundableTenge'] as int,
             currency: p['currency'] as String,
+            mode: p['mode'] as String?,
           ),
     messages: j['messages'] as int,
     evidence: [
@@ -316,6 +321,7 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
     return (
       dispute: parseDisputeCaseDetail(j['dispute'] as Map<String, dynamic>),
       refundedTenge: j['refundedTenge'] as int,
+      returnRequestedTenge: (j['returnRequestedTenge'] as int?) ?? 0,
       replayed: j['replayed'] as bool? ?? false,
     );
   }

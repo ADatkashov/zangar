@@ -1538,8 +1538,18 @@ def _orders_flow(package, output, verify_pay=False):
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(2)
 
+    def reveal(match, description):
+        """The payment screen is a list: swipe up until the wanted node is in the accessibility tree."""
+        for _ in range(4):
+            try:
+                return wait_for(package, match, description, 8)
+            except RuntimeError:
+                adb("shell", "input", "swipe", "540", "1600", "540", "900", "400")
+        return wait_for(package, match, description, 20)
+
     def pay_flow():
-        # Pay for the completed fixture order with an approved estimate after confirming completion (mock provider on DEV).
+        # Direct payment of the completed fixture order: choose a method, report "I paid" and stop at "awaiting
+        # confirmation". Only the business can confirm, so the client capture never shows a paid order it made itself.
         go("Завершённые", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
         tap(wait_for(package, payable_completed_card, "completed payable order card", 60))
@@ -1548,15 +1558,29 @@ def _orders_flow(package, output, verify_pay=False):
             tap(wait_for(package, lambda tree: labelled(tree, {"Подтвердить выполнение"}), "confirm completion", 20))
         except RuntimeError:
             pass  # already confirmed on a previous capture run
-        go("Оплатить заказ", "pay button in order history")
+        # The button names the payment state on a repeated run.
+        entry = {"Оплатить заказ", "Оплата ждёт подтверждения", "Оплата подтверждена · детали"}
+        tap(wait_for(package, lambda tree: labelled(tree, entry), "pay button in order history", 60))
         wait_for(package, lambda tree: containing(tree, "Оплата заказа"), "payment screen", 60)
         shot("pay-light")
-        try:
-            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "already paid", 15)
-        except RuntimeError:
-            tap(wait_for(package, lambda tree: containing(tree, "Оплатить"), "pay confirm button", 60))
-            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "payment success", 90)
-        shot("pay-success-light")
+
+        def state(tree):
+            for name, fragment in (("claim", "Я оплатил"), ("awaiting", "Ожидает подтверждения бизнесом"),
+                                   ("confirmed", "Оплата подтверждена бизнесом"), ("choose", "Выбрать этот способ")):
+                if containing(tree, fragment) is not None:
+                    return name
+            return None
+
+        current = reveal(state, "direct payment state")
+        if current == "choose":
+            tap(reveal(lambda tree: labelled(tree, {"Выбрать этот способ"}), "choose payment method"))
+            current = "claim"
+        if current == "claim":
+            tap(reveal(lambda tree: containing(tree, "Я оплатил"), "report payment button"))
+            tap(wait_for(package, lambda tree: labelled(tree, {"Да, оплатил"}), "payment report confirmation", 30))
+            reveal(lambda tree: containing(tree, "Ожидает подтверждения бизнесом"), "awaiting business confirmation")
+            current = "awaiting"
+        shot("pay-confirmed-light" if current == "confirmed" else "pay-awaiting-light")
         back()
         back()
 
@@ -2050,7 +2074,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-checkout", action="store_true")
     parser.add_argument("--verify-orders", action="store_true")
     parser.add_argument("--verify-city", action="store_true")
-    parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
+    parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and report a direct payment for the unreviewed completed fixture order (awaits business confirmation)")
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile, order details and reviews in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")

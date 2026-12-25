@@ -3,7 +3,10 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../disputes/models.dart' show ControlApiException;
+import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
+import 'finance_display.dart';
+import 'localization/loc.dart';
 import '../orders/orders_page_api.dart';
 import 'control_order_map.dart';
 import 'localization/wire_strings.dart';
@@ -23,7 +26,11 @@ class OrderOverviewTab extends StatelessWidget {
     this.extras,
     this.extrasError,
     this.settlement,
+    this.direct,
   });
+
+  /// The order's payment when it is direct: its status names who confirmed it.
+  final FinancePayment? direct;
 
   /// Customer note, client name and specialist rating; null until loaded or without the backend / permission.
   final OrderExtras? extras;
@@ -192,7 +199,7 @@ class OrderOverviewTab extends StatelessWidget {
             OrderFactRow(
               Icons.credit_card_outlined,
               s['payStatus'],
-              paymentStatusLabel(s, settlement!.status),
+              directAwareStatus(Loc.of(context), settlement!.status, mode: direct?.mode, confirmedByRole: direct?.confirmedByRole),
             ),
           OrderFactRow(Icons.business_outlined, s['odCompany'], o.partnerName),
         ],

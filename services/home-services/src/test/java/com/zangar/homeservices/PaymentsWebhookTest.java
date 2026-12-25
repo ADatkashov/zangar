@@ -26,7 +26,7 @@ import tools.jackson.databind.JsonNode;
  *  a replayed eventId is a no-op, refunds arriving by webhook claw back the partner leg. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.webhook-secret=test-webhook-secret"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.webhook-secret=test-webhook-secret"})
 class PaymentsWebhookTest extends IntegrationBase {
     private static final String SECRET = "test-webhook-secret";
 

@@ -1,43 +1,7 @@
 import '../booking/models.dart';
+import 'payment_models.dart';
 
-/// A payment intent as the server reports it (amount computed server-side, integer tenge).
-class PaymentIntent {
-  const PaymentIntent({
-    required this.id,
-    required this.orderId,
-    required this.orderNumber,
-    required this.status,
-    required this.amountTenge,
-    required this.refundedTenge,
-    required this.provider,
-    required this.currency,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String orderId;
-  final String orderNumber;
-  final String status;
-  final int amountTenge;
-  final int refundedTenge;
-  final String provider;
-  final String currency;
-  final String createdAt;
-
-  int get totalTenge => amountTenge;
-
-  factory PaymentIntent.fromJson(Map<String, dynamic> j) => PaymentIntent(
-        id: j['id'] as String,
-        orderId: j['orderId'] as String,
-        orderNumber: j['orderNumber'] as String,
-        status: j['status'] as String,
-        amountTenge: (j['amountTenge'] as num).toInt(),
-        refundedTenge: (j['refundedTenge'] as num).toInt(),
-        provider: j['provider'] as String,
-        currency: j['currency'] as String,
-        createdAt: j['createdAt'] as String,
-      );
-}
+export 'payment_models.dart';
 
 /// A saved payment method (mock entries in DEV/TEST; real PSP tokens later).
 class PaymentMethod {
@@ -77,6 +41,24 @@ abstract interface class PaymentsApi {
   Future<PaymentMethod> createMethod(String brand, String last4);
 
   Future<void> deleteMethod(String methodId);
+
+  // ---- direct mode (docs/payments/DIRECT_PAYMENT.md) ----
+
+  Future<PaymentConfig> paymentConfig();
+
+  Future<PaymentOptions> paymentOptions(String orderId);
+
+  /// Records the chosen way of paying the partner; on a `created` payment a different method changes it.
+  Future<PaymentIntent> chooseMethod(String orderId, String method, String idempotencyKey);
+
+  /// The client says "I paid". The payment is only paid once the business confirms it.
+  Future<PaymentIntent> claim(String intentId);
+
+  Future<PaymentDetail> paymentDetail(String intentId);
+
+  Future<PaymentDetail> confirmReturn(String intentId, String returnId);
+
+  Future<PaymentDetail> rejectReturn(String intentId, String returnId, String reason);
 }
 
 /// Honest fallback when no payments backend is wired in this environment.
@@ -108,4 +90,25 @@ class NotConnectedPaymentsApi implements PaymentsApi {
 
   @override
   Future<void> deleteMethod(String methodId) async => throw _e;
+
+  @override
+  Future<PaymentConfig> paymentConfig() async => throw _e;
+
+  @override
+  Future<PaymentOptions> paymentOptions(String orderId) async => throw _e;
+
+  @override
+  Future<PaymentIntent> chooseMethod(String orderId, String method, String idempotencyKey) async => throw _e;
+
+  @override
+  Future<PaymentIntent> claim(String intentId) async => throw _e;
+
+  @override
+  Future<PaymentDetail> paymentDetail(String intentId) async => throw _e;
+
+  @override
+  Future<PaymentDetail> confirmReturn(String intentId, String returnId) async => throw _e;
+
+  @override
+  Future<PaymentDetail> rejectReturn(String intentId, String returnId, String reason) async => throw _e;
 }

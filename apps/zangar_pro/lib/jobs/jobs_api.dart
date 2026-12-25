@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'models.dart';
+part 'payment_api.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(

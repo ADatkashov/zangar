@@ -26,24 +26,33 @@ class ControlFinanceService {
     private static final String PAYMENT_WHERE = " WHERE (CAST(:st AS text) IS NULL OR pi.status = :st)"
             + " AND (CAST(:prov AS text) IS NULL OR pi.provider = :prov) AND (CAST(:partner AS uuid) IS NULL OR b.partner_id = :partner)"
             + " AND (CAST(:from AS timestamptz) IS NULL OR pi.created_at >= :from) AND (CAST(:to AS timestamptz) IS NULL OR pi.created_at < :to)"
+            + " AND (CAST(:mode AS text) IS NULL OR pi.mode = :mode) AND (CAST(:method AS text) IS NULL OR pi.method = :method)"
             + " AND (:q = '' OR strpos(lower(concat_ws(' ', b.order_number, o.title, p.name)), lower(:q)) > 0)";
     private static final String PAYMENT_COLS = "SELECT pi.id, pi.order_id, b.order_number, o.title, b.partner_id, p.name, pi.status, pi.provider,"
-            + " pi.amount_tenge, pi.commission_tenge, pi.refunded_tenge, pi.currency, pi.created_at";
+            + " pi.amount_tenge, pi.commission_tenge, pi.refunded_tenge, pi.currency, pi.created_at, pi.mode, pi.method,"
+            + " pi.confirmed_by_role, pi.confirmed_at,"
+            + " (SELECT count(*) FROM payment_return r WHERE r.intent_id = pi.id AND r.state IN ('requested','sent','rejected'))";
     private static final String REFUND_FROM = " FROM payment_event e JOIN payment_intent pi ON pi.id = e.intent_id "
             + "JOIN booking_request b ON b.id = pi.order_id JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id "
             + "LEFT JOIN control_operator op ON op.subject = e.payload->>'actor'";
-    private static final String REFUND_WHERE = " WHERE e.type = 'payment.refunded'"
+    private static final String REFUND_WHERE = " WHERE e.type IN ('payment.refunded','payment.return_confirmed')"
             + " AND (CAST(:partner AS uuid) IS NULL OR b.partner_id = :partner)"
             + " AND (CAST(:from AS timestamptz) IS NULL OR e.created_at >= :from) AND (CAST(:to AS timestamptz) IS NULL OR e.created_at < :to)"
             + " AND (:q = '' OR strpos(lower(concat_ws(' ', b.order_number, o.title, p.name)), lower(:q)) > 0)";
     private static final String REFUND_COLS = "SELECT e.id, pi.id, b.order_number, o.title, p.name, pi.provider, pi.status,"
-            + " coalesce((e.payload->>'amountTenge')::integer, 0), e.payload->>'actor', op.display_name, e.payload->>'reason', e.created_at";
+            + " coalesce((e.payload->>'amountTenge')::integer, 0),"
+            + " CASE WHEN e.payload->>'actorRole' = 'consumer' THEN NULL ELSE e.payload->>'actor' END, op.display_name, e.payload->>'reason', e.created_at";
     private static final String LEG_KINDS = "('partner_payable','partner_clawback')";
 
     private final JdbcClient jdbc;
 
-    ControlFinanceService(JdbcClient jdbc) {
+    private final PaymentModes modes;
+    private final DirectReturns returns;
+
+    ControlFinanceService(JdbcClient jdbc, PaymentModes modes, DirectReturns returns) {
         this.jdbc = jdbc;
+        this.modes = modes;
+        this.returns = returns;
     }
 
     /** Local calendar day range [from, to] in the business time zone, as half-open timestamps. */
@@ -81,7 +90,8 @@ class ControlFinanceService {
     private static PaymentRow paymentRow(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new PaymentRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                 rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7), rs.getString(8), rs.getInt(9), rs.getInt(10),
-                rs.getInt(11), rs.getString(12), iso(rs.getObject(13, OffsetDateTime.class)));
+                rs.getInt(11), rs.getString(12), iso(rs.getObject(13, OffsetDateTime.class)), rs.getString(14), rs.getString(15),
+                rs.getString(16), iso(rs.getObject(17, OffsetDateTime.class)), rs.getInt(18));
     }
 
     private static RefundRow refundRow(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
@@ -91,23 +101,27 @@ class ControlFinanceService {
     }
 
     @Transactional(readOnly = true)
-    PaymentPage payments(String status, String provider, UUID partnerId, String q, LocalDate from, LocalDate to, int limit, int offset) {
+    PaymentPage payments(String status, String provider, String mode, String method, UUID partnerId, String q, LocalDate from, LocalDate to,
+                         int limit, int offset) {
         page(limit, offset, 100);
         if (blank(status) != null && !STATUSES.contains(status)) throw bad("Unknown status");
         if (blank(provider) != null && provider.length() > 40) throw bad("Unknown provider");
+        if (blank(mode) != null && !List.of(PaymentModes.DIRECT, PaymentModes.ONLINE).contains(mode)) throw bad("Unknown mode");
+        if (blank(method) != null && !method.matches(DirectPayments.METHODS)) throw bad("Unknown method");
         Range r = Range.of(from, to);
         String text = text(q);
         var items = jdbc.sql(PAYMENT_COLS + PAYMENT_FROM + PAYMENT_WHERE + " ORDER BY pi.created_at DESC, pi.id DESC LIMIT :limit OFFSET :offset")
                 .param("st", blank(status)).param("prov", blank(provider)).param("partner", partnerId).param("from", r.from()).param("to", r.to())
-                .param("q", text).param("limit", limit).param("offset", offset).query(ControlFinanceService::paymentRow).list();
+                .param("q", text).param("mode", blank(mode)).param("method", blank(method)).param("limit", limit).param("offset", offset).query(ControlFinanceService::paymentRow).list();
         var byStatus = jdbc.sql("SELECT pi.status, count(*)" + PAYMENT_FROM + PAYMENT_WHERE + " GROUP BY pi.status ORDER BY pi.status")
                 .param("st", blank(status)).param("prov", blank(provider)).param("partner", partnerId).param("from", r.from()).param("to", r.to())
-                .param("q", text).query((rs, n) -> new StatusCount(rs.getString(1), rs.getLong(2))).list();
+                .param("q", text).param("mode", blank(mode)).param("method", blank(method)).query((rs, n) -> new StatusCount(rs.getString(1), rs.getLong(2))).list();
         PaymentSummary summary = jdbc.sql("SELECT count(*), coalesce(sum(pi.amount_tenge) FILTER (WHERE pi.status IN " + CAPTURED + "), 0),"
-                        + " coalesce(sum(pi.commission_tenge) FILTER (WHERE pi.status IN " + CAPTURED + "), 0), coalesce(sum(pi.refunded_tenge), 0)"
+                        + " coalesce(sum(pi.commission_tenge) FILTER (WHERE pi.status IN " + CAPTURED + "), 0), coalesce(sum(pi.refunded_tenge), 0),"
+                        + " count(*) FILTER (WHERE pi.mode = 'direct' AND pi.status = 'processing')"
                         + PAYMENT_FROM + PAYMENT_WHERE)
                 .param("st", blank(status)).param("prov", blank(provider)).param("partner", partnerId).param("from", r.from()).param("to", r.to())
-                .param("q", text).query((rs, n) -> new PaymentSummary(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), byStatus)).single();
+                .param("q", text).param("mode", blank(mode)).param("method", blank(method)).query((rs, n) -> new PaymentSummary(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), byStatus, rs.getLong(5))).single();
         return new PaymentPage(summary.payments(), summary, items);
     }
 
@@ -133,14 +147,44 @@ class ControlFinanceService {
             }
         }
         // Only the facts Control needs; the raw provider payload is never returned.
-        List<TimelineEvent> timeline = jdbc.sql("SELECT type, created_at, (payload->>'amountTenge')::integer, payload->>'actor', payload->>'reason'"
+        List<TimelineEvent> timeline = jdbc.sql("SELECT type, created_at, (payload->>'amountTenge')::integer, payload->>'actor', payload->>'reason', payload->>'actorRole'"
                         + " FROM payment_event WHERE intent_id = :i ORDER BY created_at, id").param("i", intentId)
                 .query((rs, n) -> new TimelineEvent(rs.getString(1), iso(rs.getObject(2, OffsetDateTime.class)),
-                        rs.getObject(3, Integer.class), rs.getString(4), rs.getString(5))).list();
-        List<RefundRow> refunds = jdbc.sql(REFUND_COLS + REFUND_FROM + " WHERE e.type = 'payment.refunded' AND e.intent_id = :i ORDER BY e.created_at, e.id")
+                        rs.getObject(3, Integer.class), rs.getString(4), rs.getString(5), rs.getString(6))).list();
+        List<RefundRow> refunds = jdbc.sql(REFUND_COLS + REFUND_FROM + " WHERE e.type IN ('payment.refunded','payment.return_confirmed') AND e.intent_id = :i ORDER BY e.created_at, e.id")
                 .param("i", intentId).query(ControlFinanceService::refundRow).list();
-        int refundable = List.of("succeeded", "partially_refunded").contains(row.status()) ? row.amountTenge() - row.refundedTenge() : 0;
-        return new PaymentDetail(row, extra[0], extra[1], payable, commission, refundable, legs, timeline, refunds);
+        int refundable = PaymentModes.DIRECT.equals(row.mode()) ? returns.returnable(intentId)
+                : List.of("succeeded", "partially_refunded").contains(row.status()) ? row.amountTenge() - row.refundedTenge() : 0;
+        return new PaymentDetail(row, extra[0], extra[1], payable, commission, refundable, legs, timeline, refunds,
+                returns.of(intentId));
+    }
+
+    PaymentModeView paymentMode() {
+        var blockers = modes.onlineBlockers();
+        return new PaymentModeView(modes.mode(), modes.provider(), 0, blockers.isEmpty(), blockers);
+    }
+
+    @Transactional(readOnly = true)
+    Reconciliation reconciliation() {
+        Awaiting awaiting = jdbc.sql("SELECT count(*), coalesce(sum(amount_tenge), 0), min(claimed_at) FROM payment_intent"
+                        + " WHERE mode = 'direct' AND status = 'processing'")
+                .query((rs, n) -> new Awaiting(rs.getLong(1), rs.getLong(2), iso(rs.getObject(3, OffsetDateTime.class)))).single();
+        Count unpaid = new Count(jdbc.sql("SELECT count(*) FROM booking_request b WHERE b.status = 'completed'"
+                        + " AND EXISTS (SELECT 1 FROM completion_confirmation cc WHERE cc.booking_id = b.id)"
+                        + " AND NOT EXISTS (SELECT 1 FROM payment_intent pi WHERE pi.order_id = b.id AND pi.status IN " + CAPTURED + ")")
+                .query(Long.class).single());
+        Received received = jdbc.sql("SELECT count(*), coalesce(sum(amount_tenge - refunded_tenge), 0),"
+                        + " count(*) FILTER (WHERE confirmed_by_role = 'business'), count(*) FILTER (WHERE confirmed_by_role = 'specialist')"
+                        + " FROM payment_intent WHERE mode = 'direct' AND status IN " + CAPTURED)
+                .query((rs, n) -> new Received(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).single();
+        Count rejected = new Count(jdbc.sql("SELECT count(*) FROM payment_intent WHERE mode = 'direct' AND status = 'created'"
+                + " AND rejected_at IS NOT NULL").query(Long.class).single());
+        return new Reconciliation(awaiting, unpaid, received, rejected, openReturns("requested"), openReturns("sent"));
+    }
+
+    private Tally openReturns(String state) {
+        return jdbc.sql("SELECT count(*), coalesce(sum(amount_tenge), 0) FROM payment_return WHERE state = :s").param("s", state)
+                .query((rs, n) -> new Tally(rs.getLong(1), rs.getLong(2))).single();
     }
 
     @Transactional(readOnly = true)
@@ -231,12 +275,15 @@ class ControlFinanceService {
                                 + " AND (CAST(:to AS timestamptz) IS NULL OR pi.created_at < :to) ORDER BY pi.created_at DESC, pi.id DESC LIMIT " + (EXPORT_MAX + 1))
                         .param("from", r.from()).param("to", r.to()).query(ControlFinanceService::paymentRow).list().forEach(p -> rows.add(List.of(
                                 p.createdAt(), p.orderNumber(), p.serviceTitle(), p.partnerName(), p.status(), p.provider(),
-                                p.amountTenge(), p.commissionTenge(), p.refundedTenge(), p.currency(), p.intentId().toString())));
+                                p.amountTenge(), p.commissionTenge(), p.refundedTenge(), p.currency(), p.intentId().toString(), p.mode(),
+                                p.method() == null ? "" : p.method(), p.confirmedByRole() == null ? "" : p.confirmedByRole(),
+                                p.confirmedAt() == null ? "" : p.confirmedAt())));
                 return finish("payments-" + stamp, List.of("created_at", "order", "service", "partner", "status", "provider",
-                        "amount_tenge", "commission_tenge", "refunded_tenge", "currency", "payment_id"), rows);
+                        "amount_tenge", "commission_tenge", "refunded_tenge", "currency", "payment_id", "mode", "method",
+                        "confirmed_by_role", "confirmed_at"), rows);
             }
             case "refunds" -> {
-                jdbc.sql(REFUND_COLS + REFUND_FROM + " WHERE e.type = 'payment.refunded' AND (CAST(:from AS timestamptz) IS NULL OR e.created_at >= :from)"
+                jdbc.sql(REFUND_COLS + REFUND_FROM + " WHERE e.type IN ('payment.refunded','payment.return_confirmed') AND (CAST(:from AS timestamptz) IS NULL OR e.created_at >= :from)"
                                 + " AND (CAST(:to AS timestamptz) IS NULL OR e.created_at < :to) ORDER BY e.created_at DESC, e.id DESC LIMIT " + (EXPORT_MAX + 1))
                         .param("from", r.from()).param("to", r.to()).query(ControlFinanceService::refundRow).list().forEach(x -> rows.add(List.of(
                                 x.createdAt(), x.orderNumber(), x.serviceTitle(), x.partnerName(), x.amountTenge(),

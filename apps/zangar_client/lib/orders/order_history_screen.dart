@@ -5,14 +5,13 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../booking/scope.dart' show BookingScope;
-import '../checkout/checkout_common.dart' show networkImage, whenLabel;
+import '../checkout/checkout_common.dart' show networkImage;
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import '../payments/payment_screen.dart';
+import '../payments/order_payment_entry.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'order_destination.dart';
@@ -37,6 +36,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   OrderDetailController? _ctl;
   List<OrderDocument>? _docs;
   String _lang = '';
+  PaymentIntent? _payment;
+  int _events = 0;
 
   @override
   void didChangeDependencies() {
@@ -46,7 +47,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (_ctl == null) {
       _ctl = OrderDetailController(scope.api, widget.orderId, pollInterval: scope.detailPoll)
         ..lang = lang
+        ..addListener(_watchEvents)
         ..startPolling();
+      unawaited(_loadPayment());
       unawaited(_ctl!.load());
       unawaited(_loadDocs());
     } else if (lang != _lang) {
@@ -158,26 +161,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Future<void> _openPayment(OrderDetailData d) async {
-    final api = OrdersScope.of(context).api;
-    final paymentsApi = api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
-    final s = Strings.of(context);
-    final now = BookingScope.of(context).now();
-    final card = d.card;
-    final minutes = card.slotEnd?.difference(card.slot).inMinutes ?? 60;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => PaymentScreen(
-        api: paymentsApi,
-        orderId: card.id,
-        orderNumber: card.orderNumber,
-        amountTenge: card.finalPrice ?? 0,
-        serviceTitle: card.serviceTitle,
-        serviceCategory: card.category,
-        slotLabel: whenLabel(s, card.slot, minutes, DateTime(now.year, now.month, now.day)),
-        streetLabel: [card.street, if (card.apartment.trim().isNotEmpty) '${s['apartment']} ${card.apartment.trim()}'].join(', '),
-        imageUrl: card.imageUrl,
-      ),
-    ));
-    if (mounted) unawaited(_ctl!.load(silent: true));
+    await openOrderPayment(context, orderPaymentsApi(OrdersScope.of(context).api), d.card);
+    if (!mounted) return;
+    unawaited(_loadPayment());
+    unawaited(_ctl!.load(silent: true));
+  }
+
+  Future<void> _loadPayment() async {
+    final p = await loadOrderPayment(orderPaymentsApi(OrdersScope.of(context).api), widget.orderId);
+    if (mounted) setState(() => _payment = p);
+  }
+
+  void _watchEvents() { // a new server event (the business answered) makes the payment state stale
+    final count = _ctl?.detail?.events.length ?? 0;
+    if (_events != 0 && count != _events) unawaited(_loadPayment());
+    _events = count;
   }
 
   Future<void> _estimate(OrderDetailData d) async {
@@ -247,7 +245,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       SizedBox(height: u(20)),
       _ServiceCard(order: o),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
-        _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), onDisputeThread: () => _openDisputeThread(d)),
+        _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
       if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
       OrderSectionTitle(s['orHPhotos']),
@@ -342,13 +340,14 @@ class _ServiceCard extends StatelessWidget {
 }
 
 class _CompletionBlock extends StatelessWidget {
-  const _CompletionBlock({required this.detail, required this.busy, required this.onWorkResult, required this.onDispute, required this.onEstimate, required this.onPay, required this.onDisputeThread});
+  const _CompletionBlock({required this.detail, required this.busy, required this.onWorkResult, required this.onDispute, required this.onEstimate, required this.onPay, required this.payLabel, required this.onDisputeThread});
   final OrderDetailData detail;
   final bool busy;
   final VoidCallback onWorkResult;
   final VoidCallback onDispute;
   final VoidCallback onEstimate;
   final VoidCallback onPay;
+  final String payLabel;
   final VoidCallback onDisputeThread;
   @override
   Widget build(BuildContext context) {
@@ -390,7 +389,7 @@ class _CompletionBlock extends StatelessWidget {
           if (a.dispute) ...[SizedBox(height: u(14)), ZSoftButton(buttonKey: const Key('history-dispute'), label: s['orHDispute'], onPressed: onDispute)],
           if (detail.completionConfirmedAt != null && (detail.card.finalPrice ?? 0) > 0) ...[
             SizedBox(height: u(14)),
-            GradientPill(key: const Key('history-pay'), label: s['orHPay'], compact: true, onPressed: onPay),
+            GradientPill(key: const Key('history-pay'), label: payLabel, compact: true, onPressed: onPay),
           ],
         ]),
       ),
@@ -409,6 +408,7 @@ class _Timeline extends StatelessWidget {
     'create', 'confirm', 'decline', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete', 'cancel', 'reschedule',
     'estimate_proposed', 'estimate_approved', 'estimate_rejected', 'estimate_withdrawn', 'completion_confirmed', 'dispute_opened',
     'dispute_resolved', 'dispute_rejected', 'review',
+    'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
   };
 
   @override
@@ -445,7 +445,7 @@ class _Timeline extends StatelessWidget {
             return t == null ? null : s['orEvNewTime'].replaceAll('{t}', dateTimeText(s, t));
           }(),
         'assign' => s['orEvMaster'].replaceAll('{n}', d),
-        'cancel' => s['orEvReason'].replaceAll('{r}', d),
+        'cancel' || 'payment_rejected' || 'payment_return_rejected' => s['orEvReason'].replaceAll('{r}', d),
         _ => null,
       };
       if (fromDetail != null) return fromDetail;
@@ -469,7 +469,7 @@ class _Row extends StatelessWidget {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected';
+    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected' || event.code == 'payment_rejected' || event.code == 'payment_return_rejected';
     final ring = highlighted && !bad;
     return Semantics(
       container: true,

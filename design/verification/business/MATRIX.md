@@ -482,3 +482,20 @@ Evidence (local headless harness): `ref56_tabs_cmp.jpg`, `ref56_tabs_all.png`.
 ## 2026-12-24 — team list, long names (ref 47)
 On a 412dp phone a long name was cut (DEV run 51667012880). The name now takes up to three lines; when its longest word would not fit beside the status, the status and Pro link move under the name. Short names keep the reference layout.
 Evidence (local headless harness): `ref47_long_name_cmp.jpg`.
+## 2026-12-25 — Direct Payment Mode (ADR 019)
+No owner reference shows payments or finance. The screens reuse the visual language of refs 14 (KPI tiles), 16 (one filter row),
+19 (confirmation sheet) and 64 (header, white cards). Status: DESIGN_LOCAL_VERIFIED against that language only, not against a
+dedicated mock; not DEV_VERIFIED (no device or emulator run). Two compare rounds in the headless harness
+(`apps/zangar_business/test/payments_capture_test.dart`, light RU and dark KK).
+
+| Round 1 finding | Severity | Round 2 |
+|---|---|---|
+| old finance screen: plain app bar, payable/transfer/commission wording, no awaiting state (before) | blocker | replaced in direct mode; the settlement report stays for `mode=online` |
+| confirm sheet repeated the method and did not follow the ref-19 two-column panel | major | two-column panel, actual method chosen below |
+| dark lilac panels too saturated for muted text | major | deeper tint |
+| summary tiles all one colour; filters wrapped to three rows | minor | pastel status tints; one scrolling row |
+
+Evidence: `direct-payment-before-after.jpg`, `direct-payment-round1-cmp.jpg`, `direct-payment-round2-cmp.jpg`,
+`direct-payment-settings-order-dark.jpg`. Text and service names in captures are test fixtures.
+Deviations: no mock for these screens; EN captures and device screenshots are not taken (RU/KK/EN at 320dp/200% are covered by
+widget tests).

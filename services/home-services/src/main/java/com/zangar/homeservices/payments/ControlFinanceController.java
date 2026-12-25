@@ -31,11 +31,15 @@ class ControlFinanceController {
 
     record RefundBody(@Min(1) Integer amountTenge, @NotBlank @Size(max = 300) String reason) {}
 
+    record ReasonBody(@NotBlank @Size(max = 300) String reason) {}
+
     private final ControlFinanceService service;
     private final PaymentRefundService refunds;
+    private final DirectReturns returns;
     private final JdbcClient jdbc;
 
-    ControlFinanceController(ControlFinanceService service, PaymentRefundService refunds, JdbcClient jdbc) {
+    ControlFinanceController(ControlFinanceService service, PaymentRefundService refunds, DirectReturns returns, JdbcClient jdbc) {
+        this.returns = returns;
         this.service = service;
         this.refunds = refunds;
         this.jdbc = jdbc;
@@ -44,11 +48,12 @@ class ControlFinanceController {
     @GetMapping("/payments")
     @PreAuthorize(READ)
     PaymentPage payments(@RequestParam(required = false) String status, @RequestParam(required = false) String provider,
+                         @RequestParam(required = false) String mode, @RequestParam(required = false) String method,
                          @RequestParam(required = false) UUID partnerId, @RequestParam(defaultValue = "") String q,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                          @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.payments(status, provider, partnerId, q, from, to, limit, offset);
+        return service.payments(status, provider, mode, method, partnerId, q, from, to, limit, offset);
     }
 
     @GetMapping("/payments/{id}")
@@ -59,8 +64,8 @@ class ControlFinanceController {
 
     /**
      * Refund with a mandatory reason and a mandatory {@code Idempotency-Key} (a UUID the client generates per submit attempt).
-     * A retry with the same key and amount returns the current payment without moving money again; the same key with another
-     * amount is a 409.
+     * A retry with the same key and amount returns the current payment without acting twice; the same key with another
+     * amount is a 409. For a direct payment no money can move here: this asks the business to return it.
      */
     @PostMapping("/payments/{id}/refund")
     @PreAuthorize(WRITE)
@@ -68,15 +73,57 @@ class ControlFinanceController {
     PaymentDetail refund(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                          @RequestHeader(value = "Idempotency-Key", required = false) String key, @Valid @RequestBody RefundBody body) {
         UUID refundKey = parseKey(key);
-        boolean replay = jdbc.sql("SELECT count(*) FROM payment_event WHERE intent_id = :i AND refund_key = :k")
+        String mode = jdbc.sql("SELECT mode FROM payment_intent WHERE id = :i").param("i", id).query(String.class).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "payment_not_found", "Payment not found"));
+        boolean direct = PaymentModes.DIRECT.equals(mode);
+        boolean replay = jdbc.sql(direct ? "SELECT count(*) FROM payment_return WHERE intent_id = :i AND request_key = :k"
+                        : "SELECT count(*) FROM payment_event WHERE intent_id = :i AND refund_key = :k")
                 .param("i", id).param("k", refundKey).query(Long.class).single() > 0;
-        refunds.refund(id, body.amountTenge(), refundKey, actor.getSubject());
-        if (!replay) {
-            jdbc.sql("UPDATE payment_event SET payload = payload || jsonb_build_object('reason', CAST(:r AS text)) WHERE intent_id = :i AND refund_key = :k")
-                    .param("r", body.reason().strip()).param("i", id).param("k", refundKey).update();
-            ControlAudit.record(jdbc, actor, "finance.refund", id);
+        if (direct) {
+            returns.create(id, body.amountTenge(), body.reason().strip(), null, "control", actor.getSubject(), refundKey, null);
+        } else {
+            refunds.refund(id, body.amountTenge(), refundKey, actor.getSubject(), body.reason().strip(), null);
         }
+        if (!replay) ControlAudit.record(jdbc, actor, direct ? "finance.return_request" : "finance.refund", id);
         return service.payment(id);
+    }
+
+    @GetMapping("/payment-returns")
+    @PreAuthorize(READ)
+    DirectReturns.Page paymentReturns(@RequestParam(required = false) String state, @RequestParam(defaultValue = "20") int limit,
+                                      @RequestParam(defaultValue = "0") int offset) {
+        ControlFinanceService.page(limit, offset, 100);
+        return returns.page(state == null || state.isBlank() ? null : state, limit, offset);
+    }
+
+    @PostMapping("/payment-returns/{returnId}/confirm")
+    @PreAuthorize(WRITE)
+    @Transactional
+    PaymentDetail confirmReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
+        UUID intent = returns.confirm(returnId, "control", actor.getSubject(), body.reason().strip()).intentId();
+        ControlAudit.record(jdbc, actor, "finance.return_confirm", returnId);
+        return service.payment(intent);
+    }
+
+    @PostMapping("/payment-returns/{returnId}/cancel")
+    @PreAuthorize(WRITE)
+    @Transactional
+    PaymentDetail cancelReturn(@AuthenticationPrincipal Jwt actor, @PathVariable UUID returnId, @Valid @RequestBody ReasonBody body) {
+        UUID intent = returns.cancel(returnId, actor.getSubject(), body.reason().strip()).intentId();
+        ControlAudit.record(jdbc, actor, "finance.return_cancel", returnId);
+        return service.payment(intent);
+    }
+
+    @GetMapping("/payment-mode")
+    @PreAuthorize(READ)
+    PaymentModeView paymentMode() {
+        return service.paymentMode();
+    }
+
+    @GetMapping("/reconciliation")
+    @PreAuthorize(READ)
+    Reconciliation reconciliation() {
+        return service.reconciliation();
     }
 
     @GetMapping("/refunds")

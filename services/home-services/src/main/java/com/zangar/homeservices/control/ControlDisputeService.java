@@ -142,15 +142,17 @@ class ControlDisputeService {
                         + " (SELECT sum(CASE kind WHEN 'platform_commission' THEN amount_tenge WHEN 'commission_reversal' THEN -amount_tenge END)"
                         + " FROM payment_settlement s WHERE s.intent_id = payment_intent.id),"
                         + " (SELECT sum(CASE kind WHEN 'partner_payable' THEN amount_tenge WHEN 'partner_clawback' THEN -amount_tenge END)"
-                        + " FROM payment_settlement s WHERE s.intent_id = payment_intent.id)"
+                        + " FROM payment_settlement s WHERE s.intent_id = payment_intent.id),"
+                        + " mode, (SELECT coalesce(sum(r.amount_tenge), 0) FROM payment_return r WHERE r.intent_id = payment_intent.id"
+                        + " AND r.state IN ('requested','sent','rejected'))"
                         + " FROM payment_intent WHERE order_id = :o AND status IN ('succeeded','partially_refunded','refunded') ORDER BY created_at DESC LIMIT 1")
                 .param("o", bookingId).query((rs, n) -> {
                     String st = rs.getString(2);
                     int amount = rs.getInt(4);
                     int refunded = rs.getInt(5);
                     boolean refundable = "succeeded".equals(st) || "partially_refunded".equals(st);
-                    return new Payment(rs.getObject(1, UUID.class), st, rs.getString(3), amount, refunded, refundable ? amount - refunded : 0, rs.getString(6),
-                            number(rs.getObject(7)), number(rs.getObject(8)));
+                    return new Payment(rs.getObject(1, UUID.class), st, rs.getString(3), amount, refunded, refundable ? amount - refunded - rs.getInt(10) : 0, rs.getString(6),
+                            number(rs.getObject(7)), number(rs.getObject(8)), rs.getString(9));
                 }).optional().orElse(null);
         long clientDisputes = jdbc.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :c").param("c", head[6]).query(Long.class).single();
         long partnerDisputes = jdbc.sql("SELECT count(*) FROM dispute d JOIN booking_request b ON b.id = d.booking_id WHERE b.partner_id = :p")
@@ -173,7 +175,7 @@ class ControlDisputeService {
         String hash = ControlDisputeRefunds.hash(id, outcome, text, refundTenge);
         var prior = refunds.prior(actor.getSubject(), key, hash);
         if (prior.isPresent()) {
-            return new Decision(detail(id), prior.get(), true);
+            return new Decision(detail(id), prior.get(), true, refunds.requestedBy(id, key));
         }
         if (refundTenge != null && !"resolved".equals(outcome)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "refund_requires_resolution", "A refund can accompany only a resolved dispute");
@@ -186,9 +188,9 @@ class ControlDisputeService {
             refunds.checkRefundable(id, refundTenge);
         }
         disputes.resolveDispute(actor.getSubject(), id, new ResolveDispute(outcome, text));
-        int refunded = refundTenge == null ? 0 : refunds.refund(id, key, refundTenge, actor.getSubject(), text);
-        refunds.record(actor.getSubject(), key, id, hash, outcome, refunded);
+        var result = refundTenge == null ? new ControlDisputeRefunds.Result(0, 0) : refunds.refund(id, key, refundTenge, actor.getSubject(), text);
+        refunds.record(actor.getSubject(), key, id, hash, outcome, result.refundedTenge());
         ControlAudit.record(jdbc, actor, "dispute." + outcome, id);
-        return new Decision(detail(id), refunded, false);
+        return new Decision(detail(id), result.refundedTenge(), false, result.returnRequestedTenge());
     }
 }

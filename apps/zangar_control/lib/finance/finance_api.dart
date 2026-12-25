@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
+part 'direct_finance_api.dart';
 
 /// Control finance (slots 061-066) over `/api/v1/control/finance`. Amounts are integer tenge. Payouts are ledger accruals, not
 /// bank transfers: the service stores no paid-out state. Refunds need an explicit reason and a client-generated UUID key (reuse
@@ -22,6 +23,13 @@ typedef FinancePayment = ({
   int refundedTenge,
   String currency,
   DateTime createdAt,
+  /// `direct` (the client pays the business; nothing passes through ZANGAR) or `online`. Stored per payment.
+  String mode,
+  String? method,
+  /// `business` or `specialist`: a person's statement, never a bank verification.
+  String? confirmedByRole,
+  DateTime? confirmedAt,
+  int openReturns,
 });
 
 typedef FinanceSummary = ({
@@ -30,6 +38,7 @@ typedef FinanceSummary = ({
   int commissionTenge,
   int refundedTenge,
   Map<String, int> byStatus,
+  int awaitingConfirmation,
 });
 
 typedef FinancePaymentPage = ({
@@ -64,6 +73,7 @@ typedef FinanceEvent = ({
   DateTime createdAt,
   int? amountTenge,
   String? reason,
+  String? actorRole,
 });
 
 typedef FinancePaymentDetail = ({
@@ -75,6 +85,7 @@ typedef FinancePaymentDetail = ({
   List<FinanceLeg> settlement,
   List<FinanceRefund> refunds,
   List<FinanceEvent> timeline,
+  List<PaymentReturn> returns,
 });
 
 typedef FinancePayout = ({
@@ -117,11 +128,13 @@ typedef FinanceExport = ({
   bool truncated,
 });
 
-abstract class FinanceApi {
+abstract class FinanceApi implements DirectFinanceApi {
   Future<FinancePaymentPage> payments({
     String? status,
     String? provider,
     String? partnerId,
+    String? mode,
+    String? method,
     String q = '',
     DateTime? from,
     DateTime? to,
@@ -184,6 +197,12 @@ FinancePayment parseFinancePayment(Map<String, dynamic> j) => (
   refundedTenge: j['refundedTenge'] as int,
   currency: j['currency'] as String,
   createdAt: DateTime.parse(j['createdAt'] as String),
+  // Older servers have no modes: everything they recorded went through the provider.
+  mode: (j['mode'] as String?) ?? 'online',
+  method: j['method'] as String?,
+  confirmedByRole: j['confirmedByRole'] as String?,
+  confirmedAt: _time(j['confirmedAt']),
+  openReturns: (j['openReturns'] as int?) ?? 0,
 );
 
 FinanceRefund parseFinanceRefund(Map<String, dynamic> j) => (
@@ -221,6 +240,7 @@ FinancePaymentPage parseFinancePaymentPage(Map<String, dynamic> j) {
       capturedTenge: s['capturedTenge'] as int,
       commissionTenge: s['commissionTenge'] as int,
       refundedTenge: s['refundedTenge'] as int,
+      awaitingConfirmation: (s['awaitingConfirmation'] as int?) ?? 0,
       byStatus: {
         for (final b
             in (s['byStatus'] as List<dynamic>).cast<Map<String, dynamic>>())
@@ -253,11 +273,13 @@ FinancePaymentDetail parseFinancePaymentDetail(Map<String, dynamic> j) => (
       createdAt: DateTime.parse(e['createdAt'] as String),
       amountTenge: e['amountTenge'] as int?,
       reason: e['reason'] as String?,
+      actorRole: e['actorRole'] as String?,
     ),
   ),
+  returns: _list(j['returns'] ?? const <dynamic>[], parsePaymentReturn),
 );
 
-class HttpFinanceApi implements FinanceApi {
+class HttpFinanceApi with _DirectFinanceCalls implements FinanceApi {
   HttpFinanceApi({
     required this.baseUrl,
     required this.send,
@@ -276,6 +298,7 @@ class HttpFinanceApi implements FinanceApi {
         },
       );
 
+  @override
   Future<Map<String, dynamic>> _call(
     String method,
     String path, {
@@ -313,6 +336,8 @@ class HttpFinanceApi implements FinanceApi {
     String? status,
     String? provider,
     String? partnerId,
+    String? mode,
+    String? method,
     String q = '',
     DateTime? from,
     DateTime? to,
@@ -326,6 +351,8 @@ class HttpFinanceApi implements FinanceApi {
         'status': status,
         'provider': provider,
         'partnerId': partnerId,
+        'mode': mode,
+        'method': method,
         'q': q.trim(),
         ..._period(from, to, limit, offset),
       },

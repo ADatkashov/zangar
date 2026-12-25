@@ -26,12 +26,15 @@ const _disputeReasonOrder = [DisputeReason.noShow, DisputeReason.quality, Disput
 /// thread after creation — the open-dispute contract carries no photoIds, so no fake
 /// attach tile is shown here.
 class DisputeScreen extends StatefulWidget {
-  const DisputeScreen({super.key, required this.bookingId, this.order});
+  const DisputeScreen({super.key, required this.bookingId, this.order, this.initialReason = DisputeReason.noShow});
 
   final String bookingId;
 
   /// Display-only summary of the disputed order (photo/title/number/status).
   final OrderCardData? order;
+
+  /// Preselected reason (a payment problem opens with "price").
+  final DisputeReason initialReason;
 
   @override
   State<DisputeScreen> createState() => _DisputeScreenState();
@@ -40,7 +43,7 @@ class DisputeScreen extends StatefulWidget {
 class _DisputeScreenState extends State<DisputeScreen> {
   static const _maxDescription = 500; // reference counter; the server allows 1000.
 
-  DisputeReason _reason = DisputeReason.noShow;
+  late DisputeReason _reason = widget.initialReason;
   final _description = TextEditingController();
   bool _sending = false;
   String? _error;

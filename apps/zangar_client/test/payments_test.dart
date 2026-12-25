@@ -6,6 +6,7 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'package:zangar_design/zangar_design.dart';
+import 'support/fake_direct_payments.dart';
 
 PaymentIntent _intent(String id, String status, {int refunded = 0}) => PaymentIntent(
       id: id,
@@ -17,9 +18,10 @@ PaymentIntent _intent(String id, String status, {int refunded = 0}) => PaymentIn
       provider: 'mock',
       currency: 'KZT',
       createdAt: '2026-12-12T10:00:00+05:00',
+      mode: 'online',
     );
 
-class _FakePaymentsApi implements PaymentsApi {
+class _FakePaymentsApi with OnlineModePayments implements PaymentsApi {
   final List<PaymentMethod> methodList = [
     PaymentMethod(id: 'm-kaspi', provider: 'mock', brand: 'Kaspi.kz', last4: '4587', isDefault: true),
     PaymentMethod(id: 'm-halyk', provider: 'mock', brand: 'Halyk Bank', last4: '1123', isDefault: false),

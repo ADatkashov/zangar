@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** D6 / ref 28: the company completes an order in progress (owner or a role holding BOOKINGS_COMPLETE) with a mandatory reason. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
 class BusinessCompleteApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

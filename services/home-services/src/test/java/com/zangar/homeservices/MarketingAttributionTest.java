@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 /** Touches are validated, deduplicated and append-only; first/last-touch models are computed over succeeded payments. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.marketing.attribution-min-group=1"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.marketing.attribution-min-group=1"})
 class MarketingAttributionTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

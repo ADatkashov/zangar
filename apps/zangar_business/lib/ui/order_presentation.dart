@@ -116,6 +116,12 @@ String eventActionLabel(Strings s, String action) => switch (action) {
   'completion_confirmed' => s['ntf_completion_confirmed'],
   'dispute_opened' => s['ntf_dispute_opened'],
   'dispute_resolved' || 'dispute_rejected' => s['ntf_dispute_decided'],
+  'payment_claimed' => s['ntf_payment_claimed'],
+  'payment_confirmed' => s['ntf_payment_confirmed'],
+  'payment_rejected' => s['ntf_payment_rejected'],
+  'payment_return_requested' => s['ntf_payment_return_requested'],
+  'payment_return_sent' => s['ntf_payment_return_sent'],
+  'payment_return_rejected' => s['ntf_payment_return_rejected'],
   _ => s['ntf_generic'],
 };
 

@@ -224,6 +224,30 @@ public final class PushTemplates {
                 "Сообщено о проблеме|По заказу[ {order}][ «{service}»] сообщено о проблеме. Проверьте детали.",
                 "Мәселе хабарланды|Тапсырыс[ {order}][ «{service}»] бойынша мәселе хабарланды. Мәліметтерді тексеріңіз.",
                 "Problem reported|A problem was reported for order[ {order}][ «{service}»]. Check the details.");
+        reg("business", "payment_claimed", Category.ORDERS, true,
+                "Клиент сообщил об оплате|По заказу[ {order}][ «{service}»] клиент сообщил об оплате. Проверьте поступление и подтвердите.",
+                "Клиент төлегенін хабарлады|Тапсырыс[ {order}][ «{service}»] бойынша клиент төлегенін хабарлады. Ақшаның түскенін тексеріп, растаңыз.",
+                "Customer reported payment|The customer reported paying for order[ {order}][ «{service}»]. Check the money and confirm.");
+        reg("client,business", "payment_confirmed", Category.ORDERS, false,
+                "Получение оплаты подтверждено|Бизнес подтвердил получение оплаты по заказу[ {order}][ «{service}»].",
+                "Төлемнің алынғаны расталды|Бизнес тапсырыс[ {order}][ «{service}»] бойынша төлемді алғанын растады.",
+                "Payment receipt confirmed|The business confirmed receiving payment for order[ {order}][ «{service}»].");
+        reg("client", "payment_rejected", Category.ORDERS, true,
+                "Оплата не подтверждена|Бизнес не подтвердил получение денег по заказу[ {order}][ «{service}»]. Проверьте детали.",
+                "Төлем расталмады|Бизнес тапсырыс[ {order}][ «{service}»] бойынша ақшаны алғанын растамады. Мәліметтерді тексеріңіз.",
+                "Payment not confirmed|The business did not confirm receiving money for order[ {order}][ «{service}»]. Check the details.");
+        reg("client,business", "payment_return_requested", Category.ORDERS, true,
+                "Запрошен возврат|По заказу[ {order}][ «{service}»] запрошен возврат денег. Проверьте детали.",
+                "Қайтару сұралды|Тапсырыс[ {order}][ «{service}»] бойынша ақшаны қайтару сұралды. Мәліметтерді тексеріңіз.",
+                "Return requested|A money return was requested for order[ {order}][ «{service}»]. Check the details.");
+        reg("client", "payment_return_sent", Category.ORDERS, true,
+                "Бизнес сообщил о возврате|По заказу[ {order}][ «{service}»] бизнес сообщил о возврате денег. Подтвердите получение.",
+                "Бизнес қайтарғанын хабарлады|Тапсырыс[ {order}][ «{service}»] бойынша бизнес ақшаны қайтарғанын хабарлады. Алғаныңызды растаңыз.",
+                "Business reported a return|The business reported returning money for order[ {order}][ «{service}»]. Confirm receipt.");
+        reg("business", "payment_return_rejected", Category.ORDERS, true,
+                "Клиент не получил возврат|По заказу[ {order}][ «{service}»] клиент сообщил, что возврат не поступил.",
+                "Клиент қайтаруды алмады|Тапсырыс[ {order}][ «{service}»] бойынша клиент қайтарым түспегенін хабарлады.",
+                "Return not received|The customer reported not receiving the return for order[ {order}][ «{service}»].");
         reg("business,pro", "dispute_opened", Category.SUPPORT, true,
                 "Открыт спор|Клиент открыл спор по заказу[ {order}]. Ответьте в приложении.",
                 "Дау ашылды|Клиент тапсырыс[ {order}] бойынша дау ашты. Қолданбада жауап беріңіз.",

@@ -92,6 +92,6 @@ class ControlDisputeController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
         }
         Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge());
-        return new Decision(forViewer(auth, out.dispute()), out.refundedTenge(), out.replayed());
+        return new Decision(forViewer(auth, out.dispute()), out.refundedTenge(), out.replayed(), out.returnRequestedTenge());
     }
 }

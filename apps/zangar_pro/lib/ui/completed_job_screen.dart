@@ -1,23 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_payment_card.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
 import 'job_done_medallion.dart';
 
-class CompletedJobScreen extends StatelessWidget {
+class CompletedJobScreen extends StatefulWidget {
   const CompletedJobScreen({
     super.key,
     required this.job,
     required this.estimates,
+    required this.api,
   });
   final Job job;
   final List<Estimate> estimates;
+  final JobsApi api;
+
+  @override
+  State<CompletedJobScreen> createState() => _CompletedJobScreenState();
+}
+
+class _CompletedJobScreenState extends State<CompletedJobScreen> {
+  /// The server's final amount replaces the locally summed estimates once known.
+  int? _serverTotal;
 
   @override
   Widget build(BuildContext context) {
+    final job = widget.job;
+    final estimates = widget.estimates;
+    final approved = estimates.where((e) => e.status == EstimateStatus.approved);
+    final total = _serverTotal ?? (approved.isEmpty ? null : approved.fold<int>(0, (a, e) => a + e.amountTenge));
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
@@ -157,9 +173,7 @@ class CompletedJobScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (estimates.any(
-                  (e) => e.status == EstimateStatus.approved,
-                )) ...[
+                if (total != null) ...[
                   const SizedBox(height: ZSpace.sm),
                   Divider(color: z.outline.withValues(alpha: 0.6)),
                   const SizedBox(height: ZSpace.sm),
@@ -174,11 +188,7 @@ class CompletedJobScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        ProKit.money(
-                          estimates
-                              .where((e) => e.status == EstimateStatus.approved)
-                              .fold<int>(0, (a, e) => a + e.amountTenge),
-                        ),
+                        ProKit.money(total),
                         style: TextStyle(
                           fontFamily: 'Manrope',
                           fontSize: 22,
@@ -229,6 +239,14 @@ class CompletedJobScreen extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+          // Below the two actions of ref 55, which keeps its composition; right after completion
+          // the client has not confirmed yet, so nothing here needs the specialist.
+          const SizedBox(height: ZSpace.md),
+          JobPaymentCard(
+            api: widget.api,
+            job: job,
+            onLoaded: (p) => setState(() => _serverTotal = p.amountTenge),
           ),
         ],
       ),

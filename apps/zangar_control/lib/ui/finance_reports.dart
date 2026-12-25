@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import 'amount_format.dart';
 import 'analytics/analytics_charts.dart';
+import 'localization/loc.dart';
 import 'section_layout.dart';
 import 'strings.dart';
 
@@ -40,7 +41,10 @@ List<FinanceDay> financeDays(List<ControlPayment> items) {
 /// breakdown of the loaded payments. No arbitrary period, schedule or file export
 /// exists in the API, so none is shown.
 class FinanceReports extends StatefulWidget {
-  const FinanceReports({super.key, required this.api, required this.items});
+  const FinanceReports({super.key, required this.api, required this.items, this.direct = false});
+
+  /// Direct mode: no commission and no partner accruals, so the ledger totals are not shown.
+  final bool direct;
   final ControlOrdersApi api;
   final List<ControlPayment> items;
 
@@ -82,6 +86,12 @@ class _FinanceReportsState extends State<FinanceReports> {
       key: const Key('fin-reports'),
       padding: EdgeInsets.zero,
       children: [
+        if (widget.direct)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+            child: Text(Loc.of(context)['pay.notice'], key: const Key('fin-rep-direct'), style: t.bodySmall?.copyWith(color: z.muted)),
+          )
+        else
         FutureBuilder<Map<String, int>>(
           future: _totals,
           builder: (context, snap) {
@@ -218,7 +228,7 @@ class _FinanceReportsState extends State<FinanceReports> {
               ],
               const SizedBox(height: ZSpace.md),
               Text(
-                s['finRepNote'],
+                widget.direct ? s['finListNote'] : s['finRepNote'],
                 key: const Key('fin-rep-note'),
                 style: t.bodySmall?.copyWith(color: z.muted),
               ),

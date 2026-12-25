@@ -14,6 +14,7 @@ enum _Cat { all, orders, schedule, system }
 _Cat _catOf(FeedItem n) => switch (n.action) {
   'reschedule' => _Cat.schedule,
   'review' || 'dispute_opened' || 'completion_confirmed' => _Cat.system,
+  final a when paymentFeedActions.contains(a) => _Cat.system,
   _ when n.action.startsWith('dispute_') => _Cat.system,
   _ => _Cat.orders,
 };
@@ -258,7 +259,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(describeFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
+                  Text(describeProFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
                   const SizedBox(height: 2),
                   Text(
                     n.orderNumber == null
@@ -306,6 +307,15 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     );
   }
 }
+
+/// Booking events of the direct payment (ADR 019); the shared feed describer does not know them yet.
+const paymentFeedActions = [
+  'payment_claimed', 'payment_confirmed', 'payment_rejected',
+  'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
+];
+
+String describeProFeedItem(FeedItem n, String Function(String key) text) =>
+    paymentFeedActions.contains(n.action) ? text('ntf_${n.action}') : describeFeedItem(n, text);
 
 String hhmmOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 

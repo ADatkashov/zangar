@@ -248,7 +248,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _todayCard(context, s, pendingCount: pending.length, inWork: active, waiting: needAssignment, finance: data.finance),
-                if (widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canSeeFinance) FinanceLink(api: widget.api as HttpOrdersApi),
+                if (widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments) FinanceLink(api: widget.api as HttpOrdersApi),
                 if (!_promoDismissed) ...[
                   const SizedBox(height: ZSpace.md),
                   OverviewPromo(onDismiss: () => setState(() => _promoDismissed = true)),

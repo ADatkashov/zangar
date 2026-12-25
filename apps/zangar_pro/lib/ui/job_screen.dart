@@ -29,6 +29,7 @@ import 'estimate_detail_screen.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
 import 'job_action_bar.dart';
+import 'job_payment_card.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
@@ -332,7 +333,7 @@ class _JobScreenState extends State<JobScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     if (_justCompleted) {
-      return CompletedJobScreen(job: _job, estimates: _estimates);
+      return CompletedJobScreen(job: _job, estimates: _estimates, api: widget.api);
     }
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -386,6 +387,9 @@ class _JobScreenState extends State<JobScreen> {
                   JobStatus.inProgress: ?_job.startedAt,
                 },
               ),
+              const SizedBox(height: ZSpace.sm),
+              // Payment is what is still open on a finished job, so it comes before the details.
+              JobPaymentCard(api: widget.api, job: _job),
               const SizedBox(height: ZSpace.sm),
             ],
             JobRefCard(

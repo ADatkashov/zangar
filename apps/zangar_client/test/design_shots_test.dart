@@ -40,6 +40,7 @@ import 'notifications_test.dart' show FakeNotifications;
 import 'security_test.dart' show FakeSecurityApi;
 import 'support.dart' show Harness;
 import 'orders_fakes.dart';
+import 'support/fake_direct_payments.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
@@ -664,7 +665,7 @@ class _ShotSearchApi implements SearchApi {
 }
 
 /// Minimal payments double for the P8 captures (same shape as payments_test's fake).
-class _FakePaymentsApi implements PaymentsApi {
+class _FakePaymentsApi with OnlineModePayments implements PaymentsApi {
   final List<PaymentMethod> methodList = [
     PaymentMethod(id: 'm-kaspi', provider: 'mock', brand: 'Kaspi.kz', last4: '4587', isDefault: true),
     PaymentMethod(id: 'm-halyk', provider: 'mock', brand: 'Halyk Bank', last4: '1123', isDefault: false),
@@ -672,7 +673,7 @@ class _FakePaymentsApi implements PaymentsApi {
   ];
   PaymentIntent? stored;
 
-  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
+  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00', mode: 'online');
 
   @override
   Future<PaymentIntent?> orderPayment(String orderId) async => stored;
