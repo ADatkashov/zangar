@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
@@ -264,6 +265,8 @@ class AssignedJobCard extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        JobMapButtons(job: job),
         if (job.note != null && job.note!.trim().isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),

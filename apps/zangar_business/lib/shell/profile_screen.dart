@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
@@ -163,6 +164,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
                   ),
                   const SizedBox(height: ZSpace.lg),
+                  _navigatorCard(),
+                  const SizedBox(height: ZSpace.lg),
                   FilledButton(
                     key: const Key('sign-out'),
                     onPressed: widget.onSignOut,
@@ -179,6 +182,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Which external navigator opens order addresses.
+  Widget _navigatorCard() {
+    final t = Theme.of(context).textTheme;
+    return _RefCard(
+      padding: EdgeInsets.zero,
+      child: ListTileTheme.merge(
+        iconColor: _violet,
+        titleTextStyle: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        subtitleTextStyle: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
+        child: const NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: ZSpace.md)),
       ),
     );
   }

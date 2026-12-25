@@ -1,6 +1,7 @@
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../orders/orders_api.dart';
 import 'control_tabs.dart';
@@ -238,6 +239,21 @@ class _OrdersMapViewState extends State<OrdersMapView> {
       ? ZStatusBadge(kind: ZStatusKind.danger, label: WireStrings.of(context)['mapGroup.overdue'])
       : ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status));
 
+  /// Opens the order's point in an external map; a row without a point gets an empty slot, not a dead button.
+  Widget _navigate(ControlOrder o) {
+    final to = MapDestination.tryParse(o.latitude, o.longitude);
+    if (to == null) return const SizedBox(width: ZSpace.minTarget);
+    return SizedBox(
+      width: ZSpace.minTarget,
+      child: IconButton(
+        key: Key('ord-map-open-${o.id}'),
+        tooltip: MapStrings.of(context)['showOnMap'],
+        onPressed: () => openInMaps(context, action: MapAction.show, destination: to, address: o.address),
+        icon: const Icon(Icons.map_outlined, size: 20),
+      ),
+    );
+  }
+
   Widget _table(List<ControlOrder> rows, bool wide) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
@@ -271,6 +287,7 @@ class _OrdersMapViewState extends State<OrdersMapView> {
                     (s['ordersThAddress'], 26),
                   ])
                     cell(label, flex, style: t.bodySmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: ZSpace.minTarget),
                 ],
               ),
             ),
@@ -292,6 +309,7 @@ class _OrdersMapViewState extends State<OrdersMapView> {
                           Expanded(flex: 18, child: Align(alignment: Alignment.centerLeft, child: _status(s, o))),
                           cell(orderTimestamp(s, o.slot), 16),
                           cell(_location(o), 26),
+                          _navigate(o),
                         ],
                       )
                     : Row(
@@ -307,6 +325,7 @@ class _OrdersMapViewState extends State<OrdersMapView> {
                           ),
                           const SizedBox(width: ZSpace.sm),
                           Flexible(child: _status(s, o)),
+                          _navigate(o),
                         ],
                       ),
               ),

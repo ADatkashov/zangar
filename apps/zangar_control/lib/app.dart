@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/control_auth.dart';
@@ -30,7 +31,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -54,6 +55,9 @@ class ControlApp extends StatefulWidget {
   /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
   final PushService? push;
 
+  /// External navigation. Default: in-memory choice (web, tests); the Android build passes a keystore-backed one.
+  final MapsLauncher? maps;
+
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
 
@@ -63,6 +67,7 @@ class ControlApp extends StatefulWidget {
 
 class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  late final MapsLauncher _maps = widget.maps ?? MapsLauncher();
   ControlAuthPhase? _phase;
 
   @override
@@ -150,7 +155,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;
-        return access == null ? child! : AccessScope(access: access, child: child!);
+        final app = access == null ? child! : AccessScope(access: access, child: child!);
+        return MapsScope(launcher: _maps, child: app);
       },
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

@@ -12,6 +12,7 @@ import 'order_navigation.dart';
 import 'order_presentation.dart';
 import 'notifications_screen.dart';
 import 'specialist_picker.dart';
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 export 'order_presentation.dart';
@@ -560,6 +561,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                   child: Text(s['assign']),
                 ),
               ],
+              if (order.isOpen) OrderMapActions(order: order),
             ],
           ),
         ),

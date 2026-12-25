@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'order_presentation.dart' show orderAddress, priceText;
+import 'order_map_actions.dart';
 import 'strings.dart';
 
 /// Ref 20: «Заказ принят» — shown after the ref-19 sheet confirms, with
@@ -121,6 +122,7 @@ class OrderAcceptedScreen extends StatelessWidget {
                         Expanded(child: Text(orderAddress(Strings.of(context), order), style: theme.textTheme.bodyLarge)),
                       ],
                     ),
+                    OrderMapActions(order: order),
                     if (order.customerName != null) ...[
                       _rowDivider(colors),
                       Row(

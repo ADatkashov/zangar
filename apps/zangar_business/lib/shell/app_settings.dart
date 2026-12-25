@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
 /// Theme and language chosen by the user. Persisted in the same keystore-backed [SecureStore] as the session (non-secret values,
@@ -18,6 +19,9 @@ class AppSettings extends ChangeNotifier {
 
   /// `null` follows the phone's language (Russian when the phone uses an unsupported one).
   Locale? get locale => _locale;
+
+  /// Remembered navigator, kept in the same store as theme and language; null (in-memory) without a store.
+  NavigatorChoiceStore? get navigatorStore => _store == null ? null : _NavigatorStore(_store);
 
   Future<void> load() async {
     final s = _store;
@@ -45,4 +49,16 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
     await _store?.write(langKey, code);
   }
+}
+
+class _NavigatorStore implements NavigatorChoiceStore {
+  const _NavigatorStore(this._store);
+
+  final SecureStore _store;
+
+  @override
+  Future<String?> read(String key) => _store.read(key);
+
+  @override
+  Future<void> write(String key, String? value) => value == null ? _store.delete(key) : _store.write(key, value);
 }

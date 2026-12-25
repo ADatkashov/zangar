@@ -44,6 +44,8 @@ dependencies:
     path: ../../packages/zangar_design
   zangar_identity:
     path: ../../packages/zangar_identity
+  zangar_maps_launcher:
+    path: ../../packages/zangar_maps_launcher
   zangar_push:
     path: ../../packages/zangar_push
   zangar_phone_signin:

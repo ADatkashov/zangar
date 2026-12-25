@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_info_card.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
@@ -65,7 +66,7 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
     MaterialPageRoute<void>(
       builder: (_) => JobMapScreen(
         job: widget.job,
-        onDirections: widget.onDirections ?? () {},
+        onDirections: widget.onDirections ?? () => openJobMap(context, widget.job),
         onCall: widget.onCall,
       ),
     ),
@@ -337,6 +338,15 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
       ];
       children.add(card(facts));
     }
+
+    // Start/arrive happen on site: only the point is offered there.
+    children.add(const SizedBox(height: ZSpace.sm));
+    children.add(
+      JobMapButtons(
+        job: job,
+        showRoute: widget.action == JobAction.accept || widget.action == JobAction.depart,
+      ),
+    );
 
     // Buttons are pinned below the scrollable card (as on the estimate editor):
     // at 200% text / small heights the confirm action must stay reachable.

@@ -57,6 +57,7 @@ class OrderBriefCard extends StatelessWidget {
     this.facts = const [],
     this.titleKey,
     this.priceKey,
+    this.footer,
   });
 
   final String title;
@@ -65,6 +66,9 @@ class OrderBriefCard extends StatelessWidget {
   final List<OrderBriefFact> facts;
   final Key? titleKey;
   final Key? priceKey;
+
+  /// Optional actions under the facts.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +147,7 @@ class OrderBriefCard extends StatelessWidget {
                 ],
               ),
             ),
+          ?footer,
         ],
       ),
     );

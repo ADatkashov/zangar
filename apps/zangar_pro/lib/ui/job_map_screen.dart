@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'job_maps.dart';
 import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
@@ -186,6 +187,9 @@ class _JobMapScreenState extends State<JobMapScreen> {
                       _mapCard(s, z, dark, point, mapHeight),
                       const SizedBox(height: ZSpace.sm),
                       _addressCard(context, s, z),
+                      const SizedBox(height: ZSpace.sm),
+                      // The route button is pinned below; this opens the same point outside ZANGAR.
+                      JobMapButtons(job: widget.job, showRoute: false),
                       if (widget.job.customerName != null) ...[
                         const SizedBox(height: ZSpace.sm),
                         _clientCard(context, s, z),

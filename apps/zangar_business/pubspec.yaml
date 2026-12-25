@@ -48,6 +48,9 @@ dependencies:
     path: ../../packages/zangar_push
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  # External navigators (2GIS, Google, Yandex, Apple) through public deep links.
+  zangar_maps_launcher:
+    path: ../../packages/zangar_maps_launcher
   # Owner's KUNDE Maps Flutter SDK (separate repo, ADR-010): map view over the
   # self-hosted PMTiles stack, configured by dart-define URLs with DEV defaults
   # and no API key in mobile builds. Pinned by commit; bump deliberately.

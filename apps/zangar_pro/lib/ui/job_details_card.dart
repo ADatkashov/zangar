@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
+import 'job_maps.dart';
 import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'strings.dart';
@@ -182,6 +183,9 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        // An accepted order keeps its one-tap route in the address row above.
+        JobMapButtons(job: job, showRoute: false),
         if (job.status == JobStatus.cancelled && job.cancelReasonCategory != null)
           JobCancelReason(category: job.cancelReasonCategory!),
         if (job.customerName != null) ...[
@@ -328,7 +332,7 @@ class _AddressTrailing extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
     // En route the same action sits in the route action row above the card (ref 29).
-    if (job.status == JobStatus.accepted && job.street.trim().isNotEmpty) {
+    if (job.status == JobStatus.accepted && hasDestination(job)) {
       return IconButton(
         key: const Key('job-directions'),
         tooltip: Strings.of(context)['openDirections'],
