@@ -34,4 +34,6 @@ Second round, same day:
 - Home Services DEV smoke 51663431622 (temporary users, real storage): deletion refused with an active order; own reviews and verified phone; avatar upload, byte-identical read-back and removal; deletion request, repeat, cancel.
 - Sessions run 51663434643: active devices, security hub, passkeys, sign-out dialog. Active devices showed a Keycloak internal id instead of the app name; fixed in the server (no capture here because it lists IP addresses).
 
-Still not verified: the execution of a deletion (switched off, including disabling the Keycloak user) and picking a photo through the app UI on a device.
+Photo through the UI, run 51722473825 (APK 51668964393, 2026-12-25): picked in the system picker, shown on the profile, removed (`dev/client-photo-*.png`). The photo sheet was stretched to half the screen with empty space; fixed (card takes the height of its rows).
+
+Still not verified: the execution of a deletion (switched off, including disabling the Keycloak user). Verification is on the CI emulator, not on a physical phone.

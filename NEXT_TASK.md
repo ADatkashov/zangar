@@ -8,6 +8,12 @@
 - Contract gaps: client `OrderCard`/`OrderDetail` have no coordinates (details screen reads the booking request); partner/business profiles have address only.
 - Owner: Yandex opens only 5 unsigned links per device per 24 h; an access key (signed on the backend) is needed for more. Yandex data terms for staff use need legal review (package README).
 
+## Control — finance, disputes and administrators lists, 2026-12-25
+- #928 (lists follow refs), #932 (audited operator CSV export, dispute amount), #938 (amount on the phone dispute card) merged.
+- DEV: service image from 86825629 migrated (run 51722702445) and deployed (run 51722930106). Phone captures: 51670670798 (after #928), 51722702549 (administrators «Export» button), 51726712425 (amount on the dispute card, APK 51723791992).
+- Not verified on DEV: the export download itself (the capture does not tap it; covered by `OperatorAdminsApiTest` in CI, and the DEV endpoint answers 401 without a token); wide layouts.
+- Next: remaining DESIGN_MISMATCH screens in `docs/production/control/SCREEN_STATUS_MATRIX.md`, then the a11y and KK/EN pass.
+
 ## iOS for the four apps, 2026-12-24 (PR #927)
 - Native iOS projects, iOS push (Home Services V80 + `zangar_push`), parity fixes, `iOS build` and TestFlight workflows. Status per app and evidence: `docs/mobile/IOS.md`.
 - All four apps: unsigned release build and simulator launch passed (run 51665701727). Nothing signed, uploaded or run on an iPhone.
@@ -17,12 +23,12 @@
 ## Client — new profile and settings references, 2026-12-24
 - Both screens rebuilt to `profile-2026-12-24.png` and `settings-2026-12-24.png`; new backend: phone and avatar on the profile, `/me/reviews`, account deletion requests (migration V79, new runtime grants). Evidence: `design/verification/client/profile-settings-2026-12-24/`.
 - #921 merged and deployed to DEV (DB run 51649955666, deploy 51650487208, APK 51648842879). Profile and settings captured on DEV, system Back verified.
-- DEV smoke 51663431622 and sessions run 51663434643 passed. Open: deletion execution (owner decision), photo picking through the app UI; owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
+- DEV smoke 51663431622 and sessions run 51663434643 passed. Photo picking verified on the DEV emulator (run 51722473825, 2026-12-25). Open: deletion execution (owner decision); owner decisions in docs/production/client/BLOCKERS.md (deletion execution, promo discount, wallet, Plus).
 
 ## Business — employee tabs and DEV capture, 2026-12-24
 - #919: employee profile in four tabs (ref 56, owner decision). #926/#931: DEV capture follows the tabs and takes team screens right after orders.
 - Seen on DEV (APK 51648843220): orders list (run 51661203179) and team list (run 51667012880). Employee profile and tabs are NOT verified on DEV: the emulator disappears about 4 minutes after boot in every Business run (RenderThread segfault seen in one; cause not established; pinning 36.4.10 did not help).
-- Fixed locally, not yet seen on DEV: long names and the search/add captions in the team list are no longer cut; the capture script opens invite and team statistics from the «…» menu.
+- DEV run 51725432349 (APK 51723113801): the long name «Линк Специалист DEV» is shown in full in the team list (English UI, so the Russian search/add captions are checked locally only). The emulator disappeared again before invite, statistics and the employee profile.
 - Next: owner checks the tabs on a phone, or try another emulator GPU mode.
 
 ## Business — screen review finished, 2026-12-24

@@ -1,4 +1,6 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_client/account/account_widgets.dart';
 import 'package:zangar_client/account/account_api.dart';
 import 'package:zangar_client/account/profile_identity.dart';
 import 'package:zangar_client/config.dart';
@@ -33,5 +35,14 @@ void main() {
   test('the version shown in "About" is the one in pubspec.yaml', () {
     final line = File('pubspec.yaml').readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
     expect(line.split(' ').last.split('+').first, AppConfig.version);
+  });
+
+  testWidgets('a card in a bottom sheet is only as tall as its rows', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(child: SizedBox(width: 400, height: 600, child: Align(alignment: Alignment.topCenter, child: AccountCard(children: const [SizedBox(height: 50), SizedBox(height: 50)])))),
+      ),
+    ));
+    expect(t.getSize(find.byType(AccountCard)).height, lessThan(140));
   });
 }
