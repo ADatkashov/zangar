@@ -13,7 +13,7 @@ from pathlib import Path
 from scripts.ios import asc_signing as asc
 from scripts.ios import prod_config
 from scripts.ios.affected_apps import APPS, affected
-from scripts.ios.green_main import state, superseded, wait
+from scripts.ios.green_main import covering, state, superseded, wait
 
 
 def openssl(*args, data=None):
@@ -209,6 +209,31 @@ class GreenMainTest(unittest.TestCase):
         self.assertEqual("missing", state([]))
         self.assertTrue(superseded([run(2, sha="b"), run(1)], "a"))
         self.assertFalse(superseded([run(2, sha="b", conclusion="failure"), run(1)], "a"))
+
+
+class CoveringRunTest(unittest.TestCase):
+    @staticmethod
+    def run_of(number, sha, conclusion, status="completed"):
+        return {"run_number": number, "run_attempt": 1, "head_sha": sha, "status": status,
+                "conclusion": conclusion, "created_at": f"2026-12-25T00:{number:02d}:00Z"}
+
+    def test_later_merges_do_not_move_the_verdict(self):
+        runs = [self.run_of(1, "a", "success"), self.run_of(3, "c", None, "in_progress")]
+        self.assertEqual("success", covering(runs, "a", "2026-12-25T00:01:00Z"))
+        # no run for "b": the last one before its push speaks, not the newer one
+        self.assertEqual("success", covering(runs, "b", "2026-12-25T00:02:00Z"))
+
+    def test_cancelled_run_is_answered_by_its_replacement(self):
+        runs = [self.run_of(1, "a", "cancelled"), self.run_of(2, "b", None, "in_progress")]
+        self.assertEqual("pending", covering(runs, "a", "2026-12-25T00:01:00Z"))
+        runs[1] = self.run_of(2, "b", "failure")
+        self.assertEqual("failed", covering(runs, "a", "2026-12-25T00:01:00Z"))
+        self.assertEqual("failed", covering(runs[:1], "a", "2026-12-25T00:01:00Z"))
+
+    def test_earlier_failure_still_blocks_and_no_history_fails_closed(self):
+        runs = [self.run_of(1, "a", "failure"), self.run_of(3, "c", "success")]
+        self.assertEqual("failed", covering(runs, "b", "2026-12-25T00:02:00Z"))
+        self.assertEqual("missing", covering(runs, "z", "2026-12-24T00:00:00Z"))
 
 
 class ProdConfigTest(unittest.TestCase):
