@@ -1,5 +1,9 @@
 # Verified progress
 
+## R11 — Restore Pro order captures
+
+Both opt-in Stitch tests failed on 057c718 because the shell starts outside Orders. Open the Orders tab, use the job back key and assert detail navigation in both themes. Both scenarios now pass and produce all six expected PNGs. Test file 94 → 106 lines, no production changes or golden updates. Analyzer clean.
+
 ## R6 — Client saved addresses
 
 Moved the saved address model and HTTP contract out of the shell. HttpAddressApi uses the existing authorized transport. Cache and PUT share one field mapping, with the ID retained only in cache and URL. HttpBackend 769 → 747 lines, address_book.dart 207 → 150, new modules 74 and 39 lines. Estimated CC 162 → 165 including delegations, weighted branches 70 → 69. Analyzer and 56 tests passed, including three new cases for denied access and payload parity. Gate reports 27 size exceptions, zero cycles and zero boundary violations. Continue reducing HttpBackend by feature.
