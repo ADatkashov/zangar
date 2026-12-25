@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** ADR 015 step 3: own access, member list, role changes and the last-owner guard. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
 class PartnerMembersApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

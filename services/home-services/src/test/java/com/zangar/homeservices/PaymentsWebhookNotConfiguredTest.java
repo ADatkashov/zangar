@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** Without a configured webhook secret the endpoint stays honestly disabled (503), never open. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "zangar.payments.provider=mock")
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock"})
 class PaymentsWebhookNotConfiguredTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

@@ -12,11 +12,16 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class PaymentIntentRepository {
-    private static final String VIEW_SELECT = """
-            SELECT pi.id, pi.order_id, b.order_number, pi.status, pi.amount_tenge, 0 AS commission_tenge,
-                   pi.refunded_tenge, pi.provider, pi.currency, pi.created_at
-            FROM payment_intent pi JOIN booking_request b ON b.id = pi.order_id
+    static final String VIEW_COLUMNS = """
+            pi.id, pi.order_id, b.order_number, pi.status, pi.amount_tenge, 0 AS commission_tenge,
+            pi.refunded_tenge, pi.provider, pi.currency, pi.created_at, pi.mode, pi.method, pi.instructions,
+            pi.claimed_at, pi.confirmed_at, pi.confirmed_by_role, pi.rejected_at, pi.rejection_reason, p.name AS partner_name,
+            (SELECT count(*) FROM payment_return r WHERE r.intent_id = pi.id AND r.state IN ('requested','sent','rejected')) AS open_returns
             """;
+    static final String VIEW_FROM = " " + """
+            FROM payment_intent pi JOIN booking_request b ON b.id = pi.order_id JOIN partner p ON p.id = b.partner_id
+            """;
+    private static final String VIEW_SELECT = "SELECT " + VIEW_COLUMNS + VIEW_FROM;
 
     private final JdbcClient jdbc;
 
@@ -24,19 +29,27 @@ class PaymentIntentRepository {
         this.jdbc = jdbc;
     }
 
-    private static IntentView view(ResultSet rs, int n) throws SQLException {
-        OffsetDateTime created = rs.getObject("created_at", OffsetDateTime.class);
+    static IntentView view(ResultSet rs, int n) throws SQLException {
         return new IntentView(rs.getObject("id", UUID.class), rs.getObject("order_id", UUID.class), rs.getString("order_number"),
                 rs.getString("status"), rs.getInt("amount_tenge"), rs.getInt("commission_tenge"), rs.getInt("refunded_tenge"),
-                rs.getString("provider"), rs.getString("currency"), created == null ? null : created.toString());
+                rs.getString("provider"), rs.getString("currency"), iso(rs, "created_at"), rs.getString("mode"), rs.getString("method"),
+                rs.getString("instructions"), iso(rs, "claimed_at"), iso(rs, "confirmed_at"), rs.getString("confirmed_by_role"),
+                iso(rs, "rejected_at"), rs.getString("rejection_reason"), rs.getString("partner_name"), rs.getInt("open_returns"));
+    }
+
+    static String iso(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime t = rs.getObject(column, OffsetDateTime.class);
+        return t == null ? null : t.toString();
     }
 
     void event(UUID intentId, String type, String payload) {
         event(intentId, type, payload, null);
     }
 
+    /** {@code clock_timestamp} keeps several events of one transaction in the order they happened. */
     void event(UUID intentId, String type, String payload, String providerEventId) {
-        jdbc.sql("INSERT INTO payment_event(id, intent_id, type, payload, provider_event_id) VALUES (:id, :intent, :type, CAST(:payload AS jsonb), :eventId)")
+        jdbc.sql("INSERT INTO payment_event(id, intent_id, type, payload, provider_event_id, created_at)"
+                        + " VALUES (:id, :intent, :type, CAST(:payload AS jsonb), :eventId, clock_timestamp())")
                 .param("id", UUID.randomUUID()).param("intent", intentId).param("type", type).param("payload", payload)
                 .param("eventId", providerEventId).update();
     }

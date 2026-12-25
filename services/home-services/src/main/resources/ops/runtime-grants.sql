@@ -124,3 +124,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON user_avatar TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON account_deletion_request TO :runtime_role;
 -- Executing an account deletion removes the person's own profile and marketing preferences.
 GRANT DELETE ON user_profile, mkt_consent, mkt_delivery_pref TO :runtime_role;
+
+-- Direct payment (V80): method settings and returns change state; collector grants are revoked by deleting; audit is append-only.
+GRANT SELECT, INSERT, UPDATE ON partner_payment_method, payment_return TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON payment_collector TO :runtime_role;
+GRANT SELECT, INSERT ON payment_settings_audit TO :runtime_role;
+GRANT USAGE, SELECT ON SEQUENCE payment_settings_audit_id_seq TO :runtime_role;

@@ -34,6 +34,10 @@ zangar:
     # Deployment configuration only, never data; empty by default.
     bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
   payments:
+    # ADR 019. direct: the client pays the business outside ZANGAR, commission is always 0. online: a PSP moves the
+    # money; needs a real provider and the owner's approval (mock is DEV/TEST only and needs neither).
+    mode: ${ZANGAR_PAYMENTS_MODE:direct}
+    online-approved: ${ZANGAR_PAYMENTS_ONLINE_APPROVED:false}
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
     # Platform commission in basis points of the order amount (100 bps = 1%), snapshot on each intent.
     # Default 0. Partner-funded only. Charge exactly the agreed amount (ADR 013).

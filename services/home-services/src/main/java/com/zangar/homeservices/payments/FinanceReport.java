@@ -24,7 +24,7 @@ class FinanceReport {
     record Totals(long gmvTenge, long retainedTenge, long refundsTenge, long commissionTenge, long payableTenge) {}
 
     Totals totals() {
-        return jdbc.sql("""
+        Totals online = jdbc.sql("""
                 SELECT coalesce(sum(i.amount_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS gmv_tenge,
                     coalesce(sum(i.amount_tenge - i.refunded_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS retained_tenge,
                     coalesce(sum(i.refunded_tenge) FILTER (WHERE s.kind='partner_payable'),0) AS refunds_tenge,
@@ -34,17 +34,26 @@ class FinanceReport {
                         WHEN 'partner_clawback' THEN -s.amount_tenge END),0) AS payable_tenge
                 FROM payment_settlement s JOIN payment_intent i ON i.id=s.intent_id
                 """).query(Totals.class).single();
+        long[] direct = jdbc.sql("""
+                SELECT coalesce(sum(amount_tenge),0), coalesce(sum(refunded_tenge),0) FROM payment_intent
+                WHERE mode='direct' AND status IN ('succeeded','partially_refunded','refunded')
+                """).query((rs,n) -> new long[] {rs.getLong(1), rs.getLong(2)}).single();
+        return new Totals(online.gmvTenge()+direct[0], online.retainedTenge()+direct[0]-direct[1], online.refundsTenge()+direct[1],
+                online.commissionTenge(), online.payableTenge());
     }
 
     record View(long gmvTenge, long refundsTenge, long commissionTenge, long payableTenge,
                 Long transferredTenge, Long acquiringTenge, BigDecimal effectiveBps,
-                long discrepancies, long outstandingTenge, long debtTenge, List<Order> orders, List<CommissionRules.Terms> currentTerms) {}
+                long discrepancies, long outstandingTenge, long debtTenge, List<Order> orders, List<CommissionRules.Terms> currentTerms,
+                long directReceivedTenge) {}
 
     private final JdbcClient jdbc;
     private final int fallback;
-    FinanceReport(JdbcClient jdbc,
+    private final PaymentModes modes;
+    FinanceReport(JdbcClient jdbc, PaymentModes modes,
                   @org.springframework.beans.factory.annotation.Value("${zangar.payments.commission-bps:0}") int fallback) {
         this.jdbc = jdbc;
+        this.modes = modes;
         this.fallback = fallback;
     }
 
@@ -93,7 +102,33 @@ class FinanceReport {
                 .param("hi",to.plusDays(1).atStartOfDay(zone).toOffsetDateTime())
                 .param("partner",partner).param("city",city).param("category",category).param("status",status)
                 .query(Order.class).list();
+        var direct = jdbc.sql("""
+                SELECT i.id AS intent_id,i.order_id,b.order_number,b.partner_id,p.name AS partner_name,
+                    i.confirmed_at AS captured_at,i.status,i.pricing_model AS model,i.commission_bps AS bps,
+                    i.amount_tenge,i.refunded_tenge,0::bigint AS commission_tenge,0::bigint AS payable_tenge,
+                    0::bigint AS adjustment_tenge,0::bigint AS discrepancy_tenge,i.provider,
+                    NULL::bigint AS transferred_tenge,NULL::integer AS acquiring_tenge,
+                    0::bigint AS outstanding_tenge,0::bigint AS debt_tenge
+                FROM payment_intent i JOIN booking_request b ON b.id=i.order_id
+                JOIN partner p ON p.id=b.partner_id JOIN service_offer o ON o.id=b.offer_id
+                WHERE i.mode='direct' AND i.status IN ('succeeded','partially_refunded','refunded')
+                  AND i.confirmed_at>=:lo AND i.confirmed_at<:hi
+                  AND (CAST(:partner AS uuid) IS NULL OR b.partner_id=:partner)
+                  AND (CAST(:category AS uuid) IS NULL OR o.category_id=:category)
+                  AND (CAST(:city AS text) IS NULL OR o.city=:city)
+                  AND (CAST(:status AS text) IS NULL OR i.status=:status)
+                ORDER BY i.confirmed_at DESC,i.id
+                """).param("lo",from.atStartOfDay(zone).toOffsetDateTime())
+                .param("hi",to.plusDays(1).atStartOfDay(zone).toOffsetDateTime())
+                .param("partner",partner).param("city",city).param("category",category).param("status",status)
+                .query(Order.class).list();
         long gross = 0, refunds = 0, fees = 0, payable = 0, differences = 0;
+        long directReceived = 0;
+        for (Order row : direct) {
+            gross = Math.addExact(gross, row.amountTenge());
+            refunds = Math.addExact(refunds, row.refundedTenge());
+            directReceived = Math.addExact(directReceived, row.amountTenge() - row.refundedTenge());
+        }
         long outstanding = 0, debt = 0, paid = 0, acquiring = 0;
         boolean anyTransfer = false, feesComplete = !rows.isEmpty();
         for (Order row : rows) {
@@ -111,10 +146,16 @@ class FinanceReport {
             payable = Math.addExact(payable, row.payableTenge());
             if (row.discrepancyTenge() != 0) differences++;
         }
+        if (!direct.isEmpty()) {
+            var all = new java.util.ArrayList<>(rows);
+            all.addAll(direct);
+            all.sort(java.util.Comparator.comparing(Order::capturedAt).reversed().thenComparing(Order::intentId));
+            rows = all;
+        }
         var rate = gross == refunds ? null : BigDecimal.valueOf(fees).movePointRight(4)
                 .divide(BigDecimal.valueOf(gross-refunds), 2, RoundingMode.HALF_UP);
         return new View(gross,refunds,fees,payable,anyTransfer ? paid : null,feesComplete ? acquiring : null,
                 rate,differences,outstanding,debt,rows,
-                partner == null ? List.of() : CommissionRules.terms(jdbc,partner,fallback));
+                partner == null || modes.direct() ? List.of() : CommissionRules.terms(jdbc,partner,fallback), directReceived);
     }
 }

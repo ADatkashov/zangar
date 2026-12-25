@@ -24,6 +24,12 @@ public class PaymentRefundService {
 
     @Transactional
     public IntentView refund(UUID intentId, Integer amountTenge, UUID key, String actor) {
+        return refund(intentId, amountTenge, key, actor, null, null);
+    }
+
+    /** {@code reason} and {@code disputeId} are written with the event: payment history is append-only. */
+    @Transactional
+    public IntentView refund(UUID intentId, Integer amountTenge, UUID key, String actor, String reason, UUID disputeId) {
         IntentRow in = jdbc.sql(IntentRow.RAW_SELECT + "WHERE pi.id = :id FOR UPDATE")
                 .param("id", intentId).query(IntentRow::raw).optional()
                 .orElseThrow(() -> notFound("payment_not_found", "Payment not found"));
@@ -37,6 +43,9 @@ public class PaymentRefundService {
                     throw invalidState("Refund key reused with a different amount");
                 return intents.viewById(intentId);
             }
+        }
+        if (PaymentModes.DIRECT.equals(in.mode())) {
+            throw invalidState("Money of a direct payment is returned by the business; record a return instead");
         }
         if (!"succeeded".equals(in.status()) && !"partially_refunded".equals(in.status())) {
             throw invalidState("Only a succeeded payment can be refunded");
@@ -54,11 +63,12 @@ public class PaymentRefundService {
         jdbc.sql("""
                 INSERT INTO payment_event(id, intent_id, type, refund_key, payload)
                 VALUES (:id, :intent, 'payment.refunded', :key,
-                        jsonb_build_object('provider', CAST(:provider AS text), 'amountTenge', CAST(:amount AS integer),
+                        jsonb_strip_nulls(jsonb_build_object('reason', CAST(:reason AS text), 'disputeId', CAST(:dispute AS text)))
+                        || jsonb_build_object('provider', CAST(:provider AS text), 'amountTenge', CAST(:amount AS integer),
                                            'requested', CAST(:requested AS integer), 'actor', CAST(:actor AS text)))
                 """).param("id", UUID.randomUUID()).param("intent", intentId).param("key", key)
                 .param("provider", provider.id()).param("amount", amount).param("requested", amountTenge)
-                .param("actor", actor).update();
+                .param("actor", actor).param("reason", reason).param("dispute", disputeId == null ? null : disputeId.toString()).update();
         ledger.reverseSettlement(in, amount);
         return intents.viewById(intentId);
     }

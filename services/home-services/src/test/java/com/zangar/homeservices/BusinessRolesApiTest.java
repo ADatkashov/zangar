@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** ADR 015, step 1: the role of a member decides who may read the company's finance; the default role keeps today's access. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.commission-bps=1000"})
 class BusinessRolesApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

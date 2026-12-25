@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 /** Experiments: validated variants, stable assignment, lifecycle, and no verdict while running or under the minimum sample. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock"})
 class MarketingExperimentTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }

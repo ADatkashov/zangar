@@ -160,6 +160,15 @@ BEGIN
      RAISE EXCEPTION 'unexpected runtime privileges on payment tables';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['partner_payment_method','payment_return','payment_collector','payment_settings_audit']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'payment_settings_audit')
+       OR has_table_privilege(app,target,'DELETE') <> (target::text = 'payment_collector')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected direct payment privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF NOT has_table_privilege(app, 'dispute_message', 'SELECT') OR NOT has_table_privilege(app, 'dispute_message', 'INSERT') OR
      has_any_column_privilege(app, 'dispute_message', 'UPDATE') OR
      has_table_privilege(app, 'dispute_message', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR

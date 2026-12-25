@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.96.0
+  version: 1.97.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -2822,6 +2822,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 128}}
+      requestBody: {required: false, description: 'direct mode: the chosen method', content: {application/json: {schema: {type: object, properties: {method: {$ref: '#/components/schemas/PaymentMethodKind'}}}}}}
       responses:
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
         '200': {description: Existing intent replayed, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
@@ -4496,6 +4497,8 @@ paths:
       parameters:
         - {name: status, in: query, schema: {type: string, enum: [created, processing, succeeded, failed, cancelled, refunded, partially_refunded]}}
         - {name: provider, in: query, schema: {type: string, maxLength: 40}}
+        - {name: mode, in: query, schema: {type: string, enum: [direct, online]}}
+        - {name: method, in: query, schema: {type: string, enum: [kaspi_qr, remote, cash, card_pos, other]}}
         - {name: partnerId, in: query, schema: {type: string, format: uuid}}
         - {name: q, in: query, schema: {type: string, maxLength: 120}, description: 'order number, service or company name'}
         - {name: from, in: query, schema: {type: string, format: date}, description: 'first day, Asia/Almaty calendar day'}
@@ -4749,6 +4752,199 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlOrderDetails'}}}}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/payment-config:
+    get:
+      operationId: getPaymentConfig
+      summary: "Payment mode as the client app sees it (ADR 019)"
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentConfig'}}}}
+  /api/v1/me/orders/{id}/payment-options:
+    get:
+      operationId: getPaymentOptions
+      summary: "Server amount, whether the order can be paid now and the methods the business accepts"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentOptions'}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/me/payments/{intentId}/claim:
+    post:
+      operationId: claimPayment
+      summary: "The client states they paid the business directly. Never marks the order paid; idempotent"
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentIntentView'}}}}
+        '404': {description: "payment_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/me/payments/{intentId}:
+    get:
+      operationId: getMyPayment
+      summary: "One payment with its history and manual returns"
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentDetail'}}}}
+        '404': {description: "payment_not_found"}
+  /api/v1/me/payments/{intentId}/returns/{returnId}/confirm:
+    post:
+      operationId: confirmPaymentReturn
+      summary: "The client states the returned money arrived"
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}, {name: returnId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentDetail'}}}}
+        '404': {description: "payment_not_found | payment_return_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/me/payments/{intentId}/returns/{returnId}/reject:
+    post:
+      operationId: rejectPaymentReturn
+      summary: "The client states the returned money did not arrive"
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}, {name: returnId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReason'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentDetail'}}}}
+        '404': {description: "payment_not_found | payment_return_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/partner/payment-settings:
+    get:
+      operationId: getPartnerPaymentSettings
+      summary: "Accepted methods, instructions and specialists who may confirm (OWNER, MANAGER)"
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerPaymentSettings'}}}}
+        '403': {description: "insufficient_role"}
+    put:
+      operationId: updatePartnerPaymentSettings
+      summary: "Replace the accepted payment methods (OWNER)"
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerPaymentSettingsInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerPaymentSettings'}}}}
+        '403': {description: "insufficient_role"}
+  /api/v1/partner/payment-settings/collectors/{specialistId}:
+    put:
+      operationId: setPaymentCollector
+      summary: "Allow or forbid a specialist to confirm received money (OWNER)"
+      parameters: [{name: specialistId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentCollectorInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerPaymentSettings'}}}}
+        '403': {description: "insufficient_role"}
+        '404': {description: "specialist_not_found"}
+  /api/v1/partner/payments:
+    get:
+      operationId: listPartnerPayments
+      summary: "Payments of the company with totals; commission is 0 in direct mode (OWNER, MANAGER)"
+      parameters: [{name: status, in: query, schema: {type: string}}, {name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}, {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerPaymentPage'}}}}
+        '403': {description: "insufficient_role"}
+  /api/v1/partner/orders/{id}/payment:
+    get:
+      operationId: getPartnerOrderPayment
+      summary: "Payment of one order of the company (OWNER, MANAGER)"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPayment'}}}}
+        '403': {description: "insufficient_role"}
+        '404': {description: "booking_not_found"}
+  /api/v1/partner/orders/{id}/payment/confirm:
+    post:
+      operationId: confirmPartnerPayment
+      summary: "The business states it received the money; idempotent. The amount must equal the server amount"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReceiptInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPayment'}}}}
+        '403': {description: "insufficient_role | self_confirmation"}
+        '404': {description: "booking_not_found"}
+        '409': {description: "invalid_state | amount_mismatch"}
+  /api/v1/partner/orders/{id}/payment/reject:
+    post:
+      operationId: rejectPartnerPayment
+      summary: "The business states the money did not arrive"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReason'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPayment'}}}}
+        '403': {description: "insufficient_role"}
+        '404': {description: "booking_not_found | payment_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/partner/payments/{intentId}/returns:
+    post:
+      operationId: recordPaymentReturn
+      summary: "The business states it returned money outside ZANGAR; idempotent by key"
+      parameters: [{name: intentId, in: path, required: true, schema: {type: string, format: uuid}}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturnInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturn'}}}}
+        '403': {description: "insufficient_role"}
+        '404': {description: "payment_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/partner/payment-returns/{returnId}/send:
+    post:
+      operationId: sendPaymentReturn
+      summary: "The business states a requested return was sent"
+      parameters: [{name: returnId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturnSendInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturn'}}}}
+        '403': {description: "insufficient_role"}
+        '404': {description: "payment_return_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/pro/jobs/{id}/payment:
+    get:
+      operationId: getJobPayment
+      summary: "Amount, method and state for the assigned specialist"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPayment'}}}}
+        '404': {description: "booking_not_found"}
+  /api/v1/pro/jobs/{id}/payment/confirm:
+    post:
+      operationId: confirmJobPayment
+      summary: "A specialist allowed by the owner states they received the money; idempotent"
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReceiptInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPayment'}}}}
+        '403': {description: "not_collector | self_confirmation"}
+        '404': {description: "booking_not_found"}
+        '409': {description: "invalid_state | amount_mismatch"}
+  /api/v1/control/finance/payment-returns:
+    get:
+      operationId: controlPaymentReturns
+      summary: "Manual returns by state (FINANCE_READ)"
+      parameters: [{name: state, in: query, schema: {type: string, enum: [requested, sent, confirmed, rejected, cancelled]}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}, {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturnPage'}}}}
+  /api/v1/control/finance/payment-returns/{returnId}/confirm:
+    post:
+      operationId: controlConfirmPaymentReturn
+      summary: "Close a sent return with a mandatory reason (FINANCE_WRITE); audited"
+      parameters: [{name: returnId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReason'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePaymentDetail'}}}}
+        '404': {description: "payment_return_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/control/finance/payment-returns/{returnId}/cancel:
+    post:
+      operationId: controlCancelPaymentReturn
+      summary: "Withdraw a return request (FINANCE_WRITE); audited"
+      parameters: [{name: returnId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReason'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlFinancePaymentDetail'}}}}
+        '404': {description: "payment_return_not_found"}
+        '409': {description: "invalid_state"}
+  /api/v1/control/finance/payment-mode:
+    get:
+      operationId: controlPaymentMode
+      summary: "Current payment mode and what still blocks online payments (FINANCE_READ)"
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentModeStatus'}}}}
+  /api/v1/control/finance/reconciliation:
+    get:
+      operationId: controlReconciliation
+      summary: "What people recorded and what still waits for them; not a bank statement (FINANCE_READ)"
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReconciliation'}}}}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -5428,6 +5624,7 @@ components:
       type: object
       properties:
         gmvTenge: {type: integer, format: int64}
+        directReceivedTenge: {type: integer, format: int64, description: paid straight to the business; no commission}
         refundsTenge: {type: integer, format: int64}
         commissionTenge: {type: integer, format: int64}
         payableTenge: {type: integer, format: int64}
@@ -5511,6 +5708,16 @@ components:
         provider: {type: string}
         currency: {type: string}
         createdAt: {type: string, format: date-time}
+        mode: {type: string, enum: [direct, online]}
+        method: {type: [string, 'null']}
+        instructions: {type: [string, 'null']}
+        claimedAt: {type: [string, 'null'], format: date-time}
+        confirmedAt: {type: [string, 'null'], format: date-time}
+        confirmedByRole: {type: [string, 'null'], enum: [business, specialist, null], description: A person's statement, never a bank verification}
+        rejectedAt: {type: [string, 'null'], format: date-time}
+        rejectionReason: {type: [string, 'null']}
+        partnerName: {type: string}
+        openReturns: {type: integer}
     ConfirmPaymentInput:
       type: object
       properties:
@@ -7702,6 +7909,11 @@ components:
         refundedTenge: {type: integer}
         currency: {type: string}
         createdAt: {type: string, format: date-time}
+        mode: {type: string, enum: [direct, online]}
+        method: {type: [string, 'null']}
+        confirmedByRole: {type: [string, 'null']}
+        confirmedAt: {type: [string, 'null'], format: date-time}
+        openReturns: {type: integer}
     ControlFinancePaymentPage:
       type: object
       required: [total, summary, items]
@@ -7715,6 +7927,7 @@ components:
             capturedTenge: {type: integer, format: int64, description: 'sum of succeeded, partially refunded and refunded payments'}
             commissionTenge: {type: integer, format: int64}
             refundedTenge: {type: integer, format: int64}
+            awaitingConfirmation: {type: integer, format: int64}
             byStatus: {type: array, items: {type: object, required: [status, count], properties: {status: {type: string}, count: {type: integer, format: int64}}}}
         items: {type: array, items: {$ref: '#/components/schemas/ControlFinancePaymentRow'}}
     ControlFinanceRefundRow:
@@ -7773,7 +7986,9 @@ components:
               amountTenge: {type: [integer, 'null']}
               actor: {type: [string, 'null']}
               reason: {type: [string, 'null']}
+              actorRole: {type: [string, 'null']}
         refunds: {type: array, items: {$ref: '#/components/schemas/ControlFinanceRefundRow'}}
+        returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
     ControlFinancePayoutRow:
       type: object
       required: [partnerId, partnerName, payableTenge, clawbackTenge, netTenge, legs]
@@ -7880,6 +8095,7 @@ components:
             intentId: {type: string, format: uuid}
             status: {type: string}
             provider: {type: string}
+            mode: {type: string, enum: [direct, online]}
             amountTenge: {type: integer}
             refundedTenge: {type: integer}
             refundableTenge: {type: integer}
@@ -7907,6 +8123,7 @@ components:
       properties:
         dispute: {$ref: '#/components/schemas/ControlDisputeDetail'}
         refundedTenge: {type: integer}
+        returnRequestedTenge: {type: integer, description: 'direct payments: the business is asked to return this; nothing moved'}
         replayed: {type: boolean, description: 'true when the same Idempotency-Key and body were already applied'}
     ControlPromoEdit:
       type: object
@@ -8015,3 +8232,177 @@ components:
               problemReason: {type: [string, 'null'], enum: [dispute, overdue, null]}
               specialistRating: {type: [number, 'null'], description: Average of published reviews}
               specialistReviews: {type: integer, format: int64}
+    PaymentMethodKind:
+      type: string
+      enum: [kaspi_qr, remote, cash, card_pos, other]
+    PaymentConfig:
+      type: object
+      required: [mode, savedMethodsSupported]
+      properties:
+        mode: {type: string, enum: [direct, online]}
+        savedMethodsSupported: {type: boolean}
+    PaymentMethodOption:
+      type: object
+      required: [kind]
+      properties:
+        kind: {$ref: '#/components/schemas/PaymentMethodKind'}
+        instructions: {type: [string, 'null']}
+    PaymentOptions:
+      type: object
+      required: [mode, orderId, payable, methods]
+      properties:
+        mode: {type: string, enum: [direct, online]}
+        orderId: {type: string, format: uuid}
+        amountTenge: {type: [integer, 'null']}
+        currency: {type: string}
+        payable: {type: boolean}
+        blockedReason: {type: [string, 'null'], enum: [completion_not_confirmed, no_amount, already_paid, null]}
+        partnerName: {type: string}
+        methods: {type: array, items: {$ref: '#/components/schemas/PaymentMethodOption'}}
+    PaymentHistoryEntry:
+      type: object
+      required: [type, at]
+      properties:
+        type: {type: string}
+        at: {type: string, format: date-time}
+        actorRole: {type: [string, 'null']}
+        amountTenge: {type: [integer, 'null']}
+        reason: {type: [string, 'null']}
+    PaymentReturn:
+      type: object
+      required: [id, intentId, amountTenge, state]
+      properties:
+        id: {type: string, format: uuid}
+        intentId: {type: string, format: uuid}
+        orderId: {type: string, format: uuid}
+        orderNumber: {type: string}
+        amountTenge: {type: integer}
+        reason: {type: string}
+        state: {type: string, enum: [requested, sent, confirmed, rejected, cancelled]}
+        method: {type: [string, 'null']}
+        requestedByRole: {type: string, enum: [business, control]}
+        createdAt: {type: string, format: date-time}
+        sentAt: {type: [string, 'null'], format: date-time}
+        closedAt: {type: [string, 'null'], format: date-time}
+        closedByRole: {type: [string, 'null']}
+        closeNote: {type: [string, 'null']}
+        disputeId: {type: [string, 'null'], format: uuid}
+    PaymentReturnPage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
+    PaymentDetail:
+      type: object
+      required: [payment, history, returns]
+      properties:
+        payment: {$ref: '#/components/schemas/PaymentIntentView'}
+        history: {type: array, items: {$ref: '#/components/schemas/PaymentHistoryEntry'}}
+        returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
+    OrderPayment:
+      type: object
+      required: [mode, orderId, payable, canConfirm, methods, returns, history]
+      properties:
+        mode: {type: string, enum: [direct, online]}
+        orderId: {type: string, format: uuid}
+        amountTenge: {type: [integer, 'null']}
+        payable: {type: boolean}
+        canConfirm: {type: boolean}
+        methods: {type: array, items: {$ref: '#/components/schemas/PaymentMethodKind'}}
+        payment: {oneOf: [{$ref: '#/components/schemas/PaymentIntentView'}, {type: 'null'}]}
+        returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
+        history: {type: array, items: {$ref: '#/components/schemas/PaymentHistoryEntry'}}
+    PartnerPaymentMethod:
+      type: object
+      required: [kind, enabled]
+      properties:
+        kind: {$ref: '#/components/schemas/PaymentMethodKind'}
+        enabled: {type: boolean}
+        instructions: {type: [string, 'null'], maxLength: 500}
+    PaymentCollector:
+      type: object
+      required: [specialistId, name, canConfirm]
+      properties:
+        specialistId: {type: string, format: uuid}
+        name: {type: string}
+        linked: {type: boolean}
+        canConfirm: {type: boolean}
+    PartnerPaymentSettings:
+      type: object
+      required: [mode, commissionBps, canEdit, methods, collectors]
+      properties:
+        mode: {type: string, enum: [direct, online]}
+        commissionBps: {type: integer}
+        canEdit: {type: boolean}
+        methods: {type: array, items: {$ref: '#/components/schemas/PartnerPaymentMethod'}}
+        collectors: {type: array, items: {$ref: '#/components/schemas/PaymentCollector'}}
+    PartnerPaymentSettingsInput:
+      type: object
+      required: [methods]
+      properties:
+        methods: {type: array, minItems: 1, maxItems: 5, items: {$ref: '#/components/schemas/PartnerPaymentMethod'}}
+    PaymentCollectorInput:
+      type: object
+      required: [canConfirm]
+      properties:
+        canConfirm: {type: boolean}
+    PartnerPaymentItem:
+      type: object
+      required: [payment, returns]
+      properties:
+        payment: {$ref: '#/components/schemas/PaymentIntentView'}
+        serviceTitle: {type: [string, 'null']}
+        returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
+    PartnerPaymentPage:
+      type: object
+      required: [total, items]
+      properties:
+        total: {type: integer, format: int64}
+        awaitingConfirmation: {type: integer, format: int64}
+        receivedTenge: {type: integer, format: int64}
+        returnedTenge: {type: integer, format: int64}
+        commissionTenge: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/PartnerPaymentItem'}}
+    PaymentReason:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 500}
+    PaymentReceiptInput:
+      type: object
+      required: [amountTenge, method]
+      properties:
+        amountTenge: {type: integer, minimum: 1}
+        method: {$ref: '#/components/schemas/PaymentMethodKind'}
+    PaymentReturnInput:
+      type: object
+      required: [amountTenge, reason, method]
+      properties:
+        amountTenge: {type: integer, minimum: 1}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        method: {$ref: '#/components/schemas/PaymentMethodKind'}
+    PaymentReturnSendInput:
+      type: object
+      required: [method]
+      properties:
+        method: {$ref: '#/components/schemas/PaymentMethodKind'}
+    PaymentModeStatus:
+      type: object
+      required: [mode, provider, commissionBps, onlineReady, blockers]
+      properties:
+        mode: {type: string, enum: [direct, online]}
+        provider: {type: string}
+        commissionBps: {type: integer}
+        onlineReady: {type: boolean}
+        blockers: {type: array, items: {type: string}}
+    PaymentReconciliation:
+      type: object
+      required: [awaitingConfirmation, received]
+      properties:
+        awaitingConfirmation: {type: object, properties: {count: {type: integer, format: int64}, amountTenge: {type: integer, format: int64}, oldestAt: {type: [string, 'null'], format: date-time}}}
+        unpaidCompleted: {type: object, properties: {count: {type: integer, format: int64}}}
+        received: {type: object, properties: {count: {type: integer, format: int64}, amountTenge: {type: integer, format: int64}, byBusiness: {type: integer, format: int64}, bySpecialist: {type: integer, format: int64}}}
+        rejected: {type: object, properties: {count: {type: integer, format: int64}}}
+        returnsRequested: {type: object, properties: {count: {type: integer, format: int64}, amountTenge: {type: integer, format: int64}}}
+        returnsSent: {type: object, properties: {count: {type: integer, format: int64}, amountTenge: {type: integer, format: int64}}}

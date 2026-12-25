@@ -28,6 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 class PaymentsController {
 
+    record IntentInput(@Pattern(regexp = DirectPayments.METHODS) String method) {}
+
     record ConfirmInput(UUID paymentMethodId, @Size(max = 20) String scenario) {}
 
     record CreateMethodInput(@NotBlank @Size(max = 40) String brand, @NotBlank @Pattern(regexp = "\\d{4}") String last4) {}
@@ -47,8 +49,9 @@ class PaymentsController {
     @PostMapping("/me/orders/{id}/payment-intents")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<IntentView> createIntent(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-                                            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
-        PaymentsService.Created created = service.createIntent(jwt.getSubject(), id, idempotencyKey);
+                                            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                            @Valid @RequestBody(required = false) IntentInput in) {
+        PaymentsService.Created created = service.createIntent(jwt.getSubject(), id, idempotencyKey, in == null ? null : in.method());
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created.view());
     }
 
@@ -96,7 +99,7 @@ class PaymentsController {
         service.deleteMethod(jwt.getSubject(), id);
     }
 
-    /** The caller's own company finance over its settlement legs (today + all time); tenant resolved server-side. */
+    /** Provider refunds of online payments. Direct payments are returned by the business (see ControlFinanceController). */
     @PostMapping("/control/payments/{intentId}/refund")
     @PreAuthorize("hasAuthority('ROLE_control')")
     IntentView refund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId,

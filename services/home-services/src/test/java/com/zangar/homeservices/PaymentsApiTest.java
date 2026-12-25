@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
  *  declined/pending/timeout/cancel, seeded mock methods, and Control refunds (partial and full). */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "zangar.payments.provider=mock")
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock"})
 class PaymentsApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
