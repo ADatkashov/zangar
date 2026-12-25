@@ -1,5 +1,9 @@
 # Next task
 
+## R10 — Separate phone input parsing, editing and flag rendering
+
+Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
+
 ## Pro — working order and photo preview, 2026-12-25
 - #939 merged: details and photo cards on the in-progress order (screen 33 stays not passed: photos below the first screen).
 - Screen 49: several gallery photos per pick, preview with counter, arrows and thumbnails; no caption (no API field). Headless evidence only.

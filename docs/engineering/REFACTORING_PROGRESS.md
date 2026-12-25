@@ -1,5 +1,9 @@
 # Verified progress
 
+## R10 — Separate phone input parsing, editing and flag rendering
+
+Reduced phone_field.dart from 379 to 177 lines. Pure country and number rules no longer import Flutter. The formatter and controller retain private state in one module. Public imports, dial rules, OTP and authentication flow are unchanged. Estimated CC 67 → 67, weighted branches 87 → 87 and repeated windows 0 → 0. Analyzer clean and 24 tests passed with the committed lockfile. Both Client shell tests passed and 16 light and dark captures matched byte for byte.
+
 ## Measured checkpoint at f1fc5b7
 
 Compared R0 (188596a) with f1fc5b7 using scripts/refactoring_metrics.py. Tracked files 2052 → 2290. Zero Java or Dart parse errors. Maxima and counts above 1000 exclude test directories. Other columns include tests and parallel feature work.
