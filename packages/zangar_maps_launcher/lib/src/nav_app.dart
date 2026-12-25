@@ -48,10 +48,10 @@ enum NavApp {
           ? (route ? 'comgooglemaps://?daddr=$lat,$lon&directionsmode=driving' : 'comgooglemaps://?q=$lat,$lon')
           : webUri(action, to).toString(),
       yandexMaps =>
-        route ? 'yandexmaps://maps.yandex.ru/?rtext=~$lat,$lon&rtt=auto' : 'yandexmaps://maps.yandex.ru/?pt=$lon,$lat&z=16&l=map',
+        route ? 'yandexmaps://maps.yandex.ru/?rtext=~$lat,$lon&rtt=auto' : 'yandexmaps://maps.yandex.ru/?pt=$lon,$lat&z=$_zoom&l=map',
       yandexNavigator => route
           ? 'yandexnavi://build_route_on_map?lat_to=$lat&lon_to=$lon'
-          : 'yandexnavi://show_point_on_map?lat=$lat&lon=$lon&zoom=16',
+          : 'yandexnavi://show_point_on_map?lat=$lat&lon=$lon&zoom=$_zoom',
       appleMaps => webUri(action, to).toString(),
     });
   }
@@ -66,10 +66,13 @@ enum NavApp {
           ? Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': '$lat,$lon'})
           : Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$lat,$lon'}),
       yandexMaps || yandexNavigator => Uri.https('yandex.ru', '/maps/',
-          route ? {'rtext': '~$lat,$lon', 'rtt': 'auto'} : {'pt': '$lon,$lat', 'z': '16'}),
+          route ? {'rtext': '~$lat,$lon', 'rtt': 'auto'} : {'pt': '$lon,$lat', 'z': '$_zoom'}),
       appleMaps => Uri.https('maps.apple.com', '/', route ? {'daddr': '$lat,$lon', 'dirflg': 'd'} : {'ll': '$lat,$lon', 'q': '$lat,$lon'}),
     };
   }
+
+  /// Street-level zoom for a shown point.
+  static const _zoom = 16;
 
   /// Fixed six decimals (about 10 cm): never exponent notation.
   static String _n(double v) => v.toStringAsFixed(6);
