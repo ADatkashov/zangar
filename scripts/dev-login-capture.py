@@ -132,7 +132,8 @@ def nodes(package):
 
 
 def dismiss_notification_permission():
-    """Decline the Android 13+ notification prompt raised after sign-in; while it is up, the app's own nodes are not dumped."""
+    """Decline an Android permission prompt (notifications after sign-in, location on a map); while it is up, the app's own
+    nodes are not dumped."""
     path = "/data/local/tmp/zangar-device-ui.xml"
     try:
         adb("shell", "uiautomator", "dump", path)
@@ -140,7 +141,7 @@ def dismiss_notification_permission():
         for node in root.iter("node"):
             if node.get("resource-id", "").endswith(":id/permission_deny_button"):
                 tap(node)
-                print("Notification permission declined", flush=True)
+                print("Permission prompt declined", flush=True)
                 return True
     except (RuntimeError, ElementTree.ParseError, subprocess.TimeoutExpired):
         pass
@@ -379,6 +380,10 @@ def pro_first_job(tree):
     return first_found(*open_jobs, *jobs)
 
 
+# Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
+PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
+
+
 # Job screen titles (ru); the old "Задание" title no longer exists in the app.
 PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
 
@@ -434,7 +439,9 @@ def capture_pro_lifecycle(package, output):
     for fx in (0.5, 0.15, 0.85):
         tap_at(addr, fx, 0.5)
         time.sleep(3)
-        if labelled(nodes(package), {"Адрес на карте"}) is not None:
+        if dismiss_notification_permission():  # the map screen asks for the location first; declining keeps the address map
+            time.sleep(2)
+        if labelled(nodes(package), PRO_MAP_TITLES) is not None:
             opened = True
             break
     if opened:
