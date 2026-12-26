@@ -7,7 +7,8 @@ import '../strings.dart';
 
 /// Create/edit form of one Home banner (slot 084), hosted by a full-page route.
 class BannerForm extends StatefulWidget {
-  const BannerForm({super.key, required this.api, this.banner});
+  const BannerForm({super.key, required this.api, this.banner, this.pickImage});
+  final Future<XFile?> Function()? pickImage;
   final BannersApi api;
   final ControlBanner? banner;
 
@@ -78,16 +79,20 @@ class BannerFormState extends State<BannerForm> {
     final banner = widget.banner;
     if (banner == null || _busy) return;
     final s = Strings.of(context);
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked == null || !mounted) return;
-    final contentType = _mimeFor(picked);
-    final bytes = await picked.readAsBytes();
-    if (contentType == null || bytes.isEmpty || bytes.length > 2097152) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-      return;
-    }
     setState(() => _busy = true);
     try {
+      final picked = await (widget.pickImage?.call() ??
+          ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false));
+      if (picked == null || !mounted) return;
+      const maxBytes = 2097152;
+      final contentType = _mimeFor(picked);
+      if (contentType == null || await picked.length() > maxBytes) {
+        throw const FormatException();
+      }
+      if (!mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.length > maxBytes) throw const FormatException();
       final ticket = await widget.api.requestBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length);
       await widget.api.putBannerImageBytes(ticket.uploadUrl, bytes, contentType);
       await widget.api.confirmBannerImage(banner.id, contentType: contentType, sizeBytes: bytes.length, revision: ticket.revision);
@@ -97,9 +102,10 @@ class BannerFormState extends State<BannerForm> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

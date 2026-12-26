@@ -38,6 +38,7 @@ class SystemPhotoPicker implements PhotoPicker {
   @override
   Future<PickedPhoto?> pick(PhotoSource source) async {
     final file = await _picker.pickImage(
+      requestFullMetadata: false,
       source: source == PhotoSource.camera ? ImageSource.camera : ImageSource.gallery,
       maxWidth: 2048,
       maxHeight: 2048,
