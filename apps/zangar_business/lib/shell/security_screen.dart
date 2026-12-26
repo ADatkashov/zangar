@@ -3,6 +3,12 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../ui/biz_chrome.dart';
 
+/// The profile row's action; null (no row) where no passkey scope is installed (widget-test hosts).
+VoidCallback? securityOpener(BuildContext context) {
+  final passkeys = PasskeyScope.maybeOf(context);
+  return passkeys == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BizSecurityScreen(passkeys: passkeys)));
+}
+
 /// «Профиль → Безопасность»: the passkeys of the signed-in account.
 class BizSecurityScreen extends StatelessWidget {
   const BizSecurityScreen({super.key, required this.passkeys});
