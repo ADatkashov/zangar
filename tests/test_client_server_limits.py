@@ -73,6 +73,7 @@ OFFER = "catalog/application/OfferDtos.java"
 EDITOR = "catalog/application/ControlCatalogDtos.java"
 ONBOARDING = "onboarding/application/OnboardingModels.java"
 JOB = "jobs/application/JobDtos.java"
+HOME = "home/application/HomeAdminViews.java"
 BANNER = "catalog/application/BannerViews.java"
 
 query = J("web/ControlQuery.java", r"t\.length\(\) > (\d+)")
@@ -155,6 +156,11 @@ APPS = {
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
+    "apps/zangar_control/lib/home/home_models.dart": [
+        J("home/domain/HomeRules.java", r"MAX_LIMIT = (\d+);"),
+        F(HOME, "CollectionInput.titleRu"), F(HOME, "CollectionInput.serviceIds")],
+    "apps/zangar_control/lib/home/home_offers.dart": [
+        F(HOME, "OfferInput.subtitleRu"), F(HOME, "OfferInput.partnerAgreement"), F(HOME, "OfferInput.percent")],
     "apps/zangar_control/lib/applications/applications_screen.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/clients/client_link.dart": [page_limit],
     "apps/zangar_control/lib/shell/overview_data.dart": [ui(1)],
