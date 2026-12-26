@@ -165,6 +165,8 @@ class DeviceCaptureTest(unittest.TestCase):
         keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
         labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
         self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
+        report = re.search(r"'finalContinue': '([^']+)'", strings).group(1)
+        self.assertEqual({report}, capture_script["PRO_REPORT_CONTINUE"])
 
     def test_pro_action_labels_match_the_job_action_bar(self):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
