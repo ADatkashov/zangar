@@ -1,3 +1,4 @@
+import re
 import os
 import runpy
 import unittest
@@ -143,6 +144,27 @@ class DeviceCaptureTest(unittest.TestCase):
             """<hierarchy><node content-desc="Замена розетки · DEV&#10;10 дек"/></hierarchy>"""
         )
         self.assertIs(capture_script["pro_first_job"](list(merged)), merged[0])
+
+    def test_pro_first_job_prefers_an_unfinished_job(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node content-desc="Прочистка сифона · DEV&#10;Выполнен"/>
+              <node content-desc="Замена розетки · DEV&#10;Назначен"/>
+            </hierarchy>"""
+        )
+        self.assertIs(capture_script["pro_first_job"](list(tree)), tree[1])
+        self.assertIs(capture_script["pro_first_job"]([tree[0]]), tree[0])
+
+    def test_first_found_keeps_a_leaf_element(self):
+        leaf = ElementTree.fromstring('<node text="Выберите дату"/>')
+        self.assertFalse(len(leaf))  # a leaf is falsy to `or`, which lost the checkout date field
+        self.assertIs(capture_script["first_found"](leaf, None), leaf)
+        self.assertIs(capture_script["first_found"](None, leaf), leaf)
+        self.assertIsNone(capture_script["first_found"](None, None))
+
+    def test_no_lookup_is_chained_with_or(self):
+        source = (Path(__file__).parent / "dev-login-capture.py").read_text(encoding="utf-8")
+        self.assertEqual([], re.findall(r"(?:containing|labelled|tightest)\(tree[^\n]*?\) or (?:containing|labelled|tightest)\(", source))
 
     def test_any_node_contains_matches_text_and_content_desc(self):
         tree = ElementTree.fromstring(

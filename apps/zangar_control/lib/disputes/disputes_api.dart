@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart';
 
 import 'models.dart';
 import '../net/control_timeouts.dart';
@@ -162,21 +163,9 @@ class HttpDisputesApi implements DisputesApi {
         : _wall(j['completedAt'] as String),
   );
 
-  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
-
   static DateTime wall(String iso) => _wall(iso);
 
-  static DateTime _wall(String iso) {
-    final m = _wallRe.firstMatch(iso);
-    if (m == null) throw const ControlApiException(200, 'bad_time');
-    return DateTime(
-      int.parse(m[1]!),
-      int.parse(m[2]!),
-      int.parse(m[3]!),
-      int.parse(m[4]!),
-      int.parse(m[5]!),
-    );
-  }
+  static DateTime _wall(String iso) => CityTime.tryParse(iso) ?? (throw const ControlApiException(200, 'bad_time'));
 }
 
 /// Sends a Control request and decodes the JSON body (200 or 201). Any other status becomes a [ControlApiException] carrying the

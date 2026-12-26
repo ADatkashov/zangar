@@ -7,17 +7,23 @@ the files of this directory; the rules and CI checks are in [`../HARDCODE.md`](.
 No committed secrets were found (gitleaks over the history, pattern search of the tree). The tracked Firebase client
 keys are public identifiers, allowlisted in `.gitleaks.toml`.
 
-## Open items (owner or contract decision, not changed)
+## Open items
 
-| Item | Where |
+The follow-up of 2026-12-26 (#973, #974 and the change that added this text) closed: debug-signed Android release builds
+(see `docs/mobile/ANDROID_SIGNING.md`), the OTP limit (5 per phone per hour, DEV elevation only through the bounded
+workflow), OTP SMS and push channel localization, the Client city, app versions, service-time display, shared DEV URLs
+(`.github/dev.env`), app and server input limits (`tests/test_client_server_limits.py`) and the `prod` refusal of the
+DEV realm and of the mock AI provider. The area files describe the state at the time of the audit.
+
+DEV data check of 2026-12-26 (read only): every service is in Almaty, no company with services has another city, partner
+applications name only Almaty and all geocoded orders lie inside it. No record was provably wrong, nothing was changed.
+
+| Still open | Needs |
 |---|---|
-| Android release builds are signed with the debug key | Client, Business (`android/app/build.gradle.kts`) |
-| OTP limit: `dev.json` allows 50 per hour, `AGENTS.md` says 5 | `platform/identity/keycloak/realms/environments` |
-| OTP SMS text is English only; the vendor adapter parses the code back from it | `platform/identity/sms-otp` |
-| Push notification channel names are RU/EN only | `packages/zangar_push` |
-| AI marketing has only the mock provider with a fixed model name and price table | Home Services `AiMarketingService` |
-| Client service list always queries the default city, not the profile city | `apps/zangar_client` |
-| Services created before this audit for non-Almaty companies keep `city = almaty` | DEV data |
-| Input limits and list caps the apps mirror are not published by the API contract | Client, Control |
-| Pro shows version 1.1.0, `pubspec.yaml` says 1.0.0; a dispute slot uses the phone's time zone | `apps/zangar_pro` |
-| DEV URLs are repeated in workflows; moving them needs repository variables created first | `.github/workflows` |
+| Android signing keys, `android-release` environment, Play App Signing | owner, `docs/mobile/ANDROID_SIGNING.md` |
+| TestFlight signing secrets are not configured, so iOS publishing is skipped | owner, `docs/mobile/IOS_OWNER_ACTIONS.md` |
+| `prod` cannot start: only mock call and invite providers exist and both refuse it (fail closed) | real providers or an explicit "off" mode |
+| AI marketing has only the mock provider; it is refused under `prod` | owner choice of a provider |
+| AutoCall cannot send the phone-changed notice (no code in the text) | decision before AutoCall is enabled |
+| Audit, payment, finance and session timestamps use the device time zone | product choice; service times use the city's |
+| App input limits are tested against the Java source, not published as `maxLength` in OpenAPI | contract decision |

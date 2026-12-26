@@ -58,7 +58,7 @@ class _OrdersMapViewState extends State<OrdersMapView> {
   String? _service;
   bool _todayOnly = false;
 
-  DateTime get _now => widget.now ?? DateTime.now();
+  DateTime get _now => widget.now ?? CityTime.now();
 
   String _cityName(ControlOrder o) => widget.cities[o.city] ?? o.city ?? '';
 

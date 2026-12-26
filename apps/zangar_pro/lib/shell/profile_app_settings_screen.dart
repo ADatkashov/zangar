@@ -41,7 +41,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
 
   /// Ref 70 names the environment next to the version («1.1.0 (DEV)»).
   String _versionValue(Strings s) {
-    final version = s['versionLabel'].replaceAll('{v}', profileAppVersion);
+    final version = s['versionLabel'].replaceAll('{v}', AppConfig.version);
     const env = AppConfig.environmentLabel;
     return env.isEmpty ? version : '$version (${env.toUpperCase()})';
   }

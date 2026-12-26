@@ -370,16 +370,13 @@ def pro_primary_action(tree):
 
 
 def pro_first_job(tree):
-    """The first fixture job card title in the orders list (titles carry the '· DEV' marker).
+    """The first fixture job card still to be worked on (titles carry the '· DEV' marker): a finished or cancelled one
+    cannot be driven through the lifecycle, so it is taken only when there is nothing else.
     Flutter may expose the title as text or merged into the card's content-desc."""
-    return next(
-        (
-            node
-            for node in tree
-            if "· DEV" in (node.get("text") or "") or "· DEV" in (node.get("content-desc") or "")
-        ),
-        None,
-    )
+    jobs = [node for node in tree if any("· DEV" in (node.get(a) or "") for a in ("text", "content-desc"))]
+    finished = ("Выполнен", "Отмен")
+    open_jobs = [node for node in jobs if not any(word in (node.get(a) or "") for a in ("text", "content-desc") for word in finished)]
+    return first_found(*open_jobs, *jobs)
 
 
 # Job screen titles (ru); the old "Задание" title no longer exists in the app.
@@ -1358,6 +1355,11 @@ def containing(tree, fragment):
     )
 
 
+def first_found(*nodes_or_none):
+    """The first node that was found. `a or b` must not be used for this: an element without children is falsy."""
+    return next((node for node in nodes_or_none if node is not None), None)
+
+
 def tightest(tree, fragment):
     """The smallest node containing [fragment]: a card merges its children into one description, a button inside it must win."""
     def area(node):
@@ -1596,7 +1598,7 @@ def _orders_flow(package, output, verify_pay=False):
         wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders", 90)
         shot(f"active-{suffix}")
         go("Завершённые", "completed tab")
-        wait_for(package, lambda tree: labelled(tree, {"Выполнен"}) or containing(tree, "Итоговая стоимость"), "completed orders", 60)
+        wait_for(package, lambda tree: first_found(labelled(tree, {"Выполнен"}), containing(tree, "Итоговая стоимость")), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
         wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
@@ -1611,7 +1613,7 @@ def _orders_flow(package, output, verify_pay=False):
             hide_keyboard()
             shot("search")
             go("Закрыть поиск", "close search")
-        card = wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "an order card", 60)
+        card = wait_for(package, lambda tree: first_found(containing(tree, "Замена"), containing(tree, "Прочистка")), "an order card", 60)
         tap(card)
         wait_for(package, lambda tree: containing(tree, "История заказа"), "order history", 60)
         shot(f"history-{suffix}")
@@ -1687,7 +1689,7 @@ def _checkout_flow(package, output):
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
     # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
     # re-entering would append to the description and toggle urgency off.
-    first = wait_for(package, lambda tree: containing(tree, "Выберите дату") or containing(tree, "E2E_checkout_check"), "date and time field or the restored draft")
+    first = wait_for(package, lambda tree: first_found(containing(tree, "Выберите дату"), containing(tree, "E2E_checkout_check")), "date and time field or the restored draft")
     if "Выберите дату" in (first.get("text", "") + first.get("content-desc", "")):
         tap(first)
         sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
@@ -1711,7 +1713,7 @@ def _checkout_flow(package, output):
     time.sleep(6)  # tiles come from the public OSM server
     toggle_variants(package, output, "2-address", on_address)
     # The restored draft may already hold the typed address: only type it when the field still asks for one.
-    field = wait_for(package, lambda tree: containing(tree, "Укажите адрес") or containing(tree, "Abaya_1"), "address field or the restored address", 30)
+    field = wait_for(package, lambda tree: first_found(containing(tree, "Укажите адрес"), containing(tree, "Abaya_1")), "address field or the restored address", 30)
     if "Укажите адрес" in (field.get("text", "") + field.get("content-desc", "")):
         tap(field)
         tap(wait_for(package, editable, "address search field", 30))

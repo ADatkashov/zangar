@@ -49,7 +49,7 @@ class WorkScheduleScreen extends StatefulWidget {
 }
 
 class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
-  DateTime _selected = scheduleDay(DateTime.now());
+  DateTime _selected = scheduleDay(CityTime.now());
   late bool _available = widget.me.available;
   late List<ProScheduleDay>? _days = widget.days;
   late bool _loading = widget.loadDays;

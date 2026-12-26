@@ -8,6 +8,7 @@ import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/service_wizard.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart';
 import 'service_fixtures.dart';
@@ -62,7 +63,7 @@ void main() {
           revenueTenge: 96000,
           daily: [for (final (i, v) in [14, 24, 28, 22, 34, 33, 48].indexed) ServiceDailyPoint(date: '2026-12-0${i + 2}', views: v, orders: 1)],
         );
-      final now = DateTime.now();
+      final now = CityTime.now();
       Order priced(String id, OrderStatus status, DateTime slot, String number) => Order(
         id: id,
         status: status,

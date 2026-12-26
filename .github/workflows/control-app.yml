@@ -12,6 +12,8 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/control-app.yml'
+      - '.github/dev.env'
+      - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
@@ -26,6 +28,8 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
       - '.github/workflows/control-app.yml'
+      - '.github/dev.env'
+      - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
@@ -125,8 +129,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: DEV endpoints (repository variables override .github/dev.env)
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+        run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL"
       - name: A release build that is not DEV must refuse the debug key
         working-directory: apps/zangar_control/android
         run: |

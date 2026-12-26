@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import '../checkout/address_map.dart';
@@ -486,8 +487,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               _fieldLabel(Icons.location_on_outlined, s['addressStreetLabel']),
                               SizedBox(height: u(16)),
                               _field(
-                                key: const Key('address-street'),
-                                controller: _street,
+                                key: const Key('address-street'), controller: _street, limit: 200,
                                 errorText: _streetMissing ? s['streetRequired'] : null,
                                 onChanged: (v) {
                                   if (v != _programmaticStreet) _streetEdited = true;
@@ -498,11 +498,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(child: _miniField(u, icon: Icons.apartment_rounded, label: s['apartment'], fieldKey: const Key('address-apartment'), controller: _apt)),
+                                  Expanded(child: _miniField(u, icon: Icons.apartment_rounded, label: s['apartment'], fieldKey: const Key('address-apartment'), controller: _apt, limit: 20)),
                                   SizedBox(width: u(18)),
-                                  Expanded(child: _miniField(u, icon: Icons.door_front_door_outlined, label: s['coEntrance'], fieldKey: const Key('address-entrance'), controller: _entrance)),
+                                  Expanded(child: _miniField(u, icon: Icons.door_front_door_outlined, label: s['coEntrance'], fieldKey: const Key('address-entrance'), controller: _entrance, limit: 20)),
                                   SizedBox(width: u(18)),
-                                  Expanded(child: _miniField(u, icon: Icons.layers_outlined, label: s['coFloor'], fieldKey: const Key('address-floor'), controller: _floor)),
+                                  Expanded(child: _miniField(u, icon: Icons.layers_outlined, label: s['coFloor'], fieldKey: const Key('address-floor'), controller: _floor, limit: 20)),
                                 ],
                               ),
                               SizedBox(height: u(30)),
@@ -521,7 +521,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                                 ],
                               ),
                               SizedBox(height: u(16)),
-                              _field(key: const Key('address-comment'), controller: _comment),
+                              _field(key: const Key('address-comment'), controller: _comment, limit: 300),
                               if (_failed) ...[
                                 SizedBox(height: u(18)),
                                 Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
@@ -697,7 +697,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     );
   }
 
-  Widget _miniField(double Function(double) u, {required IconData icon, required String label, required Key fieldKey, required TextEditingController controller}) {
+  Widget _miniField(double Function(double) u, {required IconData icon, required String label, required Key fieldKey, required TextEditingController controller, required int limit}) {
     final c = ZHomeColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -710,17 +710,17 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           ],
         ),
         SizedBox(height: u(14)),
-        _field(key: fieldKey, controller: controller),
+        _field(key: fieldKey, controller: controller, limit: limit),
       ],
     );
   }
 
-  Widget _field({required Key key, required TextEditingController controller, String? errorText, ValueChanged<String>? onChanged}) {
+  Widget _field({required Key key, required TextEditingController controller, required int limit, String? errorText, ValueChanged<String>? onChanged}) {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     return TextField(
       key: key,
-      controller: controller,
+      controller: controller, inputFormatters: [LengthLimitingTextInputFormatter(limit)],
       onChanged: onChanged,
       style: zHomeText(size: u(30), color: c.ink, height: 1.25),
       decoration: InputDecoration(

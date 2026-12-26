@@ -58,7 +58,7 @@ class _TodayScreenState extends State<TodayScreen> {
     return category == null ? order.serviceTitle : '$category · ${order.serviceTitle}';
   }
 
-  DateTime get _today => widget.now ?? DateTime.now();
+  DateTime get _today => widget.now ?? CityTime.now();
 
   bool _isDay(Order order, DateTime day) {
     final at = order.slot;

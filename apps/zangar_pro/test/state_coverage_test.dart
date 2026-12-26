@@ -96,7 +96,7 @@ final cases = <Case>[
       seed: (a) => a.supportMsgs['s1'] = [ThreadMsg(id: 'm1', authorRole: 'support', body: 'Тест-ответ', createdAt: DateTime(2026, 12, 8, 12))],
       dataFinder: () => find.text('Тест-ответ')),
   Case('notifications', (a) => ProNotificationsScreen(load: a.notifications, markRead: a.markNotificationsRead, api: a), 'notifications',
-      seed: (a) => a.feedData = Feed(unread: 0, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Тест-уведомление', action: 'assign', status: 'pending', at: DateTime.now(), read: true)]),
+      seed: (a) => a.feedData = Feed(unread: 0, items: [FeedItem(id: 1, bookingId: 'o1', serviceTitle: 'Тест-уведомление', action: 'assign', status: 'pending', at: CityTime.now(), read: true)]),
       dataFinder: () => find.textContaining('Тест-уведомление'),
       emptyKey: 'notifications-empty', errorKey: 'notifications-failed'),
 ];

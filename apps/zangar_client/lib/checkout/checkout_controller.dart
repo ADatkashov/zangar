@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/repository.dart';
-import '../service_area.dart';
 import '../shell/address_book.dart';
 import 'checkout_api.dart';
 import 'location.dart';
@@ -95,9 +95,9 @@ class CheckoutController extends ChangeNotifier {
   List<TimeSlot> slots = const [];
   int _slotToken = 0;
 
-  /// The wall clock of the service city (Almaty, UTC+5, no daylight saving); the phone's own zone does not matter.
+  /// The wall clock of the service city, in the offset the server states; the phone's own zone does not matter.
   DateTime cityNow() {
-    final u = now().toUtc().add(serviceCityUtcOffset);
+    final u = CityTime.fromInstant(now());
     return DateTime(u.year, u.month, u.day, u.hour, u.minute);
   }
 

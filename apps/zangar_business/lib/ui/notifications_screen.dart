@@ -293,7 +293,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // Day sections in feed order (newest first from the server).
     final sections = <(String, List<FeedItem>)>[];
     for (final item in filtered) {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final day = DateTime(item.at.year, item.at.month, item.at.day);
       final label = day == today

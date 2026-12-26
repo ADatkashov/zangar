@@ -161,7 +161,7 @@ class _OrderRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(order.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        Text(serviceOrderTime(s, order.slot, DateTime.now()), style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
+        Text(serviceOrderTime(s, order.slot, CityTime.now()), style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
       ],
     );
     final amount = price == null ? null : Text(price, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));

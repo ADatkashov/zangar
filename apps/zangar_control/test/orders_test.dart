@@ -333,7 +333,7 @@ void main() {
       addTearDown(t.view.reset);
       t.platformDispatcher.localesTestValue = [const Locale('ru')];
       addTearDown(t.platformDispatcher.clearLocalesTestValue);
-      final now = DateTime.now();
+      final now = CityTime.now();
       final orders = FakeOrders()
         ..extra.add(
           ControlOrder(

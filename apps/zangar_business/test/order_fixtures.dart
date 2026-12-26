@@ -407,7 +407,7 @@ class FakeApi implements OrdersApi {
         for (final pid in photoIds)
           if (disputePhotos[pid] != null) disputePhotos[pid]!,
       ],
-      createdAt: DateTime.now(),
+      createdAt: CityTime.now(),
     );
     thread.add(message);
     return (message: message, created: true);
@@ -427,7 +427,7 @@ class FakeApi implements OrdersApi {
       contentType: contentType,
       sizeBytes: sizeBytes,
       status: 'requested',
-      createdAt: DateTime.now(),
+      createdAt: CityTime.now(),
     );
     disputePhotos[photo.id] = photo;
     return ThreadPhotoUploadTicket(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
@@ -142,7 +143,7 @@ class HttpOrderActionsApi implements OrderActionsApi {
       orderId,
       '/reschedule',
       idempotencyKey: idempotencyKey,
-      body: {'slot': slot.toUtc().toIso8601String(), 'reason': reason.trim()},
+      body: {'slot': CityTime.toWire(slot), 'reason': reason.trim()},
     ),
   );
 

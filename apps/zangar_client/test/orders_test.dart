@@ -9,6 +9,7 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/checkout/photo_io.dart' show PickedPhoto;
 import 'package:zangar_client/orders/orders_models.dart';
 import 'package:zangar_client/shell/support_center.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
@@ -341,7 +342,7 @@ void main() {
     });
 
     testWidgets('pending card shows the decision countdown; auto-declined card explains itself', (t) async {
-      final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: DateTime.now().add(const Duration(minutes: 24)));
+      final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: CityTime.now().add(const Duration(minutes: 24)));
       final expired = FakeOrder('dl2', number: 'ZG-8', status: BookingStatus.declined, autoDeclined: true);
       await openOrders(t, [pending, expired]);
       expect(find.textContaining('Остаётся 2'), findsWidgets); // ~24 minutes left at pump time

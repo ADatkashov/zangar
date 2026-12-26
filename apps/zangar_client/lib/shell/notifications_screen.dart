@@ -58,7 +58,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   String _groupLabel(Strings s, DateTime at) {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final day = DateTime(at.year, at.month, at.day);
     final today = DateTime(now.year, now.month, now.day);
     final diff = today.difference(day).inDays;
@@ -148,7 +148,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String _body(AppNotification n, Strings s) {
     final number = n.orderNumber?.trim();
     if (n.action == 'reschedule' && n.detail != null) {
-      final dt = DateTime.tryParse(n.detail!);
+      final dt = CityTime.tryParse(n.detail);
       if (dt != null) {
         final date = formatDayShort(s.lang, dt);
         final time = formatTime(dt);

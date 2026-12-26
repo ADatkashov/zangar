@@ -3,7 +3,7 @@
 abstract final class ServerCaps {
   static const orders = 200;
   static const disputes = 200;
-  static const support = 100;
+  static const support = 200;
   static const clients = 500;
   static const partners = 500;
 }

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-import 'package:zangar_design/zangar_design.dart' show Feed;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 
 import '../config.dart';
 import 'models.dart';
@@ -582,11 +582,5 @@ class HttpOrdersApi implements OrdersApi {
         _ => throw OrdersApiException(200, 'unknown_status:$s'),
       };
 
-  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
-
-  static DateTime _wall(String iso) {
-    final m = _wallRe.firstMatch(iso);
-    if (m == null) throw const OrdersApiException(200, 'bad_time');
-    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
-  }
+  static DateTime _wall(String iso) => CityTime.tryParse(iso) ?? (throw const OrdersApiException(200, 'bad_time'));
 }

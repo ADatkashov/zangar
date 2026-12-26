@@ -220,7 +220,7 @@ class StageTrack extends StatelessWidget {
 /// One order in the list (screen №8).
 /// Remaining decision time (server deadline, B1) as "Остаётся 24:10"; expired reads as expired.
 String _decisionCountdownText(Strings s, DateTime deadline) {
-  final remaining = deadline.difference(DateTime.now());
+  final remaining = deadline.difference(CityTime.now());
   if (remaining.isNegative || remaining == Duration.zero) return s['orDecisionExpired'];
   final mm = remaining.inMinutes.toString().padLeft(2, '0');
   final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');

@@ -7,12 +7,13 @@ import 'fake_jobs.dart' as ui show FakeApi, job;
 
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 ProShell shell(ui.FakeApi api) =>
     ProShell(api: api, settings: AppSettings(), onSignOut: () {});
 
 ui.FakeApi tripApi() {
-  final now = DateTime.now();
+  final now = CityTime.now();
   DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
   return ui.FakeApi([
     ui.job(

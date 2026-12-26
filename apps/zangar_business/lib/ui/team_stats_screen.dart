@@ -36,7 +36,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
   bool _loading = false;
 
   DateTime get _today {
-    final n = widget.now ?? DateTime.now();
+    final n = widget.now ?? CityTime.now();
     return DateTime(n.year, n.month, n.day);
   }
 

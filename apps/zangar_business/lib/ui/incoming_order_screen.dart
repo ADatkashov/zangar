@@ -121,7 +121,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
   /// periodic timer — rebuilds/refreshes are the existing pattern).
   String _deadlineChipText(Strings s) {
     final deadline = _order.decisionDeadline!;
-    final remaining = deadline.difference(DateTime.now());
+    final remaining = deadline.difference(CityTime.now());
     if (remaining.isNegative || remaining == Duration.zero) return s['decisionExpired'];
     final mm = remaining.inMinutes.toString().padLeft(2, '0');
     final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');

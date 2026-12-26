@@ -292,7 +292,7 @@ void main() {
   testWidgets(
     'schedule day badges are never truncated at 320/369/450 dp and 200 % text',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final slot = DateTime(now.year, now.month, now.day, 9);
       for (final (size, scale) in [
         (const Size(369, 800), 1.0),

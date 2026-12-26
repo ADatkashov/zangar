@@ -102,13 +102,14 @@ jobs:
           HS_CRED: ${{ startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID) || '' }}
           HS_CRED_INVALID: ${{ (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '') != '' && !startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
         run: |
+          . "$GITHUB_WORKSPACE/.github/dev.env"
           if [ "$HS_FREE" = true ]; then
             if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
               echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
               exit 1
             fi
             [[ "$HS_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
-            export TF_VAR_oidc_issuer="https://zangar-identity-dev.onrender.com/realms/zangar-dev"
+            export TF_VAR_oidc_issuer="$IDENTITY_ISSUER"
             export TF_VAR_deployed_backends="{\"home-services\":{\"image_url\":\"ghcr.io/adatkashov/zangar-home-services\",\"image_tag\":\"$HS_TAG\"}}"
             credential_status="not set"
             if [ -n "$HS_CRED" ]; then
@@ -119,12 +120,12 @@ jobs:
           fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
-            V_DEPLOY=true; V_PLAN=free; V_IMAGE=ghcr.io/adatkashov/zangar-identity; V_HOST=https://zangar-identity-dev.onrender.com
+            V_DEPLOY=true; V_PLAN=free; V_IMAGE=ghcr.io/adatkashov/zangar-identity; V_HOST=$IDENTITY_ORIGIN
             export TF_VAR_image_tag="$IMAGE_TAG"
             echo "FREE Render service plan (applyable). Initial tag: $IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$WHAT_IF" = true ]; then
-            V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-https://zangar-identity-dev.onrender.com}
+            V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-$IDENTITY_ORIGIN}
             echo "WHAT-IF PREVIEW: nothing from this run can be applied" >> "$GITHUB_STEP_SUMMARY"
           fi
           [ -z "$V_DEPLOY" ] || export TF_VAR_deploy_keycloak="$V_DEPLOY"

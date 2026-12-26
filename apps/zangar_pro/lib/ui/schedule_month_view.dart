@@ -37,7 +37,7 @@ class ScheduleMonthGrid extends StatelessWidget {
     final leading = first.weekday - 1;
     final totalCells = leading + daysInMonth;
     final weeks = (totalCells + 6) ~/ 7;
-    final today = scheduleDay(DateTime.now());
+    final today = scheduleDay(CityTime.now());
     Widget cell(int index) {
       final dayNum = index - leading + 1;
       if (dayNum < 1 || dayNum > daysInMonth) {
