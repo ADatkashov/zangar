@@ -543,3 +543,4 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Mobile P0 audit, 2026-12-26
 - 96a4930 and 659e49f — docs/roadmap/device-capabilities.md, picker privacy and native configuration tests. Python device/iOS/Android suites 56 passed, 1 skipped. No local Flutter SDK, device runs or deployments. Next verify limited photo access, cancellation and upload across roles, then Android picker recovery. Keep Passkey work separate (#984).
+- PR #985 follow-up: Control picker error handling and retry widget test. Four static checks passed again. Verify Flutter CI on latest head before merge.

@@ -121,13 +121,19 @@ void main() {
     expect(api.saved.single.actionType, 'catalog');
   });
 
-  testWidgets('existing banner sheet offers the image upload step', (t) async {
+  testWidgets('banner upload allows retry when the native picker is unavailable', (t) async {
     await _pump(t, FakeBanners());
     await t.tap(find.byKey(const Key('banner-b1')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('mkt-image-btn')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('mkt-image-btn')), findsOneWidget);
+    // Widget tests have no native image picker registered.
+    final upload = find.byKey(const Key('mkt-image-btn'));
+    await t.tap(upload);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text('Не удалось выполнить действие'), findsOneWidget);
+    expect(t.widget<OutlinedButton>(upload).onPressed, isNotNull);
   });
 
   testWidgets('empty banners list shows the empty state', (t) async {
