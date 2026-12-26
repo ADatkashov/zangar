@@ -7,6 +7,7 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort;
 import 'home_cards.dart';
 import 'home_models.dart';
+import 'master_tile.dart';
 import 'section_screen.dart';
 
 /// The blocks below the categories: services, masters, offers and "order again". An empty block draws nothing.

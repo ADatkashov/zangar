@@ -5,7 +5,7 @@ import 'home_api.dart';
 import 'home_models.dart';
 
 /// Home over the Home Services API: the screen, the "All" lists, master profiles and view history.
-class HttpHomeApi implements HomeBrowseApi {
+class HttpHomeApi {
   const HttpHomeApi(this.transport);
 
   final BookingTransport transport;
@@ -20,28 +20,21 @@ class HttpHomeApi implements HomeBrowseApi {
     await transport.json(() => http.Request(method, transport.uri(path))..headers['Accept'] = 'application/json', ok: const {200, 204});
   }
 
-  @override
   Future<HomeData> home(String lang) => homeInCity(lang, null);
 
-  @override
   Future<HomeData> homeInCity(String lang, String? city) => homeWithRecent(lang, city, const []);
 
-  @override
   Future<HomeData> homeWithRecent(String lang, String? city, List<String> recent) async =>
       HomeData.fromJson(await _read('/api/v1/me/home', {'lang': lang, 'city': ?city}, recent));
 
-  @override
   Future<HomeSectionPage> section(String key, {required String lang, String? city, int page = 0, List<String> recent = const []}) async =>
       HomeSectionPage.fromJson(await _read('/api/v1/me/home/sections/$key', {'lang': lang, 'city': ?city, 'page': '$page'}, recent));
 
-  @override
   Future<HomeMasterProfile> master(String id, {required String lang, String? city}) async =>
       HomeMasterProfile.fromJson(await _read('/api/v1/me/catalog/masters/$id', {'lang': lang, 'city': ?city}));
 
-  @override
   Future<void> setMasterFavorite(String masterId, bool favorite) => _write(favorite ? 'PUT' : 'DELETE', '/api/v1/me/catalog/masters/$masterId/favorite');
 
-  @override
   Future<void> recordView(String serviceId) => _write('POST', '/api/v1/me/catalog/services/$serviceId/view');
 }
 

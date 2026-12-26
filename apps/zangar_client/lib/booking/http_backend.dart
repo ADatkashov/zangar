@@ -13,10 +13,8 @@ import '../search/search_api.dart';
 import '../security/http_security_api.dart';
 import '../security/security_api.dart';
 import '../search/search_models.dart';
-import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_models.dart';
-import '../home/home_models.dart';
 import '../service_area.dart';
 import '../service_details/details_api.dart';
 import '../service_details/details_models.dart';
@@ -44,7 +42,7 @@ export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeBrowseApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
+class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
