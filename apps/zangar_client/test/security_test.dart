@@ -8,6 +8,7 @@ import 'package:zangar_client/security/security_api.dart';
 import 'package:zangar_client/security/security_controller.dart';
 import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/ui/theme.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'support_test.dart' show FakeSupport;
@@ -65,10 +66,52 @@ class FakeSecurityApi implements SecurityApi {
   }
 }
 
+/// Identity passkeys as the security screen sees them; a load error of [api] applies here too.
+class FakePasskeys implements Passkeys {
+  FakePasskeys([this.api]);
+  final FakeSecurityApi? api;
+  final keys = <Passkey>[];
+  bool canHold = true;
+  PasskeyRegistration next = PasskeyRegistration.registered;
+  int added = 0;
+
+  @override
+  Future<bool> supported() async => canHold;
+  @override
+  Future<List<Passkey>> list() async {
+    if (api?.loadError case final e?) throw e;
+    return [
+      ...keys,
+      for (final c in api?.credentialList ?? const <SecurityCredential>[])
+        if (c.isPasskey) Passkey(id: c.id, label: c.label ?? ''),
+    ];
+  }
+
+  @override
+  Future<PasskeyRegistration> add() async {
+    added++;
+    if (next == PasskeyRegistration.registered) keys.add(Passkey(id: 'new-$added', label: 'iPhone'));
+    return next;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    keys.removeWhere((k) => k.id == id);
+    await api?.deleteCredential(id);
+  }
+
+  @override
+  Future<bool> shouldOffer() async => false;
+  @override
+  Future<void> markOffered() async {}
+  @override
+  Stream<void> get signedOut => const Stream.empty();
+}
+
 final _current = SecuritySession(id: '11111111-1111-4111-8111-111111111111', ipAddress: '1.2.3.4', startedAt: DateTime(2026, 12, 12, 10), lastAccessAt: DateTime(2026, 12, 12, 11), clients: const ['zangar-client'], current: true);
 final _other = SecuritySession(id: '22222222-2222-4222-8222-222222222222', ipAddress: '5.6.7.8', startedAt: DateTime(2026, 12, 11, 10), lastAccessAt: DateTime(2026, 12, 11, 11), clients: const ['zangar-client'], current: false);
 const _passwordCred = SecurityCredential(id: '33333333-3333-4333-8333-333333333333', type: 'password');
-const _passkeyCred = SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel');
+const _passkeyCred = SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn-passwordless', label: 'Pixel');
 
 void main() {
   group('SecurityController', () {
@@ -132,7 +175,7 @@ void main() {
         }
         if (r.url.path.endsWith('/credentials') && r.method == 'GET') {
           return http.Response(jsonEncode([
-            {'id': _passkeyCred.id, 'type': 'webauthn', 'label': 'Pixel', 'createdAt': '2026-12-02T10:00:00Z'},
+            {'id': _passkeyCred.id, 'type': 'webauthn-passwordless', 'label': 'Pixel', 'createdAt': '2026-12-02T10:00:00Z'},
           ]), 200, headers: {'content-type': 'application/json'});
         }
         return http.Response('', 204);
@@ -173,6 +216,7 @@ void main() {
           locale: const Locale('ru'),
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => PasskeyScope(passkeys: FakePasskeys(api as FakeSecurityApi), child: child!),
           home: SecurityScreen(api: api, section: section),
         ),
       );
@@ -199,6 +243,43 @@ void main() {
       expect(api.othersTerminated, isTrue);
       expect(find.text('5.6.7.8'), findsNothing);
       expect(find.text('Сейчас'), findsOneWidget);
+    });
+
+    testWidgets('passkeys page adds through Identity, says cancel, and removes after confirmation', (t) async {
+      final passkeys = FakePasskeys();
+      t.view.physicalSize = const Size(400, 1100) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      Future<void> pump() => t.pumpWidget(MaterialApp(
+            theme: zangarLightTheme(),
+            locale: const Locale('ru'),
+            supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            builder: (context, child) => PasskeyScope(passkeys: passkeys, child: child!),
+            home: SecurityScreen(api: FakeSecurityApi(), section: SecuritySection.passkeys),
+          ));
+      await pump();
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('security-add-passkey')));
+      await t.pumpAndSettle();
+      expect(find.text('iPhone'), findsOneWidget);
+      expect(find.text('Passkey добавлен'), findsOneWidget);
+      passkeys.next = PasskeyRegistration.cancelled;
+      await t.tap(find.byKey(const Key('security-add-passkey')));
+      await t.pumpAndSettle();
+      expect(find.text('Настройка отменена'), findsOneWidget);
+      await t.tap(find.byKey(const Key('security-remove-passkey-new-1')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('security-confirm')));
+      await t.pumpAndSettle();
+      expect(passkeys.keys, isEmpty);
+
+      passkeys.canHold = false;
+      await t.pumpWidget(const SizedBox());
+      await pump();
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('security-add-passkey')), findsNothing);
+      expect(find.byKey(const Key('security-passkey-unsupported')), findsOneWidget);
     });
 
     testWidgets('hub (ref 38) lists the three areas and opens the devices page', (t) async {

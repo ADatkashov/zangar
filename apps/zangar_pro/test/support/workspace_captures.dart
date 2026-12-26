@@ -1,3 +1,5 @@
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
+import 'package:zangar_pro/shell/profile_security_screens.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -469,12 +471,7 @@ void registerWorkspaceCaptures() {
     await profileTap('pro80', 'sign-out', narrow: true);
     await profileTap('pro71', 'profile-language', narrow: true);
     await profileTap('pro72', 'profile-theme', narrow: true);
-    await profileTap(
-      'pro74',
-      'profile-security',
-      narrow: true,
-      secondKey: 'security-passkey',
-    );
+    await captureScreen(t, 'pro74', PasskeyScope(passkeys: CapturePasskeys(), child: const ProfilePasskeyScreen()), statusInset: 34);
     await profileTap(
       'pro75',
       'profile-security',

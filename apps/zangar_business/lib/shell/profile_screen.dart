@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
@@ -10,6 +11,7 @@ import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
 import 'ref_card.dart';
+import 'security_screen.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -599,6 +601,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
     ]) {
       if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
+    }
+    if (PasskeyScope.maybeOf(context) case final passkeys?) {
+      addRow(row(
+        key: const Key('open-security'),
+        icon: Icons.shield_outlined,
+        title: passkeyText(context, 'security'),
+        subtitle: passkeyText(context, 'securitySub'),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BizSecurityScreen(passkeys: passkeys))),
+      ));
     }
     addRow(row(
       key: const Key('open-support'),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/pro_auth.dart';
@@ -114,6 +115,7 @@ class ProApp extends StatefulWidget {
     this.settings,
     this.push,
     this.maps,
+    this.passkeys,
   });
   final ProAuth auth;
   final JobsApi api;
@@ -127,6 +129,9 @@ class ProApp extends StatefulWidget {
 
   /// External navigation. Default: the installed navigators, remembered in the settings store.
   final MapsLauncher? maps;
+
+  /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
+  final Passkeys? passkeys;
 
   @override
   State<ProApp> createState() => _ProAppState();
@@ -142,6 +147,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
   PushMessage? _pendingPush;
   bool _notificationsOpen = false;
+
+  late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
 
   @override
   void initState() {
@@ -168,6 +175,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == ProAuthPhase.signedIn && _phase != ProAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      unawaited(maybeOfferPasskey(_passkeys, _navigator));
       final pending = _pendingPush;
       if (pending != null) {
         _pendingPush = null;
@@ -218,7 +226,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
-        builder: (context, child) => MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!)),
+        builder: (context, child) => PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!))),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

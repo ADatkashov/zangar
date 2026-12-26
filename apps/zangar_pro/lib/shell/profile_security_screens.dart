@@ -4,6 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/pro_chrome.dart';
 import '../ui/strings.dart';
 import 'profile_green_scaffold.dart';
+import 'profile_passkey_screen.dart';
+
+export 'profile_passkey_screen.dart' show ProfilePasskeyScreen;
 
 /// Security page: the real passkey and devices info rows (sign-in is phone OTP only).
 class ProfileSecurityScreen extends StatelessWidget {
@@ -101,115 +104,6 @@ class ProfileSecurityScreen extends StatelessWidget {
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
-/// Passkey explanation page.
-class ProfilePasskeyScreen extends StatelessWidget {
-  const ProfilePasskeyScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return ProfileGreenScaffold(
-      title: s['passkeyTitle'],
-      subtitle: s['passkeySubtitle'],
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          // Ref 74 layout without invented data: the mock's key list, «Активно»
-          // pill and add button need a passkey-registry API the SDK does not
-          // expose, so the hero and the how-it-works card carry the honest copy.
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: ProPalette.tile(dark),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: z.primary,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.fingerprint,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Passkey', style: t.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(s['passkeyHeroBody'], style: t.bodyMedium),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          _TintedNote(title: s['passkeyHowTitle'], body: s['passkeyBody']),
-        ],
-      ),
-    );
-  }
-}
-
-/// The shield note closing refs 74 and 75: tinted card, icon disc, title and text.
-class _TintedNote extends StatelessWidget {
-  const _TintedNote({required this.title, required this.body});
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ProPalette.tile(dark),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: z.card,
-            child: Icon(Icons.verified_user_outlined, color: z.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                Text(body, style: t.bodyMedium),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Devices page: this device is the only one the app can honestly show.
 class ProfileDevicesScreen extends StatelessWidget {
   const ProfileDevicesScreen({super.key});
@@ -225,7 +119,7 @@ class ProfileDevicesScreen extends StatelessWidget {
         children: [
           const _CurrentDeviceCard(),
           const SizedBox(height: ZSpace.md),
-          _TintedNote(title: s['securityScreenTitle'], body: s['devicesBody']),
+          TintedNote(title: s['securityScreenTitle'], body: s['devicesBody']),
         ],
       ),
     );

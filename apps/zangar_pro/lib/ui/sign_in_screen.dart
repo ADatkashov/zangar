@@ -206,6 +206,13 @@ class _SignInScreenState extends State<SignInScreen> {
                           onPressed: busy ? null : auth.signIn,
                           child: Text(s['signIn']),
                         ),
+                      if (!busy)
+                        TextButton.icon(
+                          key: const Key('passkey-sign-in'),
+                          onPressed: auth.signInWithPasskey,
+                          icon: const Icon(Icons.key_outlined),
+                          label: Text(passkeyText(context, 'signIn')),
+                        ),
                       if (note != null) ...[
                         const SizedBox(height: ZSpace.md),
                         Text(
