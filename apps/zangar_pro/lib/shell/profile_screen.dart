@@ -283,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label: s['aboutApp'],
                       value: s['versionLabel'].replaceAll(
                         '{v}',
-                        profileAppVersion,
+                        AppConfig.version,
                       ),
                       onTap: () => showProfileAbout(context),
                     ),

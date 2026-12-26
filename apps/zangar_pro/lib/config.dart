@@ -12,6 +12,9 @@ class AppConfig {
   static const issuer = String.fromEnvironment('ZANGAR_ISSUER');
   static const environmentLabel = String.fromEnvironment('ZANGAR_ENV');
 
+  /// The version shown in the profile: the Flutter build passes pubspec.yaml's (or `--build-name`).
+  static const version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.0');
+
   /// `zangar-pro`, redirect `zangar-pro://callback` (exactly as registered in the realm, no wildcard).
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.pro, issuer: issuer);
 
