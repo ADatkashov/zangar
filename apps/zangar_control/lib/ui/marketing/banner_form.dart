@@ -7,7 +7,8 @@ import '../strings.dart';
 
 /// Create/edit form of one Home banner (slot 084), hosted by a full-page route.
 class BannerForm extends StatefulWidget {
-  const BannerForm({super.key, required this.api, this.banner});
+  const BannerForm({super.key, required this.api, this.banner, this.pickImage});
+  final Future<XFile?> Function()? pickImage;
   final BannersApi api;
   final ControlBanner? banner;
 
@@ -80,7 +81,8 @@ class BannerFormState extends State<BannerForm> {
     final s = Strings.of(context);
     setState(() => _busy = true);
     try {
-      final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+      final picked = await (widget.pickImage?.call() ??
+          ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false));
       if (picked == null || !mounted) return;
       const maxBytes = 2097152;
       final contentType = _mimeFor(picked);

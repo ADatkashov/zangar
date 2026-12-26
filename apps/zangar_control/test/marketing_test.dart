@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:zangar_control/ui/marketing/banner_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/marketing/banners_api.dart';
@@ -64,7 +66,7 @@ class FakeBanners implements BannersApi {
   }
 }
 
-Future<void> _pump(WidgetTester t, FakeBanners api) async {
+Future<void> _pump(WidgetTester t, FakeBanners api, {Widget? home}) async {
   t.view.physicalSize = const Size(800, 1600);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -74,7 +76,7 @@ Future<void> _pump(WidgetTester t, FakeBanners api) async {
     theme: zangarLightTheme(),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: MarketingScreen(api: api),
+    home: home ?? MarketingScreen(api: api),
   ));
   await t.pumpAndSettle();
 }
@@ -121,18 +123,39 @@ void main() {
     expect(api.saved.single.actionType, 'catalog');
   });
 
-  testWidgets('banner upload allows retry when the native picker is unavailable', (t) async {
+  testWidgets('existing banner sheet offers the image upload step', (t) async {
     await _pump(t, FakeBanners());
     await t.tap(find.byKey(const Key('banner-b1')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('mkt-image-btn')));
     await t.pumpAndSettle();
-    // Widget tests have no native image picker registered.
+    expect(find.byKey(const Key('mkt-image-btn')), findsOneWidget);
+  });
+
+  testWidgets('gallery denial allows retry and cancellation', (t) async {
+    final api = FakeBanners();
+    var attempts = 0;
+    await _pump(t, api, home: Scaffold(body: BannerForm(
+      api: api,
+      banner: api.items.first,
+      pickImage: () async {
+        if (++attempts == 1) throw PlatformException(code: 'photo_access_denied');
+        return null;
+      },
+    )));
     final upload = find.byKey(const Key('mkt-image-btn'));
+    await t.ensureVisible(upload);
+    await t.pumpAndSettle();
     await t.tap(upload);
     await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
+    expect(attempts, 1);
     expect(find.text('Не удалось выполнить действие'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    await t.tap(upload);
+    await t.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.byType(SnackBar), findsNothing);
     expect(t.widget<OutlinedButton>(upload).onPressed, isNotNull);
   });
 
