@@ -82,6 +82,11 @@ on:
         type: boolean
         default: false
 
+      verify_passkey:
+        description: Client, Business or Pro - SMS sign-in, passkey registration, sign-in without SMS and removal against DEV Identity (virtual authenticator, no APK or emulator; apk_run_id is ignored)
+        type: boolean
+        default: false
+
 permissions:
   actions: read
   contents: read
@@ -91,8 +96,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  passkey:
+    if: github.ref == 'refs/heads/main' && inputs.verify_passkey && inputs.role != 'control'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: '22'}
+      - name: DEV endpoints (repository variables override .github/dev.env)
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+        run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
+      - name: Install the browser
+        run: |
+          mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Passkey registration and SMS-free sign-in on DEV
+        env:
+          DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
+          APP_ROLE: ${{ inputs.role }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            [ "$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$IDENTITY_ISSUER/.well-known/openid-configuration" || true)" = 200 ] && break
+            sleep 10
+          done
+          case "$APP_ROLE" in client) phone=+77019990001 ;; business) phone=+77019990002 ;; pro) phone=+77019990003 ;; esac
+          mkdir -p shots
+          KC_URL="${IDENTITY_ISSUER%/realms/*}" KC_REALM="${IDENTITY_ISSUER##*/}" KC_CLIENT="zangar-$APP_ROLE" \
+            APP_PHONE="$phone" APP_CODE="$DEV_TEST_LOGIN_CODE" SHOTS="$PWD/shots" NODE_PATH=/tmp/e2e/node_modules \
+            node platform/identity/tests/e2e/passkey_app.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('shots/*.png') != '' }}
+        with:
+          name: zangar-${{ inputs.role }}-passkey-dev
+          path: shots/*.png
+          retention-days: 14
+
   capture:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.verify_passkey
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: dev
