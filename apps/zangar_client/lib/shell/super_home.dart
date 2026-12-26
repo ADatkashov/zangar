@@ -1,16 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../auth/auth_guard.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
+import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../home/home_blocks.dart';
+import '../home/home_cards.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
-import '../service_details/service_details_screen.dart';
+import '../search/search_api.dart';
+import '../search/search_screen.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatPrice;
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
 import 'scope.dart';
@@ -70,7 +71,13 @@ class _SuperHomeState extends State<SuperHome> {
     setState(() {});
   }
 
-  void _openService(String id) => openServiceDetails(context, id, city: _home!.citySlug);
+  void _openService(String id) => openHomeService(context, id);
+
+  void _openFilters() {
+    final api = CheckoutScope.of(context).api;
+    final search = api is SearchApi ? api as SearchApi : const NotConnectedSearchApi();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: search, city: _home!.citySlug, openFilters: true)));
+  }
 
   void _banner(HomeBanner b) {
     switch (b.action.type) {
@@ -88,10 +95,6 @@ class _SuperHomeState extends State<SuperHome> {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
     if (mounted) await _home!.refresh(); // reading may have cleared the unread dot
   }
-
-  Widget _image(String? url, String? cacheKey) => url == null
-      ? const SizedBox.shrink()
-      : CachedNetworkImage(imageUrl: url, cacheKey: cacheKey, fit: BoxFit.cover, fadeInDuration: const Duration(milliseconds: 120), placeholder: (_, _) => const SizedBox.shrink(), errorWidget: (_, _, _) => const SizedBox.shrink());
 
   @override
   Widget build(BuildContext context) {
@@ -125,8 +128,7 @@ class _SuperHomeState extends State<SuperHome> {
                       onBell: _openNotifications,
                       onCity: () => openCityPicker(context),
                     ),
-                    SizedBox(height: u(16)),
-                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true)),
+                    ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
                     SizedBox(height: u(34)),
                     ..._body(context, s, home, data, u),
                   ],
@@ -145,9 +147,6 @@ class _SuperHomeState extends State<SuperHome> {
       if (home.error != null) return [_ErrorBlock(failure: home.error!, onRetry: home.refresh)];
       return [_Skeleton(u: u)];
     }
-    final banners = data.banners;
-    final categories = data.categories;
-    final page = _page.clamp(0, banners.isEmpty ? 0 : banners.length - 1);
     return [
       if (home.error != null)
         Padding(
@@ -157,94 +156,53 @@ class _SuperHomeState extends State<SuperHome> {
             TextButton(onPressed: home.refresh, child: Text(s['retry'])),
           ]),
         ),
-      if (banners.isNotEmpty) ...[
-        LayoutBuilder(builder: (context, box) {
-          return SizedBox(
-            height: box.maxWidth * 342 / 823,
-            child: PageView.builder(
-              key: const Key('home-banners'),
-              controller: _pages,
-              itemCount: banners.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) {
-                final b = banners[i];
-                return ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: b.imageUrl == null ? null : _image(b.imageUrl, Uri.tryParse(b.imageUrl!)?.path), onCta: () => _banner(b));
-              },
-            ),
-          );
-        }),
-        SizedBox(height: u(18)),
-        if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
-        SizedBox(height: u(banners.length > 1 ? 12 : 26)),
-      ],
-      if (categories.isNotEmpty) ...[
-        ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => widget.onOpenCatalog()),
-        SizedBox(height: u(18)),
-        for (var i = 0; i < categories.length; i += 4) ...[
-          if (i > 0) SizedBox(height: u(19)),
-          IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (var j = i; j < i + 4; j++) ...[
-                if (j > i) SizedBox(width: u(17)),
-                Expanded(
-                  child: j < categories.length
-                      ? ZCategoryTile(
-                          key: Key('category-tile-${categories[j].id}'),
-                          iconKey: categories[j].icon,
-                          title: categories[j].title,
-                          onTap: () => widget.onOpenCatalog(category: categories[j].id),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ]),
-          ),
-        ],
-        SizedBox(height: u(38)),
-      ],
-      ZSectionHeader(title: s['homePopular']),
-      SizedBox(height: u(22)),
-      if (data.popular.isEmpty)
-        Container(
-          key: const Key('popular-empty'),
-          padding: EdgeInsets.all(u(30)),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
-          child: Text(s['homeEmptyPopular'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
-        )
-      else
-        for (var i = 0; i < data.popular.length; i += 2) ...[
-          if (i > 0) SizedBox(height: u(18)),
-          IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (var j = i; j < i + 2; j++) ...[
-                if (j > i) SizedBox(width: u(18)),
-                Expanded(
-                  child: j < data.popular.length
-                      ? _card(context, s, home, data.popular[j])
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ]),
-          ),
-        ],
+      // Control decides which blocks show and in what order.
+      for (final section in data.sections)
+        ...switch (section.key) {
+          'banners' => _banners(data.banners.take(section.limit).toList(), u),
+          'categories' => _categories(s, data.categories.take(section.limit).toList(), u),
+          _ => homeBlock(context, section, data),
+        },
     ];
   }
 
-  Widget _card(BuildContext context, Strings s, HomeController home, PopularService p) => ZPopularCard(
-        key: Key('popular-${p.id}'),
-        title: p.title,
-        price: switch (p.priceType) {
-          'fixed' => formatPrice(p.priceFromTenge),
-          'negotiable' => s['detailsPriceNegotiable'],
-          'after_diagnostics' => s['detailsPriceDiagnostics'],
-          _ => '${s['priceFrom']} ${formatPrice(p.priceFromTenge)}',
-        },
-        favorite: p.favorite,
-        favoriteLabel: s['homeFavorite'],
-        image: p.imageUrl == null ? null : _image(p.imageUrl, p.imageCacheKey),
-        onFavorite: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); home.toggleFavorite(p.id); }),
-        onOpen: () => _openService(p.id),
-      );
+  List<Widget> _banners(List<HomeBanner> banners, double Function(double) u) {
+    if (banners.isEmpty) return const [];
+    final page = _page.clamp(0, banners.length - 1);
+    return [
+      LayoutBuilder(builder: (context, box) {
+        return SizedBox(
+          height: box.maxWidth * 342 / 823,
+          child: PageView.builder(
+            key: const Key('home-banners'),
+            controller: _pages,
+            itemCount: banners.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, i) {
+              final b = banners[i];
+              return ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b));
+            },
+          ),
+        );
+      }),
+      SizedBox(height: u(18)),
+      if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
+      SizedBox(height: u(banners.length > 1 ? 14 : 8)),
+    ];
+  }
+
+  List<Widget> _categories(Strings s, List<HomeCategory> categories, double Function(double) u) {
+    if (categories.isEmpty) return const [];
+    return [
+      ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => widget.onOpenCatalog()),
+      SizedBox(height: u(6)),
+      ZCardGrid(columns: 4, gap: 18, children: [
+        for (final k in categories)
+          ZCategoryTile(key: Key('category-tile-${k.id}'), iconKey: k.icon, title: k.title, onTap: () => widget.onOpenCatalog(category: k.id)),
+      ]),
+      SizedBox(height: u(34)),
+    ];
+  }
 }
 
 class _ErrorBlock extends StatelessWidget {

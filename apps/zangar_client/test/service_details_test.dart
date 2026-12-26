@@ -50,6 +50,8 @@ Future<FakeBackend> _open(WidgetTester t, {ServiceDetails? details, Size size = 
   await signedIn(t, b, openServices: false, size: size, textScale: textScale);
   await pause(t);
   await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(find.text('Установка смесителя'));
+  await t.pump();
   await t.tap(find.text('Установка смесителя'));
   await pause(t);
   return b;
@@ -131,6 +133,9 @@ void main() {
     final card = find.descendant(of: find.byKey(const Key('popular-faucet')), matching: find.byIcon(Icons.favorite_rounded));
     expect(card, findsOneWidget, reason: 'the Home card shows the same favourite');
 
+    b.detailsOverride = _details(favorite: true); // the server now stores the mark
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     b.favoriteError = const BookingApiException(500, 'http_500');
@@ -156,6 +161,8 @@ void main() {
     await signedIn(t, b, openServices: false);
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     expect(find.byKey(const Key('details-error')), findsOneWidget);
@@ -172,6 +179,8 @@ void main() {
     await signedIn(t, b, openServices: false);
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     expect(find.byKey(const Key('details-not-found')), findsOneWidget);

@@ -7,6 +7,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
 import '../catalog/catalog_repository.dart' show CatalogService;
+import '../home/master_screen.dart' show openMaster;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
 import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
@@ -20,12 +21,15 @@ import 'search_controller.dart';
 import 'search_models.dart';
 
 /// Ref 31: full-screen search with Services / Masters / Companies tabs. Services carry the server-side
-/// sorts; the city chip reuses the existing city picker. Master and company cards are informational —
-/// there are no master/company profile screens in the contract, so no fake navigation is invented.
+/// sorts; the city chip reuses the existing city picker. A master card opens the master's profile; company
+/// cards are informational — there is no company profile in the contract, so no fake navigation is invented.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city});
+  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city, this.openFilters = false});
   final SearchApi api;
   final String initialQuery;
+
+  /// Opened from the filter button of Home: the filter sheet is shown at once.
+  final bool openFilters;
 
   /// null = the server resolves the user's profile city.
   final String? city;
@@ -51,6 +55,11 @@ class _SearchScreenState extends State<SearchScreen> {
         ..city = widget.city
         ..addListener(_onCtl);
       unawaited(_ctl!.setQuery(widget.initialQuery));
+      if (widget.openFilters) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openFilters();
+        });
+      }
     }
   }
 
@@ -426,7 +435,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<Widget> _cards(BuildContext context, CatalogSearchController ctl) => switch (ctl.tab) {
         SearchTab.services => [for (final item in ctl.services) _ServiceCard(key: Key('search-service-${item.id}'), item: item, ctl: ctl)],
-        SearchTab.masters => [for (final m in ctl.masters) _MasterCard(key: Key('search-master-${m.id}'), master: m)],
+        SearchTab.masters => [for (final m in ctl.masters) _MasterCard(key: Key('search-master-${m.id}'), master: m, onTap: () => openMaster(context, m.id))],
         SearchTab.companies => [for (final comp in ctl.companies) _CompanyCard(key: Key('search-company-${comp.id}'), company: comp)],
       };
 }
@@ -544,8 +553,9 @@ class _ServiceCard extends StatelessWidget {
 }
 
 class _MasterCard extends StatelessWidget {
-  const _MasterCard({super.key, required this.master});
+  const _MasterCard({super.key, required this.master, required this.onTap});
   final CatalogMaster master;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -556,9 +566,11 @@ class _MasterCard extends StatelessWidget {
     final initials = master.name.split(' ').take(2).map((p) => p.isEmpty ? '' : p.substring(0, 1)).join();
     return Semantics(
       container: true,
+      button: true,
+      onTap: onTap,
       label: [master.name, if (master.specialty != null) master.specialty!, if (master.partnerName != null) master.partnerName!].join(', '),
       excludeSemantics: true,
-      child: Container(
+      child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: Container(
         padding: EdgeInsets.all(u(24)),
         decoration: BoxDecoration(color: c.card, borderRadius: radius, border: Border.all(color: c.cardBorder)),
         child: Row(children: [
@@ -594,7 +606,7 @@ class _MasterCard extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
