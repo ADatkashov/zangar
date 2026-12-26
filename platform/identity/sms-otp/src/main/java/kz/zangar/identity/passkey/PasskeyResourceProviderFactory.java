@@ -21,8 +21,10 @@ import org.keycloak.events.Details;
 import org.keycloak.events.EventBuilder;
 import org.keycloak.events.EventType;
 import org.keycloak.models.ClientModel;
+import org.keycloak.models.ImpersonationSessionNote;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.credential.WebAuthnCredentialModel;
 import org.keycloak.services.managers.AppAuthManager;
 import org.keycloak.services.managers.AuthenticationManager;
@@ -34,6 +36,7 @@ import org.keycloak.services.resource.RealmResourceProviderFactory;
  *   GET    /realms/{realm}/zangar-passkeys/credentials
  *   DELETE /realms/{realm}/zangar-passkeys/credentials/{id}
  *   POST   /realms/{realm}/zangar-passkeys/handoff  {code_challenge}
+ * DELETE and handoff also need a sign-in (passkey or SMS) no older than five minutes, else 409 reauth_required.
  * Every call needs the user's own access token, issued to a client with the attribute zangar.passkey=true (Control has none
  * and answers 404: operators keep password + TOTP). The user is always the token's subject, never request input. Metadata
  * only: no public key or other credential data leaves the server.
@@ -73,6 +76,7 @@ public class PasskeyResourceProviderFactory implements RealmResourceProviderFact
         public Response delete(@PathParam("id") String id) {
             var auth = authenticate();
             if (auth == null) return err(401, "invalid_token");
+            if (!freshlyAuthenticated(auth.session())) return err(409, "reauth_required");
             CredentialModel c = auth.user().credentialManager().getStoredCredentialById(id);
             // Only the caller's own passkeys: any other credential type or id is simply "not found".
             if (c == null || !WebAuthnCredentialModel.TYPE_PASSWORDLESS.equals(c.getType())) return err(404, "not_found");
@@ -91,16 +95,25 @@ public class PasskeyResourceProviderFactory implements RealmResourceProviderFact
             String challenge = in == null ? null : in.get("code_challenge");
             if (challenge == null || !PasskeyHandoff.CHALLENGE.matcher(challenge).matches()) return err(400, "invalid_request");
             var us = auth.session();
-            String note = us.getNote(AuthenticationManager.AUTH_TIME);
-            long authTime = note == null ? us.getStarted() : Long.parseLong(note);
-            // A stale sign-in, or a session that itself came from a handoff, must sign in again in the browser.
-            if (!PasskeyHandoff.fresh(authTime, Time.currentTime()) || us.getNote(PasskeyEntryAuthenticator.HANDOFF_SESSION_NOTE) != null) {
-                return err(409, "reauth_required");
-            }
+            if (!freshlyAuthenticated(us)) return err(409, "reauth_required");
             String ticket = new PasskeyHandoff(new KeycloakStore(session.singleUseObjects())).create(
                     new PasskeyHandoff.Ticket(auth.user().getId(), auth.client().getClientId(), challenge, us.getId()));
             event(auth, EventType.CUSTOM_REQUIRED_ACTION).detail("zangar_audit", "passkey_handoff").success();
             return ok(Map.of("ticket", ticket, "expires_in", PasskeyHandoff.TTL_SECONDS));
+        }
+
+        /**
+         * The user really proved who they are a few minutes ago, in this very session. A refreshed token does not move the
+         * time; a handoff or impersonation session never counts.
+         */
+        private static boolean freshlyAuthenticated(UserSessionModel us) {
+            if (us.getNote(PasskeyEntryAuthenticator.HANDOFF_SESSION_NOTE) != null
+                    || us.getNote(ImpersonationSessionNote.IMPERSONATOR_ID.toString()) != null) {
+                return false;
+            }
+            String note = us.getNote(AuthenticationManager.AUTH_TIME);
+            long authTime = note == null ? us.getStarted() : Long.parseLong(note);
+            return PasskeyHandoff.fresh(authTime, Time.currentTime());
         }
 
         private AuthenticationManager.AuthResult authenticate() {

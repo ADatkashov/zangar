@@ -60,10 +60,33 @@ extension IdentityPasskeys on IdentitySession {
     ];
   }
 
-  /// Removes a passkey of this account. Removing one that is already gone succeeds.
-  Future<void> deletePasskey(String id) async {
-    final res = await _passkeyCall('DELETE', 'credentials/${Uri.encodeComponent(id)}');
+  /// Removes a passkey of this account; removing one that is already gone succeeds. The server wants a sign-in at most five
+  /// minutes old: after an older one the system browser asks for the passkey or an SMS code first. Returns false when the
+  /// user closes it, and nothing is removed.
+  Future<bool> deletePasskey(String id) async {
+    final path = 'credentials/${Uri.encodeComponent(id)}';
+    var res = await _passkeyCall('DELETE', path);
+    if (res.statusCode == 409) {
+      final me = userId;
+      if (me == null) throw SessionExpiredException();
+      final p = PkceSession();
+      final callback = await _browser.authorize(_authorizationUrl(p, const {'zangar_passkey': '1', 'prompt': 'login'}), config.callbackScheme);
+      if (callback == null) return false;
+      final fresh = await _browserTokens(callback, p);
+      if (unverifiedClaims(fresh.accessToken)['sub'] != me) {
+        await _finishBrowserSession(fresh, end: true);
+        throw PasskeyException(PasskeyFailure.network, 'another account');
+      }
+      try {
+        res = await _http.delete(Uri.parse('${config.issuer}/zangar-passkeys/$path'), headers: {'Authorization': 'Bearer ${fresh.accessToken}'}).timeout(IdentitySession._nativeStepTimeout);
+      } on Object catch (e) {
+        throw PasskeyException(PasskeyFailure.network, e.runtimeType.toString());
+      } finally {
+        await _finishBrowserSession(fresh, end: true);
+      }
+    }
     if (res.statusCode != 204 && res.statusCode != 404) throw _passkeyError(res);
+    return true;
   }
 
   /// Registers a new passkey for the signed-in account. A recent sign-in is carried into the system browser with a one-time
@@ -89,9 +112,12 @@ extension IdentityPasskeys on IdentitySession {
     if (callback == null) return PasskeyRegistration.cancelled;
     final q = callback.queryParameters;
     if (q['state'] != p.state) throw LoginFailedException('state mismatch');
-    final code = q['code'];
-    if (code == null || code.isEmpty) return PasskeyRegistration.failed;
-    final sameAccount = await _settleBrowserSession(code, p, me);
+    if ((q['code'] ?? '').isEmpty) return PasskeyRegistration.failed;
+    final tokens = await _browserTokens(callback, p);
+    final claims = unverifiedClaims(tokens.accessToken);
+    final sameAccount = claims['sub'] == me;
+    // A handoff session is ours to end; an SSO session the browser already had may be another app's and stays.
+    await _finishBrowserSession(tokens, end: ticket == null || claims['zangar_handoff'] == true);
     return switch (q['kc_action_status']) {
       'success' when sameAccount => PasskeyRegistration.registered,
       'cancelled' => PasskeyRegistration.cancelled,
@@ -99,9 +125,12 @@ extension IdentityPasskeys on IdentitySession {
     };
   }
 
-  /// The registration ran in a browser session of its own: end it, so it neither outlives the action nor replaces the app's
-  /// session. Returns whether it belonged to [account].
-  Future<bool> _settleBrowserSession(String code, PkceSession p, String account) async {
+  /// The tokens of a browser round trip made beside the app's session.
+  Future<TokenSet> _browserTokens(Uri callback, PkceSession p) async {
+    final q = callback.queryParameters;
+    final code = q['code'];
+    if (q['state'] != p.state) throw LoginFailedException('state mismatch');
+    if (code == null || code.isEmpty) throw PasskeyException(PasskeyFailure.network, 'no code');
     final res = await _post({
       'grant_type': 'authorization_code',
       'client_id': config.clientId,
@@ -112,20 +141,24 @@ extension IdentityPasskeys on IdentitySession {
     if (res.statusCode != 200) throw PasskeyException(PasskeyFailure.network, 'token ${res.statusCode}');
     final tokens = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
     _validateIdToken(tokens.idToken, p.nonce);
+    return tokens;
+  }
+
+  /// When the browser used the app's very own server session, its newest refresh token is the valid one. Otherwise the
+  /// browser's session never replaces the app's; [end] also signs it out so it does not outlive the action.
+  Future<void> _finishBrowserSession(TokenSet tokens, {required bool end}) async {
     final claims = unverifiedClaims(tokens.accessToken);
-    final sameAccount = claims['sub'] == account;
     final current = _tokens;
-    final sid = current == null ? null : unverifiedClaims(current.accessToken)['sid'];
-    if (sameAccount && sid != null && claims['sid'] == sid) {
-      await _accept(tokens); // the very same server session: its newest refresh token is the valid one
-    } else {
+    final mine = current == null ? null : unverifiedClaims(current.accessToken);
+    if (mine != null && claims['sub'] == mine['sub'] && mine['sid'] != null && claims['sid'] == mine['sid']) {
+      await _accept(tokens);
+    } else if (end) {
       try {
         await _post({'client_id': config.clientId, 'refresh_token': tokens.refreshToken}, endpoint: config.logoutEndpoint);
       } on Object {
         // best effort: the server session expires by itself
       }
     }
-    return sameAccount;
   }
 
   /// True once per account and device, while the account has no passkey at all. Any failure means "do not ask now".

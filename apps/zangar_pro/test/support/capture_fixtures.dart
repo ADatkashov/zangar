@@ -98,7 +98,7 @@ class CapturePasskeys implements Passkeys {
   @override
   Future<PasskeyRegistration> add() async => PasskeyRegistration.cancelled;
   @override
-  Future<void> remove(String id) async {}
+  Future<bool> remove(String id) async => true;
   @override
   Future<bool> shouldOffer() async => false;
   @override

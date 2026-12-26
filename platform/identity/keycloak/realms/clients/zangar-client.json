@@ -37,6 +37,15 @@
   ],
   "protocolMappers": [
     {
+      "name": "passkey-handoff-restriction",
+      "protocol": "openid-connect",
+      "protocolMapper": "zangar-passkey-handoff-mapper",
+      "config": {
+        "access.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
       "name": "audience-zangar-api",
       "protocol": "openid-connect",
       "protocolMapper": "oidc-audience-mapper",

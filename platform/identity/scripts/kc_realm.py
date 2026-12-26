@@ -108,6 +108,9 @@ def validate(env, realm, clients):
                 errors.append(f"{cid}: {env} requires verified https App Link/Universal Link redirect, got {uri}")
         if c.get("fullScopeAllowed"):
             errors.append(f"{cid}: fullScopeAllowed must be false")
+        restricted = any(m.get("protocolMapper") == "zangar-passkey-handoff-mapper" for m in c.get("protocolMappers", []))
+        if c["attributes"].get("zangar.passkey") == "true" and not restricted:
+            errors.append(f"{cid}: passkeys require the handoff restriction mapper (handoff tokens must carry no roles)")
         if c["attributes"].get("zangar.passkey") == "true" and c.get("x-zangar", {}).get("requiredRole") == "control":
             errors.append(f"{cid}: passkeys are not allowed for operators (password + TOTP stay mandatory)")
         # Native in-app phone sign-in (ADR-009) exists only for the consumer app; the server also needs ZANGAR_NATIVE_OTP=1 (default off).

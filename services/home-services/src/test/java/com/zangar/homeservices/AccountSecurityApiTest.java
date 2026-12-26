@@ -43,6 +43,7 @@ class AccountSecurityApiTest extends IntegrationBase {
     static final String OTHER_SID = "22222222-2222-4222-8222-222222222222";
     static final String PASSWORD_CRED = "33333333-3333-4333-8333-333333333333";
     static final String PASSKEY_CRED = "44444444-4444-4444-8444-444444444444";
+    static final String OTP_CRED = "55555555-5555-4555-8555-555555555555";
 
     @TestConfiguration
     static class Fake {
@@ -68,7 +69,11 @@ class AccountSecurityApiTest extends IntegrationBase {
     @Autowired MockMvc mvc;
 
     private static RequestPostProcessor consumer(String subject) {
-        return jwt().jwt(j -> j.subject(subject).claim("sid", SID))
+        return signedIn(subject, Instant.now());
+    }
+
+    private static RequestPostProcessor signedIn(String subject, Instant at) {
+        return jwt().jwt(j -> j.subject(subject).claim("sid", SID).claim("auth_time", at.getEpochSecond()))
                 .authorities(new SimpleGrantedAuthority("ROLE_consumer"));
     }
 
@@ -80,7 +85,8 @@ class AccountSecurityApiTest extends IntegrationBase {
                 new IdentityAdminClient.Session(OTHER_SID, "5.6.7.8", Instant.parse("2026-12-11T10:00:00Z"), Instant.parse("2026-12-11T11:00:00Z"), List.of("zangar-client"))));
         CREDENTIALS.put(me, List.of(
                 new IdentityAdminClient.Credential(PASSWORD_CRED, "password", null, Instant.parse("2026-12-01T10:00:00Z")),
-                new IdentityAdminClient.Credential(PASSKEY_CRED, "webauthn", "Pixel", Instant.parse("2026-12-02T10:00:00Z"))));
+                new IdentityAdminClient.Credential(PASSKEY_CRED, "webauthn-passwordless", "Pixel", Instant.parse("2026-12-02T10:00:00Z")),
+                new IdentityAdminClient.Credential(OTP_CRED, "otp", "Authenticator", Instant.parse("2026-12-02T10:00:00Z"))));
 
         mvc.perform(get("/api/v1/me/security/sessions").with(consumer(me))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -97,16 +103,23 @@ class AccountSecurityApiTest extends IntegrationBase {
         assertThat(DELETED_SESSIONS).containsExactly(me + ":" + OTHER_SID);
 
         mvc.perform(get("/api/v1/me/security/credentials").with(consumer(me))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[1].type").value("webauthn"))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[1].type").value("webauthn-passwordless"))
                 .andExpect(jsonPath("$[1].label").value("Pixel"));
 
         // the password-type credential backs phone sign-in and is refused
         mvc.perform(delete("/api/v1/me/security/credentials/" + PASSWORD_CRED).with(consumer(me))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("credential_protected"));
         mvc.perform(delete("/api/v1/me/security/credentials/" + UUID.randomUUID()).with(consumer(me))).andExpect(status().isNotFound());
-        mvc.perform(delete("/api/v1/me/security/credentials/" + PASSKEY_CRED).with(consumer(me))).andExpect(status().isNoContent());
-        assertThat(DELETED_CREDENTIALS).containsExactly(me + ":" + PASSKEY_CRED);
+        // a passkey cannot be removed around Identity's re-authentication, however fresh the token
+        mvc.perform(delete("/api/v1/me/security/credentials/" + PASSKEY_CRED).with(consumer(me))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("passkey_managed_by_identity"));
+        // an operator's authenticator needs a recent sign-in
+        mvc.perform(delete("/api/v1/me/security/credentials/" + OTP_CRED).with(signedIn(me, Instant.now().minusSeconds(400))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("reauth_required"));
+        assertThat(DELETED_CREDENTIALS).isEmpty();
+        mvc.perform(delete("/api/v1/me/security/credentials/" + OTP_CRED).with(consumer(me))).andExpect(status().isNoContent());
+        assertThat(DELETED_CREDENTIALS).containsExactly(me + ":" + OTP_CRED);
 
         mvc.perform(get("/api/v1/me/security/sessions").with(BookingApiTest.as("biz-" + BookingApiTest.uid(), "business"))).andExpect(status().isForbidden());
         MockHttpServletRequestBuilder anon = get("/api/v1/me/security/sessions");

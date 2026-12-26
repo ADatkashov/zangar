@@ -26,8 +26,13 @@ class FakePasskeys implements Passkeys {
     return next;
   }
 
+  bool confirmed = true;
   @override
-  Future<void> remove(String id) async => removeError != null ? throw removeError! : keys.removeWhere((k) => k.id == id);
+  Future<bool> remove(String id) async {
+    if (removeError != null) throw removeError!;
+    if (confirmed) keys.removeWhere((k) => k.id == id);
+    return confirmed;
+  }
   @override
   Future<bool> shouldOffer() async => offer && offered == 0;
   @override

@@ -95,9 +95,10 @@ class FakePasskeys implements Passkeys {
   }
 
   @override
-  Future<void> remove(String id) async {
+  Future<bool> remove(String id) async {
     keys.removeWhere((k) => k.id == id);
     await api?.deleteCredential(id);
+    return true;
   }
 
   @override

@@ -10,7 +10,8 @@ abstract interface class Passkeys {
   Future<bool> supported();
   Future<List<Passkey>> list();
   Future<PasskeyRegistration> add();
-  Future<void> remove(String id);
+  /// False when the user closed the required re-authentication; nothing was removed.
+  Future<bool> remove(String id);
   Future<bool> shouldOffer();
   Future<void> markOffered();
 
@@ -41,7 +42,7 @@ class SessionPasskeys implements Passkeys {
   @override
   Future<PasskeyRegistration> add() => session.addPasskey();
   @override
-  Future<void> remove(String id) => session.deletePasskey(id);
+  Future<bool> remove(String id) => session.deletePasskey(id);
   @override
   Future<bool> shouldOffer() => session.shouldOfferPasskey();
   @override
@@ -51,7 +52,7 @@ class SessionPasskeys implements Passkeys {
 }
 
 /// The outcome of the last action, as a text key of the passkey strings.
-enum PasskeyNotice { added, cancelled, failed, removeFailed }
+enum PasskeyNotice { added, cancelled, failed, removeFailed, removeCancelled }
 
 /// State of the passkey list and its two actions.
 class PasskeysController extends ChangeNotifier {
@@ -123,7 +124,7 @@ class PasskeysController extends ChangeNotifier {
     notice = null;
     _touch();
     try {
-      await passkeys.remove(id);
+      if (!await passkeys.remove(id)) notice = PasskeyNotice.removeCancelled;
     } on Object {
       notice = PasskeyNotice.removeFailed;
     }

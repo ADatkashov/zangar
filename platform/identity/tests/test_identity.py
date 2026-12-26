@@ -481,6 +481,21 @@ class AppAccessAndMfa(Base):
         self.assertFalse(login("zangar-business", u, opener=session).code)
 
 
+    def test_control_has_no_passkey_endpoints_or_entry_step(self):
+        u = self.user("pkc", ["control"], otp_secret=kc.OTP_SECRET)
+        r = kc.login("zangar-control", u, otp=kc.totp(kc.OTP_SECRET))
+        s, b, _ = kc.token("zangar-control", r.code, r.verifier)
+        access = json.loads(b)["access_token"]
+        auth = {"Authorization": "Bearer " + access}
+        base = f"{kc.BASE}/realms/{kc.REALM}/zangar-passkeys"
+        self.assertEqual(404, kc.http("GET", base + "/credentials", headers=auth)[0])
+        self.assertEqual(404, kc.http("DELETE", base + "/credentials/any", headers=auth)[0])
+        # asking for a passkey changes nothing: the operator still gets the password form
+        _, challenge = kc.pkce()
+        s, page, _ = kc.http("GET", kc.auth_url("zangar-control", challenge, extra={"zangar_passkey": "1"}))
+        self.assertIn('name="password"', str(page))
+
+
 class PrivilegeAndProfile(Base):
     def test_self_registration_disabled(self):
         """Public registration endpoint is not available (no self-created accounts, no self-chosen roles)."""

@@ -17,6 +17,10 @@ class PasskeyIdp {
   int handoffStatus = 200;
   int listStatus = 200;
   int deleteStatus = 204;
+  bool handoffSession = true;
+
+  /// How many DELETEs answer `reauth_required` first.
+  int staleDeletes = 0;
   List<Map<String, Object>> keys = [];
 
   MockClient get client => MockClient((req) async {
@@ -25,7 +29,7 @@ class PasskeyIdp {
         if (path.endsWith('/token')) {
           return http.Response(
               json.encode({
-                'access_token': jwt({'sub': sub, 'sid': sid}),
+                'access_token': jwt({'sub': sub, 'sid': sid, if (sid != 'session-app' && handoffSession) 'zangar_handoff': true}),
                 'refresh_token': 'refresh-$sid',
                 'expires_in': 300,
                 'id_token': jwt({'iss': issuer, 'aud': 'zangar-client', 'nonce': nonce}),
@@ -40,7 +44,13 @@ class PasskeyIdp {
           return http.Response(handoffStatus == 200 ? '{"ticket":"t-1","expires_in":60}' : '{"error":"reauth_required"}', handoffStatus);
         }
         if (path.endsWith('/credentials')) return http.Response(json.encode(keys), listStatus);
-        if (req.method == 'DELETE') return http.Response('', deleteStatus);
+        if (req.method == 'DELETE') {
+          if (staleDeletes > 0) {
+            staleDeletes--;
+            return http.Response('{"error":"reauth_required"}', 409);
+          }
+          return http.Response('', deleteStatus);
+        }
         return http.Response('not found', 404);
       });
 }
@@ -126,6 +136,40 @@ void main() {
     browserRegisters('success', sid: 'session-app');
     expect(await s.addPasskey(), PasskeyRegistration.registered);
     expect(idp.loggedOut, isEmpty);
+  });
+
+  test('an SSO session the browser already had is left alone after a registration', () async {
+    idp.handoffSession = false;
+    browserRegisters('success');
+    expect(await s.addPasskey(), PasskeyRegistration.registered);
+    expect(idp.loggedOut, isEmpty);
+  });
+
+  test('deleting after an old sign-in asks for the passkey or SMS again and uses that proof once', () async {
+    final before = await s.accessToken();
+    idp.staleDeletes = 1;
+    browserRegisters('');
+    expect(await s.deletePasskey('k1'), isTrue);
+    final q = browser.lastUrl!.queryParameters;
+    expect(q['prompt'], 'login');
+    expect(q['zangar_passkey'], '1');
+    final deletes = idp.requests.where((r) => r.method == 'DELETE').toList();
+    expect(deletes, hasLength(2));
+    expect(deletes.last.headers['Authorization'], isNot('Bearer $before'));
+    expect(idp.loggedOut, ['refresh-session-browser']);
+    expect(await s.accessToken(), before);
+  });
+
+  test('closing the re-authentication or signing in as someone else deletes nothing', () async {
+    idp.staleDeletes = 1;
+    browser.onAuthorize = (_) => null;
+    expect(await s.deletePasskey('k1'), isFalse);
+    idp.staleDeletes = 1;
+    browserRegisters('', sub: 'someone-else');
+    await expectLater(s.deletePasskey('k1'), throwsA(isA<PasskeyException>()));
+    expect(idp.requests.where((r) => r.method == 'DELETE'), hasLength(2)); // only the two refused attempts
+    expect(idp.loggedOut, ['refresh-session-browser']);
+    expect(s.userId, 'user-1');
   });
 
   test('list, delete and the server saying the feature is off', () async {

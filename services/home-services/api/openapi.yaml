@@ -3193,7 +3193,7 @@ paths:
   /api/v1/me/security/credentials/{credentialId}:
     delete:
       operationId: deleteMySecurityCredential
-      summary: Removes one non-password credential of the signed-in user (consumer/control; the password-type sign-in credential is protected with 409)
+      summary: Removes one non-password credential of the signed-in user (consumer/control). 409 credential_protected for the sign-in password, passkey_managed_by_identity for passkeys, reauth_required when auth_time is older than 5 minutes
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
         '204': {description: Removed}
