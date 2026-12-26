@@ -592,7 +592,7 @@ class RealmAsCode(Base):
     def test_flow_gate_tampering_is_detected_and_clients_are_never_bound_to_altered_flows(self):
         """Flipping `negate` on the role gate keeps the flow's shape, so only a configuration-aware drift check sees it.
         `check` must exit 2 and `apply` must refuse (exit != 0) instead of keeping a client bound to a weakened gate."""
-        flow = "zangar-browser-business"
+        flow = "zangar-browser-business-v2"
         execs = adm("GET", f"/authentication/flows/{flow}/executions")[1]
         gate = next(e for e in execs if e.get("providerId") == "conditional-user-role")
         cfg = adm("GET", f"/authentication/config/{gate['authenticationConfig']}")[1]

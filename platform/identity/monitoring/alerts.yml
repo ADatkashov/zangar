@@ -1,5 +1,5 @@
 # Prometheus alert rules for Keycloak (management port /metrics). IMPLEMENTED as code and checked against a live Keycloak
-# 26.8.2 /metrics by tests/test_monitoring (every metric used here exists), NOT DEPLOYED: no monitoring stack exists and none
+# 26.8.4 /metrics by tests/test_monitoring (every metric used here exists), NOT DEPLOYED: no monitoring stack exists and none
 # is created without owner approval. Labels never contain usernames, phone numbers or tokens (only realm, event, error).
 # OTP/SMS metrics come from the phone OTP SPI (zangar_otp_*, zangar_sms_events_total; fixed-enum labels only).
 # NOT AVAILABLE as metrics today (so not alerted on): active sessions (no cheap, safe source), provider delivery receipts

@@ -39,7 +39,7 @@
   </script>
   </#if>
 </head>
-<body class="${properties.kcBodyClass!}" data-page-id="login-${pageId}">
+<body class="${properties.kcBodyClass!}" data-page-id="login-${pageId}"<#if zangarAutoPasskey??> data-zg-auto="passkey"</#if>>
   <a class="zg-skip" href="#zg-main">${msg("zgSkip")}</a>
   <div class="zg-shell">
     <header class="zg-top">

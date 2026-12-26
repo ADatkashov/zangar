@@ -2,8 +2,8 @@
 # Build context is platform/identity (see compose.yml and .github/workflows/identity-image.yml):
 #   docker build -f keycloak/Dockerfile platform/identity
 # Versions and digests are pinned; bump the Keycloak image, sms-otp/build.gradle `kc` and the compose/Terraform references together.
-# keycloak 26.8.2 digest verified with `docker pull` on 2026-12-01; gradle 8.14.3-jdk21 digest likewise.
-ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+# keycloak 26.8.4 digest verified with `docker pull` on 2026-12-26; gradle 8.14.3-jdk21 digest likewise.
+ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 ARG SPI_STAGE=spi
 ARG GRADLE_IMAGE=gradle:8.14.3-jdk21@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
 

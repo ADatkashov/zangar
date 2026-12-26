@@ -69,7 +69,7 @@ class PolicyTest(unittest.TestCase):
         _, clients = kc_realm.desired_state("dev")
         business = next(c for c in clients if c["clientId"] == "zangar-business")
         alias, spec = kc_realm.flow_spec(business)
-        self.assertEqual("zangar-browser-business-enrollment", alias)
+        self.assertEqual("zangar-browser-business-enrollment-v2", alias)
         self.assertIn("'otp.allow.registration': 'true'", repr(spec))
         self.assertNotIn("deny-access-authenticator", repr(spec))
         self.assertIn("webauthn-authenticator-passwordless", repr(spec))
@@ -88,6 +88,15 @@ class PolicyTest(unittest.TestCase):
         self.assertNotIn("webauthn", flow("control"))
         for role in ("consumer", "business", "pro"):
             self.assertIn("webauthn-authenticator-passwordless", flow(role), role)
+            self.assertIn("zangar-passkey-entry", flow(role), role)
+        self.assertNotIn("zangar-passkey-entry", flow("control"))
+        by = {c["clientId"]: c["attributes"] for c in self.clients}
+        for app in ("zangar-client", "zangar-business", "zangar-pro"):
+            self.assertEqual("true", by[app].get("zangar.passkey"), app)
+        self.assertNotIn("zangar.passkey", by["zangar-control"])
+        c = copy.deepcopy(self.clients)
+        next(x for x in c if x["clientId"] == "zangar-control")["attributes"]["zangar.passkey"] = "true"
+        self.bad("dev", clients=c)
 
     def test_control_sms_exception_is_dev_only(self):
         """ADR-007 amendment: control may sign in by phone OTP in DEV only; every other environment keeps password + TOTP."""
