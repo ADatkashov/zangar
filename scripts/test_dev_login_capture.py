@@ -160,6 +160,12 @@ class DeviceCaptureTest(unittest.TestCase):
         titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("mapTitle", "mapAddressTitle")}
         self.assertEqual(titles, capture_script["PRO_MAP_TITLES"])
 
+    def test_pro_confirm_labels_match_the_app_strings(self):
+        strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/job_actions.dart").read_text(encoding="utf-8")
+        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
+        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
+        self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
+
     def test_first_found_keeps_a_leaf_element(self):
         leaf = ElementTree.fromstring('<node text="Выберите дату"/>')
         self.assertFalse(len(leaf))  # a leaf is falsy to `or`, which lost the checkout date field
