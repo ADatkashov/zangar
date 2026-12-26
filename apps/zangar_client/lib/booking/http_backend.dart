@@ -33,6 +33,7 @@ import '../shell/support_center.dart';
 import '../shell/user_profile.dart';
 import 'models.dart';
 import 'repository.dart';
+import '../home/home_http.dart';
 import 'booking_transport.dart';
 import 'booking_wall_time.dart';
 
@@ -43,7 +44,7 @@ export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeBrowseApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
+class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeBrowseApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -68,6 +69,8 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
 
   late final _transport = BookingTransport(baseUrl, send, timeout);
   late final _notificationsApi = HttpNotificationsApi(_transport);
+  @override
+  late final HttpHomeApi homeHttp = HttpHomeApi(_transport);
   late final _security = HttpSecurityApi(_transport);
   late final _supportApi = HttpSupportApi(_transport);
   @override
@@ -115,39 +118,6 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
     });
     return CatalogServicePage.fromJson(await _json(() => _get(uri)) as Map<String, dynamic>);
   }
-
-  // ---- home -------------------------------------------------------------------------------------------------------
-
-  @override
-  Future<HomeData> home(String lang) => homeInCity(lang, null);
-
-  @override
-  Future<HomeData> homeInCity(String lang, String? city) async =>
-      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', {'lang': lang, 'city': ?city}))) as Map<String, dynamic>);
-
-  @override
-  Future<HomeData> homeWithRecent(String lang, String? city, List<String> recent) async =>
-      HomeData.fromJson(await _json(() => _get(_recent(_u('/api/v1/me/home', {'lang': lang, 'city': ?city}), recent))) as Map<String, dynamic>);
-
-  @override
-  Future<HomeSectionPage> section(String key, {required String lang, String? city, int page = 0, List<String> recent = const []}) async => HomeSectionPage.fromJson(
-      await _json(() => _get(_recent(_u('/api/v1/me/home/sections/$key', {'lang': lang, 'city': ?city, 'page': '$page'}), recent))) as Map<String, dynamic>);
-
-  @override
-  Future<HomeMasterProfile> master(String id, {required String lang, String? city}) async =>
-      HomeMasterProfile.fromJson(await _json(() => _get(_u('/api/v1/me/catalog/masters/$id', {'lang': lang, 'city': ?city}))) as Map<String, dynamic>);
-
-  @override
-  Future<void> setMasterFavorite(String masterId, bool favorite) async {
-    await _json(() => http.Request(favorite ? 'PUT' : 'DELETE', _u('/api/v1/me/catalog/masters/$masterId/favorite'))..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
-
-  @override
-  Future<void> recordView(String serviceId) async {
-    await _json(() => http.Request('POST', _u('/api/v1/me/catalog/services/$serviceId/view'))..headers['Accept'] = 'application/json', ok: const {200, 204});
-  }
-
-  Uri _recent(Uri uri, List<String> recent) => recent.isEmpty ? uri : uri.replace(queryParameters: {...uri.queryParameters, 'recent': recent});
 
   @override
   Future<void> setFavorite(String serviceId, bool favorite) async {
