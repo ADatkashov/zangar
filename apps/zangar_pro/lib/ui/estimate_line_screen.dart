@@ -225,8 +225,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       SizedBox(height: _editing ? 6 : 8),
       ProTextInput(
         fieldKey: const Key('line-title'),
-        controller: _title,
-        inputFormatters: [LengthLimitingTextInputFormatter(120)],
+        controller: _title, inputFormatters: [LengthLimitingTextInputFormatter(120)],
         height: _editing ? 51 : 46,
         errorText: _titleError,
         onChanged: (_) => setState(() {}),

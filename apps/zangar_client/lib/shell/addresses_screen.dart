@@ -487,9 +487,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               _fieldLabel(Icons.location_on_outlined, s['addressStreetLabel']),
                               SizedBox(height: u(16)),
                               _field(
-                                key: const Key('address-street'),
-                                controller: _street,
-                                limit: 200,
+                                key: const Key('address-street'), controller: _street, limit: 200,
                                 errorText: _streetMissing ? s['streetRequired'] : null,
                                 onChanged: (v) {
                                   if (v != _programmaticStreet) _streetEdited = true;
@@ -722,8 +720,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     final c = ZHomeColors.of(context);
     return TextField(
       key: key,
-      controller: controller,
-      inputFormatters: [LengthLimitingTextInputFormatter(limit)],
+      controller: controller, inputFormatters: [LengthLimitingTextInputFormatter(limit)],
       onChanged: onChanged,
       style: zHomeText(size: u(30), color: c.ink, height: 1.25),
       decoration: InputDecoration(

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -48,12 +47,8 @@ public class AiMarketingService {
     private final ToolRegistry tools = ToolRegistry.stageOne();
     private final Map<String, AiBudget.Price> prices = Map.of("mock-1", new AiBudget.Price(0, 0));
 
-    /** Only the offline mock exists, so the prod profile has no provider and refuses instead of producing mock drafts. */
-    private final boolean providerAvailable;
-
     AiMarketingService(AiAssistantRepository repository, AiSettingsService settings, MarketingFlags flags, CampaignService campaigns,
-                       ObjectMapper mapper, Environment env) {
-        this.providerAvailable = !env.matchesProfiles("prod");
+                       ObjectMapper mapper) {
         this.repository = repository;
         this.settings = settings;
         this.flags = flags;
@@ -66,9 +61,6 @@ public class AiMarketingService {
 
     public PlanResult plan(String actor, String brief) {
         flags.require(FLAG);
-        if (!providerAvailable) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ai_unavailable", "The AI assistant is temporarily unavailable");
-        }
         Settings s = settings.settings();
         AutonomyPolicy.Limits limits = new AutonomyPolicy.Limits(s.autonomyLevel(), s.emergencyStop(), s.externalOpsEnabled(),
                 s.autopilotEnabled(), s.maxDailySpendTenge(), s.maxTotalSpendTenge(), 0, 0, Set.of(), null);
