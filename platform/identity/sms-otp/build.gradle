@@ -12,8 +12,8 @@ dependencies {
     compileOnly "org.keycloak:keycloak-server-spi-private:${kc}"
     compileOnly "org.keycloak:keycloak-services:${kc}"
     compileOnly "org.keycloak:keycloak-core:${kc}"
-    compileOnly 'io.micrometer:micrometer-core:1.14.4'   // provided by Keycloak (Quarkus) at runtime
-    testImplementation 'io.micrometer:micrometer-core:1.14.4'
+    compileOnly 'io.micrometer:micrometer-core:1.18.1'   // provided by Keycloak (Quarkus) at runtime
+    testImplementation 'io.micrometer:micrometer-core:1.18.1'
     compileOnly 'jakarta.ws.rs:jakarta.ws.rs-api:3.1.0'
     compileOnly 'jakarta.annotation:jakarta.annotation-api:2.1.1'
     jandexTool 'io.smallrye:jandex:3.2.3'
