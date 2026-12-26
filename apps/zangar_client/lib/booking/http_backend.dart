@@ -119,13 +119,11 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   // ---- home -------------------------------------------------------------------------------------------------------
 
   @override
-  Future<HomeData> home(String lang) => _home({'lang': lang});
+  Future<HomeData> home(String lang) => homeInCity(lang, null);
 
   @override
-  Future<HomeData> homeInCity(String lang, String city) => _home({'lang': lang, 'city': city});
-
-  Future<HomeData> _home(Map<String, String> q) async =>
-      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', q))) as Map<String, dynamic>);
+  Future<HomeData> homeInCity(String lang, String? city) async =>
+      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', {'lang': lang, 'city': ?city}))) as Map<String, dynamic>);
 
   @override
   Future<void> setFavorite(String serviceId, bool favorite) async {
@@ -230,10 +228,8 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   // ---- catalog -----------------------------------------------------------------------------------------------------
 
   @override
-  Future<List<ServiceOffer>> listServices() async => servicesInCity(await _transport.profileCity(city));
-
-  Future<List<ServiceOffer>> servicesInCity(String city, {String? category}) async {
-    final uri = _u('/api/v1/services', {'city': city, 'category': ?category});
+  Future<List<ServiceOffer>> listServices() async {
+    final uri = _u('/api/v1/services', {'city': await _transport.profileCity(city)});
     final body = await _json(() => _get(uri)) as List<dynamic>;
     final offers = [for (final o in body) _offer(o as Map<String, dynamic>)];
     for (final o in offers) {

@@ -78,7 +78,7 @@ class HomeController extends ChangeNotifier {
     final api = _api;
     if (city == null || api is! GuestHomeApi) return api.home(lang);
     try {
-      return await (api as GuestHomeApi).homeInCity(lang, city);
+      return await api.homeInCity(lang, city);
     } on BookingApiException catch (e) {
       if (e.code != 'city_not_found') rethrow;
       await _guestCities!.setGuestCity(null);
