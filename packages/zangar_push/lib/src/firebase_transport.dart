@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'apns_token.dart';
+import 'channels.dart';
 import 'models.dart';
 import 'transport.dart';
 
@@ -19,10 +20,10 @@ const pushInitializationSettings = InitializationSettings(
 
 /// How a message received in the foreground is shown. The category doubles as the iOS thread (grouping) id.
 @visibleForTesting
-NotificationDetails foregroundDetails(String? channel) {
+NotificationDetails foregroundDetails(String? channel, [String language = 'ru']) {
   final id = pushChannelIds.contains(channel) ? channel! : pushChannelId;
   return NotificationDetails(
-    android: AndroidNotificationDetails(id, 'ZANGAR', icon: 'ic_stat_zangar', importance: Importance.high, priority: Priority.high),
+    android: AndroidNotificationDetails(id, pushChannelNames(language)[id]!, icon: 'ic_stat_zangar', importance: Importance.high, priority: Priority.high),
     iOS: DarwinNotificationDetails(
       presentBanner: true,
       presentList: true,
@@ -34,12 +35,27 @@ NotificationDetails foregroundDetails(String? channel) {
 }
 
 /// The real Firebase (Android FCM, iOS FCM over APNs) implementation. Mock transports exist only in tests.
-class FirebaseTransport implements PushTransport {
+class FirebaseTransport implements LocalizedPushTransport {
   FirebaseTransport({FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _local;
   final _opened = StreamController<PushMessage>.broadcast();
   bool _ready = false;
+  String _language = 'ru';
+
+  @override
+  Future<void> setLanguage(String language) async {
+    if (language == _language) return;
+    _language = language;
+    if (_ready) await _createChannels();
+  }
+
+  Future<void> _createChannels() async {
+    final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    for (final channel in pushChannelNames(_language).entries) {
+      await android?.createNotificationChannel(AndroidNotificationChannel(channel.key, channel.value, importance: Importance.high));
+    }
+  }
 
   @override
   Future<void> initialize() async {
@@ -60,11 +76,7 @@ class FirebaseTransport implements PushTransport {
         if (m != null) _opened.add(m);
       },
     );
-    final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelId, 'ZANGAR', importance: Importance.high));
-    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelOrders, 'Заказы / Orders', importance: Importance.high));
-    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelReminders, 'Напоминания / Reminders', importance: Importance.high));
-    await android?.createNotificationChannel(const AndroidNotificationChannel(pushChannelSupport, 'Поддержка / Support', importance: Importance.high));
+    await _createChannels();
     // iOS: FCM must not show its own foreground banner, the local notification in [showForeground] is the only one.
     // The option is persisted by the plugin, so it is stated explicitly.
     if (defaultTargetPlatform == TargetPlatform.iOS) await _fm.setForegroundNotificationPresentationOptions();
@@ -117,7 +129,7 @@ class FirebaseTransport implements PushTransport {
         id: m.eventId.hashCode & 0x7fffffff,
         title: m.title ?? 'ZANGAR',
         body: m.body,
-        notificationDetails: foregroundDetails(m.channel),
+        notificationDetails: foregroundDetails(m.channel, _language),
         payload: jsonEncode(m.toData()),
       );
 

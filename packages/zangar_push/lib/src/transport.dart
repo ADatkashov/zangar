@@ -25,3 +25,10 @@ abstract interface class PushTransport {
   /// Invalidates the device token so the previous account can never be notified again, even if the revoke call was offline.
   Future<void> deleteToken();
 }
+
+/// A transport whose user-visible system strings (Android notification channel names) follow the app language. Kept separate
+/// from [PushTransport] so other implementations stay valid without it.
+abstract interface class LocalizedPushTransport implements PushTransport {
+  /// `ru`, `kk` or `en`. Safe before and after [initialize]; channels that already exist are renamed, their ids stay.
+  Future<void> setLanguage(String language);
+}
