@@ -1,5 +1,12 @@
 # Next task
 
+## Hardcode audit follow-up, 2026-12-26
+- Merged: #973 `11462ef` (OTP 5 per phone per hour, bounded DEV elevation, OTP SMS RU/KK/EN), #974 `cb8a70a` (Client city, push channel languages and `ui_locales`, Android release signing, iOS runner recovery). #975 carries versions, city time, DEV URLs in `.github/dev.env`, input limits, `prod` mock refusals and the emulator smoke retry.
+- Identity DEV deployed from `11462ef` (run 51941368740, previous digest `sha256:da5b0d1e…2715bf`); OTP limits restored to the base 5 per hour, drift check IN SYNC.
+- DEV city data checked read only: nothing provably wrong, nothing written.
+- Open owner actions: audit report "Open items" (Android keys, TestFlight secrets, real call/invite and AI providers).
+- Next: deploy Home Services to DEV, smoke, E2E of the four apps.
+
 ## Hardcode audit, 2026-12-26
 - Report and open owner decisions: `docs/engineering/hardcode-audit/README.md`; rules and CI gate: `docs/engineering/HARDCODE.md` (`scripts/hardcode_quality.py`, no baseline).
 - Behaviour change: Business now sends the company profile city with a new service instead of always `almaty`. Check DEV data for services created earlier.
