@@ -94,6 +94,15 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   );
 }
 
+/// Unsaved input of an editor that lives inside a shell section (not on its own route): the shell asks before it
+/// leaves that section, and [discard] throws the draft away when the operator confirms.
+class SectionDraftGuard {
+  bool Function()? isDirty;
+  VoidCallback? discard;
+
+  bool get dirty => isDirty?.call() ?? false;
+}
+
 /// Asks whether to discard unsaved input. Returns true to discard, false/null to stay.
 Future<bool?> confirmDiscard(BuildContext context) {
   final s = Strings.of(context);

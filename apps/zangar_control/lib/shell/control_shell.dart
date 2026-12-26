@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../applications/applications_api.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
+import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../account/account_security_api.dart';
@@ -11,9 +12,11 @@ import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import 'section_stack.dart';
 import 'section_back.dart';
+import 'unsaved_guard.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
 import '../ui/geography_screen.dart';
+import '../ui/home/home_management_screen.dart';
 import '../ui/marketing_screen.dart';
 import '../ui/business_screen.dart';
 import '../ui/finance_screen.dart';
@@ -23,13 +26,12 @@ import '../ui/admins/admins_screen.dart';
 import '../ui/clients_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
-import '../ui/queue_screen.dart';
 import '../ui/specialists_screen.dart';
 import '../ui/strings.dart';
-import '../ui/support_queue_screen.dart';
 import 'app_settings.dart';
 import 'overview_screen.dart';
 import 'control_section.dart';
+import 'disputes_support_section.dart';
 import 'profile_screen.dart';
 import '../ui/control_palette.dart';
 
@@ -52,6 +54,7 @@ class ControlShell extends StatefulWidget {
     this.banners,
     this.accountSecurity,
     this.access,
+    this.home,
     required this.settings,
     required this.onSignOut,
   });
@@ -71,6 +74,9 @@ class ControlShell extends StatefulWidget {
 
   /// Home banners; the marketing section shows an honest blocked state when absent.
   final BannersApi? banners;
+
+  /// Client Home management; the section shows an honest blocked state when absent.
+  final HomeManagementApi? home;
 
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
   final AccountSecurityApi? accountSecurity;
@@ -92,8 +98,16 @@ class _ControlShellState extends State<ControlShell> {
   ControlSection _section = ControlSection.overview;
   bool _collapsed = false;
   int _disputesSegment = 0; // 0 = disputes, 1 = support
+  final _homeDraft = SectionDraftGuard();
 
-  void _select(ControlSection section) => setState(() => _section = section);
+  /// Leaving an unsaved Home layout asks first: a section left for long is rebuilt and would lose the draft.
+  Future<void> _select(ControlSection section) async {
+    if (_section == ControlSection.homeScreen && section != _section && _homeDraft.dirty) {
+      if (await confirmDiscard(context) != true || !mounted) return;
+      _homeDraft.discard?.call();
+    }
+    setState(() => _section = section);
+  }
 
   Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
     didPop: didPop,
@@ -162,6 +176,17 @@ class _ControlShellState extends State<ControlShell> {
       key: const Key('section-catalog'),
       catalog: widget.catalog!, access: widget.access,
     ),
+    ControlSection.homeScreen => widget.home != null && widget.catalog != null
+        ? HomeManagementScreen(
+            key: const Key('section-home-screen'),
+            api: widget.home!,
+            catalog: widget.catalog!,
+            banners: widget.banners,
+            guard: _homeDraft,
+            onGoHome: () => _select(ControlSection.overview),
+            onGoSettings: () => _select(ControlSection.settings),
+          )
+        : _blocked(s, ControlSection.homeScreen, Icons.dashboard_customize_outlined, 'blockedHomeScreen'),
     ControlSection.finance => widget.orders != null
         ? FinanceScreen(
             key: const Key('section-finance'),
@@ -175,55 +200,14 @@ class _ControlShellState extends State<ControlShell> {
             Icons.account_balance_wallet_outlined,
             'blockedFinance',
           ),
-    ControlSection.disputesSupport => Column(
+    ControlSection.disputesSupport => DisputesSupportSection(
       key: const Key('section-disputes-support'),
-      children: [
-        SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.md,
-                vertical: ZSpace.xs,
-              ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: ZSpace.xs),
-                  child: ChoiceChip(
-                    key: const Key('seg-disputes'),
-                    label: Text(s['tabQueue']),
-                    selected: _disputesSegment == 0,
-                    onSelected: (_) => setState(() => _disputesSegment = 0),
-                  ),
-                ),
-                ChoiceChip(
-                  key: const Key('seg-support'),
-                  label: Text(s['tabSupport']),
-                  selected: _disputesSegment == 1,
-                  onSelected: (_) => setState(() => _disputesSegment = 1),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Expanded(
-          child: _disputesSegment == 0
-              ? QueueScreen(
-                  key: const Key('tab-body-queue'),
-                  api: widget.api,
-                  onGoHome: () => _select(ControlSection.overview),
-                  onGoSettings: () => _select(ControlSection.settings),
-                )
-              : SupportQueueScreen(
-                  key: const Key('tab-body-support'),
-                  api: widget.support,
-                  onGoHome: () => _select(ControlSection.overview),
-                  onGoSettings: () => _select(ControlSection.settings),
-                ),
-        ),
-      ],
+      disputes: widget.api,
+      support: widget.support,
+      segment: _disputesSegment,
+      onSegment: (v) => setState(() => _disputesSegment = v),
+      onGoHome: () => _select(ControlSection.overview),
+      onGoSettings: () => _select(ControlSection.settings),
     ),
     ControlSection.reviews =>
       widget.reviews == null
@@ -369,8 +353,9 @@ class _ControlShellState extends State<ControlShell> {
                         key: Key(d.key),
                         borderRadius: BorderRadius.circular(10),
                         onTap: () {
-                          _select(d);
+                          // The drawer closes first, so a discard question is not popped instead of it.
                           if (popOnSelect) Navigator.of(context).pop();
+                          _select(d);
                         },
                         child: Container(
                           padding: EdgeInsets.symmetric(

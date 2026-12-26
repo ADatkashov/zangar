@@ -20,7 +20,7 @@ public class FavoriteRepository {
         String title = language.equals("ru") ? "o.title" : "coalesce(o.title_" + language + ", o.title)";
         String summary = language.equals("ru") ? "o.summary" : "coalesce(o.summary_" + language + ", o.summary)";
         return jdbc.sql("""
-                SELECT o.id, %s AS title, %s AS summary, o.category_id, o.price_from, o.price_type, o.currency,
+                SELECT o.id, %s AS title, %s AS summary, o.category_id, offer_price(o.id, o.price_type, o.price_from) AS price_from, o.price_type, o.currency,
                        coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
                                  ORDER BY g.sort_order, g.id LIMIT 1), o.image_key) AS image_key,
                        rt.rating, coalesce(rt.n, 0) AS reviews, true AS favorite

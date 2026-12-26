@@ -3,9 +3,9 @@ import 'package:zangar_control/shell/control_section.dart';
 
 void main() {
   test('all 14 sections have unique keys and labels', () {
-    expect(ControlSection.values, hasLength(14));
-    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(14));
-    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(14));
+    expect(ControlSection.values, hasLength(15));
+    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(15));
+    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(15));
   });
 
   test(

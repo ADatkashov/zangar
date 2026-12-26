@@ -77,8 +77,8 @@ public class CatalogBrowseRepository {
                   AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
                   AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities))))
                   AND (:query = '' OR strpos(lower(concat_ws(' ', o.title, o.title_kk, o.title_en, o.summary, o.summary_kk, o.summary_en)), lower(:query)) > 0)
-                  AND (CAST(:minPrice AS integer) IS NULL OR o.price_from >= :minPrice)
-                  AND (CAST(:maxPrice AS integer) IS NULL OR o.price_from <= :maxPrice)
+                  AND (CAST(:minPrice AS integer) IS NULL OR offer_price(o.id, o.price_type, o.price_from) >= :minPrice)
+                  AND (CAST(:maxPrice AS integer) IS NULL OR offer_price(o.id, o.price_type, o.price_from) <= :maxPrice)
                   AND (CAST(:minRating AS numeric) IS NULL OR rt.rating >= :minRating)
                 """;
         long total = jdbc.sql("SELECT count(*) FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id "
@@ -89,7 +89,7 @@ public class CatalogBrowseRepository {
                 .param("minPrice", minPrice).param("maxPrice", maxPrice).param("minRating", minRating)
                 .query(Long.class).single();
         List<ServiceItem> rows = jdbc.sql("""
-                SELECT o.id, %s AS title, %s AS summary, o.category_id, o.price_from, o.price_type, o.currency,
+                SELECT o.id, %s AS title, %s AS summary, o.category_id, offer_price(o.id, o.price_type, o.price_from) AS price_from, o.price_type, o.currency,
                        coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
                                  ORDER BY g.sort_order, g.id LIMIT 1), o.image_key) AS image_key,
                        rt.rating, coalesce(rt.n, 0) AS reviews,

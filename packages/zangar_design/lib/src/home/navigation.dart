@@ -23,7 +23,7 @@ class ZHomeNavBar extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: EdgeInsets.only(top: u(12), bottom: u(4)),
+            padding: EdgeInsets.only(top: u(20), bottom: u(12)),
             child: Row(
               children: [
                 for (var i = 0; i < items.length; i++)
@@ -51,7 +51,7 @@ class ZHomeNavBar extends StatelessWidget {
                                 maxLines: wrapLabels ? null : 1,
                                 overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis,
                                 style: zHomeText(
-                                  size: u(22.5),
+                                  size: u(26),
                                   weight: i == index ? FontWeight.w800 : FontWeight.w600,
                                   color: i == index ? c.accent : c.navIdle,
                                   height: 1.2,

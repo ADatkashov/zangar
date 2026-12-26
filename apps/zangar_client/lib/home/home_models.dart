@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'card_models.dart';
+
+export 'card_models.dart';
+
 /// What the Home screen shows, exactly as `GET /api/v1/me/home` returns it (see services/home-services/api/openapi.yaml).
 @immutable
 class HomeCity {
@@ -37,71 +41,121 @@ class HomeCategory {
   final String? icon;
 }
 
+/// One block to show, in the order Control set.
 @immutable
-class PopularService {
-  const PopularService({required this.id, required this.title, required this.priceFromTenge, required this.favorite, this.imageUrl, this.priceType = 'from'});
-  final String id;
-  final String title;
-  final int priceFromTenge;
-  final bool favorite;
-  final String? imageUrl;
+class HomeSection {
+  const HomeSection(this.key, {this.limit = 8, this.title});
+  final String key;
+  final int limit;
 
-  /// How the price is read: `fixed`, `from`, `negotiable` or `after_diagnostics` (the same rule as on the service details screen).
-  final String priceType;
+  /// A curated name that replaces the app's own heading.
+  final String? title;
 
-  PopularService withFavorite(bool value) => PopularService(id: id, title: title, priceFromTenge: priceFromTenge, favorite: value, imageUrl: imageUrl, priceType: priceType);
-
-  /// The server image URL carries a short-lived signature; its path alone identifies the picture, so the image cache keys on it.
-  String? get imageCacheKey => imageUrl == null ? null : _stable(imageUrl!);
+  static const defaultOrder = ['banners', 'categories', 'popular', 'masters', 'seasonal', 'offers', 'recommended', 'recent', 'repeat', 'new'];
 }
 
-String _stable(String url) {
-  final u = Uri.parse(url);
-  return '${u.host}${u.path}';
-}
+/// The blocks that list service cards and can be opened in full ("All").
+const serviceBlocks = {'popular', 'new', 'seasonal', 'recommended', 'recent'};
 
 @immutable
 class HomeData {
-  const HomeData({required this.city, required this.unread, required this.banners, required this.categories, required this.popular});
+  const HomeData({
+    required this.city,
+    required this.unread,
+    this.banners = const [],
+    this.categories = const [],
+    this.popular = const [],
+    this.masters = const [],
+    this.seasonal = const [],
+    this.offers = const [],
+    this.recommended = const [],
+    this.recent = const [],
+    this.repeats = const [],
+    this.newServices = const [],
+    this._sections,
+  });
+
   final HomeCity city;
   final int unread;
   final List<HomeBanner> banners;
   final List<HomeCategory> categories;
-  final List<PopularService> popular;
+  final List<HomeCard> popular;
+  final List<HomeMaster> masters;
+  final List<HomeCard> seasonal;
+  final List<HomeOffer> offers;
+  final List<HomeCard> recommended;
+  final List<HomeCard> recent;
+  final List<HomeRepeat> repeats;
+  final List<HomeCard> newServices;
+  final List<HomeSection>? _sections;
 
-  HomeData copyWith({List<PopularService>? popular}) => HomeData(city: city, unread: unread, banners: banners, categories: categories, popular: popular ?? this.popular);
+  /// The blocks in display order. A server that names none is shown in the reference order.
+  List<HomeSection> get sections => _sections ?? [for (final k in HomeSection.defaultOrder) HomeSection(k)];
+
+  List<HomeCard> cardsOf(String key) => switch (key) {
+        'popular' => popular,
+        'seasonal' => seasonal,
+        'recommended' => recommended,
+        'recent' => recent,
+        'new' => newServices,
+        _ => const [],
+      };
+
+  /// What the screen shows as the favourite state of a service; null when it is on no card.
+  bool? favoriteOf(String serviceId) => [popular, seasonal, recommended, recent, newServices].expand((l) => l).where((c) => c.id == serviceId).firstOrNull?.favorite;
+
+  /// Applies [value] (by service id) to every card list.
+  HomeData withFavorites(Map<String, bool> value) {
+    List<HomeCard> apply(List<HomeCard> list) => [for (final c in list) value.containsKey(c.id) ? c.withFavorite(value[c.id]!) : c];
+    return copyWith(popular: apply(popular), seasonal: apply(seasonal), recommended: apply(recommended), recent: apply(recent), newServices: apply(newServices));
+  }
+
+  HomeData withMasterFavorite(String masterId, bool value) => copyWith(masters: [for (final m in masters) m.master.id == masterId ? m.withFavorite(value) : m]);
+
+  HomeData copyWith({List<HomeCard>? popular, List<HomeCard>? seasonal, List<HomeCard>? recommended, List<HomeCard>? recent, List<HomeCard>? newServices, List<HomeMaster>? masters}) => HomeData(
+        city: city,
+        unread: unread,
+        banners: banners,
+        categories: categories,
+        popular: popular ?? this.popular,
+        masters: masters ?? this.masters,
+        seasonal: seasonal ?? this.seasonal,
+        offers: offers,
+        recommended: recommended ?? this.recommended,
+        recent: recent ?? this.recent,
+        repeats: repeats,
+        newServices: newServices ?? this.newServices,
+        sections: _sections,
+      );
 
   static HomeData fromJson(Map<String, dynamic> j) {
     final c = j['city'] as Map<String, dynamic>;
     return HomeData(
       city: HomeCity(slug: c['slug'] as String, name: c['name'] as String),
       unread: (j['unreadNotifications'] as num).toInt(),
-      banners: [
-        for (final b in (j['banners'] as List<dynamic>).cast<Map<String, dynamic>>())
-          HomeBanner(
-            id: b['id'] as String,
-            title: b['title'] as String,
-            subtitle: b['subtitle'] as String,
-            cta: b['cta'] as String,
-            imageUrl: b['imageUrl'] as String?,
-            action: BannerAction(type: (b['action'] as Map<String, dynamic>)['type'] as String, target: (b['action'] as Map<String, dynamic>)['target'] as String?),
-          ),
-      ],
-      categories: [
-        for (final k in (j['categories'] as List<dynamic>).cast<Map<String, dynamic>>())
-          HomeCategory(id: k['id'] as String, title: k['title'] as String, icon: k['icon'] as String?),
-      ],
-      popular: [
-        for (final p in (j['popular'] as List<dynamic>).cast<Map<String, dynamic>>())
-          PopularService(
-            id: p['id'] as String,
-            title: p['title'] as String,
-            priceFromTenge: (p['priceFrom'] as num).toInt(),
-            favorite: p['favorite'] as bool,
-            imageUrl: p['imageUrl'] as String?,
-            priceType: (p['priceType'] as String?) ?? 'from',
-          ),
-      ],
+      sections: j['sections'] == null
+          ? null
+          : cardList(j['sections'], (s) => HomeSection(s['key'] as String, limit: (s['limit'] as num).toInt(), title: s['title'] as String?)),
+      banners: cardList(
+        j['banners'],
+        (b) => HomeBanner(
+          id: b['id'] as String,
+          title: b['title'] as String,
+          subtitle: b['subtitle'] as String,
+          cta: b['cta'] as String,
+          imageUrl: b['imageUrl'] as String?,
+          action: BannerAction(type: (b['action'] as Map<String, dynamic>)['type'] as String, target: (b['action'] as Map<String, dynamic>)['target'] as String?),
+        ),
+      ),
+      categories: cardList(j['categories'], (k) => HomeCategory(id: k['id'] as String, title: k['title'] as String, icon: k['icon'] as String?)),
+      popular: cardList(j['popular'], HomeCard.fromJson),
+      masters: cardList(j['masters'], HomeMaster.fromJson),
+      seasonal: cardList(j['seasonal'], HomeCard.fromJson),
+      offers: cardList(j['specialOffers'], HomeOffer.fromJson),
+      recommended: cardList(j['recommended'], HomeCard.fromJson),
+      recent: cardList(j['recentlyViewed'], HomeCard.fromJson),
+      repeats: cardList(j['repeatOrders'], HomeRepeat.fromJson),
+      newServices: cardList(j['newServices'], HomeCard.fromJson),
     );
   }
 }

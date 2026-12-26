@@ -35,7 +35,7 @@ public class PromoRedemptionRepository {
     }
 
     public Optional<Offer> findOffer(UUID offerId) {
-        return jdbc.sql("SELECT partner_id, price_type, price_from, active FROM service_offer WHERE id = :id").param("id", offerId)
+        return jdbc.sql("SELECT partner_id, price_type, offer_price(id, price_type, price_from) AS price_from, active FROM service_offer WHERE id = :id").param("id", offerId)
                 .query((rs, n) -> new Offer(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getBoolean(4)))
                 .optional();
     }

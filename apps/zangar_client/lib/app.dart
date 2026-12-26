@@ -121,6 +121,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   late final HomeController _home = HomeController(
     widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()),
     guestCities: _settings,
+    guestRecent: _settings,
     isGuest: () => widget.controller.phase != SignInPhase.signedIn,
   );
   late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());

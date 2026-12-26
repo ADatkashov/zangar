@@ -2,7 +2,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../home/home_models.dart' show homePeriodValid;
 import '../../marketing/banners_api.dart';
+import '../home/publication_window.dart';
 import '../strings.dart';
 
 /// Create/edit form of one Home banner (slot 084), hosted by a full-page route.
@@ -30,6 +32,8 @@ class BannerFormState extends State<BannerForm> {
   late final _sort = TextEditingController(text: '${widget.banner?.sortOrder ?? 100}');
   late final _cities = TextEditingController(text: widget.banner?.cities);
   late bool _active = widget.banner?.active ?? true;
+  late DateTime? _from = widget.banner?.startsAt;
+  late DateTime? _to = widget.banner?.endsAt;
   bool _busy = false;
   bool _error = false;
 
@@ -53,7 +57,7 @@ class BannerFormState extends State<BannerForm> {
       RegExp(r'^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$').hasMatch(_target.text.trim());
 
   bool get _valid =>
-      _order != null && _validCities && _validTarget &&
+      _order != null && _validCities && _validTarget && homePeriodValid(_from, _to) &&
       [_titleRu, _titleKk, _titleEn].every((c) => c.text.length <= 120) &&
       [_ctaRu, _ctaKk, _ctaEn].every((c) => c.text.length <= 40) &&
       [_subRu, _subKk, _subEn].every((c) => c.text.length <= 240) &&
@@ -127,6 +131,9 @@ class BannerFormState extends State<BannerForm> {
         sortOrder: _order!,
         active: _active,
         cities: _cities.text.trim(),
+        startsAt: _from,
+        endsAt: _to,
+        campaignId: widget.banner?.campaignId,
       ));
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
@@ -236,6 +243,16 @@ class BannerFormState extends State<BannerForm> {
               value: _active,
               onChanged: (v) => setState(() => _active = v),
             ),
+            PublicationWindow(
+              keyPrefix: 'mkt-window',
+              startsAt: _from,
+              endsAt: _to,
+              onChanged: (from, to) => setState(() {
+                _from = from;
+                _to = to;
+              }),
+            ),
+            const SizedBox(height: ZSpace.sm),
             Text(s['mktImageNote'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
             if (widget.banner != null) ...[
               const SizedBox(height: ZSpace.sm),

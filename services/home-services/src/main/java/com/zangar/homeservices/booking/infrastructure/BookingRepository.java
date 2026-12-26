@@ -34,7 +34,8 @@ public class BookingRepository {
     }
 
     public Optional<Offer> offerForBooking(UUID id) {
-        return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, price_from, currency, image_key "
+        return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, "
+                        + "offer_price(id, price_type, price_from) AS price_from, currency, image_key "
                         + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id")
                 .param("id", id).query(BookingRepository::bookingOfferRow).optional();
     }

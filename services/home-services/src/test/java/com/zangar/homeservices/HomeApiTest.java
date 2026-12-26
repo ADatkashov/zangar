@@ -79,10 +79,10 @@ class HomeApiTest extends IntegrationBase {
     }
 
     private JsonNode popular(String me, String id) throws Exception {
-        for (JsonNode n : body(mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn()).get("popular")) {
+        for (JsonNode n : body(mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk()).andReturn()).get("recommended")) {
             if (n.get("id").asString().equals(id)) return n;
         }
-        throw new AssertionError("service not in popular: " + id);
+        throw new AssertionError("service not in recommended: " + id);
     }
 
     private String offer(String biz, String city, String title, int price) throws Exception {
@@ -136,15 +136,14 @@ class HomeApiTest extends IntegrationBase {
                 .contentType("application/json").content("{\"serviceId\":\"" + demanded + "\",\"slot\":\"" + slot + "\",\"street\":\"ул. Абая 10\",\"apartment\":\"1\"}"))
                 .andExpect(status().isCreated());
 
-        // exactly this city's active offers, featured first, then live demand, then oldest first; the other city and the inactive offer are absent
+        // popular is what customers order: only the ordered service; the rest, featured or not, is not popular
         mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.popular.length()").value(4))
-                .andExpect(jsonPath("$.popular[0].id").value(featured)).andExpect(jsonPath("$.popular[0].priceFrom").value(6000))
-                .andExpect(jsonPath("$.popular[1].id").value(demanded)).andExpect(jsonPath("$.popular[1].priceFrom").value(5000))
-                .andExpect(jsonPath("$.popular[2].id").value(older)).andExpect(jsonPath("$.popular[2].priceFrom").value(3000))
-                .andExpect(jsonPath("$.popular[3].id").value(newer))
-                .andExpect(jsonPath("$.popular[?(@.id=='" + hidden + "')]").isEmpty())
-                .andExpect(jsonPath("$.popular[?(@.id=='" + elsewhere + "')]").isEmpty())
+                .andExpect(jsonPath("$.popular.length()").value(1))
+                .andExpect(jsonPath("$.popular[0].id").value(demanded)).andExpect(jsonPath("$.popular[0].priceFrom").value(5000))
+                .andExpect(jsonPath("$.recommended[0].id").value(featured))
+                .andExpect(jsonPath("$.newServices.length()").value(2))
+                .andExpect(jsonPath("$.newServices[?(@.id=='" + hidden + "')]").isEmpty())
+                .andExpect(jsonPath("$.newServices[?(@.id=='" + elsewhere + "')]").isEmpty())
                 .andExpect(jsonPath("$.popular[0].favorite").value(false));
 
         mvc.perform(put("/api/v1/me/favorites/" + featured).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isNoContent());
