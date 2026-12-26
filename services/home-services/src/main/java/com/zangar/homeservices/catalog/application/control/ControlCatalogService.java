@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.application.control;
 
+import com.zangar.homeservices.catalog.application.StorefrontChanged;
 import com.zangar.homeservices.catalog.application.ControlCatalogDtos.*;
 import com.zangar.homeservices.catalog.infrastructure.ControlCatalogRepository.Current;
 import com.zangar.homeservices.catalog.infrastructure.ControlCatalogRepository;
@@ -10,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,10 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 /** Control's catalog editor: create and edit a service on behalf of a partner, and its attributes. Every mutation is audited. */
 @Service
 public class ControlCatalogService {
+    private final ApplicationEventPublisher events;
     private final ControlCatalogRepository repo;
     private final ControlEventLog audit;
 
-    ControlCatalogService(ControlCatalogRepository repo, ControlEventLog audit) {
+    ControlCatalogService(ControlCatalogRepository repo, ControlEventLog audit, ApplicationEventPublisher events) {
+        this.events = events;
         this.repo = repo;
         this.audit = audit;
     }
@@ -59,6 +63,7 @@ public class ControlCatalogService {
 
     @Transactional
     public ServiceDetail create(Jwt actor, ServiceInput in) {
+        events.publishEvent(new StorefrontChanged());
         if (in.partnerId() == null) {
             throw unprocessable("partner_required", "A service belongs to a partner");
         }
@@ -87,6 +92,7 @@ public class ControlCatalogService {
 
     @Transactional
     public ServiceDetail update(Jwt actor, UUID id, ServiceInput in) {
+        events.publishEvent(new StorefrontChanged());
         Current current = repo.lock(id).orElseThrow(ControlCatalogService::notFound);
         if (in.partnerId() != null && !in.partnerId().equals(current.partnerId())) {
             throw unprocessable("partner_immutable", "A service cannot move to another partner");

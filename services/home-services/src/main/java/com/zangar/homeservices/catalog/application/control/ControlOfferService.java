@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.application.control;
 
+import com.zangar.homeservices.catalog.application.StorefrontChanged;
 import com.zangar.homeservices.catalog.application.CatalogDtos.*;
 import com.zangar.homeservices.catalog.application.OfferDtos.*;
 import com.zangar.homeservices.catalog.infrastructure.OfferCatalogRepository;
@@ -8,6 +9,7 @@ import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -16,11 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 /** Control's categories, the list of all offers, their visibility and moderation. */
 @Service
 public class ControlOfferService {
+    private final ApplicationEventPublisher events;
     private final OfferCatalogRepository repo;
     private final OfferLifecycleRepository lifecycle;
     private final ControlEventLog audit;
 
-    ControlOfferService(OfferCatalogRepository repo, OfferLifecycleRepository lifecycle, ControlEventLog audit) {
+    ControlOfferService(OfferCatalogRepository repo, OfferLifecycleRepository lifecycle, ControlEventLog audit, ApplicationEventPublisher events) {
+        this.events = events;
         this.repo = repo;
         this.lifecycle = lifecycle;
         this.audit = audit;
@@ -30,12 +34,14 @@ public class ControlOfferService {
 
     @Transactional
     public CategoryView createCategory(CategoryInput in) {
+        events.publishEvent(new StorefrontChanged());
         UUID id = repo.createCategory(in);
         return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
 
     @Transactional
     public CategoryView updateCategory(UUID id, CategoryInput in) {
+        events.publishEvent(new StorefrontChanged());
         if (!repo.updateCategory(id, in)) throw new ApiException(HttpStatus.NOT_FOUND, "category_not_found", "Category not found");
         return repo.categories(false).stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
@@ -44,6 +50,7 @@ public class ControlOfferService {
 
     @Transactional
     public List<ControlServiceView> setServiceActive(UUID id, boolean active) {
+        events.publishEvent(new StorefrontChanged());
         if (!repo.setOfferActive(id, active)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
         return repo.controlServices();
     }
@@ -51,6 +58,7 @@ public class ControlOfferService {
     /** Control decision on a service waiting for moderation (or a later change of mind). */
     @Transactional
     public void moderate(Jwt actor, UUID id, ModerationDecision d) {
+        events.publishEvent(new StorefrontChanged());
         boolean approve = "approve".equals(d.decision());
         if (!approve && (d.reason() == null || d.reason().isBlank())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "reason_required", "A rejection needs a reason");

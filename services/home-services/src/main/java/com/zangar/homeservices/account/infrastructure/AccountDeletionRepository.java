@@ -79,6 +79,7 @@ public class AccountDeletionRepository {
                 "DELETE FROM user_profile WHERE subject = :s",
                 "DELETE FROM user_address WHERE owner_subject = :s",
                 "DELETE FROM user_favorite WHERE subject = :s",
+                "DELETE FROM user_service_view WHERE subject = :s",
                 "DELETE FROM order_draft WHERE owner_subject = :s",
                 "DELETE FROM payment_method WHERE consumer_subject = :s",
                 "DELETE FROM notification_device WHERE subject = :s",

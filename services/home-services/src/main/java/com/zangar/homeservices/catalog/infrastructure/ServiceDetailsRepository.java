@@ -31,7 +31,7 @@ public class ServiceDetailsRepository {
         String title = l.equals("ru") ? "o.title" : "coalesce(o.title_" + l + ", o.title)";
         String summary = l.equals("ru") ? "o.summary" : "coalesce(o.summary_" + l + ", o.summary)";
         return jdbc.sql("SELECT o.id, " + title + ", " + summary + ", o.city, o.partner_id, c.id, c.title_" + l + ", o.image_key, rt.rating, coalesce(rt.n, 0),"
-                        + " o.price_from, o.price_type, o.currency, o.warranty_months, o.included,"
+                        + " offer_price(o.id, o.price_type, o.price_from), o.price_type, o.currency, o.warranty_months, o.included,"
                         + " EXISTS (SELECT 1 FROM user_favorite f WHERE f.subject = :s AND f.offer_id = o.id)"
                         + " FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id AND c.active"
                         + " LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b"
