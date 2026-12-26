@@ -89,4 +89,13 @@ class ProductionConfigGuardTest {
         String all = String.join("|", ProductionConfigGuard.violations(shipped(vars)::getProperty));
         assertFalse(all.contains("secret-host"), all);
     }
+
+    @Test
+    void theDevRealmIsRejected() {
+        var props = new java.util.HashMap<String, String>();
+        props.put("zangar.security.issuer", "https://id.example.test/realms/zangar-dev/");
+        assertTrue(String.join("|", ProductionConfigGuard.violations(props::get)).contains("must not be the DEV realm"));
+        props.put("zangar.security.issuer", "https://id.example.test/realms/zangar");
+        assertFalse(String.join("|", ProductionConfigGuard.violations(props::get)).contains("DEV realm"));
+    }
 }
