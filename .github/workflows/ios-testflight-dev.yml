@@ -1,4 +1,6 @@
 name: iOS TestFlight DEV
+# The title carries the judged commit: a workflow_run's own head_sha is only the branch tip.
+run-name: iOS TestFlight DEV ${{ github.event.workflow_run.name || inputs.app }} ${{ github.event.workflow_run.head_sha || github.sha }}
 # Signed DEV builds to TestFlight (internal testers only), only from a green main of this
 # repository. Each successful app workflow publishes its own app. Secrets live in the
 # `testflight-dev` environment; see docs/mobile/IOS_OWNER_ACTIONS.md. Never submits to the App Store.

@@ -2,9 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../checkout/scope.dart';
-import '../shell/city_api.dart';
-import '../shell/city_picker_screen.dart';
+import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart';
 import '../shell/user_profile.dart';
 import '../ui/ref_colors.dart';
@@ -62,16 +60,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
   }
 
-  Future<void> _chooseCity() async {
-    final api = CheckoutScope.of(context).api;
-    final home = ShellScope.of(context).home;
-    final cities = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => CityPickerScreen(api: cities, lang: Strings.of(context).lang, currentSlug: home.data?.city.slug)),
-    );
-    if (changed == true) await home.refresh();
-  }
-
   /// Reference layout: the caption sits above a lilac-bordered field.
   Widget _labelled(String label, Widget field) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -113,10 +101,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         builder: (context, _) => InkWell(
           key: const Key('reg-city'),
           borderRadius: BorderRadius.circular(14),
-          onTap: _chooseCity,
+          onTap: () => openCityPicker(context),
           child: InputDecorator(
             decoration: _decoration(Icons.location_on_outlined, suffix: const Icon(Icons.keyboard_arrow_down_rounded)),
-            child: Text(home.data?.city.name ?? s['regCityChoose']),
+            child: Text(home.cityName ?? s['regCityChoose']),
           ),
         ),
       ),

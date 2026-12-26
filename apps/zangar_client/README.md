@@ -39,4 +39,4 @@ Known limits: custom scheme `zangar://` can be claimed by another installed app 
 Report which steps passed, the Android/One UI version and any screen that looked wrong.
 
 ## Build locally
-`flutter pub get && flutter analyze && flutter test && flutter build apk --release` (Flutter 3.50.1, JDK 17, Android SDK 36). CI: `.github/workflows/client-app.yml`.
+`flutter pub get && flutter analyze && flutter test && flutter build apk --release --dart-define=ZANGAR_ENV=DEV` (Flutter 3.50.1, JDK 17, Android SDK 36). CI: `.github/workflows/client-app.yml`.

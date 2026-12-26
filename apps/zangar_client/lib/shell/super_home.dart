@@ -11,8 +11,6 @@ import '../home/home_models.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import '../checkout/scope.dart';
-import 'city_api.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
 import 'scope.dart';
@@ -72,7 +70,7 @@ class _SuperHomeState extends State<SuperHome> {
     setState(() {});
   }
 
-  void _openService(String id) => openServiceDetails(context, id, city: _home!.data?.city.slug);
+  void _openService(String id) => openServiceDetails(context, id, city: _home!.citySlug);
 
   void _banner(HomeBanner b) {
     switch (b.action.type) {
@@ -121,11 +119,11 @@ class _SuperHomeState extends State<SuperHome> {
                   padding: EdgeInsets.fromLTRB(u(32), u(14), u(32), u(30)),
                   children: [
                     ZHomeHeader(
-                      cityName: data?.city.name ?? '',
+                      cityName: home.cityName ?? '',
                       unread: data?.unread ?? 0,
                       bellLabel: s['notifications'],
                       onBell: _openNotifications,
-                      onCity: () => _openCityPicker(context),
+                      onCity: () => openCityPicker(context),
                     ),
                     SizedBox(height: u(16)),
                     ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true)),
@@ -139,17 +137,6 @@ class _SuperHomeState extends State<SuperHome> {
         }),
       );
     });
-  }
-
-  Future<void> _openCityPicker(BuildContext context) async {
-    final api = CheckoutScope.of(context).api;
-    final citiesApi = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => CityPickerScreen(api: citiesApi, lang: Strings.of(context).lang, currentSlug: _home?.data?.city.slug),
-      ),
-    );
-    if (changed == true) await _home?.refresh();
   }
 
   List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data, double Function(double) u) {

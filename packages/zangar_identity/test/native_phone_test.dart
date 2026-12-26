@@ -255,4 +255,22 @@ void main() {
     await s.verifyPhoneCode(b, '123456');
     expect(s.state, AuthState.authenticated);
   });
+
+  test('every code request, a resend included, carries the current app language; an unknown one is left out', () async {
+    final n = FakeNative();
+    String? language;
+    final s = make(n)..language = () => language;
+    for (final code in ['ru', 'kk', 'en']) {
+      language = code;
+      await s.requestPhoneCode('+77010000001');
+      expect(n.bodies.last['ui_locales'], code);
+    }
+    for (final code in [null, 'de']) {
+      language = code;
+      await s.requestPhoneCode('+77010000001');
+      expect(n.bodies.last.containsKey('ui_locales'), isFalse);
+    }
+    await make(n).requestPhoneCode('+77010000001');
+    expect(n.bodies.last.containsKey('ui_locales'), isFalse);
+  });
 }

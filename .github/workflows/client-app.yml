@@ -14,6 +14,7 @@ on:
       - '.github/workflows/client-app.yml'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
+      - 'scripts/android/**'
   push:
     branches: [main]
     paths:
@@ -27,6 +28,7 @@ on:
       - '.github/workflows/client-app.yml'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/emulator-smoke.sh'
+      - 'scripts/android/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -112,6 +114,11 @@ jobs:
       - run: flutter pub get
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER=${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }} --dart-define=ZANGAR_HOME_SERVICES_URL=${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+      - name: A release build that is not DEV must refuse the debug key
+        working-directory: apps/zangar_client/android
+        run: |
+          if output=$(./gradlew :app:verifyReleaseSigning 2>&1); then echo "::error::a non-DEV release build was accepted"; exit 1; fi
+          grep -q 'Android release signing is not configured' <<< "$output" || { echo "$output"; exit 1; }
       - name: Checksum and manifest evidence
         run: |
           cd build/app/outputs/flutter-apk

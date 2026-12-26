@@ -91,6 +91,19 @@ class CatalogService {
   final int reviewCount;
   final bool favorite;
 
+  factory CatalogService.fromJson(Map<String, dynamic> j) => CatalogService(
+    id: j['id'] as String,
+    title: j['title'] as String,
+    description: j['description'] as String,
+    categoryId: j['categoryId'] as String?,
+    priceFromTenge: (j['priceFrom'] as num).toInt(),
+    priceType: j['priceType'] as String,
+    imageUrl: j['imageUrl'] as String?,
+    rating: (j['rating'] as num?)?.toDouble(),
+    reviewCount: (j['reviewCount'] as num).toInt(),
+    favorite: j['favorite'] as bool,
+  );
+
   CatalogService withFavorite(bool value) => CatalogService(
     id: id,
     title: title,
@@ -131,18 +144,7 @@ class CatalogServicePage {
         items: [
           for (final item
               in (json['items'] as List).cast<Map<String, dynamic>>())
-            CatalogService(
-              id: item['id'] as String,
-              title: item['title'] as String,
-              description: item['description'] as String,
-              categoryId: item['categoryId'] as String?,
-              priceFromTenge: (item['priceFrom'] as num).toInt(),
-              priceType: item['priceType'] as String,
-              imageUrl: item['imageUrl'] as String?,
-              rating: (item['rating'] as num?)?.toDouble(),
-              reviewCount: (item['reviewCount'] as num).toInt(),
-              favorite: item['favorite'] as bool,
-            ),
+            CatalogService.fromJson(item),
         ],
         hasMore: json['hasMore'] as bool,
       );

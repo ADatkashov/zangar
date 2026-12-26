@@ -12,3 +12,9 @@ abstract interface class HomeApi {
   /// One catalog service, to open it from a popular card or a banner.
   Future<ServiceOffer> service(String id);
 }
+
+/// The Home call for a visitor without a profile, whose chosen city therefore travels with the request.
+abstract interface class GuestHomeApi implements HomeApi {
+  /// Fails with `city_not_found` when the city is no longer served.
+  Future<HomeData> homeInCity(String lang, String? city);
+}

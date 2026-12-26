@@ -25,6 +25,13 @@ Owner actions (Apple, Firebase, App Store Connect): [IOS_OWNER_ACTIONS.md](IOS_O
 - `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps.
 - `ios-testflight-dev.yml`: internal-only TestFlight upload after the app pipeline, Architecture Gate and Secret Scan pass on main.
 - `ios-testflight-prod.yml`: manual, approval-gated, TestFlight only. Nothing submits to the public App Store.
+- `ios-runner-recovery.yml`: recovery from GitHub macOS capacity shortages ("The job was not acquired by Runner of type hosted"), see below.
+
+### Runner capacity recovery
+
+All `ios.yml` failures up to 2026-12-26 were jobs that never got a runner; 7 of 14 manual re-runs hit the shortage again. After a failed push run of `ios.yml` on main, `scripts/ios/runner_recovery.py` re-runs the failed jobs only if every one of them has no runner, no steps and GitHub's "not acquired" annotation; it waits 10 minutes first and stops after 3 attempts in total. Once a re-run (automatic or manual) is green, it re-runs the TestFlight DEV runs of that commit where only `Green main gate` failed; the gate checks everything again and still skips a commit superseded by a newer one. PR runs are not re-run automatically: use "Re-run failed jobs" (and then re-run the Architecture Gate if it already failed).
+
+`max-parallel` is deliberately not set: jobs were also lost with no other macOS job of this repository running, and serialising the matrix would only lengthen runs.
 
 ## Status (2026-12-24)
 Evidence: `iOS build` run 51665701727 on PR #927 (head 49d96eb, macos-26): unsigned release device build, simulator build, install and launch in light and dark; screenshots are the run's `zangar-<app>-ios-simulator` artifacts (30 days).

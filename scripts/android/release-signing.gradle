@@ -1,0 +1,95 @@
+// Release signing of the four Android apps (applied by each apps/*/android/app/build.gradle.kts).
+// Owner guide: docs/mobile/ANDROID_SIGNING.md. Rules, all fail closed:
+//  * a configured release keystore signs `release`;
+//  * without one, the debug key is used only for an APK built with --dart-define=ZANGAR_ENV=DEV;
+//  * any other release build, and every app bundle (store format), stops with an error.
+// The keystore and passwords come from ZANGAR_ANDROID_* environment variables or the untracked android/key.properties.
+// Nothing here prints a password.
+import java.security.KeyStore
+
+// Flutter passes --dart-define values as the `dart-defines` project property: base64 entries, comma separated.
+// As in Dart, the last definition of a name wins.
+def zangarEnv = null
+(project.findProperty('dart-defines') ?: '').toString().split(',').findAll { it }.each { entry ->
+    def define = new String(Base64.decoder.decode(entry), 'UTF-8')
+    if (define.startsWith('ZANGAR_ENV=')) zangarEnv = define.substring('ZANGAR_ENV='.length())
+}
+def devBuild = zangarEnv == 'DEV'
+
+// Environment variables and key.properties are never mixed: any ZANGAR_ANDROID_* variable selects the environment.
+def fromEnv = [
+    storeFile: System.getenv('ZANGAR_ANDROID_KEYSTORE_PATH'),
+    storePassword: System.getenv('ZANGAR_ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('ZANGAR_ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('ZANGAR_ANDROID_KEY_PASSWORD'),
+]
+def source = fromEnv
+def propertiesFile = rootProject.file('key.properties')
+if (!fromEnv.values().any { it } && propertiesFile.exists()) {
+    def properties = new Properties()
+    propertiesFile.withInputStream { properties.load(it) }
+    source = fromEnv.keySet().collectEntries { [(it): properties.getProperty(it)] }
+}
+
+def configured = source.values().any { it }
+def missing = ['storeFile', 'storePassword', 'keyAlias'].findAll { !source[it] }
+def keystore = source.storeFile ? rootProject.file(source.storeFile) : null
+def keyPassword = source.keyPassword ?: source.storePassword // PKCS12 keystores use one password for both
+def problem = null
+if (configured && missing) {
+    problem = "Android release signing is incomplete, missing: ${missing.join(', ')}."
+} else if (configured && !keystore.isFile()) {
+    problem = "Android release keystore not found: ${keystore}."
+}
+def releaseKey = configured && problem == null
+
+android {
+    if (releaseKey) {
+        signingConfigs {
+            zangarRelease {
+                storeFile = keystore
+                storePassword = source.storePassword
+                keyAlias = source.keyAlias
+                it.keyPassword = keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = releaseKey ? signingConfigs.zangarRelease : (devBuild && !configured ? signingConfigs.debug : null)
+        }
+    }
+}
+
+def notConfigured = 'Android release signing is not configured (docs/mobile/ANDROID_SIGNING.md). ' +
+    'The debug key is used only for a DEV APK: add --dart-define=ZANGAR_ENV=DEV.'
+
+def verifyReleaseSigning = tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (problem) throw new GradleException(problem)
+        if (!releaseKey) {
+            if (devBuild) return
+            throw new GradleException(notConfigured)
+        }
+        // Opens the keystore now: a wrong password or alias, or the Android debug certificate, must not reach packaging.
+        def store = KeyStore.getInstance(keystore, source.storePassword.toCharArray())
+        def certificate = store.getCertificate(source.keyAlias)
+        if (certificate == null || store.getKey(source.keyAlias, keyPassword.toCharArray()) == null) {
+            throw new GradleException("Android release keystore has no private key '${source.keyAlias}'.")
+        }
+        if (certificate.subjectX500Principal.name.contains('CN=Android Debug')) {
+            throw new GradleException('The Android debug certificate must never sign a release build.')
+        }
+    }
+}
+
+def verifyStoreSigning = tasks.register('verifyStoreSigning') {
+    dependsOn(verifyReleaseSigning)
+    doLast {
+        if (!releaseKey) throw new GradleException('An app bundle is a store build and needs the release keystore. ' + notConfigured)
+    }
+}
+
+// Every release variant passes preReleaseBuild; app bundles also pass the bundle tasks.
+tasks.matching { it.name ==~ /pre\w*ReleaseBuild/ }.configureEach { dependsOn(verifyReleaseSigning) }
+tasks.matching { it.name ==~ /bundle\w*Release|(package|sign)\w*ReleaseBundle/ }.configureEach { dependsOn(verifyStoreSigning) }

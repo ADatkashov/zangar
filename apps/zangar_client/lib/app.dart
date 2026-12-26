@@ -118,7 +118,11 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   late final UserProfile _profile = widget.profile ?? UserProfile();
   late final SupportCenter _support = widget.support ?? SupportCenter();
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
-  late final HomeController _home = HomeController(widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()));
+  late final HomeController _home = HomeController(
+    widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()),
+    guestCities: _settings,
+    isGuest: () => widget.controller.phase != SignInPhase.signedIn,
+  );
   late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());
   late final OrdersController _orders = OrdersController(_ordersApi, pollInterval: widget.ordersPoll ?? OrdersController.defaultPollInterval);
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
@@ -189,6 +193,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     }
     if (phase == SignInPhase.signedIn && _phase != SignInPhase.signedIn) {
       if ((_showLoggedOut || _showSignIn) && mounted) setState(() { _showLoggedOut = false; _showSignIn = false; });
+      if (_phase != SignInPhase.restoring) _home.sessionStarted(); // a no-op before Home has loaded
       _addresses.sync();
       _profile.load();
       _notifications.load();

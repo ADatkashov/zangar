@@ -30,6 +30,16 @@ class IdentitySession {
         _now = now ?? (() => DateTime.now().toUtc());
 
   static const _storeKey = 'zangar.identity.session';
+  static const _uiLocales = {'ru', 'kk', 'en'};
+
+  /// The language the app shows now (`ru`, `kk` or `en`), sent as `ui_locales` so the server writes the SMS code and its
+  /// sign-in pages in it. Read at every request, so a change applies to the next code. Null or another value sends nothing.
+  String? Function()? language;
+
+  String? get _uiLocale {
+    final code = language?.call();
+    return _uiLocales.contains(code) ? code : null;
+  }
 
   final IdentityConfig config;
   final SecureStore _store;
@@ -83,6 +93,7 @@ class IdentitySession {
       'nonce': p.nonce,
       'code_challenge': p.challenge,
       'code_challenge_method': 'S256',
+      if (_uiLocale case final locale?) 'ui_locales': locale,
     });
     final callback = await _browser.authorize(url, config.callbackScheme);
     if (callback == null) throw LoginCancelledException();
@@ -112,6 +123,7 @@ class IdentitySession {
       'state': p.state,
       'nonce': p.nonce,
       'scope': config.scopes.join(' '),
+      if (_uiLocale case final locale?) 'ui_locales': locale,
     });
     final body = _jsonBody(res);
     if (res.statusCode != 200) throw _nativeError(res.statusCode, body);

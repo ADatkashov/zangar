@@ -192,7 +192,8 @@ void main() {
 
   test('catalog maps the Almaty offers from the server', () async {
     final o = (await backend.listServices()).single;
-    expect(server.requests.single.url.queryParameters['city'], 'almaty');
+    expect(server.requests.last.url.path, '/api/v1/services'); // after the profile city lookup
+    expect(server.requests.last.url.queryParameters['city'], 'almaty');
     expect((o.title, o.priceFromTenge, o.masterName, o.rating, o.reviews), ('Уборка квартиры', 15000, 'Айгерим', 4.8, 31));
     expect(o.included, ['Средства', 'Инвентарь']);
     expect(o.hours, '09:00–18:00');

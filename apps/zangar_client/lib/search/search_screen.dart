@@ -7,12 +7,10 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
 import '../catalog/catalog_repository.dart' show CatalogService;
-import '../checkout/scope.dart' show CheckoutScope;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
 import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
-import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
-import '../shell/city_picker_screen.dart' show CityPickerScreen;
+import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart' show ShellScope;
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
@@ -77,18 +75,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _openCity() async {
-    final api = CheckoutScope.of(context).api;
-    final citiesApi = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
-    final scope = ShellScope.of(context);
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => CityPickerScreen(api: citiesApi, lang: Strings.of(context).lang, currentSlug: scope.home.data?.city.slug),
-      ),
-    );
-    if (changed == true && mounted) {
-      await scope.home.refresh();
-      await _ctl!.reload();
-    }
+    final home = ShellScope.of(context).home;
+    final before = home.citySlug;
+    await openCityPicker(context);
+    if (mounted && home.citySlug != before) await _ctl!.changeCity(home.citySlug);
   }
 
   Future<void> _openSort() async {
@@ -353,7 +343,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final cityName = ShellScope.of(context).home.data?.city.name;
+    final cityName = ShellScope.of(context).home.cityName;
     Widget chip(Key key, IconData icon, String label, VoidCallback onTap) => Semantics(
           button: true,
           label: label,
@@ -513,7 +503,7 @@ class _ServiceCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.cardBorder)),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => openServiceDetails(context, item.id),
+        onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug),
         child: Padding(
           padding: EdgeInsets.all(u(20)),
           child: Row(children: [

@@ -1,15 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../booking/booking_transport.dart' show BookingApiException;
 import '../booking/models.dart';
+import '../shell/city_api.dart';
 import 'home_api.dart';
 import 'home_models.dart';
 
 /// State of the Home screen. All data comes from the server; nothing is persisted on the phone (favourites live in PostgreSQL, so they
 /// survive a restart and follow the account). A favourite tap is shown at once and rolled back when the server refuses it.
 class HomeController extends ChangeNotifier {
-  HomeController(this._api);
+  HomeController(this._api, {this._guestCities, this._isGuest = _never});
+
+  static bool _never() => false;
 
   final HomeApi _api;
+  final GuestCityStore? _guestCities;
+  final bool Function() _isGuest;
+  CityOption? _chosen; // picked in this session and not yet echoed by the server
+  bool _cityOfPreviousSession = false;
   HomeData? _data;
   bool _loading = false;
   Object? _error;
@@ -26,6 +36,11 @@ class HomeController extends ChangeNotifier {
   HomeData? get data => _data;
   bool get loading => _loading;
 
+  /// The city every catalog request is made for. Null: not known yet, and the server applies the profile's city.
+  String? get citySlug => _chosen?.slug ?? _guestCity ?? (_cityOfPreviousSession ? null : _data?.city.slug);
+  String? get cityName => _data?.city.name ?? _chosen?.name;
+  String? get _guestCity => _isGuest() ? _guestCities?.guestCity : null;
+
   /// The last load failed. Data from an earlier successful load stays visible (stale but real) next to the error.
   Object? get error => _error;
   bool get favoriteFailed => _favoriteFailed;
@@ -40,10 +55,12 @@ class HomeController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final d = await _api.home(lang);
+      final d = await _fetch(lang);
       if (mine != _generation) return;
       // A tap made after this read began is newer than the response: keep what the user chose.
       _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
+      _chosen = null; // the answer names the city from here on
+      _cityOfPreviousSession = false;
       _data = _touched.isEmpty ? d : d.copyWith(popular: [for (final p in d.popular) _touched.contains(p.id) ? p.withFavorite(_latest[p.id] ?? p.favorite) : p]);
     } on Object catch (e) {
       if (mine != _generation) return;
@@ -54,6 +71,43 @@ class HomeController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  Future<HomeData> _fetch(String lang) async {
+    final city = _guestCity;
+    final api = _api;
+    if (city == null || api is! GuestHomeApi) return api.home(lang);
+    try {
+      return await api.homeInCity(lang, city);
+    } on BookingApiException catch (e) {
+      if (e.code != 'city_not_found') rethrow;
+      await _guestCities!.setGuestCity(null);
+      return api.home(lang);
+    }
+  }
+
+  /// [citySlug], asking Home first when nothing has said it yet.
+  Future<String?> knownCity() async {
+    await null; // callers may be inside a build
+    if (citySlug == null) await refresh();
+    return citySlug;
+  }
+
+  /// Applies a city the picker has saved: it counts at once, whether or not Home can be reloaded, and the
+  /// previous city's content is not shown under it.
+  Future<void> selectCity(CityOption city) async {
+    _chosen = city;
+    if (_data?.city.slug != city.slug) _data = null;
+    if (_isGuest()) await _guestCities?.setGuestCity(city.slug);
+    await refresh();
+  }
+
+  /// A guest signed in: what is on screen was answered for the guest, so ask again for the account.
+  void sessionStarted() {
+    _chosen = null;
+    _cityOfPreviousSession = true;
+    final lang = _lang;
+    if (lang != null) unawaited(load(lang));
   }
 
   /// One catalog service, for opening it from a card or a banner.
@@ -134,6 +188,8 @@ class HomeController extends ChangeNotifier {
     _touched.clear();
     _inFlight.clear();
     _data = null;
+    _chosen = null;
+    _cityOfPreviousSession = false;
     _error = null;
     _loading = false;
     notifyListeners();

@@ -39,7 +39,7 @@ class PushService {
   final PushApi api;
   final PushStorage storage;
 
-  /// `ru`, `kk` or `en`: the language of the server-rendered notification text.
+  /// `ru`, `kk` or `en`: the language of the server-rendered notification text and of the Android channel names.
   final String Function() locale;
 
   /// A notification was tapped (background, terminated or foreground-shown): navigate to the target.
@@ -58,6 +58,8 @@ class PushService {
   bool _signedIn = false;
   bool _registering = false;
   String? _registeredToken;
+  String? _registeredLocale;
+  String? _channelLocale;
   PushMessage? _pendingOpen;
   final _shown = _Recent(200);
   final _opened = _Recent(200);
@@ -72,6 +74,7 @@ class PushService {
   Future<void> _start() async {
     if (!enabled) return;
     try {
+      await _nameChannels();
       await transport.initialize();
     } on Object {
       _status = PushStatus.disabled; // bad Firebase options / missing services: the app keeps polling
@@ -100,9 +103,31 @@ class PushService {
     if (pending != null) onOpen?.call(pending);
   }
 
-  /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete.
-  Future<void> resume() async {
+  /// Call when the app language may have changed: renames the Android channels and tells the backend the new language of
+  /// this device. Does nothing when the language is the same.
+  Future<void> languageChanged() async {
     await _starting;
+    if (!_started) return;
+    try {
+      await _nameChannels();
+    } on Object {
+      // The old names stay until the next language change or restart.
+    }
+    if (_signedIn && _status == PushStatus.registered && locale() != _registeredLocale) await _register();
+  }
+
+  Future<void> _nameChannels() async {
+    final t = transport;
+    final language = locale();
+    if (t is! LocalizedPushTransport || language == _channelLocale) return;
+    await t.setLanguage(language);
+    _channelLocale = language;
+  }
+
+  /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete. Also picks
+  /// up a change of the phone's language.
+  Future<void> resume() async {
+    await languageChanged();
     if (_started && _signedIn && _status == PushStatus.pending) await _register();
   }
 
@@ -169,7 +194,7 @@ class PushService {
         _status = PushStatus.pending;
         return;
       }
-      if (t == _registeredToken && _status == PushStatus.registered) return;
+      if (t == _registeredToken && _status == PushStatus.registered && locale() == _registeredLocale) return;
       try {
         await _put(t);
       } on PushApiException catch (e) {
@@ -181,6 +206,8 @@ class PushService {
       }
       _registeredToken = t;
       _status = PushStatus.registered;
+      // The language changed while the request was on its way: send the new one after this registration ends.
+      if (locale() != _registeredLocale) Timer.run(() => unawaited(_register()));
     } on PushApiException catch (e) {
       _status = e.status == 403 ? PushStatus.forbidden : PushStatus.pending;
     } on Object {
@@ -190,8 +217,12 @@ class PushService {
     }
   }
 
-  Future<void> _put(String token) async =>
-      api.register(app: app, installationId: await _installationId(), token: token, locale: locale());
+  Future<void> _put(String token) async {
+    final installationId = await _installationId();
+    final language = locale();
+    await api.register(app: app, installationId: installationId, token: token, locale: language);
+    _registeredLocale = language;
+  }
 
   void _foreground(PushMessage m) {
     if (!_signedIn || !_shown.add(m.eventId)) return;
