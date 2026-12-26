@@ -57,7 +57,7 @@ class AutocallSmsProviderTest extends SmsProviderContract {
     @Test void whatsappChannelUsesItsOwnEndpointAndNoBrand() throws Exception {
         StubTransport h = new StubTransport().respond(201, "{\"id\":5}");
         var p = new AutocallSmsProvider(new AutocallSmsProvider.Config(SAMPLE, "whatsapp", false, "ZANGAR", "kk", null), h);
-        p.submit("k-wa", "+77010000000", "ZANGAR: 222222. Do not share this code.");
+        p.submit("k-wa", "+77010000000", "ZANGAR: 222222");   // not a localized text: the configured language
         assertTrue(h.calls.get(0).url().endsWith("/otp/whatsapp"));
         assertFalse(h.calls.get(0).body().contains("brand"), "brand is an SMS-only field");
         assertTrue(h.calls.get(0).body().contains("\"language\":\"kk\""));

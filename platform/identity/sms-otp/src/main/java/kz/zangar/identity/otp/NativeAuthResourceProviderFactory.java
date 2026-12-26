@@ -38,7 +38,7 @@ import org.keycloak.sessions.AuthenticationSessionModel;
 
 /**
  * Native (in-app) phone sign-in for the consumer app (ADR-009). Two public endpoints:
- *   POST /realms/{realm}/zangar-native-auth/otp/request  {client_id, redirect_uri, phone, code_challenge, state, nonce, scope}
+ *   POST /realms/{realm}/zangar-native-auth/otp/request  {client_id, redirect_uri, phone, code_challenge, state, nonce, scope, ui_locales?}
  *   POST /realms/{realm}/zangar-native-auth/otp/verify   {txn, code}
  * Every one-time-code rule is the SAME code as the browser flow (OtpService + the flow's own OtpConfig): code lifetime, single use,
  * attempt limit, resend cooldown, per-phone and per-IP send limits, uniform answers for unknown numbers, account rules
@@ -102,7 +102,8 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
 
             EventBuilder base = events(g);
             boolean deliver = PhoneAccounts.shouldDeliver(session, g.realm(), g.cfg(), phone);
-            OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, session.getContext().getConnection().getRemoteAddr(), g.cfg(), deliver);
+            OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, session.getContext().getConnection().getRemoteAddr(), g.cfg(), deliver,
+                    SmsLanguages.resolve(session, g.realm(), phone, in.get("ui_locales")));
             switch (r) {
                 case SENT, COOLDOWN -> {
                     PhoneOtpAuthenticator.audit(base, r == OtpService.SendResult.COOLDOWN ? "native_otp_cooldown" : "native_otp_requested", phone);

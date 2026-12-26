@@ -30,7 +30,12 @@ public class PhoneOtpAuthenticatorFactory implements AuthenticatorFactory {
                 prop("otp.rate.phone.hour", "Max SMS per phone per hour", String.valueOf(d.sendsPerPhonePerHour())),
                 prop("otp.rate.ip.hour", "Max SMS per client IP per hour", String.valueOf(d.sendsPerIpPerHour())),
                 prop("otp.allow.registration", "Create an account for an unknown verified number", String.valueOf(d.allowRegistration())),
-                prop("otp.default.country", "Default country calling code", d.defaultCountryCode()));
+                prop("otp.default.country", "Default country calling code", d.defaultCountryCode()),
+                // Temporary DEV test elevation (scripts/dev_otp_limits.py, OtpConfig.phoneSendLimit). They must be declared:
+                // Keycloak masks the values of undeclared keys in the admin API, which the drift check and the restore read.
+                prop("otp.elevated.phone.hour", "DEV tests only: temporary SMS per synthetic phone per hour", ""),
+                prop("otp.elevated.until", "DEV tests only: elevation expiry (epoch seconds)", ""),
+                prop("otp.elevated.by", "DEV tests only: who set the elevation", ""));
     }
 
     private static ProviderConfigProperty prop(String name, String label, String def) {

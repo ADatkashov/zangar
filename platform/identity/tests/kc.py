@@ -162,6 +162,12 @@ def form_action(page, must_contain=None):
 _last_send = {}
 
 
+def sms_text(phone):
+    """The last fake SMS to the number, or None."""
+    s, b, _h = http("GET", f"{BASE}/zangar-test-sms/last?phone={urllib.parse.quote(phone)}", headers={"Authorization": "Bearer " + admin_token()})
+    return json.loads(b)["text"] if s == 200 else None
+
+
 def sms_code(phone, wait=5):
     """Reads the fake SMS through the admin-protected test endpoint (the only place a test OTP is readable)."""
     for _ in range(wait * 4):

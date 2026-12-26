@@ -91,7 +91,7 @@ class PhoneChange(unittest.TestCase):
         self.assertIn("code=", h.get("Location", ""))
         self.assertNotEqual(200, refresh("zangar-client", other_rt)[0], "sessions started before the change are ended")
         notice = last_sms(self.old) or ""
-        self.assertIn("phone number", notice.lower(), "the previous number is informed")
+        self.assertIn("номер вашего аккаунта", notice, "the previous number is informed, in the realm default language")
         self.assertNotIn(new, notice)
 
     def test_number_of_another_account_cannot_be_taken_and_is_not_revealed(self):
