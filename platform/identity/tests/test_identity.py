@@ -481,6 +481,21 @@ class AppAccessAndMfa(Base):
         self.assertFalse(login("zangar-business", u, opener=session).code)
 
 
+    def test_control_has_no_passkey_endpoints_or_entry_step(self):
+        u = self.user("pkc", ["control"], otp_secret=kc.OTP_SECRET)
+        r = kc.login("zangar-control", u, otp=kc.totp(kc.OTP_SECRET))
+        s, b, _ = kc.token("zangar-control", r.code, r.verifier)
+        access = json.loads(b)["access_token"]
+        auth = {"Authorization": "Bearer " + access}
+        base = f"{kc.BASE}/realms/{kc.REALM}/zangar-passkeys"
+        self.assertEqual(404, kc.http("GET", base + "/credentials", headers=auth)[0])
+        self.assertEqual(404, kc.http("DELETE", base + "/credentials/any", headers=auth)[0])
+        # asking for a passkey changes nothing: the operator still gets the password form
+        _, challenge = kc.pkce()
+        s, page, _ = kc.http("GET", kc.auth_url("zangar-control", challenge, extra={"zangar_passkey": "1"}))
+        self.assertIn('name="password"', str(page))
+
+
 class PrivilegeAndProfile(Base):
     def test_self_registration_disabled(self):
         """Public registration endpoint is not available (no self-created accounts, no self-chosen roles)."""
@@ -592,7 +607,7 @@ class RealmAsCode(Base):
     def test_flow_gate_tampering_is_detected_and_clients_are_never_bound_to_altered_flows(self):
         """Flipping `negate` on the role gate keeps the flow's shape, so only a configuration-aware drift check sees it.
         `check` must exit 2 and `apply` must refuse (exit != 0) instead of keeping a client bound to a weakened gate."""
-        flow = "zangar-browser-business"
+        flow = "zangar-browser-business-v2"
         execs = adm("GET", f"/authentication/flows/{flow}/executions")[1]
         gate = next(e for e in execs if e.get("providerId") == "conditional-user-role")
         cfg = adm("GET", f"/authentication/config/{gate['authenticationConfig']}")[1]

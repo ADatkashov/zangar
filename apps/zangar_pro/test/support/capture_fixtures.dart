@@ -1,3 +1,4 @@
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -83,4 +84,25 @@ Future<void> selectOrderSegment(WidgetTester tester, String key) async {
   expect(segment.hitTestable(), findsOneWidget);
   await tester.tap(segment);
   await tester.pumpAndSettle();
+}
+
+/// Passkeys of the signed-in account for captures (names and days only, as the server returns them).
+class CapturePasskeys implements Passkeys {
+  @override
+  Future<bool> supported() async => true;
+  @override
+  Future<List<Passkey>> list() async => [
+        Passkey(id: 'a', label: 'Samsung Galaxy S24', createdAt: DateTime(2026, 12, 10)),
+        Passkey(id: 'b', label: 'iPhone 15 Pro', createdAt: DateTime(2026, 12, 5)),
+      ];
+  @override
+  Future<PasskeyRegistration> add() async => PasskeyRegistration.cancelled;
+  @override
+  Future<bool> remove(String id) async => true;
+  @override
+  Future<bool> shouldOffer() async => false;
+  @override
+  Future<void> markOffered() async {}
+  @override
+  Stream<void> get signedOut => const Stream.empty();
 }

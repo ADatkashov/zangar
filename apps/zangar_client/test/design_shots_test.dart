@@ -38,7 +38,8 @@ import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
 import 'favorites_test.dart' show FakeFavoritesApi;
 import 'notifications_test.dart' show FakeNotifications;
-import 'security_test.dart' show FakeSecurityApi;
+import 'security_test.dart' show FakePasskeys, FakeSecurityApi;
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'support.dart' show Harness;
 import 'orders_fakes.dart';
 import 'support/fake_direct_payments.dart';
@@ -103,7 +104,7 @@ void main() {
     await shotOf(t, key, '08-profile');
   });
 
-  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true}) async {
+  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true, Passkeys? passkeys}) async {
     await loadShotFonts();
     t.view.physicalSize = shotLogical * 2;
     t.view.devicePixelRatio = 2;
@@ -120,6 +121,7 @@ void main() {
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: passkeys == null ? null : (context, child) => PasskeyScope(passkeys: passkeys, child: child!),
         home: screen,
       ),
     ));
@@ -388,10 +390,15 @@ void main() {
       ]
       ..credentialList = const [
         SecurityCredential(id: '33333333-3333-4333-8333-333333333333', type: 'password'),
-        SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel'),
+        SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn-passwordless', label: 'Pixel'),
       ];
     await standalone(t, '38-security', SecurityScreen(api: security));
-    await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys));
+    final passkeys = FakePasskeys()
+      ..keys.addAll([Passkey(id: 'a', label: 'iPhone 15 Pro', createdAt: DateTime(2026, 12, 12)), Passkey(id: 'b', label: 'Pixel 7', createdAt: DateTime(2026, 12, 5))]);
+    await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys), passkeys: passkeys);
+    await standalone(t, '39-passkeys-dark', SecurityScreen(api: security, section: SecuritySection.passkeys), passkeys: passkeys, mode: ThemeMode.dark);
+    await standalone(t, 'passkey-offer', PasskeyOfferScreen(passkeys: passkeys), passkeys: passkeys);
+    await standalone(t, 'passkey-offer-dark', PasskeyOfferScreen(passkeys: passkeys), passkeys: passkeys, mode: ThemeMode.dark);
     await standalone(t, '40-devices', SecurityScreen(api: security, section: SecuritySection.devices));
     await standalone(
       t,

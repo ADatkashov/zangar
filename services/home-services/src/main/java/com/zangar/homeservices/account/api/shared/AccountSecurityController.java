@@ -60,12 +60,13 @@ class AccountSecurityController {
 
     /**
      * Removes one of the caller's credentials. The password-type credential backs phone-OTP sign-in and is
-     * protected: deleting it would lock the account out, so the server refuses (409 credential_protected).
+     * protected: deleting it would lock the account out, so the server refuses (409 credential_protected). Passkeys are refused
+     * here (Identity removes them) and the rest needs a recent sign-in: see {@link AccountSecurityService#deleteCredential}.
      */
     @DeleteMapping("/api/v1/me/security/credentials/{credentialId}")
     @PreAuthorize("hasAnyAuthority('ROLE_consumer', 'ROLE_control')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteCredential(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID credentialId) {
-        security.deleteCredential(jwt.getSubject(), credentialId);
+        security.deleteCredential(jwt.getSubject(), jwt.getClaimAsInstant("auth_time"), credentialId);
     }
 }

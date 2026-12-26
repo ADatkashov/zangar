@@ -48,6 +48,7 @@ jobs:
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules KC_ADMIN_USER="$KC_ADMIN_USER" KC_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" node passkey.js
+          cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules KC_ADMIN_USER="$KC_ADMIN_USER" KC_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" node passkey_app.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

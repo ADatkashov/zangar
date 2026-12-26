@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_security_api.dart';
+import '../disputes/models.dart';
 import '../ui/strings.dart';
 
 /// The operator's own sessions and credentials (existing /me/security endpoints;
@@ -52,6 +53,11 @@ class _SecurityCardState extends State<SecurityCard> {
     setState(() => _busy = true);
     try {
       await run();
+    } on ControlApiException catch (e) {
+      // Removing a sign-in method needs a fresh sign-in: say so instead of silently doing nothing.
+      if (e.code == 'reauth_required' && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['secReauth'])));
+      }
     } catch (_) {
       // Reload below surfaces the honest state either way.
     } finally {

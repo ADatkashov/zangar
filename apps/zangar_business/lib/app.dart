@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'access/partner_access.dart';
@@ -112,7 +113,7 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
@@ -130,6 +131,9 @@ class BusinessApp extends StatefulWidget {
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
 
+  /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
+  final Passkeys? passkeys;
+
   @override
   State<BusinessApp> createState() => _BusinessAppState();
 }
@@ -140,6 +144,8 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
   PartnerPermissions _permissions = PartnerPermissions.open;
+
+  late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
 
   @override
   void initState() {
@@ -166,6 +172,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      unawaited(maybeOfferPasskey(_passkeys, _navigator));
       unawaited(_loadAccess());
       _replayPendingPush();
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
@@ -217,7 +224,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink()))))),
+      builder: (context, child) => PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

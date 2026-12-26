@@ -31,11 +31,16 @@ class ProAuth extends ChangeNotifier {
   /// Restores the stored session without network.
   Future<void> bootstrap() async => _set(await session.restore() ? ProAuthPhase.signedIn : ProAuthPhase.signedOut);
 
-  Future<void> signIn() async {
+  Future<void> signIn() => _browserSignIn(session.login);
+
+  /// Signs in with a passkey alone (no SMS): the system browser goes straight to the passkey.
+  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey);
+
+  Future<void> _browserSignIn(Future<void> Function() login) async {
     if (_phase == ProAuthPhase.signingIn) return;
     _set(ProAuthPhase.signingIn);
     try {
-      await session.login();
+      await login();
       _set(ProAuthPhase.signedIn);
     } on LoginCancelledException {
       _set(ProAuthPhase.cancelled);

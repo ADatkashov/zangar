@@ -1,3 +1,4 @@
+import 'package:zangar_control/disputes/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/account/account_security_api.dart';
@@ -40,9 +41,12 @@ class FakeAccountSecurity implements AccountSecurityApi {
   @override
   Future<List<AccountCredential>> credentials() async => List.of(credentialItems);
 
+  bool staleSignIn = false;
+
   @override
   Future<void> deleteCredential(String id) async {
     calls.add('delCred:$id');
+    if (staleSignIn) throw const ControlApiException(409, 'reauth_required');
     credentialItems = credentialItems.where((c) => c.id != id).toList();
   }
 }
@@ -126,11 +130,12 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     final cat = FakeCatalog();
+    final security = FakeAccountSecurity();
     await t.pumpWidget(MaterialApp(
       theme: zangarLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, orders: FakeOrders(), accountSecurity: FakeAccountSecurity(), settings: AppSettings(), onSignOut: () {}),
+      home: ControlShell(api: FakeApi([]), partners: FakePartners(), support: FakeSupport(), catalog: cat, orders: FakeOrders(), accountSecurity: security, settings: AppSettings(), onSignOut: () {}),
     ));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-more')));
@@ -222,6 +227,14 @@ void main() {
     expect(find.byKey(const Key('sec-session-s-cur')), findsOneWidget);
     expect(find.byKey(const Key('sec-revoke-s-old')), findsOneWidget);
     expect(find.byKey(const Key('sec-cred-del-c-pass')), findsNothing);
+
+    // A stale sign-in: the server refuses and the operator is told why.
+    security.staleSignIn = true;
+    await t.ensureVisible(find.byKey(const Key('sec-cred-del-c-totp')));
+    await t.tap(find.byKey(const Key('sec-cred-del-c-totp')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('войдите снова'), findsOneWidget);
+    expect(find.byKey(const Key('sec-cred-del-c-totp')), findsOneWidget);
     expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
   });
 }
