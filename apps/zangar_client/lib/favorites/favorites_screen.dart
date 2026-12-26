@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_repository.dart' show CatalogService;
+import '../shell/scope.dart' show ShellScope;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
 import '../service_details/strings_details.dart' show ratingLabel;
 import '../ui/ref_colors.dart';
@@ -113,7 +114,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                         );
                                       }
                                       final item = ctl.items[i - 1];
-                                      return _FavoriteCard(key: Key('favorite-${item.id}'), item: item, onTap: () => openServiceDetails(context, item.id), onRemove: () => ctl.remove(item.id));
+                                      return _FavoriteCard(key: Key('favorite-${item.id}'), item: item, onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug), onRemove: () => ctl.remove(item.id));
                                     },
                                   ),
                                 ),

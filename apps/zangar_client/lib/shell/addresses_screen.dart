@@ -331,8 +331,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   }
 
   Future<void> _loadCity() async {
-    final slug = ShellScope.of(context).home.data?.city.slug ?? defaultCitySlug;
-    final api = CheckoutScope.of(context).api;
+    final (home, api) = (ShellScope.of(context).home, CheckoutScope.of(context).api);
+    final slug = await home.knownCity() ?? defaultCitySlug;
     try {
       final city = await api.cityBounds(slug);
       if (!mounted) return;

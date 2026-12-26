@@ -3,13 +3,28 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
+import '../auth/auth_guard.dart';
+import '../checkout/scope.dart';
 import 'city_api.dart';
+import 'scope.dart';
 
 /// Photo-grid city selector (owner-selected variant): pick a city, then «Продолжить» saves it
-/// server-side (`PUT /me/profile/city`) and the caller reloads Home; «Выбрать позже» or back
+/// server-side (`PUT /me/profile/city`) and pops it (see [openCityPicker]); «Выбрать позже» or back
 /// leaves without saving. Tiles use gradients and landmark icons until licensed city
 /// photography is supplied as server data; names always come from the server, localized.
 /// The header skyline is drawn shapes (mountains, blocks, Kok Tobe), not a photograph.
+Future<void> openCityPicker(BuildContext context) async {
+  final api = CheckoutScope.of(context).api;
+  final server = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
+  final home = ShellScope.of(context).home;
+  final cities = AuthGuard.isSignedIn(context) ? server : GuestCitiesApi(server);
+  final picked = await Navigator.of(context).push<CityOption>(
+    MaterialPageRoute<CityOption>(builder: (_) => CityPickerScreen(api: cities, lang: Strings.of(context).lang, currentSlug: home.citySlug)),
+  );
+  if (picked != null) await home.selectCity(picked);
+}
+
+/// Callers open it through [openCityPicker].
 class CityPickerScreen extends StatefulWidget {
   const CityPickerScreen({super.key, required this.api, required this.lang, this.currentSlug});
 
@@ -78,7 +93,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     final slug = _selectedSlug;
     if (slug == null || _saving) return;
     if (slug == widget.currentSlug) {
-      Navigator.of(context).pop(false);
+      Navigator.of(context).pop();
       return;
     }
     setState(() {
@@ -88,7 +103,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     try {
       await widget.api.setCity(slug);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop((_cities ?? const <CityOption>[]).firstWhere((c) => c.slug == slug));
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -99,7 +114,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
   }
 
   void _leave() {
-    if (!_saving) Navigator.of(context).pop(false);
+    if (!_saving) Navigator.of(context).pop();
   }
 
   List<CityOption> get _filtered {

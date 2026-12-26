@@ -134,10 +134,17 @@ class CatalogSearchController extends ChangeNotifier {
     await _load(tab, append: false);
   }
 
-  /// Reloads the current tab from page zero (after the city changed elsewhere).
+  /// Reloads the current tab from page zero.
   Future<void> reload() async {
     _reset(tab);
     await _load(tab, append: false);
+  }
+
+  /// Another city: what every tab holds is stale, and the current one loads again from page zero.
+  Future<void> changeCity(String? slug) async {
+    city = slug;
+    SearchTab.values.forEach(_reset);
+    await reload();
   }
 
   /// Optimistic favourite toggle on a services-tab card; a refusal flips it back.

@@ -108,7 +108,7 @@ class _HomeShellState extends State<HomeShell> {
                   listenable: home,
                   builder: (context, _) => CatalogTab(
                     repository: api is CatalogRepository ? api as CatalogRepository : null,
-                    city: home.data?.city.slug,
+                    city: home.citySlug,
                     onBack: () => _go(_beforeCatalog),
                     home: home,
                     request: _request,

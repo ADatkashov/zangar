@@ -58,6 +58,16 @@ class BookingTransport {
     throw BookingApiException(res.statusCode, code, cid);
   }
 
+  /// The signed-in user's city, asked every time so nothing carries over between accounts. Null without a profile.
+  Future<String?> profileCity() async {
+    try {
+      return (await json(() => get(uri('/api/v1/me/profile'))) as Map<String, dynamic>)['city'] as String?;
+    } on BookingApiException catch (e) {
+      if (e.status == 401 || e.status == 404) return null; // guest, or no profile
+      rethrow;
+    }
+  }
+
   http.Request get(Uri u) =>
       http.Request('GET', u)..headers['Accept'] = 'application/json';
 }

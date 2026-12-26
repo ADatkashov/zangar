@@ -29,3 +29,21 @@ class NotConnectedCitiesApi implements CitiesApi {
   @override
   Future<void> setCity(String slug) async => throw _e;
 }
+
+/// Where a guest's choice of city is kept on the phone.
+abstract interface class GuestCityStore {
+  String? get guestCity;
+  Future<void> setGuestCity(String? slug);
+}
+
+/// A guest has no profile to write to: the list is the server's, the choice stays on the phone
+/// (the caller applies it through `HomeController.selectCity`).
+class GuestCitiesApi implements CitiesApi {
+  const GuestCitiesApi(this._server);
+  final CitiesApi _server;
+
+  @override
+  Future<List<CityOption>> cities(String lang) => _server.cities(lang);
+  @override
+  Future<void> setCity(String slug) async {}
+}

@@ -42,7 +42,7 @@ export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 /// - the booking status is only ever what the server reports;
 /// - every submit carries an Idempotency-Key that is stable for the same draft, so a retry after a timeout cannot create a second request;
 /// - `409 slot_taken` becomes [SlotTaken].
-class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
+class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, AddressApi, ProfileApi, NotificationsApi, SupportApi, HomeApi, GuestHomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi, OrdersApi, CitiesApi, PaymentsApi, ThreadsApi, FavoritesApi, SearchApi, SecurityApi {
   HttpBackend({
     required this.baseUrl,
     required this.send,
@@ -119,8 +119,13 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   // ---- home -------------------------------------------------------------------------------------------------------
 
   @override
-  Future<HomeData> home(String lang) async =>
-      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', {'lang': lang}))) as Map<String, dynamic>);
+  Future<HomeData> home(String lang) => _home({'lang': lang});
+
+  @override
+  Future<HomeData> homeInCity(String lang, String city) => _home({'lang': lang, 'city': city});
+
+  Future<HomeData> _home(Map<String, String> q) async =>
+      HomeData.fromJson(await _json(() => _get(_u('/api/v1/me/home', q))) as Map<String, dynamic>);
 
   @override
   Future<void> setFavorite(String serviceId, bool favorite) async {
@@ -177,21 +182,7 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   @override
   Future<List<CatalogService>> listFavorites(String lang) async {
     final list = await _json(() => _get(_u('/api/v1/me/favorites', {'lang': lang}))) as List<dynamic>;
-    return [
-      for (final j in list.cast<Map<String, dynamic>>())
-        CatalogService(
-          id: j['id'] as String,
-          title: j['title'] as String,
-          description: j['description'] as String,
-          categoryId: j['categoryId'] as String?,
-          priceFromTenge: (j['priceFrom'] as num).toInt(),
-          priceType: j['priceType'] as String,
-          imageUrl: j['imageUrl'] as String?,
-          rating: (j['rating'] as num?)?.toDouble(),
-          reviewCount: (j['reviewCount'] as num).toInt(),
-          favorite: j['favorite'] as bool,
-        ),
-    ];
+    return [for (final j in list.cast<Map<String, dynamic>>()) CatalogService.fromJson(j)];
   }
 
   // ---- account security: own sessions and credentials (API 1.33.0) ---------------------------------------------------
@@ -239,7 +230,7 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
   // ---- catalog -----------------------------------------------------------------------------------------------------
 
   @override
-  Future<List<ServiceOffer>> listServices() => servicesInCity(city);
+  Future<List<ServiceOffer>> listServices() async => servicesInCity(await _transport.profileCity() ?? city);
 
   Future<List<ServiceOffer>> servicesInCity(String city, {String? category}) async {
     final uri = _u('/api/v1/services', {'city': city, 'category': ?category});
@@ -449,6 +440,9 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
     if (list.isNotEmpty && _offers.isEmpty) {
       try {
         await listServices(); // to show master/price for each request; titles come from the booking itself otherwise
+        for (final id in {for (final j in list) (j as Map<String, dynamic>)['serviceId'] as String}.difference(_offers.keys.toSet())) {
+          await service(id); // booked in another city than the current one
+        }
       } on Object {
         // the list of requests is still useful without the catalog
       }
