@@ -1,5 +1,6 @@
 package com.zangar.homeservices.notifications.domain;
 
+import com.zangar.homeservices.shared.WireTime;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -27,7 +28,7 @@ public final class PushTemplates {
     private PushTemplates() {}
 
     public static final String HOME = "home";
-    public static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    public static final ZoneId ZONE = WireTime.ZONE;
 
     /** Android channel ids; the Flutter package creates exactly these. */
     public enum Category {

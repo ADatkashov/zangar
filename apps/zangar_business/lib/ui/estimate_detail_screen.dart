@@ -6,6 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../orders/work_report.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'estimate_edit_screen.dart';
 import 'node_stepper.dart';
 import 'order_brief_card.dart';
@@ -100,9 +101,9 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order;
     final (String pill, Color bg, Color fg, IconData? icon) = switch (_estimate.status) {
-      EstimateStatus.proposed => (s['estimateAwaitingApproval'], dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7), const Color(0xFFB45309), null),
-      EstimateStatus.approved => (s['estimateAgreedShort'], const Color(0xFFD9FBE7), const Color(0xFF067647), Icons.check_circle),
-      EstimateStatus.rejected => (s['estimateRejected'], dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D), null),
+      EstimateStatus.proposed => (s['estimateAwaitingApproval'], dark ? BizColors.warningSurfaceDark : BizColors.warningSurface, BizColors.warningText, null),
+      EstimateStatus.approved => (s['estimateAgreedShort'], BizColors.successSurface, BizColors.success, Icons.check_circle),
+      EstimateStatus.rejected => (s['estimateRejected'], dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger, null),
       EstimateStatus.withdrawn => (s['estimateWithdrawn'], colors.skeleton, colors.muted, null),
     };
     return OrderBriefCard(
@@ -125,10 +126,10 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-          decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFF7025EF), size: 20),
+              Icon(icon, color: BizColors.brand, size: 20),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
               Text(formatPrice(total), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -220,7 +221,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 Container(
                   key: const Key('estimate-detail-total'),
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       Expanded(child: Text(s['estimateGrandTotal'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
@@ -243,9 +244,9 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 Container(
                   key: const Key('estimate-status-note'),
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+                    const Icon(Icons.info_outline, color: BizColors.info, size: 22),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(child: Text(note, style: theme.textTheme.bodyMedium)),
                   ]),
@@ -283,7 +284,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 22),
+                    const Icon(Icons.schedule_outlined, color: BizColors.brand, size: 22),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(child: Text(s['estimateHistory'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
                     Icon(Icons.chevron_right, color: colors.muted),

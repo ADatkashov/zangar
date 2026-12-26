@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'order_surface.dart';
 
@@ -57,7 +59,7 @@ class OrderSpecialistCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.person_outline, color: Color(0xFF7025EF), size: 22),
+              const Icon(Icons.person_outline, color: BizColors.brand, size: 22),
               const SizedBox(width: ZSpace.sm),
               Flexible(
                 child: Text(
@@ -83,11 +85,11 @@ class OrderSpecialistCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 26,
                   backgroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF2E2350)
-                      : const Color(0xFFF1EBFF),
+                      ? BizColors.brandSurfaceDark
+                      : BizColors.brandSurface,
                   child: Text(
                     _executorInitials(),
-                    style: t.titleMedium?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+                    style: t.titleMedium?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
                   ),
                 ),
                 const SizedBox(width: ZSpace.sm),
@@ -114,15 +116,7 @@ class OrderSpecialistCard extends StatelessWidget {
                         ),
                       if (stats != null)
                         Text(
-                          '★ ${stats!.ratingAvg == null ? '—' : stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${stats!.completedOrders} ${s.lang == 'kk'
-                              ? s['activityOrder1']
-                              : s.lang == 'en'
-                              ? (stats!.completedOrders == 1 ? s['activityOrder1'] : s['activityOrder2'])
-                              : stats!.completedOrders % 10 == 1 && stats!.completedOrders % 100 != 11
-                              ? s['activityOrder1']
-                              : stats!.completedOrders % 10 >= 2 && stats!.completedOrders % 10 <= 4 && (stats!.completedOrders % 100 < 10 || stats!.completedOrders % 100 >= 20)
-                              ? s['activityOrder2']
-                              : s['activityOrder5']})',
+                          '★ ${stats!.ratingAvg == null ? '—' : ratingText(s.lang, stats!.ratingAvg!)} (${stats!.completedOrders} ${activityOrdersWord(s, stats!.completedOrders)})',
                           style: t.bodySmall?.copyWith(color: z.muted),
                         ),
                     ],
@@ -134,11 +128,11 @@ class OrderSpecialistCard extends StatelessWidget {
                     key: const Key('order-call-specialist'),
                     tooltip: s['callCustomer'],
                     onPressed: busy ? null : onCall,
-                    icon: const Icon(Icons.call_outlined, color: Color(0xFF7025EF)),
+                    icon: const Icon(Icons.call_outlined, color: BizColors.brand),
                     style: IconButton.styleFrom(
                       backgroundColor: Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF2E2350)
-                          : const Color(0xFFF1EBFF),
+                          ? BizColors.brandSurfaceDark
+                          : BizColors.brandSurface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),

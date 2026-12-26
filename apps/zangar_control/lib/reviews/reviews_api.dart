@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// One customer review in the Control moderation queue (slot 076-080).
 /// No consumer identity is exposed by the server contract.
@@ -102,7 +103,7 @@ abstract class ReviewsApi {
 }
 
 class HttpReviewsApi implements ReviewsApi {
-  HttpReviewsApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpReviewsApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
 
   final String baseUrl;
   final AuthorizedSend send;

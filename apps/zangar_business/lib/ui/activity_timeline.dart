@@ -6,10 +6,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/activity_intervals.dart';
 import '../orders/models.dart';
 import 'biz_chrome.dart' show serviceGlyph;
+import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 
-const _violet = Color(0xFF7025EF);
 const _green = Color(0xFF2E9E4F);
 
 String activityClock(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
@@ -105,7 +105,7 @@ class ActivityTimeline extends StatelessWidget {
       style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
     );
     return Material(
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFEDE5FF),
+      color: dark ? BizColors.brandSurfaceDark : const Color(0xFFEDE5FF),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -115,7 +115,7 @@ class ActivityTimeline extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 4),
           child: Row(
             children: [
-              Icon(serviceGlyph(order.serviceTitle), color: _violet, size: 24),
+              Icon(serviceGlyph(order.serviceTitle), color: BizColors.brand, size: 24),
               const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Column(
@@ -130,7 +130,7 @@ class ActivityTimeline extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 14, color: _violet),
+                        const Icon(Icons.location_on_outlined, size: 14, color: BizColors.brand),
                         const SizedBox(width: 2),
                         Flexible(
                           child: Text(order.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
@@ -142,7 +142,7 @@ class ActivityTimeline extends StatelessWidget {
                 ),
               ),
               if (!stacked) ...[const SizedBox(width: ZSpace.xs), time],
-              const Icon(Icons.chevron_right, color: _violet),
+              const Icon(Icons.chevron_right, color: BizColors.brand),
             ],
           ),
         ),

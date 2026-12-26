@@ -1,9 +1,9 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
+import '../net/control_timeouts.dart';
 part 'direct_finance_api.dart';
 
 /// Control finance (slots 061-066) over `/api/v1/control/finance`. Amounts are integer tenge. Payouts are ledger accruals, not
@@ -283,7 +283,7 @@ class HttpFinanceApi with _DirectFinanceCalls implements FinanceApi {
   HttpFinanceApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 30),
+    this.timeout = ControlTimeouts.money,
   });
 
   final String baseUrl;

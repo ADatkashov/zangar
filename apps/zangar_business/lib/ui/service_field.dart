@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
+
 /// Shared pieces of the service screens (refs 35-46).
 
 /// Ref 35/36/42: bold label (red star when required) above the control.
@@ -156,7 +158,7 @@ class RemovePhotoButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: const Padding(padding: EdgeInsets.all(5), child: Icon(Icons.close, size: 18, color: Color(0xFF1B1B3A))),
+        child: const Padding(padding: EdgeInsets.all(5), child: Icon(Icons.close, size: 18, color: BizColors.ink)),
       ),
     ),
   );

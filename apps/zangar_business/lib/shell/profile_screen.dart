@@ -5,6 +5,7 @@ import 'package:zangar_push/zangar_push.dart';
 import '../config.dart';
 import '../orders/models.dart';
 import '../ui/biz_chrome.dart';
+import '../ui/biz_colors.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
@@ -58,7 +59,6 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-const _violet = Color(0xFF7025EF);
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<CompanyProfile>? _future;
@@ -168,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
                   ),
                   const SizedBox(height: ZSpace.lg),
-                  const NavigatorCard(accent: _violet),
+                  const NavigatorCard(accent: BizColors.brand),
                   const SizedBox(height: ZSpace.lg),
                   FilledButton(
                     key: const Key('sign-out'),
@@ -280,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                       child: Row(
                         children: [
-                          Icon(visible[i].$1, color: _violet, size: 26),
+                          Icon(visible[i].$1, color: BizColors.brand, size: 26),
                           const SizedBox(width: ZSpace.md),
                           Flexible(
                             flex: 0,
@@ -302,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           if (canEdit) ...[
                             const SizedBox(width: ZSpace.xs),
-                            const Icon(Icons.chevron_right, color: _violet, size: 24),
+                            const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
                           ],
                         ],
                       ),
@@ -336,10 +336,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 88,
                     height: 88,
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(Icons.apartment_rounded, color: _violet, size: 48),
+                    child: const Icon(Icons.apartment_rounded, color: BizColors.brand, size: 48),
                   ),
                   const SizedBox(width: ZSpace.md),
                   Expanded(
@@ -415,7 +415,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: const Key('company-status'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFD9FBE7) : ZangarColors.of(context).skeleton,
+        color: active ? BizColors.successSurface : ZangarColors.of(context).skeleton,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -424,7 +424,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icon(
             active ? Icons.check_circle : Icons.info_outline,
             size: 13,
-            color: active ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+            color: active ? BizColors.success : ZangarColors.of(context).muted,
           ),
           const SizedBox(width: 4),
           Flexible(
@@ -434,7 +434,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: active ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+                color: active ? BizColors.success : ZangarColors.of(context).muted,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -467,7 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_month_outlined, color: _violet, size: 26),
+                      const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 26),
                       const SizedBox(width: ZSpace.sm),
                       Flexible(
                         flex: 0,
@@ -489,7 +489,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       if (canEdit) ...[
                         const SizedBox(width: ZSpace.xs),
-                        const Icon(Icons.chevron_right, color: _violet, size: 24),
+                        const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
                       ],
                     ],
                   ),
@@ -551,7 +551,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: _violet, size: 22),
+                Icon(icon, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
                   child: Column(

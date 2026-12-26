@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'city_api.dart';
 
@@ -122,7 +123,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
             if (_saveFailed)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Text(s['cityPickerSaveError'], key: const Key('city-set-error'), textAlign: TextAlign.center, style: zHomeText(size: 13.5, color: const Color(0xFFD92D20), height: 1.3)),
+                child: Text(s['cityPickerSaveError'], key: const Key('city-set-error'), textAlign: TextAlign.center, style: zHomeText(size: 13.5, color: refDanger, height: 1.3)),
               ),
             if (_cities != null)
               Padding(
@@ -219,7 +220,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
+                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: refCtaGradient),
                   borderRadius: BorderRadius.circular(27),
                 ),
                 child: _saving

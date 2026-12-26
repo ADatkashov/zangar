@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/biz_colors.dart';
+import '../ui/strings.dart';
 import 'onboarding_api.dart';
 import 'onboarding_frame.dart';
 import 'onboarding_text.dart';
@@ -11,14 +13,14 @@ Widget onboardingNote(BuildContext context, String key) {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF2E2350)
-          : const Color(0xFFF1EBFF),
+          ? BizColors.brandSurfaceDark
+          : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+        const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
         const SizedBox(width: 10),
         Expanded(child: Text(text(key))),
       ],
@@ -40,52 +42,8 @@ List<Widget> pendingApplication(
   )?.toLocal();
   String? date;
   if (submitted != null) {
-    const months = {
-      'ru': [
-        'янв',
-        'фев',
-        'мар',
-        'апр',
-        'мая',
-        'июн',
-        'июл',
-        'авг',
-        'сен',
-        'окт',
-        'ноя',
-        'дек',
-      ],
-      'kk': [
-        'қаң',
-        'ақп',
-        'нау',
-        'сәу',
-        'мам',
-        'мау',
-        'шіл',
-        'там',
-        'қыр',
-        'қаз',
-        'қар',
-        'жел',
-      ],
-      'en': [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ],
-    };
     final lang = Localizations.localeOf(context).languageCode;
-    final mon = (months[lang] ?? months['ru']!)[submitted.month - 1];
+    final mon = (lang == 'kk' ? monthsKk : lang == 'en' ? monthsEn : monthsRu)[submitted.month - 1];
     String two(int n) => n.toString().padLeft(2, '0');
     date =
         '${two(submitted.day)} $mon ${submitted.year}, ${two(submitted.hour)}:${two(submitted.minute)}';
@@ -100,7 +58,7 @@ List<Widget> pendingApplication(
         width: 28,
         height: 28,
         decoration: const BoxDecoration(
-          color: Color(0xFF7025EF),
+          color: BizColors.brand,
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.check, size: 16, color: Colors.white),
@@ -112,10 +70,10 @@ List<Widget> pendingApplication(
         height: 28,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFF7025EF), width: 2.5),
+          border: Border.all(color: BizColors.brand, width: 2.5),
         ),
         child: const Center(
-          child: Icon(Icons.circle, size: 11, color: Color(0xFF7025EF)),
+          child: Icon(Icons.circle, size: 11, color: BizColors.brand),
         ),
       );
     }
@@ -156,7 +114,7 @@ List<Widget> pendingApplication(
                         Container(
                           width: 2,
                           height: 30,
-                          color: const Color(0xFF7025EF)
+                          color: BizColors.brand
                               .withValues(alpha: 0.35),
                         ),
                     ],
@@ -246,7 +204,7 @@ List<Widget> rejectedApplication(
               children: [
                 const Icon(
                   Icons.error_outline,
-                  color: Color(0xFFE5484D),
+                  color: BizColors.danger,
                   size: 26,
                 ),
                 const SizedBox(width: 10),
@@ -289,7 +247,7 @@ List<Widget> rejectedApplication(
                   children: [
                     const Icon(
                       Icons.check_box_outlined,
-                      color: Color(0xFF7025EF),
+                      color: BizColors.brand,
                       size: 22,
                     ),
                     const SizedBox(width: 10),

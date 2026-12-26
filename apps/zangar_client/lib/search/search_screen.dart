@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -15,6 +14,7 @@ import '../service_details/strings_details.dart' show groupedNumber, ratingLabel
 import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
 import '../shell/city_picker_screen.dart' show CityPickerScreen;
 import '../shell/scope.dart' show ShellScope;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'search_api.dart';
@@ -529,7 +529,7 @@ class _ServiceCard extends StatelessWidget {
                 SizedBox(height: u(10)),
                 Row(children: [
                   if (item.rating != null) ...[
-                    Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
+                    Icon(Icons.star_rounded, color: refStar, size: u(34)),
                     SizedBox(width: u(6)),
                     Flexible(child: Text(_ratingOf(s, item.rating, item.reviewCount), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink))),
                     SizedBox(width: u(20)),
@@ -594,7 +594,7 @@ class _MasterCard extends StatelessWidget {
               Wrap(spacing: u(16), runSpacing: u(4), children: [
                 if (master.rating != null)
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
+                    Icon(Icons.star_rounded, color: refStar, size: u(34)),
                     SizedBox(width: u(6)),
                     Text(_ratingOf(s, master.rating, master.reviewCount), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
                   ]),
@@ -636,7 +636,7 @@ class _CompanyCard extends StatelessWidget {
               SizedBox(height: u(8)),
               if (company.rating != null)
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
+                  Icon(Icons.star_rounded, color: refStar, size: u(34)),
                   SizedBox(width: u(6)),
                   Text(_ratingOf(s, company.rating, company.reviewCount), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
                 ]),

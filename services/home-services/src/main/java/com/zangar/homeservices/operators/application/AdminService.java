@@ -68,7 +68,7 @@ public class AdminService {
         OperatorRole role = parse(req.role());
         var current = lock(actor, subject);
         if (current.role().equals(role.code())) return current;
-        if (current.active() && "super_admin".equals(current.role())) requireAnotherSuperAdmin(subject);
+        if (current.active() && OperatorRole.SUPER_ADMIN.code().equals(current.role())) requireAnotherSuperAdmin(subject);
         operators.updateRole(subject, role.code());
         audit.record(actor, callerRole(actor), "operator.role_changed", "operator", subject,
                 state(current.role(), current.active()), state(role.code(), current.active()), req.reason());
@@ -79,7 +79,7 @@ public class AdminService {
     public OperatorView deactivate(Jwt actor, String subject, Reason req) {
         var current = lock(actor, subject);
         if (!current.active()) return current;
-        if ("super_admin".equals(current.role())) requireAnotherSuperAdmin(subject);
+        if (OperatorRole.SUPER_ADMIN.code().equals(current.role())) requireAnotherSuperAdmin(subject);
         operators.deactivate(subject);
         audit.record(actor, callerRole(actor), "operator.deactivated", "operator", subject,
                 state(current.role(), true), state(current.role(), false), reason(req));

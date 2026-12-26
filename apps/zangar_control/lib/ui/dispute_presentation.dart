@@ -22,7 +22,7 @@ String reasonLabel(Strings s, String reason) => switch (reason) {
 String disputePrice(Strings s, Dispute d) {
   final amount = d.priceFrom;
   if (amount == null) return '—';
-  final symbol = (d.currency ?? 'KZT') == 'KZT' ? '₸' : d.currency!;
+  final symbol = currencySymbol(d.currency);
   final grouped = groupAmount(amount);
   return d.priceType == 'from'
       ? '${s['priceFromPrefix']} $grouped $symbol'

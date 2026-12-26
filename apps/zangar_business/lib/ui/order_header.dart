@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 class OrderHeader extends StatelessWidget {
@@ -38,7 +39,7 @@ class OrderHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF5B21B6), Color(0xFF7025EF), Color(0xFF8B5CF6)],
+          colors: [BizColors.violetDeep, BizColors.brand, BizColors.violetSoft],
         ),
       ),
       child: SafeArea(
@@ -135,7 +136,7 @@ class OrderHeader extends StatelessWidget {
                         ? Icons.play_arrow
                         : null,
                     size: 16,
-                    color: const Color(0xFF7025EF),
+                    color: BizColors.brand,
                   ),
                 ),
                 const SizedBox(height: ZSpace.xs),

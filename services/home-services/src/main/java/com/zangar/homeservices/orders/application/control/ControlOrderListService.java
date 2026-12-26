@@ -1,5 +1,6 @@
 package com.zangar.homeservices.orders.application.control;
 
+import com.zangar.homeservices.booking.domain.BookingLifecycle;
 import com.zangar.homeservices.orders.application.ControlOrderDtos.*;
 import com.zangar.homeservices.orders.infrastructure.ControlOrderListRepository;
 import com.zangar.homeservices.shared.ControlEventLog;
@@ -16,8 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** Paged, filterable order list for Control. Read-only; the existing unpaged endpoint stays for its current consumers. */
 @Service
 public class ControlOrderListService {
-    private static final Set<String> STATUSES = Set.of("pending", "confirmed", "declined", "cancelled", "assigned", "accepted",
-            "en_route", "arrived", "in_progress", "completed");
 
     private final ControlOrderListRepository repo;
     private final ControlEventLog audit;
@@ -30,7 +29,7 @@ public class ControlOrderListService {
     @Transactional(readOnly = true)
     public OrderPage list(String status, String city, UUID offerId, UUID specialistId, OffsetDateTime from, OffsetDateTime to, Boolean problem,
                    String q, int page, int size, String group) {
-        if (page < 1 || page > 5000 || size < 1 || size > 100 || (status != null && !status.isEmpty() && !STATUSES.contains(status))
+        if (page < 1 || page > 5000 || size < 1 || size > 100 || (status != null && !status.isEmpty() && !BookingLifecycle.STATUSES.contains(status))
                 || (from != null && to != null && !to.isAfter(from)) || (group != null && !group.isEmpty() && !ControlOrderListRepository.isGroup(group))) {
             throw ControlQuery.invalid("Invalid order list parameters");
         }

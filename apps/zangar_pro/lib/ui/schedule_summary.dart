@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// «Пн – Пт, Вс»: consecutive working weekdays collapse into a range.
 String workDaysLabel(String lang, List<ProScheduleDay> days) {
@@ -83,9 +84,9 @@ class WorkDayChips extends StatelessWidget {
                   height: 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on.contains(wd) ? const Color(0xFF047857) : z.card,
+                    color: on.contains(wd) ? ProPalette.emerald : z.card,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: on.contains(wd) ? const Color(0xFF047857) : z.outline),
+                    border: Border.all(color: on.contains(wd) ? ProPalette.emerald : z.outline),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,

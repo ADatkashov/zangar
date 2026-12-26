@@ -6,6 +6,7 @@ import '../localization/loc.dart';
 import '../section_layout.dart';
 import '../wired/failure.dart';
 import 'marketing_format.dart';
+import '../control_palette.dart';
 
 class _BarsPainter extends CustomPainter {
   _BarsPainter(this.values, this.color);
@@ -74,7 +75,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
   }
 
   Widget _kpi(String key, String label, String value, IconData icon, String? delta, Loc l) =>
-      zKpiTile(context, key, label, value, icon, const Color(0xFF7939E4), note: delta);
+      zKpiTile(context, key, label, value, icon, controlViolet, note: delta);
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +125,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
               if (series.every((v) => v == 0))
                 SizedBox(height: 80, child: Center(child: Text(l['mcSeriesEmpty'], key: const Key('mc-series-empty'))))
               else
-                SizedBox(height: 140, child: CustomPaint(painter: _BarsPainter(series, const Color(0xFF7939E4)))),
+                SizedBox(height: 140, child: CustomPaint(painter: _BarsPainter(series, controlViolet))),
             ]),
           ),
           const SizedBox(height: ZSpace.md),

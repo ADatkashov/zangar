@@ -5,6 +5,7 @@ import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'service_deactivation.dart';
 import 'service_counters_card.dart';
+import 'service_details_step.dart';
 import 'service_extras_card.dart';
 import 'service_field.dart';
 import 'service_photos.dart';
@@ -33,7 +34,6 @@ class ServiceEditScreen extends StatefulWidget {
 }
 
 class _ServiceEditScreenState extends State<ServiceEditScreen> {
-  static const slotChoices = [15, 30, 45, 60, 90, 120, 180];
   late final _title = TextEditingController(text: widget.existing?.title);
   late final _summary = TextEditingController(text: widget.existing?.summary);
   late final _price = TextEditingController(
@@ -298,7 +298,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                           key: const Key('svc-slot'),
                           initialValue: _slot,
                           isExpanded: true,
-                          items: [for (final m in {...slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text(formatServiceDuration(s, m)))],
+                          items: [for (final m in {...ServiceDetailsStep.slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text(formatServiceDuration(s, m)))],
                           onChanged: (v) => setState(() => _slot = v ?? _slot),
                         ),
                       ),

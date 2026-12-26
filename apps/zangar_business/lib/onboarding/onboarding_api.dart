@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../config.dart';
 import '../orders/orders_api.dart';
 
 typedef OnboardingData = Map<String, dynamic>;
@@ -69,7 +70,7 @@ class OnboardingApi {
         request.body = jsonEncode(body);
       }
       return request;
-    }).timeout(const Duration(seconds: 100));
+    }).timeout(AppConfig.requestTimeout);
     final data = jsonDecode(utf8.decode(result.bodyBytes));
     if (result.statusCode < 200 || result.statusCode >= 300) {
       throw OnboardingException(

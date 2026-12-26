@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'order_presentation.dart';
 import 'order_surface.dart';
 import 'strings.dart';
@@ -55,7 +56,7 @@ class OrderCancellationCard extends StatelessWidget {
           _Fact(
             key: const Key('order-cancelled-by'),
             icon: Icons.person_outline,
-            color: const Color(0xFF7025EF),
+            color: BizColors.brand,
             title: s['cancelInitiator'],
             value: role.isEmpty ? unknown : actorLabel(s, role),
           ),
@@ -63,7 +64,7 @@ class OrderCancellationCard extends StatelessWidget {
           _Fact(
             key: const Key('order-cancelled-at'),
             icon: Icons.schedule_outlined,
-            color: const Color(0xFF7025EF),
+            color: BizColors.brand,
             title: s[cancelled ? 'cancelAtLabel' : 'declineAtLabel'],
             value: event == null ? unknown : formatDayTime(s, event.at),
           ),

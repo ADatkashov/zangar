@@ -28,6 +28,7 @@ import 'ops/payouts_view.dart';
 import 'ops/refunds_view.dart';
 import 'wired/derive.dart';
 import 'section_tab.dart';
+import 'control_palette.dart';
 export 'partner_accrual.dart' show showPartnerAccrual;
 part 'finance_mode.dart';
 
@@ -391,7 +392,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
                 s['finTotal'],
                 '${all.length}',
                 Icons.account_balance_wallet_outlined,
-                const Color(0xFF7939E4),
+                controlViolet,
               ),
               financeKpi(
                 context,
@@ -399,7 +400,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
                 s['finPaidIn'],
                 formatTenge(paid),
                 Icons.payments_outlined,
-                const Color(0xFF7939E4),
+                controlViolet,
               ),
               financeKpi(
                 context,
@@ -407,7 +408,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
                 s['finRefundsSum'],
                 formatTenge(refunds),
                 Icons.money_off_outlined,
-                const Color(0xFFF59E0B),
+                controlAmber,
               ),
             ],
           ),

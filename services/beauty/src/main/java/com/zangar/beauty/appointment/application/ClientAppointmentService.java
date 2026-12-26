@@ -8,6 +8,7 @@ import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
+import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.web.ApiException;
 import com.zangar.beauty.web.Inputs;
 import java.time.OffsetDateTime;
@@ -65,7 +66,7 @@ public class ClientAppointmentService {
         UUID id = UUID.randomUUID();
         writes.insertPending(id, consumer, key, request, service);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);
-        return reads.requiredScoped(AppointmentScope.consumer(consumer, id), "ru", true);
+        return reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true);
     }
 
     private AppointmentView replayOf(AppointmentView existing, CreateAppointment request) {
@@ -91,29 +92,29 @@ public class ClientAppointmentService {
     @Transactional
     public AppointmentView cancel(String consumer, UUID id, String reason) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", true);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
         return transitions.apply(scope, current, AppointmentTransition.CONSUMER_CANCEL, AppointmentTransition.CONSUMER_CANCEL.to(),
-                consumer, null, Inputs.blankToNull(reason), true, "ru", true);
+                consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true);
     }
 
     @Transactional
     public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", true);
-        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), current.specialistId(), "ru", true);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
+        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), current.specialistId(), Languages.DEFAULT, true);
     }
 
     @Transactional
     public AppointmentView confirmCompletion(String consumer, UUID id) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", true);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
         AppointmentLifecycle.requireCompleted(current.status());
         writes.confirmCompletion(id, consumer);
-        return reads.requiredScoped(scope, "ru", true);
+        return reads.requiredScoped(scope, Languages.DEFAULT, true);
     }
 
     /** Guard for follow-ups of a finished visit; joins the caller's transaction. */
     void requireCompleted(String consumer, UUID id) {
-        AppointmentLifecycle.requireCompleted(reads.requiredScoped(AppointmentScope.consumer(consumer, id), "ru", true).status());
+        AppointmentLifecycle.requireCompleted(reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true).status());
     }
 }

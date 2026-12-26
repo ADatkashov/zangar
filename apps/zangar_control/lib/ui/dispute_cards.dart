@@ -5,13 +5,14 @@ import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_presentation.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Icon + title row used by every card of the dispute detail (ref 019).
 Widget disputeCardTitle(BuildContext context, IconData icon, String title) {
   final t = Theme.of(context).textTheme;
   return Row(
     children: [
-      Icon(icon, size: 19, color: const Color(0xFF7939E4)),
+      Icon(icon, size: 19, color: controlViolet),
       const SizedBox(width: ZSpace.xs),
       Expanded(child: Text(title, style: t.titleSmall)),
     ],
@@ -187,10 +188,10 @@ class DisputeTimelineCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: steps[i].$3
-                        ? const Color(0xFF7939E4)
+                        ? controlViolet
                         : Colors.transparent,
                     border: Border.all(
-                      color: steps[i].$3 ? const Color(0xFF7939E4) : z.outline,
+                      color: steps[i].$3 ? controlViolet : z.outline,
                       width: 2,
                     ),
                   ),
@@ -265,12 +266,12 @@ class DisputeEssenceCard extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+            color: controlViolet.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(14),
           ),
           child: const Icon(
             Icons.flag_outlined,
-            color: Color(0xFF7939E4),
+            color: controlViolet,
             size: 24,
           ),
         ),
@@ -338,7 +339,7 @@ class DisputeOrderCard extends StatelessWidget {
             Text(
               d.orderNumber,
               style: t.titleMedium?.copyWith(
-                color: const Color(0xFF7939E4),
+                color: controlViolet,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -382,7 +383,7 @@ class DisputePartiesCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 21,
-                backgroundColor: const Color(0xFF7939E4)
+                backgroundColor: controlViolet
                     .withValues(alpha: 0.14),
                 child: Text(
                   (d.specialistName ?? '').trim().isEmpty
@@ -391,7 +392,7 @@ class DisputePartiesCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF7939E4),
+                    color: controlViolet,
                   ),
                 ),
               ),

@@ -20,6 +20,7 @@ import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Marketing section (slots 083-084): Home banner management on the control
 /// banner CRUD — trilingual texts, typed action, city targeting, ordering and
@@ -231,9 +232,9 @@ class _MarketingScreenState extends State<MarketingScreen> {
           KpiStrip(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
-              zKpiTile(context, 'kpi-mkt-total', s['mktTotal'], '${all.length}', Icons.campaign_outlined, const Color(0xFF7939E4)),
-              zKpiTile(context, 'kpi-mkt-active', s['mktActiveKpi'], '${all.where((b) => b.active).length}', Icons.play_circle_outline, const Color(0xFF2FA46E)),
-              zKpiTile(context, 'kpi-mkt-image', s['mktWithImage'], '${all.where((b) => b.hasImage).length}', Icons.image_outlined, const Color(0xFFF59E0B)),
+              zKpiTile(context, 'kpi-mkt-total', s['mktTotal'], '${all.length}', Icons.campaign_outlined, controlViolet),
+              zKpiTile(context, 'kpi-mkt-active', s['mktActiveKpi'], '${all.where((b) => b.active).length}', Icons.play_circle_outline, controlGreen),
+              zKpiTile(context, 'kpi-mkt-image', s['mktWithImage'], '${all.where((b) => b.hasImage).length}', Icons.image_outlined, controlAmber),
             ],
           ),
           Padding(
@@ -290,10 +291,10 @@ class _MarketingScreenState extends State<MarketingScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                      color: controlViolet.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(b.hasImage ? Icons.image_outlined : Icons.campaign_outlined, size: 21, color: const Color(0xFF7939E4)),
+                    child: Icon(b.hasImage ? Icons.image_outlined : Icons.campaign_outlined, size: 21, color: controlViolet),
                   ),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(

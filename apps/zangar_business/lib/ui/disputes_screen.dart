@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_colors.dart';
 import 'dispute_detail_screen.dart';
 import 'dispute_labels.dart' show disputeReasonLabel;
 import 'strings.dart';
@@ -105,7 +106,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.sm),
       child: Material(
-        color: selected ? const Color(0xFF7025EF) : colors.card,
+        color: selected ? BizColors.brand : colors.card,
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           key: key,
@@ -276,9 +277,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (IconData icon, Color tint, Color fg) = switch (d.status) {
-      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
-      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7), const Color(0xFF16A34A)),
-      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
+      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
+      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : BizColors.successSurface, BizColors.successStrong),
+      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
       DisputeStatus.cancelled => (Icons.info_outline, colors.skeleton, colors.muted),
     };
     return ZCard(
@@ -326,7 +327,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
             ],
           ),
           const SizedBox(width: 2),
-          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: Color(0xFF7025EF))),
+          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: BizColors.brand)),
         ],
       ),
     );

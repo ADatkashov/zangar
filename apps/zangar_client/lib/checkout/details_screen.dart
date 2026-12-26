@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../service_area.dart';
 import '../shell/scope.dart';
 import '../ui/components.dart';
 import '../ui/strings.dart';
@@ -232,7 +233,7 @@ class _TimeSheet extends StatelessWidget {
       builder: (context, _) {
         final c = controller;
         final today = c.today;
-        final days = [for (var i = 0; i < 14; i++) DateTime(today.year, today.month, today.day + i)];
+        final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
         final inStrip = days.contains(c.day);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.lg),

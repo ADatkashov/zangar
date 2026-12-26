@@ -36,7 +36,7 @@ public class ControlWeb {
         if (secret.isBlank()) throw new IllegalArgumentException("Missing confidential client configuration");
         String oidc = https(issuer, false) + "/protocol/openid-connect";
         return new InMemoryClientRegistrationRepository(ClientRegistration.withRegistrationId("control")
-                .clientId("zangar-control-web").clientSecret(secret)
+                .clientId(ControlAccess.CLIENT_ID).clientSecret(secret)
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .redirectUri(https(origin, true) + "/login/oauth2/code/control")

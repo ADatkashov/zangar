@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../orders/orders_api.dart' show AuthorizedSend;
+import '../config.dart';
 import 'service_lifecycle.dart';
 
 export 'service_lifecycle.dart';
@@ -196,11 +197,17 @@ abstract class ServicesApi {
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
 class HttpServicesApi implements ServicesApi {
-  HttpServicesApi({required this.baseUrl, required this.send, this.city = 'almaty', this.timeout = const Duration(seconds: 100)});
+  HttpServicesApi({required this.baseUrl, required this.send, this.companyCity, this.city = defaultCity, this.timeout = AppConfig.requestTimeout});
+
+  /// The launch city, used only while the company profile names none.
+  static const defaultCity = 'almaty';
 
   final String baseUrl;
   final AuthorizedSend send;
   final String city;
+
+  /// City slug of the company profile: a new service is listed in the company's own city.
+  final Future<String?> Function()? companyCity;
   final Duration timeout;
 
   http.Request _req(String method, String path, [Object? body]) {
@@ -282,9 +289,19 @@ class HttpServicesApi implements ServicesApi {
     ];
   }
 
+  Future<String> _listingCity() async {
+    try {
+      final slug = (await companyCity?.call())?.trim();
+      return slug == null || slug.isEmpty ? city : slug;
+    } catch (_) {
+      return city; // the profile is unreadable: creating the service must not depend on it
+    }
+  }
+
   @override
   Future<OfferService> create(OfferInput input) async {
-    final body = await _json(() => _req('POST', '/api/v1/partner/services', {..._body(input), 'city': city}));
+    final listingCity = await _listingCity();
+    final body = await _json(() => _req('POST', '/api/v1/partner/services', {..._body(input), 'city': listingCity}));
     return _service(body as Map<String, dynamic>);
   }
 

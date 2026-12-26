@@ -24,7 +24,7 @@ class ScheduleDayRow extends StatelessWidget {
       status == JobStatus.completed || status == JobStatus.inProgress;
 
   /// Schedule green and blue for icons and dots: the light-theme shades vanish on dark tiles.
-  static Color green(bool dark) => dark ? const Color(0xFF4FD8A0) : const Color(0xFF007048);
+  static Color green(bool dark) => dark ? const Color(0xFF4FD8A0) : ProPalette.forest;
   static Color blue(bool dark) => dark ? const Color(0xFF8AB4F8) : const Color(0xFF2663BC);
 
   /// Icon and rail-dot colour of an order.
@@ -37,7 +37,7 @@ class ScheduleDayRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final done = _isDone(job.status);
     final tile = done
-        ? (dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB))
+        ? (dark ? ProPalette.tileDark : ProPalette.tileMint)
         : (dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB));
     final fg = accent(job.status, dark: dark);
     final number = job.orderNumber;

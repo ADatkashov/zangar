@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'insights_api.dart';
+import '../ui/control_palette.dart';
 
 /// Dashboard insight cards (slot 006): paid turnover, average published rating and the busiest cities.
 /// Everything comes from the server aggregate; a missing value is shown as an honest absence, never invented.
@@ -115,7 +116,7 @@ class OverviewInsights extends StatelessWidget {
                               child: Container(
                                 height: 8,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF7939E4),
+                                  color: controlViolet,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -186,7 +187,7 @@ class _Card extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 19, color: const Color(0xFF7939E4)),
+            Icon(icon, size: 19, color: controlViolet),
             const SizedBox(width: ZSpace.sm),
             Expanded(
               child: Text(title, style: Theme.of(context).textTheme.titleSmall),

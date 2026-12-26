@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../localization/loc.dart';
 import 'marketing_format.dart';
+import '../control_palette.dart';
 
 /// Coupon preview (ref-010) built only from the entered or stored values.
 class PromoPreview extends StatelessWidget {
@@ -15,7 +16,7 @@ class PromoPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Loc.of(context);
     final t = Theme.of(context).textTheme;
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     final amount = value == null ? '—' : (kind == 'percent' ? '−$value%' : '−${tenge(value!)}');
     return Container(
       key: const Key('pr-preview'),

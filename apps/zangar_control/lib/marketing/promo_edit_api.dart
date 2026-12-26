@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Promo code card, edit and re-activation (slots 085, 086) over `/api/v1/control/marketing/promos/{id}`. The code, funding, company and campaign cannot be edited; once the code was used the
 /// discount definition is frozen (409 `promo_locked`).
@@ -73,7 +74,7 @@ class HttpPromoEditApi implements PromoEditApi {
   HttpPromoEditApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = ControlTimeouts.standard,
   });
 
   final String baseUrl;

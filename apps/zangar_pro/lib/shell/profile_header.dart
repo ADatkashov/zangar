@@ -27,7 +27,7 @@ class ProfileHeaderBand extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF059669), Color(0xFF047857), Color(0xFF065F46)],
+          colors: [ProPalette.emeraldMid, ProPalette.emerald, ProPalette.emeraldDeep],
         ),
       ),
       child: SafeArea(
@@ -66,7 +66,7 @@ class ProfileHeaderBand extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: Theme.of(context).brightness == Brightness.dark
                           ? ProPalette.tileDark
-                          : const Color(0xFFE3F6EB),
+                          : ProPalette.tileMint,
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: ClipOval(child: const ProAvatarSilhouette()),
@@ -132,7 +132,7 @@ class ProfileHeaderBand extends StatelessWidget {
                                     const Icon(
                                       Icons.star,
                                       size: 13,
-                                      color: Color(0xFFF59E0B),
+                                      color: ProPalette.amber,
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
@@ -147,7 +147,7 @@ class ProfileHeaderBand extends StatelessWidget {
                                         softWrap: false,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: Color(0xFF047857),
+                                          color: ProPalette.emerald,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -174,7 +174,7 @@ class ProfileHeaderBand extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF34D399),
+                              color: ProPalette.emeraldMint,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Row(

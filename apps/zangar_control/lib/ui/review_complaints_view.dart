@@ -10,6 +10,7 @@ import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'review_range_button.dart';
 import 'wire_errors.dart';
+import 'control_palette.dart';
 
 const complaintReasons = ['inaccurate', 'abusive', 'not_real', 'not_order', 'extortion', 'other'];
 
@@ -116,14 +117,14 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(c.number, style: t.titleSmall?.copyWith(color: const Color(0xFF7939E4)))),
+              Expanded(child: Text(c.number, style: t.titleSmall?.copyWith(color: controlViolet))),
               ZStatusBadge(kind: _kind(c.status), label: w.wire('rcSt', c.status)),
             ],
           ),
           const SizedBox(height: ZSpace.xs),
           Row(
             children: [
-              const Icon(Icons.star, size: 16, color: Color(0xFFF59E0B)),
+              const Icon(Icons.star, size: 16, color: controlAmber),
               Text(' ${c.rating} · ${c.orderNumber}', style: t.bodyMedium),
               if (!c.reviewPublished) ...[const SizedBox(width: 6), Text(w['rcHidden'], style: t.bodySmall?.copyWith(color: z.muted))],
             ],

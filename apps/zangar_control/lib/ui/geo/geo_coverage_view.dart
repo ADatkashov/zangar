@@ -9,6 +9,7 @@ import '../localization/loc.dart';
 import '../orders_pager.dart';
 import '../section_layout.dart';
 import '../wired/failure.dart';
+import '../control_palette.dart';
 
 /// Coverage of services by district (slot 101). Every number is computed by the server
 /// (`GET /control/geo/coverage`); nothing is derived or invented here.
@@ -91,7 +92,7 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
     final d = data!;
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     return ListView(
       key: const Key('gc-scroll'),
       padding: const EdgeInsets.all(ZSpace.md),
@@ -122,9 +123,9 @@ class _GeoCoverageViewState extends State<GeoCoverageView> {
         KpiStrip(children: [
           zKpiTile(context, 'gc-kpi-districts', l['gzKpiDistricts'], '${d.districts}', Icons.layers_outlined, violet),
           zKpiTile(context, 'gc-kpi-services', l['gzKpiServices'], '${d.services}', Icons.grid_view_outlined, violet),
-          zKpiTile(context, 'gc-kpi-avg', l['gzKpiAvg'], _pct(d.averageCoveragePercent), Icons.check_circle_outline, const Color(0xFF2FA46E)),
+          zKpiTile(context, 'gc-kpi-avg', l['gzKpiAvg'], _pct(d.averageCoveragePercent), Icons.check_circle_outline, controlGreen),
           zKpiTile(context, 'gc-kpi-specialists', l['gzKpiSpecialists'], '${d.specialists}', Icons.groups_outlined, violet),
-          zKpiTile(context, 'gc-kpi-companies', l['gzKpiCompanies'], '${d.companies}', Icons.business_center_outlined, const Color(0xFFF59E0B)),
+          zKpiTile(context, 'gc-kpi-companies', l['gzKpiCompanies'], '${d.companies}', Icons.business_center_outlined, controlAmber),
         ]),
         const SizedBox(height: ZSpace.sm),
         TextField(

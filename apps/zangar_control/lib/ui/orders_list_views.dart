@@ -5,6 +5,7 @@ import '../orders/orders_api.dart';
 import 'order_parts.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Narrow layout: one card per order.
 class OrdersCardList extends StatelessWidget {
@@ -167,7 +168,7 @@ class OrdersTable extends StatelessWidget {
                         const Icon(
                           Icons.build_outlined,
                           size: 17,
-                          color: Color(0xFF7939E4),
+                          color: controlViolet,
                         ),
                         const SizedBox(width: 8),
                         Expanded(

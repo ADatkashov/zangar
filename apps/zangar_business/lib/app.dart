@@ -14,6 +14,7 @@ import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
 import 'ui/biz_chrome.dart';
+import 'ui/biz_colors.dart';
 import 'ui/employee_profile_route.dart';
 import 'ui/home_shell.dart';
 import 'ui/notifications_screen.dart';
@@ -91,10 +92,10 @@ ThemeData businessLightTheme() => _businessTheme(
         ZangarColors.light,
         background: const Color(0xFFF7F5FD),
         card: const Color(0xFFFFFFFF),
-        primary: const Color(0xFF7025EF),
+        primary: BizColors.brand,
         onPrimary: const Color(0xFFFFFFFF),
         primaryContainer: const Color(0xFFF1EAFE),
-        onPrimaryContainer: const Color(0xFF7025EF),
+        onPrimaryContainer: BizColors.brand,
       ),
     );
 
@@ -103,10 +104,10 @@ ThemeData businessDarkTheme() => _businessTheme(
       zangarDarkTheme(),
       _businessColors(
         ZangarColors.dark,
-        primary: const Color(0xFFC4B5FD),
+        primary: BizColors.violetPale,
         onPrimary: const Color(0xFF2E1065),
         primaryContainer: const Color(0xFF4C1D95),
-        onPrimaryContainer: const Color(0xFFC4B5FD),
+        onPrimaryContainer: BizColors.violetPale,
       ),
     );
 

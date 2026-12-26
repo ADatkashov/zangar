@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../payments/payment_models.dart';
+import 'biz_colors.dart';
 import 'payment_widgets.dart';
 import 'price_format.dart';
 import 'strings.dart';
@@ -81,7 +82,7 @@ class _Title extends StatelessWidget {
           child: Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(color: Color(0xFF7025EF), shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
             child: Icon(icon, size: 34, color: Colors.white),
           ),
         ),

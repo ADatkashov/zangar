@@ -5,6 +5,7 @@ import '../jobs/jobs_api.dart';
 import 'pro_account_page.dart';
 import 'strings.dart';
 import 'support_screen.dart';
+import 'pro_palette.dart';
 
 /// Reference 8: temporarily restricted specialist account (403 `account_restricted`, ADR-011).
 /// Full-screen state (no shell chrome of its own): wordmark header, lock illustration, title and
@@ -17,8 +18,8 @@ class RestrictedState extends StatelessWidget {
   final JobsApi api;
   final VoidCallback onRetry;
 
-  static const _emerald = Color(0xFF047857);
-  static const _orange = Color(0xFFF59E0B);
+  static const _emerald = ProPalette.emerald;
+  static const _orange = ProPalette.amber;
 
   Future<void> _openSupport(BuildContext context) => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
@@ -41,7 +42,7 @@ class RestrictedState extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ZangarSparkleMark(size: 40, colors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF047857)]),
+              const ZangarSparkleMark(size: 40, colors: [ProPalette.emeraldMint, ProPalette.emeraldMid, ProPalette.emerald]),
               const SizedBox(width: ZSpace.sm),
               Text(
                 'ZANGAR',
@@ -116,7 +117,7 @@ class RestrictedState extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 34, color: dark ? const Color(0xFF34D399) : _emerald),
+              Icon(Icons.info_outline, size: 34, color: dark ? ProPalette.emeraldMint : _emerald),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'pro_palette.dart';
 
 /// Local midnight of [d].
 DateTime scheduleDay(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -53,7 +54,7 @@ class ScheduleDayChip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected
-                ? const Color(0xFF007048)
+                ? ProPalette.forest
                 : (weekend
                       ? (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFF3A1D1D)
@@ -62,7 +63,7 @@ class ScheduleDayChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
-                  ? const Color(0xFF007048)
+                  ? ProPalette.forest
                   : z.outline.withValues(alpha: 0.6),
             ),
           ),
@@ -76,7 +77,7 @@ class ScheduleDayChip extends StatelessWidget {
                 style: t.bodySmall?.copyWith(
                   color: selected
                       ? Colors.white
-                      : (weekend ? const Color(0xFFD33B33) : z.muted),
+                      : (weekend ? ProPalette.weekendRed : z.muted),
                   fontWeight: selected || weekend ? FontWeight.w700 : null,
                 ),
               ),
@@ -85,7 +86,7 @@ class ScheduleDayChip extends StatelessWidget {
                 style: t.titleMedium?.copyWith(
                   color: selected
                       ? Colors.white
-                      : (weekend ? const Color(0xFFD33B33) : null),
+                      : (weekend ? ProPalette.weekendRed : null),
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -136,7 +137,7 @@ class ScheduleModeSwitch extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: mode == e.key
-                          ? const Color(0xFF007048)
+                          ? ProPalette.forest
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
                     ),

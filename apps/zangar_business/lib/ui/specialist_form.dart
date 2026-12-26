@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'invite_banner.dart';
 import 'specialist_schedule_screen.dart';
 import 'specialist_fields.dart';
@@ -256,10 +257,10 @@ class _SpecialistFormState extends State<SpecialistForm> {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Icon(icon, color: const Color(0xFF7025EF), size: 22),
+      child: Icon(icon, color: BizColors.brand, size: 22),
     );
     return UnsavedChangesGuard(controllers: [_name, _phone, _specialty, _experience], child: Padding(
       padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
@@ -302,7 +303,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
                           key: const Key('specialist-invite-toggle'),
                           value: _inviteMode,
                           activeThumbColor: Colors.white,
-                          activeTrackColor: const Color(0xFF7025EF),
+                          activeTrackColor: BizColors.brand,
                           onChanged: _busy ? null : (v) => setState(() => _inviteMode = v),
                         ),
                       ],
@@ -336,7 +337,7 @@ class _SpecialistFormState extends State<SpecialistForm> {
                       key: const Key('specialist-form-link-pill'),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: existing!.linked ? const Color(0xFFD9FBE7) : z.skeleton,
+                        color: existing!.linked ? BizColors.successSurface : z.skeleton,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
@@ -345,14 +346,14 @@ class _SpecialistFormState extends State<SpecialistForm> {
                           Icon(
                             existing.linked ? Icons.check_circle : Icons.info_outline,
                             size: 14,
-                            color: existing.linked ? const Color(0xFF067647) : z.muted,
+                            color: existing.linked ? BizColors.success : z.muted,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               existing.linked ? s['linked'] : s['notLinked'],
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: existing.linked ? const Color(0xFF067647) : z.muted,
+                                color: existing.linked ? BizColors.success : z.muted,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

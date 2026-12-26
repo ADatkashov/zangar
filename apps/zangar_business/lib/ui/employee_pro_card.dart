@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'employee_card.dart';
 import 'strings.dart';
 
@@ -18,7 +19,7 @@ class EmployeeProCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final linked = specialist.linked;
-    final tone = linked ? const Color(0xFF067647) : colors.muted;
+    final tone = linked ? BizColors.success : colors.muted;
     return GestureDetector(
       key: const Key('employee-pro-card'),
       behavior: HitTestBehavior.opaque,
@@ -31,10 +32,10 @@ class EmployeeProCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: theme.brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: theme.brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.smartphone_outlined, color: Color(0xFF7025EF), size: 22),
+              child: const Icon(Icons.smartphone_outlined, color: BizColors.brand, size: 22),
             ),
             const SizedBox(width: ZSpace.sm),
             Expanded(
@@ -51,7 +52,7 @@ class EmployeeProCard extends StatelessWidget {
               key: const Key('employee-link-pill'),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: linked ? const Color(0xFFD9FBE7) : colors.skeleton,
+                color: linked ? BizColors.successSurface : colors.skeleton,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(

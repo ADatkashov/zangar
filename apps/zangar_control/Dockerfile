@@ -15,7 +15,9 @@ COPY packages/zangar_phone_signin/ packages/zangar_phone_signin/
 COPY packages/zangar_push/ packages/zangar_push/
 COPY apps/zangar_control/ apps/zangar_control/
 WORKDIR /src/apps/zangar_control
-RUN flutter pub get --enforce-lockfile && flutter build web --release --no-pub --no-web-resources-cdn --dart-define=ZANGAR_ENV=DEV
+# Environment label shown by the app; override with --build-arg for a non-DEV image.
+ARG ZANGAR_ENV=DEV
+RUN flutter pub get --enforce-lockfile && flutter build web --release --no-pub --no-web-resources-cdn --dart-define=ZANGAR_ENV="$ZANGAR_ENV"
 RUN sh ../../services/home-services/gradlew --no-daemon -p bff bootJar && test -s bff/build/libs/control-web-0.1.0.jar
 
 FROM eclipse-temurin:21-jre-jammy

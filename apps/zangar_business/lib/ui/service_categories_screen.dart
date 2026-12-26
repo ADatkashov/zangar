@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'biz_colors.dart';
 import 'price_format.dart';
 import 'service_category_step.dart' show serviceCategoryIcon;
 import 'service_field.dart';
@@ -236,10 +237,10 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
           width: 92,
           height: 92,
           decoration: BoxDecoration(
-            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 34),
+          child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 34),
         );
     if (url == null || url.isEmpty) return fallback();
     return ClipRRect(
@@ -288,10 +289,10 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(serviceCategoryIcon(widget.title), color: const Color(0xFF7025EF), size: 28),
+                  child: Icon(serviceCategoryIcon(widget.title), color: BizColors.brand, size: 28),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
@@ -311,8 +312,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                   key: const Key('category-add-service'),
                   onPressed: _loading ? null : () => _edit(),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF7025EF),
-                    side: const BorderSide(color: Color(0xFF7025EF)),
+                    foregroundColor: BizColors.brand,
+                    side: const BorderSide(color: BizColors.brand),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                     padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   ),
@@ -358,7 +359,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                                   key: Key('category-service-more-${offer.id}'),
                                   tooltip: s['svcEditService'],
                                   onPressed: _loading ? null : () => _edit(offer),
-                                  icon: const Icon(Icons.more_horiz, color: Color(0xFF7025EF)),
+                                  icon: const Icon(Icons.more_horiz, color: BizColors.brand),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ],
@@ -367,7 +368,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                             const SizedBox(height: ZSpace.xs),
                             Row(
                               children: [
-                                const Icon(Icons.schedule_outlined, size: 18, color: Color(0xFF7025EF)),
+                                const Icon(Icons.schedule_outlined, size: 18, color: BizColors.brand),
                                 const SizedBox(width: ZSpace.xs),
                                 Flexible(child: Text(formatServiceDuration(s, offer.slotMinutes), style: TextStyle(color: colors.muted))),
                               ],

@@ -165,7 +165,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                       visualDensity: VisualDensity.compact,
                       labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      selectedColor: const Color(0xFF047857),
+                      selectedColor: ProPalette.emerald,
                       backgroundColor: z.card,
                       side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
                       shape: const StadiumBorder(),
@@ -236,7 +236,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       child: Container(
         key: Key('notification-${n.id}'),
         decoration: BoxDecoration(
-          color: unread ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6)) : z.card,
+          color: unread ? (dark ? ProPalette.tileDark : ProPalette.tileSelected) : z.card,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
         ),
@@ -251,8 +251,8 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
             Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB)),
-              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: const Color(0xFF047857), size: 24),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? ProPalette.tileDark : ProPalette.tileMint),
+              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: ProPalette.emerald, size: 24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -296,7 +296,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               children: [
                 Text(hhmmOf(n.at), style: TextStyle(fontSize: 13.5, color: z.muted)),
                 const SizedBox(height: 8),
-                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: Color(0xFF047857), shape: BoxShape.circle)),
+                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: ProPalette.emerald, shape: BoxShape.circle)),
               ],
             ),
           ],

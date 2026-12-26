@@ -6,12 +6,13 @@ import '../booking/models.dart' show DisputeReason;
 import '../checkout/checkout_common.dart' show networkImage;
 import '../orders/orders_widgets.dart' show GradientPill, dateTimeText;
 import '../ui/feedback_section.dart' show DisputeScreen;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'payment_brand.dart';
 import 'payments_api.dart';
 
-const paymentDangerColor = Color(0xFFD92D20);
+const paymentDangerColor = refDanger;
 
 /// Status words of a payment; direct mode never calls a confirmation a bank verification.
 String paymentStatusLabel(Strings s, PaymentIntent p) {

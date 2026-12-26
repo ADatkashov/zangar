@@ -1,5 +1,6 @@
 package com.zangar.homeservices.payments.domain;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.web.ApiException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -11,7 +12,7 @@ import org.springframework.http.HttpStatus;
 public final class FinanceQuery {
     private FinanceQuery() {}
 
-    public static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    public static final ZoneId ZONE = WireTime.ZONE;
     public static final Set<String> STATUSES = Set.of("created", "processing", "succeeded", "failed", "cancelled", "refunded", "partially_refunded");
 
     /** Local calendar day range [from, to] in the business time zone, as half-open timestamps. */

@@ -529,4 +529,25 @@ void main() {
     expect(seen[3], 'POST /api/v1/partner/services/o1/activate ');
     expect(seen[4], 'POST /api/v1/partner/services/o1/deactivate ');
   });
+
+  test('a new service is listed in the company city, else the launch city', () async {
+    final sent = <String>[];
+    Future<http.Response> send(http.BaseRequest Function() build) async {
+      sent.add((build() as http.Request).body);
+      return http.Response('{"code":"invalid"}', 400);
+    }
+
+    const input = OfferInput(title: 'x', summary: 'x', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '13:00', slotMinutes: 60);
+    for (final resolve in <Future<String?> Function()>[
+      () async => 'astana',
+      () async => null,
+      () async => throw Exception('offline'),
+    ]) {
+      final api = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: resolve);
+      await expectLater(api.create(input), throwsA(isA<ServicesApiException>()));
+    }
+    expect(sent[0], contains('"city":"astana"'));
+    expect(sent[1], contains('"city":"almaty"'));
+    expect(sent[2], contains('"city":"almaty"'));
+  });
 }

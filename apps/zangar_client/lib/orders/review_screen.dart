@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../checkout/checkout_common.dart' show networkImage;
 import '../checkout/photo_io.dart';
 import '../checkout/scope.dart';
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
@@ -147,7 +148,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final c = ZHomeColors.of(context);
     final m = d.master;
     final img = networkImage(m?.photoUrl, cacheKey: 'master-${m?.name}');
-    Widget note(String key) => Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[key], key: Key('review-note-$key'), style: zHomeText(size: u(26), color: const Color(0xFFD93A3A), height: 1.3)));
+    Widget note(String key) => Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[key], key: Key('review-note-$key'), style: zHomeText(size: u(26), color: refDangerSoft, height: 1.3)));
     final notice = ctl.notice;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -212,7 +213,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             if (ctl.photos.length < maxReviewPhotos) ZAddPhotoTile(label: s['rvAddShort'], onTap: _addPhoto),
           ]),
         ),
-        if (notice != null) Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[notice].replaceAll('{n}', '$maxReviewPhotos'), key: const Key('review-photo-notice'), style: zHomeText(size: u(26), color: const Color(0xFFD93A3A)))),
+        if (notice != null) Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[notice].replaceAll('{n}', '$maxReviewPhotos'), key: const Key('review-photo-notice'), style: zHomeText(size: u(26), color: refDangerSoft))),
         if (_problem == 'rvPhotosWait' || _problem == 'rvPhotoFailed') note(_problem!),
         ZCheckoutSectionTitle(top: 22, s['rvCriteria']),
         ZCheckoutCard(children: [
@@ -244,7 +245,7 @@ class _Blocked extends StatelessWidget {
           Text(existing != null ? s['rvAlready'] : s['rvNotAllowed'], key: const Key('review-blocked'), textAlign: TextAlign.center, style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink, height: 1.3)),
           if (existing != null) ...[
             SizedBox(height: u(20)),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 1; i <= 5; i++) Icon(i <= existing!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(56), color: const Color(0xFFF5A623))]),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 1; i <= 5; i++) Icon(i <= existing!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(56), color: refStar)]),
           ],
         ]),
       ),
@@ -267,7 +268,7 @@ class _Sent extends StatelessWidget {
       SizedBox(height: u(30)),
       Text(s['rvSentTitle'], key: const Key('review-sent'), textAlign: TextAlign.center, style: zHomeText(size: u(52), weight: FontWeight.w800, color: c.ink)),
       SizedBox(height: u(14)),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(60), color: const Color(0xFFF5A623))]),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(60), color: refStar)]),
       SizedBox(height: u(14)),
       Text(review.published ? s['rvSentPublished'] : s['rvSentModeration'], key: const Key('review-sent-state'), textAlign: TextAlign.center, style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.accent)),
       SizedBox(height: u(10)),

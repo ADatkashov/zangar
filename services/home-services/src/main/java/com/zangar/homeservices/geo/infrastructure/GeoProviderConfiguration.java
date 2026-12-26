@@ -19,7 +19,7 @@ class GeoProviderConfiguration {
 
     @Bean
     GeoProvider geoProvider(Environment env, ObjectMapper json,
-                            @Value("${zangar.geo.base-url:https://nominatim.openstreetmap.org}") String nominatimUrl,
+                            @Value("${zangar.geo.base-url}") String nominatimUrl,
                             @Value("${zangar.geo.user-agent:ZANGAR-HomeServices/1.0}") String userAgent) {
         String kunde = env.getProperty("zangar.geo.kunde-search-url");
         if (kunde != null && !kunde.isBlank()) return new KundeGeoProvider(kunde.strip(), json);
@@ -28,7 +28,7 @@ class GeoProviderConfiguration {
 
     @Bean
     RouteProvider routeProvider(Environment env, ObjectMapper json,
-                                @Value("${zangar.geo.router-url:https://router.project-osrm.org}") String routerUrl) {
+                                @Value("${zangar.geo.router-url}") String routerUrl) {
         String kunde = env.getProperty("zangar.geo.kunde-routing-url");
         if (kunde != null && !kunde.isBlank()) return new KundeRouteProvider(kunde.strip(), json);
         return new OsrmRouteProvider(routerUrl, json);

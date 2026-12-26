@@ -33,7 +33,7 @@ class SupportListCard extends StatelessWidget {
     String p(int n) => n.toString().padLeft(2, '0');
     final when =
         '${formatDay(s.lang, at)} ${at.year}, ${p(at.hour)}:${p(at.minute)}';
-    final answered = r.status == 'answered';
+    final answered = r.isAnswered;
     return ZCard(
       onTap: onTap,
       child: Row(

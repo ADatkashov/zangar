@@ -1,5 +1,6 @@
 package com.zangar.homeservices.notifications.infrastructure;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.notifications.application.FeedModels.Item;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class NotificationFeedRepository {
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
-    private static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    private static final ZoneId ZONE = WireTime.ZONE;
 
     private final JdbcClient jdbc;
 

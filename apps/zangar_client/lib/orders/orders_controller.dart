@@ -21,7 +21,12 @@ class _TabState {
 /// - a refresh replaces the list with the server's answer, so a duplicate can never appear and an order that moved to another tab disappears;
 /// - a slow answer for an old tab or query is dropped (sequence guard).
 class OrdersController extends ChangeNotifier {
-  OrdersController(this._api, {this.pollInterval = const Duration(seconds: 20), this.pageSize = 20});
+  OrdersController(this._api, {this.pollInterval = defaultPollInterval, this.pageSize = 20});
+
+  static const defaultPollInterval = Duration(seconds: 20);
+
+  /// The largest page the orders endpoint serves.
+  static const maxPageSize = 50;
 
   final OrdersApi _api;
   final Duration pollInterval;
@@ -86,7 +91,7 @@ class OrdersController extends ChangeNotifier {
       notifyListeners();
     }
     // A refresh re-reads as many rows as are shown (up to the server's maximum), so loaded pages are not lost and nothing is duplicated.
-    final limit = silent && s.items.length > pageSize ? (s.items.length > 50 ? 50 : s.items.length) : pageSize;
+    final limit = silent && s.items.length > pageSize ? (s.items.length > maxPageSize ? maxPageSize : s.items.length) : pageSize;
     try {
       final page = await _api.orders(tab: t, q: q.isEmpty ? null : q, limit: limit, lang: lang);
       if (_disposed || seq != _seq || q != _query) return;
@@ -192,7 +197,9 @@ class OrdersController extends ChangeNotifier {
 
 /// The state of one order's history screen: the server's detail, refreshed while it is open, plus the customer's actions.
 class OrderDetailController extends ChangeNotifier {
-  OrderDetailController(this._api, this.orderId, {this.pollInterval = const Duration(seconds: 15)});
+  OrderDetailController(this._api, this.orderId, {this.pollInterval = defaultPollInterval});
+
+  static const defaultPollInterval = Duration(seconds: 15);
 
   final OrdersApi _api;
   final String orderId;

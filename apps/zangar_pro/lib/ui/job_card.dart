@@ -57,7 +57,7 @@ class ProJobCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fresh = job.status == JobStatus.assigned;
     final bg = fresh
-        ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6))
+        ? (dark ? ProPalette.tileDark : ProPalette.tileSelected)
         : z.card;
     final numberText = job.orderNumber == null ? null : '№ ${job.orderNumber}';
     final base = TextStyle(fontSize: 13.5, height: 1.25, color: z.ink);
@@ -213,7 +213,7 @@ Widget _iconTile(
     width: 52,
     height: 52,
     decoration: BoxDecoration(
-      color: bg ?? (dark ? ProPalette.tileDark : const Color(0xFFD9F2E4)),
+      color: bg ?? (dark ? ProPalette.tileDark : ProPalette.tileSoft),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Icon(icon, size: 28, color: color ?? z.primary),
@@ -300,7 +300,7 @@ class _FreshCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: dark
                           ? ProPalette.tileDark
-                          : const Color(0xFFD9F2E4),
+                          : ProPalette.tileSoft,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -378,7 +378,7 @@ class _FreshCard extends StatelessWidget {
                       onPressed: onTap,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(40),
-                        backgroundColor: const Color(0xFF047857),
+                        backgroundColor: ProPalette.emerald,
                         foregroundColor: Colors.white,
                         shape: btnShape,
                         textStyle: btnText,
@@ -421,7 +421,7 @@ class _ActiveCard extends StatelessWidget {
     };
     final btnBg = tonal
         ? (dark ? ProPalette.tileDark : const Color(0xFFCFF0DC))
-        : const Color(0xFF047857);
+        : ProPalette.emerald;
     final btnFg = tonal ? z.primary : Colors.white;
     return Container(
       decoration: _cardDeco(context),
@@ -569,8 +569,8 @@ class _HistoryCard extends StatelessWidget {
                     color: cancelled ? z.danger : null,
                     bg: cancelled
                         ? (dark
-                              ? const Color(0xFF3A1A20)
-                              : const Color(0xFFFDE6E4))
+                              ? ProPalette.dangerTintDark
+                              : ProPalette.dangerTintLight)
                         : null,
                   ),
                   const SizedBox(width: 12),

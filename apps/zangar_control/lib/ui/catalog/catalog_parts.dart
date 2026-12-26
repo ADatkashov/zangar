@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import '../control_palette.dart';
 
-const catViolet = Color(0xFF7939E4);
+const catViolet = controlViolet;
 
 /// White rounded table surface with a tinted header row (ref 106 / 102 composition).
 class CatalogTableCard extends StatelessWidget {

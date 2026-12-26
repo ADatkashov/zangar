@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'assigned_job_card.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 class JobActionBar extends StatelessWidget {
   const JobActionBar({
@@ -84,7 +85,7 @@ class JobActionBar extends StatelessWidget {
       onPressed: busy ? null : () => onAction(next),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
-        backgroundColor: const Color(0xFF028156),
+        backgroundColor: ProPalette.action,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(depart ? 18 : 26)),
         textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),

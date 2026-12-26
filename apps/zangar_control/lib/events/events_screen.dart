@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'events_api.dart';
+import '../ui/control_palette.dart';
 
 /// Event center (slot 007): server-derived platform events with severity counts, tabs, period and paging.
 /// Only real events are shown; system events the platform does not collect are stated, not invented.
@@ -49,7 +50,7 @@ class _EventsScreenState extends State<EventsScreen> {
     'critical' => (Icons.error_outline, const Color(0xFFD92D20)),
     'warning' => (Icons.warning_amber_rounded, const Color(0xFFF79009)),
     'confirmation' => (Icons.check_circle_outline, const Color(0xFF12B76A)),
-    _ => (Icons.info_outline, const Color(0xFF7939E4)),
+    _ => (Icons.info_outline, controlViolet),
   };
 
   String _label(Strings s, String severity) => switch (severity) {
@@ -126,7 +127,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                       ? Icons.notifications_none
                                       : _look(sev).$1,
                                   color: sev.isEmpty
-                                      ? const Color(0xFF7939E4)
+                                      ? controlViolet
                                       : _look(sev).$2,
                                 ),
                                 const SizedBox(width: ZSpace.sm),

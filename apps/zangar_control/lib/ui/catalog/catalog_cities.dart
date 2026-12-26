@@ -5,6 +5,7 @@ import '../../catalog/catalog_api.dart';
 import '../localization/loc.dart';
 import '../section_layout.dart' show isCompactWidth;
 import 'catalog_parts.dart';
+import '../control_palette.dart';
 
 /// Availability by city (slot 059, refs 027/102): "by category" is a matrix of categories against active cities, "by
 /// city" the list of cities. A cell is the number of published offers, so the view is read-only: a city is served when a
@@ -176,7 +177,7 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
 
   Widget _value(int? n) {
     if (n == null) return Icon(Icons.remove, size: 18, color: ZangarColors.of(context).muted);
-    const green = Color(0xFF2FA46E);
+    const green = controlGreen;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: green.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),

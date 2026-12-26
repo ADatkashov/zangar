@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'overview_sections.dart' show serviceCategoryTitles;
+import 'biz_colors.dart';
 import 'order_screen.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
@@ -31,9 +32,6 @@ class TodayScreen extends StatefulWidget {
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-const _violet = Color(0xFF7025EF);
-const _violetDeep = Color(0xFF5B21B6);
-const _violetSoft = Color(0xFF8B5CF6);
 
 class _TodayScreenState extends State<TodayScreen> {
   List<Order>? _orders;
@@ -163,7 +161,7 @@ class _TodayScreenState extends State<TodayScreen> {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [_violetDeep, _violet, _violetSoft],
+        colors: [BizColors.violetDeep, BizColors.brand, BizColors.violetSoft],
       ),
     ),
   );
@@ -342,12 +340,12 @@ class _TodayScreenState extends State<TodayScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFEBE3FD),
+              color: dark ? BizColors.brandSurfaceDark : const Color(0xFFEBE3FD),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.event_available_outlined,
-              color: _violet,
+              color: BizColors.brand,
               size: 40,
             ),
           ),
@@ -380,19 +378,19 @@ class _TodayScreenState extends State<TodayScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F8EE),
+                          color: BizColors.successTint,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (delta != 0)
-                              Icon(delta > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: const Color(0xFF067647)),
+                              Icon(delta > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: BizColors.success),
                             Flexible(
                               child: Text(
                                 '${delta >= 0 ? '+' : ''}$delta% ${s['todayYesterday']}',
                                 style: const TextStyle(
-                                  color: Color(0xFF067647),
+                                  color: BizColors.success,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -426,8 +424,8 @@ class _TodayScreenState extends State<TodayScreen> {
           child: _stateTile(
             s,
             Icons.play_circle_outline,
-            const Color(0xFF079455),
-            dark ? const Color(0xFF173325) : const Color(0xFFE8F8EE),
+            BizColors.successIcon,
+            dark ? BizColors.successTintDark : BizColors.successTint,
             inWork,
             s['todayInWork'],
             const Key('today-in-work'),
@@ -438,8 +436,8 @@ class _TodayScreenState extends State<TodayScreen> {
           child: _stateTile(
             s,
             Icons.schedule_outlined,
-            const Color(0xFFDC6803),
-            dark ? const Color(0xFF3A2A14) : const Color(0xFFFFF1E6),
+            BizColors.warning,
+            dark ? BizColors.warningTintDark : BizColors.warningTint,
             waiting,
             s['todayWaiting'],
             const Key('today-waiting'),
@@ -462,8 +460,8 @@ class _TodayScreenState extends State<TodayScreen> {
           child: _stateTile(
             s,
             Icons.cancel_outlined,
-            _violet,
-            dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            BizColors.brand,
+            dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             cancelled,
             s['todayCancelled'],
             const Key('today-cancelled'),
@@ -501,7 +499,7 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x142A0C8C),
+            color: BizColors.shadow,
             blurRadius: 12,
             offset: Offset(0, 3),
           ),
@@ -540,7 +538,7 @@ class _TodayScreenState extends State<TodayScreen> {
         Expanded(
           child: Column(
             children: [
-              Icon(icon, color: _violet, size: 32),
+              Icon(icon, color: BizColors.brand, size: 32),
               const SizedBox(height: ZSpace.xs),
               FittedBox(
                 fit: BoxFit.scaleDown,

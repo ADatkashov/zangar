@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart' show DeclineChoice;
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'order_brief_card.dart';
 import 'order_presentation.dart' show kindOf, orderAddress, priceText, statusLabel;
 import 'order_map_actions.dart';
@@ -79,14 +80,14 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
       height: 26,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: selected ? const Color(0xFF7025EF) : const Color(0xFFB9B4C8), width: 2),
+        border: Border.all(color: selected ? BizColors.brand : BizColors.radioIdle, width: 2),
       ),
       child: selected
           ? Center(
               child: Container(
                 width: 13,
                 height: 13,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF7025EF)),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.brand),
               ),
             )
           : null,
@@ -102,10 +103,10 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
       selected: selected,
       label: s['declineReason_$code'],
       child: Material(
-        color: selected ? (dark ? const Color(0xFF2E2350) : const Color(0xFFF3EFFF)) : colors.card,
+        color: selected ? (dark ? BizColors.brandSurfaceDark : BizColors.brandSelected) : colors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: selected ? const Color(0xFF7025EF) : colors.outline.withValues(alpha: 0.6), width: selected ? 1.6 : 1),
+          side: BorderSide(color: selected ? BizColors.brand : colors.outline.withValues(alpha: 0.6), width: selected ? 1.6 : 1),
         ),
         child: InkWell(
           key: Key('decline-reason-$code'),
@@ -173,7 +174,7 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: _commentError ? colors.danger : const Color(0xFF7025EF)),
+                borderSide: BorderSide(color: _commentError ? colors.danger : BizColors.brand),
               ),
               errorText: _commentError ? s['declineCommentRequired'] : null,
             ),
@@ -182,11 +183,11 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
           Container(
             key: const Key('decline-info-note'),
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+                const Icon(Icons.info_outline, color: BizColors.info, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(s['declineInfoNote'], style: theme.textTheme.bodyMedium)),
               ],
@@ -213,8 +214,8 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
                 onPressed: () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                  foregroundColor: const Color(0xFF7025EF),
-                  side: const BorderSide(color: Color(0xFF7025EF)),
+                  foregroundColor: BizColors.brand,
+                  side: const BorderSide(color: BizColors.brand),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 child: Text(s['cancel']),

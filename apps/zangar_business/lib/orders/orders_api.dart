@@ -1,9 +1,9 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
+import '../config.dart';
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -112,7 +112,7 @@ class HttpOrdersApi implements OrdersApi {
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
   }
 
-  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
 
   final String baseUrl;
   final AuthorizedSend send;

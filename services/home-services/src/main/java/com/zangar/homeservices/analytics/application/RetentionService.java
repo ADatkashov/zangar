@@ -1,5 +1,6 @@
 package com.zangar.homeservices.analytics.application;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.analytics.application.RetentionModels.Cohort;
 import com.zangar.homeservices.analytics.application.RetentionModels.Funnel;
 import com.zangar.homeservices.analytics.application.RetentionModels.Rates;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RetentionService {
-    private static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    private static final ZoneId ZONE = WireTime.ZONE;
     private static final int[] COHORT_DAYS = {7, 14, 30, 60, 90};
     private final RetentionRepository repository;
     private final Clock clock;

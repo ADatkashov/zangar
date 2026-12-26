@@ -4,6 +4,7 @@ import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
+import com.zangar.beauty.catalog.domain.Languages;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -27,34 +28,34 @@ public class ProAppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentView appointment(UUID specialistId, UUID id) {
-        return reads.requiredScoped(AppointmentScope.pro(specialistId, id), "ru", false);
+        return reads.requiredScoped(AppointmentScope.pro(specialistId, id), Languages.DEFAULT, false);
     }
 
     @Transactional
     public AppointmentView accept(UUID specialistId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.PRO_ACCEPT, subject);
     }
 
     @Transactional
     public AppointmentView decline(UUID specialistId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.PRO_DECLINE, subject);
     }
 
     @Transactional
     public AppointmentView start(UUID specialistId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.PRO_START, subject);
     }
 
     @Transactional
     public AppointmentView complete(UUID specialistId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.PRO_COMPLETE, subject);
     }
 }

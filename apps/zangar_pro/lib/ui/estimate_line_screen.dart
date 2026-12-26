@@ -32,10 +32,9 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   late final _price = TextEditingController(
     text: groupThousands(widget.initial?.unitPriceTenge),
   );
-  late String _unit = widget.initial?.unit ?? 'шт';
+  late String _unit = widget.initial?.unit ?? unitPieces;
   String? _titleError, _qtyError, _priceError;
 
-  static const _units = ['шт', 'услуга', 'м', 'компл.'];
   bool get _editing => widget.initial != null;
 
   @override
@@ -52,7 +51,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
 
   void _step(int d) {
     final q = (_qtyValue ?? 1) + d;
-    setState(() => _qty.text = '${q.clamp(1, 100000)}');
+    setState(() => _qty.text = '${q.clamp(1, maxEstimateQty)}');
   }
 
   void _save() {
@@ -62,8 +61,8 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
     final price = _priceValue;
     setState(() {
       _titleError = title.isEmpty ? s['titleRequired'] : null;
-      _qtyError = (qty == null || qty < 1 || qty > 100000) ? s['amountInvalid'] : null;
-      _priceError = (price == null || price < 1 || price > 10000000) ? s['amountInvalid'] : null;
+      _qtyError = (qty == null || qty < 1 || qty > maxEstimateQty) ? s['amountInvalid'] : null;
+      _priceError = (price == null || price < 1 || price > maxUnitPriceTenge) ? s['amountInvalid'] : null;
     });
     if (_titleError != null || _qtyError != null || _priceError != null) return;
     Navigator.pop(
@@ -73,9 +72,9 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   }
 
   String _unitLabel(Strings s, String u) => switch (u) {
-    'услуга' => s['unit_service'],
-    'м' => s['unit_m'],
-    'компл.' => s['unit_set'],
+    unitService => s['unit_service'],
+    unitMetre => s['unit_m'],
+    unitSet => s['unit_set'],
     _ => s['unit_pcs'],
   };
 
@@ -133,7 +132,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = ProKit.dark(context);
-    final unitValue = _units.contains(_unit) ? _unit : 'шт';
+    final unitValue = estimateUnits.contains(_unit) ? _unit : 'шт';
     final kindIcon = _kind == EstimateLineKind.service ? Icons.handyman : Icons.layers_outlined;
     final kindLabel = _kind == EstimateLineKind.service ? s['lineService'] : s['lineMaterial'];
 
@@ -202,7 +201,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       onSelected: (v) => setState(() => _unit = v),
       position: PopupMenuPosition.under,
       itemBuilder: (_) => [
-        for (final u in _units) PopupMenuItem(value: u, child: Text(_unitLabel(s, u))),
+        for (final u in estimateUnits) PopupMenuItem(value: u, child: Text(_unitLabel(s, u))),
       ],
       child: ProFieldBox(
         height: _editing ? 43 : 45,

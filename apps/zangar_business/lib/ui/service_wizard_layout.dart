@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
+
 Widget wizardHeading(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: ZSpace.sm),
   child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20)),
@@ -13,7 +15,7 @@ Widget wizardCard(BuildContext context, Widget child) {
       color: z.card,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: z.outline.withValues(alpha: .6)),
-      boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 12, offset: Offset(0, 3))],
+      boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 12, offset: Offset(0, 3))],
     ),
     child: Padding(padding: const EdgeInsets.all(ZSpace.md), child: child),
   );
@@ -50,7 +52,7 @@ class ServiceStepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: Color(0x1F2A0C8C), blurRadius: 12, offset: Offset(0, 4))],
+        boxShadow: const [BoxShadow(color: BizColors.shadowStrong, blurRadius: 12, offset: Offset(0, 4))],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),

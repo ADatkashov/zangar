@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
-const _violet = Color(0xFF7025EF);
 
 /// Label above an employee-form field; required fields carry a red asterisk.
 class SpecialistFieldLabel extends StatelessWidget {
@@ -19,7 +19,7 @@ class SpecialistFieldLabel extends StatelessWidget {
       TextSpan(
         children: [
           TextSpan(text: text),
-          if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE5484D))),
+          if (required) const TextSpan(text: ' *', style: TextStyle(color: BizColors.danger)),
         ],
       ),
       style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -55,8 +55,8 @@ class SpecialistPhoneField extends StatelessWidget {
       style: locked ? TextStyle(color: z.muted) : null,
       decoration: InputDecoration(
         filled: locked ? true : null,
-        fillColor: locked ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF241A3F) : const Color(0xFFF1EBFF)) : null,
-        prefixIcon: Icon(Icons.phone_outlined, color: locked ? z.muted : _violet),
+        fillColor: locked ? (Theme.of(context).brightness == Brightness.dark ? BizColors.brandPanelDark : BizColors.brandSurface) : null,
+        prefixIcon: Icon(Icons.phone_outlined, color: locked ? z.muted : BizColors.brand),
         suffixIcon: locked ? Icon(Icons.lock_outline, key: const Key('specialist-phone-lock'), color: z.muted, size: 20) : null,
         counterText: '',
       ),
@@ -86,7 +86,7 @@ class _SpecialtyFieldState extends State<SpecialtyField> {
       maxLength: 80,
       decoration: InputDecoration(
         hintText: categories.isEmpty ? null : s['specialtyPick'],
-        prefixIcon: const Icon(Icons.handyman_outlined, color: _violet),
+        prefixIcon: const Icon(Icons.handyman_outlined, color: BizColors.brand),
         suffixIcon: categories.isEmpty
             ? null
             : PopupMenuButton<String>(

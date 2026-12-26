@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart' show serviceGlyph;
+import 'biz_colors.dart';
 import 'price_format.dart';
 import 'strings.dart';
 
@@ -55,7 +56,7 @@ class ServiceOfferCard extends StatelessWidget {
             border: Border.all(color: colors.outline.withValues(alpha: .6)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x142A0C8C),
+                color: BizColors.shadow,
                 blurRadius: 12,
                 offset: Offset(0, 3),
               ),

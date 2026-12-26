@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'order_brief_card.dart';
 import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'reschedule_reasons.dart';
@@ -158,8 +159,8 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: const Color(0xFF7025EF), size: 20),
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+                  child: Icon(icon, color: BizColors.brand, size: 20),
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
@@ -268,9 +269,9 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
           Container(
             key: const Key('reschedule-info-note'),
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+              const Icon(Icons.info_outline, color: BizColors.info, size: 22),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(s['rescheduleInfoNote'], style: theme.textTheme.bodyMedium)),
             ]),
@@ -296,8 +297,8 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                 onPressed: () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                  foregroundColor: const Color(0xFF7025EF),
-                  side: const BorderSide(color: Color(0xFF7025EF)),
+                  foregroundColor: BizColors.brand,
+                  side: const BorderSide(color: BizColors.brand),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 child: Text(s['cancel']),

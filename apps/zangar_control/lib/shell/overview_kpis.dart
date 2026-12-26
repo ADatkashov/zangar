@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../ui/strings.dart';
 import 'overview_stats.dart';
+import '../ui/control_palette.dart';
+import '../net/server_caps.dart';
 
 class OverviewKpis extends StatelessWidget {
   const OverviewKpis({
@@ -38,7 +40,7 @@ class OverviewKpis extends StatelessWidget {
         : orders == null
         ? null
         : periodCounts(orders, period.$1, period.$2, now);
-    final capped = report == null && orders != null && orders.length >= 200;
+    final capped = report == null && orders != null && orders.length >= ServerCaps.orders;
     final problems =
         attention ??
         (orders == null ? null : problemOrders(orders, now).length);
@@ -59,10 +61,10 @@ class OverviewKpis extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                  color: controlViolet.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 19, color: const Color(0xFF7939E4)),
+                child: Icon(icon, size: 19, color: controlViolet),
               ),
               const SizedBox(width: ZSpace.sm),
               Expanded(

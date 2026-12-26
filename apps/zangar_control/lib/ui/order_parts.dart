@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'control_palette.dart';
 
-const orderAccent = Color(0xFF7939E4);
+const orderAccent = controlViolet;
 
 /// Icon + title row that heads a card in the order details.
 class OrderSectionTitle extends StatelessWidget {

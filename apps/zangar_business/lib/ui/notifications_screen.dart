@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart' show eventActionLabel;
 import 'strings.dart';
@@ -123,44 +124,44 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return switch (n.action) {
       _ when n.action.startsWith('payment_') => (
           icon: Icons.payments_outlined,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
       'create' => (
           icon: Icons.event_available_outlined,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
       'complete' || 'completion_confirmed' || 'accept' => (
           icon: Icons.check_circle_outline,
-          medallionBg: dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7),
-          iconColor: const Color(0xFF16A34A),
+          medallionBg: dark ? const Color(0xFF123524) : BizColors.successSurface,
+          iconColor: BizColors.successStrong,
           cardBg: dark ? const Color(0xFF10231A) : const Color(0xFFEAF9F0),
         ),
       'confirm' => (
           icon: Icons.schedule_outlined,
-          medallionBg: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7),
+          medallionBg: dark ? BizColors.warningSurfaceDark : BizColors.warningSurface,
           iconColor: const Color(0xFFEA8A00),
           cardBg: dark ? const Color(0xFF2A2118) : const Color(0xFFFEF3E2),
         ),
       _ when n.action.startsWith('dispute_') => (
           icon: Icons.error_outline,
-          medallionBg: dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
-          iconColor: const Color(0xFFE5484D),
+          medallionBg: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
+          iconColor: BizColors.danger,
           cardBg: dark ? const Color(0xFF2A1E22) : const Color(0xFFFDF0F0),
         ),
       'review' => (
           icon: Icons.star_outline,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
       _ => (
           icon: Icons.notifications_outlined,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
     };
@@ -183,7 +184,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? const Color(0xFF7025EF) : Colors.white, fontWeight: FontWeight.w700)),
+                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? BizColors.brand : Colors.white, fontWeight: FontWeight.w700)),
                 if (unreadDot && !selected)
                   Positioned(
                     top: -2,
@@ -192,7 +193,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       key: const Key('ntf-orders-dot'),
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
                     ),
                   ),
               ],
@@ -269,7 +270,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       key: Key('notification-unread-${n.id}'),
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
                     ),
                   ],
                 ],

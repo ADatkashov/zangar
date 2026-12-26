@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'payment_brand.dart';
@@ -215,7 +216,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
                                   ..._statusSection(s),
                                   if (_actionFailed) ...[
                                     SizedBox(height: u(24)),
-                                    Text(s['payActionError'], key: const Key('pay-action-error'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                                    Text(s['payActionError'], key: const Key('pay-action-error'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                                   ],
                                   SizedBox(height: u(32)),
                                   Center(
@@ -313,7 +314,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     }
     if (status == 'failed') {
       return [
-        Text(s['payFailedTitle'], key: const Key('pay-failed'), style: zHomeText(size: u(31), weight: FontWeight.w800, color: const Color(0xFFD92D20))),
+        Text(s['payFailedTitle'], key: const Key('pay-failed'), style: zHomeText(size: u(31), weight: FontWeight.w800, color: refDanger)),
         SizedBox(height: u(24)),
         ..._methodChoices(s),
         SizedBox(height: u(28)),

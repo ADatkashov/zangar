@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 class GeoVertex {
   const GeoVertex(this.lat, this.lon);
@@ -156,7 +157,7 @@ class HttpGeoApi implements GeoApi {
   HttpGeoApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = ControlTimeouts.standard,
   });
 
   final String baseUrl;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 
@@ -25,12 +26,12 @@ class SpecialistIdentityCard extends StatelessWidget {
             height: 64,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
+              color: dark ? BizColors.brandSurfaceDark : BizColors.brandAvatar,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               specialistInitials(specialist.name),
-              style: theme.textTheme.headlineSmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+              style: theme.textTheme.headlineSmall?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(width: ZSpace.md),
@@ -56,7 +57,7 @@ class SpecialistIdentityCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: activeOn ? const Color(0xFFD9FBE7) : z.skeleton,
+                    color: activeOn ? BizColors.successSurface : z.skeleton,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -65,7 +66,7 @@ class SpecialistIdentityCard extends StatelessWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: activeOn ? const Color(0xFF16A34A) : z.muted),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: activeOn ? BizColors.successStrong : z.muted),
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -78,7 +79,7 @@ class SpecialistIdentityCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: activeOn ? const Color(0xFF067647) : z.muted,
+                            color: activeOn ? BizColors.success : z.muted,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

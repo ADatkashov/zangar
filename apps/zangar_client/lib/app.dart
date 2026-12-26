@@ -120,7 +120,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   late final HomeController _home = HomeController(widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()));
   late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());
-  late final OrdersController _orders = OrdersController(_ordersApi, pollInterval: widget.ordersPoll ?? const Duration(seconds: 20));
+  late final OrdersController _orders = OrdersController(_ordersApi, pollInterval: widget.ordersPoll ?? OrdersController.defaultPollInterval);
   late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
   late final MapsLauncher _maps = widget.maps ?? MapsLauncher();
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
@@ -241,7 +241,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             child: OrdersScope(
               api: _ordersApi,
               controller: _orders,
-              detailPoll: widget.ordersPoll ?? const Duration(seconds: 15),
+              detailPoll: widget.ordersPoll ?? OrderDetailController.defaultPollInterval,
               child: ThreadsScope(
                 api: widget.threads ?? (widget.api is ThreadsApi ? widget.api as ThreadsApi : const NotConnectedBackend()),
                 child: CheckoutScope(

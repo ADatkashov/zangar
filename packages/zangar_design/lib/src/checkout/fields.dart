@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../home/home_tokens.dart';
 
+/// Invalid-field red of the checkout reference (brighter than the theme's `danger`).
+const _errorRed = Color(0xFFD92D20);
+
 /// Section caption ("Дата и время"); [hint] is the lighter suffix of "Фото (необязательно)".
 class ZCheckoutSectionTitle extends StatelessWidget {
   const ZCheckoutSectionTitle(this.title, {super.key, this.hint, this.top = 40});
@@ -83,7 +86,7 @@ class ZPickerField extends StatelessWidget {
                   color: c.card,
                   borderRadius: BorderRadius.circular(u(26)),
                   border: Border.all(
-                    color: error ? const Color(0xFFD92D20) : c.cardBorder,
+                    color: error ? _errorRed : c.cardBorder,
                     width: error ? 1.6 : 1.2,
                   ),
                 ),
@@ -131,7 +134,7 @@ class ZPickerField extends StatelessWidget {
               style: zHomeText(
                 size: u(23),
                 weight: FontWeight.w600,
-                color: const Color(0xFFD92D20),
+                color: _errorRed,
                 height: 1.2,
               ),
             ),
@@ -175,7 +178,7 @@ class ZCheckoutTextArea extends StatelessWidget {
             color: c.card,
             borderRadius: BorderRadius.circular(u(28)),
             border: Border.all(
-              color: error ? const Color(0xFFD92D20) : c.cardBorder,
+              color: error ? _errorRed : c.cardBorder,
               width: error ? 1.6 : 1.2,
             ),
           ),
@@ -237,7 +240,7 @@ class ZCheckoutTextArea extends StatelessWidget {
               style: zHomeText(
                 size: u(23),
                 weight: FontWeight.w600,
-                color: const Color(0xFFD92D20),
+                color: _errorRed,
                 height: 1.2,
               ),
             ),

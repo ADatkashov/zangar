@@ -85,8 +85,8 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
                 height: 56,
                 decoration: BoxDecoration(
                   color: dark
-                      ? const Color(0xFF3A1A20)
-                      : const Color(0xFFFDE6E4),
+                      ? ProPalette.dangerTintDark
+                      : ProPalette.dangerTintLight,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(

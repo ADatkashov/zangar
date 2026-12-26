@@ -6,6 +6,7 @@ import 'amount_format.dart';
 import 'strings.dart';
 
 import 'finance_display.dart';
+import 'control_palette.dart';
 
 class FinancePayments extends StatelessWidget {
   const FinancePayments({super.key, required this.items, required this.onDetails});
@@ -46,10 +47,10 @@ class FinancePayments extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                      color: controlViolet.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.payments_outlined, size: 21, color: Color(0xFF7939E4)),
+                    child: const Icon(Icons.payments_outlined, size: 21, color: controlViolet),
                   ),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(

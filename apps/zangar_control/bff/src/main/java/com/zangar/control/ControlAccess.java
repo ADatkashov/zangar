@@ -8,6 +8,9 @@ import org.springframework.security.oauth2.jwt.JwtException;
 
 /** Authorizes both session disclosure and backend forwarding with the same verified token claims. */
 final class ControlAccess {
+    /** Confidential OIDC client of this BFF; the login flow and the token check must agree on it. */
+    static final String CLIENT_ID = "zangar-control-web";
+
     private final JwtDecoder decoder;
 
     ControlAccess(JwtDecoder decoder) {
@@ -23,7 +26,7 @@ final class ControlAccess {
                     && token.getSubject().equals(client.getPrincipalName())
                     && "Bearer".equals(token.getClaimAsString("typ"))
                     && token.getExpiresAt() != null && token.getExpiresAt().isAfter(java.time.Instant.now())
-                    && "zangar-control-web".equals(token.getClaimAsString("azp"))
+                    && CLIENT_ID.equals(token.getClaimAsString("azp"))
                     && token.getAudience() != null && token.getAudience().containsAll(List.of("zangar-api", "zangar-control-api"))
                     && roles != null && roles.contains("control");
         } catch (JwtException | IllegalArgumentException e) {

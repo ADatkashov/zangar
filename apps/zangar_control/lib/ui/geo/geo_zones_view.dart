@@ -12,8 +12,9 @@ import '../orders_pager.dart';
 import '../wired/failure.dart';
 import 'zone_editor_screen.dart';
 import 'zone_scheme.dart';
+import '../control_palette.dart';
 
-const _fallbackColor = Color(0xFF7939E4);
+const _fallbackColor = controlViolet;
 
 /// Service zones of one city (slot 099): server-paged list with status counts and search, a schematic outline drawing
 /// and the create/edit entry points (slot 100). Everything shown comes from `GET /control/geo/zones`.

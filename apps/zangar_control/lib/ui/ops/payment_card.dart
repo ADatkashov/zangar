@@ -13,6 +13,7 @@ import '../wired/failure.dart';
 import 'ops_parts.dart';
 import 'refund_dialog.dart';
 import 'return_action_dialog.dart';
+import '../control_palette.dart';
 
 /// Payment card (slot 062, ref 031). No client name/phone, payment method, payment-system id, client IP or PDF receipt:
 /// the contract has none of them. The refund is shown only with FINANCE_WRITE and a refundable remainder.
@@ -394,7 +395,7 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
                 const Icon(
                   Icons.check_circle,
                   size: 16,
-                  color: Color(0xFF2FA46E),
+                  color: controlGreen,
                 ),
                 const SizedBox(width: ZSpace.xs),
                 Expanded(

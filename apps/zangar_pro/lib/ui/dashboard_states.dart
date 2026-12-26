@@ -308,7 +308,7 @@ class DashboardWaitingArcPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF047857);
+      ..color = ProPalette.emerald;
     final rect = Offset.zero & size;
     canvas.drawArc(rect.deflate(3), -0.6, 4.4, false, paint);
   }

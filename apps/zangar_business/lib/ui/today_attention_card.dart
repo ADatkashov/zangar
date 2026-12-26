@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 import 'today_card.dart';
 
@@ -15,7 +16,7 @@ class TodayAttentionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const violet = Color(0xFF7025EF);
+    const violet = BizColors.brand;
     final s = Strings.of(context);
     final text = Theme.of(context).textTheme;
     final colors = ZangarColors.of(context);
@@ -56,16 +57,16 @@ class TodayAttentionCard extends StatelessWidget {
                           : Icons.event_available_outlined);
                 final iconColor = order.urgent
                     ? const Color(0xFFD92D20)
-                    : (pending ? const Color(0xFFDC6803) : violet);
+                    : (pending ? BizColors.warning : violet);
                 final bg = order.urgent
-                    ? (dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC))
+                    ? (dark ? const Color(0xFF3A1D1D) : BizColors.dangerSurface)
                     : (pending
                           ? (dark
-                                ? const Color(0xFF3A2A14)
-                                : const Color(0xFFFFF1E6))
+                                ? BizColors.warningTintDark
+                                : BizColors.warningTint)
                           : (dark
-                                ? const Color(0xFF2E2350)
-                                : const Color(0xFFF1EBFF)));
+                                ? BizColors.brandSurfaceDark
+                                : BizColors.brandSurface));
                 return InkWell(
                   key: Key('today-attention-${order.id}'),
                   onTap: () => onOpen(order),

@@ -168,7 +168,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
             icon: const Icon(Icons.play_arrow_outlined, size: 26),
             label: Text(s['becomeAvailable']),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF047857),
+              backgroundColor: ProPalette.emerald,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),

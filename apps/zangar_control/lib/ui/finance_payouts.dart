@@ -8,6 +8,7 @@ import 'strings.dart';
 import 'finance_display.dart';
 import 'section_layout.dart';
 import 'partner_accrual.dart';
+import 'control_palette.dart';
 
 class FinancePayouts extends StatelessWidget {
   const FinancePayouts({
@@ -85,7 +86,7 @@ class FinancePayouts extends StatelessWidget {
                   s['bizCompanies'],
                   '${all.length}',
                   Icons.business_outlined,
-                  const Color(0xFF7939E4),
+                  controlViolet,
                 ),
                 financeKpi(
                   context,
@@ -93,7 +94,7 @@ class FinancePayouts extends StatelessWidget {
                   s['finNet'],
                   formatTenge(net),
                   Icons.payments_outlined,
-                  const Color(0xFF7939E4),
+                  controlViolet,
                 ),
                 financeKpi(
                   context,
@@ -101,7 +102,7 @@ class FinancePayouts extends StatelessWidget {
                   s['finClawback'],
                   formatTenge(clawback),
                   Icons.money_off_outlined,
-                  const Color(0xFFF59E0B),
+                  controlAmber,
                 ),
               ],
             ),

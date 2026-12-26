@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/biz_colors.dart';
 import 'onboarding_text.dart';
 
 class OnboardingLogo extends StatelessWidget {
@@ -28,7 +29,7 @@ class OnboardingLogoPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final accent = dark ? const Color(0xFFC4B5FD) : const Color(0xFF5B21B6);
+    final accent = dark ? BizColors.violetPale : BizColors.violetDeep;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -67,7 +68,7 @@ class OnboardingLogoPicker extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2E2350) : const Color(0xFFF0EAFB),
+                color: dark ? BizColors.brandSurfaceDark : const Color(0xFFF0EAFB),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(

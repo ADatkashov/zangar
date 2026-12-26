@@ -1,5 +1,6 @@
 import '../orders/activity_intervals.dart';
 import 'activity_calendar.dart';
+import 'biz_colors.dart';
 import 'employee_week_grid.dart';
 import 'activity_menu.dart';
 import 'biz_chrome.dart';
@@ -211,14 +212,14 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
 
   Widget _modeBar(Strings s) {
     final theme = Theme.of(context);
-    final track = theme.brightness == Brightness.dark ? const Color(0xFF241A3F) : const Color(0xFFF1EEFB);
+    final track = theme.brightness == Brightness.dark ? BizColors.brandPanelDark : BizColors.brandTrack;
     Widget segment(_ActivityMode mode, String label) {
       final selected = _mode == mode;
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Material(
-            color: selected ? const Color(0xFF7025EF) : track,
+            color: selected ? BizColors.brand : track,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: Key('activity-mode-${mode.name}'),
@@ -268,7 +269,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
     final theme = Theme.of(context);
     Widget arrow(String k, IconData icon, String tooltip, VoidCallback onPressed) => DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+        color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
         borderRadius: BorderRadius.circular(999),
       ),
       child: IconButton(

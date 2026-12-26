@@ -9,6 +9,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import '../shell/company_profile.dart';
+import 'biz_colors.dart';
 import 'order_screen.dart';
 import 'overview_sections.dart';
 import 'schedule_screen.dart';
@@ -65,9 +66,6 @@ typedef _Overview = ({
 });
 
 /// Business violet (the app-local accent, see app.dart) and the reference 11 pastel tiles.
-const _violet = Color(0xFF7025EF);
-const _violetDeep = Color(0xFF5B21B6);
-const _violetSoft = Color(0xFF8B5CF6);
 
 class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver {
   Future<_Overview>? _snapshot;
@@ -280,7 +278,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_violetDeep, _violet, _violetSoft],
+          colors: [BizColors.violetDeep, BizColors.brand, BizColors.violetSoft],
         ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(36),
@@ -331,7 +329,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                       key: const Key('open-profile'),
                       tooltip: s['account'],
                       onPressed: widget.openProfile,
-                      icon: const Icon(Icons.person_outline, color: _violet),
+                      icon: const Icon(Icons.person_outline, color: BizColors.brand),
                     ),
                   ),
                 ],
@@ -376,15 +374,15 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                           alignment: Alignment.centerLeft,
                           child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: const Color(0xFFD9FBE7), borderRadius: BorderRadius.circular(999)),
+                        decoration: BoxDecoration(color: BizColors.successSurface, borderRadius: BorderRadius.circular(999)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.check_circle, size: 13, color: Color(0xFF067647)),
+                            const Icon(Icons.check_circle, size: 13, color: BizColors.success),
                             const SizedBox(width: 4),
                             Text(
                               s['companyActive'],
-                              style: const TextStyle(color: Color(0xFF067647), fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(color: BizColors.success, fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -466,8 +464,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 child: _kpiTile(
                   context,
                   icon: Icons.shopping_bag_outlined,
-                  iconColor: _violet,
-                  bg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  iconColor: BizColors.brand,
+                  bg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                   value: '$pendingCount',
                   label: s['kpiNewOrders'],
                 ),
@@ -477,8 +475,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 child: _kpiTile(
                   context,
                   icon: Icons.check_circle_outline,
-                  iconColor: const Color(0xFF079455),
-                  bg: dark ? const Color(0xFF173325) : const Color(0xFFE8F8EE),
+                  iconColor: BizColors.successIcon,
+                  bg: dark ? BizColors.successTintDark : BizColors.successTint,
                   value: '$inWork',
                   label: s['kpiInWork'],
                 ),
@@ -488,8 +486,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 child: _kpiTile(
                   context,
                   icon: Icons.schedule_outlined,
-                  iconColor: const Color(0xFFDC6803),
-                  bg: dark ? const Color(0xFF3A2A14) : const Color(0xFFFFF1E6),
+                  iconColor: BizColors.warning,
+                  bg: dark ? BizColors.warningTintDark : BizColors.warningTint,
                   value: '$waiting',
                   label: s['kpiWaiting'],
                 ),
@@ -499,8 +497,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 child: _kpiTile(
                   context,
                   icon: Icons.paid_outlined,
-                  iconColor: const Color(0xFF079455),
-                  bg: dark ? const Color(0xFF173325) : const Color(0xFFE6F7F1),
+                  iconColor: BizColors.successIcon,
+                  bg: dark ? BizColors.successTintDark : const Color(0xFFE6F7F1),
                   value: finance == null ? '—' : formatPrice(finance.todayRevenueTenge),
                   label: s['kpiRevenue'],
                   key: const Key('kpi-revenue'),

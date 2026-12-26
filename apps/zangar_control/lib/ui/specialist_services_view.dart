@@ -69,7 +69,7 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
       'en' => s.categoryTitleEn ?? s.categoryTitleRu,
       _ => s.categoryTitleRu,
     };
-    final symbol = s.currency == 'KZT' ? '₸' : s.currency;
+    final symbol = currencySymbol(s.currency);
     return ZCard(
       key: Key('sps-${s.offerId}-${s.specialistId}'),
       child: Column(

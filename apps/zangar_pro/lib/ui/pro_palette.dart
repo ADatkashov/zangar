@@ -15,5 +15,29 @@ class ProPalette {
   static const switchTrack = Color(0xFF41C95A);
   static const badgeRed = Color(0xFFFF3B30);
 
+  /// Darker and lighter steps of the emerald ramp (header gradients, dark-theme accents).
+  static const emeraldDeep = Color(0xFF065F46);
+  static const emeraldMid = Color(0xFF059669);
+  static const emeraldMint = Color(0xFF34D399);
+
+  /// Fill of the solid action buttons.
+  static const action = Color(0xFF028156);
+
+  /// Selected day and accents of the schedule screens.
+  static const forest = Color(0xFF007048);
+
+  /// Light mint surfaces.
+  static const tileMint = Color(0xFFE3F6EB);
+  static const tileSelected = Color(0xFFDDF4E6);
+  static const tileSoft = Color(0xFFD9F2E4);
+
+  /// Rating stars and warnings.
+  static const amber = Color(0xFFF59E0B);
+
+  static const dangerTintLight = Color(0xFFFDE6E4);
+  static const dangerTintDark = Color(0xFF3A1A20);
+  static const weekendRed = Color(0xFFD33B33);
+  static const alertRed = Color(0xFFD92D20);
+
   static Color tile(bool dark) => dark ? tileDark : tileLight;
 }

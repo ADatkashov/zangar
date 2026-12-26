@@ -5,6 +5,7 @@ import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
+import com.zangar.beauty.catalog.domain.Languages;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -34,13 +35,13 @@ public class BusinessAppointmentService {
 
     @Transactional(readOnly = true)
     public AppointmentView appointment(UUID partnerId, UUID id) {
-        return reads.requiredScoped(AppointmentScope.partner(partnerId, id), "ru", false);
+        return reads.requiredScoped(AppointmentScope.partner(partnerId, id), Languages.DEFAULT, false);
     }
 
     @Transactional
     public AppointmentView confirm(UUID partnerId, String subject, UUID id, UUID specialistId) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         if (!AppointmentTransition.BUSINESS_CONFIRM.allows(current.status())) throw AppointmentLifecycle.invalidState();
         UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
         String to = AppointmentTransition.BUSINESS_CONFIRM.to();
@@ -49,51 +50,51 @@ public class BusinessAppointmentService {
             to = AppointmentTransition.BUSINESS_ASSIGN.to();
         }
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_CONFIRM, to, subject,
-                finalSpecialist, null, false, "ru", false);
+                finalSpecialist, null, false, Languages.DEFAULT, false);
     }
 
     @Transactional
     public AppointmentView assign(UUID partnerId, String subject, UUID id, UUID specialistId) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         if (!AppointmentTransition.BUSINESS_ASSIGN.allows(current.status())) throw AppointmentLifecycle.invalidState();
         requireSpecialistFree(partnerId, specialistId, current);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_ASSIGN, AppointmentTransition.BUSINESS_ASSIGN.to(),
-                subject, specialistId, null, false, "ru", false);
+                subject, specialistId, null, false, Languages.DEFAULT, false);
     }
 
     @Transactional
     public AppointmentView decline(UUID partnerId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_DECLINE, subject);
     }
 
     @Transactional
     public AppointmentView cancel(UUID partnerId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_CANCEL, subject);
     }
 
     @Transactional
     public AppointmentView start(UUID partnerId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_START, subject);
     }
 
     @Transactional
     public AppointmentView complete(UUID partnerId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_COMPLETE, subject);
     }
 
     @Transactional
     public AppointmentView noShow(UUID partnerId, String subject, UUID id) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         AppointmentLifecycle.requireNoShowAllowed(current.status(), current.slotStart().toInstant(), clock.instant());
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_NO_SHOW, subject);
     }
@@ -101,9 +102,9 @@ public class BusinessAppointmentService {
     @Transactional
     public AppointmentView reschedule(UUID partnerId, String subject, UUID id, OffsetDateTime newSlot, UUID specialistId) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, "ru", false);
+        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
-        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), finalSpecialist, "ru", false);
+        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), finalSpecialist, Languages.DEFAULT, false);
     }
 
     private void requireSpecialistFree(UUID partnerId, UUID specialistId, AppointmentView current) {

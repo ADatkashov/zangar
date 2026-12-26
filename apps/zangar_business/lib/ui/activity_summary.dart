@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 
@@ -10,16 +11,6 @@ class ActivitySummary extends StatelessWidget {
   final int orders;
   final int? freeMinutes;
   final int? loadPct;
-
-  String _ordersWord(Strings s, int n) {
-    if (s.lang == 'kk') return s['activityOrder1'];
-    if (s.lang == 'en') return n == 1 ? s['activityOrder1'] : s['activityOrder2'];
-    return n % 10 == 1 && n % 100 != 11
-        ? s['activityOrder1']
-        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
-        ? s['activityOrder2']
-        : s['activityOrder5'];
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +65,10 @@ class ActivitySummary extends StatelessWidget {
       children: [
         tile(
           'activity-summary-orders',
-          const Icon(Icons.work_outline, color: Color(0xFF7025EF), size: 28),
-          dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+          const Icon(Icons.work_outline, color: BizColors.brand, size: 28),
+          dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
           '$orders',
-          _ordersWord(s, orders),
+          activityOrdersWord(s, orders),
         ),
         const SizedBox(width: ZSpace.sm),
         tile(
@@ -93,7 +84,7 @@ class ActivitySummary extends StatelessWidget {
           SizedBox(
             width: 40,
             height: 40,
-            child: CustomPaint(painter: _DonutPainter(loadPct ?? 0, const Color(0xFF7025EF), dark ? colors.skeleton : const Color(0xFFDDD3F8))),
+            child: CustomPaint(painter: _DonutPainter(loadPct ?? 0, BizColors.brand, dark ? colors.skeleton : const Color(0xFFDDD3F8))),
           ),
           Colors.transparent,
           loadPct == null ? '—' : '$loadPct%',

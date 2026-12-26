@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 
@@ -24,14 +25,14 @@ class SpecialistScheduleRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF)),
+              const Icon(Icons.schedule_outlined, color: BizColors.brand),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(s['workScheduleTitle'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
             ],
           ),
           const SizedBox(height: ZSpace.sm),
           Material(
-            color: dark ? const Color(0xFF241A3F) : const Color(0xFFF1EBFF),
+            color: dark ? BizColors.brandPanelDark : BizColors.brandSurface,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               key: const Key('specialist-form-schedule'),

@@ -61,7 +61,7 @@ class DisputeDetailsScreen extends StatelessWidget {
   /// Ref 65 review-status stepper, derived from the server status only (no invented timestamps):
   /// created is always done, review is current while open, all steps done once decided.
   Widget _statusSteps(Strings s, TextTheme t, ZangarColors z, ProDispute d) {
-    final decided = d.status != 'open';
+    final decided = !d.isOpen;
     Widget marker(int state) {
       if (state == 0) {
         return Container(
@@ -173,7 +173,7 @@ class DisputeDetailsScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final d = dispute;
-    final open = d.status == 'open';
+    final open = d.isOpen;
     return Scaffold(
       appBar: proSubAppBar(context, s['disputeDetailsTitle']),
       body: ListView(
@@ -277,8 +277,8 @@ class DisputeDetailsScreen extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF3A1A20)
-                        : const Color(0xFFFDE6E4),
+                        ? ProPalette.dangerTintDark
+                        : ProPalette.dangerTintLight,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.warning_amber, color: z.danger, size: 22),

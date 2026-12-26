@@ -1,5 +1,6 @@
 package com.zangar.homeservices.profile.application;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.profile.infrastructure.ProfileRepository;
@@ -26,7 +27,7 @@ public class ProfileViews {
 
     public ProfileView of(String subject) {
         String[] row = profiles.row(subject);
-        return new ProfileView(row[0], row[1], row[2] == null ? "almaty" : row[2], phone(subject), avatarUrl(subject));
+        return new ProfileView(row[0], row[1], row[2] == null ? Defaults.CITY : row[2], phone(subject), avatarUrl(subject));
     }
 
     private String phone(String subject) {

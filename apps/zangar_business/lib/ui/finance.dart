@@ -16,15 +16,6 @@ String _percent(int? bps) {
   return fraction.isEmpty ? '$whole%' : '$whole.$fraction%';
 }
 
-String _label(BuildContext context, String ru, String kk, String en) =>
-    switch (Localizations.localeOf(context).languageCode) {
-      'kk' => kk,
-      'en' => en,
-      _ => ru,
-    };
-String _title(BuildContext context) =>
-    _label(context, 'Финансы компании', 'Компания қаржысы', 'Company finances');
-
 /// Opens payments and finance: the direct-payment screen, or the settlement report in online mode.
 Future<void> openCompanyPayments(BuildContext context, HttpOrdersApi api) => Navigator.of(context).push(
   MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: paymentsOf(api)!, onlineBuilder: (_) => CompanyFinance(api: api))),
@@ -50,7 +41,7 @@ class CompanyFinance extends StatefulWidget {
 }
 
 class _CompanyState extends State<CompanyFinance> {
-  String t(String ru, String kk, String en) => _label(context, ru, kk, en);
+  String t(String key) => Strings.of(context)[key];
   DateTimeRange period = DateTimeRange(
     start: DateTime.now().subtract(const Duration(days: 29)),
     end: DateTime.now(),
@@ -70,7 +61,7 @@ class _CompanyState extends State<CompanyFinance> {
     if (next.duration.inDays > 365) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(t('До 366 дней', '366 күнге дейін', 'Up to 366 days')),
+          content: Text(t('finMaxPeriod')),
         ),
       );
       return;
@@ -97,10 +88,10 @@ class _CompanyState extends State<CompanyFinance> {
   );
   @override
   Widget build(BuildContext context) {
-    final payable = t('К выплате', 'Төлеуге', 'Payable');
-    final refunds = t('Возвраты', 'Қайтарымдар', 'Refunds');
+    final payable = t('finPayable');
+    final refunds = t('finRefunds');
     return Scaffold(
-      appBar: AppBar(title: Text(_title(context))),
+      appBar: AppBar(title: Text(t('finTitle'))),
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -110,11 +101,7 @@ class _CompanyState extends State<CompanyFinance> {
             label: Text('${day(period.start)} – ${day(period.end)}'),
           ),
           Text(
-            t(
-              'По дате оплаты в Алматы, с учётом последующих возвратов',
-              'Алматыдағы төлем күні бойынша, кейінгі қайтарымдарды ескере отырып',
-              'By Almaty payment date, including subsequent refunds',
-            ),
+            t('finByPaymentDate'),
           ),
           FutureBuilder(
             future: data,
@@ -123,11 +110,7 @@ class _CompanyState extends State<CompanyFinance> {
                 return TextButton(
                   onPressed: () => setState(() => data = load()),
                   child: Text(
-                    t(
-                      'Не удалось загрузить. Повторить',
-                      'Жүктеу қатесі. Қайталау',
-                      'Could not load. Retry',
-                    ),
+                    t('finRetry'),
                   ),
                 );
               }
@@ -139,20 +122,12 @@ class _CompanyState extends State<CompanyFinance> {
               final rates = (d['currentTerms'] as List?) ?? const [];
               final terms = ExpansionTile(
                 title: Text(
-                  t(
-                    'Действующие условия',
-                    'Қолданыстағы шарттар',
-                    'Current terms',
-                  ),
+                  t('finCurrentTerms'),
                 ),
                 children: [
                   if (rates.isEmpty)
                     Text(
-                      t(
-                        'Нет активных услуг',
-                        'Белсенді қызметтер жоқ',
-                        'No active services',
-                      ),
+                      t('finNoServices'),
                     ),
                   for (final r in rates)
                     ListTile(
@@ -160,7 +135,7 @@ class _CompanyState extends State<CompanyFinance> {
                       subtitle: r['endsAt'] == null
                           ? null
                           : Text(
-                              '${t("До", "Дейін", "Until")} ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(r["endsAt"] as String).toLocal())}',
+                              '${t('finUntil')} ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(r["endsAt"] as String).toLocal())}',
                             ),
                       trailing: Text(_percent(r['bps'] as int?)),
                     ),
@@ -171,11 +146,7 @@ class _CompanyState extends State<CompanyFinance> {
                   children: [
                     terms,
                     Text(
-                      t(
-                        'За период нет оплат',
-                        'Осы кезеңде төлемдер жоқ',
-                        'No payments in this period',
-                      ),
+                      t('finNoPayments'),
                     ),
                   ],
                 );
@@ -190,16 +161,12 @@ class _CompanyState extends State<CompanyFinance> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           line(
-                            t('Оборот', 'Айналым', 'Turnover'),
+                            t('finTurnover'),
                             d['gmvTenge'],
                           ),
                           if (orders.any((o) => o['provider'] == 'mock'))
                             Text(
-                              t(
-                                'Включены тестовые операции',
-                                'Сынақ операциялары бар',
-                                'Includes test transactions',
-                              ),
+                              t('finTestOps'),
                             ),
                           line(refunds, d['refundsTenge']),
                           line('ZANGAR', d['commissionTenge']),
@@ -209,20 +176,16 @@ class _CompanyState extends State<CompanyFinance> {
                           ),
                           if ((d['debtTenge'] ?? 0) > 0)
                             line(
-                              t('Задолженность', 'Берешек', 'Balance owed'),
+                              t('finDebt'),
                               d['debtTenge'],
                             ),
                           line(
-                            t('Переведено', 'Аударылды', 'Transferred'),
+                            t('finTransferred'),
                             d['transferredTenge'],
                           ),
                           if (d['transferredTenge'] == null)
                             Text(
-                              t(
-                                'Переводы не подтверждены',
-                                'Аударым расталмады',
-                                'Transfers unconfirmed',
-                              ),
+                              t('finUnconfirmed'),
                             ),
                         ],
                       ),
@@ -248,11 +211,7 @@ class _CompanyState extends State<CompanyFinance> {
                             ),
                           ),
                           line(
-                            t(
-                              'Стоимость услуги',
-                              'Қызмет құны',
-                              'Service price',
-                            ),
+                            t('finServicePrice'),
                             o['amountTenge'],
                           ),
                           line(refunds, o['refundedTenge']),
@@ -261,22 +220,14 @@ class _CompanyState extends State<CompanyFinance> {
                             o['commissionTenge'],
                           ),
                           line(
-                            t(
-                              'Сторно начисления',
-                              'Есептеуді түзету',
-                              'Accrual reversal',
-                            ),
+                            t('finAccrualReversal'),
                             o['adjustmentTenge'],
                           ),
                           if (o['transferredTenge'] != null)
                             line(
                               o['provider'] == 'mock'
-                                  ? t(
-                                      'Тестовый перевод',
-                                      'Сынақ аударымы',
-                                      'Test transfer',
-                                    )
-                                  : t('Переведено', 'Аударылды', 'Transferred'),
+                                  ? t('finTestTransfer')
+                                  : t('finTransferred'),
                               o['transferredTenge'],
                             ),
                           line(
@@ -285,7 +236,7 @@ class _CompanyState extends State<CompanyFinance> {
                           ),
                           if ((o['debtTenge'] ?? 0) > 0)
                             line(
-                              t('Задолженность', 'Берешек', 'Balance owed'),
+                              t('finDebt'),
                               o['debtTenge'],
                             ),
                         ],

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
+
 /// Peach status pill of the order-flow references (22, 23, 25, 26).
 class OrderPill extends StatelessWidget {
-  const OrderPill(this.text, {super.key, this.background, this.foreground = const Color(0xFFB45309), this.icon});
+  const OrderPill(this.text, {super.key, this.background, this.foreground = BizColors.warningText, this.icon});
   final String text;
   final Color? background;
   final Color foreground;
@@ -15,7 +17,7 @@ class OrderPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: background ?? (dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7)),
+        color: background ?? (dark ? BizColors.warningSurfaceDark : BizColors.warningSurface),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -86,8 +88,8 @@ class OrderBriefCard extends StatelessWidget {
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: BoxShape.circle),
-                  child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, shape: BoxShape.circle),
+                  child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 30),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
@@ -133,7 +135,7 @@ class OrderBriefCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: fact.label == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
                 children: [
-                  Icon(fact.icon, color: const Color(0xFF7025EF), size: 22),
+                  Icon(fact.icon, color: BizColors.brand, size: 22),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(
                     child: Column(

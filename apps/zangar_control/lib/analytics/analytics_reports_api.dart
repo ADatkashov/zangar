@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Analytics retention (095) and reports (096) over `/api/v1/control/analytics`. Responses stay as the server's JSON maps:
 /// the screens read documented keys (see OpenAPI) and show an honest absence for a null value.
@@ -71,7 +72,7 @@ class HttpAnalyticsReportsApi implements AnalyticsReportsApi {
   HttpAnalyticsReportsApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
 
   final String baseUrl;

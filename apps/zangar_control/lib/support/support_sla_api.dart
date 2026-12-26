@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import 'support_api.dart';
+import '../net/control_timeouts.dart';
 
 /// One row of the Control support queue with its SLA state (slots 074, 075).
 class SupportQueueItem {
@@ -97,7 +98,7 @@ class HttpSupportSlaApi implements SupportSlaApi {
   HttpSupportSlaApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = ControlTimeouts.standard,
   });
 
   final String baseUrl;

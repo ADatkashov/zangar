@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// The specialist's own availability switch (the corporate schedule stays with the company).
 /// Optimistic locally, rolled back when the server refuses.
@@ -110,7 +111,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         height: 8,
                         decoration: BoxDecoration(
                           color: _available
-                              ? const Color(0xFF0A8A5C)
+                              ? ProPalette.emeraldBright
                               : const Color(0xFF64748B),
                           shape: BoxShape.circle,
                         ),
@@ -165,7 +166,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         thumbColor: const WidgetStatePropertyAll(Colors.white),
                         trackColor: WidgetStatePropertyAll(
                           _available
-                              ? const Color(0xFF41C95A)
+                              ? ProPalette.switchTrack
                               : Colors.white.withValues(alpha: 0.35),
                         ),
                         trackOutlineColor: const WidgetStatePropertyAll(

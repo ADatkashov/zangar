@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 
 /// Ref 25: the pre-auth welcome carousel (three slides, dots, continue, sign-in shortcut, register link).
@@ -170,7 +171,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     decoration: BoxDecoration(
                       color: h.card,
                       borderRadius: BorderRadius.circular(17),
-                      boxShadow: [BoxShadow(color: const Color(0xFF6D28D9).withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 3))],
+                      boxShadow: [BoxShadow(color: refViolet.withValues(alpha: 0.10), blurRadius: 12, offset: const Offset(0, 3))],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -215,7 +216,7 @@ class _HouseIllustration extends StatelessWidget {
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                    colors: refTileGradient,
                   )
                 : null,
             color: violet ? null : Color.lerp(z.primaryContainer, const Color(0xFFD9C4FF), 0.45),
@@ -306,7 +307,7 @@ class _HousePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+        colors: refTileGradient,
       ).createShader(Offset.zero & size);
     _poly(canvas, [o(0.24, 0.52), o(0.52, 0.26), o(0.80, 0.52), o(0.74, 0.565), o(0.52, 0.345), o(0.30, 0.565)], roofPaint);
 

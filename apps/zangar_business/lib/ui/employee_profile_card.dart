@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'employee_card.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
@@ -18,10 +19,10 @@ class EmployeeProfileCard extends StatelessWidget {
       child: Container(
         key: key,
         padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 12),
-        decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: const Color(0xFF7025EF)),
+            Icon(icon, size: 22, color: BizColors.brand),
             const SizedBox(width: ZSpace.sm),
             Flexible(
               child: Text(
@@ -55,7 +56,7 @@ class EmployeeProfileCard extends StatelessWidget {
           trailing: Icon(
             specialist.linked ? Icons.check_circle : Icons.info_outline,
             size: 20,
-            color: specialist.linked ? const Color(0xFF16A34A) : z.muted,
+            color: specialist.linked ? BizColors.successStrong : z.muted,
           ),
         ),
       ],
@@ -79,12 +80,12 @@ class EmployeeProfileCard extends StatelessWidget {
                 height: 96,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
+                  color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandAvatar,
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Text(
                   specialistInitials(specialist.name),
-                  style: theme.textTheme.headlineMedium?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+                  style: theme.textTheme.headlineMedium?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
                 ),
               ),
               const SizedBox(width: ZSpace.md),
@@ -111,11 +112,11 @@ class EmployeeProfileCard extends StatelessWidget {
                       const SizedBox(height: ZSpace.xs),
                       Row(
                         children: [
-                          const Icon(Icons.star_rounded, size: 20, color: Color(0xFFFFB400)),
+                          const Icon(Icons.star_rounded, size: 20, color: BizColors.star),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              '${stats!.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',')} (${stats!.publishedReviews})',
+                              '${ratingText(s.lang, stats!.ratingAvg!)} (${stats!.publishedReviews})',
                               key: const Key('employee-rating'),
                               style: theme.textTheme.bodyMedium,
                             ),
@@ -131,7 +132,7 @@ class EmployeeProfileCard extends StatelessWidget {
                       key: const Key('employee-activity-pill'),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: specialist.active && specialist.available ? const Color(0xFFD9FBE7) : colors.skeleton,
+                        color: specialist.active && specialist.available ? BizColors.successSurface : colors.skeleton,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
@@ -142,7 +143,7 @@ class EmployeeProfileCard extends StatelessWidget {
                             height: 8,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: specialist.active && specialist.available ? const Color(0xFF16A34A) : colors.muted,
+                              color: specialist.active && specialist.available ? BizColors.successStrong : colors.muted,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -156,7 +157,7 @@ class EmployeeProfileCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: specialist.active && specialist.available ? const Color(0xFF067647) : colors.muted,
+                                color: specialist.active && specialist.available ? BizColors.success : colors.muted,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

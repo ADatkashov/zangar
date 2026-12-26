@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'strings.dart';
 
 String _statusLabel(Strings s, DisputeStatus status) => switch (status) {
@@ -33,21 +34,21 @@ class DisputeHeader extends StatelessWidget {
     final (IconData icon, Color bg, Color fg, String sub) = switch (status) {
       DisputeStatus.open => (
         Icons.chat_bubble_outline,
-        dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
-        const Color(0xFFE5484D),
+        dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
+        BizColors.danger,
         s['disputeUnderReview'],
       ),
-      DisputeStatus.resolved => (Icons.check_circle_outline, const Color(0xFFD9FBE7), const Color(0xFF067647), resolution ?? ''),
+      DisputeStatus.resolved => (Icons.check_circle_outline, BizColors.successSurface, BizColors.success, resolution ?? ''),
       DisputeStatus.rejected => (
         Icons.highlight_off_outlined,
-        dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
-        const Color(0xFFE5484D),
+        dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
+        BizColors.danger,
         resolution ?? '',
       ),
       DisputeStatus.cancelled => (
         Icons.info_outline,
-        Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
-        const Color(0xFF7025EF),
+        Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
+        BizColors.brand,
         '',
       ),
     };
@@ -91,10 +92,10 @@ class DisputeHeader extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                  color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 26),
+                child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 26),
               ),
               const SizedBox(width: ZSpace.md),
               Expanded(

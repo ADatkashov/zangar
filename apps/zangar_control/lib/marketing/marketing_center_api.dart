@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Marketing Center read models (slots 081, 082, 085, 087). Every field maps one-to-one to the Home Services contract
 /// (`/api/v1/control/marketing/{dashboard,promos/page,campaigns/page,mailings}`); a value the server cannot compute is
@@ -290,7 +291,7 @@ class HttpMarketingCenterApi implements MarketingCenterApi {
   HttpMarketingCenterApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
 
   final String baseUrl;

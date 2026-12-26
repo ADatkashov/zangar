@@ -57,8 +57,9 @@ public class ReviewRepository {
         return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
                         WHERE a.partner_id = :partner
                           AND (CAST(:published AS boolean) IS NULL OR r.published = :published)
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        ORDER BY r.created_at DESC, r.id LIMIT :limit
                         """)
+                .param("limit", ListLimits.MAX_ROWS)
                 .param("partner", partnerId)
                 .param("published", published)
                 .query((rs, i) -> ReviewRows.map(rs))
@@ -68,8 +69,9 @@ public class ReviewRepository {
     public List<ReviewView> listForSpecialist(UUID specialistId) {
         return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
                         WHERE a.specialist_id = :specialist
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        ORDER BY r.created_at DESC, r.id LIMIT :limit
                         """)
+                .param("limit", ListLimits.MAX_ROWS)
                 .param("specialist", specialistId)
                 .query((rs, i) -> ReviewRows.map(rs))
                 .list();
@@ -78,8 +80,9 @@ public class ReviewRepository {
     public List<ReviewView> listAll(Boolean published) {
         return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
                         WHERE CAST(:published AS boolean) IS NULL OR r.published = :published
-                        ORDER BY r.created_at DESC, r.id LIMIT 200
+                        ORDER BY r.created_at DESC, r.id LIMIT :limit
                         """)
+                .param("limit", ListLimits.MAX_ROWS)
                 .param("published", published)
                 .query((rs, i) -> ReviewRows.map(rs))
                 .list();

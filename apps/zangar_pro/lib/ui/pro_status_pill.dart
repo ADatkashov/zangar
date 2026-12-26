@@ -42,7 +42,7 @@ class ProStatusPill extends StatelessWidget {
         dark ? const Color(0xFF263A14) : const Color(0xFFE2F3CF),
       ),
       JobStatus.completed => (Icons.check, z.ink, dark ? const Color(0xFF2A2D36) : const Color(0xFFEDEBE8)),
-      JobStatus.cancelled => (Icons.close, z.danger, dark ? const Color(0xFF3A1A20) : const Color(0xFFFDE6E4)),
+      JobStatus.cancelled => (Icons.close, z.danger, dark ? ProPalette.dangerTintDark : ProPalette.dangerTintLight),
     };
     final size = big ? 15.0 : 14.0;
     return Semantics(

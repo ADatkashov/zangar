@@ -1,7 +1,6 @@
 import 'form_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
@@ -21,6 +20,7 @@ import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
 import 'section_layout.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Catalog section (slots 049-053, 058) per ref-106: services table with
 /// search/category/status filters, featured flag and publish switch, plus the
@@ -256,7 +256,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   Widget _tab(String key, String label, bool selected, VoidCallback onTap) {
     final t = Theme.of(context).textTheme;
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     return InkWell(
       key: Key(key),
       onTap: onTap,
@@ -464,7 +464,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       icon: Icon(
         c.featured ? Icons.star : Icons.star_border,
         size: 20,
-        color: c.featured ? const Color(0xFFF59E0B) : ZangarColors.of(context).muted,
+        color: c.featured ? controlAmber : ZangarColors.of(context).muted,
       ),
     );
   }

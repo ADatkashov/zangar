@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'payment_brand.dart';
 import 'payment_history_screen.dart';
@@ -189,7 +190,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           ),
                           if (_addFailed) ...[
                             SizedBox(height: u(12)),
-                            Text(s['payActionError'], style: zHomeText(size: u(27), color: const Color(0xFFD92D20))),
+                            Text(s['payActionError'], style: zHomeText(size: u(27), color: refDanger)),
                           ],
                           SizedBox(height: u(24)),
                           GradientPill(key: const Key('method-add'), label: s['addMethod'], busy: _busy, onPressed: _busy ? null : _add),

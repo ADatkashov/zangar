@@ -6,6 +6,7 @@ import 'schedule_day_row.dart';
 import 'schedule_format.dart';
 import 'strings.dart';
 import 'schedule_widgets.dart';
+import 'pro_palette.dart';
 
 /// Month view (ref 56): month switcher, day grid and the legend.
 class ScheduleMonthGrid extends StatelessWidget {
@@ -68,12 +69,12 @@ class ScheduleMonthGrid extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: ZSpace.minTarget),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFF007048)
+                      ? ProPalette.forest
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFF007048)
+                        ? ProPalette.forest
                         : (date == today ? z.outline : Colors.transparent),
                   ),
                 ),
@@ -86,7 +87,7 @@ class ScheduleMonthGrid extends StatelessWidget {
                         color: isSelected
                             ? Colors.white
                             : (date.weekday >= 6
-                                  ? const Color(0xFFD33B33)
+                                  ? ProPalette.weekendRed
                                   : null),
                         fontWeight: isSelected || date == today
                             ? FontWeight.w700
@@ -155,7 +156,7 @@ class ScheduleMonthGrid extends StatelessWidget {
                     weekdayShort(s.lang, wd),
                     textAlign: TextAlign.center,
                     style: t.bodySmall?.copyWith(
-                      color: wd >= 6 ? const Color(0xFFD33B33) : z.muted,
+                      color: wd >= 6 ? ProPalette.weekendRed : z.muted,
                     ),
                   ),
                 ),

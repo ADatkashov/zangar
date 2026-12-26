@@ -5,6 +5,7 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import '../auth/control_auth.dart';
 import '../config.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
@@ -53,7 +54,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _ => null,
     };
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? z.primary : const Color(0xff7226d9);
+    final accent = dark ? z.primary : controlSignInViolet;
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -209,9 +210,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                         ),
                                         submitStyle: FilledButton.styleFrom(
                                           minimumSize: const Size(0, 58),
-                                          backgroundColor: const Color(0xff7226d9),
+                                          backgroundColor: controlSignInViolet,
                                           foregroundColor: Colors.white,
-                                          disabledBackgroundColor: const Color(0xff7226d9).withValues(alpha: .35),
+                                          disabledBackgroundColor: controlSignInViolet.withValues(alpha: .35),
                                           disabledForegroundColor: Colors.white,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                         ),
@@ -228,7 +229,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                         onPressed: busy ? null : auth.signIn,
                                         style: FilledButton.styleFrom(
                                           minimumSize: const Size(0, 56),
-                                          backgroundColor: const Color(0xff7226d9),
+                                          backgroundColor: controlSignInViolet,
                                           foregroundColor: Colors.white,
                                         ),
                                         icon: const Icon(Icons.login),

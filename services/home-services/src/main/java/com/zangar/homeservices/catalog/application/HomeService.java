@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.application;
 
+import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.catalog.application.HomeViews.*;
 import com.zangar.homeservices.catalog.domain.CatalogLanguage;
 import com.zangar.homeservices.catalog.infrastructure.HomeRepository;
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Service;
 /** The client Home screen: one aggregated read. Image URLs are short-lived; the city comes from the user's own profile. */
 @Service
 public class HomeService {
-    static final String DEFAULT_CITY = "almaty";
     static final int POPULAR_LIMIT = 10;
 
     private final HomeRepository repo;
@@ -23,7 +23,7 @@ public class HomeService {
 
     /** The city of the caller's profile, or the default. */
     public String citySlug(String subject) {
-        return repo.profileCity(subject).orElse(DEFAULT_CITY);
+        return repo.profileCity(subject).orElse(Defaults.CITY);
     }
 
     /** {@code jwt} may be absent: anonymous callers get unread 0 and no favourite flags. */

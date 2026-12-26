@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Dedicated access-denied state (matrix slot 005, refs CTRL-002 / ref-055):
 /// drawn lock illustration, honest explanation, and working exits to Home/Settings.
@@ -41,7 +42,7 @@ class AccessDeniedScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(wide ? 28 : 20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xff7226d9).withValues(alpha: .07),
+                      color: controlSignInViolet.withValues(alpha: .07),
                       blurRadius: 40,
                       offset: const Offset(0, 14),
                     ),
@@ -117,7 +118,7 @@ class AccessDeniedScreen extends StatelessWidget {
                             key: const Key('access-settings'),
                             onPressed: onSettings,
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xff7226d9),
+                              foregroundColor: controlSignInViolet,
                             ),
                             icon: const Icon(Icons.settings_outlined),
                             label: Text(

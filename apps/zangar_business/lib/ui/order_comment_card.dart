@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'order_surface.dart';
 import 'strings.dart';
 
@@ -20,7 +21,7 @@ class OrderCommentCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.chat_bubble_outline, color: Color(0xFF7025EF), size: 20),
+              const Icon(Icons.chat_bubble_outline, color: BizColors.brand, size: 20),
               const SizedBox(width: ZSpace.sm),
               Flexible(
                 child: Text(
@@ -37,7 +38,7 @@ class OrderCommentCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFEAECFB), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : const Color(0xFFEAECFB), borderRadius: BorderRadius.circular(12)),
             child: Text(note, style: t.bodyMedium),
           ),
         ],

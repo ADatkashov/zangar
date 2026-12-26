@@ -157,11 +157,14 @@ class IdentitySession {
     }
   }
 
+  /// One native sign-in step (send or check a code). No retry: the server counts every attempt and SMS.
+  static const _nativeStepTimeout = Duration(seconds: 25);
+
   Future<http.Response> _nativePost(String step, Map<String, String> body) async {
     try {
       return await _http
           .post(Uri.parse('${_nativeBase}/$step'), headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: json.encode(body))
-          .timeout(const Duration(seconds: 25));
+          .timeout(_nativeStepTimeout);
     } on Object catch (e) {
       throw NativeSignInException(NativeSignInError.network, e.runtimeType.toString());
     }

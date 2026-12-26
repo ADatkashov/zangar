@@ -40,8 +40,8 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
     private long[] globalWindow = {0, 0};
 
     WriteRateLimitFilter(ObjectMapper mapper,
-                         @Value("${zangar.security.write-rate-limit-per-minute:300}") int perTokenLimit,
-                         @Value("${zangar.security.write-rate-limit-global-per-minute:5000}") int globalLimit) {
+                         @Value("${zangar.security.write-rate-limit-per-minute:" + DEFAULT_PER_TOKEN_PER_MINUTE + "}") int perTokenLimit,
+                         @Value("${zangar.security.write-rate-limit-global-per-minute:" + DEFAULT_GLOBAL_PER_MINUTE + "}") int globalLimit) {
         this.mapper = mapper;
         this.perTokenLimit = perTokenLimit;
         this.globalLimit = globalLimit;

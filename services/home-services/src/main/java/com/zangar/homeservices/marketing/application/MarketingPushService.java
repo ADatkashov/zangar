@@ -1,5 +1,7 @@
 package com.zangar.homeservices.marketing.application;
 
+import com.zangar.homeservices.shared.Defaults;
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.notifications.domain.PushContent;
 import com.zangar.homeservices.notifications.domain.PushProvider;
 import com.zangar.homeservices.web.ApiException;
@@ -34,7 +36,7 @@ import com.zangar.homeservices.marketing.infrastructure.PushRepository;
 public class MarketingPushService {
     static final String FLAG = "marketing.push";
     static final String CHANNEL = "zangar_marketing";
-    static final ZoneId ZONE = ZoneId.of("Asia/Almaty");
+    static final ZoneId ZONE = WireTime.ZONE;
     static final int MAX_BATCH = 500;
 
     /** The validated content of one dispatch. */
@@ -102,7 +104,7 @@ public class MarketingPushService {
             throw invalid("Campaign audience segmentId is not valid");
         }
         JsonNode creative = mapper.readTree(c.creative());
-        for (String locale : List.of("ru", "kk", "en")) {
+        for (String locale : Defaults.LANGUAGES) {
             Optional<String> t = PushCreative.text(creative, "title", locale);
             Optional<String> b = PushCreative.text(creative, "body", locale);
             if (t.isEmpty() || b.isEmpty()) throw invalid("Creative needs a title and body (a string, or an object by ru/kk/en with ru present)");

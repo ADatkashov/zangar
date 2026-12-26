@@ -34,8 +34,8 @@ Future<void> main() async {
   );
   unawaited(push.start());
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send, companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
   runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;

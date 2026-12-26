@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 typedef ClientBlock = ({String reason, DateTime blockedAt, String blockedBy});
 
@@ -205,7 +206,7 @@ class HttpClientDirectoryApi implements ClientDirectoryApi {
   HttpClientDirectoryApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = ControlTimeouts.standard,
   });
 
   final String baseUrl;

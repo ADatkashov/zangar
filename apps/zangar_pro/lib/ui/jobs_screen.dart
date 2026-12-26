@@ -240,7 +240,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(width: 12),
             Material(
-              color: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
+              color: dark ? ProPalette.tileDark : ProPalette.tileSelected,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 key: const Key('jobs-filter'),

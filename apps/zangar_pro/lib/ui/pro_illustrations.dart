@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'pro_palette.dart';
 
 /// Calendar illustration of refs 12 and 13 (rings, grid of day tiles) with a round badge: a check while
 /// the specialist is available, a red minus while not. Drawn, not an image, so it scales and themes.
@@ -25,7 +26,7 @@ class _CalendarPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     const green = Color(0xFF1AA66C);
-    const deep = Color(0xFF0A8A5C);
+    const deep = ProPalette.emeraldBright;
     if (!available) {
       // Ref 13: warm blob behind the calendar.
       canvas.drawPath(
@@ -141,7 +142,7 @@ class _BellPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final blob = Paint()..color = dark ? const Color(0xFF173325) : const Color(0xFFDDF4E6);
+    final blob = Paint()..color = dark ? ProPalette.tileDark : ProPalette.tileSelected;
     canvas.drawPath(
       Path()
         ..moveTo(w * 0.12, h * 0.62)
@@ -204,8 +205,8 @@ class _SilhouettePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = dark ? const Color(0xFF173325) : const Color(0xFFE3F6EB));
-    final p = Paint()..color = const Color(0xFF047857);
+    canvas.drawRect(Offset.zero & size, Paint()..color = dark ? ProPalette.tileDark : ProPalette.tileMint);
+    final p = Paint()..color = ProPalette.emerald;
     canvas.drawCircle(Offset(w / 2, h * 0.38), w * 0.2, p);
     canvas.drawPath(
       Path()

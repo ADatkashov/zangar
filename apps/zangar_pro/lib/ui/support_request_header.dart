@@ -25,7 +25,7 @@ class SupportRequestHeader extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final answered = request.status == 'answered';
+    final answered = request.isAnswered;
     final at = request.createdAt;
     String p(int n) => n.toString().padLeft(2, '0');
     final reply = request.reply?.trim() ?? '';

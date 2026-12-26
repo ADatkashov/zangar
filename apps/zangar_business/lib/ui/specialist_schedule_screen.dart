@@ -4,7 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_colors.dart';
 import 'employee_activity_screen.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
 
 /// Weekly working hours of one specialist. Only the days that are switched on restrict
@@ -95,11 +97,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     }
   }
 
-  String get _initials {
-    final parts = widget.specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
+  String get _initials => specialistInitials(widget.specialist.name);
 
   Future<void> _openActivity() async {
     await Navigator.of(context).push(
@@ -121,8 +119,8 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFEAE3FC),
-            child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
+            backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandAvatar,
+            child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
@@ -134,18 +132,18 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: activeOn ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: activeOn ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: activeOn ? const Color(0xFF16A34A) : colors.muted)),
+                      Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: activeOn ? BizColors.successStrong : colors.muted)),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           !widget.specialist.active ? s['inactive'] : widget.specialist.available ? s['employeeActive'] : s['offShift'],
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: activeOn ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                          style: theme.textTheme.bodySmall?.copyWith(color: activeOn ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],
@@ -160,7 +158,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
             onPressed: _openActivity,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.all(ZSpace.sm),
-              foregroundColor: const Color(0xFF7025EF),
+              foregroundColor: BizColors.brand,
               side: BorderSide(color: colors.outline),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               minimumSize: const Size(48, 48),
@@ -181,7 +179,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Material(
-            color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+            color: selected ? BizColors.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: key,
@@ -204,7 +202,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     }
 
     return DecoratedBox(
-      decoration: BoxDecoration(color: dark ? const Color(0xFF241A3F) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: dark ? BizColors.brandPanelDark : BizColors.brandTrack, borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Row(children: [
@@ -276,7 +274,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
                                     key: Key('spec-day-on-${i + 1}'),
                                     value: rows[i].on,
                                     onChanged: (v) => setState(() => rows[i].on = v ?? false),
-                                    activeColor: const Color(0xFF7025EF),
+                                    activeColor: BizColors.brand,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                     visualDensity: VisualDensity.compact,
                                   ),
@@ -291,7 +289,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
                                   ] else
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
-                                      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(12)),
+                                      decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack, borderRadius: BorderRadius.circular(12)),
                                       child: Text(s['dayOff'], style: t.bodyMedium?.copyWith(color: z.muted)),
                                     ),
                                 ],
@@ -305,9 +303,9 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
                     const SizedBox(height: ZSpace.md),
                     Container(
                       padding: const EdgeInsets.all(ZSpace.md),
-                      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack, borderRadius: BorderRadius.circular(16)),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
+                        const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 22),
                         const SizedBox(width: ZSpace.sm),
                         Expanded(child: Text(s['scheduleInfoBanner'], style: t.bodyMedium)),
                       ]),

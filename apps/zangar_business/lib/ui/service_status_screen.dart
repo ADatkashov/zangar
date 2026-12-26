@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../access/partner_access.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'price_format.dart';
 import 'service_archive.dart';
 import 'service_cover.dart';
@@ -98,13 +99,13 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
         key: key,
         padding: const EdgeInsets.all(ZSpace.md),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: const Color(0xFF7025EF), size: 24),
+            Icon(icon, color: BizColors.brand, size: 24),
             const SizedBox(height: ZSpace.xs),
             Text(label, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
             Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -160,7 +161,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                         const SizedBox(height: ZSpace.xs),
                         Row(
                           children: [
-                            const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                            const Icon(Icons.layers_outlined, color: BizColors.brand, size: 18),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -201,7 +202,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
           SoftCard(
             child: Row(
               children: [
-                const Icon(Icons.power_settings_new, color: Color(0xFF7025EF), size: 26),
+                const Icon(Icons.power_settings_new, color: BizColors.brand, size: 26),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
@@ -225,7 +226,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             key: const Key('svc-status-period'),
             child: Row(
               children: [
-                const Icon(Icons.event_available_outlined, color: Color(0xFF7025EF), size: 26),
+                const Icon(Icons.event_available_outlined, color: BizColors.brand, size: 26),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
@@ -276,13 +277,13 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
           Container(
             padding: const EdgeInsets.all(ZSpace.md),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(s['svcStatusNote'], style: theme.textTheme.bodyMedium)),
               ],

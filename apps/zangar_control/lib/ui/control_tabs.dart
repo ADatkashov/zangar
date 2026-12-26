@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'control_palette.dart';
 
-const controlViolet = Color(0xFF7939E4);
+export 'control_palette.dart' show controlViolet;
 
 /// One tab of [UnderlineTabs]; a null [count] draws no badge, [alert] paints it red.
 class TabItem {

@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../partners/partners_api.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 String companyInitials(Partner p) {
   final name = p.name.trim();
@@ -50,14 +51,14 @@ class CompanyCards extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 21,
-                    backgroundColor: const Color(0xFF7939E4)
+                    backgroundColor: controlViolet
                         .withValues(alpha: 0.14),
                     child: Text(
                       companyInitials(p),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF7939E4),
+                        color: controlViolet,
                       ),
                     ),
                   ),
@@ -171,14 +172,14 @@ class CompanyTable extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 17,
-                          backgroundColor: const Color(0xFF7939E4)
+                          backgroundColor: controlViolet
                               .withValues(alpha: 0.14),
                           child: Text(
                             companyInitials(p),
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF7939E4),
+                              color: controlViolet,
                             ),
                           ),
                         ),

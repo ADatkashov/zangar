@@ -155,8 +155,8 @@ class _SupportScreenState extends State<SupportScreen> {
     }
     final visible = requests.where((r) {
       final statusOk = switch (_statusFilter) {
-        'open' => r.status == 'open',
-        'answered' => r.status == 'answered',
+        'open' => r.isOpen,
+        'answered' => r.isAnswered,
         _ => true,
       };
       final queryOk =
@@ -240,13 +240,13 @@ class _SupportScreenState extends State<SupportScreen> {
                 chip(
                   'open',
                   s['supportFilterOpen'],
-                  requests.where((r) => r.status == 'open').length,
+                  requests.where((r) => r.isOpen).length,
                 ),
                 const SizedBox(width: ZSpace.sm),
                 chip(
                   'answered',
                   s['supportFilterAnswered'],
-                  requests.where((r) => r.status == 'answered').length,
+                  requests.where((r) => r.isAnswered).length,
                 ),
               ],
             ),

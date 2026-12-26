@@ -4,6 +4,7 @@ import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../support/support_api.dart';
+import '../net/server_caps.dart';
 
 /// One refresh owns one set of requests, including any legacy fallback reads.
 class OverviewData {
@@ -27,7 +28,7 @@ class OverviewData {
       final count = await _count(partnersApi?.partners);
       return count == null
           ? null
-          : count >= 500
+          : count >= ServerCaps.partners
           ? '≥$count'
           : '$count';
     }, onError: (Object _) => null);
@@ -90,7 +91,7 @@ class OverviewData {
     final total = await _count(api.clients);
     return total == null
         ? null
-        : total >= 500
+        : total >= ServerCaps.clients
         ? '≥$total'
         : '$total';
   }

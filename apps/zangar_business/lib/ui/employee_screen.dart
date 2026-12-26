@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
+import 'biz_colors.dart';
 import 'employee_action_list.dart';
 import 'employee_activity_screen.dart';
 import 'employee_reviews_screen.dart';
@@ -231,8 +232,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
             Container(
               width: 48,
               height: 48,
-              decoration: BoxDecoration(color: const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(14)),
-              child: Icon(icon, color: const Color(0xFF7025EF)),
+              decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: BizColors.brand),
             ),
             const SizedBox(width: ZSpace.md),
             Expanded(
@@ -245,7 +246,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Color(0xFF7025EF)),
+            const Icon(Icons.chevron_right, color: BizColors.brand),
           ],
         ),
       ),
@@ -255,7 +256,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
       decoration: BoxDecoration(
         color: z.card,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [BoxShadow(color: Color(0x142A0C8C), blurRadius: 16, offset: Offset(0, 4))],
+        boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
       ),
       child: child,
     );

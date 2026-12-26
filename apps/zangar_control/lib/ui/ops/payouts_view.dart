@@ -10,6 +10,7 @@ import '../table/table_kit.dart';
 import '../table/table_strings.dart';
 import 'ops_parts.dart';
 import 'server_list.dart';
+import '../control_palette.dart';
 
 /// Partner accruals (slots 064/065, refs 018/033). Ledger accruals, not bank transfers: no payout number, bank details,
 /// paid-out status or «create payout».
@@ -48,21 +49,21 @@ class _PayoutsViewState extends State<PayoutsView> {
             label: s['finPayable'],
             value: formatTenge(page?.payableTenge),
             icon: Icons.account_balance_outlined,
-            tint: const Color(0xFF7939E4),
+            tint: controlViolet,
           ),
           KpiTile(
             key: const Key('kpi-pay-clawback'),
             label: s['finClawback'],
             value: formatTenge(page?.clawbackTenge),
             icon: Icons.undo,
-            tint: const Color(0xFFF59E0B),
+            tint: controlAmber,
           ),
           KpiTile(
             key: const Key('kpi-pay-net'),
             label: s['finNet'],
             value: formatTenge(page?.netTenge),
             icon: Icons.check_circle_outline,
-            tint: const Color(0xFF2FA46E),
+            tint: controlGreen,
           ),
         ],
       ),

@@ -48,3 +48,17 @@ String _hourWord(int h) => h % 10 == 1 && h % 100 != 11
     : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 10 || h % 100 >= 20)
     ? 'часа'
     : 'часов';
+
+/// One decimal of a rating with the locale's separator: «4,9» (RU/KK), «4.9» (EN).
+String ratingText(String lang, double value) => value.toStringAsFixed(1).replaceAll('.', lang == 'en' ? '.' : ',');
+
+/// The word that follows an order count («1 заказ», «2 заказа», «5 заказов»).
+String activityOrdersWord(Strings s, int n) {
+  if (s.lang == 'kk') return s['activityOrder1'];
+  if (s.lang == 'en') return n == 1 ? s['activityOrder1'] : s['activityOrder2'];
+  return n % 10 == 1 && n % 100 != 11
+      ? s['activityOrder1']
+      : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
+      ? s['activityOrder2']
+      : s['activityOrder5'];
+}

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../config.dart';
+
 import 'package:http/http.dart' as http;
 
 import 'models.dart' show OrdersApiException;
@@ -67,7 +69,7 @@ abstract class WorkReportApi {
 }
 
 class HttpWorkReportApi implements WorkReportApi {
-  HttpWorkReportApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpWorkReportApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;

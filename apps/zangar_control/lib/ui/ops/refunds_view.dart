@@ -11,6 +11,7 @@ import '../table/table_strings.dart';
 import 'ops_parts.dart';
 import 'payment_card.dart';
 import 'server_list.dart';
+import '../control_palette.dart';
 
 /// Refunds (slot 063): every issued refund with its reason and operator. Refunds have no processing/rejected states, and a
 /// new one is issued from the payment card, so there is no create button here.
@@ -49,14 +50,14 @@ class _RefundsViewState extends State<RefundsView> {
             label: l['op.refundsTotal'],
             value: page == null ? '—' : '${page.total}',
             icon: Icons.replay,
-            tint: const Color(0xFF7939E4),
+            tint: controlViolet,
           ),
           KpiTile(
             key: const Key('kpi-ref-sum'),
             label: l['op.refundsSum'],
             value: formatTenge(page?.refundedTenge),
             icon: Icons.money_off_outlined,
-            tint: const Color(0xFFF59E0B),
+            tint: controlAmber,
           ),
         ],
       ),

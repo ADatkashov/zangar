@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'service_form_screen.dart';
 import 'service_details_screen.dart';
 import 'price_format.dart';
@@ -84,10 +85,10 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
     Widget fallback() => Container(
       width: size,
       height: size,
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       child: const Icon(
         Icons.handyman_outlined,
-        color: Color(0xFF7025EF),
+        color: BizColors.brand,
         size: 32,
       ),
     );
@@ -114,8 +115,8 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
     );
     final outlineStyle = OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-      foregroundColor: const Color(0xFF7025EF),
-      side: const BorderSide(color: Color(0xFF7025EF)),
+      foregroundColor: BizColors.brand,
+      side: const BorderSide(color: BizColors.brand),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
     // Server-side moderation may hold a new offer back: never claim it passed the check then.
@@ -131,7 +132,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
             stops: const [0, .14, .36],
             colors: [
               dark ? const Color(0xFF3F1C94) : const Color(0xFF7636EF),
-              dark ? const Color(0xFF2A1068) : const Color(0xFFB79AF7),
+              dark ? BizColors.violetInk : const Color(0xFFB79AF7),
               theme.scaffoldBackgroundColor,
             ],
           ),
@@ -204,7 +205,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: offer.active && !pending
-                                  ? const Color(0xFFD9FBE7)
+                                  ? BizColors.successSurface
                                   : colors.skeleton,
                               borderRadius: BorderRadius.circular(999),
                             ),
@@ -216,7 +217,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
                                   : s['svcInactive'],
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: offer.active && !pending
-                                    ? const Color(0xFF067647)
+                                    ? BizColors.success
                                     : colors.muted,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -230,7 +231,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
                           children: [
                             const Icon(
                               Icons.layers_outlined,
-                              color: Color(0xFF7025EF),
+                              color: BizColors.brand,
                               size: 18,
                             ),
                             const SizedBox(width: 4),
@@ -250,7 +251,7 @@ class _ServicePublishedScreenState extends State<ServicePublishedScreen> {
                         children: [
                           const Icon(
                             Icons.schedule_outlined,
-                            color: Color(0xFF7025EF),
+                            color: BizColors.brand,
                             size: 18,
                           ),
                           const SizedBox(width: 4),
@@ -316,10 +317,10 @@ class _PublishedBadgePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final rayColors = [
-      const Color(0xFF7025EF),
+      BizColors.brand,
       const Color(0xFFFFC400),
-      const Color(0xFF22C55E),
-      const Color(0xFFF43F5E),
+      BizColors.successBright,
+      BizColors.alert,
     ];
     final rayPaint = Paint()
       ..strokeCap = StrokeCap.round
@@ -344,14 +345,14 @@ class _PublishedBadgePainter extends CustomPainter {
     final border = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 15
-      ..color = const Color(0xFF7025EF);
+      ..color = BizColors.brand;
     canvas.drawRRect(rrect.deflate(7), border);
     final check = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 13
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFF22C55E);
+      ..color = BizColors.successBright;
     final path = Path()
       ..moveTo(-28, 2)
       ..lineTo(-8, 22)

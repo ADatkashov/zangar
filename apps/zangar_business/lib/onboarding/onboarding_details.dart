@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/biz_colors.dart';
 import 'onboarding_api.dart';
 import 'onboarding_text.dart';
 import 'onboarding_options.dart';
@@ -74,8 +75,8 @@ class OnboardingDetails extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF2E2350)
-              : const Color(0xFFF1EBFF),
+              ? BizColors.brandSurfaceDark
+              : BizColors.brandSurface,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
@@ -84,7 +85,7 @@ class OnboardingDetails extends StatelessWidget {
             const Icon(
               Icons.handyman_outlined,
               size: 15,
-              color: Color(0xFF7025EF),
+              color: BizColors.brand,
             ),
             const SizedBox(width: 5),
             Text(
@@ -135,7 +136,7 @@ class OnboardingDetails extends StatelessWidget {
                         children: [
                           Icon(
                             iconFor(entries[i].$1),
-                            color: const Color(0xFF7025EF),
+                            color: BizColors.brand,
                             size: 22,
                           ),
                           const SizedBox(width: 12),
@@ -166,7 +167,7 @@ class OnboardingDetails extends StatelessWidget {
                         children: [
                           Icon(
                             iconFor(entries[i].$1),
-                            color: const Color(0xFF7025EF),
+                            color: BizColors.brand,
                             size: 22,
                           ),
                           const SizedBox(width: 10),

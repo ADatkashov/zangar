@@ -5,10 +5,10 @@ import '../orders/models.dart';
 import '../services/services_api.dart';
 import 'order_presentation.dart' show kindOf, statusLabel;
 import 'service_category_step.dart' show serviceCategoryIcon;
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Cards below the violet hero of the Business home (reference 11).
-const _violet = Color(0xFF7025EF);
 
 /// Service id to its catalog category title, for services that have a known category.
 Map<String, String> serviceCategoryTitles(List<OfferService> services, List<ServiceCategory> categories, String lang) {
@@ -62,7 +62,7 @@ class OverviewQuickAction extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: _violet, size: 34),
+                  Icon(icon, color: BizColors.brand, size: 34),
                   const SizedBox(height: ZSpace.sm),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -99,13 +99,13 @@ class OverviewPromo extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark ? const [Color(0xFF2E2350), Color(0xFF3B2A72)] : const [Color(0xFFE9E2FE), Color(0xFFE6DCFC)],
+          colors: dark ? const [BizColors.brandSurfaceDark, Color(0xFF3B2A72)] : const [Color(0xFFE9E2FE), Color(0xFFE6DCFC)],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Stack(
         children: [
-          Positioned(right: 16, bottom: 6, child: Icon(Icons.trending_up, color: _violet.withValues(alpha: 0.55), size: 64)),
+          Positioned(right: 16, bottom: 6, child: Icon(Icons.trending_up, color: BizColors.brand.withValues(alpha: 0.55), size: 64)),
           Padding(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, 56, ZSpace.md),
             child: Row(
@@ -114,7 +114,7 @@ class OverviewPromo extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(color: _violet, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
                   child: const Icon(Icons.emoji_events_outlined, color: Color(0xFFFFC24B), size: 24),
                 ),
                 const SizedBox(width: ZSpace.sm),
@@ -122,7 +122,7 @@ class OverviewPromo extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s['promoTitle'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: dark ? Colors.white : const Color(0xFF2A1068))),
+                      Text(s['promoTitle'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: dark ? Colors.white : BizColors.violetInk)),
                       const SizedBox(height: 2),
                       Text(s['promoBody'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).ink)),
                     ],
@@ -199,8 +199,8 @@ class OverviewLatestOrders extends StatelessWidget {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: _violet.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(category == null ? Icons.home_work_outlined : serviceCategoryIcon(category), color: _violet, size: 22),
+              decoration: BoxDecoration(color: BizColors.brand.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(category == null ? Icons.home_work_outlined : serviceCategoryIcon(category), color: BizColors.brand, size: 22),
             ),
             const SizedBox(width: ZSpace.sm),
             Expanded(

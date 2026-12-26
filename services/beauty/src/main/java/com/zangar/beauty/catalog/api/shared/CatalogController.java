@@ -4,6 +4,7 @@ import static com.zangar.beauty.security.PlatformRoles.ANY_ROLE;
 
 import com.zangar.beauty.catalog.application.CatalogQueryService;
 import com.zangar.beauty.catalog.domain.CategoryView;
+import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.catalog.domain.ServicePage;
 import com.zangar.beauty.catalog.domain.ServiceView;
 import java.util.List;
@@ -21,7 +22,7 @@ public class CatalogController {
 
     @GetMapping("/api/v1/catalog/categories")
     @PreAuthorize(ANY_ROLE)
-    List<CategoryView> categories(@RequestParam(defaultValue = "ru") String lang) {
+    List<CategoryView> categories(@RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return catalog.categories(lang);
     }
 
@@ -29,7 +30,7 @@ public class CatalogController {
     @PreAuthorize(ANY_ROLE)
     ServicePage services(
             @RequestParam(required = false) String city,
-            @RequestParam(defaultValue = "ru") String lang,
+            @RequestParam(defaultValue = Languages.DEFAULT) String lang,
             @RequestParam(defaultValue = "") String query,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(defaultValue = "0") int page,
@@ -39,7 +40,7 @@ public class CatalogController {
 
     @GetMapping("/api/v1/catalog/services/{id}")
     @PreAuthorize(ANY_ROLE)
-    ServiceView service(@PathVariable UUID id, @RequestParam(defaultValue = "ru") String lang) {
+    ServiceView service(@PathVariable UUID id, @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return catalog.service(id, lang);
     }
 }

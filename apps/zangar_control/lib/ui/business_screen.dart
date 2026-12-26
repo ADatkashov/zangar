@@ -20,6 +20,8 @@ import 'business_parts.dart';
 import 'company_card_screen.dart';
 import 'kpi_tiles.dart';
 import 'strings.dart';
+import 'control_palette.dart';
+import '../net/server_caps.dart';
 
 /// Business section (slots 015-017, 025): connected companies list with derived
 /// activity counters, onboarding applications, and partner creation on the existing
@@ -311,25 +313,25 @@ class _BusinessScreenState extends State<BusinessScreen> {
               KpiTile(
                 key: const Key('kpi-biz-total'),
                 label: s['bizTotal'],
-                value: items.length >= 500
+                value: items.length >= ServerCaps.partners
                     ? '≥${items.length}'
                     : '${items.length}',
                 icon: Icons.business_outlined,
-                tint: const Color(0xFF7939E4),
+                tint: controlViolet,
               ),
               KpiTile(
                 key: const Key('kpi-biz-services'),
                 label: s['bizWithServices'],
                 value: '${items.where((p) => p.servicesCount > 0).length}',
                 icon: Icons.handyman_outlined,
-                tint: const Color(0xFF2FA46E),
+                tint: controlGreen,
               ),
               KpiTile(
                 key: const Key('kpi-biz-new'),
                 label: s['bizNew7'],
                 value: '${items.where((p) => _isNew(p, now)).length}',
                 icon: Icons.auto_awesome_outlined,
-                tint: const Color(0xFF7939E4),
+                tint: controlViolet,
               ),
             ],
           ),

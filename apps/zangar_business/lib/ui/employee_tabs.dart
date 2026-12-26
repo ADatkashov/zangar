@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
 import 'strings.dart';
 
 /// Ref 56: the four sections of the employee profile.
@@ -24,7 +25,7 @@ class EmployeeTabBar extends StatelessWidget {
     final s = Strings.of(context);
     final theme = Theme.of(context);
     final z = ZangarColors.of(context);
-    final idle = theme.brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB);
+    final idle = theme.brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandTrack;
     return Row(
       children: [
         for (final tab in EmployeeTab.values) ...[

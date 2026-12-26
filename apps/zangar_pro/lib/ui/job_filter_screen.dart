@@ -5,6 +5,7 @@ import 'pro_chrome.dart';
 import 'strings.dart';
 
 import '../jobs/job_filter.dart';
+import 'pro_palette.dart';
 
 /// Ref 20: order filters as a full screen (status chips, period chips, sort radios).
 /// Service-type checkboxes and sort-by-distance from the mock are absent: the Pro job
@@ -201,7 +202,7 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
             onPressed: () => Navigator.pop(context, const JobFilter()),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(44),
-              backgroundColor: dark ? ProPalette.tileDark : const Color(0xFFDDF4E6),
+              backgroundColor: dark ? ProPalette.tileDark : ProPalette.tileSelected,
               foregroundColor: z.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),

@@ -2,6 +2,7 @@ package com.zangar.beauty.catalog.infrastructure;
 
 import static com.zangar.beauty.web.Inputs.blankToNull;
 
+import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.catalog.domain.ServiceView;
 import com.zangar.beauty.catalog.domain.ServiceWrite;
 import java.util.List;
@@ -40,7 +41,7 @@ public class ServiceOfferRepository {
                         """)
                 .param("id", serviceId)
                 .param("partner", partnerId)
-                .query((rs, i) -> rows.map(rs, "ru"))
+                .query((rs, i) -> rows.map(rs, Languages.DEFAULT))
                 .optional();
     }
 
@@ -53,7 +54,7 @@ public class ServiceOfferRepository {
                         ORDER BY o.updated_at DESC, o.title_ru, o.id
                         """)
                 .param("partner", partnerId)
-                .query((rs, i) -> rows.map(rs, "ru"))
+                .query((rs, i) -> rows.map(rs, Languages.DEFAULT))
                 .list();
     }
 

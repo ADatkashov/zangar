@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/models.dart';
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Operator roles (ADR-016). Wire codes are the snake_case names.
 const operatorRoles = [
@@ -151,7 +152,7 @@ class HttpAdminApi implements AdminApi {
   HttpAdminApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = ControlTimeouts.standard,
   });
 
   final String baseUrl;

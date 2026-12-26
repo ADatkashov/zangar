@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// A document of a specialist (slot 028). The intake lives in the Pro app, so the list is empty until a specialist uploads one.
 class SpecialistDocument {
@@ -178,7 +179,7 @@ mixin SpecialistProfileFetch implements SpecialistProfileApi {
 }
 
 class HttpSpecialistProfileApi with SpecialistProfileFetch {
-  HttpSpecialistProfileApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 20)});
+  HttpSpecialistProfileApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.standard});
 
   @override
   final String baseUrl;

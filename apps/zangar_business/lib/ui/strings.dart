@@ -8,6 +8,7 @@ import 'localization/team.dart';
 import 'localization/disputes.dart';
 import 'localization/schedule.dart';
 import 'localization/estimates.dart';
+import 'localization/finance.dart';
 import 'localization/orders.dart';
 import 'localization/work_report.dart';
 import 'localization/common.dart';
@@ -41,6 +42,7 @@ class Strings {
       ...disputesRu,
       ...scheduleRu,
       ...estimatesRu,
+      ...financeRu,
       ...ordersRu,
       ...workReportRu,
       ...commonRu,
@@ -55,6 +57,7 @@ class Strings {
       ...disputesKk,
       ...scheduleKk,
       ...estimatesKk,
+      ...financeKk,
       ...ordersKk,
       ...workReportKk,
       ...commonKk,
@@ -69,6 +72,7 @@ class Strings {
       ...disputesEn,
       ...scheduleEn,
       ...estimatesEn,
+      ...financeEn,
       ...ordersEn,
       ...workReportEn,
       ...commonEn,

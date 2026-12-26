@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import 'biz_colors.dart';
 import 'order_presentation.dart';
 import 'order_surface.dart';
 import 'strings.dart';
@@ -24,8 +25,8 @@ class ClosedOrderSummary extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), shape: BoxShape.circle),
-            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 26),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, shape: BoxShape.circle),
+            child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 26),
           ),
           const SizedBox(width: ZSpace.sm),
           Expanded(
@@ -98,7 +99,7 @@ class ClosedOrderRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Row(
               children: [
-                Icon(icon, color: const Color(0xFF7025EF), size: 24),
+                Icon(icon, color: BizColors.brand, size: 24),
                 const SizedBox(width: 20),
                 Expanded(child: Text(label, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
                 Icon(open ? Icons.expand_more : Icons.chevron_right, color: const Color(0xFF3B1E8F)),

@@ -57,7 +57,7 @@ Widget host(PushService s, String lang, {Brightness brightness = Brightness.ligh
 void main() {
   testWidgets('loads the stored settings and saves only the changed field', (tester) async {
     final puts = <Map<String, dynamic>>[];
-    final server = {'pushEnabled': true, 'hideDetails': false, 'ordersEnabled': true, 'remindersEnabled': true, 'supportEnabled': true};
+    final server = <String, dynamic>{'pushEnabled': true, 'hideDetails': false, 'ordersEnabled': true, 'remindersEnabled': true, 'supportEnabled': true};
     await tester.pumpWidget(host(service(server, puts), 'ru'));
     await tester.pumpAndSettle();
     expect(find.text('Уведомления'), findsOneWidget);

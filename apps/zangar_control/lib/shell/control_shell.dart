@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../applications/applications_api.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
@@ -32,12 +31,13 @@ import 'app_settings.dart';
 import 'overview_screen.dart';
 import 'control_section.dart';
 import 'profile_screen.dart';
+import '../ui/control_palette.dart';
 
 /// Deep-violet sidebar measured from the canonical references (#402577 family),
 /// primary accent #7939E4. Kept app-local: shared-package tokens stay untouched.
 const _sidebarTop = Color(0xFF412778);
 const _sidebarBottom = Color(0xFF3A1660);
-const _accent = Color(0xFF7939E4);
+const _accent = controlViolet;
 
 class ControlShell extends StatefulWidget {
   const ControlShell({

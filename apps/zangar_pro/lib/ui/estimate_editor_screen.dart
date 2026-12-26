@@ -98,7 +98,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
           ? s['titleRequired']
           : _lines.isEmpty
           ? s['noLines']
-          : _total > 10000000
+          : _total > maxEstimateTotalTenge
           ? s['amountInvalid']
           : null;
     });

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'service_status_screen.dart';
 import 'price_format.dart';
 import 'service_field.dart';
@@ -137,8 +138,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       return Container(
         width: size,
         height: size,
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+        child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 36),
       );
     }
     return Image.network(
@@ -149,8 +150,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       errorBuilder: (context, error, stack) => Container(
         width: size,
         height: size,
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+        child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 36),
       ),
     );
   }
@@ -160,8 +161,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     Widget fallback() => Container(
           width: 84,
           height: 84,
-          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          child: const Icon(Icons.image_outlined, color: Color(0xFF7025EF), size: 28),
+          color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          child: const Icon(Icons.image_outlined, color: BizColors.brand, size: 28),
         );
     final url = image.url;
     if (url == null || url.isEmpty) return fallback();
@@ -180,8 +181,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: Icon(icon, color: const Color(0xFF7025EF), size: 22),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+            child: Icon(icon, color: BizColors.brand, size: 22),
           ),
           const SizedBox(width: ZSpace.sm),
           Expanded(
@@ -198,7 +199,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             key: editKey,
             tooltip: s['svcEditService'],
             onPressed: _busy ? null : _openEdit,
-            icon: const Icon(Icons.edit_outlined, color: Color(0xFF7025EF), size: 20),
+            icon: const Icon(Icons.edit_outlined, color: BizColors.brand, size: 20),
           ),
         ],
       ),
@@ -256,9 +257,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         Container(
                           key: const Key('svc-details-status'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: live ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                          decoration: BoxDecoration(color: live ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(live ? Icons.check_circle : Icons.info_outline, size: 14, color: live ? const Color(0xFF067647) : colors.muted),
+                            Icon(live ? Icons.check_circle : Icons.info_outline, size: 14, color: live ? BizColors.success : colors.muted),
                             const SizedBox(width: 4),
                             Text(
                               _offer.archived
@@ -270,7 +271,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                                   : _offer.active
                                   ? s['svcPublishedPill']
                                   : s['svcInactive'],
-                              style: theme.textTheme.bodySmall?.copyWith(color: live ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                              style: theme.textTheme.bodySmall?.copyWith(color: live ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                             ),
                           ]),
                         ),
@@ -279,7 +280,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         if (category != null) ...[
                           const SizedBox(height: ZSpace.xs),
                           Row(children: [
-                            const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                            const Icon(Icons.layers_outlined, color: BizColors.brand, size: 18),
                             const SizedBox(width: 4),
                             Flexible(child: Text(category, key: const Key('svc-details-category'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted))),
                           ]),
@@ -302,7 +303,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         child: ClipRRect(borderRadius: BorderRadius.circular(14), child: _thumb(image)),
                       ),
                     Material(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         key: const Key('svc-details-add-photo'),
@@ -312,8 +313,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                           width: 84,
                           height: 84,
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.add, color: Color(0xFF7025EF), size: 26),
-                            Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w600)),
+                            const Icon(Icons.add, color: BizColors.brand, size: 26),
+                            Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w600)),
                           ]),
                         ),
                       ),
@@ -341,9 +342,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           Container(
             key: const Key('svc-details-banner'),
             padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack, borderRadius: BorderRadius.circular(16)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+              const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(note, style: theme.textTheme.bodyMedium)),
             ]),
@@ -373,8 +374,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           onPressed: _busy ? null : _toggleActive,
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-            foregroundColor: const Color(0xFF7025EF),
-            side: const BorderSide(color: Color(0xFF7025EF)),
+            foregroundColor: BizColors.brand,
+            side: const BorderSide(color: BizColors.brand),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           icon: const Icon(Icons.power_settings_new),
