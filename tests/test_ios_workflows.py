@@ -5,6 +5,7 @@ from pathlib import Path
 
 import yaml
 
+from scripts.ios import runner_recovery
 from scripts.required_ci_workflows import required_workflows, load_workflows
 
 DIR = Path(".github/workflows")
@@ -76,6 +77,28 @@ class IosWorkflowSafetyTest(unittest.TestCase):
         for name in ("ios.yml", "ios-testflight-dev.yml"):
             for fallback in fallbacks:
                 self.assertIn(fallback, (DIR / name).read_text(), name)
+
+    def test_only_the_runner_recovery_may_write_actions(self):
+        for path in DIR.glob("ios*.yml"):
+            workflow = load(path.name)
+            grants = [workflow.get("permissions", {}), *(j.get("permissions", {}) for j in workflow["jobs"].values())]
+            writes = {k for grant in grants for k, v in grant.items() if v == "write"}
+            self.assertEqual({"actions"} if path.name == "ios-runner-recovery.yml" else set(), writes, path.name)
+
+    def test_runner_recovery_follows_only_main_ios_builds(self):
+        workflow = load("ios-runner-recovery.yml")
+        self.assertEqual({"workflow_run"}, set(workflow["on"]))
+        self.assertEqual([load("ios.yml")["name"]], workflow["on"]["workflow_run"]["workflows"])
+        self.assertEqual(["main"], workflow["on"]["workflow_run"]["branches"])
+        guard = workflow["jobs"]["recover"]["if"]
+        for condition in ("workflow_run.event == 'push'", "head_branch == 'main'",
+                          "head_repository.full_name == github.repository"):
+            self.assertIn(condition, guard)
+
+    def test_dev_gate_run_title_carries_the_judged_commit(self):
+        workflow = load("ios-testflight-dev.yml")
+        self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow["run-name"])
+        self.assertEqual(runner_recovery.GATE_JOB, workflow["jobs"]["gate"]["name"])
 
     def test_ci_gate_requires_ios_build_only_for_relevant_paths(self):
         workflows = load_workflows()

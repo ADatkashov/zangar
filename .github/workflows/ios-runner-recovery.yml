@@ -1,0 +1,38 @@
+name: iOS runner recovery
+# GitHub sometimes never assigns a hosted macOS runner ("job was not acquired"). This re-runs only
+# such jobs of `iOS build` on main, a bounded number of times, then lets the TestFlight DEV gate
+# judge the commit again. Detection and limits: scripts/ios/runner_recovery.py. No secrets.
+on:
+  workflow_run:
+    workflows: ['iOS build']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ios-runner-recovery-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    name: Re-run jobs that never got a runner
+    # A first-attempt success needs nothing; a later one (re-run by anyone) re-opens the gate.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.run_attempt > 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/ios/runner_recovery.py --repo "$GITHUB_REPOSITORY" --run-id "$RUN_ID"
