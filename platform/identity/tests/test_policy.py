@@ -113,6 +113,18 @@ class PolicyTest(unittest.TestCase):
         finally:
             kc_realm.desired_state("dev")
 
+    def test_base_otp_limit_is_five_per_phone_in_every_declaration(self):
+        for f in sorted((kc_realm.ROOT / "environments").glob("*.json")):
+            declared = kc_realm.load_json(f).get("otp", {})
+            self.assertLessEqual(int(declared.get("otp.rate.phone.hour", 5)), 5, f.name)
+            self.assertFalse(set(declared) & set(kc_realm.ELEVATION_KEYS), f.name)
+        self.assertEqual(kc_realm.desired_state("dev") and kc_realm.OTP_CONFIG["otp.rate.phone.hour"], "5")
+        for bad in ({"otp.rate.phone.hour": "6"}, {"otp.rate.phone.hour": "0"}, {"otp.elevated.until": "1"}):
+            kc_realm.desired_state("dev")
+            kc_realm.OTP_CONFIG.update(bad)
+            self.bad("dev")
+        kc_realm.desired_state("dev")
+
     def test_pkce_mandatory(self):
         c = copy.deepcopy(self.clients)
         c[2]["attributes"]["pkce.code.challenge.method"] = "plain"

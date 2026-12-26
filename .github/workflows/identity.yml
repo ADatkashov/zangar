@@ -10,6 +10,7 @@ on:
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - '.github/workflows/identity-dev-otp-limits.yml'
       - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
   push:
@@ -19,6 +20,7 @@ on:
       - 'packages/zangar_identity/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity.yml'
+      - '.github/workflows/identity-dev-otp-limits.yml'
       - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
   schedule:
@@ -42,6 +44,7 @@ jobs:
       - name: Realm policy unit tests and declared environments
         run: |
           python -m unittest discover -s platform/identity/tests -p 'test_policy.py' -v
+          python -m unittest discover -s platform/identity/tests -p 'test_otp_elevation.py' -v
           for e in local dev; do python platform/identity/scripts/kc_realm.py validate --env "$e"; done
       - name: Guards (no start-dev, pinned image digest, no committed secrets)
         run: |

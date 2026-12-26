@@ -13,7 +13,7 @@ Safety rules (see platform/identity/README.md):
 Credentials come from the environment (KC_ADMIN_USER/KC_ADMIN_PASSWORD or KC_ADMIN_CLIENT_ID/KC_ADMIN_CLIENT_SECRET)
 and are never printed.
 """
-import argparse, copy, json, os, sys, urllib.error, urllib.parse, urllib.request
+import argparse, copy, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "keycloak" / "realms"
@@ -26,6 +26,12 @@ def load_json(path):
 
 
 OTP_CONFIG = {}  # per-environment overrides of the phone OTP authenticator (LOCAL shortens TTL/cooldown for tests)
+# Base limit (owner decision): 5 SMS per phone per hour in every environment; the SPI clamps to it too (OtpConfig).
+MAX_SMS_PER_PHONE_HOUR = 5
+# Temporary elevation for controlled DEV tests (scripts/dev_otp_limits.py). Never declared; ignored by the SPI once expired.
+ELEVATION_KEYS = ("otp.elevated.phone.hour", "otp.elevated.until", "otp.elevated.by")
+MAX_ELEVATION_SECONDS = 2 * 3600
+ELEVATION_TOLERATED = False  # True for dev/local: a live elevation is reported as a note, not as drift
 CONTROL_DEV_SMS = False  # ADR-007 amendment 2026-12-06: owner-approved DEV-only exception, control signs in by phone OTP; refused in every other env
 
 
@@ -35,6 +41,8 @@ def desired_state(env):
     envcfg = load_json(ROOT / "environments" / f"{env}.json")
     OTP_CONFIG.clear()
     OTP_CONFIG.update(envcfg.get("otp", {}))
+    global ELEVATION_TOLERATED
+    ELEVATION_TOLERATED = env in ("dev", "local")
     global CONTROL_DEV_SMS
     CONTROL_DEV_SMS = bool(envcfg.get("controlDevSmsException", False))
     realm["realm"] = envcfg["realm"]
@@ -60,6 +68,11 @@ def desired_state(env):
 def validate(env, realm, clients):
     """Static policy checks that must hold for every environment (also run in CI before any apply)."""
     errors = []
+    limit = str(OTP_CONFIG.get("otp.rate.phone.hour", MAX_SMS_PER_PHONE_HOUR))
+    if not limit.isdigit() or not 1 <= int(limit) <= MAX_SMS_PER_PHONE_HOUR:
+        errors.append(f"otp.rate.phone.hour must be 1..{MAX_SMS_PER_PHONE_HOUR}, got {limit!r}")
+    if any(key in OTP_CONFIG for key in ELEVATION_KEYS):
+        errors.append("an OTP limit elevation is temporary and never part of a declared environment")
     for c in clients:
         cid = c["clientId"]
         if c["attributes"].get("zangar.business.enrollment") == "true" and (
@@ -401,13 +414,28 @@ def signature(items, level=0):
     return out
 
 
+def without_elevation(config, alias):
+    """In dev/local drop a well-formed, bounded elevation before comparing; anything else stays and shows up as drift."""
+    until = str(config.get("otp.elevated.until", ""))
+    if not ELEVATION_TOLERATED or not until.isdigit():
+        return config
+    left = int(until) - int(time.time())
+    if left > MAX_ELEVATION_SECONDS:
+        return config
+    if left > 0:
+        print(f"NOTE temporary OTP limit elevation on {alias}: {config.get('otp.elevated.phone.hour')}/h for synthetic numbers, "
+              f"{left // 60 + 1} min left")
+    return {k: v for k, v in config.items() if k not in ELEVATION_KEYS}
+
+
 def live_signature(a, R, alias):
     """Same shape as signature(), read from Keycloak, including each step's configuration (condUserRole, negate, ...)."""
     out = []
     for e in a.get(f"{R}/authentication/flows/{urllib.parse.quote(alias)}/executions"):
         cfg = ()
         if e.get("authenticationConfig"):
-            cfg = tuple(sorted(a.get(f"{R}/authentication/config/{e['authenticationConfig']}")["config"].items()))
+            config = a.get(f"{R}/authentication/config/{e['authenticationConfig']}")["config"]
+            cfg = tuple(sorted(without_elevation(config, alias).items()))
         out.append((e["level"], e.get("providerId") if not e.get("authenticationFlow") else e["displayName"], e["requirement"], cfg))
     return out
 

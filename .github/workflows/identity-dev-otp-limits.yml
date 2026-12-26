@@ -1,9 +1,27 @@
 name: Identity DEV OTP Limits
-# Manual, main only, DEV only. Updates the phone-OTP send limits of the existing browser flows IN PLACE (authenticator config only) to the values declared in
-# environments/dev.json, then reports drift. Needed because realm apply refuses to touch a bound flow. A key missing from the declaration is removed from the step, so the same workflow restores the default limits.
+# Manual, main only, DEV only. Phone-OTP send limits of the existing browser flows, updated IN PLACE (authenticator config only), then drift report.
+# restore-base: the values declared in environments/dev.json (5 SMS per phone per hour), any elevation removed.
+# elevate: a temporary higher limit for controlled DEV tests, synthetic numbers +7701999xxxx only; the SPI stops honouring it at expiry
+# (at most 2 hours), so nothing has to be run to restore it. The run (actor, inputs, summary) and Keycloak admin events are the audit trail.
 # Credentials and the edge secret are read from the Render service through its API inside the runner and masked; nothing is stored in GitHub or logged.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: restore-base = declared limits now; elevate = temporary limit for controlled DEV tests (ends by itself)
+        type: choice
+        options: [restore-base, elevate]
+        default: restore-base
+      limit:
+        description: "elevate only: SMS per synthetic phone per hour"
+        type: choice
+        options: ['10', '20', '50']
+        default: '20'
+      minutes:
+        description: "elevate only: minutes until the elevation expires"
+        type: choice
+        options: ['30', '60', '120']
+        default: '60'
 permissions:
   contents: read
 concurrency:
@@ -37,8 +55,16 @@ jobs:
           { echo "KC_URL=$url"; echo "KC_ADMIN_USER=$user"; echo "KC_EDGE_SECRET=$edge"; python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "target $url"
       - name: Wait for the (possibly sleeping) service, update the limits, verify
+        env:
+          MODE: ${{ inputs.mode }}
+          LIMIT: ${{ inputs.limit }}
+          MINUTES: ${{ inputs.minutes }}
         run: |
           for i in $(seq 1 90); do curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null 2>&1 && break; echo "waiting for Keycloak ($i)"; sleep 10; done
           curl -fsS -m 20 "$KC_URL/health/ready" >/dev/null
-          python platform/identity/scripts/dev_otp_limits.py
+          if [ "$MODE" = elevate ]; then
+            python platform/identity/scripts/dev_otp_limits.py elevate --limit "$LIMIT" --minutes "$MINUTES"
+          else
+            python platform/identity/scripts/dev_otp_limits.py base
+          fi
           python platform/identity/scripts/kc_realm.py check --env dev
