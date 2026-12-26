@@ -78,7 +78,7 @@ class BannerFormState extends State<BannerForm> {
     final banner = widget.banner;
     if (banner == null || _busy) return;
     final s = Strings.of(context);
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (picked == null || !mounted) return;
     final contentType = _mimeFor(picked);
     final bytes = await picked.readAsBytes();

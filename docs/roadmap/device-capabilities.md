@@ -28,7 +28,7 @@ Runner.entitlements,AppDelegate.swift}, общие packages/*/lib и pubspec.yam
 | SMS 6 цифр | Ч | Ч | Ч | Ч | C/B ui/sign_in_screen, Pro/Control zangar_phone_signin, oneTimeCode. Сохранить длину challenge Keycloak, вставку с ведущим нулём, expiry и resend. Проверить реальное предложение QuickType и Android Autofill. При необходимости SMS Retriever и hash подписанного APK в шаблоне Identity, без READ_SMS. |
 | Deep Links | Ч | Ч | Ч | Ч | flutter_web_auth_2, callback со схемами zangar, zangar-business, zangar-pro, zangar-control. Нет verified HTTPS в основных манифестах и associated-domains. Для публичных услуг C и защищённых заказов по роли определить маршруты, разместить assetlinks.json и AASA, проверять host/path, сессию и права на сервере. Тест чужого заказа и поддельного callback. |
 | Защищённое хранение | К | К | К | К | flutter_secure_storage, allowBackup=false, AppDelegate очищает generic passwords при первой установке. Проверить область SecItemDelete, первый запуск при блокировке, Keychain после переустановки, Android restore, logout и отзыв refresh token. |
-| Внешние карты | Ч | Ч | Ч | Ч | zangar_maps_launcher/src/nav_app.dart и launcher.dart. 2GIS, Google, Яндекс Карты, Навигатор, Apple Maps на iOS. Android queries есть, на iOS пропущен yandexnavi. Проверить точку и маршрут, порядок координат, удаление выбранной карты и HTTPS fallback. |
+| Внешние карты | Ч | Ч | Ч | Ч | zangar_maps_launcher/src/nav_app.dart и launcher.dart. 2GIS, Google, Яндекс Карты, Навигатор, Apple Maps на iOS. Android queries и LSApplicationQueriesSchemes включают yandexnavi. Проверить точку и маршрут, порядок координат, удаление выбранной карты и HTTPS fallback. |
 | Разрешения | Ч | Ч | Ч | Ч | Запрос только при действии. Различать отмену, временный и постоянный отказ, restricted и отсутствие оборудования. Предложить альтернативу или настройки по кнопке, повторно читать состояние на resume. |
 | Нет сети | Ч | Ч | Ч | Ч | Есть локальные retry/onRetry. Проверить DNS, timeout, 5xx, разрыв после отправки, сохранение формы. Повторять чтение, для записи сверять итог и ключ идемпотентности с сервисом. |
 | Тактильный отклик | К | П | П | П | zangar_design/ZHaptics и test/haptics_test.dart. Вызовы в избранном и checkout C. Для B/Pro/Control добавить только при подтверждённой смене статуса. Один сигнал, без зависимости от вибромотора и без отмены визуального сообщения. |
@@ -57,7 +57,7 @@ Runner.entitlements,AppDelegate.swift}, общие packages/*/lib и pubspec.yam
 
 ## Очерёдность PR и приёмка
 
-1. Карты и минимизация данных системного выбора фото. Затем проверить итоговые разрешения SDK и восстановление picker.
+1. Проверка карт и минимизация данных системного выбора фото. Затем проверить итоговые разрешения SDK и восстановление picker.
 2. Haptics, ошибки сети и GPS. Далее явный opt-in push вместе с тестами переходов состояния и настроек.
 3. SMS, хранение и биометрия совместно с Identity после сверки #984. Затем HTTPS-ссылки и контракты сервисов. Повторный аудит P0 до P1.
 4. P1 по сценариям таблицы, P2 отдельными экспериментами. Backend менять вместе с контрактными тестами только при подтверждённом пробеле. Для push переиспользовать devices/preferences/outbox Home Services и Beauty по ADR-012.
@@ -76,3 +76,10 @@ Play Data Safety и App Privacy с фактическим сбором и уда
 ## Журнал
 
 - 89edafa — статический аудит. Устройство и Production не подтверждены.
+- P0.1 — пять вызовов pickImage больше не запрашивают полные метаданные.
+  Это не гарантирует удаления EXIF. Уточнены описания галереи RU/KK/EN
+  по ролям. Проверка plistlib подтвердила наличие yandexnavi уже в 89edafa.
+  python3 -m unittest discover -s tests с шаблонами test_device_capabilities.py,
+  test_ios*.py и test_android*.py — 4 + 43 + 9 успешно, один пропуск.
+  Далее проверить системный выбор, отмену, ограниченную библиотеку и загрузку
+  на обеих ОС. Flutter SDK и устройства локально отсутствуют.

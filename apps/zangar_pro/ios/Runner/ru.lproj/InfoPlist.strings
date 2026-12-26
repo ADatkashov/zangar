@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Камера нужна, чтобы прикрепить фото к заявке, услуге или профилю.";
-"NSPhotoLibraryUsageDescription" = "Доступ к фото нужен, чтобы выбрать изображение для заявки, услуги или профиля.";
+"NSPhotoLibraryUsageDescription" = "Выберите фото, чтобы показать ход или результат работы.";
 "NSLocationWhenInUseUsageDescription" = "Геопозиция нужна, чтобы показать ваше место на карте и указать адрес.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Геопозиция используется только во время работы с приложением.";

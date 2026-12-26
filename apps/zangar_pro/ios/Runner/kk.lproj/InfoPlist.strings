@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "Камера өтінімге, қызметке немесе профильге фото тіркеу үшін қажет.";
-"NSPhotoLibraryUsageDescription" = "Фотоларға қатынау өтінім, қызмет немесе профиль суретін таңдау үшін қажет.";
+"NSPhotoLibraryUsageDescription" = "Жұмыс барысын немесе нәтижесін көрсету үшін фото таңдаңыз.";
 "NSLocationWhenInUseUsageDescription" = "Геопозиция картада орныңызды көрсету және мекенжайды белгілеу үшін қажет.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Геопозиция тек қолданбамен жұмыс істеген кезде пайдаланылады.";
