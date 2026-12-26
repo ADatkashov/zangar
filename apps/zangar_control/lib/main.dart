@@ -52,6 +52,7 @@ Future<void> main() async {
     final store = KeystoreStore();
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
     settings = AppSettings(store: store);
+    session.language = () => appLanguage(settings.locale?.languageCode);
     maps = MapsLauncher(store: SecureNavigatorStore(store));
     await settings.load();
     late final PushService service;
@@ -62,9 +63,10 @@ Future<void> main() async {
       transport: FirebaseTransport(),
       api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
       storage: const SecurePushStorage(),
-      locale: () => settings.locale?.languageCode ?? 'ru',
+      locale: () => appLanguage(settings.locale?.languageCode),
     );
     unawaited(service.start());
+    settings.addListener(() => unawaited(service.languageChanged()));
     push = service;
     send = session.send;
     baseUrl = AppConfig.homeServicesUrl;

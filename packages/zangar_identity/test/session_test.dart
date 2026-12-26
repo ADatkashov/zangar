@@ -45,6 +45,27 @@ void main() {
       expect(s.state, AuthState.authenticated);
     });
 
+    test('the browser flow asks for sign-in pages in the app language', () async {
+      final cfg = IdentityConfig.forApp(IdentityApp.client, issuer: issuer);
+      Future<Uri> authorizationUrl(String? language) async {
+        Uri? seen;
+        final s = IdentitySession(
+          config: cfg,
+          store: InMemoryStore(),
+          browser: FakeBrowser((url) {
+            seen = url;
+            return null;
+          }),
+          httpClient: FakeIdp().client,
+        )..language = () => language;
+        await expectLater(s.login(), throwsA(isA<LoginCancelledException>()));
+        return seen!;
+      }
+
+      expect((await authorizationUrl('kk')).queryParameters['ui_locales'], 'kk');
+      expect((await authorizationUrl(null)).queryParameters.containsKey('ui_locales'), isFalse);
+    });
+
     test('state mismatch, provider error, missing code, nonce/issuer/audience mismatch all fail closed', () async {
       Future<void> attempt(Uri? Function(Uri url, FakeIdp idp, IdentityConfig cfg) cb, {FakeIdp? idp}) async {
         final i = idp ?? FakeIdp();

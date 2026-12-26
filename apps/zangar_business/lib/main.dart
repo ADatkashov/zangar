@@ -20,6 +20,7 @@ Future<void> main() async {
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
+  session.language = () => appLanguage(settings.locale?.languageCode);
   await settings.load(); // local keystore read only
   // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
   late final PushService push;
@@ -30,9 +31,10 @@ Future<void> main() async {
     transport: FirebaseTransport(),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
     storage: const SecurePushStorage(),
-    locale: () => settings.locale?.languageCode ?? 'ru',
+    locale: () => appLanguage(settings.locale?.languageCode),
   );
   unawaited(push.start());
+  settings.addListener(() => unawaited(push.languageChanged()));
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send, companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);

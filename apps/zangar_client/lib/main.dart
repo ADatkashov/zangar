@@ -25,6 +25,7 @@ Future<void> main() async {
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
+  session.language = () => appLanguage(settings.locale?.languageCode);
   // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps polling.
   late final PushService push;
   final controller = AuthController(
@@ -46,9 +47,10 @@ Future<void> main() async {
     transport: FirebaseTransport(),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
     storage: const SecurePushStorage(),
-    locale: () => settings.locale?.languageCode ?? 'ru',
+    locale: () => appLanguage(settings.locale?.languageCode),
   );
   unawaited(push.start());
+  settings.addListener(() => unawaited(push.languageChanged()));
   final addresses = AddressBook(store: store, remote: backend);
   final profile = UserProfile(remote: backend, account: HttpAccountApi.of(backend));
   final notifications = NotificationCenter(remote: backend);
