@@ -27,7 +27,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Wait for DEV Identity
-        run: curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 -m 45 https://zangar-identity-dev.onrender.com/health/ready -o /dev/null
+        run: |
+          . .github/dev.env
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 10 -m 45 "$IDENTITY_ORIGIN/health/ready" -o /dev/null
       - name: Configure only the confidential Control client and sync its server configuration
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}

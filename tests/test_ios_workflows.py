@@ -71,12 +71,13 @@ class IosWorkflowSafetyTest(unittest.TestCase):
             self.assertIn("cleanup", last["run"])
 
     def test_dev_endpoints_match_the_android_jobs(self):
-        android = (DIR / "client-app.yml").read_text()
-        fallbacks = re.findall(r"vars\.(?:IDENTITY_ISSUER|HOME_SERVICES_URL) \|\| '[^']+'", android)
-        self.assertEqual(2, len(set(fallbacks)))
+        # Android reads .github/dev.env; the iOS workflows still write the same values as fallbacks.
+        lines = (DIR.parent / "dev.env").read_text().splitlines()
+        shared = dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
         for name in ("ios.yml", "ios-testflight-dev.yml"):
-            for fallback in fallbacks:
-                self.assertIn(fallback, (DIR / name).read_text(), name)
+            text = (DIR / name).read_text()
+            for key in ("IDENTITY_ISSUER", "HOME_SERVICES_URL"):
+                self.assertIn(f"vars.{key} || '{shared[key]}'", text, name)
 
     def test_only_the_runner_recovery_may_write_actions(self):
         for path in DIR.glob("ios*.yml"):
