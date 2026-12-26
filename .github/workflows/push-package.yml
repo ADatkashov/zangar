@@ -36,6 +36,6 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Static analysis
-        run: flutter analyze --no-fatal-infos  # two material.dart deprecation infos predate this job
+        run: flutter analyze --fatal-infos
       - name: Tests
         run: flutter test --reporter expanded

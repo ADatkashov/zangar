@@ -3146,6 +3146,7 @@ paths:
       summary: Client Home in one call - the user's city, unread notifications, active banners, home categories and popular services of that city. Public for guests - anonymous callers get the requested (or default) city with unread 0 and no favourite flags; a consumer token personalizes as before
       parameters:
         - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: city, in: query, required: false, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
         '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
