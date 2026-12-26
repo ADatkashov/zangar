@@ -1,5 +1,12 @@
 # Next task
 
+## Client Home redesign and Control Home management, 2026-12-26
+- Branch `claude/eager-davinci-oic9rp`: Home Services V82 (home blocks, management API, special offers, cache), Control «Управление главным экраном», Client Home to `design/home-services/client/home-2026-12-26.png`.
+- Local: Home Services `gradlew test` green; Flutter Client 459, Business 279, Pro 360, Control 423, design 70 tests, 0 failures; quality gates and `tests/` green. Client order goldens updated for the new bottom bar.
+- A special offer is a real price cut on a fixed-price service, funded by the partner (Control requires the agreement note). Promo codes are still not applied to payments.
+- Not done: nothing deployed; no DEV check or DEV screenshots; DEV has no curated Home content.
+- Next: PR green and merge → deploy Home Services DEV → APKs → `dev-app-login-capture` (client, control).
+
 ## Hardcode audit follow-up, 2026-12-26
 - Merged: #973 `11462ef` (OTP 5 per phone per hour, bounded DEV elevation, OTP SMS RU/KK/EN), #974 `cb8a70a` (Client city, push channel languages and `ui_locales`, Android release signing, iOS runner recovery). #975 carries versions, city time, DEV URLs in `.github/dev.env`, input limits, `prod` mock refusals and the emulator smoke retry.
 - Identity DEV deployed from `11462ef` (run 51941368740, previous digest `sha256:da5b0d1e…2715bf`); OTP limits restored to the base 5 per hour, drift check IN SYNC.
