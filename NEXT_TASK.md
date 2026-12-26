@@ -4,7 +4,7 @@
 - Report and open owner decisions: `docs/engineering/hardcode-audit/README.md`; rules and CI gate: `docs/engineering/HARDCODE.md` (`scripts/hardcode_quality.py`, no baseline).
 - Behaviour change: Business now sends the company profile city with a new service instead of always `almaty`. Check DEV data for services created earlier.
 - Local: Home Services 463 and Beauty 64 tests; Client 446, Business 279, Pro 358, Control 387 Flutter tests, 0 failures. Nothing deployed.
-- Next: merge PR #960; deploy to DEV only on the owner's request.
+- Merged as `1b4f639` (#960), all PR checks green on its head. Next: owner decisions listed in the audit report; deploy to DEV only on the owner's request.
 
 ## Backend role-aware modular monolith (ADR-020), 2026-12-25
 - Home Services and Beauty restructured into `<module>/{api/<role>,application,domain,infrastructure}`; see `docs/engineering/BACKEND_MODULES.md` (matrix, metrics, limits). New gate `scripts/layering_quality.py`.
