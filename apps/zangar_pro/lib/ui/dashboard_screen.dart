@@ -231,7 +231,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       );
     }
     final me = _me!;
-    final day = DashboardDay.from(_jobs, DateTime.now());
+    final day = DashboardDay.from(_jobs, CityTime.now());
     final fresh = day.fresh;
     final detailed = _hasUnread && fresh.isNotEmpty;
     final next = day.next;

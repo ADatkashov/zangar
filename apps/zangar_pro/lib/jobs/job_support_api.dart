@@ -1,5 +1,6 @@
 import 'jobs_transport.dart';
 import 'models.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 class JobSupportApi {
   const JobSupportApi(this.transport);
@@ -108,7 +109,7 @@ class JobSupportApi {
     id: j['id'] as String,
     authorRole: j['authorRole'] as String,
     body: j['body'] as String,
-    createdAt: DateTime.parse(j['createdAt'] as String),
+    createdAt: CityTime.parse(j['createdAt'] as String),
   );
 
   static SupportReq _support(Map<String, dynamic> j) => SupportReq(
@@ -118,6 +119,6 @@ class JobSupportApi {
     message: j['message'] as String,
     status: j['status'] as String,
     reply: j['reply'] as String?,
-    createdAt: DateTime.parse(j['createdAt'] as String),
+    createdAt: CityTime.parse(j['createdAt'] as String),
   );
 }

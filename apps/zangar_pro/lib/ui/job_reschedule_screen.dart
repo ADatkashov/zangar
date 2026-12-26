@@ -41,12 +41,11 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
   }
 
   String _iso() {
-    String p(int n) => n.toString().padLeft(2, '0');
-    return '${_date.year}-${p(_date.month)}-${p(_date.day)}T${p(_time.hour)}:${p(_time.minute)}:00+05:00';
+    return CityTime.toWire(DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute));
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _date.isAfter(now)

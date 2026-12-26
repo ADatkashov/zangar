@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -112,12 +113,13 @@ class _PromoFormState extends State<PromoForm> {
     }
   }
 
-  Widget _field(String key, TextEditingController c, String label, {bool enabled = true, String? suffix, bool number = true}) => Padding(
+  Widget _field(String key, TextEditingController c, String label, {bool enabled = true, String? suffix, bool number = true, int? limit}) => Padding(
     padding: const EdgeInsets.only(bottom: ZSpace.sm),
     child: TextField(
       key: Key(key),
       controller: c,
       enabled: enabled,
+      inputFormatters: [if (limit != null) LengthLimitingTextInputFormatter(limit)],
       keyboardType: number ? TextInputType.number : TextInputType.text,
       textCapitalization: number ? TextCapitalization.none : TextCapitalization.characters,
       onChanged: (_) => setState(() {}),
@@ -138,7 +140,7 @@ class _PromoFormState extends State<PromoForm> {
     final preview = PromoPreview(code: _code.text.trim().toUpperCase(), kind: _kind, value: _number(_value), minOrderTenge: _number(_min) ?? 0);
     final fields = <Widget>[
         if (_locked) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(l['prLockedNote'], key: const Key('pr-locked'), style: t.bodySmall?.copyWith(color: z.muted))),
-        _field('pr-f-code', _code, l['mcPromoCode'], enabled: _p == null, number: false),
+        _field('pr-f-code', _code, l['mcPromoCode'], enabled: _p == null, number: false, limit: 32),
         Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
           for (final (k, label) in [('percent', l['prPercent']), ('fixed', l['prFixed'])])
             ChoiceChip(key: Key('pr-kind-$k'), label: Text(label), selected: _kind == k, onSelected: _locked ? null : (_) => setState(() => _kind = k)),

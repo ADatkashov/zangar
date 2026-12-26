@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_pro/shell/profile_sheets.dart';
+import 'package:zangar_pro/config.dart';
 
 import 'shell_test.dart' show shell, tab;
 import 'support/fake_jobs.dart' show FakeApi;
@@ -24,7 +24,7 @@ void main() {
       expect(find.text('Настройки приложения'), findsOneWidget);
       expect(find.byKey(const Key('settings-notifications')), findsOneWidget);
       expect(find.text('Заказы, сообщения, изменения'), findsOneWidget);
-      expect(find.text('Версия $profileAppVersion'), findsOneWidget);
+      expect(find.text('Версия ${AppConfig.version}'), findsOneWidget);
       expect(find.byKey(const Key('navigator-preference')), findsOneWidget);
       expect(find.text('Всегда спрашивать'), findsOneWidget);
       // no fake switches for OS permissions / offline mode

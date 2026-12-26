@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -254,6 +255,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
           TextField(
             key: const Key('est-title'),
             controller: _title,
+            inputFormatters: [LengthLimitingTextInputFormatter(120)],
             decoration: _fieldDeco(context),
           ),
           const SizedBox(height: 6),

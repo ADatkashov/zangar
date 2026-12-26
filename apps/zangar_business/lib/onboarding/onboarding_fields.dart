@@ -101,6 +101,7 @@ class OnboardingFields {
     String? label,
     bool optional = false,
     int? limit,
+    int? cap,
     int lines = 1,
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
@@ -127,7 +128,7 @@ class OnboardingFields {
             maxLines: lines,
             enabled: !busy,
             keyboardType: keyboard,
-            inputFormatters: formatters,
+            inputFormatters: [...?formatters, if (cap != null) LengthLimitingTextInputFormatter(cap)],
             style: dense ? Theme.of(context).textTheme.bodyMedium : null,
             decoration:
                 _pillDecoration(
@@ -225,16 +226,17 @@ class OnboardingFields {
     required ValueChanged<bool> onConsent,
     required VoidCallback refresh,
   }) => [
-    _field('firstName', Icons.person_outline),
-    _field('lastName', Icons.person_outline),
-    _field('patronymic', Icons.person_outline, optional: true),
+    _field('firstName', Icons.person_outline, cap: 80),
+    _field('lastName', Icons.person_outline, cap: 80),
+    _field('patronymic', Icons.person_outline, optional: true, cap: 80),
     _field(
       'email',
       Icons.mail_outline,
+      cap: 254,
       optional: true,
       keyboard: TextInputType.emailAddress,
     ),
-    _field('position', Icons.business_center_outlined, optional: true),
+    _field('position', Icons.business_center_outlined, optional: true, cap: 120),
     if (policy != null) ...[
       if (policy['testOnly'] == true) Text(text('testPolicy')),
       // Refs 04: the terms/privacy links sit under the Continue button
@@ -371,7 +373,7 @@ class OnboardingFields {
       limit: 12,
       formatters: [FilteringTextInputFormatter.digitsOnly],
     ),
-    _field('officialName', Icons.storefront_outlined),
+    _field('officialName', Icons.storefront_outlined, cap: 120),
     _select('sector', 'sectors', sector, onSector),
   ];
 
@@ -395,7 +397,7 @@ class OnboardingFields {
       const SizedBox(height: 4),
     ] else
       OnboardingLogoPicker(onTap: busy ? null : chooseLogo),
-    _field('tradeName', Icons.storefront_outlined, dense: true),
+    _field('tradeName', Icons.storefront_outlined, dense: true, cap: 120),
     _field(
       'description',
       Icons.description_outlined,
@@ -404,7 +406,7 @@ class OnboardingFields {
       dense: true,
     ),
     _select('city', 'cities', city, onCity, dense: true),
-    _field('address', Icons.map_outlined, dense: true),
+    _field('address', Icons.map_outlined, dense: true, cap: 240),
     _field(
       'phone',
       Icons.phone_outlined,

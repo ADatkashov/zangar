@@ -2,6 +2,7 @@ package com.zangar.homeservices.marketing.application;
 
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import com.zangar.homeservices.marketing.domain.MarketingFeatures;
@@ -12,12 +13,16 @@ import com.zangar.homeservices.marketing.infrastructure.FeatureFlagRepository;
 @Component
 public class MarketingFlags {
     private final FeatureFlagRepository repository;
+    /** Only the offline mock AI provider exists, so under the prod profile the AI assistant stays off whatever is stored. */
+    private final boolean prod;
 
-    MarketingFlags(FeatureFlagRepository repository) {
+    MarketingFlags(FeatureFlagRepository repository, Environment env) {
         this.repository = repository;
+        this.prod = env.matchesProfiles("prod");
     }
 
     public boolean enabled(String key) {
+        if (prod && "marketing.ai".equals(key)) return false;
         return repository.enabled(key).orElse(false);
     }
 

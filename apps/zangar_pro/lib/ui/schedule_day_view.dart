@@ -41,7 +41,7 @@ class ScheduleDayTimeline extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // The decorative tile is dropped at large text scales so labels keep the width.
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final today = scheduleDay(DateTime.now());
+    final today = scheduleDay(CityTime.now());
     final isToday = selected == today;
     final dateLabel = isToday
         ? '${s['today']}, ${formatDayLong(s.lang, selected)}'

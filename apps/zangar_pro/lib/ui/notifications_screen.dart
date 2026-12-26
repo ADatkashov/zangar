@@ -131,7 +131,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       final shown = [for (final n in all) if (_cat == _Cat.all || _catOf(n) == _cat) n]..sort((a, b) => b.at.compareTo(a.at));
       final rows = <Object>[];
       String? last;
-      final now = DateTime.now();
+      final now = CityTime.now();
       final today = DateTime(now.year, now.month, now.day);
       for (final n in shown) {
         final d = DateTime(n.at.year, n.at.month, n.at.day);
@@ -322,7 +322,7 @@ String hhmmOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.to
 /// «Завтра, 17 дек в 14:00» from the reschedule event detail (new slot ISO);
 /// the raw detail when it does not parse (older servers).
 String _rescheduleLine(Strings s, String detail) {
-  final when = DateTime.tryParse(detail);
+  final when = CityTime.tryParse(detail);
   if (when == null) return detail;
   return '${relativeDay(s, when)} ${s['rescheduleAtTime']} ${hhmmOf(when)}';
 }

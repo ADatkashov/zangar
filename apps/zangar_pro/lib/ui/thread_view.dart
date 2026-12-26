@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -172,6 +173,7 @@ class _ThreadViewState extends State<ThreadView> {
         child: TextField(
           key: const Key('thread-input'),
           controller: _controller,
+          inputFormatters: [LengthLimitingTextInputFormatter(1000)],
           decoration: InputDecoration(hintText: s['writeMessage']),
           onSubmitted: (_) => _send(),
         ),

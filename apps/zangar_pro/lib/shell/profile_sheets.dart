@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../config.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'profile_green_scaffold.dart';
@@ -167,16 +168,10 @@ Future<void> showProfileThemeSheet(BuildContext context, AppSettings settings) {
   );
 }
 
-/// Build-time app version (`--dart-define=APP_VERSION`), shared by the profile list and settings.
-const profileAppVersion = String.fromEnvironment(
-  'APP_VERSION',
-  defaultValue: '1.1.0',
-);
-
 /// About dialog with the app version.
 Future<void> showProfileAbout(BuildContext context) async {
   final s = Strings.of(context);
-  const version = profileAppVersion;
+  const version = AppConfig.version;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(

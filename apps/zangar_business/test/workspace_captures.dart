@@ -53,7 +53,7 @@ void registerWorkspaceCaptures() {
 
   testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
-    final now = DateTime.now();
+    final now = CityTime.now();
     a.feedData = Feed(
       unread: 2,
       items: [
@@ -138,7 +138,7 @@ void registerWorkspaceCaptures() {
   });
 
   testWidgets('capture home', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     Order order(String id, OrderStatus status, String number, String title, int hour, int minute) => Order(
       id: id,
       status: status,

@@ -3,6 +3,8 @@
 /// Commission and other partner economics are deliberately not read from the wire.
 library;
 
+import 'package:zangar_design/zangar_design.dart';
+
 enum PaymentMethod {
   kaspiQr('kaspi_qr'),
   remote('remote'),
@@ -80,7 +82,7 @@ class Payment {
     refundedTenge: (j['refundedTenge'] as num?)?.toInt() ?? 0,
     openReturns: (j['openReturns'] as num?)?.toInt() ?? 0,
     partnerName: j['partnerName'] as String?,
-    confirmedAt: DateTime.tryParse(j['confirmedAt'] as String? ?? '')?.toUtc(),
+    confirmedAt: CityTime.tryParse(j['confirmedAt'] as String?),
     confirmedByRole: j['confirmedByRole'] as String?,
     rejectionReason: j['rejectionReason'] as String?,
   );

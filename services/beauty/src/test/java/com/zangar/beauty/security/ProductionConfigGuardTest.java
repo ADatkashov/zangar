@@ -65,4 +65,13 @@ class ProductionConfigGuardTest {
         vars.put("OIDC_ISSUER", "http://secret-host.internal.example/realms/z");
         assertFalse(String.join("|", ProductionConfigGuard.violations(shipped(vars)::getProperty)).contains("secret-host"));
     }
+
+    @Test
+    void theDevRealmIsRejected() {
+        var props = new java.util.HashMap<String, String>();
+        props.put("zangar.security.issuer", "https://id.example.test/realms/zangar-dev/");
+        assertTrue(String.join("|", ProductionConfigGuard.violations(props::get)).contains("must not be the DEV realm"));
+        props.put("zangar.security.issuer", "https://id.example.test/realms/zangar");
+        assertFalse(String.join("|", ProductionConfigGuard.violations(props::get)).contains("DEV realm"));
+    }
 }

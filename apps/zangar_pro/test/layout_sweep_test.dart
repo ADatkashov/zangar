@@ -25,7 +25,7 @@ import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
-import 'package:zangar_design/zangar_design.dart' show Feed, FeedItem;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem;
 
 import 'support/capture_fixtures.dart';
 import 'support/dark_surface_scan.dart';
@@ -98,7 +98,7 @@ Job _job(JobStatus st) => Job(
   serviceTitle: 'Установка смесителя на кухне',
   slot: DateTime(2026, 12, 14, 14),
   slotEnd: DateTime(2026, 12, 14, 16),
-  startedAt: DateTime.now().subtract(const Duration(minutes: 12)),
+  startedAt: CityTime.now().subtract(const Duration(minutes: 12)),
   acceptedAt: DateTime(2026, 12, 14, 10, 24),
   enRouteAt: DateTime(2026, 12, 14, 11, 10),
   arrivedAt: DateTime(2026, 12, 14, 11, 32),
@@ -165,7 +165,7 @@ Future<void> Function(WidgetTester) _tab(String key) => (t) async {
 };
 
 Feed _feed() {
-  final now = DateTime.now();
+  final now = CityTime.now();
   FeedItem item(int id, String action, String title, {bool read = false}) =>
       FeedItem(
         id: id,

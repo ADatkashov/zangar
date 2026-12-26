@@ -37,9 +37,9 @@ String orderVisitTime(Strings s, ControlOrder o) {
   if (mins == null || mins <= 0) return orderTimestamp(s, o.slot);
   final end = o.slot.add(Duration(minutes: mins));
   final day =
-      o.slot.year == DateTime.now().year &&
-          o.slot.month == DateTime.now().month &&
-          o.slot.day == DateTime.now().day
+      o.slot.year == CityTime.now().year &&
+          o.slot.month == CityTime.now().month &&
+          o.slot.day == CityTime.now().day
       ? s['todayWord']
       : '${p(o.slot.day)}.${p(o.slot.month)}.${o.slot.year}';
   return '$day, ${p(o.slot.hour)}:${p(o.slot.minute)} – ${p(end.hour)}:${p(end.minute)}';

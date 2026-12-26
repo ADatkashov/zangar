@@ -259,6 +259,6 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
     };
     if (who == null) return null;
     final at = p.confirmedAt;
-    return at == null ? who : '$who · ${formatWhen(s.lang, at.add(jobUtcOffset))}';
+    return at == null ? who : '$who · ${formatWhen(s.lang, at)}';
   }
 }

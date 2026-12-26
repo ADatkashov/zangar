@@ -112,7 +112,7 @@ class TeamSpecialistCard extends StatelessWidget {
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-                '${stats!.ratingAvg!.toStringAsFixed(1)} (${stats!.publishedReviews})',
+                '${ratingText(s.lang, stats!.ratingAvg!)} (${stats!.publishedReviews})',
                 key: Key('specialist-rating-${p.id}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

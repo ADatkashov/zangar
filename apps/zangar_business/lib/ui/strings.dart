@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'localization/notifications.dart';
 import 'localization/payments.dart';
@@ -135,7 +136,7 @@ String formatDay(String lang, DateTime t) {
 String formatSlotRange(Strings s, DateTime slot, int? slotMinutes) {
   if (slotMinutes == null || slotMinutes <= 0) return formatWhen(s.lang, slot);
   String p(int n) => n.toString().padLeft(2, '0');
-  final now = DateTime.now();
+  final now = CityTime.now();
   final dayPart = slot.year == now.year && slot.month == now.month && slot.day == now.day ? s['todayWord'] : formatDay(s.lang, slot);
   final end = slot.add(Duration(minutes: slotMinutes));
   return '$dayPart, ${p(slot.hour)}:${p(slot.minute)} – ${p(end.hour)}:${p(end.minute)}';
@@ -145,7 +146,7 @@ String formatSlotRange(Strings s, DateTime slot, int? slotMinutes) {
 /// cards); older dates fall back to [formatWhen].
 String formatDayTime(Strings s, DateTime t) {
   String p(int n) => n.toString().padLeft(2, '0');
-  final now = DateTime.now();
+  final now = CityTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(t.year, t.month, t.day);
   final diff = today.difference(day).inDays;

@@ -1,3 +1,5 @@
+import 'package:zangar_design/zangar_design.dart';
+
 /// A dispute on one of this specialist's jobs.
 class ProDispute {
   const ProDispute({
@@ -35,14 +37,14 @@ class ProDispute {
     bookingId: j['bookingId'] as String,
     orderNumber: j['orderNumber'] as String?,
     serviceTitle: j['serviceTitle'] as String,
-    slot: j['slot'] == null ? null : DateTime.parse(j['slot'] as String),
+    slot: CityTime.tryParse(j['slot'] as String?),
     reason: j['reason'] as String,
     description: j['description'] as String,
     status: j['status'] as String,
     resolution: j['resolution'] as String?,
-    createdAt: DateTime.parse(j['createdAt'] as String),
+    createdAt: CityTime.parse(j['createdAt'] as String),
     resolvedAt: j['resolvedAt'] == null
         ? null
-        : DateTime.parse(j['resolvedAt'] as String),
+        : CityTime.parse(j['resolvedAt'] as String),
   );
 }
