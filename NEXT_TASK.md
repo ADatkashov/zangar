@@ -5,7 +5,11 @@
 - Identity DEV deployed from `11462ef` (run 51941368740, previous digest `sha256:da5b0d1e…2715bf`); OTP limits restored to the base 5 per hour, drift check IN SYNC.
 - DEV city data checked read only: nothing provably wrong, nothing written.
 - Open owner actions: audit report "Open items" (Android keys, TestFlight secrets, real call/invite and AI providers).
-- Next: deploy Home Services to DEV, smoke, E2E of the four apps.
+- #975 merged (`625201c`). Home Services DEV deployed from it (run 51954916709, `sha256:380e28c8…279594`, previous `sha256:6feb1d61…19b70`), DEV smoke 51955834100 passed. Identity DEV image `sha256:2090e63a…d7ab09c3`.
+- DEV E2E (APKs from `625201c`): Client city 51956125803, Pro sign-in 51957220142, Control sections 51959145896 and the Pro lifecycle 51986135290 passed. Client checkout placed orders Z-100085/Z-100088 (one row each in the DB), but the emulator died before the after-restart step, so that step is unverified. Business `verify_business` still loses the emulator after the today summary step (same before this work).
+- E2E script and fixture fixes: #976–#981.
+- Owner asked to merge all open PRs: Dependabot #961–#963, #965–#971 merged; #964 conflicted and was replaced by #982 (checkout v7.0.1). Nothing from these was deployed; action bumps in deploy, Terraform and image-publishing workflows were not all exercised.
+- Follow-up: Keycloak image is 26.8.2 (`platform/identity/keycloak/Dockerfile`) while the SMS SPI now compiles against 26.8.4, and its `build.gradle` says they must match; `micrometer-core` 1.18.1 (compile only) may be newer than what Keycloak ships. Align and test before the next Identity deployment.
 
 ## Hardcode audit, 2026-12-26
 - Report and open owner decisions: `docs/engineering/hardcode-audit/README.md`; rules and CI gate: `docs/engineering/HARDCODE.md` (`scripts/hardcode_quality.py`, no baseline).
