@@ -2,7 +2,7 @@
 5 verification attempts, 5 SMS per phone per hour (the production defaults except TTL/cooldown/IP limit)."""
 import json, re, threading, time, unittest
 import kc
-from kc import adm, create_user, delete_user, http, new_phone, phone_start, sms_code, submit, token, verify
+from kc import adm, create_user, delete_user, http, new_phone, phone_start, sms_code, sms_text, submit, token, verify
 
 ENV_REALM_USERS = "/users?q=phone_number:{}&exact=true"
 
@@ -232,6 +232,18 @@ class PhoneOtp(unittest.TestCase):
         metrics = http("GET", "http://127.0.0.1:9000/metrics")[1]
         self.assertNotIn(u["phone"], metrics)
 
+
+    def test_sms_language_of_the_browser_flow_follows_ui_locales_and_accept_language(self):
+        for extra, headers, expected in (({"ui_locales": "kk"}, {"Accept-Language": "en"}, "ешкімге айтпаңыз"),
+                                         ({}, {"Accept-Language": "en"}, "Do not share this code"),
+                                         ({}, {}, "Никому его не сообщайте")):
+            phone = new_phone()
+            op = kc.new_session()
+            _verifier, challenge = kc.pkce()
+            _s, page, _h = http("GET", kc.auth_url("zangar-client", challenge, extra=extra), headers=headers, opener=op)
+            s, body, _h = http("POST", kc.form_action(page, 'name="phone"'), {"phone": phone}, headers, opener=op, form=True)
+            self.assertEqual(s, 200)
+            self.assertIn(expected, sms_text(phone), (extra, headers))
 
 if __name__ == "__main__":
     unittest.main()

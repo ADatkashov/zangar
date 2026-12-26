@@ -36,12 +36,12 @@ class OtpServiceTest {
 
     @Test void codeHasConfiguredLengthAndDefaultsMatchOwnerSettings() {
         assertEquals(6, cfg.length()); assertEquals(120, cfg.ttlSeconds()); assertEquals(60, cfg.resendCooldownSeconds()); assertEquals(5, cfg.maxAttempts());
-        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "1.1.1.1", cfg, true));
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "1.1.1.1", cfg, true, OtpMessages.Language.EN));
         assertTrue(lastCode().matches("\\d{6}"));
     }
 
     @Test void codeIsNeverStoredInPlainTextAndKeysHoldNoPhone() {
-        svc.issue(PHONE, "1.1.1.1", cfg, true);
+        svc.issue(PHONE, "1.1.1.1", cfg, true, OtpMessages.Language.EN);
         String code = lastCode();
         String dump = store.dump();
         assertFalse(dump.contains(code), "plain code in store");
@@ -50,21 +50,21 @@ class OtpServiceTest {
     }
 
     @Test void validCodeWorksOnceThenReplayFails() {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String c = lastCode();
         assertEquals(OtpService.VerifyResult.OK, svc.verify(PHONE, c, cfg));
         assertEquals(OtpService.VerifyResult.EXPIRED_OR_MISSING, svc.verify(PHONE, c, cfg), "replay must fail");
     }
 
     @Test void expiredCodeIsRejected() {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String c = lastCode();
         clock.advanceSeconds(121);
         assertEquals(OtpService.VerifyResult.EXPIRED_OR_MISSING, svc.verify(PHONE, c, cfg));
     }
 
     @Test void bruteForceKillsTheCodeAfterMaxAttempts() {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String right = lastCode();
         String wrong = right.equals("000000") ? "000001" : "000000";
         for (int i = 0; i < 4; i++) assertEquals(OtpService.VerifyResult.INVALID, svc.verify(PHONE, wrong, cfg));
@@ -73,17 +73,17 @@ class OtpServiceTest {
     }
 
     @Test void malformedInputCountsAsAnAttemptAndNeverMatches() {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         assertEquals(OtpService.VerifyResult.INVALID, svc.verify(PHONE, "12ab56", cfg));
         assertEquals(OtpService.VerifyResult.INVALID, svc.verify(PHONE, null, cfg));
     }
 
     @Test void resendRespectsCooldownAndInvalidatesThePreviousCode() {
-        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN));
         String first = lastCode();
-        assertEquals(OtpService.SendResult.COOLDOWN, svc.issue(PHONE, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.COOLDOWN, svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN));
         clock.advanceSeconds(61);
-        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN));
         String second = lastCode();
         if (!first.equals(second)) assertEquals(OtpService.VerifyResult.INVALID, svc.verify(PHONE, first, cfg), "old code must be invalid");
         assertEquals(OtpService.VerifyResult.OK, svc.verify(PHONE, second, cfg));
@@ -91,25 +91,25 @@ class OtpServiceTest {
 
     @Test void perPhoneHourlyLimitStopsSmsBombing() {
         OtpConfig c = new OtpConfig(6, 120, 0, 5, 3, 1000, true, "7");
-        for (int i = 0; i < 3; i++) assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip" + i, c, true));
-        assertEquals(OtpService.SendResult.RATE_LIMITED, svc.issue(PHONE, "ipX", c, true));
+        for (int i = 0; i < 3; i++) assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip" + i, c, true, OtpMessages.Language.EN));
+        assertEquals(OtpService.SendResult.RATE_LIMITED, svc.issue(PHONE, "ipX", c, true, OtpMessages.Language.EN));
         assertEquals(3, sent.size(), "no SMS may be sent past the limit");
         clock.advanceSeconds(3601);
-        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", c, true));
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", c, true, OtpMessages.Language.EN));
     }
 
     @Test void perIpHourlyLimitStopsAnEnumerationSweep() {
         OtpConfig c = new OtpConfig(6, 120, 0, 5, 50, 4, true, "7");
         int ok = 0, limited = 0;
         for (int i = 0; i < 10; i++) {
-            OtpService.SendResult r = svc.issue("+7701000" + String.format("%04d", i), "6.6.6.6", c, true);
+            OtpService.SendResult r = svc.issue("+7701000" + String.format("%04d", i), "6.6.6.6", c, true, OtpMessages.Language.EN);
             if (r == OtpService.SendResult.SENT) ok++; else if (r == OtpService.SendResult.RATE_LIMITED) limited++;
         }
         assertEquals(4, ok); assertEquals(6, limited);
     }
 
     @Test void concurrentVerificationOfTheRightCodeSucceedsExactlyOnce() throws Exception {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String c = lastCode();
         ExecutorService pool = Executors.newFixedThreadPool(64);
         CyclicBarrier gate = new CyclicBarrier(64);
@@ -122,7 +122,7 @@ class OtpServiceTest {
     }
 
     @Test void parallelGuessingCannotExceedTheAttemptBudget() throws Exception {
-        svc.issue(PHONE, "ip", cfg, true);
+        svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String right = lastCode();
         ExecutorService pool = Executors.newFixedThreadPool(200);
         CyclicBarrier gate = new CyclicBarrier(200);
@@ -144,12 +144,12 @@ class OtpServiceTest {
 
     @Test void deliveryFailureFailsClosedAndLeavesNoUsableCode() {
         smsFails = true;
-        assertEquals(OtpService.SendResult.DELIVERY_FAILED, svc.issue(PHONE, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.DELIVERY_FAILED, svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN));
         assertEquals(OtpService.VerifyResult.EXPIRED_OR_MISSING, svc.verify(PHONE, "123456", cfg));
     }
 
     @Test void decoyRecordIsIndistinguishableButNeverSendsOrMatches() {
-        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, false));
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "ip", cfg, false, OtpMessages.Language.EN));
         assertTrue(sent.isEmpty(), "unknown numbers must not receive SMS");
         for (int i = 0; i < 1000; i += 7) assertNotEquals(OtpService.VerifyResult.OK, svc.verify(PHONE, String.format("%06d", i), cfg));
     }

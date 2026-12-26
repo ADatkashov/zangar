@@ -58,11 +58,14 @@ public final class AutocallSmsProvider implements SmsProvider {
     @Override public String submit(String idempotencyKey, String e164, String text) throws SmsException {
         String code = VendorHttp.extractCode(text);
         if (code == null) throw VendorHttp.failure("otp text carries no 6-digit code");
+        // The vendor writes the message itself: ask for the language of our text, the configured one for any other text.
+        OtpMessages.Language textLanguage = OtpMessages.languageOfCodeText(text);
+        String language = textLanguage == null ? cfg.language() : textLanguage.tag();
         try {
-            VendorHttp.Result r = attempt(cfg.channel(), idempotencyKey, e164, code);
+            VendorHttp.Result r = attempt(cfg.channel(), idempotencyKey, e164, code, language);
             if (isNoTelegram(r) && cfg.fallbackSms()) {
                 // Synchronously proven undeliverable and uncharged: same code via SMS, no second Keycloak record.
-                r = attempt("sms", idempotencyKey, e164, code);
+                r = attempt("sms", idempotencyKey, e164, code, language);
             }
             return accepted(r);
         } catch (IOException e) {
@@ -73,13 +76,13 @@ public final class AutocallSmsProvider implements SmsProvider {
         }
     }
 
-    private VendorHttp.Result attempt(String channel, String key, String e164, String code) throws IOException, InterruptedException {
+    private VendorHttp.Result attempt(String channel, String key, String e164, String code, String language) throws IOException, InterruptedException {
         Map<String, String> headers = Map.of("Authorization", "Bearer " + cfg.token(), "Accept", "application/json");
         StringBuilder body = new StringBuilder("{");
         body.append("\"number\":\"").append(VendorHttp.jsonEscape(e164)).append('"');
         body.append(",\"code\":\"").append(code).append('"');
         body.append(",\"custom_id\":\"").append(VendorHttp.jsonEscape(key)).append('"');
-        body.append(",\"language\":\"").append(cfg.language()).append('"');
+        body.append(",\"language\":\"").append(language).append('"');
         if ("sms".equals(channel) && cfg.brand() != null && !cfg.brand().isBlank()) {
             body.append(",\"brand\":\"").append(VendorHttp.jsonEscape(cfg.brand())).append('"');
         }
