@@ -1,5 +1,12 @@
 # Next task
 
+## Passkeys for Client, Business and Pro, 2026-12-26
+- Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
+- Built: Keycloak `zangar-passkey-entry` step and `zangar-passkeys` endpoints (handoff, list, delete), realm flows `-v2`, Keycloak image 26.8.4, SDK methods, one-time offer after sign-in (once per account and device, also for an already signed-in user), Profile -> Security in all three apps, passkey sign-in button. Control unchanged.
+- Local evidence: `tests/e2e/passkey_app.js` and `passkey.js` pass on a real Keycloak with a virtual authenticator; Flutter tests Client 452, Business 279, Pro 360, Control 387, shared packages pass. Design: `design/verification/client/screen-39-passkeys/`, `design/verification/pro/screen-74-passkey/` (status not raised).
+- NOT verified: DEV (Identity not yet deployed with this change), a physical Android/iOS device (real fingerprint / Face ID), iOS build behaviour.
+- Next: merge, publish and deploy Identity DEV, apply the realm, run the DEV passkey check, then the owner tries it on a phone.
+
 ## Hardcode audit follow-up, 2026-12-26
 - Merged: #973 `11462ef` (OTP 5 per phone per hour, bounded DEV elevation, OTP SMS RU/KK/EN), #974 `cb8a70a` (Client city, push channel languages and `ui_locales`, Android release signing, iOS runner recovery). #975 carries versions, city time, DEV URLs in `.github/dev.env`, input limits, `prod` mock refusals and the emulator smoke retry.
 - Identity DEV deployed from `11462ef` (run 51941368740, previous digest `sha256:da5b0d1e…2715bf`); OTP limits restored to the base 5 per hour, drift check IN SYNC.

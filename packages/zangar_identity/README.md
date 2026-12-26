@@ -20,7 +20,7 @@ Shared identity core for the four ZANGAR Flutter apps (ZANGAR, Business, Pro, Co
 - The Flutter adapters. `AuthBrowser` must be implemented with `flutter_appauth` (or `flutter_web_auth_2`) using the system browser; `SecureStore` with `flutter_secure_storage` (Keystore/Keychain). Never SharedPreferences, never an embedded WebView.
 - Android App Links / iOS Universal Links (required for PROD redirects; DEV uses custom schemes), deep-link wiring per platform.
 - Refresh coordination across isolates/processes (a background isolate refreshing concurrently with the UI isolate); account switching; step-up authentication.
-- No app uses it yet: the Flutter foundation (`apps/`) does not exist, so mobile integration is NOT done and no Android/iOS E2E ran.
+- No passkey check on a physical Android/iOS device yet.
 
 ## Integration plan
 1. Foundation PR creates `apps/<app>` and depends on `packages/zangar_identity` (path dependency).
