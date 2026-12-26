@@ -5,7 +5,7 @@ version = '0.1.0'
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 repositories { mavenCentral() }
 
-def kc = '26.8.3'   // must equal the Keycloak version pinned in keycloak/Dockerfile
+def kc = '26.8.4'   // must equal the Keycloak version pinned in keycloak/Dockerfile
 configurations { jandexTool }
 dependencies {
     compileOnly "org.keycloak:keycloak-server-spi:${kc}"
