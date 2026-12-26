@@ -88,3 +88,4 @@ Play Data Safety и App Privacy с фактическим сбором и уда
   возвращает кнопку при отмене или ошибке. Четыре теста конфигурации
   прошли повторно. marketing_test.dart проверяет отсутствие плагина и
   доступность повтора. Запуск Flutter ожидается в CI PR #985.
+- Контракт лимита баннера связан с ImageUploads.java → ImageSpec.sizeBytes. Полный python3 -m unittest discover -s tests — 158 успешно, один пропуск (Gradle/keytool).
