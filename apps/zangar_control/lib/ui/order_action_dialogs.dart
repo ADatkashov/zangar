@@ -63,7 +63,7 @@ class _OrderActionDialogState extends State<OrderActionDialog> {
   }
 
   Future<void> _pickSlot() async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final base = widget.current.isAfter(now) ? widget.current : now;
     final date = await showDatePicker(
       context: context,
@@ -96,13 +96,13 @@ class _OrderActionDialogState extends State<OrderActionDialog> {
       setState(() => _error = s['oaReasonInvalid']);
       return;
     }
-    if (!widget.cancel && (slot == null || !slot.isAfter(DateTime.now()))) {
+    if (!widget.cancel && (slot == null || !slot.isAfter(CityTime.now()))) {
       setState(() => _error = s['oaPickSlot']);
       return;
     }
     final payload = widget.cancel
         ? '$_category|${_reason.text.trim()}'
-        : '${slot!.toUtc().toIso8601String()}|${_reason.text.trim()}';
+        : '${CityTime.toWire(slot!)}|${_reason.text.trim()}';
     if (_key == null || _keyPayload != payload) {
       _key = newIdempotencyKey();
       _keyPayload = payload;

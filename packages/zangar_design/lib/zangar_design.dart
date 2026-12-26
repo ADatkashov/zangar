@@ -2,6 +2,7 @@
 library;
 
 export 'src/checkout/checkout_components.dart';
+export 'src/city_time.dart';
 export 'src/clipboard.dart';
 export 'src/components.dart';
 export 'src/evidence_photos.dart';

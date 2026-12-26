@@ -33,6 +33,7 @@ import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
 import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
 import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
+import 'package:zangar_design/zangar_design.dart' show CityTime;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
 import 'favorites_test.dart' show FakeFavoritesApi;
@@ -273,7 +274,7 @@ void main() {
   testWidgets('P7 notifications and empty orders', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
-    final now = DateTime.now();
+    final now = CityTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final api = FakeNotifications([
       AppNotification(id: 4, bookingId: 'b4', serviceTitle: 'Установка смесителя', status: BookingStatus.completed, at: today.add(const Duration(hours: 7)), read: false, action: 'complete', orderNumber: 'Z-784392'),

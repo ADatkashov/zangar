@@ -385,7 +385,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
     super.didChangeDependencies();
     if (!_started) {
       _started = true;
-      final now = BookingScope.of(context).now();
+      final now = CityTime.fromInstant(BookingScope.of(context).now());
       _day = DateTime(now.year, now.month, now.day);
       _load();
     }
@@ -411,7 +411,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final order = widget.order;
-    final now = BookingScope.of(context).now();
+    final now = CityTime.fromInstant(BookingScope.of(context).now());
     final today = DateTime(now.year, now.month, now.day);
     final minutes = order.slotEnd?.difference(order.slot).inMinutes ?? 0;
     return Scaffold(

@@ -40,7 +40,7 @@ class RescheduleScreen extends StatefulWidget {
 }
 
 class _RescheduleScreenState extends State<RescheduleScreen> {
-  late final DateTime _today = DateTime.now();
+  late final DateTime _today = CityTime.now();
   late DateTime _day = DateTime(_today.year, _today.month, _today.day);
   List<OrderSlot>? _slots;
   bool _failed = false;

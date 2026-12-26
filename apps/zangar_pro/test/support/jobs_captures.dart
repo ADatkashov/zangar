@@ -4,6 +4,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/estimate_editor_screen.dart';
 import 'package:zangar_pro/ui/estimate_detail_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'pushed.dart';
 import 'shot.dart';
@@ -114,7 +115,7 @@ void registerJobsCaptures() {
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
       slotEnd: DateTime(2026, 12, 14, 16),
-      startedAt: DateTime.now().subtract(
+      startedAt: CityTime.now().subtract(
         const Duration(minutes: 12, seconds: 34),
       ),
       acceptedAt: DateTime(2026, 12, 14, 10, 24),
@@ -380,7 +381,7 @@ void registerJobsCaptures() {
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
       slotEnd: DateTime(2026, 12, 14, 16),
-      startedAt: DateTime.now().subtract(
+      startedAt: CityTime.now().subtract(
         const Duration(minutes: 12, seconds: 34),
       ),
       acceptedAt: DateTime(2026, 12, 14, 10, 24),
@@ -417,7 +418,7 @@ void registerJobsCaptures() {
       serviceTitle: 'Установка смесителя',
       slot: DateTime(2026, 12, 14, 14),
       slotEnd: DateTime(2026, 12, 14, 16),
-      startedAt: DateTime.now().subtract(
+      startedAt: CityTime.now().subtract(
         const Duration(minutes: 12, seconds: 34),
       ),
       acceptedAt: DateTime(2026, 12, 14, 10, 24),

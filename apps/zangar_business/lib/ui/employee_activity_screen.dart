@@ -55,7 +55,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
   @override
   void initState() {
     super.initState();
-    final anchor = _dayOf(widget.initialMonth ?? DateTime.now());
+    final anchor = _dayOf(widget.initialMonth ?? CityTime.now());
     _weekStart = anchor.subtract(Duration(days: anchor.weekday - 1));
     _selectedDay = anchor;
     _month = DateTime(anchor.year, anchor.month);

@@ -378,7 +378,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byTooltip('Previous week'), findsOneWidget);
       expect(find.byTooltip('Next week'), findsOneWidget);
-      final now = DateTime.now();
+      final now = CityTime.now();
       final chip = t.getSemantics(
         find.byKey(Key('schedule-day-${now.day}-${now.month}')),
       );

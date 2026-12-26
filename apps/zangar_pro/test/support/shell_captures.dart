@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_design/zangar_design.dart' show Feed, FeedItem;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem;
 import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
@@ -103,7 +103,7 @@ void registerShellCaptures() {
   });
 
   testWidgets('capture pro 10 home', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final api = ui.FakeApi([
       ui.job(
         JobStatus.assigned,
@@ -227,7 +227,7 @@ void registerShellCaptures() {
   });
 
   testWidgets('capture orders segments', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     DateTime at(int h, [int d = 0]) =>
         DateTime(now.year, now.month, now.day + d, h);
     final api = ui.FakeApi([
@@ -325,7 +325,7 @@ void registerShellCaptures() {
 
   /// light 512x768 + dark + 320dp/200% kk (the audit's required samples per group).
   testWidgets('capture home states', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
     ui.FakeApi one() => ui.FakeApi([
       ui.job(
@@ -355,7 +355,7 @@ void registerShellCaptures() {
   });
 
   testWidgets('capture schedule', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     DateTime at(int h, int m, [int d = 0]) =>
         DateTime(now.year, now.month, now.day + d, h, m);
     ui.FakeApi data() {
@@ -454,7 +454,7 @@ void registerShellCaptures() {
   });
 
   testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     FeedItem item(
       int id,
       String action,

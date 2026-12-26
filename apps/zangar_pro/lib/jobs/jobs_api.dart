@@ -1,5 +1,5 @@
 import 'package:http/http.dart' as http;
-import 'package:zangar_design/zangar_design.dart' show Feed;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 
 import 'job_photo_api.dart';
 import 'job_support_api.dart';
@@ -321,7 +321,7 @@ class HttpJobsApi implements JobsApi {
     quality: j['quality'] as bool?,
     tidy: j['tidy'] as bool?,
     published: j['published'] as bool,
-    createdAt: DateTime.parse(j['createdAt'] as String),
+    createdAt: CityTime.parse(j['createdAt'] as String),
   );
 
   @override
@@ -374,18 +374,7 @@ class HttpJobsApi implements JobsApi {
     _ => throw JobsApiException(200, 'unknown_status:$s'),
   };
 
-  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
-
-  /// The wire time carries the Almaty offset; show its wall clock, independent of the phone's time zone.
-  static DateTime _wall(String iso) {
-    final m = _wallRe.firstMatch(iso);
-    if (m == null) throw JobsApiException(200, 'bad_time');
-    return DateTime(
-      int.parse(m[1]!),
-      int.parse(m[2]!),
-      int.parse(m[3]!),
-      int.parse(m[4]!),
-      int.parse(m[5]!),
-    );
-  }
+  /// The wall clock of the service city, independent of the phone's time zone.
+  static DateTime _wall(String iso) =>
+      CityTime.tryParse(iso) ?? (throw JobsApiException(200, 'bad_time'));
 }

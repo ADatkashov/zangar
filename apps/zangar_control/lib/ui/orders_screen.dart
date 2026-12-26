@@ -87,7 +87,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
     final s = Strings.of(context);
     final all = _items;
-    final now = DateTime.now();
+    final now = CityTime.now();
     final problemIds = all == null
         ? <String>{}
         : problemOrders(all, now).map((o) => o.id).toSet();

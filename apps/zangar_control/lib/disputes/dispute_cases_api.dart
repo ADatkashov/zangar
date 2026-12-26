@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart';
 
 import 'models.dart';
 import 'disputes_api.dart';
@@ -167,7 +168,7 @@ DisputeCaseDetail parseDisputeCaseDetail(Map<String, dynamic> j) {
     priceType: j['priceType'] as String?,
     priceFrom: j['priceFrom'] as int?,
     currency: j['currency'] as String?,
-    slot: _optTime(j['slot']),
+    slot: CityTime.tryParse(j['slot'] as String?),
     payment: p == null
         ? null
         : (

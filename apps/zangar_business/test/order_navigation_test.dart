@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'support/order_fixture.dart';
 import 'order_fixtures.dart' show FakeApi, pump;
@@ -17,7 +18,7 @@ void main() {
           number: 'Z-100050',
           priceType: 'fixed',
           priceFrom: 18000,
-          decisionDeadline: DateTime.now().add(const Duration(minutes: 24)),
+          decisionDeadline: CityTime.now().add(const Duration(minutes: 24)),
           customerName: 'Айгерим Н.',
         ),
       ]);

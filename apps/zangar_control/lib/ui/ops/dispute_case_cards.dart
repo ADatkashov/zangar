@@ -27,7 +27,7 @@ Dispute disputeFromCase(DisputeCaseDetail d) => Dispute(
   priceType: d.priceType,
   priceFrom: d.priceFrom,
   currency: d.currency,
-  slot: d.slot?.toLocal(),
+  slot: d.slot,
 );
 
 /// «Финансовые данные» (ref 019) from the order's captured payment. Commission, payout and hold status are not part of it.

@@ -4,6 +4,7 @@ import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/services/services_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/today_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi;
 import 'service_fixtures.dart' show FakeServices;
@@ -12,7 +13,7 @@ import 'support/shot.dart';
 /// Opt-in design capture of the orders list (ref 16); no-op without the ZANGAR_SHOTS env vars.
 void main() {
   testWidgets('capture orders list + overview', skip: !shotsEnabled, (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final today = DateTime(now.year, now.month, now.day);
     Order o(String id, OrderStatus st, String num, String title, String street, int price, DateTime slot) => Order(
         id: id, status: st, serviceId: 'svc', serviceTitle: title, slot: slot, street: street, apartment: '-', version: 1,

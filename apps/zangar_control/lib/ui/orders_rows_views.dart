@@ -273,7 +273,7 @@ class OrderRowsTable extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(_slotLabel(o.slot), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-                        if (orderTimeHint(w, o, DateTime.now()) case final hint?)
+                        if (orderTimeHint(w, o, CityTime.now()) case final hint?)
                           Text(
                             hint,
                             key: Key('order-hint-${o.id}'),

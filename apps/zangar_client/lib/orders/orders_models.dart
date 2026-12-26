@@ -1,4 +1,5 @@
 import '../booking/models.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 /// Client-side view of the order-management contract (`/api/v1/me/orders`, see services/home-services/api/openapi.yaml).
 /// Everything here is what the server said: the progress, the history, the actions and the documents are never derived on the phone.
@@ -21,11 +22,7 @@ class OrderReviewBrief {
   final bool published;
 }
 
-DateTime _wall(String iso) {
-  final m = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)').firstMatch(iso);
-  if (m == null) throw FormatException('bad time: $iso');
-  return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
-}
+DateTime _wall(String iso) => CityTime.parse(iso);
 
 DateTime? _wallOrNull(Object? v) => v is String ? _wall(v) : null;
 

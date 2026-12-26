@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/scope.dart' show BookingScope;
 import '../checkout/checkout_common.dart' show whenLabel;
@@ -29,7 +30,7 @@ String orderPaymentButtonLabel(Strings s, PaymentIntent? p) {
 
 Future<void> openOrderPayment(BuildContext context, PaymentsApi api, OrderCardData card) async {
   final s = Strings.of(context);
-  final now = BookingScope.of(context).now();
+  final now = CityTime.fromInstant(BookingScope.of(context).now());
   final minutes = card.slotEnd?.difference(card.slot).inMinutes ?? 60;
   await Navigator.of(context).push(MaterialPageRoute<void>(
     builder: (_) => PaymentScreen(

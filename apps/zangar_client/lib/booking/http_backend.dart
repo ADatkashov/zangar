@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_repository.dart';
 import '../checkout/checkout_api.dart';
@@ -59,7 +60,6 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
 
   final Map<String, ServiceOffer> _offers = {};
   final Map<String, String> _keys = {};
-  String _offset = serviceCityOffsetSuffix; // learned from the slots answer; never assumed once the server has spoken
 
   static String _randomKey() {
     final r = Random.secure();
@@ -276,7 +276,6 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
       for (final s in body)
         () {
           final start = (s as Map<String, dynamic>)['start'] as String;
-          _offset = start.substring(start.length - 6);
           return TimeSlot(bookingWallTime(start), available: s['available'] as bool);
         }(),
     ];
@@ -731,5 +730,5 @@ class HttpBackend with PaymentsDelegate implements ServiceCatalog, BookingApi, A
 
   static String _pad2(int n) => n.toString().padLeft(2, '0');
 
-  String _iso(DateTime t) => '${t.year.toString().padLeft(4, '0')}-${_pad2(t.month)}-${_pad2(t.day)}T${_pad2(t.hour)}:${_pad2(t.minute)}:00$_offset';
+  String _iso(DateTime t) => CityTime.toWire(t);
 }

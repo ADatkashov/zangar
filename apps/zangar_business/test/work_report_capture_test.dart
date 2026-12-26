@@ -5,6 +5,7 @@ import 'package:zangar_business/orders/work_report.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
 import 'package:zangar_business/ui/estimate_edit_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi;
 import 'support/shot.dart';
@@ -12,7 +13,7 @@ import 'work_report_test.dart' show WorkFake;
 
 /// Opt-in design captures of refs 24/25 (blocks added by `V65__order_stages`); no-op without the ZANGAR_SHOTS env vars.
 void main() {
-  final slot = DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0);
+  final slot = CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0);
   Order inProgress() => Order(
     id: 'o24', status: OrderStatus.inProgress, serviceTitle: 'Замена смесителя', slot: slot, slotMinutes: 120, street: 'Алматы, ул. Абая, 150', apartment: '32',
     version: 3, serviceId: 's1', specialistId: 'sp1', specialistName: 'Ерлан К.', orderNumber: 'HS-45829', priceType: 'fixed', priceFrom: 18000, currency: 'KZT',

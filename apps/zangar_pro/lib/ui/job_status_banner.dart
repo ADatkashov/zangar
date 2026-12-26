@@ -11,7 +11,7 @@ import 'strings.dart';
 /// honest placeholder on older servers that do not send the field.
 String _elapsedLabel(DateTime? startedAt) {
   if (startedAt == null) return '--:--:--';
-  var d = DateTime.now().difference(startedAt);
+  var d = CityTime.now().difference(startedAt);
   if (d.isNegative) d = Duration.zero;
   String p(int n) => n.toString().padLeft(2, '0');
   return '${p(d.inHours)}:${p(d.inMinutes % 60)}:${p(d.inSeconds % 60)}';

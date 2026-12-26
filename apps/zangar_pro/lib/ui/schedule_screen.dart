@@ -35,11 +35,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   List<ProScheduleDay>? _companyDays;
   Object? _error;
   bool _loading = true;
-  late DateTime _selected = scheduleDay(DateTime.now());
+  late DateTime _selected = scheduleDay(CityTime.now());
   late String _mode = widget.initialMode;
   late DateTime _monthCursor = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
+    CityTime.now().year,
+    CityTime.now().month,
   );
 
   @override

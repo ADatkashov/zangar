@@ -55,7 +55,7 @@ class DecisionDeadlineLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final remaining = deadline.difference(DateTime.now());
+    final remaining = deadline.difference(CityTime.now());
     final expired = remaining.isNegative || remaining == Duration.zero;
     final colors = ZangarColors.of(context);
     final urgent = !expired && remaining <= const Duration(minutes: 5);

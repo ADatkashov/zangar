@@ -18,6 +18,7 @@ import 'capture_fixtures.dart';
 import 'order_review_ui_test.dart' show PhotoFake;
 import 'work_report_test.dart' show WorkFake;
 import 'package:zangar_business/orders/work_report.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 void registerOrdersCaptures() {
   testWidgets('capture order detail', skip: !shotsEnabled, (t) async {
@@ -25,7 +26,7 @@ void registerOrdersCaptures() {
     final a = PhotoFake(base.orders)
       ..team = base.team
       ..statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 124, activeOrders: 1, publishedReviews: 126, ratingAvg: 4.9);
-    final at = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    final at = CityTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
     a.eventData = [
       OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: at.copyWith(hour: 14, minute: 20)),
       OrderEvent(action: 'confirm', fromStatus: 'pending', toStatus: 'confirmed', actorRole: 'business', at: at.copyWith(hour: 14, minute: 32)),
@@ -81,7 +82,7 @@ void registerOrdersCaptures() {
 
   testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
-    final now = DateTime.now();
+    final now = CityTime.now();
     a.disputeListData = [
       PartnerDisputeItem(
         id: 'd1',
@@ -122,7 +123,7 @@ void registerOrdersCaptures() {
       id: 'o23',
       status: OrderStatus.pending,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -165,7 +166,7 @@ void registerOrdersCaptures() {
       id: 'o21',
       status: OrderStatus.confirmed,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -200,7 +201,7 @@ void registerOrdersCaptures() {
       id: 'o26',
       status: OrderStatus.assigned,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -227,7 +228,7 @@ void registerOrdersCaptures() {
 
   testWidgets('capture order history', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
-    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    final now = CityTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
     a.eventData = [
       OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 20)),
       OrderEvent(
@@ -288,7 +289,7 @@ void registerOrdersCaptures() {
 
   testWidgets('capture estimate detail', skip: !shotsEnabled, (t) async {
     final a = WorkFake(captureOrdersApi().orders);
-    final created = DateTime.now().copyWith(hour: 14, minute: 32, second: 0, millisecond: 0, microsecond: 0);
+    final created = CityTime.now().copyWith(hour: 14, minute: 32, second: 0, millisecond: 0, microsecond: 0);
     final estimate = OrderEstimate(
       id: 'e25',
       extra: false,
@@ -324,7 +325,7 @@ void registerOrdersCaptures() {
       id: 'o25',
       status: OrderStatus.inProgress,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -344,7 +345,7 @@ void registerOrdersCaptures() {
       id: 'o19',
       status: OrderStatus.pending,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -373,13 +374,13 @@ void registerOrdersCaptures() {
       ..team = base.team
       ..statsById['sp1'] = const SpecialistStats(specialistId: 'sp1', completedOrders: 124, activeOrders: 1, publishedReviews: 126, ratingAvg: 4.9)
       ..stages = [
-        WorkStage(id: 's1', position: 1, title: 'Выезд на адрес', status: StageStatus.done, doneAt: DateTime.now().copyWith(hour: 15, minute: 0)),
-        WorkStage(id: 's2', position: 2, title: 'Диагностика', status: StageStatus.done, doneAt: DateTime.now().copyWith(hour: 15, minute: 20)),
+        WorkStage(id: 's1', position: 1, title: 'Выезд на адрес', status: StageStatus.done, doneAt: CityTime.now().copyWith(hour: 15, minute: 0)),
+        WorkStage(id: 's2', position: 2, title: 'Диагностика', status: StageStatus.done, doneAt: CityTime.now().copyWith(hour: 15, minute: 20)),
         const WorkStage(id: 's3', position: 3, title: 'Выполнение работ', status: StageStatus.inProgress),
         const WorkStage(id: 's4', position: 4, title: 'Завершение и фотоотчёт', status: StageStatus.pending),
       ]
       ..note = const MasterNote(comment: 'Замена смесителя, проверка герметичности.', byBusiness: false);
-    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    final now = CityTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
     a.eventData = [
       OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: now.copyWith(hour: 14, minute: 20)),
       OrderEvent(
@@ -443,7 +444,7 @@ void registerOrdersCaptures() {
       id: 'o30',
       status: OrderStatus.cancelled,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',
@@ -459,7 +460,7 @@ void registerOrdersCaptures() {
       cancelledBy: 'consumer',
       cancelReasonCategory: 'changed_plans',
     );
-    final now = DateTime.now();
+    final now = CityTime.now();
     DateTime at(int h, int m) => DateTime(now.year, now.month, now.day, h, m);
     final a = captureOrdersApi()
       ..eventData = [
@@ -476,7 +477,7 @@ void registerOrdersCaptures() {
 
   testWidgets('capture dispute detail', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
-    final now = DateTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
+    final now = CityTime.now().copyWith(second: 0, millisecond: 0, microsecond: 0);
     a.disputeThreads['o32:d1'] = [
       ThreadMessage(
         id: 'm1',
@@ -514,7 +515,7 @@ void registerOrdersCaptures() {
   testWidgets('capture order photos', skip: !shotsEnabled, (t) async {
     final a = WorkFake(captureOrdersApi().orders)
       ..note = const MasterNote(comment: 'Смеситель заменён, протечек нет.', byBusiness: false);
-    final now = DateTime.now();
+    final now = CityTime.now();
     a.photoList = [
       for (var i = 0; i < 3; i++) OrderPhoto(id: 'b$i', kind: 'before', sizeBytes: 2048),
       for (var i = 0; i < 4; i++) OrderPhoto(id: 'a$i', kind: 'after', sizeBytes: 4096),
@@ -543,7 +544,7 @@ void registerOrdersCaptures() {
       id: 'o20',
       status: OrderStatus.confirmed,
       serviceTitle: 'Замена смесителя',
-      slot: DateTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
       slotMinutes: 120,
       street: 'Алматы, ул. Абая, 150',
       apartment: '32',

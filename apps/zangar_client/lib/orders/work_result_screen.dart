@@ -49,7 +49,7 @@ class _WorkResultScreenState extends State<WorkResultScreen> {
       };
 
   String _whenLabel(Strings s, DateTime at) {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final day = DateTime(at.year, at.month, at.day);
     final today = DateTime(now.year, now.month, now.day);
     if (day == today) return '${s['coToday']}, ${formatTime(at)}';

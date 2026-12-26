@@ -80,7 +80,7 @@ void main() {
   });
 
   testWidgets('pending order shows the decision countdown; cancelled order shows the reason category only', (t) async {
-    final deadline = DateTime.now().add(const Duration(minutes: 24));
+    final deadline = CityTime.now().add(const Duration(minutes: 24));
     final api = FakeApi([
       namedOrder(OrderStatus.pending, 'fresh', 'Электрик', number: 'Z-100040', decisionDeadline: deadline),
       namedOrder(

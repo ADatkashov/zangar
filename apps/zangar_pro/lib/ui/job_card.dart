@@ -7,7 +7,7 @@ import 'strings.dart';
 
 /// "Сегодня, 21 янв." / "Вчера, 20 янв." / "21 янв." (the reference list rows).
 String relativeDay(Strings s, DateTime t) {
-  final now = DateTime.now();
+  final now = CityTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final d = DateTime(t.year, t.month, t.day).difference(today).inDays;
   final date = formatDay(s.lang, t);

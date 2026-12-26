@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart' show Feed, FeedItem, ZangarColors;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem, ZangarColors;
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -75,7 +75,7 @@ OrderPayment pay({
           openReturns: openReturns,
           rejectionReason: rejection,
           confirmedByRole: confirmedBy,
-          confirmedAt: confirmedBy == null ? null : DateTime.utc(2026, 12, 14, 11, 5),
+          confirmedAt: confirmedBy == null ? null : DateTime(2026, 12, 14, 16, 5),
         ),
 );
 
@@ -182,7 +182,7 @@ void main() {
       });
       expect(p.status, PaymentStatus.unknown);
       expect(p.method, PaymentMethod.other);
-      expect(p.confirmedAt, DateTime.utc(2026, 12, 14, 11, 5));
+      expect(p.confirmedAt, DateTime(2026, 12, 14, 16, 5));
     });
 
     test('confirmable follows the server canConfirm', () {
@@ -406,7 +406,7 @@ void main() {
         t,
         ProNotificationsScreen(
           load: () async => Feed(unread: 0, items: [
-            FeedItem(id: 1, bookingId: 'j1', serviceTitle: 'x', action: 'payment_claimed', status: 'completed', at: DateTime.now(), read: true),
+            FeedItem(id: 1, bookingId: 'j1', serviceTitle: 'x', action: 'payment_claimed', status: 'completed', at: CityTime.now(), read: true),
           ]),
           markRead: () async {},
         ),

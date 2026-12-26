@@ -47,8 +47,8 @@ class DisputeDetailsScreen extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              formatWhen(s.lang, slot.toLocal())
-                  .replaceFirst(',', ' ${slot.toLocal().year},'),
+              formatWhen(s.lang, slot)
+                  .replaceFirst(',', ' ${slot.year},'),
               key: const Key('dispute-slot'),
               style: t.bodyMedium?.copyWith(color: z.muted),
             ),

@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 enum JobSegment {
   all,
@@ -39,7 +40,7 @@ class JobFilter {
       _ => true,
     };
     if (!statusOk) return false;
-    final now = DateTime.now();
+    final now = CityTime.now();
     bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
     return switch (period) {
       'today' => sameDay(j.slot, now),

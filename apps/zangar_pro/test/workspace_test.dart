@@ -73,7 +73,7 @@ void main() {
   testWidgets(
     'dashboard: greeting, today summary, next job and availability toggle hits the server',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final api = FakeApi([
         job(
           JobStatus.assigned,
@@ -109,7 +109,7 @@ void main() {
   );
 
   testWidgets('dashboard auto-refresh: the interval reloads silently, data stays visible', (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final api = FakeApi([job(JobStatus.assigned, id: 'fresh', slot: DateTime(now.year, now.month, now.day, 14))]);
     // pumpScreen settles with pumpAndSettle, which cannot be used with a periodic timer: host manually.
     t.view.physicalSize = const Size(400, 800) * 2;
@@ -249,7 +249,7 @@ void main() {
   testWidgets('orders filter sort by time puts the earliest slot first', (
     t,
   ) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     DateTime at(int h) => DateTime(now.year, now.month, now.day, h);
     final api = FakeApi([
       job(JobStatus.completed, id: 'done', slot: at(8)),
@@ -289,7 +289,7 @@ void main() {
   testWidgets(
     'schedule day view ends at add-available-time; week view carries company hours and the switch',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final api = FakeApi([
         job(
           JobStatus.assigned,
@@ -312,7 +312,7 @@ void main() {
   testWidgets(
     'schedule month view: tapping a day with a job lists it; company schedule is read-only data',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final api = FakeApi([
         job(
           JobStatus.assigned,

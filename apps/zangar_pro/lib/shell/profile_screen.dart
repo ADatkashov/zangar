@@ -67,7 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final jobs = await widget.api.list();
       if (!mounted) return;
-      final now = DateTime.now();
+      final now = CityTime.now();
       final count = jobs
           .where(
             (j) =>

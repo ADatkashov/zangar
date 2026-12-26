@@ -29,7 +29,7 @@ class JobDetailsCard extends StatelessWidget {
   bool get _callable => job.status.index <= JobStatus.inProgress.index;
 
   String _dateLine(Strings s) {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final day = formatDay(s.lang, job.slot);
     final isToday =
         job.slot.year == now.year &&

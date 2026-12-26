@@ -18,6 +18,7 @@ import 'package:zangar_client/shell/support_center.dart'
 import 'package:zangar_client/shell/user_profile.dart' show UserProfile;
 import 'package:zangar_client/booking/models.dart' show BookingStatus;
 import 'package:zangar_client/ui/theme.dart';
+import 'package:zangar_design/zangar_design.dart' show CityTime;
 
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
 import 'checkout_fakes.dart';
@@ -88,7 +89,7 @@ void main() {
         final handle = t.ensureSemantics();
         t.platformDispatcher.platformBrightnessTestValue = mode;
         addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
-        final now = DateTime.now();
+        final now = CityTime.now();
         final center = NotificationCenter(
           remote: FakeNotifications([
             AppNotification(
