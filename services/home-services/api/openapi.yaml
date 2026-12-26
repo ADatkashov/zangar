@@ -3177,6 +3177,27 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeMasterProfile'}}}}
         '404': {description: master_not_found / city_not_found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/catalog/masters/{id}/favorite:
+    put:
+      operationId: markMyMaster
+      summary: "Marks a master; marked masters lead the Home masters block"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '204': {description: Saved}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: unmarkMyMaster
+      summary: "Removes the mark"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '204': {description: Saved}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
   /api/v1/me/catalog/services/{serviceId}/view:
     post:
       operationId: recordMyServiceView
@@ -5725,6 +5746,7 @@ components:
         verified: {type: boolean}
         rating: {type: [number, "null"]}
         reviewCount: {type: integer}
+        favorite: {type: boolean}
     HomeSectionPage:
       type: object
       properties:

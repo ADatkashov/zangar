@@ -84,6 +84,14 @@ CREATE TABLE user_service_view (
 );
 CREATE INDEX idx_user_service_view_recent ON user_service_view (subject, viewed_at DESC);
 
+-- Masters a customer marked: they lead the "masters nearby" block of that customer.
+CREATE TABLE user_favorite_master (
+    subject       text        NOT NULL CHECK (length(subject) BETWEEN 1 AND 128),
+    specialist_id uuid        NOT NULL REFERENCES specialist (id),
+    created_at    timestamptz NOT NULL DEFAULT current_timestamp,
+    PRIMARY KEY (subject, specialist_id)
+);
+
 -- Home reads: newest services of a city, demand of a service in a period, a customer's completed orders.
 CREATE INDEX idx_service_offer_city_new ON service_offer (city, created_at DESC) WHERE active;
 CREATE INDEX idx_booking_offer_created ON booking_request (offer_id, created_at) WHERE status NOT IN ('declined', 'cancelled');

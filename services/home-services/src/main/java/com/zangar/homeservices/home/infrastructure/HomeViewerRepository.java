@@ -32,6 +32,20 @@ public class HomeViewerRepository {
         return new HashSet<>(jdbc.sql("SELECT offer_id FROM user_favorite WHERE subject = :s").param("s", me).query(UUID.class).list());
     }
 
+    public Set<UUID> favoriteMasters(String me) {
+        return new HashSet<>(jdbc.sql("SELECT specialist_id FROM user_favorite_master WHERE subject = :s").param("s", me).query(UUID.class).list());
+    }
+
+    public void favoriteMaster(String me, UUID id, boolean favorite) {
+        jdbc.sql(favorite ? "INSERT INTO user_favorite_master (subject, specialist_id) VALUES (:s, :id) ON CONFLICT DO NOTHING"
+                : "DELETE FROM user_favorite_master WHERE subject = :s AND specialist_id = :id").param("s", me).param("id", id).update();
+    }
+
+    public boolean masterExists(UUID id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist WHERE id = :id AND active AND NOT restricted)")
+                .param("id", id).query(Boolean.class).single();
+    }
+
     public List<CardRow> recent(String me, String city, String l, int limit, long offset) {
         return jdbc.sql("SELECT " + HomeSql.columns(l) + HomeSql.FROM + " JOIN user_service_view v ON v.offer_id = o.id AND v.subject = :s"
                 + " WHERE " + HomeSql.VISIBLE + " ORDER BY v.viewed_at DESC, o.id LIMIT :n OFFSET :off")

@@ -23,7 +23,7 @@ public final class HomeViews {
     public record Card(UUID id, String title, int priceFrom, String priceType, String currency, String imageUrl, boolean favorite,
                        Integer originalPrice) {}
 
-    public record Master(UUID id, String name, String photoUrl, String specialty, boolean verified, BigDecimal rating, long reviewCount) {}
+    public record Master(UUID id, String name, String photoUrl, String specialty, boolean verified, BigDecimal rating, long reviewCount, boolean favorite) {}
 
     public record Offer(UUID id, UUID serviceId, String serviceTitle, int percent, String subtitle, int priceFrom, int originalPrice,
                         String currency, String imageUrl, String endsAt) {}

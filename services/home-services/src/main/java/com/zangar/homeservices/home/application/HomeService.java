@@ -58,7 +58,7 @@ public class HomeService {
                 .map(r -> new Repeat(r.orderId(), r.serviceId(), r.title(), WireTime.iso(r.orderedAt()), r.categoryIcon())).toList();
         return new HomeView(shared.city(), me.isEmpty() ? 0 : viewer.unread(me), shared.sections(),
                 shared.banners().stream().map(cards::banner).toList(), shared.categories(), cards.cards(shared.popular(), favorites),
-                shared.masters().stream().map(cards::master).toList(), cards.cards(shared.seasonal(), favorites),
+                masters(me, slug, l, shared.masters(), limits.get(HomeSectionKey.MASTERS.code())), cards.cards(shared.seasonal(), favorites),
                 shared.offers().stream().map(cards::offer).toList(), cards.cards(shared.recommended(), favorites), recent, repeat,
                 cards.cards(shared.newServices(), favorites));
     }
@@ -92,7 +92,7 @@ public class HomeService {
         MasterRow m = masters.master(id, slug, l)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "master_not_found", "Master not found"));
         Set<UUID> favorites = me.isEmpty() ? Set.of() : viewer.favorites(me);
-        return new MasterProfile(cards.master(m), m.experienceYears(), m.partnerName(),
+        return new MasterProfile(cards.master(m, !me.isEmpty() && viewer.favoriteMasters(me).contains(id)), m.experienceYears(), m.partnerName(),
                 cards.cards(masters.services(m.id(), m.partnerId(), slug, l), favorites));
     }
 
@@ -100,6 +100,22 @@ public class HomeService {
     public void viewed(String me, UUID serviceId) {
         if (!viewer.serviceVisible(serviceId)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
         viewer.recordView(me, serviceId);
+    }
+
+    @Transactional
+    public void favoriteMaster(String me, UUID id, boolean favorite) {
+        if (favorite && !viewer.masterExists(id)) throw new ApiException(HttpStatus.NOT_FOUND, "master_not_found", "Master not found");
+        viewer.favoriteMaster(me, id, favorite);
+    }
+
+    /** The customer's marked masters lead the block; the city's best rated fill the rest. */
+    private List<Master> masters(String me, String slug, String l, List<MasterRow> shared, Integer limit) {
+        if (limit == null) return List.of();
+        Set<UUID> marked = me.isEmpty() ? Set.of() : viewer.favoriteMasters(me);
+        List<Master> out = new ArrayList<>();
+        masters.marked(marked, slug, l, limit).forEach(m -> out.add(cards.master(m, true)));
+        shared.stream().filter(m -> !marked.contains(m.id())).forEach(m -> out.add(cards.master(m, false)));
+        return out.subList(0, Math.min(limit, out.size()));
     }
 
     private List<CardRow> recent(String me, String slug, String l, List<UUID> ids, int limit, long offset) {

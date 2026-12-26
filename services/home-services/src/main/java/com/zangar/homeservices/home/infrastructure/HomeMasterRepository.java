@@ -3,6 +3,7 @@ package com.zangar.homeservices.home.infrastructure;
 import com.zangar.homeservices.home.application.HomeRows.*;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -36,6 +37,13 @@ public class HomeMasterRepository {
     public List<MasterRow> masters(String city, String l, int limit) {
         return jdbc.sql(select(l) + " ORDER BY rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, s.verified DESC, s.name, s.id LIMIT :n")
                 .param("c", city).param("n", limit).query(HomeMasterRepository::row).list();
+    }
+
+    /** The customer's own marked masters who work in the city. */
+    public List<MasterRow> marked(Set<UUID> ids, String city, String l, int limit) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.sql(select(l) + " AND s.id IN (:ids) ORDER BY rt.rating DESC NULLS LAST, s.name, s.id LIMIT :n")
+                .param("c", city).param("ids", ids).param("n", limit).query(HomeMasterRepository::row).list();
     }
 
     public Optional<MasterRow> master(UUID id, String city, String l) {

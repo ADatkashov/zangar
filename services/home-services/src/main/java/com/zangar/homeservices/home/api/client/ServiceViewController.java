@@ -8,7 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-/** The customer's viewing history, behind the "recently viewed" block. */
+/** What the customer's Home remembers: viewing history ("recently viewed") and marked masters. */
 @RestController
 @RequestMapping("/api/v1")
 class ServiceViewController {
@@ -22,6 +22,20 @@ class ServiceViewController {
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<Void> viewed(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
         home.viewed(jwt.getSubject(), serviceId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/me/catalog/masters/{id}/favorite")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<Void> favorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        home.favoriteMaster(jwt.getSubject(), id, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/me/catalog/masters/{id}/favorite")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    ResponseEntity<Void> unfavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        home.favoriteMaster(jwt.getSubject(), id, false);
         return ResponseEntity.noContent().build();
     }
 }

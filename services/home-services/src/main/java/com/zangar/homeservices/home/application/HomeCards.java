@@ -23,8 +23,8 @@ class HomeCards {
                 favorites.contains(r.id()), r.price() == r.basePrice() ? null : r.basePrice())).toList();
     }
 
-    Master master(MasterRow r) {
-        return new Master(r.id(), PublicName.of(r.name()), images.url(r.photoKey()), r.specialty(), r.verified(), r.rating(), r.reviews());
+    Master master(MasterRow r, boolean favorite) {
+        return new Master(r.id(), PublicName.of(r.name()), images.url(r.photoKey()), r.specialty(), r.verified(), r.rating(), r.reviews(), favorite);
     }
 
     Banner banner(BannerRow r) {

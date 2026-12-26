@@ -132,5 +132,5 @@ GRANT SELECT, INSERT ON payment_settings_audit TO :runtime_role;
 GRANT USAGE, SELECT ON SEQUENCE payment_settings_audit_id_seq TO :runtime_role;
 -- Home management (V82): configuration is edited by Control; a collection's service list is replaced wholesale; the customer's
 -- recently viewed services are personal data and may be deleted.
-GRANT SELECT, INSERT, UPDATE, DELETE ON home_section, home_collection_item, user_service_view TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON home_section, home_collection_item, user_service_view, user_favorite_master TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON home_collection, home_special_offer TO :runtime_role;
