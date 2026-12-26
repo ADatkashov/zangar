@@ -1,7 +1,6 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show networkImage;
 import '../ui/ref_colors.dart';

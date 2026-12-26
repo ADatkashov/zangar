@@ -5,7 +5,6 @@ import '../events/events_api.dart';
 import '../shell/insights_api.dart';
 import '../net/control_timeouts.dart';
 part 'control_payment.dart';
-
 /// One order as Control sees it: every partner, no customer identity.
 class ControlOrder {
   const ControlOrder({

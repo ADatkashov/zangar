@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:cached_network_image/cached_network_image.dart';

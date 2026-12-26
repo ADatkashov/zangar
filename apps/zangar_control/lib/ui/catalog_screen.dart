@@ -1,7 +1,6 @@
 import 'form_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';

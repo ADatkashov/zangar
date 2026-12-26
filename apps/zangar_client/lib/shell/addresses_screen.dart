@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../checkout/address_map.dart';
 import '../checkout/checkout_api.dart' show GeoCity, GeoPlace;
 import '../checkout/scope.dart';
@@ -13,7 +12,6 @@ import 'address_book.dart';
 import 'address_menu.dart';
 import 'scope.dart';
 import '../ui/unsaved_guard.dart';
-
 /// Saved addresses of the account (refs 19/33): label cards, a map preview of the address
 /// with a point, and a map-first add/edit form. The server (`/api/v1/me/addresses`) is the
 /// source of truth; this phone keeps a cache. There is no primary-address concept in the

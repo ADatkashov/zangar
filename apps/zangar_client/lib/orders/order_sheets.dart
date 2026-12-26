@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../booking/models.dart';
 import '../booking/scope.dart';
 import '../checkout/checkout_common.dart' show dateLabel, networkImage, timeRangeLabel;
@@ -13,7 +12,6 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatTime, weekdayShort;
 import 'orders_models.dart';
 import 'orders_widgets.dart';
-
 /// Result of the manage sheet.
 enum ManageChoice { reschedule, cancel }
 

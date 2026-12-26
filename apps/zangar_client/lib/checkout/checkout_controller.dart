@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
