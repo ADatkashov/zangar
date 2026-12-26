@@ -366,6 +366,8 @@ PRO_CONFIRM_LABELS = {
     "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
     "Подтвердить",
 }
+# Completing a job shows the final report first; its button leads on to the completion confirmation.
+PRO_REPORT_CONTINUE = {"Продолжить к завершению заказа"}
 PRO_JOB_DONE = {"Заказ успешно завершён"}
 PRO_ESTIMATE_PENDING_PREFIX = "Клиент ещё не ответил по цене"
 
@@ -471,7 +473,12 @@ def capture_pro_lifecycle(package, output):
         tap(action)
         time.sleep(2)
         try:
-            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS), f"Pro E2E step {step} confirmation", 60)
+            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_REPORT_CONTINUE), f"Pro E2E step {step} confirmation", 60)
+            if labelled([confirm], PRO_REPORT_CONTINUE) is not None:
+                capture_png(screen("e2e-report"))
+                tap(confirm)
+                time.sleep(3)
+                confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS), f"Pro E2E step {step} confirmation", 60)
         except RuntimeError:
             capture_png(screen(f"e2e-debug-step-{step}"))
             raise
