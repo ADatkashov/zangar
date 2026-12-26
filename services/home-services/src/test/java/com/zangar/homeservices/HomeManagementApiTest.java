@@ -298,18 +298,20 @@ class HomeManagementApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/catalog/masters/" + UUID.randomUUID()).param("city", city)).andExpect(status().isNotFound());
         assertThat(home(city(), null).get("masters")).isEmpty();
 
-        // a marked master leads the block and is remembered for this customer only
+        // a marked master leads the block and is remembered for this customer only (a fresh city: nothing cached yet)
         send(post("/api/v1/partner/specialists"), BookingApiTest.as(biz, "business"), "{\"name\":\"Яков Пак\"}").andExpect(status().isCreated());
+        String next = city();
+        service(biz, next, "Электрика " + BookingApiTest.uid(), 7000);
         String me = "m-" + BookingApiTest.uid();
-        String second = home(city, consumer(me)).get("masters").get(1).get("id").asString();
+        String second = home(next, consumer(me)).get("masters").get(1).get("id").asString();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/catalog/masters/" + second + "/favorite")
                 .with(consumer(me))).andExpect(status().isNoContent());
-        JsonNode mine = home(city, consumer(me)).get("masters");
+        JsonNode mine = home(next, consumer(me)).get("masters");
         assertThat(mine.get(0).get("id").asString()).isEqualTo(second);
         assertThat(mine.get(0).get("favorite").asBoolean()).isTrue();
-        assertThat(home(city, null).get("masters").get(0).get("favorite").asBoolean()).isFalse();
+        assertThat(home(next, null).get("masters").get(0).get("favorite").asBoolean()).isFalse();
         mvc.perform(delete("/api/v1/me/catalog/masters/" + second + "/favorite").with(consumer(me))).andExpect(status().isNoContent());
-        assertThat(home(city, consumer(me)).get("masters").get(0).get("favorite").asBoolean()).isFalse();
+        assertThat(home(next, consumer(me)).get("masters").get(0).get("favorite").asBoolean()).isFalse();
     }
 
     @Test void bannersFollowTheLimitAndTheCity() throws Exception {
