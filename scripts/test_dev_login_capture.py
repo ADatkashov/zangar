@@ -122,7 +122,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
+        for label in ("Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -165,6 +165,15 @@ class DeviceCaptureTest(unittest.TestCase):
         keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
         labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
         self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
+
+    def test_pro_action_labels_match_the_job_action_bar(self):
+        ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
+        strings = (ui / "localization/job_actions.dart").read_text(encoding="utf-8")
+        bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
+        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # actions whose button is not named after them
+        keys = (renamed.get(action, action) for action in ("accept", "depart", "arrive", "start", "complete"))
+        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
+        self.assertEqual(labels, capture_script["PRO_ACTION_LABELS"])
 
     def test_first_found_keeps_a_leaf_element(self):
         leaf = ElementTree.fromstring('<node text="Выберите дату"/>')

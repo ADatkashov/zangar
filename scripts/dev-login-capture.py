@@ -360,7 +360,7 @@ def _tap_tab(package, labels, ready, description, seconds=90):
         wait_for(package, ready, description + " screen", seconds)
 
 
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"}
+PRO_ACTION_LABELS = {"Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"}
 # The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
 PRO_CONFIRM_LABELS = {
     "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
