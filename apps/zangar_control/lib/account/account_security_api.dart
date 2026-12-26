@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// One of the signed-in operator's own Identity sessions (slot 109 session part).
 class AccountSession {
@@ -40,7 +41,7 @@ abstract class AccountSecurityApi {
 }
 
 class HttpAccountSecurityApi implements AccountSecurityApi {
-  HttpAccountSecurityApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpAccountSecurityApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;

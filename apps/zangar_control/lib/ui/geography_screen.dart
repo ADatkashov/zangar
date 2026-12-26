@@ -15,6 +15,7 @@ import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Geography section (slot 097): the read-only admin city dictionary with geo
 /// boxes. Editing city settings (098) and coverage zones (099) have no contract
@@ -178,9 +179,9 @@ class _GeographyScreenState extends State<GeographyScreen> {
           KpiStrip(
             padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
             children: [
-              zKpiTile(context, 'kpi-geo-total', s['geoTotal'], '${all.length}', Icons.place_outlined, const Color(0xFF7939E4)),
-              zKpiTile(context, 'kpi-geo-active', s['geoActiveKpi'], '${all.where((c) => c.active).length}', Icons.check_circle_outline, const Color(0xFF2FA46E)),
-              zKpiTile(context, 'kpi-geo-box', s['geoWithBox'], '${all.where((c) => c.hasBox).length}', Icons.crop_square_outlined, const Color(0xFFF59E0B)),
+              zKpiTile(context, 'kpi-geo-total', s['geoTotal'], '${all.length}', Icons.place_outlined, controlViolet),
+              zKpiTile(context, 'kpi-geo-active', s['geoActiveKpi'], '${all.where((c) => c.active).length}', Icons.check_circle_outline, controlGreen),
+              zKpiTile(context, 'kpi-geo-box', s['geoWithBox'], '${all.where((c) => c.hasBox).length}', Icons.crop_square_outlined, controlAmber),
             ],
           ),
           Padding(
@@ -210,10 +211,10 @@ class _GeographyScreenState extends State<GeographyScreen> {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF7939E4).withValues(alpha: 0.12),
+                          color: controlViolet.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.location_city_outlined, size: 21, color: Color(0xFF7939E4)),
+                        child: const Icon(Icons.location_city_outlined, size: 21, color: controlViolet),
                       ),
                       const SizedBox(width: ZSpace.sm),
                       Expanded(

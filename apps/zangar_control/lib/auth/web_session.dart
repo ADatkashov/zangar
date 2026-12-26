@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import '../net/control_timeouts.dart';
 
 /// The browser only talks to the same-origin Control BFF (ADR-007).
 /// The OAuth client and its tokens stay on the server.
@@ -18,7 +19,7 @@ class ControlWebSession {
   Future<bool> restore() async {
     final result = await _http
         .get(origin.resolve('/control/session'), headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 15));
+        .timeout(ControlTimeouts.session);
     if (result.statusCode == 401 && origin.queryParameters['login'] != 'failed') {
       _csrf = null;
       return false;
@@ -53,7 +54,7 @@ class ControlWebSession {
     if (csrf == null) return;
     final result = await _http
         .post(origin.resolve('/logout'), headers: {'X-CSRF-TOKEN': csrf})
-        .timeout(const Duration(seconds: 15));
+        .timeout(ControlTimeouts.session);
     if (result.statusCode != 204 && result.statusCode != 401) throw StateError('Sign out failed');
     _csrf = null;
   }

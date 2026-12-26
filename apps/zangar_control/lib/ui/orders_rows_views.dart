@@ -8,6 +8,7 @@ import 'localization/wire_strings.dart';
 import 'order_parts.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 extension OrderRowView on OrderRowDto {
   /// The order as the detail screen reads it. The row has no map point, specialist id, payment intent or price type, so those stay null.
@@ -37,7 +38,7 @@ extension OrderRowView on OrderRowDto {
   String get priceLabel {
     final amount = priceFrom;
     if (amount == null) return '—';
-    final symbol = (currency ?? 'KZT') == 'KZT' ? '₸' : currency!;
+    final symbol = currencySymbol(currency);
     return '${groupAmount(amount)} $symbol';
   }
 }
@@ -304,7 +305,7 @@ class SpecialistRating extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const Icon(Icons.star, size: 13, color: Color(0xFFF59E0B)),
+      const Icon(Icons.star, size: 13, color: controlAmber),
       const SizedBox(width: 2),
       Text(rating.toStringAsFixed(1), style: Theme.of(context).textTheme.bodySmall),
     ],

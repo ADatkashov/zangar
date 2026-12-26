@@ -12,6 +12,7 @@ import '../table/table_strings.dart';
 import 'ops_parts.dart';
 import 'payment_card.dart';
 import 'server_list.dart';
+import '../control_palette.dart';
 
 const _statuses = [
   'succeeded',
@@ -96,14 +97,14 @@ class _PaymentsViewState extends State<PaymentsView> {
                   s['finTotal'],
                   sum == null ? '—' : '${sum.payments}',
                   Icons.account_balance_wallet_outlined,
-                  const Color(0xFF7939E4),
+                  controlViolet,
                 ),
                 kpi(
                   'kpi-fin-sum',
                   widget.direct ? l['pay.kpi.confirmed'] : s['finPaidIn'],
                   formatTenge(sum?.capturedTenge),
                   Icons.payments_outlined,
-                  const Color(0xFF2FA46E),
+                  controlGreen,
                 ),
                 if (widget.direct)
                   kpi(
@@ -111,7 +112,7 @@ class _PaymentsViewState extends State<PaymentsView> {
                     l['pay.kpi.awaiting'],
                     sum == null ? '—' : '${sum.awaitingConfirmation}',
                     Icons.hourglass_top,
-                    const Color(0xFF7939E4),
+                    controlViolet,
                   )
                 else
                   kpi(
@@ -119,14 +120,14 @@ class _PaymentsViewState extends State<PaymentsView> {
                     s['finThCommission'],
                     formatTenge(sum?.commissionTenge),
                     Icons.layers_outlined,
-                    const Color(0xFF7939E4),
+                    controlViolet,
                   ),
                 kpi(
                   'kpi-fin-refunds',
                   widget.direct ? l['pay.kpi.returned'] : s['finRefundsSum'],
                   formatTenge(sum?.refundedTenge),
                   Icons.money_off_outlined,
-                  const Color(0xFFF59E0B),
+                  controlAmber,
                 ),
               ],
             ),

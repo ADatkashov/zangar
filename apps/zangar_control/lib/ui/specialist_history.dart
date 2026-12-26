@@ -9,6 +9,7 @@ import '../disputes/models.dart' show ControlApiException;
 import '../partners/partners_api.dart';
 import 'orders_screen.dart';
 import 'strings.dart';
+import '../net/server_caps.dart';
 
 class SpecialistHistory extends StatefulWidget {
   const SpecialistHistory({
@@ -223,7 +224,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (!data.remote && all.length >= 200)
+                          if (!data.remote && all.length >= ServerCaps.orders)
                             Text(s['historyLimited']),
                           if (page.isEmpty)
                             Column(

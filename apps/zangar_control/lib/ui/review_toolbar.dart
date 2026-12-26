@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'review_range_button.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Search, period and rating filter of the review queue.
 class ReviewToolbar extends StatelessWidget {
@@ -63,7 +64,7 @@ class ReviewToolbar extends StatelessWidget {
                 children: [
                   if (showLabel) Text('${s['rvRating']}  '),
                   Text(rating == null ? '${s['reviewsAll']} ' : '$rating ', key: const Key('rv-rating-label')),
-                  const Icon(Icons.star, size: 18, color: Color(0xfff59e0b)),
+                  const Icon(Icons.star, size: 18, color: controlAmber),
                   const Icon(Icons.expand_more, size: 18),
                 ],
               ),

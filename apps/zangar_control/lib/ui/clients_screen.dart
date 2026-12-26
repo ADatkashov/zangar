@@ -11,6 +11,8 @@ import 'client_card/client_card_screen.dart';
 import 'clients_kpi.dart';
 import 'localization/admin_strings.dart';
 import 'strings.dart';
+import 'control_palette.dart';
+import '../net/server_caps.dart';
 
 /// Clients list (ref 130) over `GET /control/clients`: customers who placed orders,
 /// with order counts and first/last order activity. Phone, registration date and
@@ -295,7 +297,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
                   Text(
-                    all != null && !_remote && all.length >= 500
+                    all != null && !_remote && all.length >= ServerCaps.clients
                         ? s['cliCap']
                         : s['cliSubtitle'],
                     key: const Key('cli-subtitle'),
@@ -319,9 +321,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
           child: ClientKpis(
-            total: !_remote && all.length >= 500 ? '≥${all.length}' : '${_result?.total ?? all.length}',
-            active: '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
-            recent: '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
+            total: !_remote && all.length >= ServerCaps.clients ? '≥${all.length}' : '${_result?.total ?? all.length}',
+            active: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$activeCount',
+            recent: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$newCount',
             blocked: widget.access?.clients?.blockedTotal,
           ),
         ),
@@ -533,14 +535,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 children: [
                   CircleAvatar(
                     radius: 21,
-                    backgroundColor: const Color(0xFF7939E4)
+                    backgroundColor: controlViolet
                         .withValues(alpha: 0.14),
                     child: Text(
                       _initials(c),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF7939E4),
+                        color: controlViolet,
                       ),
                     ),
                   ),
@@ -645,14 +647,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     children: [
                       CircleAvatar(
                         radius: 17,
-                        backgroundColor: const Color(0xFF7939E4)
+                        backgroundColor: controlViolet
                             .withValues(alpha: 0.14),
                         child: Text(
                           _initials(c),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF7939E4),
+                            color: controlViolet,
                           ),
                         ),
                       ),

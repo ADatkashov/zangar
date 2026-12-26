@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'models.dart';
 import 'disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Control disputes 067-073 over `/api/v1/control/dispute-cases`: paged queue and history, the card with evidence and the
 /// decision with an optional refund. The decision needs a client-generated UUID key (reuse it when retrying the same submit).
@@ -200,7 +201,7 @@ class HttpDisputeCasesApi implements DisputeCasesApi {
   HttpDisputeCasesApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 30),
+    this.timeout = ControlTimeouts.money,
   });
 
   final String baseUrl;

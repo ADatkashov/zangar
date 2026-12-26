@@ -5,6 +5,7 @@ import '../reviews/reviews_api.dart';
 import 'orders_screen.dart' show orderStatusLabel;
 import 'localization/wire_strings.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Header of the review card (slot 078, ref-125): back, review title with the order number, the publication badge and prev / next
 /// within the loaded page. [detail] is null while loading.
@@ -120,7 +121,7 @@ class ReviewDetailBody extends StatelessWidget {
                     for (var i = 1; i <= 5; i++)
                       Icon(
                         i <= r.rating ? Icons.star : Icons.star_border,
-                        color: const Color(0xfff59e0b),
+                        color: controlAmber,
                         size: 21,
                       ),
                     Text('  ${r.rating}/5', style: t.titleMedium),

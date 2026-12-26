@@ -4,17 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../section_layout.dart';
+import '../control_palette.dart';
 
-const anaViolet = Color(0xFF7939E4);
-const anaGreen = Color(0xFF2FA46E);
-const anaAmber = Color(0xFFF59E0B);
+const anaViolet = controlViolet;
+const anaGreen = controlGreen;
+const anaAmber = controlAmber;
 
 /// Categorical palette for donut slices (primary violet first, neutral grey last for "other").
 const anaPalette = <Color>[
-  Color(0xFF7939E4),
+  controlViolet,
   Color(0xFF3B82F6),
   Color(0xFF14B8A6),
-  Color(0xFFF59E0B),
+  controlAmber,
   Color(0xFFEC4899),
 ];
 const anaOtherColor = Color(0xFF9AA1AD);

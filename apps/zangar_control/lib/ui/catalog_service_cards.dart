@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Compact (phone) rendering of the services list: one card per service with the
 /// category pill, price, status and the featured/publish controls (ref-106 columns).
@@ -37,7 +38,7 @@ class CatalogServiceCards extends StatelessWidget {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     return ListView.separated(
       key: const Key('cat-services-list'),
       padding: const EdgeInsets.all(ZSpace.md),

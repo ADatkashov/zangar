@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Settings read models and maintenance controls (slots 112, 115, 117) over `/api/v1/control/settings`. Integration
 /// statuses are connected | sandbox | not_configured | external | not_available and are shown as such, never as a
@@ -40,7 +41,7 @@ class HttpPlatformSettingsApi implements PlatformSettingsApi {
   HttpPlatformSettingsApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
 
   final String baseUrl;

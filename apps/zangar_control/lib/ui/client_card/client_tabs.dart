@@ -13,7 +13,7 @@ String _when(AdminStrings s, DateTime t) => formatWhen(s.lang, t.toLocal());
 String clientOrderPrice(Strings s, ClientOrder o) {
   final amount = o.priceFrom;
   if (amount == null) return '—';
-  final symbol = (o.currency ?? 'KZT') == 'KZT' ? '₸' : o.currency!;
+  final symbol = currencySymbol(o.currency);
   final grouped = groupAmount(amount);
   return switch (o.priceType) {
     'fixed' => '$grouped $symbol',

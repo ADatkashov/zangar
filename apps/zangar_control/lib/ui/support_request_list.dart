@@ -5,6 +5,7 @@ import '../support/support_api.dart';
 import 'strings.dart';
 
 import 'support_labels.dart';
+import 'control_palette.dart';
 
 IconData _categoryIcon(String c) => switch (c) {
   'payment' => Icons.payment_outlined,
@@ -119,7 +120,7 @@ class SupportRequestList extends StatelessWidget {
                     flex: 18,
                     child: Row(
                       children: [
-                        Icon(_categoryIcon(r.category), size: 16, color: const Color(0xFF7939E4)),
+                        Icon(_categoryIcon(r.category), size: 16, color: controlViolet),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(

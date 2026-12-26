@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../ui/control_palette.dart';
 
 /// Smooth area chart of daily order counts (ref 060 «Динамика заказов»): violet line,
 /// gradient fill, light gridlines, and the maximum point marked with its value.
@@ -50,7 +51,7 @@ class OrderDynamicsPainter extends CustomPainter {
     final shader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [Color(0xFF7939E4), Color(0xFF7939E4)],
+      colors: [controlViolet, controlViolet],
     ).createShader(Offset.zero & size);
     canvas.drawPath(
       fill,
@@ -59,8 +60,8 @@ class OrderDynamicsPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0xFF7939E4).withValues(alpha: 0.32),
-            const Color(0xFF7939E4).withValues(alpha: 0.03),
+            controlViolet.withValues(alpha: 0.32),
+            controlViolet.withValues(alpha: 0.03),
           ],
         ).createShader(Offset.zero & size),
     );
@@ -78,7 +79,7 @@ class OrderDynamicsPainter extends CustomPainter {
       if (values[i] > values[maxIndex]) maxIndex = i;
     }
     final p = point(maxIndex);
-    canvas.drawCircle(p, 5, Paint()..color = const Color(0xFF7939E4));
+    canvas.drawCircle(p, 5, Paint()..color = controlViolet);
     canvas.drawCircle(
       p,
       5,
@@ -91,7 +92,7 @@ class OrderDynamicsPainter extends CustomPainter {
       text: TextSpan(
         text: '${values[maxIndex]}',
         style: const TextStyle(
-          color: Color(0xFF7939E4),
+          color: controlViolet,
           fontSize: 13,
           fontWeight: FontWeight.w700,
           fontFamily: 'Manrope',

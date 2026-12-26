@@ -6,6 +6,8 @@ import '../ui/order_presentation.dart' show orderStatusKind, orderStatusLabel;
 import '../ui/strings.dart';
 import 'overview_stats.dart';
 import 'overview_painters.dart';
+import '../ui/control_palette.dart';
+import '../net/server_caps.dart';
 
 /// Share of [total] as «74,5%» (comma decimal for RU/KK, dot for EN — ref 060 style).
 String _percent(Strings s, int value, int total) {
@@ -52,8 +54,8 @@ class OverviewCharts extends StatelessWidget {
     final range = dashboardDates(now, period.$1, period.$2);
     Color colorFor(String status) => switch (orderStatusKind(status)) {
       ZStatusKind.pending => z.pending.fg,
-      ZStatusKind.confirmed => const Color(0xFF7939E4),
-      ZStatusKind.success => const Color(0xFF2FA46E),
+      ZStatusKind.confirmed => controlViolet,
+      ZStatusKind.success => controlGreen,
       ZStatusKind.declined => const Color(0xFF9AA1AD),
       ZStatusKind.danger => z.danger,
       ZStatusKind.neutral => z.muted,
@@ -72,7 +74,7 @@ class OverviewCharts extends StatelessWidget {
                 width: 9,
                 height: 9,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF7939E4),
+                  color: controlViolet,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -81,7 +83,7 @@ class OverviewCharts extends StatelessWidget {
             ],
           ),
           const SizedBox(height: ZSpace.md),
-          if (report == null && list.length >= 200)
+          if (report == null && list.length >= ServerCaps.orders)
             Text(s['dashCap'], style: t.bodySmall),
           if (counts.isEmpty)
             Text(s['dashNoOrders'], style: t.bodyMedium)

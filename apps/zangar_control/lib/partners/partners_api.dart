@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import 'performance.dart';
+import '../net/control_timeouts.dart';
 
 class Partner {
   const Partner({
@@ -156,7 +157,7 @@ class HttpPartnersApi implements PartnersApi, PerformanceApi {
     return PerformanceReport.fromJson(value as Map<String, dynamic>);
   }
 
-  HttpPartnersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpPartnersApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
 
   final String baseUrl;
   final AuthorizedSend send;

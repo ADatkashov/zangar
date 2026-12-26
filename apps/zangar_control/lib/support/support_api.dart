@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
+import '../net/control_timeouts.dart';
 
 /// One customer support request as returned to Control. The customer's identity is not exposed to the operator.
 class SupportRequest {
@@ -62,7 +63,7 @@ class HttpSupportApi implements SupportApi {
   HttpSupportApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
 
   final String baseUrl;

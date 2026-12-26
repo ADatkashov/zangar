@@ -23,7 +23,7 @@ String orderPrice(Strings s, ControlOrder o) {
   final amount = o.priceFrom;
   if (amount == null) return '—';
   final grouped = groupAmount(amount);
-  final symbol = (o.currency ?? 'KZT') == 'KZT' ? '₸' : o.currency!;
+  final symbol = currencySymbol(o.currency);
   return switch (o.priceType) {
     'fixed' => '$grouped $symbol',
     'from' => '${s['priceFromPrefix']} $grouped $symbol',

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// A Home banner as Control manages it (slots 083-084). Texts are trilingual;
 /// [cities] is the comma-separated slug list, null/empty means all cities.
@@ -85,7 +86,7 @@ abstract class BannersApi {
 }
 
 class HttpBannersApi implements BannersApi {
-  HttpBannersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpBannersApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;

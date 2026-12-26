@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// One message bubble of a support thread (ref 030).
 class SupportBubble extends StatelessWidget {
@@ -32,12 +33,12 @@ class SupportBubble extends StatelessWidget {
           CircleAvatar(
             radius: 17,
             backgroundColor: isClient
-                ? const Color(0xFF7939E4).withValues(alpha: 0.14)
-                : const Color(0xFF7939E4),
+                ? controlViolet.withValues(alpha: 0.14)
+                : controlViolet,
             child: Icon(
               isClient ? Icons.person_outline : Icons.support_agent_outlined,
               size: 18,
-              color: isClient ? const Color(0xFF7939E4) : Colors.white,
+              color: isClient ? controlViolet : Colors.white,
             ),
           ),
           const SizedBox(width: ZSpace.sm),
@@ -67,7 +68,7 @@ class SupportBubble extends StatelessWidget {
                   padding: const EdgeInsets.all(ZSpace.sm),
                   decoration: BoxDecoration(
                     color: isClient
-                        ? const Color(0xFF7939E4).withValues(alpha: 0.08)
+                        ? controlViolet.withValues(alpha: 0.08)
                         : z.card,
                     border: Border.all(color: z.outline.withValues(alpha: 0.6)),
                     borderRadius: BorderRadius.circular(14),

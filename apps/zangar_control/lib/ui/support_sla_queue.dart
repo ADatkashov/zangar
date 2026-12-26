@@ -10,6 +10,7 @@ import 'strings.dart';
 import 'support_labels.dart';
 import 'support_reply_screen.dart';
 import 'support_triage.dart';
+import 'control_palette.dart';
 
 /// Support queue with server-side filters, pagination, SLA state and assignee (ref 177 / 190, slots 072-075).
 class SupportSlaQueue extends StatefulWidget {
@@ -329,7 +330,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
               label: s['supSlaOpen'],
               value: '${st.open}',
               icon: Icons.inbox_outlined,
-              tint: const Color(0xFF7939E4),
+              tint: controlViolet,
             ),
             KpiTile(
               key: const Key('sla-overdue'),
@@ -343,7 +344,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
               label: s['supSlaAvg'],
               value: avg(),
               icon: Icons.timer_outlined,
-              tint: const Color(0xFF7939E4),
+              tint: controlViolet,
             ),
             KpiTile(
               key: const Key('sla-within'),
@@ -352,7 +353,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
                   ? '—'
                   : '${st.withinSlaPercent}%',
               icon: Icons.track_changes,
-              tint: const Color(0xFF2FA46E),
+              tint: controlGreen,
             ),
           ],
         ),

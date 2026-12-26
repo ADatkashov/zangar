@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../localization/admin_strings.dart';
+import '../control_palette.dart';
 
 /// Underlined top tab (same look as Analytics/Finance); announced as a selected button.
 class TopTab extends StatelessWidget {
@@ -12,7 +13,7 @@ class TopTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     return Semantics(
       button: true,
       selected: selected,
@@ -93,7 +94,7 @@ class RolePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const violet = Color(0xFF7939E4);
+    const violet = controlViolet;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -134,10 +135,10 @@ class InitialsAvatar extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFF7939E4).withValues(alpha: 0.14),
+      backgroundColor: controlViolet.withValues(alpha: 0.14),
       child: Text(
         initialsOf(name),
-        style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w700, color: const Color(0xFF7939E4)),
+        style: TextStyle(fontSize: radius * 0.7, fontWeight: FontWeight.w700, color: controlViolet),
       ),
     ),
   );

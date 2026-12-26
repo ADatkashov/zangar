@@ -3,8 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../partners/partners_api.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
-const _violet = Color(0xFF7939E4);
+const _violet = controlViolet;
 
 String specialistInitials(String name) {
   final parts = name
@@ -97,14 +98,14 @@ class SpecialistKpiRow extends StatelessWidget {
         s['spLinked'],
         '${all.where((g) => g.linked).length}',
         Icons.link,
-        const Color(0xFF2FA46E),
+        controlGreen,
       ),
       (
         'kpi-sp-unverified',
         s['spUnverified'],
         '${all.where((g) => !g.verified).length}',
         Icons.fact_check_outlined,
-        const Color(0xFFF59E0B),
+        controlAmber,
       ),
     ];
     if (compact) {

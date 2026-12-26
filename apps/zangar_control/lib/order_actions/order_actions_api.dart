@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
+import '../net/control_timeouts.dart';
 
 /// Operator actions on an order (slots 044, 045, 046; ADR-018) over `/api/v1/control/booking-requests/{id}`.
 /// Every mutation needs an explicit reason and a client-generated idempotency key (reuse the same key when retrying the
@@ -83,7 +84,7 @@ class HttpOrderActionsApi implements OrderActionsApi {
   HttpOrderActionsApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
 
   final String baseUrl;

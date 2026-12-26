@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 import '../events/events_api.dart';
 import '../shell/insights_api.dart';
+import '../net/control_timeouts.dart';
 part 'control_payment.dart';
 
 /// One order as Control sees it: every partner, no customer identity.
@@ -346,7 +347,7 @@ class HttpControlOrdersApi with InsightsFetch, EventsFetch implements LedgerApi,
   HttpControlOrdersApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
   @override final String baseUrl;
   @override final AuthorizedSend send;

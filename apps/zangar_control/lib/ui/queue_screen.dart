@@ -15,6 +15,7 @@ import 'wired/derive.dart';
 import 'kpi_tiles.dart';
 import 'queue_parts.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 
@@ -251,21 +252,21 @@ class _QueueScreenState extends State<QueueScreen> {
                 label: s['dspTotal'],
                 value: '${all.length}',
                 icon: Icons.inventory_2_outlined,
-                tint: const Color(0xFF7939E4),
+                tint: controlViolet,
               ),
               KpiTile(
                 key: const Key('kpi-dsp-open'),
                 label: s['dspOpen'],
                 value: '${countOf(DisputeStatus.open)}',
                 icon: Icons.flag_outlined,
-                tint: const Color(0xFF7939E4),
+                tint: controlViolet,
               ),
               KpiTile(
                 key: const Key('kpi-dsp-resolved'),
                 label: s['dspResolved'],
                 value: '${countOf(DisputeStatus.resolved)}',
                 icon: Icons.check_circle_outline,
-                tint: const Color(0xFF2FA46E),
+                tint: controlGreen,
               ),
               KpiTile(
                 key: const Key('kpi-dsp-rejected'),

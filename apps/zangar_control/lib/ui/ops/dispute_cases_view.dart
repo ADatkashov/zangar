@@ -12,6 +12,7 @@ import '../table/csv_export_button.dart';
 import '../table/table_kit.dart';
 import 'ops_parts.dart';
 import 'server_list.dart';
+import '../control_palette.dart';
 
 const _reasons = ['price', 'quality', 'no_show', 'damage', 'other'];
 
@@ -115,21 +116,21 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
                   s['dspTotal'],
                   all,
                   Icons.inventory_2_outlined,
-                  const Color(0xFF7939E4),
+                  controlViolet,
                 ),
                 kpi(
                   'kpi-dsp-open',
                   s['dspOpen'],
                   c?.open,
                   Icons.flag_outlined,
-                  const Color(0xFF7939E4),
+                  controlViolet,
                 ),
                 kpi(
                   'kpi-dsp-resolved',
                   s['dspResolved'],
                   c?.resolved,
                   Icons.check_circle_outline,
-                  const Color(0xFF2FA46E),
+                  controlGreen,
                 ),
                 kpi(
                   'kpi-dsp-rejected',

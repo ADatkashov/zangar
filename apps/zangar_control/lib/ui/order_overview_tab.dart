@@ -16,6 +16,7 @@ import 'order_presentation.dart';
 import 'order_stepper.dart';
 import 'orders_rows_views.dart' show SpecialistRating;
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Overview tab: address and map, service, assigned specialist, the status stepper and the key facts.
 class OrderOverviewTab extends StatelessWidget {
@@ -81,7 +82,7 @@ class OrderOverviewTab extends StatelessWidget {
             ),
             child: const Icon(
               Icons.build_outlined,
-              color: Color(0xFF7939E4),
+              color: controlViolet,
               size: 26,
             ),
           ),

@@ -5,6 +5,7 @@ import '../orders/orders_api.dart';
 import '../ui/order_presentation.dart' show orderStatusKind, orderStatusLabel;
 import '../ui/strings.dart';
 import 'overview_stats.dart';
+import '../ui/control_palette.dart';
 
 class LatestOrders extends StatelessWidget {
   const LatestOrders({
@@ -56,14 +57,14 @@ class LatestOrders extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF7939E4)
+                          color: controlViolet
                               .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.build_outlined,
                           size: 20,
-                          color: Color(0xFF7939E4),
+                          color: controlViolet,
                         ),
                       ),
                       const SizedBox(width: ZSpace.sm),

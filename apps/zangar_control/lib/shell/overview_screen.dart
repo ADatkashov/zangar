@@ -17,6 +17,7 @@ import 'overview_charts.dart';
 import 'overview_insights.dart';
 import 'overview_kpis.dart';
 import 'overview_queues.dart';
+import '../net/server_caps.dart';
 
 /// Dashboard (slot 006): KPIs and attention queues from the existing control lists.
 /// Prefer the server snapshot. Older servers can still render bounded list counts.
@@ -275,7 +276,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     title: s['queue'],
                     icon: Icons.flag_outlined,
                     count: _data.disputes,
-                    limit: 200,
+                    limit: ServerCaps.disputes,
                     onTap: widget.onDisputes,
                   ),
                 ),
@@ -286,7 +287,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     title: s['supportQueue'],
                     icon: Icons.support_agent_outlined,
                     count: _data.support,
-                    limit: 100,
+                    limit: ServerCaps.support,
                     onTap: widget.onSupport,
                   ),
                 ),

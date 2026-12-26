@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 typedef ApplicationData = Map<String, dynamic>;
 
@@ -12,7 +13,7 @@ class ApplicationsApi {
   final AuthorizedSend send;
 
   Future<Object?> _request(String path, {ApplicationData? body}) =>
-      controlJson(send, const Duration(seconds: 100), () {
+      controlJson(send, ControlTimeouts.coldStart, () {
         final request = http.Request(
           body == null ? 'GET' : 'POST',
           Uri.parse('$baseUrl/api/v1/control/business-applications$path'),
