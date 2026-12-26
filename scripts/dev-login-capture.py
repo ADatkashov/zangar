@@ -361,6 +361,11 @@ def _tap_tab(package, labels, ready, description, seconds=90):
 
 
 PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"}
+# The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
+PRO_CONFIRM_LABELS = {
+    "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
+    "Подтвердить",
+}
 PRO_JOB_DONE = {"Заказ успешно завершён"}
 PRO_ESTIMATE_PENDING_PREFIX = "Клиент ещё не ответил по цене"
 
@@ -465,7 +470,11 @@ def capture_pro_lifecycle(package, output):
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
         tap(action)
         time.sleep(2)
-        confirm = wait_for(package, lambda t: labelled(t, {"Подтвердить"}), f"Pro E2E step {step} confirmation", 60)
+        try:
+            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS), f"Pro E2E step {step} confirmation", 60)
+        except RuntimeError:
+            capture_png(screen(f"e2e-debug-step-{step}"))
+            raise
         tap(confirm)
         time.sleep(4)
         capture_png(screen(f"e2e-step-{step}"))
