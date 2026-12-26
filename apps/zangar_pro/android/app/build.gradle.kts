@@ -30,14 +30,6 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
-
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
-        }
-    }
 }
 
 kotlin {
@@ -53,6 +45,9 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Release signing shared by the four apps: debug key only for a DEV APK, otherwise the owner's keystore or no build.
+apply(from = rootDir.resolve("../../../scripts/android/release-signing.gradle"))
 
 // Standard Firebase configuration: the DEV project's google-services.json (public client config, never a service-account key)
 // sits next to this file. Without it the build still works and push stays disabled (the apps keep polling).

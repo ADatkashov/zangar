@@ -1,0 +1,138 @@
+name: Android release
+# Manual only. Builds store bundles (AAB) signed with the owner's upload key and stops there: nothing is uploaded to
+# Google Play or published anywhere; that stays the owner's manual action. Configure required reviewers on the
+# `android-release` environment (docs/mobile/ANDROID_SIGNING.md). No signed APK is produced: a downloadable,
+# installable production build would already be a distribution.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to build from the current main
+        type: choice
+        options: [all, client, business, pro, control]
+        default: all
+      confirm:
+        description: Type BUILD-PROD to confirm
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+env:
+  FLUTTER_VERSION: '3.50.1'
+  BUILD_NUMBER_OFFSET: '100'
+jobs:
+  gate:
+    name: Confirmation and green main gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      apps: ${{ steps.select.outputs.apps }}
+    steps:
+      - name: Require main and explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo "::error::run from main only"; exit 1; }
+          test "$CONFIRM" = BUILD-PROD || { echo "::error::confirmation text does not match"; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: select
+        env:
+          CHOICE: ${{ inputs.app }}
+        run: |
+          case "$CHOICE" in
+            client|business|pro|control) apps="[\"$CHOICE\"]" ;;
+            all) apps='["client","business","pro","control"]' ;;
+            *) echo "::error::unknown app"; exit 1 ;;
+          esac
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+      - name: Require a green main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPS: ${{ steps.select.outputs.apps }}
+        run: |
+          workflows=$(echo "$APPS" | jq -r '.[] + "-app.yml"' | tr '\n' ' ')
+          # shellcheck disable=SC2086
+          python3 scripts/ios/green_main.py --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" --latest $workflows
+  build:
+    name: Signed bundle (${{ matrix.app }})
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: android-release
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.gate.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Release keystore (fails with "not configured" without the secrets)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: python3 scripts/android/release.py keystore --out "$RUNNER_TEMP/zangar-release.keystore"
+      - name: PROD endpoints must exist and must not be DEV (fail closed)
+        env:
+          PROD_IDENTITY_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
+          PROD_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          PROD_KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
+          PROD_KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
+          PROD_KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
+          PROD_KUNDE_TILE_URL: ${{ vars.PROD_KUNDE_TILE_URL }}
+        run: python3 scripts/ios/prod_config.py check
+      - name: Never ship the DEV Firebase config
+        env:
+          APP: ${{ matrix.app }}
+          PROD_GOOGLE_SERVICES_JSON: ${{ vars.PROD_GOOGLE_SERVICES_JSON }}
+        run: python3 scripts/android/release.py firebase --app "$APP"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+      - name: Build signed app bundle
+        working-directory: apps/zangar_${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+          ZANGAR_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zangar-release.keystore
+          ZANGAR_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ZANGAR_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ZANGAR_ISSUER: ${{ vars.PROD_IDENTITY_ISSUER }}
+          ZANGAR_HOME_SERVICES_URL: ${{ vars.PROD_HOME_SERVICES_URL }}
+          KUNDE_WEB_URL: ${{ vars.PROD_KUNDE_WEB_URL }}
+          KUNDE_SEARCH_URL: ${{ vars.PROD_KUNDE_SEARCH_URL }}
+          KUNDE_ROUTING_URL: ${{ vars.PROD_KUNDE_ROUTING_URL }}
+          KUNDE_TILE_URL: ${{ vars.PROD_KUNDE_TILE_URL }}
+        run: |
+          export ZANGAR_ANDROID_KEY_ALIAS="zangar-$APP-upload"
+          flutter pub get
+          flutter build appbundle --release --build-number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))" --dart-define=ZANGAR_ENV=PROD --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=KUNDE_MAPS_PRODUCTION=true --dart-define=KUNDE_WEB_URL="$KUNDE_WEB_URL" --dart-define=KUNDE_SEARCH_URL="$KUNDE_SEARCH_URL" --dart-define=KUNDE_ROUTING_URL="$KUNDE_ROUTING_URL" --dart-define=KUNDE_TILE_URL="$KUNDE_TILE_URL"
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/zangar-release.keystore"
+      - name: The bundle must carry the upload certificate, not the debug one
+        working-directory: apps/zangar_${{ matrix.app }}/build/app/outputs/bundle/release
+        run: |
+          certificate=$(keytool -printcert -jarfile app-release.aab)
+          grep -q 'SHA256:' <<< "$certificate" || { echo "::error::the bundle is not signed"; exit 1; }
+          ! grep -q 'CN=Android Debug' <<< "$certificate" || { echo "::error::signed with the debug key"; exit 1; }
+          grep -E 'Owner:|SHA1:|SHA256:' <<< "$certificate" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum app-release.aab | tee app-release.aab.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zangar-${{ matrix.app }}-release-aab
+          path: |
+            apps/zangar_${{ matrix.app }}/build/app/outputs/bundle/release/app-release.aab
+            apps/zangar_${{ matrix.app }}/build/app/outputs/bundle/release/app-release.aab.sha256
+          retention-days: 3
+          if-no-files-found: error
