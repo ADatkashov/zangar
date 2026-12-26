@@ -20,9 +20,14 @@ import org.springframework.web.bind.annotation.*;
 @org.springframework.context.annotation.Profile("!setup")
 @RestController
 class ControlGateway {
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    /** Stays below the Control app's cold-start deadline, so the browser still gets this gateway's answer. */
+    private static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(90);
+    private static final int MAX_BODY_BYTES = 1_048_576;
+
     private final String backend;
     private final ControlAccess access;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER).build();
 
     @Bean static JwtDecoder controlDecoder(@Value("${control.issuer}") String issuer) {
@@ -53,14 +58,14 @@ class ControlGateway {
         }
         String query = request.getQueryString();
         try {
-            byte[] body = request.getInputStream().readNBytes(1_048_577);
-            if (body.length > 1_048_576) return ResponseEntity.status(413).build();
+            byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+            if (body.length > MAX_BODY_BYTES) return ResponseEntity.status(413).build();
             if (body.length > 0 && (request.getContentType() == null
                     || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType())))) {
                 return ResponseEntity.status(415).build();
             }
             var builder = HttpRequest.newBuilder(URI.create(backend + path + (query == null ? "" : "?" + query)))
-                    .timeout(Duration.ofSeconds(90)).header("Accept", "application/json")
+                    .timeout(UPSTREAM_TIMEOUT).header("Accept", "application/json")
                     .header("Authorization", "Bearer " + authorized.getAccessToken().getTokenValue());
             if (body.length > 0) builder.header("Content-Type", "application/json");
             for (String name : List.of("Idempotency-Key", "If-Match", "Accept-Language")) {
