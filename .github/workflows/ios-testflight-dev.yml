@@ -48,7 +48,7 @@ jobs:
       apps: ${{ steps.select.outputs.apps }}
       publish: ${{ steps.green.outputs.publish }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: select
         env:
           TRIGGER: ${{ github.event.workflow_run.name }}
@@ -96,7 +96,7 @@ jobs:
     outputs:
       apps: ${{ steps.prepare.outputs.apps }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.gate.outputs.sha }}
       - id: check
@@ -130,7 +130,7 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.prepare.outputs.apps) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.gate.outputs.sha }}
           persist-credentials: false
