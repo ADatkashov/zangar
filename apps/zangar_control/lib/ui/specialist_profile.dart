@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -196,6 +197,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
         TextField(
           key: const Key('sp-link-subject'),
           controller: _subject,
+          inputFormatters: [LengthLimitingTextInputFormatter(128)],
           decoration: InputDecoration(
             labelText: s['spLinkSubject'],
             isDense: true,

@@ -175,6 +175,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           TextField(
                             key: const Key('method-brand'),
                             controller: _brand,
+                            inputFormatters: [LengthLimitingTextInputFormatter(40)],
                             style: zHomeText(size: u(29), color: c.ink),
                             decoration: InputDecoration(labelText: s['methodBrand'], labelStyle: zHomeText(size: u(27), color: c.hint)),
                           ),
