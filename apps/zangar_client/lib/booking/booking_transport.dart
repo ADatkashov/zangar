@@ -58,13 +58,21 @@ class BookingTransport {
     throw BookingApiException(res.statusCode, code, cid);
   }
 
-  /// The signed-in user's city, asked every time so nothing carries over between accounts. Null without a profile.
-  Future<String?> profileCity() async {
+  /// The signed-in user's city, asked every time so nothing carries over between accounts; [fallback] without one.
+  Future<String> profileCity(String fallback) async {
     try {
-      return (await json(() => get(uri('/api/v1/me/profile'))) as Map<String, dynamic>)['city'] as String?;
+      return (await json(() => get(uri('/api/v1/me/profile'))) as Map<String, dynamic>)['city'] as String? ?? fallback;
     } on BookingApiException catch (e) {
-      if (e.status == 401 || e.status == 404) return null; // guest, or no profile
+      if (e.status == 401 || e.status == 404) return fallback; // guest, or no profile
       rethrow;
+    }
+  }
+
+  /// Loads, one by one, the services that bookings name and [known] does not hold.
+  Future<void> loadMissing(List<dynamic> bookings, Iterable<String> known, Future<Object> Function(String id) load) async {
+    final ids = {for (final b in bookings) (b as Map<String, dynamic>)['serviceId'] as String};
+    for (final id in ids.difference(known.toSet())) {
+      await load(id);
     }
   }
 
