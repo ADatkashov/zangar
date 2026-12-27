@@ -26,6 +26,19 @@ class MonitoringController {
         Map.entry("db", "min(pg_up)"),
         Map.entry("p95", "histogram_quantile(0.95,sum by(le)(rate(http_server_requests_seconds_bucket{job=~\"home-services|beauty\"}[5m])))"),
         Map.entry("alerts", "count(ALERTS{alertstate=\"firing\"}) or vector(0)"),
+        Map.entry("critical", "count(ALERTS{alertstate=\"firing\",severity=\"critical\"}) or vector(0)"),
+        Map.entry("warning", "count(ALERTS{alertstate=\"firing\",severity=\"warning\"}) or vector(0)"),
+        Map.entry("sessions", "sum(zangar_realtime_sessions)"),
+        Map.entry("listener", "min(zangar_realtime_listener_up)"),
+        Map.entry("outbox", "max(notifications_outbox_oldest_seconds)"),
+        Map.entry("queue", "sum(notifications_outbox_pending)"),
+        Map.entry("push", "sum(increase(notifications_push_total{result=\"FAILED\"}[15m]))"),
+        Map.entry("sms", "sum(increase(zangar_sms_events_total{outcome=\"failed\"}[15m]))"),
+        Map.entry("providers", "min(zangar_provider_up)"),
+        Map.entry("client", "sum(increase(zangar_mobile_crashes_total{app=\"client\"}[15m]))"),
+        Map.entry("business", "sum(increase(zangar_mobile_crashes_total{app=\"business\"}[15m]))"),
+        Map.entry("pro", "sum(increase(zangar_mobile_crashes_total{app=\"pro\"}[15m]))"),
+        Map.entry("control", "sum(increase(zangar_mobile_crashes_total{app=\"control\"}[15m]))"),
         Map.entry("day", "100 * min(avg_over_time(up{job=\"home-services\"}[24h]))")
     );
     private static final String QUERY = QUERIES.entrySet().stream()

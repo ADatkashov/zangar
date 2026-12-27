@@ -54,30 +54,62 @@ class _MonitoringState extends State<MonitoringScreen> {
           };
           String number(String key, int decimals, String unit) =>
               values[key] is num ? '${(values[key] as num).toStringAsFixed(decimals)}$unit' : missing;
+          String overview() {
+            if ((values['critical'] as num? ?? 0) > 0) {
+              return tr('Критическое состояние', 'Критикалық күй', 'Critical');
+            }
+            if ((values['warning'] as num? ?? 0) > 0) {
+              return tr('Есть отклонения', 'Ауытқулар бар', 'Degraded');
+            }
+            const sources = ['home', 'beauty', 'identity', 'bff', 'db'];
+            if (sources.any((key) => values[key] == 0)) {
+              return tr('Есть отклонения', 'Ауытқулар бар', 'Degraded');
+            }
+            return sources.every((key) => values[key] == 1) &&
+                values['critical'] == 0 && values['warning'] == 0
+                ? status('home') : missing;
+          }
           final rows = {
+            tr('Состояние источников', 'Көздердің күйі', 'Source health'): overview(),
             'Home Services': status('home'),
             'Beauty': status('beauty'),
             'Keycloak': status('identity'),
             'Control BFF': status('bff'),
             'PostgreSQL': status('db'),
+          };
+          final operations = {
             'API p95 · 5 min': number('p95', 3, ' s'),
+            'WebSocket · ${tr('соединения', 'қосылымдар', 'connections')}': number('sessions', 0, ''),
+            'Realtime · PostgreSQL LISTEN': status('listener'),
+            tr('Очередь Push', 'Push кезегі', 'Push queue'): number('queue', 0, ''),
+            tr('Возраст очереди', 'Кезек жасы', 'Oldest pending'): number('outbox', 0, ' s'),
+            tr('Ошибки Push за 15 мин', '15 минуттағы Push қателері', 'Push failures · 15 min'): number('push', 0, ''),
+            tr('Ошибки SMS за 15 мин', '15 минуттағы SMS қателері', 'SMS failures · 15 min'): number('sms', 0, ''),
+            tr('Внешние сервисы', 'Сыртқы сервистер', 'External providers'): status('providers'),
             tr('Активные оповещения', 'Белсенді ескертулер', 'Firing alerts'): number('alerts', 0, ''),
             tr('Доступность метрик Home за сутки', 'Home метрикаларының тәуліктік қолжетімділігі', 'Home scrape availability · 24 h'): number('day', 2, '%'),
           };
+          Widget group(String title, Map<String, String> entries) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: ZSpace.md),
+              ZCard(child: Column(children: [
+                for (final row in entries.entries)
+                  ListTile(contentPadding: EdgeInsets.zero, title: Text(row.key), subtitle: Text(row.value)),
+              ])),
+              const SizedBox(height: ZSpace.md),
+            ],
+          );
           return ListView(
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
-              Text(tr('Доступность источников метрик', 'Метрика көздерінің қолжетімділігі', 'Metric source availability'),
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: ZSpace.md),
-              ZCard(child: Column(children: [
-                for (final row in rows.entries)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(row.key),
-                    subtitle: Text(row.value),
-                  ),
-              ])),
+              group(tr('Доступность источников метрик', 'Метрика көздерінің қолжетімділігі', 'Metric source availability'), rows),
+              group(tr('Операции', 'Операциялар', 'Operations'), operations),
+              group(tr('Сбои приложений за 15 мин', '15 минуттағы қолданба ақаулары', 'App crashes · 15 min'), {
+                for (final app in ['client', 'business', 'pro', 'control'])
+                  'ZANGAR ${app[0].toUpperCase()}${app.substring(1)}': number(app, 0, ''),
+              }),
               TextButton.icon(
                 onPressed: () => setState(() => snapshot = load()),
                 icon: const Icon(Icons.refresh),
