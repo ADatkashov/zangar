@@ -52,6 +52,13 @@ class RequiredTest(unittest.TestCase):
         self.assertNotIn("manual.yml", got)
         self.assertNotIn("architecture.yml", got)
 
+    def test_mobile_package_consumers(self):
+        real = load_workflows()
+        apps = {f"{role}-app.yml" for role in ("client", "business", "pro", "control")}
+        self.assertEqual(apps, apps.intersection(required_workflows(real, ["packages/zangar_device/lib/x.dart"])))
+        self.assertEqual({"client-app.yml", "pro-app.yml"},
+                         apps.intersection(required_workflows(real, ["packages/zangar_calendar/ios/x.swift"])))
+
     def test_real_workflows_parse_and_client_depends_on_push(self):
         real = load_workflows()
         self.assertIn("client-app.yml", required_workflows(real, ["packages/zangar_push/pubspec.yaml"]))

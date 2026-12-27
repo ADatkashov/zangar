@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="inbox" android:enabled="true"
+        android:shortcutShortLabel="@string/zangar_shortcut_inbox">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="kz.zangar.zangar_client"
+            android:targetClass="kz.zangar.zangar_client.MainActivity"
+            android:data="/client/inbox"/>
+    </shortcut>
+</shortcuts>

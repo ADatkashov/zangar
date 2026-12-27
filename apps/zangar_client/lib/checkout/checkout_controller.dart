@@ -343,7 +343,7 @@ class CheckoutController extends ChangeNotifier {
     }
     PickedPhoto? picked;
     try {
-      picked = await picker.forOffer(offer.id).pick(source);
+      picked = await picker.scopedTo('offer.${offer.id}').pick(source);
     } on Object {
       if (_disposed) return;
       notice = 'coPhotoPickFailed';

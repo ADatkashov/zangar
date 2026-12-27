@@ -22,6 +22,9 @@ def affected(paths):
     for path in paths:
         if path.endswith(".md") or path in NOT_BUILD_INPUTS:
             continue
+        if path.startswith("packages/zangar_calendar/"):
+            hit.update(("client", "pro"))
+            continue
         if path in SHARED_FILES or path.startswith(SHARED_PREFIXES):
             return list(APPS)
         for app in APPS:

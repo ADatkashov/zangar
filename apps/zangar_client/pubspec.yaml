@@ -34,6 +34,8 @@ dependencies:
   cached_network_image: ^4.1.2
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_calendar:
+    path: ../../packages/zangar_calendar
   zangar_device:
     path: ../../packages/zangar_device
   zangar_design:

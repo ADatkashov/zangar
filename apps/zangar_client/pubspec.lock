@@ -1290,6 +1290,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_calendar:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_calendar"
+      relative: true
+    source: path
+    version: "0.1.0"
   zangar_design:
     dependency: "direct main"
     description:

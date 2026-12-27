@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'auth/keystore_store.dart';
+import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -86,6 +87,11 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _disposeLinks = installDeviceLinks(
+      role: 'control', host: verifiedLinkHost, lock: widget.lock, auth: widget.auth,
+      signedIn: () => widget.auth.phase == ControlAuthPhase.signedIn,
+      open: (uri) => unawaited(openDestination(ControlDestination.fromUri(uri))),
+    );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_onAuth);
@@ -95,6 +101,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposeLinks?.call();
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
@@ -106,6 +113,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && widget.auth.phase == ControlAuthPhase.signedIn) unawaited(widget.push?.resume());
   }
 
+  void Function()? _disposeLinks;
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
 
@@ -163,7 +171,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
-      navigatorKey: _navigator,
+      initialRoute: widget.lock == null ? null : '/',
+        navigatorKey: _navigator,
       navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,

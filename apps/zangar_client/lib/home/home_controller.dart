@@ -7,14 +7,18 @@ import '../booking/models.dart';
 import '../shell/city_api.dart';
 import 'home_api.dart';
 import 'home_models.dart';
+import 'offline_categories.dart';
 
-/// State of the Home screen. All data comes from the server; nothing is persisted on the phone (favourites live in PostgreSQL, so they
+/// State of the Home screen. All data comes from the server; only guest category labels are cached offline (favourites live in PostgreSQL, so they
 /// survive a restart and follow the account). A favourite tap is shown at once and rolled back when the server refuses it.
 class HomeController extends ChangeNotifier {
-  HomeController(this._api, {this._guestCities, this._guestRecent, this._isGuest = _never});
+  HomeController(this._api, {this._offline, this._guestCities, this._guestRecent, this._isGuest = _never});
 
   static bool _never() => false;
 
+  final OfflineCategories? _offline;
+  CategorySnapshot? _snapshot;
+  CategorySnapshot? get snapshot => _isGuest() ? _snapshot : null;
   final HomeApi _api;
   final GuestCityStore? _guestCities;
   final GuestRecentStore? _guestRecent;
@@ -58,6 +62,7 @@ class HomeController extends ChangeNotifier {
     _touched.removeWhere((id) => !_inFlight.contains(id)); // a write still on its way stays the newest truth
     _lang = lang;
     if (!silent) {
+      _snapshot = null;
       _loading = true;
       _error = null;
       notifyListeners();
@@ -65,14 +70,22 @@ class HomeController extends ChangeNotifier {
     try {
       final d = await _fetch(lang);
       if (mine != _generation) return;
+      unawaited(_offline?.save(d, lang, _guestCity));
       // A tap made after this read began is newer than the response: keep what the user chose.
       _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
       _chosen = null; // the answer names the city from here on
       _cityOfPreviousSession = false;
       _data = d.withFavorites({for (final id in _touched) id: ?_latest[id]});
+      _snapshot = null;
       _error = null;
     } on Object catch (e) {
       if (mine != _generation) return;
+      if (_data == null && _guestCity != null && _offline != null) {
+        final city = _guestCity;
+        final cached = await _offline.fallback(e, lang, city);
+        if (mine != _generation) return;
+        if (city == _guestCity) _snapshot = cached;
+      }
       if (!silent) _error = e;
     } finally {
       if (mine == _generation) {
@@ -113,6 +126,7 @@ class HomeController extends ChangeNotifier {
   /// Applies a city the picker has saved: it counts at once, whether or not Home can be reloaded, and the
   /// previous city's content is not shown under it.
   Future<void> selectCity(CityOption city) async {
+    _snapshot = null;
     _chosen = city;
     if (_data?.city.slug != city.slug) _data = null;
     if (_isGuest()) await _guestCities?.setGuestCity(city.slug);
@@ -237,6 +251,7 @@ class HomeController extends ChangeNotifier {
 
   void clear() {
     _generation++;
+    _snapshot = null;
     _epoch++;
     _favoriteFailed = false;
     _confirmed.clear();

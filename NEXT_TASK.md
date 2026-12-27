@@ -1,5 +1,11 @@
 # Next task
 
+## Mobile device integration
+
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Next check native CI for mobile/routes-calendar at the current head.
+
+See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
+
 ## Biometric app lock for all four apps, 2026-12-27
 - Owner confirmed passkey works on a real Samsung. Passkey and Keycloak code, realm and image are unchanged.
 - New shared package `packages/zangar_app_lock` (local_auth plus a small native enrolment marker): one-time offer after sign-in, unlock on start and after 2 minutes in the background, on/off in Profile -> Security, RU/KK/EN, light/dark. Details and limits in its README.
@@ -12,8 +18,11 @@
 - Branch `claude/eager-davinci-oic9rp`: Home Services V82 (home blocks, management API, special offers, cache), Control «Управление главным экраном», Client Home to `design/home-services/client/home-2026-12-26.png`.
 - Local: Home Services `gradlew test` green; Flutter Client 459, Business 279, Pro 360, Control 423, design 70 tests, 0 failures; quality gates and `tests/` green. Client order goldens updated for the new bottom bar.
 - A special offer is a real price cut on a fixed-price service, funded by the partner (Control requires the agreement note). Promo codes are still not applied to payments.
-- Not done: nothing deployed; no DEV check or DEV screenshots; DEV has no curated Home content.
-- Next: PR green and merge → deploy Home Services DEV → APKs → `dev-app-login-capture` (client, control).
+- Merged: #986 (feature), #992/#993 (DEV capture of the whole Home), #994 (one section header height, Control section capture).
+- DEV (2026-12-27): Home Services image `sha256:8d5a18f8e30477117a498b47f6bbf43b8b30d6d2295ba250381329912ec868ac` (from 9ac9db5); migrate run 52075797667 (V82), deploy 52075984633, smoke 52076717436.
+- DEV screenshots: guest Client Home, whole screen, light and dark, run 52104306049 (APK run 52102430486, main d20d0c1); Control «Главный экран» blocks tab, light and dark, run 52104308169 (APK run 52102430497).
+- Not verified on DEV: signed-in Home (order again, personal blocks) — the emulator went offline right after sign-in in runs 52079358697 and 52080420057; saving a change in Control and seeing it in Client; seasonal and offers (no DEV content). iOS is checked by CI build and launch only.
+- Next: add curated Home content in DEV Control, change a block and confirm the Client shows it; capture the signed-in Home.
 
 ## Passkeys for Client, Business and Pro, 2026-12-26
 - Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
