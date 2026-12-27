@@ -24,7 +24,7 @@ Stage 5 on DEV, 2026-12-27:
 - Smoke 52132810495 passed with sockets for client, business, Control and Pro: signals and REST replay, en-route location (read by the client, ends on arrival), a second client received nothing, a Control operator without `ORDERS_READ` received no order.
 - Android emulator sign-in with APKs from `b72dca9`: Client 52133050978, Pro 52133056544, Control 52133059267 passed; Business 52133053766 signed in and captured Orders and Team, then the emulator crashed. The server counted a STOMP connection for each app (19 = 15 smoke sockets + 4).
 
-Not verified: a screen updating by itself while a second app changes the order, Control Web (the DEV BFF still runs the 2026-12-17 build), the Android location card and sharing control (no DEV order was on the way), physical devices, real GPS and permission dialogs. iOS is CI build and launch only.
+Not verified: a screen updating by itself while a second app changes the order, signed-in Control Web (redeployed on 2026-12-27 from main `669f2bbe`; only anonymous responses checked), the Android location card and sharing control (no DEV order was on the way), physical devices, real GPS and permission dialogs. iOS is CI build and launch only.
 
 Known limits:
 - Master availability is not sent to clients, so booking slot pickers still rely on the server refusing a taken slot.

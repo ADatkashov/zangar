@@ -6,7 +6,9 @@
 - Merged as `b72dca9` (#999); smoke and logging follow-ups #1002, #1003, #1004, #1006.
 - DEV: V83 migrated, Home Services deployed, realtime smoke 52132810495 passed; all four Android apps signed in and opened a socket. Runs, digests and limits: stage 5 in the plan.
 - Not Production Ready. Not verified: live refresh seen between two apps on screen, Control Web, location UI screenshots, physical devices and GPS.
-- Next: redeploy the Control BFF (Render `zangar-control-dev` deploys by hand from `deploy/control-dev`, last moved 2026-12-17; needs the owner's or the Control lane's go-ahead), then check Control Web; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
+- Control Web redeployed with the owner's go-ahead: main merged into `deploy/control-dev` (`053558a6`, same tree as main `669f2bbe`), Render deploy `dep-dcokagrtqb8s7383qiig` live. Checked: page 200, sign-in redirects to Identity, `/ws` and `/control/session` 401 without a session. Signed-in web not checked.
+- DEV APKs from main `8613c4b` given to the owner for a phone check: Client 52139936443, Business 52139936360, Pro 52139936514, Control 52139936352.
+- Next: owner's phone results; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
 
 ## Mobile device integration
 
