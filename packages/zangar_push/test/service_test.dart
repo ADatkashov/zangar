@@ -213,6 +213,21 @@ void main() {
     expect(foreground.length, 2);
   });
 
+  test('a suppressed foreground message shows no system notification but is still synced', () async {
+    await s.start();
+    await s.signedIn();
+    s.suppressForeground = (m) => m.action == 'order_message' && m.bookingId == 'b1';
+    t.fg.add(msg('m1', action: 'order_message'));
+    t.fg.add(msg('m2', action: 'assign'));
+    await Future<void>.delayed(Duration.zero);
+    expect(t.shown.map((m) => m.eventId), ['m2']);
+    expect(foreground.map((m) => m.eventId), ['m1', 'm2']);
+    s.suppressForeground = null;
+    t.fg.add(msg('m3', action: 'order_message'));
+    await Future<void>.delayed(Duration.zero);
+    expect(t.shown.map((m) => m.eventId), ['m2', 'm3']);
+  });
+
   test('foreground messages are dropped while nobody is signed in', () async {
     await s.start();
     t.fg.add(msg('e1'));

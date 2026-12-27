@@ -5,8 +5,10 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../order_actions/order_actions_api.dart';
+import '../order_actions/order_chat_api.dart';
 import '../disputes/models.dart';
 import '../realtime/live.dart';
+import 'order_chat_review_card.dart';
 import 'strings.dart';
 
 String _kindLabel(Strings s, String kind) {
@@ -19,8 +21,8 @@ String _kindLabel(Strings s, String kind) {
 }
 
 /// Communications of an order (044): what the server stores (events, dispute/support threads, call requests, operator
-/// actions, internal notes). There is no client–specialist chat in an order, and the tab says so. Reading needs
-/// ORDERS_READ, adding a note DISPUTES_RESOLVE.
+/// actions, internal notes), plus the private chat on request (CHAT_REVIEW). Reading needs ORDERS_READ, adding a note
+/// DISPUTES_RESOLVE.
 class OrderCommunicationsTab extends StatefulWidget {
   const OrderCommunicationsTab({
     super.key,
@@ -136,6 +138,14 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
           style: t.bodySmall?.copyWith(color: z.muted),
         ),
         const SizedBox(height: ZSpace.md),
+        if (AccessScope.can(context, Perm.chatReview) &&
+            widget.api is OrderChatReviewApi) ...[
+          OrderChatReviewCard(
+            orderId: widget.orderId,
+            api: widget.api as OrderChatReviewApi,
+          ),
+          const SizedBox(height: ZSpace.md),
+        ],
         if (AccessScope.can(context, Perm.disputesResolve)) ...[
           TextField(
             key: const Key('comm-note'),

@@ -137,5 +137,9 @@ GRANT SELECT, INSERT, UPDATE ON home_collection, home_special_offer TO :runtime_
 -- Realtime signals (V83): written by triggers in the writer's transaction, read for delivery and replay, purged by age.
 GRANT SELECT, INSERT, DELETE ON realtime_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE realtime_event_id_seq TO :runtime_role;
+-- Order chat (V84): messages are append-only, receipts only move forward.
+GRANT SELECT, INSERT ON order_chat_message TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON order_chat_receipt TO :runtime_role;
+GRANT USAGE ON SEQUENCE order_chat_message_seq_seq TO :runtime_role;
 -- Specialist location on the way (V83): the latest point only, removed when the trip ends or sharing stops.
 GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_location TO :runtime_role;

@@ -10,6 +10,7 @@ import 'auth/keystore_store.dart';
 import 'auth/pro_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'jobs/chat_services.dart';
 import 'jobs/location_api.dart';
 import 'location/device_position.dart';
 import 'location/location_sharing.dart';
@@ -55,8 +56,9 @@ Future<void> main() async {
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
+  final chat = proChatServices(serviceUrl: AppConfig.homeServicesUrl, session: session, store: store);
   runApp(
-    ProApp(lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
+    ProApp(chat: chat, lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
   );
   await lock.whenUnlocked();
   await auth.bootstrap();

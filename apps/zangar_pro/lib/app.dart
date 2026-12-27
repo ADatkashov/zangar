@@ -5,6 +5,7 @@ import 'auth/keystore_store.dart';
 import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
@@ -18,6 +19,7 @@ import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
+import 'ui/job_chat_route.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/pro_live_host.dart';
@@ -126,7 +128,11 @@ class ProApp extends StatefulWidget {
     this.lock,
     this.realtime,
     this.sharing,
+    this.chat,
   });
+  /// Order chat with the client (null in tests that do not use it: the job screen then has no chat entry).
+  final ChatServices? chat;
+
   /// Live updates and opt-in location sharing; null in tests: screens reload as before.
   final RealtimeClient? realtime;
   final LocationSharing? sharing;
@@ -178,7 +184,12 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
-    widget.push?.onOpen = _openFromPush;
+    widget.push
+      ?..onOpen = _openFromPush
+      ..onForeground = (m) {
+        if (m.action == orderMessageAction) widget.chat?.poke();
+      }
+      ..suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
     widget.auth.addListener(_onAuth);
     _onAuth();
   }
@@ -211,6 +222,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     } else if (phase != ProAuthPhase.signedIn && _phase == ProAuthPhase.signedIn) {
       // Signed out or expired: no pushed screen (job, form, notifications) may stay above the sign-in page.
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
+      unawaited(widget.chat?.clear()); // private messages never stay for the next account
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
     }
     _phase = phase;
@@ -222,9 +234,15 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
       _pendingPush = m;
       return;
     }
-    if (_notificationsOpen) return; // already showing the feed: no duplicate screen
     final nav = _navigator.currentState;
     if (nav == null) return;
+    final chat = widget.chat;
+    final jobId = m.bookingId;
+    if (m.action == orderMessageAction && jobId != null && chat != null) {
+      unawaited(openJobChatFromPush(nav, chat: chat, api: widget.api, jobId: jobId, signedIn: () => widget.auth.phase == ProAuthPhase.signedIn));
+      return;
+    }
+    if (_notificationsOpen) return; // already showing the feed: no duplicate screen
     _notificationsOpen = true;
     nav
         .push(MaterialPageRoute<void>(
@@ -254,7 +272,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
-        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: widget.auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: ProLiveHost(auth: widget.auth, realtime: widget.realtime, sharing: widget.sharing, child: child!))))),
+        builder: (context, child) => ChatScope(services: widget.chat, child: AppLockGate(lock: widget.lock, navigator: _navigator, signOut: widget.auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: ProLiveHost(auth: widget.auth, realtime: widget.realtime, sharing: widget.sharing, child: child!)))))),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

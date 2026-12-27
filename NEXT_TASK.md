@@ -1,5 +1,11 @@
 # Next task
 
+## Order chat client ↔ specialist, 2026-12-27
+- Branch `claude/magical-ritchie-yxrgb6`: V84, Home Services `orderchat`, `packages/zangar_chat` (Client, Pro), Control read-only view (`CHAT_REVIEW`, case and audit). See [plan and contract](docs/engineering/chat/ORDER_CHAT.md), ADR-022.
+- Local evidence and open checks: readiness table in the plan. Screenshots (test fixtures): `docs/client/chat/`.
+- Not Production Ready. Next: green CI, merge, V84 and Home Services deploy to DEV, two-device check by the owner.
+- Found, not changed: the Pro job screen cuts off «Открыть навигатор» and «Позвонить» at 400 dp.
+
 ## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
 - PR #999, branch `claude/magical-ritchie-yxrgb6`: backend (V83, `/ws`, replay, specialist location), `packages/zangar_realtime`, wiring of all four apps, Control BFF relay. See [plan](docs/engineering/realtime/PLAN.md), [runbook](docs/engineering/realtime/README.md), ADR-021.
 - Local evidence: Home Services 493 tests, package 12, Client 491, Business 288, Pro 384, Control 430, BFF 18; quality gates and `tests/` green. CI result: see the PR.

@@ -6,6 +6,8 @@ import 'package:zangar_client/shell/notification_center.dart';
 import 'package:zangar_client/shell/support_center.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
+import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
@@ -381,7 +383,7 @@ final fixedNow = DateTime.utc(2026, 12, 3, 3);
 FakeOrdersApi lastOrders = FakeOrdersApi();
 
 Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
-    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads, UserProfile? profile, MapsLauncher? maps, RealtimeClient? realtime}) async {
+    {Size size = const Size(400, 800), double textScale = 1, Widget Function(Widget)? wrap, Future<void> Function()? beforeSignIn, bool openServices = true, NotificationCenter? notifications, SupportCenter? support, PhotoPicker? picker, PhotoUploader? uploader, LocationSource? location, AddressMapBuilder? mapBuilder, FakeOrdersApi? orders, ThreadsApi? threads, UserProfile? profile, MapsLauncher? maps, RealtimeClient? realtime, ChatServices? chat, PushService? push}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -392,8 +394,8 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
   final h = Harness();
   lastOrders = orders ?? FakeOrdersApi();
   final app = b == null
-      ? ZangarApp(controller: h.controller, now: () => fixedNow, notifications: notifications, support: support, realtime: realtime)
-      : ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero, profile: profile, maps: maps, realtime: realtime);
+      ? ZangarApp(controller: h.controller, chat: chat, push: push, now: () => fixedNow, notifications: notifications, support: support, realtime: realtime)
+      : ZangarApp(controller: h.controller, chat: chat, push: push, catalog: b, api: b, now: () => fixedNow, notifications: notifications, support: support, picker: picker ?? FakePicker(), uploader: uploader ?? FakeUploader(), location: location ?? FakeLocation(), mapBuilder: mapBuilder ?? FakeMapHandle().builder, orders: lastOrders, threads: threads, ordersPoll: Duration.zero, profile: profile, maps: maps, realtime: realtime);
   await t.pumpWidget(wrap == null ? app : wrap(app));
   await h.controller.bootstrap();
   await t.pumpAndSettle();

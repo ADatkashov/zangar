@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -11,13 +12,14 @@ import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/ref_colors.dart';
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatPrice;
 import '../payments/order_payment_entry.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'history_placeholder.dart';
 import 'master_location_card.dart';
+import 'order_chat.dart';
 import 'order_destination.dart';
+import 'order_documents.dart';
 import 'order_photos.dart';
 import 'order_review_summary.dart';
 import 'order_sheets.dart';
@@ -138,6 +140,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Future<void> _contact(OrderDetailData d) async {
+    // `contact` is allowed only with an assigned master on an active order: exactly when the chat is open.
+    final chat = ChatScope.maybeOf(context);
+    if (chat != null) {
+      await Navigator.of(context).push(orderChatRoute(chat, d));
+      return;
+    }
     final s = Strings.of(context);
     if (await showContactSheet(context, d.card) && mounted) _snack(s['orContactSent']);
   }
@@ -259,6 +267,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return [
       SizedBox(height: u(20)),
       OrderServiceCard(order: o),
+      OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
@@ -267,7 +276,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       OrderSectionTitle(s['orHPhotos']),
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
       OrderSectionTitle(s['orHDocs']),
-      _Documents(docs: _docs, onEstimate: () => _estimate(d)),
+      OrderDocumentList(docs: _docs, onEstimate: () => _estimate(d)),
       if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
       if (d.actions.review)
         Padding(padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0), child: GradientPill(key: const Key('history-rate'), label: s['orHRateCta'], icon: Icons.star_rounded, onPressed: () => _rate(d))),
@@ -469,56 +478,6 @@ class _Row extends StatelessWidget {
             ),
           ]),
         ),
-      ),
-    );
-  }
-}
-
-class _Documents extends StatelessWidget {
-  const _Documents({required this.docs, required this.onEstimate});
-  final List<OrderDocument>? docs;
-  final VoidCallback onEstimate;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    if (docs == null) return Padding(padding: EdgeInsets.all(u(30)), child: const Center(child: CircularProgressIndicator()));
-    Widget row(String type, String title) {
-      final doc = docs!.where((d) => d.type == type).firstOrNull;
-      final ok = doc != null && doc.available;
-      return Semantics(
-        button: ok,
-        label: ok ? '$title, ${s['orHDocOpen']}' : '$title, ${s['orHDocNotIssued']}',
-        excludeSemantics: true,
-        child: InkWell(
-          key: Key('doc-$type'),
-          borderRadius: BorderRadius.circular(u(28)),
-          onTap: ok && type == 'estimate' ? onEstimate : null,
-          child: Container(
-            constraints: BoxConstraints(minHeight: u(120)),
-            padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(16)),
-            child: Row(children: [
-              Icon(Icons.description_outlined, color: ok ? c.accent : c.hint, size: u(54)),
-              SizedBox(width: u(24)),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(title, style: zHomeText(size: u(32), weight: FontWeight.w700, color: c.ink)),
-                  Text(ok ? (doc.total != null ? formatPrice(doc.total!) : s['orHDocOpen']) : s['orHDocNotIssued'], style: zHomeText(size: u(26), color: c.hint)),
-                ]),
-              ),
-              if (ok && type == 'estimate') Icon(Icons.chevron_right_rounded, color: c.hint, size: u(48)),
-            ]),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Container(
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Column(children: [row('estimate', s['orHDocEstimate']), Divider(height: 1, color: c.cardBorder), row('completion_act', s['orHDocAct'])]),
       ),
     );
   }
