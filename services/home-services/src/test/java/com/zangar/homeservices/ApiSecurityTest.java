@@ -104,6 +104,13 @@ class ApiSecurityTest extends IntegrationBase {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andExpect(jsonPath("$.openapi").exists());
     }
 
+    @Test void ordinaryAuthenticatedUsersCannotScrape() throws Exception {
+        for (String role : java.util.List.of("consumer", "business", "control", "pro")) {
+            mvc.perform(get("/actuator/prometheus").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
     @Test void prometheusEndpointRequiresAuthentication() throws Exception {
         mvc.perform(get("/actuator/prometheus")).andExpect(status().isUnauthorized());
     }

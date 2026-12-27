@@ -47,6 +47,8 @@ public class SecurityConfig {
                 a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
                 // OpenAPI docs are public on DEV (deploy verification reads them); PROD must set
                 // ZANGAR_API_DOCS_PUBLIC=false so the schema is authenticated-only (audit P2-7).
+                a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
+                a.requestMatchers("/actuator/**").denyAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
                 a
                 // Guest mode: public catalog reads are anonymous (GET only). A valid consumer token still

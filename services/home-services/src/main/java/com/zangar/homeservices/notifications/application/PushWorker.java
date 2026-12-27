@@ -22,6 +22,7 @@ public final class PushWorker {
     private final NotificationOutboxRepository outbox;
     private final PushProvider provider;
     private final MeterRegistry metrics;
+    private volatile NotificationOutboxRepository.Backlog backlog;
     private final java.util.concurrent.ScheduledExecutorService executor =
             Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("home-push").factory());
 
@@ -29,6 +30,14 @@ public final class PushWorker {
         this.outbox = outbox;
         this.provider = provider;
         this.metrics = metrics;
+        metrics.gauge("notifications.outbox.pending", this, w -> w.value(NotificationOutboxRepository.Backlog::pending));
+        metrics.gauge("notifications.outbox.oldest.seconds", this, w -> w.value(NotificationOutboxRepository.Backlog::oldestSeconds));
+        metrics.gauge("notifications.outbox.stuck", this, w -> w.value(NotificationOutboxRepository.Backlog::stuck));
+    }
+
+    private double value(java.util.function.ToDoubleFunction<NotificationOutboxRepository.Backlog> measure) {
+        var snapshot = backlog;
+        return snapshot == null ? Double.NaN : measure.applyAsDouble(snapshot);
     }
 
     @PostConstruct
@@ -42,6 +51,12 @@ public final class PushWorker {
                 }
             } catch (RuntimeException ignored) {
                 metrics.counter("notifications.worker.errors").increment();
+            }
+            try {
+                backlog = outbox.backlog();
+            } catch (RuntimeException ignored) {
+                backlog = null;
+                metrics.counter("notifications.backlog.errors").increment();
             }
         }, 5, 15, TimeUnit.SECONDS);
     }
@@ -82,7 +97,11 @@ public final class PushWorker {
                 case REMINDERS -> recipient.reminders();
                 case SUPPORT -> recipient.support();
             };
-            var result = wanted ? provider.send(recipient.token(),content,data) : PushProvider.Result.SUPPRESSED;
+            var result = PushProvider.Result.SUPPRESSED;
+            if (wanted) {
+                var token = recipient.token();
+                result = metrics.timer("notifications.provider").record(() -> provider.send(token, content, data));
+            }
             metrics.counter("notifications.push","result",result.name(),"app",recipient.app()).increment();
             status = switch (result) {
                 case SENT -> "accepted";
@@ -96,6 +115,7 @@ public final class PushWorker {
             };
         }
         outbox.finish(claim, status, retrySeconds(claim.attempt()));
+        metrics.counter("notifications.delivery", "status", status).increment();
         return true;
     }
 }
