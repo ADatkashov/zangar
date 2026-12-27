@@ -605,3 +605,4 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Observability integration
 Branch feat/observability rebased on 8613c4b. See docs/engineering/observability/IMPLEMENTATION_MATRIX.md and FINAL_AUDIT.md. a51247d integrates current realtime, local drills and correlation. Python 164 tests with 1 skip, 52 PromQL expressions validated. No deployment. Check PR CI first, rerun Docker verification and restore with more disk, then complete consent and privacy review before enabling telemetry.
+Follow-up #1011: synthetic PostgreSQL restore passed locally and on Actions 52140820798. Retest updated Grafana readiness, OTLP and opt-in settings before any deployment.

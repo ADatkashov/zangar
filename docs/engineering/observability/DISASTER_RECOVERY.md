@@ -5,4 +5,4 @@ Run `bash scripts/reliability/restore.sh` for disposable PostgreSQL 17 synthetic
 
 During incident freeze writes and workers, retain source snapshots, restore Identity before dependent services, verify sign-in and reconcile outbox and payments before enabling sends. Require owner approval for production cutover. Roll back routing to preserved source before accepting writes if checks fail. After resumed writes freeze again and reconcile deltas before rollback. Never overwrite source during drills.
 
-BLOCKED locally. bash -n passed. Docker failed to register the PostgreSQL image layer due to insufficient disk space. No recovery timing measured.
+TESTED locally and in GitHub Actions run 52140820798. Three synthetic PostgreSQL 17 Alpine databases passed pg_dump, checksum, pg_restore and 100-row comparisons after releasing Docker disk space. No production snapshot, R2, RPO or RTO verification.

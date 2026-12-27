@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import 'monitoring.dart';
@@ -125,6 +126,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: ZSpace.md),
               _SystemCard(orders: orders!),
             ],
+            const DiagnosticsSetting(),
             const AppLockSetting(padding: EdgeInsets.only(top: ZSpace.md)),
             if (accountSecurity != null) ...[
               const SizedBox(height: ZSpace.md),

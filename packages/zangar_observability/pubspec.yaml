@@ -11,6 +11,8 @@ dependencies:
   firebase_crashlytics: ^6.2.0
   firebase_performance: ^0.12.3
   http: ^1.6.0
+  material_ui: ^1.14.0
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

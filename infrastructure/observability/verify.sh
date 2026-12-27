@@ -3,6 +3,7 @@ set -euo pipefail
 export GRAFANA_PASSWORD="$(openssl rand -hex 24)"
 export COMPOSE_PROJECT_NAME="obs-check-$$"
 export GRAFANA_PORT=0
+export COMPOSE_FILE=compose.yaml:smoke.override.yml
 trap 'docker compose down -v' EXIT
 docker compose config -q
 python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus check rules
@@ -11,9 +12,11 @@ docker compose run --rm --entrypoint promtool -v "$PWD:/config:ro" -w /config pr
 docker compose run --rm collector validate --config=/etc/otelcol-contrib/config.yaml
 docker compose up -d
 url=http://$(docker compose port grafana 3000)
-curl -fsS --retry 15 --retry-connrefused --retry-delay 2 "$url/api/health"
+curl -fsS --retry 30 --retry-all-errors --connect-timeout 3 --max-time 10 --retry-delay 2 "$url/api/health"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/search")" = 401
 api() { curl -fsS -u "admin:$GRAFANA_PASSWORD" "$url/api/$1"; }
+sleep 5
 api 'search?type=dash-db' | python3 -c 'import json,sys; assert len(json.load(sys.stdin))==16'
 api 'datasources/proxy/uid/prom/api/v1/query?query=up' | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="success"'
 docker compose ps --services --status running | grep -c . | grep -x 6
+python3 trace_smoke.py

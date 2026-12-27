@@ -45,7 +45,7 @@ Future<void> main() async {
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
-  unawaited(push.start());
+  unawaited(push.start().then((_) => diag.restore()));
   settings.addListener(() => unawaited(push.languageChanged()));
   final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final realtime = proRealtime(session, AppConfig.homeServicesUrl);

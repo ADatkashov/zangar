@@ -54,7 +54,7 @@ Future<void> main() async {
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
-  unawaited(push.start());
+  unawaited(push.start().then((_) => diag.restore()));
   settings.addListener(() => unawaited(push.languageChanged()));
   final addresses = AddressBook(store: store, remote: backend);
   final profile = UserProfile(remote: backend, account: HttpAccountApi.of(backend));

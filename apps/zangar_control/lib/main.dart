@@ -74,7 +74,7 @@ Future<void> main() async {
       storage: const SecurePushStorage(),
       locale: () => appLanguage(settings.locale?.languageCode),
     );
-    unawaited(service.start());
+    unawaited(service.start().then((_) => diag.restore()));
     settings.addListener(() => unawaited(service.languageChanged()));
     push = service;
     send = diag.instrument(session.send);

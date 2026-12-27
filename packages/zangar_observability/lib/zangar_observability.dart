@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:material_ui/material_ui.dart' show BuildContext, Localizations, SizedBox,
+    StatelessWidget, SwitchListTile, Text, ValueListenableBuilder, Widget;
 
 enum Application { client, business, pro, control }
 enum Operation { auth, rest, catalog, order, photo, maps, websocket }
@@ -45,12 +47,40 @@ StackTrace safeStack(StackTrace stack) {
 class Diagnostics {
   Diagnostics(this.app);
   final Application app;
-  static const environment = String.fromEnvironment('ZANGAR_ENV', defaultValue: 'DEV');
+  static const environment = String.fromEnvironment('ZANGAR_ENV', defaultValue: 'UNSET');
   bool _enabled = false;
   final _errors = StreamController<String>.broadcast();
   Stream<String> get errors => _errors.stream;
 
+  static Diagnostics? _installed;
+  static const _reviewed = bool.fromEnvironment('ZANGAR_DIAGNOSTICS_AVAILABLE');
+  static const _store = FlutterSecureStorage();
+  String get _key => 'diagnostics.v1.${app.name}.$environment';
+  final _setting = ValueNotifier<bool?>(null);
+  bool _changing = false;
+  bool _failed = false;
+
+  Future<void> restore() async {
+    if (!{'DEV', 'STAGE', 'PROD'}.contains(environment)) return;
+    if (!kIsWeb && Firebase.apps.isEmpty) return;
+    try {
+      final prior = !kIsWeb && await _store.read(key: _key) == 'yes';
+      if (prior && _reviewed) {
+        await _activate(true, restoring: true);
+      } else if (!kIsWeb && (prior || FirebaseCrashlytics.instance.isCrashlyticsCollectionEnabled)) {
+        await _activate(false);
+        await _store.delete(key: _key);
+      }
+      if (_reviewed) _setting.value = _enabled;
+    } catch (_) {
+      _enabled = false;
+      await _safe(() => _activate(false));
+    }
+  }
+
   void install() {
+    _installed = this;
+    if (kIsWeb) unawaited(restore());
     final framework = FlutterError.onError;
     FlutterError.onError = (details) {
       report(details.exception, stack: details.stack);
@@ -66,19 +96,45 @@ class Diagnostics {
 
   // Only call with an explicit user decision. Firebase initialization belongs to push.
   Future<void> consent(bool allowed) async {
+    if (!_reviewed || _changing || _setting.value == null) return;
+    _changing = true;
+    _setting.value = null;
+    try {
+      if (!kIsWeb) {
+        if (allowed) {
+          await _store.write(key: _key, value: 'yes');
+        } else {
+          await _store.delete(key: _key);
+        }
+      }
+      await _activate(allowed);
+      _failed = false;
+    } catch (_) {
+      _failed = true;
+      await _safe(() => _activate(false));
+      if (!kIsWeb) await _safe(() => _store.delete(key: _key));
+    } finally {
+      _changing = false;
+      _setting.value = _enabled;
+    }
+  }
+
+  Future<void> _activate(bool allowed, {bool restoring = false}) async {
     _enabled = false;
     if (!{'DEV', 'STAGE', 'PROD'}.contains(environment)) return;
     if (!kIsWeb) {
       if (Firebase.apps.isEmpty) return;
       final crash = FirebaseCrashlytics.instance;
       if (allowed) {
-        await crash.deleteUnsentReports();
+        if (!restoring) await crash.deleteUnsentReports();
         await crash.setCustomKey('application', app.name);
         await crash.setCustomKey('environment', environment);
         await crash.setCustomKey('session', _hex(16));
       }
-      await crash.setCrashlyticsCollectionEnabled(allowed);
-      await FirebasePerformance.instance.setPerformanceCollectionEnabled(allowed);
+      await Future.wait([
+        crash.setCrashlyticsCollectionEnabled(allowed),
+        FirebasePerformance.instance.setPerformanceCollectionEnabled(allowed),
+      ]);
       if (!allowed) await crash.deleteUnsentReports();
     }
     _enabled = allowed;
@@ -137,4 +193,34 @@ class Diagnostics {
       return request;
     });
   });
+}
+
+class DiagnosticsSetting extends StatelessWidget {
+  const DiagnosticsSetting({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final diagnostics = Diagnostics._installed;
+    if (diagnostics == null || !Diagnostics._reviewed) return const SizedBox.shrink();
+    final lang = Localizations.localeOf(context).languageCode;
+    String tr(String ru, String kk, String en) => lang == 'ru' ? ru : lang == 'kk' ? kk : en;
+    return ValueListenableBuilder<bool?>(
+      valueListenable: diagnostics._setting,
+      builder: (context, value, child) {
+        if (value == null) return const SizedBox.shrink();
+        return SwitchListTile(
+          title: Text(tr('Диагностика', 'Диагностика', 'Diagnostics')),
+          subtitle: Text(diagnostics._failed
+              ? tr('Не удалось сохранить выбор. Повторите попытку.', 'Таңдау сақталмады. Қайталаңыз.', 'Could not save your choice. Try again.')
+              : kIsWeb
+                  ? tr('Ошибки в памяти этой вкладки', 'Осы қойынды жадындағы қателер', 'Keep errors in this tab only')
+                  : tr('Отправлять в Firebase отчёты о сбоях и скорости работы с этого устройства',
+                      'Осы құрылғыдан ақаулар мен өнімділік есептерін Firebase жүйесіне жіберу',
+                      'Send crash and performance reports from this device to Firebase')),
+          value: value,
+          onChanged: diagnostics.consent,
+        );
+      },
+    );
+  }
 }
