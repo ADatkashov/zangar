@@ -5,6 +5,7 @@
 - New shared package `packages/zangar_app_lock` (local_auth plus a small native enrolment marker): one-time offer after sign-in, unlock on start and after 2 minutes in the background, on/off in Profile -> Security, RU/KK/EN, light/dark. Details and limits in its README.
 - Design: `design/verification/app-lock/`, `client/screen-38-security-biometrics/`, `pro/screen-73-security-biometrics/` (statuses not raised).
 - NOT verified: real fingerprint / Face ID on a device, any iOS run (CI only compiles), Android recents thumbnail is not hidden.
+- Merged as `64b91fd` (#990). Main APK runs: Client 52087314105, Business 52087314153, Pro 52087314141, Control 52087314092, all green. DEV sign-in on the emulator from these APKs passed: 52089105609, 52089112669, 52089119814, 52089126842 (the emulator has no biometrics, so no offer or lock appears there). No server deployment is needed.
 - Next: owner checks the DEV APKs on the Samsung (turn on, restart, cancel, wrong finger, add a fingerprint, log out).
 
 ## Client Home redesign and Control Home management, 2026-12-26
