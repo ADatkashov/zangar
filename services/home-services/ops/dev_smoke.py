@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
+import dev_realtime  # noqa: E402  (same directory as this script)
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
 HS = os.environ["HS_URL"].rstrip("/")
@@ -184,9 +185,12 @@ def main():
         step("slots", day=str(day), count=len(slots), first=slots[0]["start"])
 
         # --- consumer A creates, retries, B collides ----------------------------------------------------------------
+        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "pro": pt})
+        step("realtime_connected", roles=sorted(crew.probes))
         key = "dev-" + secrets.token_hex(8)
         req = {"serviceId": sid, "slot": slot, "street": "Abay Ave 1", "apartment": "12"}
         s, first = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 201 and first["status"] == "pending", f"create {s} {first}")
+        crew.created(first["id"])
         s, again = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 200 and again["id"] == first["id"], f"replay must return the same booking, got {s}")
         s, mine = call("GET", "/api/v1/booking-requests", a); expect(len([x for x in mine if x["id"] == first["id"]]) == 1, "no duplicate on resubmission")
         s, err = call("POST", "/api/v1/booking-requests", a, {**req, "street": "Other 5"}, key); expect(s == 422 and err["code"] == "idempotency_key_reused", f"key reuse {s} {err}")
@@ -207,10 +211,12 @@ def main():
         # --- V3-V6: Pro lifecycle, estimates, photos, review, dispute, Control resolution ------------------------------
         s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
         jid = first["id"]
+        crew.assigned(jid)
         s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), f"Pro must see the assigned job: {s} {str(jobs)[:300]} assign={asg.get('status') if isinstance(asg, dict) else asg}")
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5}); expect(s == 409 and rv["code"] == "invalid_state", f"review before completion {s} {rv}")
-        for action in ("accept", "depart", "arrive"):
+        for action, then in (("accept", None), ("depart", crew.on_the_way), ("arrive", crew.arrived)):
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
+            if then: then(jid)
         s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
         s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
         jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)   # synthetic bytes with a real JPEG signature
@@ -223,6 +229,7 @@ def main():
             photo_round_trip(jid, pt, a, p, ph, jpeg)
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
+        step("realtime", signals=crew.finished(jid), location="shared_en_route_only", stranger="nothing")
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5, "comment": "DEV smoke"}); expect(s in (200, 201) and rv["rating"] == 5, f"review {s} {rv}")
         s, rv2 = call("GET", f"/api/v1/partner/booking-requests/{jid}/review", p); expect(s == 200 and rv2["rating"] == 5, "partner must see the review")
