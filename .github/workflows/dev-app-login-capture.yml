@@ -78,7 +78,7 @@ on:
         type: boolean
         default: false
       verify_guest:
-        description: Client role, no sign-in - guest home/catalog/details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
+        description: Client role, no sign-in - the whole guest home, catalog, details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
         type: boolean
         default: false
 
