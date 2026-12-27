@@ -168,3 +168,6 @@ Acceptance for Phase 1 (when scheduled): SPI unit + real-Keycloak integration te
 - Photography: DEV seed images are low-resolution crops of design references — real licensed photos required before PROD.
 - Payments: none yet; stage 9 adds a server-side mock provider usable only when environment is DEV/TEST and provider=mock is configured. PROD must refuse to simulate charges.
 - Push: none; in-app notification feed from the real backend is the current source of truth.
+
+## Realtime deviation, 2026-12-27
+Ref 11 (order history) has no live-location block. While the order is en route and the master shares position, a card with the last-update time and «Открыть на карте» (external map) appears under the header card. No embedded map. Compared in the local harness only; status unchanged.

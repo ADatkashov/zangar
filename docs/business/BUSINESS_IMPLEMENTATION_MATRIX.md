@@ -380,3 +380,6 @@ commission 0% (`lib/ui/payments_screen.dart`; it replaces the finance report in 
 `mode=online`), payment methods and specialist confirmation rights (`lib/ui/payment_settings_screen.dart`), six payment events in
 RU/KK/EN. OWNER/MANAGER only; OWNER edits settings. Wire and widget tests against a contract fake (`test/payments_test.dart`);
 not run against a live backend or a device.
+
+## Realtime deviation, 2026-12-27
+Refs 18/24 (order screen) have no location card. While the master shares position an extra card shows the update time, accuracy and «Show on map» (external map). Not screenshot-compared; status unchanged.
