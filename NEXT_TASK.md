@@ -10,7 +10,7 @@
 
 ## Mobile device integration
 
-Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 40 DEV capture guard tests passed locally. Next run verify_device on main Android APKs for the four roles.
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 40 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. Repeat verify_device after merging the Android inbox fix.
 
 See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
 

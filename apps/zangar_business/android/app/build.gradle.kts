@@ -10,6 +10,8 @@ android {
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
+    sourceSets.getByName("main").java.srcDir(rootProject.file("../../../packages/zangar_device/android/src/main/java"))
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

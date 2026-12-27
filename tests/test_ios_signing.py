@@ -183,6 +183,7 @@ class AffectedTest(unittest.TestCase):
         self.assertEqual(list(APPS), affected(["packages/zangar_push/lib/a.dart"]))
         self.assertEqual(["client", "pro"], affected(["packages/zangar_calendar/ios/a.swift"]))
         self.assertEqual(list(APPS), affected(["packages/zangar_device/lib/a.dart"]))
+        self.assertEqual([], affected(["packages/zangar_device/android/src/main/java/InboxActivity.java"]))
         self.assertEqual(list(APPS), affected(["scripts/ios/sim_smoke.sh"]))
         self.assertEqual([], affected(["scripts/ios/green_main.py", "scripts/ios/asc_signing.py"]))
 

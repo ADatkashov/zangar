@@ -22,6 +22,8 @@ def affected(paths):
     for path in paths:
         if path.endswith(".md") or path in NOT_BUILD_INPUTS:
             continue
+        if path.startswith("packages/zangar_device/android/"):
+            continue
         if path.startswith("packages/zangar_calendar/"):
             hit.update(("client", "pro"))
             continue

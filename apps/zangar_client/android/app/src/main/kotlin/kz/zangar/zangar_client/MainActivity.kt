@@ -1,6 +1,5 @@
 package kz.zangar.zangar_client
 
-import io.flutter.embedding.android.FlutterFragmentActivity
+import kz.zangar.device.InboxActivity
 
-// FragmentActivity: required by the system biometric prompt (local_auth).
-class MainActivity : FlutterFragmentActivity()
+class MainActivity : InboxActivity("/client/inbox")
