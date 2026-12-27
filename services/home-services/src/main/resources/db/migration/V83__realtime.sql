@@ -117,7 +117,9 @@ BEGIN
     WHEN 'notification_cursor', 'notification_seen' THEN
         PERFORM realtime_emit('notification', 'read', NULL, NULL, NULL, NULL, NULL, NULL, NEW.subject, NEW.app, NULL);
     WHEN 'specialist_location' THEN
-        PERFORM realtime_order('location', 'moved', NEW.booking_id, NULL, 'ORDERS_READ');
+        IF TG_OP = 'DELETE' THEN r := OLD; ELSE r := NEW; END IF;
+        PERFORM realtime_order('location', CASE WHEN TG_OP = 'DELETE' THEN 'stopped' ELSE 'moved' END,
+                               r.booking_id, NULL, 'ORDERS_READ');
     END CASE;
     RETURN NULL;
 END;
@@ -145,4 +147,4 @@ CREATE TRIGGER realtime_application AFTER INSERT ON business_application_event F
 CREATE TRIGGER realtime_member AFTER INSERT OR UPDATE ON partner_member FOR EACH ROW EXECUTE FUNCTION realtime_on_change();
 CREATE TRIGGER realtime_read_cursor AFTER INSERT OR UPDATE ON notification_cursor FOR EACH ROW EXECUTE FUNCTION realtime_on_change();
 CREATE TRIGGER realtime_read_one AFTER INSERT ON notification_seen FOR EACH ROW EXECUTE FUNCTION realtime_on_change();
-CREATE TRIGGER realtime_location AFTER INSERT OR UPDATE ON specialist_location FOR EACH ROW EXECUTE FUNCTION realtime_on_change();
+CREATE TRIGGER realtime_location AFTER INSERT OR UPDATE OR DELETE ON specialist_location FOR EACH ROW EXECUTE FUNCTION realtime_on_change();

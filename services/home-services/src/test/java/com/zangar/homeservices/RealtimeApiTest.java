@@ -255,14 +255,18 @@ class RealtimeApiTest extends IntegrationBase {
             mvc.perform(put("/api/v1/pro/jobs/" + order.id() + "/location").with(pro).contentType("application/json").content(point))
                     .andExpect(status().isNoContent());
             assertThat(client.next("location").get("bookingId").asString()).isEqualTo(order.id().toString());
+            // Turning it off is announced, so an open map does not keep showing the last point.
+            mvc.perform(delete("/api/v1/pro/jobs/" + order.id() + "/location").with(pro)).andExpect(status().isNoContent());
+            assertThat(client.next("location").get("action").asString()).isEqualTo("stopped");
         }
+        mvc.perform(put("/api/v1/pro/jobs/" + order.id() + "/location").with(pro).contentType("application/json").content(point))
+                .andExpect(status().isNoContent());
         String url = "/api/v1/booking-requests/" + order.id() + "/master-location";
         assertThat(mvc.perform(get(url).with(BookingApiTest.as(order.client(), "consumer"))).andReturn().getResponse().getContentAsString())
                 .contains("\"sharing\":true", "43.24");
         mvc.perform(get(url).with(BookingApiTest.as("c-stranger", "consumer"))).andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/pro/jobs/" + order.id() + "/location").with(BookingApiTest.as("pro-stranger", "pro")).contentType("application/json").content(point))
                 .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/v1/pro/jobs/" + order.id() + "/location").with(pro)).andExpect(status().isNoContent());
         mvc.perform(put("/api/v1/pro/jobs/" + order.id() + "/location").with(pro).contentType("application/json").content(point))
                 .andExpect(status().isNoContent());
         mvc.perform(post("/api/v1/pro/jobs/" + order.id() + "/arrive").with(pro)).andExpect(status().isOk());
