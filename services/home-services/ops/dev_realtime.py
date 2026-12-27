@@ -114,7 +114,7 @@ class Probe:
                 self.signals.append(json.loads(body))
 
     def of(self, booking_id, topic=None):
-        return self.wait(lambda s: s.get("bookingId") == booking_id and (topic is None or s["topic"] == topic))
+        return self.wait(lambda s: (booking_id is None or s.get("bookingId") == booking_id) and (topic is None or s["topic"] == topic))
 
     def drain(self, seconds=3):
         try:
@@ -145,7 +145,7 @@ class Crew:
         self.cursor = page["cursor"]
 
     def created(self, booking_id):
-        for name in ("client", "business", "control"):
+        for name in ("client", "business"):
             try:
                 self.probes[name].of(booking_id, "order")
             except AssertionError as missing:
@@ -154,6 +154,16 @@ class Crew:
                 raise AssertionError(f"{name}: {missing}; client replay {status} {seen}") from None
         status, page = self.call("GET", "/api/v1/realtime/events?cursor=" + urllib.parse.quote(self.cursor), self.tokens["client"])
         assert status == 200 and not page["reset"] and any(e.get("bookingId") == booking_id for e in page["events"]), f"replay {status} {page}"
+
+    def operator_without_order_rights(self, booking_id):
+        """A new operator has no ORDERS_READ: REST refuses the orders, so the socket must stay silent about them."""
+        status, _ = self.call("GET", "/api/v1/control/orders", self.tokens["control"])
+        assert status == 403, f"an operator without ORDERS_READ must not list orders {status}"
+        assert self.probes["control"].never_heard_of(booking_id), "Control without ORDERS_READ must not be told about an order"
+
+    def support_opened(self):
+        """A support request is for every operator: the Control socket must hear it."""
+        self.probes["control"].of(None, "chat")
 
     def assigned(self, booking_id):
         self.probes["pro"].of(booking_id, "order")
@@ -176,6 +186,8 @@ class Crew:
 
     def finished(self, booking_id):
         assert self.probes["stranger"].never_heard_of(booking_id), "another customer must receive nothing about the order"
+        return {name: len(probe.signals) for name, probe in self.probes.items()}
+
+    def close(self):
         for probe in self.probes.values():
             probe.close()
-        return {name: len(probe.signals) for name, probe in self.probes.items()}
