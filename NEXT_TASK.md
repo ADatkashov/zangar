@@ -29,8 +29,10 @@ See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merge
 - Merged: #986 (feature), #992/#993 (DEV capture of the whole Home), #994 (one section header height, Control section capture).
 - DEV (2026-12-27): Home Services image `sha256:8d5a18f8e30477117a498b47f6bbf43b8b30d6d2295ba250381329912ec868ac` (from 9ac9db5); migrate run 52075797667 (V82), deploy 52075984633, smoke 52076717436.
 - DEV screenshots: guest Client Home, whole screen, light and dark, run 52104306049 (APK run 52102430486, main d20d0c1); Control «Главный экран» blocks tab, light and dark, run 52104308169 (APK run 52102430497).
-- Not verified on DEV: signed-in Home (order again, personal blocks) — the emulator went offline right after sign-in in runs 52079358697 and 52080420057; saving a change in Control and seeing it in Client; seasonal and offers (no DEV content). iOS is checked by CI build and launch only.
-- Next: add curated Home content in DEV Control, change a block and confirm the Client shows it; capture the signed-in Home.
+- Curated DEV content (2026-12-27): workflow `Home Services DEV Demo`, mode `curated` (#1005, #1007), run 52133005831: one Almaty seasonal collection and one 10% offer on the demo «Установка кондиционера» (25 000 → 22 500), 60 days. Made through the Control API as the DEV Control test operator; switch off in Control.
+- Applied without a release: guest capture 52133182846 with the unchanged APK (52102430486) shows both new blocks, light and dark.
+- Not verified on DEV: signed-in Home (order again, personal blocks) — the emulator went offline right after sign-in in runs 52079358697 and 52080420057; editing through the Control app's own screens (only the blocks tab was opened). iOS is checked by CI build and launch only.
+- Next: capture the signed-in Home.
 
 ## Passkeys for Client, Business and Pro, 2026-12-26
 - Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
