@@ -70,3 +70,8 @@ Alert rules: `services/home-services/monitoring/alerts.yml`. No scraper is deplo
 | Apps reconnect in a loop | `rejected_total{reason}` | `unauthorized`: token or clock; `forbidden`: app and role mismatch; `too_many_sessions`: leak in an app |
 | No updates at all | `errors_total{stage="dispatch"}` | Migration V83 and runtime grants applied? (`home-services-db.yml`) |
 | Rollback | — | Deploy the previous digest. V83 is additive; old code ignores the new tables and triggers keep writing (purge stops) |
+
+## Idle operator sessions (Control Web)
+Reloads started by the channel are sent with `X-Zangar-Background: 1` (`isRealtimeRefresh` in `zangar_realtime`). The BFF
+judges them, and socket reconnects, against the last request a person caused, so an unattended console still signs out
+after the session timeout.
