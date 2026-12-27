@@ -61,6 +61,7 @@ class SystemServicePhotoPicker implements ServicePhotoPicker {
   @override
   Future<PickedServicePhoto?> pick() async {
     final file = await _picker.pickImage(
+      requestFullMetadata: false,
       source: ImageSource.gallery,
       maxWidth: 2048,
       maxHeight: 2048,

@@ -177,6 +177,7 @@ APPS = {
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
     "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
+        F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes"),
         F(BANNER, "BannerInput.ctaRu"), F(BANNER, "BannerInput.titleRu"), F(BANNER, "BannerInput.subtitleRu")],
     "apps/zangar_control/lib/ui/marketing/promo_form.dart": [F("marketing/api/control/PromoControlController.java", "PromoBody.code")],
     "apps/zangar_control/lib/ui/onboarding_screen.dart": [

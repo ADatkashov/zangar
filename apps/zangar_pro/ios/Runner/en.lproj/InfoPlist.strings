@@ -1,4 +1,4 @@
 "NSCameraUsageDescription" = "The camera is used to attach photos to an order, service or profile.";
-"NSPhotoLibraryUsageDescription" = "Photo access is used to choose a picture for an order, service or profile.";
+"NSPhotoLibraryUsageDescription" = "Choose a photo to show your work in progress or the result.";
 "NSLocationWhenInUseUsageDescription" = "Your location is used to show where you are on the map and fill in the address.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Location is used only while you are using the app.";
