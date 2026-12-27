@@ -1,3 +1,6 @@
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
+import 'monitoring.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -63,6 +66,18 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: ZSpace.md),
             ],
+            if (orders case final HttpControlOrdersApi api)
+              if (AccessScope.maybeOf(context)?.can(Perm.auditRead) == true) ...[
+                ZCard(child: ListTile(
+                  leading: const Icon(Icons.monitor_heart_outlined),
+                  title: Text(monitoringTitle(s.lang)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => MonitoringScreen(api: api),
+                  )),
+                )),
+                const SizedBox(height: ZSpace.md),
+              ],
             if (platformApi != null) ...[
               PlatformSettingsCard(api: platformApi),
               const SizedBox(height: ZSpace.md),

@@ -1,0 +1,77 @@
+package com.zangar.homeservices.operators.api.control;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.ObjectMapper;
+
+@RestController
+class MonitoringController {
+    private static final Map<String, String> QUERIES = Map.ofEntries(
+        Map.entry("home", "min(up{job=\"home-services\"})"),
+        Map.entry("beauty", "min(up{job=\"beauty\"})"),
+        Map.entry("identity", "min(up{job=\"identity\"})"),
+        Map.entry("bff", "min(up{job=\"control-bff\"})"),
+        Map.entry("db", "min(pg_up)"),
+        Map.entry("p95", "histogram_quantile(0.95,sum by(le)(rate(http_server_requests_seconds_bucket{job=~\"home-services|beauty\"}[5m])))"),
+        Map.entry("alerts", "count(ALERTS{alertstate=\"firing\"}) or vector(0)"),
+        Map.entry("day", "100 * min(avg_over_time(up{job=\"home-services\"}[24h]))")
+    );
+    private static final String QUERY = QUERIES.entrySet().stream()
+        .map(e -> "label_replace((" + e.getValue() + "),\"signal\",\"" + e.getKey() + "\",\"\",\".*\")")
+        .collect(Collectors.joining(" or "));
+    private final ObjectMapper mapper;
+    private final String base;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+    private Snapshot cached;
+    private long expires;
+
+    MonitoringController(ObjectMapper mapper, @Value("${ZANGAR_PROMETHEUS_URL:}") String base) {
+        this.mapper = mapper;
+        this.base = base;
+    }
+
+    record Snapshot(boolean configured, Map<String, Double> values) {}
+
+    @GetMapping("/api/v1/control/monitoring")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'AUDIT_READ')")
+    public synchronized Snapshot overview() {
+        if (base.isBlank()) return new Snapshot(false, Map.of());
+        if (cached != null && System.nanoTime() - expires < 0) return cached;
+        cached = new Snapshot(true, Map.of());
+        try {
+            var uri = URI.create(base + "/api/v1/query?query=" + URLEncoder.encode(QUERY, StandardCharsets.UTF_8));
+            var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3)).GET().build();
+            var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                var root = mapper.readTree(response.body());
+                var values = new HashMap<String, Double>();
+                if ("success".equals(root.path("status").asString())) {
+                    for (var row : root.path("data").path("result")) {
+                        String key = row.path("metric").path("signal").asString();
+                        double value = Double.parseDouble(row.path("value").path(1).asString());
+                        if (QUERIES.containsKey(key) && Double.isFinite(value)) values.put(key, value);
+                    }
+                }
+                cached = new Snapshot(true, Map.copyOf(values));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (java.io.IOException | RuntimeException ignored) {
+            // Unavailable or malformed upstream means unknown. Never forward its response.
+        }
+        expires = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        return cached;
+    }
+}
