@@ -687,6 +687,7 @@ CONTROL_SECTIONS = (
     ("disputes", {"Disputes & support", "Споры и поддержка", "Даулар және қолдау"}),
     ("reviews", {"Reviews", "Отзывы", "Пікірлер"}),
     ("marketing", {"Marketing", "Маркетинг"}),
+    ("home-screen", {"Home screen", "Главный экран", "Басты экран"}),
     ("analytics", {"Analytics", "Аналитика"}),
     ("geography", {"Geography", "География"}),
     ("admins", {"Administrators", "Администраторы", "Әкімшілер"}),
