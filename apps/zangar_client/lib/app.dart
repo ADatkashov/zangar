@@ -194,10 +194,10 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   }
 
   /// «Sign in another way» on the lock: a full sign-out, then the sign-in screen rather than the guest shell.
-  late final _signInAnotherWay = () async {
+  _signInAnotherWay() async {
     await widget.controller.logout();
     if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
-  };
+  }
 
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
