@@ -193,12 +193,6 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// «Sign in another way» on the lock: a full sign-out, then the sign-in screen rather than the guest shell.
-  _signInAnotherWay() async {
-    await widget.controller.logout();
-    if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
-  }
-
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
     final phase = widget.controller.phase;
@@ -248,7 +242,10 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: _signInAnotherWay, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
+        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
+          await widget.controller.logout();
+          if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
+        }, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
           launcher: _maps,
           child: ShellScope(
           settings: _settings,
