@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../partners/partners_api.dart';
 import 'business_parts.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 /// Where the operator wants to go from the company card.
 enum CompanyAction { accrual, orders, rating }
@@ -25,8 +28,15 @@ class CompanyCardScreen extends StatefulWidget {
 class _CompanyCardScreenState extends State<CompanyCardScreen> {
   late Future<List<Specialist>> _team = widget.partners.specialists(widget.partner.id);
 
+  Future<void> _refreshLive() => silently(() => widget.partners.specialists(widget.partner.id), (team) {
+    if (mounted) setState(() => _team = SynchronousFuture(team));
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

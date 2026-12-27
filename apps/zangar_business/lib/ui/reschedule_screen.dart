@@ -10,6 +10,7 @@ import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'reschedule_reasons.dart';
 import 'order_map_actions.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Full-screen reschedule (ref 26): order card with the current slot, a new
 /// date row (system date picker over the same 14-day horizon the server
@@ -39,7 +40,7 @@ class RescheduleScreen extends StatefulWidget {
   State<RescheduleScreen> createState() => _RescheduleScreenState();
 }
 
-class _RescheduleScreenState extends State<RescheduleScreen> {
+class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<RescheduleScreen> {
   late final DateTime _today = CityTime.now();
   late DateTime _day = DateTime(_today.year, _today.month, _today.day);
   List<OrderSlot>? _slots;
@@ -48,6 +49,25 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   DateTime? _chosenAt;
   bool _showSlots = false;
   String _reason = rescheduleReasons.first;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability};
+
+  /// Re-reads the day's slots; the chosen time stays unless somebody else took it.
+  @override
+  Future<void> liveReload() async {
+    final day = _day;
+    if (_slots == null) return;
+    final slots = await widget.api.slots(widget.order.serviceId, day);
+    if (!mounted || day != _day) return;
+    setState(() {
+      _slots = slots;
+      if (!slots.any((s) => s.start == _chosen && s.available)) {
+        _chosen = null;
+        _chosenAt = null;
+      }
+    });
+  }
 
   @override
   void initState() {

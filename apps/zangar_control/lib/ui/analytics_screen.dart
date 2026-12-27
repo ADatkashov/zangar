@@ -1,3 +1,4 @@
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -21,6 +22,7 @@ import 'analytics/analytics_people_tabs.dart';
 import 'analytics/analytics_services_tab.dart';
 import 'section_tab.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 /// Analytics section (slots 088-089, honest partial): aggregates computed over the
 /// already-loaded newest-first control samples (orders ≤200, payments ≤500).
@@ -107,8 +109,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   AnalyticsReportsApi? get _reports => widget.reports ?? deriveAnalyticsReports(widget.api);
   bool get _hasReports => _reports != null && widget.access?.can(Perm.analyticsRead) == true;
 
+  Future<void> _refreshLive() {
+    final lang = Strings.of(context).lang;
+    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (sample) {
+      if (!mounted || _loading) return;
+      setState(() {
+        _sample = sample;
+        _error = null;
+      });
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final access = widget.access;
     if (access == null) return _content(context);
     return ListenableBuilder(listenable: access, builder: (context, _) => _content(context));

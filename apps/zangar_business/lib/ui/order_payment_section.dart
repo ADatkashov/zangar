@@ -9,6 +9,7 @@ import 'payment_sheets.dart';
 import 'payment_widgets.dart';
 import 'price_format.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// The payment of one order: amount and method as the server has them, confirm or reject the client's
 /// report, manual returns and the operation history. Every change is re-read from the server.
@@ -22,7 +23,7 @@ class OrderPaymentSection extends StatefulWidget {
   State<OrderPaymentSection> createState() => _OrderPaymentSectionState();
 }
 
-class _OrderPaymentSectionState extends State<OrderPaymentSection> {
+class _OrderPaymentSectionState extends State<OrderPaymentSection> with LiveReload<OrderPaymentSection> {
   OrderPayment? _data;
   bool _failed = false;
   bool _forbidden = false;
@@ -31,6 +32,23 @@ class _OrderPaymentSectionState extends State<OrderPaymentSection> {
 
   /// Idempotency-Key of the last unconfirmed return submission: a retry of the same values reuses it.
   (ReturnChoice, String)? _pendingReturn;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.payment, RealtimeTopics.order};
+
+  @override
+  String get liveBookingId => widget.orderId;
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final data = await widget.api.orderPayment(widget.orderId);
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() { _data = data; _failed = false; });
+  }
 
   @override
   void initState() {

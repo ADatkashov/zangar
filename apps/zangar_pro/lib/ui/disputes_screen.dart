@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'dispute_details_screen.dart';
 import 'dispute_list_card.dart';
+import 'live_value.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 
@@ -49,6 +51,19 @@ class _DisputesScreenState extends State<DisputesScreen> {
     }
   }
 
+  static const _topics = {RealtimeTopics.order, RealtimeTopics.chat, RealtimeTopics.notification};
+
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final d = await widget.api.disputes();
+    if (mounted && !_loading) {
+      setState(() {
+        _disputes = d;
+        _error = null;
+      });
+    }
+  }
+
   (ZStatusKind, String) _badge(Strings s, String status) => switch (status) {
     'resolved' => (ZStatusKind.success, s['disputeResolved']),
     'rejected' => (ZStatusKind.declined, s['disputeRejected']),
@@ -61,9 +76,13 @@ class _DisputesScreenState extends State<DisputesScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s['disputesTitle'])),
-      body: _body(s, t, z),
+    return RealtimeRefresh(
+      topics: _topics,
+      onRefresh: _refresh,
+      child: Scaffold(
+        appBar: AppBar(title: Text(s['disputesTitle'])),
+        body: _body(s, t, z),
+      ),
     );
   }
 
@@ -126,14 +145,21 @@ class _DisputesScreenState extends State<DisputesScreen> {
 
   void _open(ProDispute d) {
     final s = Strings.of(context);
-    final badge = _badge(s, d.status);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DisputeDetailsScreen(
-          api: widget.api,
-          dispute: d,
-          badgeKind: badge.$1,
-          badgeLabel: badge.$2,
+        builder: (_) => LiveValue<ProDispute>(
+          initial: d,
+          topics: _topics,
+          load: () async => (await widget.api.disputes()).where((x) => x.id == d.id).firstOrNull,
+          builder: (_, current) {
+            final badge = _badge(s, current.status);
+            return DisputeDetailsScreen(
+              api: widget.api,
+              dispute: current,
+              badgeKind: badge.$1,
+              badgeLabel: badge.$2,
+            );
+          },
         ),
       ),
     );

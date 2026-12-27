@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
@@ -11,6 +12,7 @@ import 'support_labels.dart';
 import 'support_reply_screen.dart';
 import 'support_triage.dart';
 import 'control_palette.dart';
+import '../realtime/live.dart';
 
 /// Support queue with server-side filters, pagination, SLA state and assignee (ref 177 / 190, slots 072-075).
 class SupportSlaQueue extends StatefulWidget {
@@ -111,6 +113,39 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     }
   }
 
+  /// Statistics and as many rows as are loaded now, without skeletons; filters and scroll stay.
+  Future<void> _refreshLive() async {
+    if (_loading || _more) return;
+    final filters = (_segment, _priority, _query);
+    final shown = _items.length;
+    await silently(widget.sla.sla, (stats) {
+      if (mounted) setState(() => _stats = stats);
+    });
+    await silently(
+      () async {
+        final first = await _fetch(0);
+        final rows = [...first.items];
+        while (rows.length < shown && rows.length < first.total) {
+          final next = await _fetch(rows.length);
+          if (next.items.isEmpty) break;
+          rows.addAll(next.items);
+        }
+        return (first: first, rows: rows);
+      },
+      (read) {
+        if (!mounted || filters != (_segment, _priority, _query) || _loading || _more) return;
+        setState(() {
+          _first = read.first;
+          _items
+            ..clear()
+            ..addAll(read.rows);
+          _total = read.first.total;
+          _error = null;
+        });
+      },
+    );
+  }
+
   Future<void> _loadMore() async {
     if (_more) return;
     setState(() => _more = true);
@@ -159,7 +194,10 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.support, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final e = _error;
     if (e != null && _first == null) {

@@ -15,6 +15,8 @@ import 'specialist_picker.dart';
 import 'order_map_actions.dart';
 import 'queue_filter_pill.dart';
 import 'strings.dart';
+import 'queue_fact.dart';
+import '../realtime/live_reload.dart';
 
 export 'order_presentation.dart';
 
@@ -31,7 +33,7 @@ class QueueScreen extends StatefulWidget {
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
-class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
+class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, LiveReload<QueueScreen> {
   Timer? _autoTimer;
   List<Order>? _orders;
   Object? _error;
@@ -40,6 +42,18 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
   OrderFilter _filter = OrderFilter.all;
   String _query = '';
   final _search = TextEditingController();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership};
+
+  @override
+  bool get liveBusy => _working;
+
+  @override
+  Future<void> liveReload() => _silentLoad();
+
+  /// Bumped by every change, so a reload that started earlier cannot undo it.
+  int _revision = 0;
 
   @override
   void dispose() {
@@ -59,9 +73,9 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
 
   /// Timer/resume reload: keeps the current list on screen; a failure keeps the old data too
   /// (the next tick or a manual pull-to-refresh surfaces the honest error state).
-  void _silentLoad() {
-    if (_working || _orders == null) return;
-    _load(silent: true);
+  Future<void> _silentLoad() async {
+    if (_working) return liveMissed();
+    if (_orders != null) await _load(silent: true);
   }
 
   int _filterCount(List<Order> orders, OrderFilter filter) =>
@@ -95,9 +109,10 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
         _error = null;
       });
     }
+    final revision = ++_revision;
     try {
       final orders = await widget.api.list();
-      if (!mounted) return;
+      if (!mounted || silent && revision != _revision) return;
       setState(() {
         _orders = orders;
         _loading = false;
@@ -133,6 +148,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     try {
       final updated = await action();
       if (mounted && updated != null) {
+        _revision++;
         setState(
           () => _orders = [
             for (final order in _orders!)
@@ -470,11 +486,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
               // Full width under the title, so a long address is not squeezed by the price column.
               Padding(
                 padding: const EdgeInsets.only(left: 62, top: 4),
-                child: _QueueFact(icon: Icons.location_on_outlined, value: order.address),
+                child: QueueFact(icon: Icons.location_on_outlined, value: order.address),
               ),
               Padding(
                 padding: const EdgeInsets.only(left: 62, top: 2),
-                child: _QueueFact(icon: Icons.calendar_today_outlined, value: formatDayTime(s, order.slot)),
+                child: QueueFact(icon: Icons.calendar_today_outlined, value: formatDayTime(s, order.slot)),
               ),
               if (order.canDecide && order.decisionDeadline != null) ...[
                 const SizedBox(height: ZSpace.xs),
@@ -485,7 +501,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
               ],
               if (order.customerName != null) ...[
                 const SizedBox(height: ZSpace.xs),
-                _QueueFact(
+                QueueFact(
                   icon: Icons.person_outline,
                   value: order.customerName!,
                 ),
@@ -567,28 +583,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _QueueFact extends StatelessWidget {
-  const _QueueFact({required this.icon, required this.value});
-
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: colors.primary),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          child: Text(value, style: TextStyle(color: colors.muted)),
-        ),
-      ],
     );
   }
 }

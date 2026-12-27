@@ -8,12 +8,14 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart' show RealtimeClient;
 
 import 'access/partner_access.dart';
 import 'auth/biz_auth.dart';
 import 'onboarding/onboarding_api.dart';
 import 'onboarding/onboarding_flow.dart';
 import 'orders/orders_api.dart';
+import 'realtime/business_realtime.dart';
 import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
@@ -116,7 +118,7 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
@@ -136,6 +138,9 @@ class BusinessApp extends StatefulWidget {
 
   /// Biometric lock of the stored session (null on web and in tests: no lock).
   final AppLock? lock;
+
+  /// Live updates (null in tests: screens refresh manually and by their timers).
+  final RealtimeClient? realtime;
 
   /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
   final Passkeys? passkeys;
@@ -234,7 +239,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink()))))))),
+      builder: (context, child) => BusinessRealtime(client: widget.realtime, auth: auth, onMembership: _loadAccess, child: AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

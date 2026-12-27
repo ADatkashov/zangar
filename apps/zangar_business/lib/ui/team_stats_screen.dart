@@ -10,6 +10,7 @@ import 'price_format.dart' show formatPrice;
 import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Team statistics (reference 52): period pills, four KPI tiles, a completed-orders bar chart,
 /// the employee performance list and the team load donut. Every figure comes from
@@ -27,7 +28,7 @@ class TeamStatsScreen extends StatefulWidget {
 
 enum _Period { today, week, month, custom }
 
-class _TeamStatsScreenState extends State<TeamStatsScreen> {
+class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamStatsScreen> {
   _Period _period = _Period.week;
   DateTimeRange? _custom;
   TeamStats? _stats;
@@ -46,6 +47,12 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> {
     _Period.month => DateTimeRange(start: _today.subtract(const Duration(days: 29)), end: _today),
     _Period.custom => _custom ?? DateTimeRange(start: _today, end: _today),
   };
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review, RealtimeTopics.availability, RealtimeTopics.membership};
+
+  @override
+  Future<void> liveReload() => _load();
 
   @override
   void initState() {

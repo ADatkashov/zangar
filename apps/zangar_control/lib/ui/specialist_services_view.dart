@@ -9,6 +9,7 @@ import 'amount_format.dart';
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'wire_errors.dart';
+import '../realtime/live.dart';
 
 /// Services performed by specialists (slot 032): search, status filter, sorting, and linking or unlinking a service
 /// (history is kept). Photos, the specialist and category pickers and "add service" are not in the contract and are not drawn.
@@ -174,6 +175,7 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
         ),
         Expanded(
           child: PagedView<SpecialistService>(
+            topics: LiveTopics.specialists,
             key: ValueKey('sps-${widget.specialistId}'),
             version: _version,
             fetch: _fetch,

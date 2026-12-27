@@ -10,6 +10,7 @@ import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
@@ -20,6 +21,7 @@ import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
+import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
@@ -35,7 +37,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -68,6 +70,9 @@ class ControlApp extends StatefulWidget {
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
+
+  /// Live updates; null in tests: screens then refresh only on the operator's request.
+  final RealtimeClient? realtime;
 
   @override
   State<ControlApp> createState() => _ControlAppState();
@@ -169,7 +174,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         final access = widget.access;
         final app = ZIosAdaptations(child: child!);
         final scoped = MapsScope(launcher: _maps, child: access == null ? app : AccessScope(access: access, child: app));
-        return AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: scoped);
+        final live = ControlRealtimeHost(client: widget.realtime, auth: auth, access: access, child: scoped);
+        return AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: live);
       },
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

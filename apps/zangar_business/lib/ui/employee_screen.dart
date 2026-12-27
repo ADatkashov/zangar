@@ -20,6 +20,7 @@ import 'employee_stats_card.dart';
 import 'employee_profile_card.dart';
 import 'employee_pro_card.dart';
 import 'employee_tabs.dart';
+import '../realtime/live_reload.dart';
 
 export 'employee_orders_screen.dart' show EmployeeOrdersScreen;
 
@@ -38,7 +39,7 @@ class EmployeeScreen extends StatefulWidget {
   State<EmployeeScreen> createState() => _EmployeeScreenState();
 }
 
-class _EmployeeScreenState extends State<EmployeeScreen> {
+class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<EmployeeScreen> {
   late Specialist _specialist = widget.specialist;
   bool _busy = false;
   String? _error;
@@ -46,6 +47,18 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
   bool _statsFailed = false;
   List<WorkDay>? _schedule;
   EmployeeTab _tab = EmployeeTab.info;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.order, RealtimeTopics.review};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    await _reload();
+    if (mounted) await _loadStats();
+  }
 
   @override
   void initState() {
@@ -62,7 +75,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
         _statsFailed = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _statsFailed = true);
+      if (mounted) setState(() => _statsFailed = _stats == null);
     }
     // Effective schedule subtitle (ref 49 «График работы» row): personal hours
     // when set, else the partner schedule; best-effort, absence hides the subtitle.

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/dispute_cases_api.dart';
@@ -16,6 +17,7 @@ import 'kpi_tiles.dart';
 import 'queue_parts.dart';
 import 'strings.dart';
 import 'control_palette.dart';
+import '../realtime/live.dart';
 
 export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 
@@ -97,6 +99,19 @@ class _QueueScreenState extends State<QueueScreen> {
     }
   }
 
+  /// With the case backend the server-paged list reads itself again.
+  Future<void> _refreshLive() async {
+    if (_cases != null) return;
+    await silently(widget.api.list, (items) {
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+        _loading = false;
+      });
+    });
+  }
+
   Future<void> _push(Dispute d) => Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => DisputeScreen(dispute: d, api: widget.api, cases: _cases),
@@ -127,7 +142,10 @@ class _QueueScreenState extends State<QueueScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.disputes, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

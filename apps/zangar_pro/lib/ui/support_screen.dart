@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'support_create_screen.dart';
+import 'live_value.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 import 'support_list_card.dart';
@@ -60,6 +62,17 @@ class _SupportScreenState extends State<SupportScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final r = await widget.api.supportRequests();
+    if (mounted && !_loading) {
+      setState(() {
+        _requests = r;
+        _error = null;
+      });
+    }
+  }
+
   Future<void> _create() async {
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -81,6 +94,14 @@ class _SupportScreenState extends State<SupportScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    return RealtimeRefresh(
+      topics: const {RealtimeTopics.chat},
+      onRefresh: _refresh,
+      child: _page(s, t, z),
+    );
+  }
+
+  Widget _page(Strings s, TextTheme t, ZangarColors z) {
     return Scaffold(
       backgroundColor: z.card,
       appBar: AppBar(
@@ -308,15 +329,20 @@ class _SupportScreenState extends State<SupportScreen> {
             backgroundColor: z.card,
             title: Text(s['requestDetailsTitle']),
           ),
-          body: ThreadView(
-            load: () => widget.api.supportMessages(r.id),
-            post: (id, body) async {
-              await widget.api.postSupportMessage(r.id, id, body);
-            },
-            header: SupportRequestHeader(
-              request: r,
-              category: _catLabel(s, r.category),
-              message: _plainMessage(r.message),
+          body: LiveValue<SupportReq>(
+            initial: r,
+            topics: const {RealtimeTopics.chat},
+            load: () async => (await widget.api.supportRequests()).where((x) => x.id == r.id).firstOrNull,
+            builder: (_, current) => ThreadView(
+              load: () => widget.api.supportMessages(r.id),
+              post: (id, body) async {
+                await widget.api.postSupportMessage(r.id, id, body);
+              },
+              header: SupportRequestHeader(
+                request: current,
+                category: _catLabel(s, current.category),
+                message: _plainMessage(current.message),
+              ),
             ),
           ),
         ),

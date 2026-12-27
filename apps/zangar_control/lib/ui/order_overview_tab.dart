@@ -28,7 +28,11 @@ class OrderOverviewTab extends StatelessWidget {
     this.extrasError,
     this.settlement,
     this.direct,
+    this.masterLocation,
   });
+
+  /// The live position of the master, shown under the address while it is shared.
+  final Widget? masterLocation;
 
   /// The order's payment when it is direct: its status names who confirmed it.
   final FinancePayment? direct;
@@ -66,6 +70,7 @@ class OrderOverviewTab extends StatelessWidget {
             const SizedBox(height: ZSpace.md),
             ControlOrderMap(order: o),
           ],
+          ?masterLocation,
         ],
       ),
     );

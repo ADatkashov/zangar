@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/models.dart';
 import 'ids.dart';
@@ -74,6 +75,19 @@ class _ThreadViewState extends State<ThreadView> {
     }
   }
 
+  /// New messages from the other side appear without a skeleton; the composer's text is never touched.
+  Future<void> _refresh() async {
+    if (_loading || _sending) return;
+    final m = await widget.load();
+    if (!mounted || _loading || _sending) return;
+    final shown = _messages;
+    if (shown != null && shown.length == m.length && (m.isEmpty || shown.last.id == m.last.id)) return;
+    setState(() {
+      _messages = m;
+      _error = null;
+    });
+  }
+
   Future<void> _send() async {
     if (_sending) return;
     final body = _controller.text.trim();
@@ -95,7 +109,10 @@ class _ThreadViewState extends State<ThreadView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: const {RealtimeTopics.chat}, onRefresh: _refresh, child: _thread(context));
+
+  Widget _thread(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

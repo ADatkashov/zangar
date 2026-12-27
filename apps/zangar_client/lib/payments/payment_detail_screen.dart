@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/booking_transport.dart' show BookingApiException;
 import '../orders/orders_widgets.dart' show GradientPill;
@@ -28,6 +29,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   bool _failed = false;
   bool _busy = false;
   String? _errorKey;
+  int _seq = 0;
 
   @override
   void initState() {
@@ -37,9 +39,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
 
   Future<void> _load() async {
     setState(() => _failed = false);
+    final seq = ++_seq;
     try {
       final d = await widget.api.paymentDetail(widget.intentId);
-      if (mounted) setState(() => _detail = d);
+      if (mounted && seq == _seq) setState(() => _detail = d);
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
@@ -53,6 +56,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     });
     try {
       final d = await call();
+      _seq++; // a re-read started before this answer is stale
       if (mounted) setState(() => _detail = d);
     } on Object catch (e) {
       await _load();
@@ -84,7 +88,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return PaymentPage(
+    return RealtimeRefresh(topics: const {RealtimeTopics.payment}, bookingId: _detail?.payment.orderId, onRefresh: () async {
+      if (!_busy) await _load();
+    }, child: PaymentPage(
       title: s['dpDetails'],
       body: (context) {
         final d = _detail;
@@ -103,7 +109,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           ),
         );
       },
-    );
+    ));
   }
 
   List<Widget> _content(BuildContext context, PaymentDetail d) {

@@ -1,3 +1,4 @@
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -17,6 +18,7 @@ import 'admins/admin_parts.dart' show TopTab;
 import 'localization/wire_strings.dart';
 import 'specialist_requests_view.dart';
 import 'specialist_services_view.dart';
+import '../realtime/live.dart';
 
 /// Specialists section (slots 026, 028-029, 033-034): global list across all
 /// partner tenants with search/link filters; a row opens the specialist dialog
@@ -120,8 +122,20 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
     await _load();
   }
 
+  Future<void> _refreshLive() => silently(widget.api.controlSpecialists, (items) {
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _error = null;
+      _loading = false;
+    });
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.specialists, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final person = _performanceFor;
     if (person != null) {

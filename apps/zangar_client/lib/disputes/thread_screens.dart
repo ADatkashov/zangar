@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/scope.dart';
 import '../orders/orders_models.dart' show OrderDispute;
 import '../orders/orders_widgets.dart';
+import '../shell/scope.dart';
 import '../shell/support_center.dart' show SupportCategory, SupportRequest;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort, formatTime;
@@ -71,8 +73,7 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ThreadView(
-      key: ValueKey('dispute-thread-$_status'),
+    return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: widget.bookingId, onRefresh: _loadInfo, child: ThreadView(
       ref: DisputeThreadRef(widget.bookingId, widget.dispute.id),
       titleKey: 'thDisputeTitle',
       canPost: _status == 'open',
@@ -92,7 +93,7 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
         reason: _reason ?? widget.dispute.reason,
         resolution: _resolution,
       ),
-    );
+    ));
   }
 }
 
@@ -116,8 +117,22 @@ class SupportThreadScreen extends StatelessWidget {
     SupportCategory.other => Icons.chat_bubble_outline_rounded,
   };
 
+  /// The request's status changes when Control answers: shown from the support list, re-read on chat signals.
   @override
   Widget build(BuildContext context) {
+    final center = context.dependOnInheritedWidgetOfExactType<ShellScope>()?.support;
+    if (center == null) return _view(context, request);
+    return RealtimeRefresh(
+      topics: const {RealtimeTopics.chat},
+      onRefresh: center.load,
+      child: ListenableBuilder(
+        listenable: center,
+        builder: (context, _) => _view(context, center.items.where((r) => r.id == request.id).firstOrNull ?? request),
+      ),
+    );
+  }
+
+  Widget _view(BuildContext context, SupportRequest request) {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);

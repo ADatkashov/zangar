@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -56,6 +57,18 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
     }
   }
 
+  /// Silent: the block stays as it is unless the server answers.
+  Future<void> _refreshSilently() async {
+    if (_loading) return;
+    final data = await jobPaymentsOf(widget.api)!.payment(widget.job.id);
+    if (!mounted || _loading) return;
+    setState(() {
+      _data = data;
+      _error = null;
+    });
+    widget.onLoaded?.call(data);
+  }
+
   Future<void> _confirm(OrderPayment data) async {
     setState(() => _notice = null);
     final result = await Navigator.of(context).push<Object>(
@@ -84,7 +97,14 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.payment, RealtimeTopics.order},
+    bookingId: widget.job.id,
+    onRefresh: _refreshSilently,
+    child: _card(context),
+  );
+
+  Widget _card(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;

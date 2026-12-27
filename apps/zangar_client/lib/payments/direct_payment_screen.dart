@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/booking_transport.dart' show BookingApiException;
 import '../orders/orders_widgets.dart' show GradientPill;
@@ -51,6 +52,7 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
   bool _loading = true;
   bool _busy = false;
   String? _errorKey;
+  int _seq = 0;
 
   /// Idempotency keys of attempts that have not succeeded yet, by method.
   final Map<String, String> _keys = {};
@@ -71,10 +73,11 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
 
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() => _loading = true);
+    final seq = ++_seq;
     try {
       final options = await widget.api.paymentOptions(widget.orderId);
       final payment = await widget.api.orderPayment(widget.orderId);
-      if (!mounted) return;
+      if (!mounted || seq != _seq) return;
       setState(() {
         _options = options;
         _payment = payment;
@@ -85,7 +88,7 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         _loading = false;
       });
     } on Object {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _seq) setState(() => _loading = false);
     }
   }
 
@@ -103,6 +106,7 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         return;
       }
       _keys.clear();
+      _seq++; // a re-read started before this answer is stale
       setState(() => _payment = p);
     } on Object catch (e) {
       // The request may have reached the server: show what it holds now.
@@ -152,7 +156,9 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return PaymentPage(
+    return RealtimeRefresh(topics: const {RealtimeTopics.payment, RealtimeTopics.order}, bookingId: widget.orderId, onRefresh: () async {
+      if (!_busy && !_loading) await _load(silent: true);
+    }, child: PaymentPage(
       title: s['payTitle'],
       body: (context) {
         if (_loading) return const Center(child: CircularProgressIndicator(key: Key('pay-loading')));
@@ -167,7 +173,7 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
           ),
         );
       },
-    );
+    ));
   }
 
   List<Widget> _content(BuildContext context) {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -39,14 +40,26 @@ class _ProfileMeScreenState extends State<ProfileMeScreen> {
   Future<void> _load() async {
     try {
       final me = await widget.api.me();
-      if (mounted) setState(() => _me = me);
+      if (mounted) {
+        setState(() {
+          _me = me;
+          _error = null;
+        });
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      // A failed silent re-read keeps the profile that is shown.
+      if (mounted && _me == null) setState(() => _error = e);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.availability, RealtimeTopics.review, RealtimeTopics.membership},
+    onRefresh: _load,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
     final me = _me;
     return ProfileGreenScaffold(

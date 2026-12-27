@@ -9,6 +9,7 @@ import 'biz_colors.dart';
 import 'price_format.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
+import '../realtime/live_reload.dart';
 
 /// Full-screen «Complete order» (ref 28, decision D6): the order card, the completion checklist built from real data
 /// (photo count, final price), the mandatory reason, the attestation checkbox and pinned actions.
@@ -28,7 +29,7 @@ class CompleteOrderScreen extends StatefulWidget {
   State<CompleteOrderScreen> createState() => _CompleteOrderScreenState();
 }
 
-class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
+class _CompleteOrderScreenState extends State<CompleteOrderScreen> with LiveReload<CompleteOrderScreen> {
   final _reason = TextEditingController();
   bool _attested = false;
   bool _reasonError = false;
@@ -36,6 +37,15 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> {
   int? _approvedTenge;
 
   static const _violet = BizColors.brand;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order};
+
+  @override
+  Future<void> liveReload() => _load();
+
+  @override
+  String get liveBookingId => widget.order.id;
 
   @override
   void initState() {

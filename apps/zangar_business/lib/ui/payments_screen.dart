@@ -9,6 +9,7 @@ import 'payment_settings_screen.dart';
 import 'payment_widgets.dart';
 import 'price_format.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Company payments. In direct mode: money received, awaiting confirmation and returned, commission 0%
 /// and the history with status filters. In online mode the settlement report ([onlineBuilder]) applies.
@@ -32,7 +33,7 @@ const _filters = <(String?, String)>[
 ];
 const _page = 50;
 
-class _PaymentsScreenState extends State<PaymentsScreen> {
+class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<PaymentsScreen> {
   PaymentSettings? _settings;
   PaymentsPage? _data;
   final List<PaymentListItem> _items = [];
@@ -42,6 +43,30 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   Object? _startError;
   bool _loading = false;
   int _generation = 0;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.payment, RealtimeTopics.order};
+
+  /// Re-reads as many rows as are shown (up to the server's page limit) without emptying the list.
+  @override
+  Future<void> liveReload() async {
+    if (_settings == null || _loading || _data == null) return;
+    final generation = ++_generation;
+    final limit = _items.length.clamp(_page, 100);
+    final page = await widget.api.payments(
+      status: _status,
+      from: _period == null ? null : _day(_period!.start),
+      to: _period == null ? null : _day(_period!.end),
+      limit: limit,
+      offset: 0,
+    );
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _data = page;
+      _items.replaceRange(0, _items.length < limit ? _items.length : limit, page.items);
+      _failed = false;
+    });
+  }
 
   @override
   void initState() {

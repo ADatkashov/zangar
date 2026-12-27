@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Working days and hours of the company. Only the days that are switched on can be booked; with every day off the schedule is cleared and
 /// each service keeps its own hours.
@@ -23,11 +24,22 @@ class _Row {
   String end;
 }
 
-class _ScheduleScreenState extends State<ScheduleScreen> {
+class _ScheduleScreenState extends State<ScheduleScreen> with LiveReload<ScheduleScreen> {
   List<_Row>? _rows;
   bool _failed = false;
   bool _busy = false;
   String? _message;
+
+  /// Unsaved edits are never replaced by what another device saved.
+  bool _dirty = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability};
+
+  @override
+  Future<void> liveReload() async {
+    if (!_dirty && !_busy && _rows != null) await _load();
+  }
 
   @override
   void initState() {
@@ -39,7 +51,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     setState(() => _failed = false);
     try {
       final days = await widget.api.schedule();
-      if (!mounted) return;
+      if (!mounted || _dirty) return;
       setState(() => _rows = [
             for (var d = 1; d <= 7; d++)
               () {
@@ -49,7 +61,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               }(),
           ]);
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = _rows == null);
     }
   }
 
@@ -58,6 +70,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(cur[0]), minute: int.parse(cur[1])), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: w!));
     if (t == null || !mounted) return;
     String p(int n) => n.toString().padLeft(2, '0');
+    _dirty = true;
     setState(() => start ? r.start = '${p(t.hour)}:${p(t.minute)}' : r.end = '${p(t.hour)}:${p(t.minute)}');
   }
 
@@ -79,6 +92,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _dirty = false;
           _message = s['scheduleSaved'];
         });
       }
@@ -114,7 +128,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       child: ZCard(
                         key: Key('day-${i + 1}'),
                         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
-                          Switch(key: Key('day-on-${i + 1}'), value: rows[i].on, onChanged: (v) => setState(() => rows[i].on = v)),
+                          Switch(key: Key('day-on-${i + 1}'), value: rows[i].on, onChanged: (v) => setState(() {
+                            _dirty = true;
+                            rows[i].on = v;
+                          })),
                           SizedBox(width: 44, child: Text(days[i], style: t.titleSmall)),
                           if (rows[i].on) ...[
                             OutlinedButton(key: Key('day-start-${i + 1}'), onPressed: () => _pick(rows[i], true), child: Text(rows[i].start)),

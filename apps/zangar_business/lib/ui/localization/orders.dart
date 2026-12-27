@@ -1,4 +1,7 @@
 const ordersRu = <String, String>{
+  'masterLocationTitle': 'Мастер делится местоположением',
+  'masterLocationUpdated': 'Обновлено: {time}',
+  'masterLocationAccuracy': 'Точность около {meters} м',
   'newRequests': 'Новые заявки',
   'activeOrders': 'Активные заказы',
   'completedOrders': 'Завершённые заказы',
@@ -120,6 +123,9 @@ const ordersRu = <String, String>{
 };
 
 const ordersKk = <String, String>{
+  'masterLocationTitle': 'Шебер орналасқан жерімен бөлісіп тұр',
+  'masterLocationUpdated': 'Жаңартылды: {time}',
+  'masterLocationAccuracy': 'Дәлдігі шамамен {meters} м',
   'newRequests': 'Жаңа өтінімдер',
   'activeOrders': 'Белсенді тапсырыстар',
   'completedOrders': 'Аяқталған тапсырыстар',
@@ -241,6 +247,9 @@ const ordersKk = <String, String>{
 };
 
 const ordersEn = <String, String>{
+  'masterLocationTitle': 'The master is sharing their location',
+  'masterLocationUpdated': 'Updated: {time}',
+  'masterLocationAccuracy': 'Accurate to about {meters} m',
   'newRequests': 'New requests',
   'activeOrders': 'Active orders',
   'completedOrders': 'Completed orders',

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../shell/control_destination.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../realtime/live.dart';
 import '../shell/control_backends.dart';
 import '../shell/overview_stats.dart';
 import 'order_detail_screen.dart';
@@ -73,6 +75,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  Future<void> _refreshLive() => silently(widget.api.list, (r) {
+    if (!mounted) return;
+    setState(() {
+      _items = r;
+      _failed = false;
+    });
+  });
+
   void _open(ControlOrder o) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api)),
@@ -85,6 +95,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     if (pageApi != null) {
       return OrdersPagedView(pageApi: pageApi, api: widget.api, catalog: ControlBackends.maybeOf(context)?.catalog);
     }
+    return RealtimeRefresh(topics: LiveTopics.orders, onRefresh: _refreshLive, child: _wholeList(context));
+  }
+
+  Widget _wholeList(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
     final now = CityTime.now();

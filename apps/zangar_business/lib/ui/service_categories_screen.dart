@@ -11,6 +11,7 @@ import 'service_field.dart';
 import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Catalog categories of the company's offers. Counts are computed from the partner's own list:
 /// the contract returns categories without an icon or a service count.
@@ -23,12 +24,21 @@ class ServiceCategoriesScreen extends StatefulWidget {
   State<ServiceCategoriesScreen> createState() => _ServiceCategoriesScreenState();
 }
 
-class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
+class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> with LiveReload<ServiceCategoriesScreen> {
   List<ServiceCategory>? _categories;
   List<OfferService>? _offers;
   bool _failed = false;
   bool _loading = false;
   final _search = TextEditingController();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  Future<void> liveReload() async {
+    final (categories, offers) = await (widget.api.categories(), widget.api.list()).wait;
+    if (mounted) setState(() { _categories = categories; _offers = offers; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -189,10 +199,19 @@ class CategoryServicesScreen extends StatefulWidget {
   State<CategoryServicesScreen> createState() => _CategoryServicesScreenState();
 }
 
-class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
+class _CategoryServicesScreenState extends State<CategoryServicesScreen> with LiveReload<CategoryServicesScreen> {
   List<OfferService>? _offers;
   bool _failed = false;
   bool _loading = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  Future<void> liveReload() async {
+    final all = await widget.api.list();
+    if (mounted) setState(() { _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId && !offer.archived) offer]; _failed = false; });
+  }
 
   @override
   void initState() {

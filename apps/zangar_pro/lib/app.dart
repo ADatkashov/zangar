@@ -8,15 +8,18 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/pro_auth.dart';
 import 'jobs/jobs_api.dart';
+import 'location/location_sharing.dart';
 import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
+import 'ui/pro_live_host.dart';
 import 'ui/pro_palette.dart';
 
 /// Pro accent from the owner's design references: emerald `#047857` instead of the shared
@@ -120,7 +123,13 @@ class ProApp extends StatefulWidget {
     this.maps,
     this.passkeys,
     this.lock,
+    this.realtime,
+    this.sharing,
   });
+  /// Live updates and opt-in location sharing; null in tests: screens reload as before.
+  final RealtimeClient? realtime;
+  final LocationSharing? sharing;
+
   /// Biometric lock of the stored session (null on web and in tests: no lock).
   final AppLock? lock;
   final ProAuth auth;
@@ -236,7 +245,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
-        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: widget.auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!)))),
+        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: widget.auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: ProLiveHost(auth: widget.auth, realtime: widget.realtime, sharing: widget.sharing, child: child!))))),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

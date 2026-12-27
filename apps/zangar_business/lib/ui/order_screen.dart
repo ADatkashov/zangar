@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -28,6 +30,8 @@ import 'order_summary_card.dart';
 import 'order_inline_photos.dart';
 import 'order_payment_section.dart';
 import 'work_report_controller.dart';
+import '../realtime/live_reload.dart';
+import 'master_location_card.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -45,7 +49,7 @@ class OrderScreen extends StatefulWidget {
   State<OrderScreen> createState() => _OrderScreenState();
 }
 
-class _OrderScreenState extends State<OrderScreen> {
+class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> {
   late Order _order = widget.order;
   bool _busy = false;
   String? _message;
@@ -55,6 +59,41 @@ class _OrderScreenState extends State<OrderScreen> {
   final Map<int, String> _stepTimes = {};
   List<OrderEvent> _events = const [];
   WorkReportController? _work;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability, RealtimeTopics.review};
+
+  @override
+  String get liveBookingId => _order.id;
+
+  @override
+  bool get liveBusy => _busy;
+
+  /// The server's current order replaces the shown one. An order that left the list keeps its last state with a notice.
+  @override
+  Future<void> liveReload() async {
+    final fresh = (await widget.api.list()).where((o) => o.id == _order.id).firstOrNull;
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    if (fresh == null) {
+      setState(() => _message = Strings.of(context)['actionStale']);
+      return;
+    }
+    if (fresh.version < _order.version) return;
+    final reassigned = fresh.specialistId != _order.specialistId;
+    setState(() {
+      if (fresh.status != _order.status) _message = null;
+      _order = fresh;
+      if (reassigned) {
+        _executor = null;
+        _executorStats = null;
+        _work?.dispose();
+        _work = WorkReportController.forOrder(widget.api, fresh);
+      }
+    });
+    if (!reassigned && !(_work?.busy ?? true)) unawaited(_work!.load());
+    await _loadExtras();
+  }
 
   @override
   void initState() {
@@ -385,6 +424,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     ),
                   ],
                 ],
+                if (_order.status == OrderStatus.enRoute) MasterLocationCard(key: ValueKey('location-${_order.id}'), api: widget.api, orderId: _order.id),
                 if (_message != null) ...[
                   const SizedBox(height: ZSpace.md),
                   Text(

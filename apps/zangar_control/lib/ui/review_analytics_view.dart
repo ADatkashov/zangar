@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -6,6 +8,7 @@ import 'localization/wire_strings.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'review_range_button.dart';
 import 'review_timeline_chart.dart';
+import '../realtime/live.dart';
 
 /// Rating analytics over published reviews (slot 080). Not in the contract and not drawn: the city and category pickers of the
 /// reference (the API accepts them but no dictionary is wired here), the "by order result" donut (only the share of orders with a
@@ -267,8 +270,18 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
     );
   }
 
+  Future<void> _refreshLive() {
+    final range = _range;
+    return silently(_fetch, (value) {
+      if (mounted && range == _range) setState(() => _load = SynchronousFuture(value));
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.reviews, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final w = WireStrings.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

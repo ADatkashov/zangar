@@ -8,6 +8,7 @@ import 'biz_colors.dart';
 import 'dispute_detail_screen.dart';
 import 'dispute_labels.dart' show disputeReasonLabel;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// All disputes on the company's bookings (`GET /partner/disputes`), filterable by status.
 /// Tapping a dispute opens its order, whose detail carries the dispute and Control's decision;
@@ -20,7 +21,7 @@ class DisputesScreen extends StatefulWidget {
   State<DisputesScreen> createState() => _DisputesScreenState();
 }
 
-class _DisputesScreenState extends State<DisputesScreen> {
+class _DisputesScreenState extends State<DisputesScreen> with LiveReload<DisputesScreen> {
   List<PartnerDisputeItem>? _disputes;
   Object? _error;
   bool _loading = true;
@@ -36,6 +37,12 @@ class _DisputesScreenState extends State<DisputesScreen> {
   }
 
   @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.chat};
+
+  @override
+  Future<void> liveReload() => _load();
+
+  @override
   void initState() {
     super.initState();
     _load();
@@ -46,8 +53,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
       _loading = true;
       _error = null;
     });
+    final filter = _filter;
     try {
-      final disputes = await widget.api.partnerDisputes(status: _filter?.name);
+      final disputes = await widget.api.partnerDisputes(status: filter?.name);
       // Chip counts (ref 31) come from one unfiltered read, best-effort: the
       // list itself stays server-filtered as before.
       Map<DisputeStatus, int>? counts;
@@ -57,7 +65,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
       } catch (_) {
         counts = null;
       }
-      if (!mounted) return;
+      if (!mounted || filter != _filter) return;
       setState(() {
         _disputes = disputes;
         _counts = counts;

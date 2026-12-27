@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
@@ -9,6 +10,7 @@ import 'support_triage.dart';
 import 'strings.dart';
 
 import 'support_labels.dart';
+import '../realtime/live.dart';
 
 /// One support request thread (ref 030): facts, linked order, conversation bubbles with
 /// evidence photos, and the operator reply composer while the request is open.
@@ -51,13 +53,14 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
     super.dispose();
   }
 
-  Future<void> _loadThread() async {
-    setState(() => _threadFailed = false);
+  /// [quiet] (a live signal): a failed read keeps what is shown.
+  Future<void> _loadThread({bool quiet = false}) async {
+    if (!quiet) setState(() => _threadFailed = false);
     try {
       final thread = await widget.api.messages(widget.request.id);
-      if (mounted) setState(() => _thread = thread);
+      if (mounted) setState(() { _thread = thread; _threadFailed = false; });
     } catch (_) {
-      if (mounted) setState(() => _threadFailed = true);
+      if (mounted && !quiet) setState(() => _threadFailed = true);
     }
   }
 
@@ -104,7 +107,10 @@ class _SupportReplyScreenState extends State<SupportReplyScreen> {
       : widget.request.id;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.support, onRefresh: () => _loadThread(quiet: true), child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

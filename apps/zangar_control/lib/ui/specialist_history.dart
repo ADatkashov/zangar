@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -10,6 +12,7 @@ import '../partners/partners_api.dart';
 import 'orders_screen.dart';
 import 'strings.dart';
 import '../net/server_caps.dart';
+import '../realtime/live.dart';
 
 class SpecialistHistory extends StatefulWidget {
   const SpecialistHistory({
@@ -91,8 +94,19 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
     });
   }
 
+  Future<void> _refreshLive() {
+    final shown = _orders;
+    return silently(_fetch, (page) {
+      // A filter or page chosen meanwhile wins.
+      if (mounted && identical(shown, _orders)) setState(() => _orders = SynchronousFuture(page));
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.performance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final g = widget.specialist;
     final company = widget.company;

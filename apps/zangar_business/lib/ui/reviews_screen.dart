@@ -6,6 +6,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Customer reviews of the company's completed orders.
 ///
@@ -24,10 +25,16 @@ class ReviewsScreen extends StatefulWidget {
 
 typedef _ReviewRow = ({Order order, OrderReview review});
 
-class _ReviewsScreenState extends State<ReviewsScreen> {
+class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsScreen> {
   List<_ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
+
+  @override
+  Future<void> liveReload() => _load();
 
   @override
   void initState() {

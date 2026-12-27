@@ -12,6 +12,7 @@ import 'service_deactivation.dart';
 import 'service_field.dart';
 import 'service_stats_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Service status (ref 43): cover card with the published pill, the
 /// activity switch (deactivation keeps the shared confirmation sheet,
@@ -31,10 +32,25 @@ class ServiceStatusScreen extends StatefulWidget {
   State<ServiceStatusScreen> createState() => _ServiceStatusScreenState();
 }
 
-class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
+class _ServiceStatusScreenState extends State<ServiceStatusScreen> with LiveReload<ServiceStatusScreen> {
   late OfferService _offer = widget.offer;
   ServiceAnalytics? _stats;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final offer = (await widget.api.list()).where((o) => o.id == _offer.id).firstOrNull;
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() => _offer = offer ?? _offer);
+    await _loadStats();
+  }
 
   @override
   void initState() {

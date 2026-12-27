@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
@@ -14,6 +15,8 @@ import '../ui/strings_booking.dart' show formatPrice;
 import '../payments/order_payment_entry.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
+import 'history_placeholder.dart';
+import 'master_location_card.dart';
 import 'order_destination.dart';
 import 'order_photos.dart';
 import 'order_review_summary.dart';
@@ -64,7 +67,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       final d = await OrdersScope.of(context).api.orderDocuments(widget.orderId);
       if (mounted) setState(() => _docs = d);
     } on Object {
-      if (mounted) setState(() => _docs = const []);
+      if (mounted && _docs == null) setState(() => _docs = const []); // a failed re-read keeps the list
     }
   }
 
@@ -146,7 +149,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _openWorkResult(OrderDetailData d) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => WorkResultScreen(detail: d, onConfirm: () => _confirm(d), onDispute: () => _dispute(d))),
+      MaterialPageRoute<void>(builder: (_) => ListenableBuilder(listenable: _ctl!, builder: (_, _) => WorkResultScreen(detail: _ctl!.detail ?? d, onConfirm: () => _confirm(d), onDispute: () => _dispute(d)))),
     );
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
@@ -168,8 +171,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Future<void> _loadPayment() async {
-    final p = await loadOrderPayment(orderPaymentsApi(OrdersScope.of(context).api), widget.orderId);
-    if (mounted) setState(() => _payment = p);
+    try {
+      final p = await orderPaymentsApi(OrdersScope.of(context).api).orderPayment(widget.orderId);
+      if (mounted) setState(() => _payment = p);
+    } on Object {
+      // A failed re-read keeps what is shown.
+    }
+  }
+
+  /// A realtime signal about this order: everything is re-read quietly.
+  Future<void> _live() async {
+    if (_ctl!.busy) return; // the action re-reads when it ends
+    unawaited(_loadPayment());
+    unawaited(_loadDocs());
+    await _ctl!.load(silent: true);
   }
 
   void _watchEvents() { // a new server event (the business answered) makes the payment state stale
@@ -199,7 +214,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final ctl = _ctl!;
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, bookingId: widget.orderId, onRefresh: _live, child: Scaffold(
       key: const Key('order-history'),
       backgroundColor: c.page,
       body: LayoutBuilder(builder: (context, box) {
@@ -217,7 +232,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ZCheckoutHeader(title: s['orHTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
-                          ? _Placeholder(ctl: ctl)
+                          ? HistoryPlaceholder(ctl: ctl)
                           : RefreshIndicator(
                               onRefresh: () => ctl.load(silent: true),
                               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: u(40)), children: _content(context, d, ctl)),
@@ -231,7 +246,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           }),
         );
       }),
-    );
+    ));
   }
 
   List<Widget> _content(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
@@ -244,6 +259,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return [
       SizedBox(height: u(20)),
       _ServiceCard(order: o),
+      if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
@@ -275,29 +291,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           if (a.contact) GradientPill(key: const Key('history-contact'), label: s['orHContact'], icon: Icons.chat_bubble_outline_rounded, onPressed: ctl.busy ? null : () => _contact(d)),
           if (a.contact && a.any) SizedBox(height: u(14)),
           if (a.any) ZSoftButton(buttonKey: const Key('history-manage'), label: s['orHManage'], onPressed: ctl.busy ? null : () => _manage(d)),
-        ]),
-      ),
-    );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.ctl});
-  final OrderDetailController ctl;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    if (ctl.loading) return Center(key: const Key('history-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(u(60)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ctl.notFound ? Icons.search_off_rounded : Icons.cloud_off_rounded, color: c.hint, size: u(120)),
-          SizedBox(height: u(20)),
-          Text(ctl.notFound ? s['orHNotFound'] : s['orHLoadFailed'], key: const Key('history-error'), textAlign: TextAlign.center, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink)),
-          if (!ctl.notFound) ...[SizedBox(height: u(24)), GradientPill(key: const Key('history-retry'), label: s['retry'], compact: true, onPressed: ctl.load)],
         ]),
       ),
     );

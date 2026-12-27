@@ -6,6 +6,7 @@ import '../../finance/finance_api.dart';
 import '../../geo/geo_api.dart';
 import '../../analytics/analytics_reports_api.dart';
 import '../../marketing/banners_api.dart';
+import '../../orders/master_location_api.dart';
 import '../../orders/orders_api.dart';
 import '../../marketing/marketing_center_api.dart';
 import '../../marketing/promo_edit_api.dart';
@@ -38,6 +39,9 @@ PlatformSettingsApi? derivePlatformSettings(ControlOrdersApi o) =>
 
 FinanceApi? deriveFinance(ControlOrdersApi o) =>
     o is HttpControlOrdersApi ? HttpFinanceApi(baseUrl: o.baseUrl, send: o.send) : null;
+
+MasterLocationApi? deriveMasterLocation(ControlOrdersApi o) =>
+    o is HttpControlOrdersApi ? MasterLocationApi(baseUrl: o.baseUrl, send: o.send) : null;
 
 DisputeCasesApi? deriveDisputeCases(DisputesApi d) =>
     d is HttpDisputesApi ? HttpDisputeCasesApi(baseUrl: d.baseUrl, send: d.send) : null;

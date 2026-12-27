@@ -7,6 +7,7 @@ import 'biz_chrome.dart';
 import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Ref 66: the specialist's ZANGAR Pro linking in full — identity header
 /// with the connection pill, account rows from the real specialist record
@@ -24,9 +25,19 @@ class ProLinkScreen extends StatefulWidget {
   State<ProLinkScreen> createState() => _ProLinkScreenState();
 }
 
-class _ProLinkScreenState extends State<ProLinkScreen> {
+class _ProLinkScreenState extends State<ProLinkScreen> with LiveReload<ProLinkScreen> {
   late Specialist _specialist = widget.specialist;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership};
+
+  @override
+  Future<void> liveReload() async {
+    final all = await widget.api.specialists();
+    final person = all.where((p) => p.id == _specialist.id).firstOrNull;
+    if (mounted && person != null) setState(() => _specialist = person);
+  }
 
   Future<void> _refresh() async {
     if (_busy) return;

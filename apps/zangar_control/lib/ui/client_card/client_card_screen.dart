@@ -1,3 +1,4 @@
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -10,6 +11,7 @@ import '../localization/admin_strings.dart';
 import '../paged_view.dart';
 import 'client_overview.dart';
 import 'client_tabs.dart';
+import '../../realtime/live.dart';
 
 enum _CardTab { overview, orders, addresses, reviews, disputes }
 
@@ -176,8 +178,22 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
     );
   }
 
+  Future<void> _refreshLive() {
+    final generation = _generation;
+    return silently(() => _api.overview(widget.subject), (o) {
+      if (!mounted || generation != _generation || _busy) return;
+      setState(() {
+        _overview = o;
+        _error = null;
+      });
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.client, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final a = AdminStrings.of(context);
     final tabs = _tabs;
     final tab = tabs.contains(_tab) ? _tab : tabs.first;

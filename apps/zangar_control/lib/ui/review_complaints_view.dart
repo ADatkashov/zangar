@@ -11,6 +11,7 @@ import 'paged_view.dart';
 import 'review_range_button.dart';
 import 'wire_errors.dart';
 import 'control_palette.dart';
+import '../realtime/live.dart';
 
 const complaintReasons = ['inaccurate', 'abusive', 'not_real', 'not_order', 'extortion', 'other'];
 
@@ -198,6 +199,7 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
         ),
         Expanded(
           child: PagedView<ReviewComplaint>(
+            topics: LiveTopics.reviews,
             version: _version,
             fetch: _fetch,
             emptyText: w['rcEmpty'],

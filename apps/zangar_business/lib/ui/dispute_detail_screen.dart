@@ -16,6 +16,7 @@ import 'dispute_status.dart';
 import 'dispute_tabs.dart';
 import 'service_photos.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// One dispute in full (ref 32): header card + status banner, then
 /// Детали / Переписка / Файлы / Решение tabs. The business participates in
@@ -72,15 +73,19 @@ class _Draft {
   _DraftState state = _DraftState.uploading;
 }
 
-class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
+class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveReload<DisputeDetailScreen> {
   static const _maxPhotos = 5;
   static const _maxPhotoBytes = 10 * 1024 * 1024;
 
   DisputeTab _tab = DisputeTab.details;
+  OrderDispute? _live;
+  DisputeStatus get _status => _live?.status ?? widget.status;
+  String? get _resolution => _live?.resolution ?? widget.resolution;
+  DateTime? get _resolvedAt => _live?.resolvedAt ?? widget.resolvedAt;
   List<ThreadMessage>? _messages;
   bool _failed = false;
   bool _sending = false;
-  bool get _frozen => widget.status != DisputeStatus.open || _decided;
+  bool get _frozen => _status != DisputeStatus.open || _decided;
   bool _decided = false;
   String? _notice;
   final _composer = TextEditingController();
@@ -91,6 +96,21 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
   String? _pendingSignature;
   late final ServicePhotoPicker _picker = widget.photoPicker ?? SystemServicePhotoPicker('dispute.${widget.disputeId}');
   late final ServicePhotoUploader _uploader = widget.photoUploader ?? HttpServicePhotoUploader();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.chat};
+
+  @override
+  String get liveBookingId => widget.bookingId;
+
+  /// New messages and Control's decision; the typed reply and attached photos stay.
+  @override
+  Future<void> liveReload() async {
+    await _load(silent: true);
+    final dispute = (await widget.api.feedback(widget.bookingId)).disputes.where((d) => d.id == widget.disputeId).firstOrNull;
+    if (!mounted || dispute == null) return;
+    setState(() => _live = dispute);
+  }
 
   @override
   void initState() {
@@ -420,8 +440,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
                   orderNumber: widget.orderNumber,
                   serviceTitle: widget.serviceTitle,
                   priceLabel: widget.priceLabel,
-                  status: widget.status,
-                  resolution: widget.resolution,
+                  status: _status,
+                  resolution: _resolution,
                 ),
                 const SizedBox(height: ZSpace.sm),
                 DisputeTabs(
@@ -454,7 +474,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
               ),
               DisputeTab.thread => _threadTab(s),
               DisputeTab.files => DisputeFiles(photos: _messages == null ? null : _allPhotos, thumbnail: _photoThumb),
-              DisputeTab.resolution => DisputeResolution(status: widget.status, resolution: widget.resolution, resolvedAt: widget.resolvedAt),
+              DisputeTab.resolution => DisputeResolution(status: _status, resolution: _resolution, resolvedAt: _resolvedAt),
             },
           ),
         ],

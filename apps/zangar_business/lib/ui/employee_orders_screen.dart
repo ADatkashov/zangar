@@ -10,6 +10,7 @@ import 'employee_order_card.dart';
 import 'strings.dart';
 import 'specialist_presentation.dart';
 import 'employee_card.dart';
+import '../realtime/live_reload.dart';
 
 enum _OrdersTab { all, active, completed, cancelled }
 
@@ -30,12 +31,18 @@ class EmployeeOrdersScreen extends StatefulWidget {
   State<EmployeeOrdersScreen> createState() => _EmployeeOrdersScreenState();
 }
 
-class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> {
+class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveReload<EmployeeOrdersScreen> {
   List<Order>? _orders;
   SpecialistStats? _stats;
   Object? _error;
   bool _loading = true;
   _OrdersTab _tab = _OrdersTab.all;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
+
+  @override
+  Future<void> liveReload() => _load();
 
   @override
   void initState() {

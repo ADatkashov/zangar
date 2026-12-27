@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
@@ -12,6 +13,7 @@ import 'strings.dart';
 import 'support_labels.dart';
 import 'support_request_list.dart';
 import 'support_reply_screen.dart';
+import '../realtime/live.dart';
 export 'support_reply_screen.dart' show SupportReplyScreen;
 export 'support_labels.dart' show categoryLabel, supportBadge;
 
@@ -85,6 +87,19 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     }
   }
 
+  /// With the SLA backend the queue below reads itself again.
+  Future<void> _refreshLive() async {
+    if (_slaApi != null) return;
+    await silently(widget.api.list, (items) {
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+        _loading = false;
+      });
+    });
+  }
+
   Future<void> _open(SupportRequest r) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -106,7 +121,10 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.support, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

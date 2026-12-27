@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'availability_card.dart';
+import 'live_value.dart';
 import 'job_screen.dart';
 import 'schedule_company_card.dart';
 import 'schedule_day_view.dart';
@@ -48,11 +50,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _onSignal() async {
+    if (!_loading) await _load(silent: true);
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
@@ -60,7 +68,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       try {
         company = await widget.api.companySchedule();
       } catch (_) {
-        company = null; // informational card only; the note below still explains ownership
+        company = silent ? _companyDays : null; // informational card only; the note below still explains ownership
       }
       if (!mounted) return;
       setState(() {
@@ -68,9 +76,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         _jobs = jobs;
         _companyDays = company;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       showRefreshFailed(context, e, _me);
       _error = e;
       setState(() => _loading = false);
@@ -129,12 +138,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ZSpace.md,
           ZSpace.lg,
         ),
-        child: AvailabilityCard(
-          api: widget.api,
-          initialAvailable: me.available,
-          onChanged: (updated) {
-            if (mounted) setState(() => _me = updated);
-          },
+        child: LiveValue<ProMe>(
+          initial: me,
+          topics: const {RealtimeTopics.availability},
+          load: widget.api.me,
+          builder: (_, current) => AvailabilityCard(
+            api: widget.api,
+            initialAvailable: current.available,
+            onChanged: (updated) {
+              if (mounted) setState(() => _me = updated);
+            },
+          ),
         ),
         ),
       ),
@@ -142,7 +156,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.order, RealtimeTopics.availability},
+    onRefresh: _onSignal,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     if (_loading && _me == null && _error == null) {

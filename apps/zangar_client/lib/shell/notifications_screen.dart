@@ -88,7 +88,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: ListenableBuilder(
                       listenable: center,
                       builder: (context, _) {
-                        if (center.loadFailed) {
+                        if (center.loadFailed && center.items.isEmpty) { // a failed re-read keeps the list
                           return ListView(
                             key: const Key('notifications'),
                             padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
@@ -170,7 +170,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final c = ZHomeColors.of(context);
     final s = Strings.of(context);
     final (icon, bg, fg) = _medallion(n);
-    final unread = _unreadAtOpen.contains(n.id);
+    final unread = _unreadAtOpen.contains(n.id) || !n.read; // also what arrived while open
     return Container(
       key: Key('notification-${n.id}'),
       decoration: BoxDecoration(

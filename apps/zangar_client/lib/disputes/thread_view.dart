@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../checkout/scope.dart';
 import '../orders/order_sheets.dart' show LavenderPill;
@@ -11,6 +12,7 @@ import 'scope.dart';
 import 'thread_controller.dart';
 import 'threads_api.dart';
 import 'thread_message_bubble.dart';
+import 'thread_placeholder.dart';
 import 'thread_composer.dart';
 import 'dispute_transcript.dart' show ThreadAddMessageButton;
 
@@ -79,6 +81,16 @@ class _ThreadViewState extends State<ThreadView> {
         canPost: widget.canPost,
       )..addListener(_onCtl);
       _ctl!.load();
+    }
+  }
+
+  @override
+  void didUpdateWidget(ThreadView old) {
+    super.didUpdateWidget(old);
+    // Decided elsewhere: the composer gives way to the frozen banner; the typed text stays in its controller.
+    if (old.canPost && !widget.canPost) {
+      _ctl?.freeze();
+      unawaited(_ctl?.load(silent: true));
     }
   }
 
@@ -178,7 +190,8 @@ class _ThreadViewState extends State<ThreadView> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final ctl = _ctl!;
-    return Scaffold(
+    final ref = widget.ref;
+    return RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: ref is DisputeThreadRef ? ref.bookingId : null, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(
         builder: (context, box) {
@@ -258,13 +271,13 @@ class _ThreadViewState extends State<ThreadView> {
                                 ),
                               )
                             : ctl.notFound
-                            ? _ThreadPlaceholder(
+                            ? ThreadPlaceholder(
                                 icon: Icons.search_off_rounded,
                                 text: s['thNotFound'],
                                 textKey: const Key('thread-notfound'),
                               )
                             : ctl.failed && ctl.messages.isEmpty
-                            ? _ThreadPlaceholder(
+                            ? ThreadPlaceholder(
                                 icon: Icons.cloud_off_rounded,
                                 text: s['thLoadFailed'],
                                 textKey: const Key('thread-error'),
@@ -402,7 +415,7 @@ class _ThreadViewState extends State<ThreadView> {
           );
         },
       ),
-    );
+    ));
   }
 
   /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
@@ -438,57 +451,6 @@ class _ThreadViewState extends State<ThreadView> {
           s['thSendFrozen'],
           textAlign: TextAlign.center,
           style: zHomeText(size: u(28), color: c.hint, height: 1.3),
-        ),
-      ),
-    );
-  }
-}
-
-class _ThreadPlaceholder extends StatelessWidget {
-  const _ThreadPlaceholder({
-    required this.icon,
-    required this.text,
-    required this.textKey,
-    this.onRetry,
-  });
-  final IconData icon;
-  final String text;
-  final Key textKey;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(u(60)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: c.hint, size: u(120)),
-            SizedBox(height: u(20)),
-            Text(
-              text,
-              key: textKey,
-              textAlign: TextAlign.center,
-              style: zHomeText(
-                size: u(38),
-                weight: FontWeight.w800,
-                color: c.ink,
-              ),
-            ),
-            if (onRetry != null) ...[
-              SizedBox(height: u(24)),
-              GradientPill(
-                key: const Key('thread-retry'),
-                label: s['retry'],
-                compact: true,
-                onPressed: onRetry,
-              ),
-            ],
-          ],
         ),
       ),
     );

@@ -47,14 +47,21 @@ class HomeController extends ChangeNotifier {
   bool get favoriteFailed => _favoriteFailed;
   void ackFavoriteFailure() => _favoriteFailed = false;
 
+  /// Re-reads what is shown without a loading or stale state (realtime). Does nothing before the first answer.
+  Future<void> refreshSilently() async {
+    if (_data != null) await load(_lang ?? 'ru', silent: true);
+  }
+
   /// Loads (or reloads) in [lang]. A newer call wins over an older one still in flight.
-  Future<void> load(String lang) async {
+  Future<void> load(String lang, {bool silent = false}) async {
     final mine = ++_generation;
     _touched.removeWhere((id) => !_inFlight.contains(id)); // a write still on its way stays the newest truth
     _lang = lang;
-    _loading = true;
-    _error = null;
-    notifyListeners();
+    if (!silent) {
+      _loading = true;
+      _error = null;
+      notifyListeners();
+    }
     try {
       final d = await _fetch(lang);
       if (mine != _generation) return;
@@ -63,9 +70,10 @@ class HomeController extends ChangeNotifier {
       _chosen = null; // the answer names the city from here on
       _cityOfPreviousSession = false;
       _data = d.withFavorites({for (final id in _touched) id: ?_latest[id]});
+      _error = null;
     } on Object catch (e) {
       if (mine != _generation) return;
-      _error = e;
+      if (!silent) _error = e;
     } finally {
       if (mine == _generation) {
         _loading = false;

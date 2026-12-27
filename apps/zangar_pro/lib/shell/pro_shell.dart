@@ -1,5 +1,6 @@
 import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
@@ -150,73 +151,84 @@ class _ProShellState extends State<ProShell> {
         ),
       );
     }
-    return root(
-      Scaffold(
-        appBar: _accountPage
-            ? null
-            : AppBar(
-          // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
-          toolbarHeight: 58,
-          titleSpacing: 16,
-          title: const ProBrandRow(),
-          actions: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton(
-                  key: const Key('open-notifications'),
-                  tooltip: s['notificationsTitle'],
-                  onPressed: _openNotifications,
-                  iconSize: 30,
-                  icon: const Icon(Icons.notifications_none_outlined),
-                ),
-                if (_unread > 0)
-                  const Positioned(
-                    top: 8,
-                    right: 9,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: ProPalette.badgeRed,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SizedBox(width: 11, height: 11),
-                    ),
+    return RealtimeRefresh(
+      // The bell's dot follows the feed wherever the specialist is.
+      topics: const {
+        RealtimeTopics.order,
+        RealtimeTopics.payment,
+        RealtimeTopics.review,
+        RealtimeTopics.chat,
+        RealtimeTopics.notification,
+      },
+      onRefresh: _refreshUnread,
+      child: root(
+        Scaffold(
+          appBar: _accountPage
+              ? null
+              : AppBar(
+            // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
+            toolbarHeight: 58,
+            titleSpacing: 16,
+            title: const ProBrandRow(),
+            actions: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    key: const Key('open-notifications'),
+                    tooltip: s['notificationsTitle'],
+                    onPressed: _openNotifications,
+                    iconSize: 30,
+                    icon: const Icon(Icons.notifications_none_outlined),
                   ),
-              ],
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: body,
-        bottomNavigationBar: _accountPage ? null : ProBottomNav(
-          selected: _tab,
-          onSelected: _select,
-          items: [
-            ProNavItem(
-              itemKey: const Key('tab-home'),
-              icon: Icons.home_outlined,
-              selectedIcon: Icons.home_rounded,
-              label: s['tabHome'],
-            ),
-            ProNavItem(
-              itemKey: const Key('tab-orders'),
-              icon: Icons.assignment_outlined,
-              selectedIcon: Icons.assignment,
-              label: s['tabOrders'],
-            ),
-            ProNavItem(
-              itemKey: const Key('tab-schedule'),
-              icon: Icons.calendar_month_outlined,
-              selectedIcon: Icons.calendar_month,
-              label: s['tabSchedule'],
-            ),
-            ProNavItem(
-              itemKey: const Key('tab-profile'),
-              icon: Icons.person_outline,
-              selectedIcon: Icons.person,
-              label: s['tabProfile'],
-            ),
-          ],
+                  if (_unread > 0)
+                    const Positioned(
+                      top: 8,
+                      right: 9,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: ProPalette.badgeRed,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SizedBox(width: 11, height: 11),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: body,
+          bottomNavigationBar: _accountPage ? null : ProBottomNav(
+            selected: _tab,
+            onSelected: _select,
+            items: [
+              ProNavItem(
+                itemKey: const Key('tab-home'),
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home_rounded,
+                label: s['tabHome'],
+              ),
+              ProNavItem(
+                itemKey: const Key('tab-orders'),
+                icon: Icons.assignment_outlined,
+                selectedIcon: Icons.assignment,
+                label: s['tabOrders'],
+              ),
+              ProNavItem(
+                itemKey: const Key('tab-schedule'),
+                icon: Icons.calendar_month_outlined,
+                selectedIcon: Icons.calendar_month,
+                label: s['tabSchedule'],
+              ),
+              ProNavItem(
+                itemKey: const Key('tab-profile'),
+                icon: Icons.person_outline,
+                selectedIcon: Icons.person,
+                label: s['tabProfile'],
+              ),
+            ],
+          ),
         ),
       ),
     );

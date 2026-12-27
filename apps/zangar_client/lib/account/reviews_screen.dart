@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../ui/strings.dart';
 import 'account_api.dart';
@@ -29,13 +30,18 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _failed = false);
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _failed = false);
     try {
       final items = await widget.api.myReviews();
-      if (mounted) setState(() => _items = items);
+      if (mounted) {
+        setState(() {
+          _items = items;
+          _failed = false;
+        });
+      }
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && !silent) setState(() => _failed = true);
     }
   }
 
@@ -44,7 +50,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final items = _items;
-    return AccountPage(
+    return RealtimeRefresh(topics: const {RealtimeTopics.review}, onRefresh: () => _load(silent: true), child: AccountPage(
       listKey: const Key('my-reviews'),
       title: s['accReviews'],
       backLabel: s['detailsBack'],
@@ -63,7 +69,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
         else
           for (final r in items) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ReviewCard(review: r)),
       ],
-    );
+    ));
   }
 }
 

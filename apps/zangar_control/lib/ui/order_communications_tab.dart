@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../order_actions/order_actions_api.dart';
 import '../disputes/models.dart';
+import '../realtime/live.dart';
 import 'strings.dart';
 
 String _kindLabel(Strings s, String kind) {
@@ -72,6 +74,15 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
     }
   }
 
+  Future<void> _refreshLive() => silently(() => widget.api.communications(widget.orderId), (feed) {
+    if (!mounted) return;
+    setState(() {
+      _feed = feed;
+      _failed = false;
+      _forbidden = false;
+    });
+  });
+
   Future<void> _addNote() async {
     final s = Strings.of(context);
     final text = _note.text.trim();
@@ -94,7 +105,14 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.orderChat,
+    bookingId: widget.orderId,
+    onRefresh: _refreshLive,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

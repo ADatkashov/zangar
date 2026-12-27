@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../realtime/live.dart';
 import '../support/support_api.dart';
 import '../ui/access_denied_screen.dart';
 import '../ui/strings.dart';
@@ -94,21 +97,46 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   late Future<DashboardInsights?> _insightsFuture;
 
+  /// Grows on the operator's own refresh: only that one rebuilds the dashboard from skeletons.
+  int _generation = 0;
+
+  OverviewData _read() => OverviewData(
+    disputesApi: widget.disputes,
+    supportApi: widget.support,
+    ordersApi: widget.orders,
+    catalogApi: widget.catalog,
+    partnersApi: widget.partners,
+  );
+
   void _load() {
+    _generation++;
     _insightsFuture = _insights();
     _asOf = almatyWallNow(DateTime.now());
-    _data = OverviewData(
-      disputesApi: widget.disputes,
-      supportApi: widget.support,
-      ordersApi: widget.orders,
-      catalogApi: widget.catalog,
-      partnersApi: widget.partners,
-    );
+    _data = _read();
+  }
+
+  Future<void> _refreshLive() async {
+    final shown = _data;
+    final period = _periodIndex;
+    final fresh = _read();
+    final insightsRead = _insights();
+    final next = await fresh.settledOver(shown);
+    final insights = await insightsRead;
+    if (!mounted || next == null || !identical(shown, _data)) return;
+    setState(() {
+      _asOf = almatyWallNow(DateTime.now());
+      _data = next;
+      // The period chosen meanwhile has its own read; a failed one keeps the cards as they are.
+      if (period == _periodIndex && insights != null) _insightsFuture = SynchronousFuture(insights);
+    });
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<DashboardSummary?>(
-    key: ObjectKey(_data.summary),
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _refreshLive, child: _dashboard());
+
+  Widget _dashboard() => FutureBuilder<DashboardSummary?>(
+    key: ValueKey(_generation),
     future: _data.summary,
     builder: (context, snapshot) {
       if (snapshot.hasError) {

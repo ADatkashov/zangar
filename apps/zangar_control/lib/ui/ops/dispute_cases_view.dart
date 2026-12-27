@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../disputes/dispute_cases_api.dart';
+import '../../realtime/live.dart';
 import '../../disputes/models.dart';
 import '../dispute_presentation.dart';
 import '../kpi_tiles.dart';
@@ -73,6 +74,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
     final l = Loc.of(context);
     return ServerList<DisputeCasePage>(
       key: _list,
+      topics: LiveTopics.disputes,
       queryKey: (_status, _reason, _q, _range, _oldest),
       emptyText: s['emptyTitle'],
       fetch: (offset, limit) => widget.api.page(

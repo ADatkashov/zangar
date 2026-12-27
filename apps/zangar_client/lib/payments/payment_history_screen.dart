@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../ui/strings.dart';
@@ -54,7 +55,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.payment}, onRefresh: _load, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -72,7 +73,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _body(Strings s) {

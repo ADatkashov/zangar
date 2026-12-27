@@ -14,6 +14,7 @@ import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -34,6 +35,7 @@ import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
+import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
 
 Future<void> main() async {
@@ -45,6 +47,7 @@ Future<void> main() async {
   AppLock? lock; // phones only: a browser has no biometric lock
   PushService? push; // Android only: the web console has no FCM registration
   MapsLauncher? maps; // web console: web maps only, nothing to remember
+  RealtimeToken? realtimeToken; // web console: the BFF holds the token
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
@@ -72,6 +75,7 @@ Future<void> main() async {
     settings.addListener(() => unawaited(service.languageChanged()));
     push = service;
     send = session.send;
+    realtimeToken = session.accessToken;
     baseUrl = AppConfig.homeServicesUrl;
     // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
     lock = AppLock(session: session, store: store);
@@ -112,6 +116,7 @@ Future<void> main() async {
       push: push,
       maps: maps,
       lock: lock,
+      realtime: controlRealtimeClient(serviceUrl: baseUrl, send: send, token: realtimeToken),
     ),
   );
   await lock?.whenUnlocked();

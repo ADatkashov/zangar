@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -7,6 +9,7 @@ import '../disputes/models.dart';
 import '../partners/performance.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({
@@ -34,8 +37,15 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   Future<PerformanceReport> _load() => widget.api.performance(id: widget.id, specialist: widget.specialist);
   int _metric = 0;
 
+  Future<void> _refreshLive() => silently(_load, (report) {
+    if (mounted) setState(() => _report = SynchronousFuture(report));
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.performance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

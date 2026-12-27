@@ -8,6 +8,7 @@ import 'notifications_screen.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// «Последние заказы» of ref 41: the partner's own bookings filtered to one service,
 /// newest job time first. The list endpoint has no service filter and no creation time,
@@ -23,9 +24,16 @@ class ServiceRecentOrders extends StatefulWidget {
   State<ServiceRecentOrders> createState() => _ServiceRecentOrdersState();
 }
 
-class _ServiceRecentOrdersState extends State<ServiceRecentOrders> {
+class _ServiceRecentOrdersState extends State<ServiceRecentOrders> with LiveReload<ServiceRecentOrders> {
   List<Order>? _orders;
   bool _failed = false;
+
+  @override
+  Future<void> liveReload() async {
+    final all = await widget.api.list();
+    final own = [for (final o in all) if (o.serviceId == widget.serviceId) o]..sort((a, b) => b.slot.compareTo(a.slot));
+    if (mounted) setState(() { _orders = own; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -106,10 +114,26 @@ class _ServiceRecentOrdersState extends State<ServiceRecentOrders> {
 }
 
 /// Every order of the service, opened from «Все заказы».
-class _ServiceOrdersScreen extends StatelessWidget {
+class _ServiceOrdersScreen extends StatefulWidget {
   const _ServiceOrdersScreen({required this.api, required this.orders});
   final OrdersApi api;
   final List<Order> orders;
+
+  @override
+  State<_ServiceOrdersScreen> createState() => _ServiceOrdersScreenState();
+}
+
+class _ServiceOrdersScreenState extends State<_ServiceOrdersScreen> with LiveReload<_ServiceOrdersScreen> {
+  late List<Order> orders = widget.orders;
+  OrdersApi get api => widget.api;
+
+  @override
+  Future<void> liveReload() async {
+    if (widget.orders.isEmpty) return;
+    final serviceId = widget.orders.first.serviceId;
+    final all = await api.list();
+    if (mounted) setState(() => orders = [for (final o in all) if (o.serviceId == serviceId) o]..sort((a, b) => b.slot.compareTo(a.slot)));
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

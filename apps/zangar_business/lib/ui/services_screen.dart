@@ -13,6 +13,7 @@ import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'service_offer_card.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 export 'price_format.dart';
 export 'service_deactivation.dart';
@@ -36,7 +37,7 @@ class ServicesScreen extends StatefulWidget {
   State<ServicesScreen> createState() => _ServicesScreenState();
 }
 
-class _ServicesScreenState extends State<ServicesScreen> {
+class _ServicesScreenState extends State<ServicesScreen> with LiveReload<ServicesScreen> {
   List<OfferService>? _list;
   bool _failed = false;
   bool _loading = false;
@@ -48,6 +49,24 @@ class _ServicesScreenState extends State<ServicesScreen> {
       .serviceStats(id)
       .then<int?>((stats) => stats.ordersTotal)
       .catchError((Object _) => null);
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final offers = await widget.api.list();
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() {
+      _orderCounts.clear();
+      _list = offers;
+      _failed = false;
+    });
+  }
 
   @override
   void initState() {

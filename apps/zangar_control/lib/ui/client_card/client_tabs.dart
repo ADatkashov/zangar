@@ -7,6 +7,7 @@ import '../localization/admin_strings.dart';
 import '../order_presentation.dart' show orderStatusKind, orderStatusLabel;
 import '../paged_view.dart';
 import '../strings.dart';
+import '../../realtime/live.dart';
 
 String _when(AdminStrings s, DateTime t) => formatWhen(s.lang, t.toLocal());
 
@@ -41,6 +42,7 @@ class ClientOrdersTab extends StatelessWidget {
     final a = AdminStrings.of(context);
     final s = Strings.of(context);
     return PagedView<ClientOrder>(
+      topics: LiveTopics.orders,
       fetch: (offset, limit) => api.orders(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyOrders'],
       itemBuilder: (context, o) => _row(
@@ -103,6 +105,7 @@ class ClientReviewsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = AdminStrings.of(context);
     return PagedView<ClientReview>(
+      topics: LiveTopics.reviews,
       fetch: (offset, limit) => api.reviews(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyReviews'],
       itemBuilder: (context, r) => _row(
@@ -163,6 +166,7 @@ class ClientDisputesTab extends StatelessWidget {
       _ => st,
     };
     return PagedView<ClientDispute>(
+      topics: LiveTopics.disputes,
       fetch: (offset, limit) => api.disputes(subject, limit: limit, offset: offset),
       emptyText: a['cdEmptyDisputes'],
       itemBuilder: (context, d) => _row(

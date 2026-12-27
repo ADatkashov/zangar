@@ -7,6 +7,7 @@ import 'biz_colors.dart';
 import 'order_history_screen.dart';
 import 'strings.dart';
 import 'order_surface.dart';
+import '../realtime/live_reload.dart';
 
 /// Ref-24 inline strip: «Фото с места работ» — first thumbnails plus an
 /// «ещё» tile into the full photo report (ref 27). Loads when the section
@@ -20,9 +21,18 @@ class OrderInlinePhotos extends StatefulWidget {
   State<OrderInlinePhotos> createState() => _OrderInlinePhotosState();
 }
 
-class _OrderInlinePhotosState extends State<OrderInlinePhotos> {
+class _OrderInlinePhotosState extends State<OrderInlinePhotos> with LiveReload<OrderInlinePhotos> {
   List<OrderPhoto>? _photos;
   final Map<String, Future<String>> _thumbFutures = {};
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final photos = await widget.api.photos(widget.order.id);
+    if (mounted) setState(() => _photos = photos);
+  }
 
   @override
   void initState() {

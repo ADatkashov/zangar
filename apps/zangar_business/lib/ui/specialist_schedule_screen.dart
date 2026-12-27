@@ -8,6 +8,7 @@ import 'biz_colors.dart';
 import 'employee_activity_screen.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Weekly working hours of one specialist. Only the days that are switched on restrict
 /// assignment (the server refuses an out-of-hours assignment); with every day off the
@@ -28,12 +29,23 @@ class _Row {
   String end;
 }
 
-class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
+class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> with LiveReload<SpecialistScheduleScreen> {
   List<_Row>? _rows;
   bool _failed = false;
   bool _busy = false;
   String? _message;
   bool _exceptions = false;
+
+  /// Unsaved edits are never replaced by what another device saved.
+  bool _dirty = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability};
+
+  @override
+  Future<void> liveReload() async {
+    if (!_dirty && !_busy && _rows != null) await _load();
+  }
 
   @override
   void initState() {
@@ -45,7 +57,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     setState(() => _failed = false);
     try {
       final days = await widget.api.specialistSchedule(widget.specialist.id);
-      if (!mounted) return;
+      if (!mounted || _dirty) return;
       setState(() => _rows = [
             for (var d = 1; d <= 7; d++)
               () {
@@ -54,7 +66,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
               }(),
           ]);
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = _rows == null);
     }
   }
 
@@ -63,6 +75,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(cur[0]), minute: int.parse(cur[1])), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: w!));
     if (t == null || !mounted) return;
     String p(int n) => n.toString().padLeft(2, '0');
+    _dirty = true;
     setState(() => start ? r.start = '${p(t.hour)}:${p(t.minute)}' : r.end = '${p(t.hour)}:${p(t.minute)}');
   }
 
@@ -84,6 +97,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _dirty = false;
           _message = s['scheduleSaved'];
         });
       }
@@ -273,7 +287,10 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
                                   Checkbox(
                                     key: Key('spec-day-on-${i + 1}'),
                                     value: rows[i].on,
-                                    onChanged: (v) => setState(() => rows[i].on = v ?? false),
+                                    onChanged: (v) => setState(() {
+                                      _dirty = true;
+                                      rows[i].on = v ?? false;
+                                    }),
                                     activeColor: BizColors.brand,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                     visualDensity: VisualDensity.compact,

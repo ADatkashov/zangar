@@ -2,6 +2,29 @@ part of 'finance_screen.dart';
 
 /// Platform payment mode of the finance screen and the tabs that depend on it.
 mixin _FinanceMode on State<FinanceScreen> {
+  /// The lists this screen reads itself; the server-paged views refresh themselves.
+  List<ControlPayment>? _items;
+  Object? _error;
+  bool _loading = true;
+  bool _requested = false;
+  Future<List<ControlPayout>>? _payoutsFuture;
+
+  Future<void> _refreshLive() => Future.wait([
+    if (_requested)
+      silently(widget.api.payments, (items) {
+        if (!mounted) return;
+        setState(() {
+          _items = items;
+          _error = null;
+          _loading = false;
+        });
+      }),
+    if (_payoutsFuture != null)
+      silently(widget.api.payouts, (payouts) {
+        if (mounted) setState(() => _payoutsFuture = SynchronousFuture(payouts));
+      }),
+  ]);
+
   /// Null while unknown (the online screens stay). [_modeLoading] holds the tabs until it answers once.
   String? _platformMode;
   bool _modeLoading = false;

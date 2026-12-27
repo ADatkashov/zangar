@@ -17,6 +17,9 @@ import 'price_format.dart' show formatPrice;
 import 'biz_chrome.dart';
 import 'strings.dart';
 import 'today_screen.dart';
+import 'overview_kpi_tile.dart';
+import '../realtime/live_reload.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 /// Business home (reference 11): violet hero with the company identity and quick actions,
 /// today's KPI tiles from the real lists plus the settlement-ledger revenue, and the latest
@@ -67,12 +70,20 @@ typedef _Overview = ({
 
 /// Business violet (the app-local accent, see app.dart) and the reference 11 pastel tiles.
 
-class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver {
+class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver, LiveReload<OverviewScreen> {
   Future<_Overview>? _snapshot;
   String? _snapshotLang;
   bool _promoDismissed = false;
   Timer? _autoTimer;
-  bool _refreshing = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.notification, RealtimeTopics.payment, RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  Future<void> liveReload() => _silentRefresh();
+
+  /// The newest reload wins; an older answer is dropped.
+  int _revision = 0;
 
   @override
   void initState() {
@@ -96,15 +107,15 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) _silentRefresh();
   }
 
-  /// Timer/resume reload: replaces the snapshot future; FutureBuilder keeps the previous
-  /// data visible while waiting (no skeleton flash, stale data only on failure).
+  /// Timer, resume and live reload: the shown data stays until the new one has arrived, also when it fails.
   Future<void> _silentRefresh() async {
-    if (_refreshing || !mounted) return;
-    _refreshing = true;
+    if (!mounted) return;
+    final revision = ++_revision;
     try {
-      await _refresh();
-    } finally {
-      _refreshing = false;
+      final data = await _fetch(Strings.of(context).lang);
+      if (mounted && revision == _revision) setState(() => _snapshot = SynchronousFuture(data));
+    } catch (_) {
+      // keep what is on screen
     }
   }
 
@@ -150,6 +161,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   Future<void> _refresh() async {
     final lang = Strings.of(context).lang;
     final request = _fetch(lang);
+    _revision++;
     setState(() {
       _snapshotLang = lang;
       _snapshot = request;
@@ -461,8 +473,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _kpiTile(
-                  context,
+                child: OverviewKpiTile(
                   icon: Icons.shopping_bag_outlined,
                   iconColor: BizColors.brand,
                   bg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
@@ -472,8 +483,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               ),
               const SizedBox(width: ZSpace.sm),
               Expanded(
-                child: _kpiTile(
-                  context,
+                child: OverviewKpiTile(
                   icon: Icons.check_circle_outline,
                   iconColor: BizColors.successIcon,
                   bg: dark ? BizColors.successTintDark : BizColors.successTint,
@@ -483,8 +493,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               ),
               const SizedBox(width: ZSpace.sm),
               Expanded(
-                child: _kpiTile(
-                  context,
+                child: OverviewKpiTile(
                   icon: Icons.schedule_outlined,
                   iconColor: BizColors.warning,
                   bg: dark ? BizColors.warningTintDark : BizColors.warningTint,
@@ -494,8 +503,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               ),
               const SizedBox(width: ZSpace.sm),
               Expanded(
-                child: _kpiTile(
-                  context,
+                child: OverviewKpiTile(
                   icon: Icons.paid_outlined,
                   iconColor: BizColors.successIcon,
                   bg: dark ? BizColors.successTintDark : const Color(0xFFE6F7F1),
@@ -506,30 +514,6 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               ),
             ],
           )),
-        ],
-      ),
-    );
-  }
-
-  Widget _kpiTile(BuildContext context, {required IconData icon, required Color iconColor, required Color bg, required String value, required String label, Key? key}) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Container(
-      key: key,
-      padding: const EdgeInsets.all(ZSpace.sm),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: iconColor, size: 22),
-          const SizedBox(height: ZSpace.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, maxLines: 1, softWrap: false, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: value.length > 7 ? 16 : null)),
-          ),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(label, maxLines: 1, softWrap: false, style: t.bodySmall?.copyWith(color: z.muted))),
         ],
       ),
     );
