@@ -8,37 +8,11 @@ import '../booking/models.dart';
 import '../booking/repository.dart';
 import '../shell/address_book.dart';
 import 'checkout_api.dart';
+import 'checkout_state.dart';
 import 'location.dart';
 import 'photo_io.dart';
 
-enum PhotoState { uploading, uploaded, failed }
-
-/// One problem photo on the details step. Either picked now (has [bytes]) or restored from the draft (has [url]).
-class PhotoItem {
-  PhotoItem({required this.localId, this.bytes, this.contentType, this.serverId, this.url, this.state = PhotoState.uploading});
-  final int localId;
-  final Uint8List? bytes;
-  final String? contentType;
-  String? serverId;
-  String? url;
-  PhotoState state;
-  double progress = 0;
-}
-
-enum LoadState { idle, loading, ready, failed }
-
-enum PlaceState { none, resolving, found, notFound, failed }
-
-enum SubmitState { idle, sending, failed, slotTaken, rejected }
-
-/// What the user sees after the order was created.
-class CheckoutResult {
-  const CheckoutResult(this.request, {this.addressNote});
-  final BookingRequest request;
-
-  /// `coAddressNotSaved` / `coAddressLimit` when the "save address" choice could not be honoured; null otherwise.
-  final String? addressNote;
-}
+export 'checkout_state.dart';
 
 const maxDescription = 500;
 const maxPhotos = 5;
@@ -599,11 +573,8 @@ class CheckoutController extends ChangeNotifier {
       notifyListeners();
       return null;
     }
-    if (r.status == LocationStatus.ok) {
-      final lat = r.latitude, lon = r.longitude;
-      if (lat == null || lon == null || !lat.isFinite || !lon.isFinite || lat.abs() > 90 || lon.abs() > 180) {
-        r = const LocationResult(LocationStatus.unavailable);
-      }
+    if (r.status == LocationStatus.ok && !r.hasValidPoint) {
+      r = const LocationResult(LocationStatus.unavailable);
     }
     switch (r.status) {
       case LocationStatus.ok:

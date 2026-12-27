@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:http/http.dart' as http;
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -12,45 +11,9 @@ import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'job_route_bar.dart';
+import 'job_route_loader.dart';
 
-/// A road route from the specialist to the customer point.
-class RouteLeg {
-  const RouteLeg({required this.origin, required this.route});
-  final GeoPoint origin;
-  final MapRoute route;
-
-  int get meters => route.meters.round();
-  int get minutes => Eta.fromSeconds(route.seconds).minutes;
-}
-
-/// Resolves the route from the device position to [destination]; null when the
-/// position or the routing service is unavailable (the route UI is then hidden,
-/// never faked).
-typedef RouteLoader = Future<RouteLeg?> Function(
-  GeoPoint destination,
-  String language,
-);
-
-/// Default loader: device GPS + the KUNDE Maps routing API.
-Future<RouteLeg?> loadRouteFromDevice(
-  GeoPoint destination,
-  String language,
-) async {
-  final client = http.Client();
-  try {
-    final origin = await const Geolocation().currentPoint();
-    if (origin == null) return null;
-    final routing = Routing(
-      MapsClient(MapsConfig.fromEnvironment(language: language), client),
-    );
-    final preview = await routing.preview(origin, destination);
-    return RouteLeg(origin: origin, route: preview.route);
-  } catch (_) {
-    return null;
-  } finally {
-    client.close();
-  }
-}
+export 'job_route_loader.dart' show RouteLeg, RouteLoader, loadRouteFromDevice;
 
 /// Test seam: replaces the native map view.
 typedef MapBuilder = Widget Function(
@@ -105,13 +68,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
   }
 
   Future<void> _loadRoute(String lang) async {
-    RouteLeg? leg;
-    try {
-      leg = await widget.routeLoader(_point!, lang).timeout(const Duration(seconds: 20));
-    } on Object {
-      // Keep the customer pin and external navigation available without a GPS fix.
-      leg = null;
-    }
+    final leg = await loadRouteSafely(widget.routeLoader, _point!, lang);
     if (!mounted) return;
     setState(() => _leg = leg);
     unawaited(_draw());

@@ -7,6 +7,11 @@ class LocationResult {
   final LocationStatus status;
   final double? latitude;
   final double? longitude;
+
+  bool get hasValidPoint {
+    final lat = latitude, lon = longitude;
+    return lat != null && lon != null && lat.isFinite && lon.isFinite && lat.abs() <= 90 && lon.abs() <= 180;
+  }
 }
 
 /// The phone's current position. The permission is asked only when the user taps "my location".
