@@ -65,6 +65,10 @@ on:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)
         type: boolean
         default: false
+      verify_device:
+        description: Verify no push permission decision on login and exercise the Android inbox intent warm and cold where supported
+        type: boolean
+        default: false
       verify_notification_settings:
         description: Any role - open the notification settings screen and capture it in light and dark themes (settings are only read)
         type: boolean
@@ -198,6 +202,7 @@ jobs:
         env:
           DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
           APP_ROLE: ${{ inputs.role }}
+          VERIFY_DEVICE: ${{ inputs.verify_device }}
         with:
           api-level: 34
           arch: x86_64
