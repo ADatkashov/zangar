@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../shell/control_destination.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../realtime/live.dart';
 import 'localization/wire_strings.dart';
 import 'order_detail_screen.dart';
 import 'orders_header.dart';
@@ -89,19 +92,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
       _data = null;
     });
     try {
-      final f = _filters;
-      final result = await widget.pageApi.page(
-        status: f.status,
-        city: f.city,
-        offerId: f.offerId,
-        from: f.from,
-        to: f.to,
-        problem: f.problem ? true : null,
-        query: f.query,
-        group: f.group,
-        page: _page + 1,
-        size: _size,
-      );
+      final result = await _read();
       if (!mounted || generation != _generation) return;
       final pages = orderPageCount(result.total, _size);
       if (_page >= pages) {
@@ -116,6 +107,46 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     } on Object catch (e) {
       if (mounted && generation == _generation) setState(() => _error = e);
     }
+  }
+
+  Future<OrderRowsPage> _read() {
+    final f = _filters;
+    return widget.pageApi.page(
+      status: f.status,
+      city: f.city,
+      offerId: f.offerId,
+      from: f.from,
+      to: f.to,
+      problem: f.problem ? true : null,
+      query: f.query,
+      group: f.group,
+      page: _page + 1,
+      size: _size,
+    );
+  }
+
+  /// Page, filters and scroll stay; only the rows, counters and the map points are read again.
+  Future<void> _refreshLive() async {
+    if (_data == null && _error == null) return;
+    final generation = _generation;
+    await Future.wait([
+      silently(_read, (result) {
+        if (!mounted || generation != _generation) return;
+        if (_page >= orderPageCount(result.total, _size)) {
+          unawaited(_load());
+          return;
+        }
+        setState(() {
+          _data = result;
+          _error = null;
+          _updatedAt = DateTime.now();
+        });
+      }),
+      if (_legacy != null)
+        silently(widget.api.list, (orders) {
+          if (mounted && generation == _generation) setState(() => _legacy = SynchronousFuture(orders));
+        }),
+    ]);
   }
 
   void _apply(OrderServerFilters next) {
@@ -300,6 +331,10 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
+    return RealtimeRefresh(topics: LiveTopics.orders, onRefresh: _refreshLive, child: _screen(s, w));
+  }
+
+  Widget _screen(Strings s, WireStrings w) {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, bounds) {

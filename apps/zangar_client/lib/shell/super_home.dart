@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
@@ -102,7 +103,7 @@ class _SuperHomeState extends State<SuperHome> {
     final c = ZHomeColors.of(context);
     final home = _home!;
     final data = home.data;
-    return LayoutBuilder(builder: (context, box) {
+    return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review, RealtimeTopics.notification}, onRefresh: home.refreshSilently, child: LayoutBuilder(builder: (context, box) {
       final scale = ZHomeScale.unitFor(box.maxWidth);
       return ZHomeScale(
         unit: scale,
@@ -138,7 +139,7 @@ class _SuperHomeState extends State<SuperHome> {
           );
         }),
       );
-    });
+    }));
   }
 
   List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data, double Function(double) u) {

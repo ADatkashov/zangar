@@ -12,6 +12,7 @@ import 'auth/biz_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'onboarding/onboarding_api.dart';
+import 'realtime/business_realtime.dart';
 import 'shell/app_settings.dart';
 import 'orders/order_completion_api.dart';
 import 'services/services_api.dart';
@@ -42,7 +43,7 @@ Future<void> main() async {
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
-  runApp(BusinessApp(lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
+  runApp(BusinessApp(realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await lock.whenUnlocked();

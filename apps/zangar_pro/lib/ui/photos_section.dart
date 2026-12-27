@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'photo_add_tile.dart';
+import 'job_snapshot.dart';
 import 'photo_grid.dart';
 import 'photo_hint.dart';
 import 'photo_preview_screen.dart';
@@ -90,10 +92,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
   }
 
-  Future<void> _load() async {
+  /// [silent]: a re-read after a signal keeps the grid (and its thumbnails) when nothing changed or it failed.
+  Future<void> _load({bool silent = false}) async {
     try {
       final l = await widget.api.photos(widget.jobId);
-      if (!mounted) return;
+      if (!mounted || (silent && _loadError == null && samePhotos(l, _photos))) return;
       setState(() {
         _photos = l;
         _loadError = null;
@@ -102,7 +105,7 @@ class _PhotosSectionState extends State<PhotosSection> {
         l.where((p) => p.kind == _kind && p.status == PhotoStatus.uploaded).length,
       );
     } catch (_) {
-      if (mounted) setState(() => _loadError = 'photoLoadFailed');
+      if (mounted && !silent) setState(() => _loadError = 'photoLoadFailed');
     }
   }
 
@@ -234,7 +237,14 @@ class _PhotosSectionState extends State<PhotosSection> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.order},
+    bookingId: widget.jobId,
+    onRefresh: () => _load(silent: true),
+    child: _section(context),
+  );
+
+  Widget _section(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

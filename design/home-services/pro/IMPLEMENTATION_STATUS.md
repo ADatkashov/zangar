@@ -283,3 +283,6 @@ Widget-тестовые рендеры скриншотами не считаю�
   Рендер карты на устройстве покрыт widget-тестом, live-тестами SDK и CI-сборкой APK;
   GPU-эмуляторная проверка MapLibre остаётся известной границей (как и у client-лейна #304).
 
+
+## Realtime deviation, 2026-12-27
+Ref 29 (en route): a location-sharing consent card sits between the route strip and the address card, and a "sharing is on / Stop" bar stays above the header while on. The reference has neither; ADR-021 requires explicit opt-in that is visible and reversible. The card pushes the address block below the fold. Compared in the local harness only; status unchanged.

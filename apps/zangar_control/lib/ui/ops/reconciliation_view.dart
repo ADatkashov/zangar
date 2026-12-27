@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -7,6 +9,7 @@ import '../localization/loc.dart';
 import '../strings.dart';
 import '../wired/failure.dart';
 import 'ops_parts.dart';
+import '../../realtime/live.dart';
 
 /// Reconciliation of direct payments from the statements of the parties (no bank data exists).
 class ReconciliationView extends StatefulWidget {
@@ -35,8 +38,15 @@ class _ReconciliationViewState extends State<ReconciliationView> {
     }
   }
 
+  Future<void> _refreshLive() => silently(widget.api.reconciliation, (data) {
+    if (mounted) setState(() => _data = SynchronousFuture(data));
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final l = Loc.of(context);
     final s = Strings.of(context);
     return FutureBuilder<Reconciliation>(

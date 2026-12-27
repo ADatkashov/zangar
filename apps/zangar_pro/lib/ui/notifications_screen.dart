@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -51,6 +52,9 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   bool _offline = false;
   _Cat _cat = _Cat.all;
 
+  /// Cards that arrived unread keep that look for this visit, also across silent re-reads.
+  final _unreadHere = <int>{};
+
   @override
   void initState() {
     super.initState();
@@ -64,14 +68,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     try {
       final f = await widget.load();
       if (!mounted) return;
-      setState(() => _feed = f);
-      if (f.unread > 0) {
-        try {
-          await widget.markRead();
-        } catch (_) {
-          // the badge simply stays until the next visit
-        }
-      }
+      await _show(f);
     } catch (e) {
       if (!mounted) return;
       showRefreshFailed(context, e, _feed);
@@ -80,6 +77,26 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
         _offline = e is JobsApiException && e.offline;
       });
     }
+  }
+
+  Future<void> _show(Feed f) async {
+    _unreadHere.addAll([for (final n in f.items) if (!n.read) n.id]);
+    setState(() {
+      _feed = f;
+      _failed = false;
+    });
+    if (f.unread > 0) {
+      try {
+        await widget.markRead();
+      } catch (_) {
+        // the badge simply stays until the next visit
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    final f = await widget.load();
+    if (mounted) await _show(f);
   }
 
   String _label(Strings s, _Cat c) => switch (c) {
@@ -187,6 +204,20 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
         ),
       );
     }
+    return RealtimeRefresh(
+      topics: const {
+        RealtimeTopics.order,
+        RealtimeTopics.payment,
+        RealtimeTopics.review,
+        RealtimeTopics.chat,
+        RealtimeTopics.notification,
+      },
+      onRefresh: _refresh,
+      child: _page(s, z, body),
+    );
+  }
+
+  Widget _page(Strings s, ZangarColors z, Widget body) {
     return Scaffold(
       appBar: AppBar(toolbarHeight: 58, title: const ProBrandRow(), centerTitle: false),
       body: Column(
@@ -229,7 +260,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   }
 
   Widget _card(BuildContext context, Strings s, ZangarColors z, bool dark, FeedItem n) {
-    final unread = !n.read;
+    final unread = !n.read || _unreadHere.contains(n.id);
     final cat = _catOf(n);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

@@ -9,6 +9,7 @@ import 'admins/operator_dialogs.dart' show showReasonDialog;
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'wire_errors.dart';
+import '../realtime/live.dart';
 
 /// Connection requests of specialists (slot 027): status tabs with the server counters, search, and the decision actions.
 /// Approve verifies the specialist, reject restricts the account and needs a reason; a decided request is final.
@@ -197,6 +198,7 @@ class _SpecialistRequestsViewState extends State<SpecialistRequestsView> {
         ),
         Expanded(
           child: PagedView<ConnectionRequest>(
+            topics: LiveTopics.business,
             key: ValueKey('spq-${_status.wire}-$_query'),
             version: _version,
             fetch: _fetch,

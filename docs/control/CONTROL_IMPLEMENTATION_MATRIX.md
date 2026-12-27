@@ -326,3 +326,6 @@ Compared slots 072 and 073 with refs 177 and 030 twice. Queue and reply fixtures
 - ref-031: нет «Зачислено на баланс», ID платёжной системы, IP и источника клиента, PDF-чека, имени и телефона клиента — в контракте этих данных нет или деньги идут мимо ZANGAR; фискальный чек выдаёт бизнес.
 - ref-029: переключателей и редактирования комиссии нет — режим меняется только настройкой сервера с разрешения владельца.
 - ref-176: сумма в решении — это запрос бизнесу вернуть деньги, а не перевод из ZANGAR.
+
+## Realtime deviation, 2026-12-27
+Order detail shows the master's shared position (update time, accuracy, open in maps) under the address. No owner reference for this block and no screenshot comparison; status unchanged.

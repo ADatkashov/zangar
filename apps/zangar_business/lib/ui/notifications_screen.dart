@@ -8,6 +8,7 @@ import 'biz_colors.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart' show eventActionLabel;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 enum _NtfFilter { all, orders, company, system }
 
@@ -28,11 +29,29 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen> with LiveReload<NotificationsScreen> {
   Feed? _feed;
   bool _failed = false;
   bool _readAllLocal = false;
+  final _fresh = <Object>{};
   _NtfFilter _filter = _NtfFilter.all;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.notification, RealtimeTopics.order, RealtimeTopics.chat, RealtimeTopics.payment, RealtimeTopics.review};
+
+  /// New items are marked read only while the person is looking; dots of this visit stay.
+  @override
+  Future<void> liveReload() async {
+    final feed = await widget.api.notifications();
+    if (!mounted) return;
+    setState(() {
+      _fresh.addAll([for (final n in _feed?.items ?? const <FeedItem>[]) if (!n.read) n.id]);
+      if (feed.unread > 0) _readAllLocal = false;
+      _feed = feed;
+      _failed = false;
+    });
+    if (feed.unread > 0 && (ModalRoute.of(context)?.isCurrent ?? false)) await widget.api.markNotificationsRead();
+  }
 
   @override
   void initState() {
@@ -71,7 +90,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() => _readAllLocal = true);
   }
 
-  bool _isUnread(FeedItem n) => !n.read && !_readAllLocal;
+  bool _isUnread(FeedItem n) => (!n.read || _fresh.contains(n.id)) && !_readAllLocal;
 
   Future<void> _open(FeedItem item) => _openBooking(item.bookingId);
 

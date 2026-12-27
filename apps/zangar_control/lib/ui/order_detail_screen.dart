@@ -1,16 +1,21 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../finance/finance_api.dart';
+import '../orders/master_location_api.dart';
 import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../realtime/live.dart';
 import 'control_tabs.dart';
 import 'order_actions_bar.dart';
 import 'order_communications_tab.dart';
 import 'order_detail_tabs.dart';
 import 'order_estimate_tab.dart';
+import 'order_master_location.dart';
 import 'order_overview_tab.dart';
 import 'order_payment_tab.dart';
 import 'order_presentation.dart';
@@ -18,10 +23,13 @@ import 'strings.dart';
 import 'wired/derive.dart';
 
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi, this.finance});
+  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi, this.finance, this.masterLocation});
 
   /// Overrides the client derived from [api] (tests). Tells a direct payment from an online one.
   final FinanceApi? finance;
+
+  /// Overrides the client derived from [api] (tests).
+  final MasterLocationApi? masterLocation;
 
   /// Customer note, client name and specialist rating; screens without it show an honest absence.
   final OrderExtrasApi? extrasApi;
@@ -43,6 +51,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ('payment', 'odTabPayment'),
   ];
 
+  /// The order as last read; a live signal reads it again.
+  late ControlOrder _order = widget.order;
+  late final MasterLocationApi? _master = widget.masterLocation ?? deriveMasterLocation(widget.api);
+  int _revision = 0;
+  int _manual = 0;
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   List<AuditEvent>? _events;
   List<ControlEstimate>? _estimates;
@@ -69,7 +82,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   void _loadDirect() {
-    final intent = widget.order.paymentIntentId;
+    final intent = _order.paymentIntentId;
     final api = _finance;
     if (intent == null || api == null) return;
     Future<FinancePaymentDetail?> fetch() async {
@@ -104,7 +117,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Future<void> _loadSettlement() async {
-    final intent = widget.order.paymentIntentId;
+    final intent = _order.paymentIntentId;
     if (intent == null) return;
     try {
       final st = await widget.api.settlement(intent);
@@ -134,10 +147,60 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  /// Reads the order and everything about it again without a spinner; a failed read keeps what is shown.
+  Future<void> _refreshLive() async {
+    await Future.wait([
+      silently(widget.api.list, (orders) {
+        final found = orders.where((o) => o.id == widget.order.id).firstOrNull;
+        if (mounted && found != null) setState(() => _order = found);
+      }),
+      silently(() => widget.api.events(widget.order.id), (value) {
+        if (!mounted) return;
+        setState(() {
+          _events = value;
+          _failed = false;
+        });
+      }),
+      silently(() => widget.api.estimates(widget.order.id), (value) {
+        if (!mounted) return;
+        setState(() {
+          _estimates = value;
+          _estimatesFailed = false;
+        });
+      }),
+    ]);
+    if (!mounted) return;
+    await Future.wait([_loadExtras(), _loadSettlement(), _refreshDirect()]);
+    if (mounted) setState(() => _revision++);
+  }
+
+  Future<void> _refreshDirect() async {
+    final intent = _order.paymentIntentId;
+    final api = _finance;
+    if (intent == null || api == null) return;
+    await silently(() => api.payment(intent), (d) {
+      if (!mounted) return;
+      final direct = d.payment.mode == 'direct' ? d : null;
+      setState(() {
+        _direct = direct;
+        _directLoad = SynchronousFuture(direct);
+      });
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final o = widget.order;
+    return RealtimeRefresh(
+      topics: LiveTopics.orderDetail,
+      bookingId: widget.order.id,
+      onRefresh: _refreshLive,
+      child: _screen(context, s),
+    );
+  }
+
+  Widget _screen(BuildContext context, Strings s) {
+    final o = _order;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -168,7 +231,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               _loadEstimates();
               _loadExtras();
               _loadSettlement();
-              setState(_loadDirect);
+              setState(() {
+                _manual++;
+                _loadDirect();
+              });
             },
           ),
         ],
@@ -229,6 +295,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       extras: _extras,
       finance: _finance,
       direct: _directLoad,
+      revision: _revision,
       onChanged: () => setState(_loadDirect),
     ),
     _ => OrderOverviewTab(
@@ -238,6 +305,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       extrasError: _extrasError,
       settlement: _settlement,
       direct: _direct?.payment,
+      masterLocation: _master == null
+          ? null
+          : OrderMasterLocation(key: ValueKey('master-$_manual'), orderId: o.id, api: _master),
     ),
   };
 }

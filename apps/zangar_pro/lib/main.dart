@@ -10,6 +10,10 @@ import 'auth/keystore_store.dart';
 import 'auth/pro_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'jobs/location_api.dart';
+import 'location/device_position.dart';
+import 'location/location_sharing.dart';
+import 'realtime.dart';
 import 'shell/app_settings.dart';
 import 'jobs/jobs_api.dart';
 
@@ -22,7 +26,14 @@ Future<void> main() async {
   await settings.load(); // local keystore read only
   // Push is optional: without a google-services.json in the build it stays off and the app keeps its 45 s polling.
   late final PushService push;
-  final auth = ProAuth(session: session, beforeSignOut: () => push.beforeSignOut());
+  late final LocationSharing sharing;
+  final auth = ProAuth(
+    session: session,
+    beforeSignOut: () async {
+      await sharing.shutdown(); // while the session can still delete the point
+      await push.beforeSignOut();
+    },
+  );
   push = PushService(
     app: PushApp.pro,
     enabled: true,
@@ -34,10 +45,19 @@ Future<void> main() async {
   unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
   final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  final realtime = proRealtime(session, AppConfig.homeServicesUrl);
+  sharing = LocationSharing(
+    api: HttpLocationApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    source: const DevicePositionSource(),
+    jobs: api.list,
+    realtime: realtime,
+  );
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
-  runApp(ProApp(lock: lock, auth: auth, api: api, settings: settings, push: push));
+  runApp(
+    ProApp(lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
+  );
   await lock.whenUnlocked();
   await auth.bootstrap();
 }

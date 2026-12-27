@@ -10,6 +10,7 @@ import 'order_cancellation_card.dart';
 import 'order_comment_card.dart';
 import 'price_format.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Cancelled and declined orders: they did no work, so they get the ref-30 presentation.
 bool isClosedWithoutWork(Order order) => order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
@@ -27,11 +28,21 @@ class ClosedOrderBody extends StatefulWidget {
   State<ClosedOrderBody> createState() => _ClosedOrderBodyState();
 }
 
-class _ClosedOrderBodyState extends State<ClosedOrderBody> {
+class _ClosedOrderBodyState extends State<ClosedOrderBody> with LiveReload<ClosedOrderBody> {
   List<OrderEvent>? _events;
   bool _failed = false;
   int? _estimateAmount;
   final _open = <String>{};
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final events = await widget.api.events(widget.order.id);
+    if (mounted) setState(() { _events = events; _failed = false; });
+    await _loadEstimates();
+  }
 
   @override
   void initState() {

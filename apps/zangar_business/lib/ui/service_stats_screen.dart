@@ -9,6 +9,7 @@ import 'service_cover.dart';
 import 'service_recent_orders.dart';
 import 'service_views_chart.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Service statistics (ref 41): views, orders, completed, revenue and the daily views
 /// series for 7/30/90 days from `GET /partner/services/{id}/analytics`, then the latest
@@ -24,11 +25,21 @@ class ServiceStatsScreen extends StatefulWidget {
   State<ServiceStatsScreen> createState() => _ServiceStatsScreenState();
 }
 
-class _ServiceStatsScreenState extends State<ServiceStatsScreen> {
+class _ServiceStatsScreenState extends State<ServiceStatsScreen> with LiveReload<ServiceStatsScreen> {
   static const periods = [7, 30, 90];
   int _days = 30;
   ServiceAnalytics? _data;
   bool _failed = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order};
+
+  @override
+  Future<void> liveReload() async {
+    final days = _days;
+    final data = await widget.api.analytics(widget.offer.id, days: days);
+    if (mounted && days == _days) setState(() { _data = data; _failed = false; });
+  }
 
   @override
   void initState() {

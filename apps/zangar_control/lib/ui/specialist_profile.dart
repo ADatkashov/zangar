@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -12,6 +14,7 @@ import 'orders_screen.dart'
     show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'specialist_list_views.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 /// Result of leaving the profile through one of its drill-ins (rating or order history).
 typedef SpecialistProfileExit = ({GlobalSpecialist person, bool rating});
@@ -102,23 +105,6 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     );
   }
 
-  Widget _section(String title, List<Widget> children, {Key? key}) {
-    return ZCard(
-      key: key,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          ...children,
-        ],
-      ),
-    );
-  }
-
   Widget _hero(Strings s) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -174,7 +160,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
 
   Widget _company(Strings s) {
     final t = Theme.of(context).textTheme;
-    return _section(s['spThCompany'], [
+    return profileSection(context, s['spThCompany'], [
       Row(
         children: [
           Expanded(child: Text(_g.partnerName, style: t.titleSmall)),
@@ -214,7 +200,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
   }
 
   Widget _controls(Strings s) {
-    return _section(s['spThVerified'], [
+    return profileSection(context, s['spThVerified'], [
       SwitchListTile(
         key: Key('sp-verify-${_g.id}'),
         contentPadding: EdgeInsets.zero,
@@ -247,22 +233,8 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     ]);
   }
 
-  Widget _failure(String key, VoidCallback retry) {
-    final s = Strings.of(context);
-    return Column(
-      children: [
-        Text(
-          s['dirFailed'],
-          key: Key(key),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        TextButton(onPressed: retry, child: Text(s['retry'])),
-      ],
-    );
-  }
-
   Widget _historyCard(Strings s) {
-    return _section(s['spOrdersHistory'], [
+    return profileSection(context, s['spOrdersHistory'], [
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -284,7 +256,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
           }
           final history = snapshot.data;
           if (snapshot.hasError || history == null) {
-            return _failure(
+            return profileFailure(context, 
               'sp-history-error',
               () => setState(() => _history = _loadHistory()),
             );
@@ -346,7 +318,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
       6 => s['wdSat'],
       _ => s['wdSun'],
     };
-    return _section(s['spSchedule'], [
+    return profileSection(context, s['spSchedule'], [
       FutureBuilder<List<ScheduleDay>>(
         key: Key('sp-schedule-${_g.id}'),
         future: _schedule,
@@ -356,7 +328,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
           }
           final days = snapshot.data;
           if (snapshot.hasError || days == null) {
-            return _failure(
+            return profileFailure(context, 
               'sp-schedule-error',
               () => setState(
                 () => _schedule = widget.api.specialistSchedule(_g.id),
@@ -403,8 +375,21 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     ]);
   }
 
+  Future<void> _refreshLive() => Future.wait([
+    silently(() => widget.api.specialistSchedule(_g.id), (days) {
+      if (mounted) setState(() => _schedule = SynchronousFuture(days));
+    }),
+    if (widget.orders != null)
+      silently(_loadHistory, (orders) {
+        if (mounted) setState(() => _history = SynchronousFuture(orders));
+      }),
+  ]);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.specialists, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final extra = widget.profileApi;
     final left = [if (extra != null) SpecialistProfileExtra(key: const Key('sp-extra'), api: extra, id: _g.id), if (widget.orders != null) _historyCard(s), _scheduleCard(s)];

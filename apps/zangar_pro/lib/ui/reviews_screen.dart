@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -9,6 +10,7 @@ import 'review_card.dart';
 import 'review_details_screen.dart';
 import 'rating_screen.dart';
 import 'review_summary.dart';
+import 'live_value.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 
@@ -59,14 +61,33 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     }
   }
 
+  static const _topics = {RealtimeTopics.review};
+
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final reviews = await widget.api.reviews();
+    final me = await widget.api.me();
+    if (mounted && !_loading) {
+      setState(() {
+        _reviews = reviews;
+        _me = me;
+        _error = null;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s['reviewsTitle'])),
-      body: _body(s, t, z),
+    return RealtimeRefresh(
+      topics: _topics,
+      onRefresh: _refresh,
+      child: Scaffold(
+        appBar: AppBar(title: Text(s['reviewsTitle'])),
+        body: _body(s, t, z),
+      ),
     );
   }
 
@@ -179,7 +200,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   void _openRating(ProMe me) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => RatingScreen(me: me, reviews: _reviews ?? const []),
+        builder: (_) => LiveValue<(ProMe, List<ProReview>)>(
+          initial: (me, _reviews ?? const []),
+          topics: _topics,
+          load: () async => (await widget.api.me(), await widget.api.reviews()),
+          builder: (_, v) => RatingScreen(me: v.$1, reviews: v.$2),
+        ),
       ),
     );
   }
@@ -211,7 +237,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   void _open(ProReview r) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ReviewDetailsScreen(review: r, onOpenJob: _openJob),
+        builder: (_) => LiveValue<ProReview>(
+          initial: r,
+          topics: _topics,
+          load: () async => (await widget.api.reviews()).where((x) => x.id == r.id).firstOrNull,
+          builder: (_, current) => ReviewDetailsScreen(review: current, onOpenJob: _openJob),
+        ),
       ),
     );
   }

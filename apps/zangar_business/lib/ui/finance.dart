@@ -5,6 +5,8 @@ import '../orders/orders_api.dart';
 import '../payments/orders_payments.dart';
 import 'payments_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 
 String _percent(int? bps) {
   if (bps == null) return '—';
@@ -40,7 +42,7 @@ class CompanyFinance extends StatefulWidget {
   State<CompanyFinance> createState() => _CompanyState();
 }
 
-class _CompanyState extends State<CompanyFinance> {
+class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance> {
   String t(String key) => Strings.of(context)[key];
   DateTimeRange period = DateTimeRange(
     start: DateTime.now().subtract(const Duration(days: 29)),
@@ -50,6 +52,16 @@ class _CompanyState extends State<CompanyFinance> {
   late Future<Map<String, dynamic>> data = load();
   Future<Map<String, dynamic>> load() =>
       widget.api.report(day(period.start), day(period.end));
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.payment, RealtimeTopics.order};
+
+  @override
+  Future<void> liveReload() async {
+    final from = period;
+    final next = await load();
+    if (mounted && from == period) setState(() => data = SynchronousFuture(next));
+  }
+
   Future<void> choose() async {
     final next = await showDateRangePicker(
       context: context,

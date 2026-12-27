@@ -8,11 +8,14 @@ RUN flutter config --no-analytics && flutter precache --web
 WORKDIR /src
 COPY services/home-services/gradle/wrapper/ services/home-services/gradle/wrapper/
 COPY services/home-services/gradlew services/home-services/gradlew
+COPY packages/zangar_app_lock/ packages/zangar_app_lock/
 COPY packages/zangar_design/ packages/zangar_design/
+COPY packages/zangar_device/ packages/zangar_device/
 COPY packages/zangar_identity/ packages/zangar_identity/
 COPY packages/zangar_maps_launcher/ packages/zangar_maps_launcher/
 COPY packages/zangar_phone_signin/ packages/zangar_phone_signin/
 COPY packages/zangar_push/ packages/zangar_push/
+COPY packages/zangar_realtime/ packages/zangar_realtime/
 COPY apps/zangar_control/ apps/zangar_control/
 WORKDIR /src/apps/zangar_control
 # Environment label shown by the app; override with --build-arg for a non-DEV image.

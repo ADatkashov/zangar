@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../config.dart';
 import '../jobs/jobs_api.dart';
@@ -129,6 +130,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final me = _me;
+    return RealtimeRefresh(
+      topics: const {
+        RealtimeTopics.order,
+        RealtimeTopics.availability,
+        RealtimeTopics.review,
+        RealtimeTopics.membership,
+      },
+      onRefresh: _loadMe,
+      child: _body(s, t, me),
+    );
+  }
+
+  Widget _body(Strings s, TextTheme t, ProMe? me) {
     return ListenableBuilder(
       listenable: widget.settings,
       builder: (context, _) => Column(

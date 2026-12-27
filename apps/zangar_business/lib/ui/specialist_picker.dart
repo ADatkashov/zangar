@@ -11,6 +11,7 @@ import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
 import 'order_map_actions.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Full-screen specialist picker (refs 21/22): order card, search, availability
 /// filters with counts, candidate cards with server stats and busy state
@@ -55,8 +56,9 @@ class _SpecialistPickerScreen extends StatefulWidget {
   State<_SpecialistPickerScreen> createState() => _SpecialistPickerScreenState();
 }
 
-class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
+class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> with LiveReload<_SpecialistPickerScreen> {
   Specialist? _selected;
+  late List<Specialist> _people = widget.specialists;
   final Set<String> _outsideSchedule = {};
   final Map<String, SpecialistStats> _stats = {};
   final Map<String, DateTime> _busyUntil = {};
@@ -65,7 +67,26 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   _PickFilter _filter = _PickFilter.all;
 
   /// The current specialist is never offered as their own replacement.
-  List<Specialist> get _candidates => [for (final x in widget.specialists) if (x.id != widget.assignedId) x];
+  List<Specialist> get _candidates => [for (final x in _people) if (x.id != widget.assignedId) x];
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability, RealtimeTopics.membership};
+
+  /// A pick that became busy or left the team is cleared, never silently swapped for another person.
+  @override
+  Future<void> liveReload() async {
+    final api = widget.api;
+    if (api == null) return;
+    final people = (await api.specialists()).where((p) => p.active).toList();
+    if (!mounted) return;
+    final chosen = _selected?.id;
+    setState(() {
+      _people = people;
+      _selected = _candidates.where((p) => p.id == chosen).firstOrNull;
+    });
+    final slot = widget.slot;
+    if (slot != null) await _loadAvailability(api, slot, live: true);
+  }
 
   @override
   void initState() {
@@ -84,9 +105,9 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     super.dispose();
   }
 
-  Future<void> _loadAvailability(OrdersApi api, DateTime slot) async {
+  Future<void> _loadAvailability(OrdersApi api, DateTime slot, {bool live = false}) async {
     // A failed load leaves candidates selectable; the server gate stays authoritative.
-    final results = await Future.wait(widget.specialists.map((person) async {
+    final results = await Future.wait(_people.map((person) async {
       try {
         final days = await api.specialistSchedule(person.id);
         return (person.id, days.isNotEmpty && !_within(days, slot));
@@ -96,8 +117,8 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     }));
     if (!mounted) return;
     setState(() {
-      _outsideSchedule.addAll([for (final (id, outside) in results) if (outside) id]);
-      _fixSelection();
+      _outsideSchedule..clear()..addAll([for (final (id, outside) in results) if (outside) id]);
+      _fixSelection(live);
     });
     try {
       final duration = Duration(minutes: widget.order?.slotMinutes ?? 60);
@@ -116,8 +137,8 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       }
       if (mounted) {
         setState(() {
-          _busyUntil.addAll(busy);
-          _fixSelection();
+          _busyUntil..clear()..addAll(busy);
+          _fixSelection(live);
         });
       }
     } catch (_) {
@@ -126,7 +147,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   }
 
   Future<void> _loadStats(OrdersApi api) async {
-    final results = await Future.wait(widget.specialists.map((person) async {
+    final results = await Future.wait(_people.map((person) async {
       try {
         return (person.id, await api.specialistStats(person.id));
       } catch (_) {
@@ -153,10 +174,10 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
 
   /// After availability loads, a preselected candidate who turns out busy is
   /// replaced by the first free one (or none) — never kept as a silent pick.
-  void _fixSelection() {
+  void _fixSelection(bool live) {
     final selected = _selected;
     if (selected != null && _isBusy(selected)) {
-      _selected = _candidates.where((s) => !_isBusy(s)).firstOrNull;
+      _selected = live ? null : _candidates.where((s) => !_isBusy(s)).firstOrNull;
     }
   }
 
@@ -294,7 +315,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   }
 
   Widget _currentCard(Strings s) {
-    final current = widget.specialists.where((x) => x.id == widget.assignedId).firstOrNull;
+    final current = _people.where((x) => x.id == widget.assignedId).firstOrNull;
     if (current == null) return const SizedBox.shrink();
     return SpecialistCurrentCard(
       name: current.name,

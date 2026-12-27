@@ -1,0 +1,41 @@
+name: Realtime package
+# Independent pipeline of the shared realtime package (packages/zangar_realtime), used by all four apps;
+# app pipelines also run when it changes (they list the path). No deployment, no secrets.
+on:
+  pull_request:
+    paths:
+      - 'packages/zangar_realtime/**'
+      - '.github/workflows/realtime-package.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/zangar_realtime/**'
+      - '.github/workflows/realtime-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: realtime-package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FLUTTER_VERSION: '3.50.1'
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/zangar_realtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --fatal-infos
+      - name: Tests
+        run: flutter test --reporter expanded

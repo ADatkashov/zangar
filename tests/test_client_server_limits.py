@@ -102,7 +102,7 @@ APPS = {
         F(ONBOARDING, "Representative.patronymic"), F(ONBOARDING, "Representative.email"),
         F(ONBOARDING, "Representative.position"), ui(12), F(ONBOARDING, "Company.officialName"),
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart": [support_message],
+    "apps/zangar_business/lib/onboarding/support_message.dart": [support_message],
     "apps/zangar_business/lib/shell/company_edit_screen.dart": [
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [

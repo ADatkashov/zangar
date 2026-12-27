@@ -67,6 +67,13 @@ class ThreadController extends ChangeNotifier {
   bool _canPost;
   bool get canPost => _canPost;
 
+  /// The server no longer accepts messages (learnt from outside this thread).
+  void freeze() {
+    if (!_canPost) return;
+    _canPost = false;
+    _touch();
+  }
+
   final List<ThreadDraftPhoto> photos = [];
   String? notice;
   bool _disposed = false;
@@ -242,6 +249,7 @@ class ThreadController extends ChangeNotifier {
       _pendingId = null;
       _pendingSignature = null;
       photos.clear();
+      if (!loading) _seq++; // a re-read started before this post would drop it
       messages = [...messages.where((m) => m.id != posted.id), posted];
       return null;
     } on BookingApiException catch (e) {

@@ -5,6 +5,7 @@ import '../specialists/specialist_profile_api.dart';
 import 'admins/admin_parts.dart' show inlineButton;
 import 'form_page.dart';
 import 'localization/wire_strings.dart';
+import 'strings.dart';
 import 'wire_errors.dart';
 
 /// Server profile of a specialist (slot 028): counters computed from real orders and reviews, details, documents, edit and
@@ -303,4 +304,37 @@ class _SpecialistEditFormState extends State<SpecialistEditForm> {
       ),
     );
   }
+}
+
+/// A titled card of the specialist profile.
+Widget profileSection(BuildContext context, String title, List<Widget> children, {Key? key}) {
+  return ZCard(
+    key: key,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        const SizedBox(height: ZSpace.sm),
+        ...children,
+      ],
+    ),
+  );
+}
+
+/// A block that failed to load, with Retry.
+Widget profileFailure(BuildContext context, String key, VoidCallback retry) {
+  final s = Strings.of(context);
+  return Column(
+    children: [
+      Text(
+        s['dirFailed'],
+        key: Key(key),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      TextButton(onPressed: retry, child: Text(s['retry'])),
+    ],
+  );
 }

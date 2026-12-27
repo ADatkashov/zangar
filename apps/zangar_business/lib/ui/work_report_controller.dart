@@ -25,6 +25,18 @@ class WorkReportController extends ChangeNotifier {
   bool busy = false;
   String? errorKey;
   int _seq = 0;
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   Future<void> load() async {
     loadFailed = false;

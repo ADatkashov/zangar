@@ -1,3 +1,4 @@
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -22,6 +23,7 @@ import 'kpi_tiles.dart';
 import 'strings.dart';
 import 'control_palette.dart';
 import '../net/server_caps.dart';
+import '../realtime/live.dart';
 
 /// Business section (slots 015-017, 025): connected companies list with derived
 /// activity counters, onboarding applications, and partner creation on the existing
@@ -143,8 +145,20 @@ class _BusinessScreenState extends State<BusinessScreen> {
       p.createdAt != null &&
       !p.createdAt!.isBefore(now.subtract(const Duration(days: 7)));
 
+  Future<void> _refreshLive() => silently(widget.partners.partners, (items) {
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _error = null;
+      _loading = false;
+    });
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final partner = _historyFor;
     if (partner != null && widget.orders != null) {
       return SpecialistHistory.company(

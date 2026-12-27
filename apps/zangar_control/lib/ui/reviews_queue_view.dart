@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -16,6 +20,9 @@ import 'review_detail_view.dart';
 import 'review_summary_strip.dart';
 import 'review_table.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
+
+part 'reviews_queue_data.dart';
 
 /// Reviews moderation queue (slots 076-080): filter by publication state, read the
 /// review with its order context, publish or revoke public inclusion.
@@ -44,25 +51,9 @@ class ReviewsQueueView extends StatefulWidget {
   State<ReviewsQueueView> createState() => _ReviewsQueueViewState();
 }
 
-class _ReviewsQueueViewState extends State<ReviewsQueueView> {
-  bool? _filter; // null = all, false = pending, true = published
-  List<ControlReview>? _items;
-  Object? _error;
-  bool _loading = true;
+class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueData {
   String? _busyId;
-  String? _selected;
-  Future<ControlReviewDetail>? _detail;
-  int _generation = 0;
   final _search = TextEditingController();
-  String _query = '';
-  int? _rating;
-  DateTimeRange? _range;
-  int _offset = 0;
-  static const _size = 10;
-  bool _hasNext = false;
-  ReviewSummary? _summary;
-  bool _summaryFailed = false;
-  int _summaryGeneration = 0;
 
   @override
   void dispose() {
@@ -70,75 +61,11 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> {
     super.dispose();
   }
 
-  Future<void> _loadSummary() async {
-    final generation = ++_summaryGeneration;
-    try {
-      final result = await widget.api.summary();
-      if (mounted && generation == _summaryGeneration) {
-        setState(() {
-          _summary = result;
-          _summaryFailed = false;
-        });
-      }
-    } catch (_) {
-      if (mounted && generation == _summaryGeneration) {
-        setState(() {
-          _summary = null;
-          _summaryFailed = true;
-        });
-      }
-    }
-  }
-
   @override
   void initState() {
     super.initState();
     _loadSummary();
     _load();
-  }
-
-  Future<void> _load() async {
-    final generation = ++_generation;
-    setState(() {
-      _loading = true;
-      _items = null;
-      _error = null;
-    });
-    try {
-      final items = await widget.api.list(
-        published: _filter,
-        q: _query,
-        rating: _rating,
-        from: reviewRangeFrom(_range),
-        to: reviewRangeTo(_range),
-        specialistId: widget.specialistId,
-        offerId: widget.offerId,
-        limit: _size + 1,
-        offset: _offset,
-      );
-      if (mounted &&
-          generation == _generation &&
-          items.isEmpty &&
-          _offset > 0) {
-        _offset = 0;
-        await _load();
-        return;
-      }
-      if (mounted && generation == _generation) {
-        setState(() {
-          _hasNext = items.length > _size;
-          _items = items.take(_size).toList();
-          _loading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted && generation == _generation) {
-        setState(() {
-          _error = e;
-          _loading = false;
-        });
-      }
-    }
   }
 
   Future<void> _setPublished(ControlReview review, bool published) async {
@@ -176,7 +103,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.reviews, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final error = _error;
     if (!_loading && error is ControlApiException && error.forbidden) {
@@ -262,11 +192,11 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> {
             canPrev: _offset != 0 && !_loading && _busyId == null,
             canNext: _hasNext && !_loading && _busyId == null,
             onPrev: () {
-              _offset -= _size;
+              _offset -= _queueSize;
               _load();
             },
             onNext: () {
-              _offset += _size;
+              _offset += _queueSize;
               _load();
             },
           ),

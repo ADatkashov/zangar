@@ -13,6 +13,7 @@ import 'order_brief_card.dart';
 import 'order_presentation.dart' show actorLabel, eventActionLabel, priceText;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// One estimate in full (ref 25): order card with the approval pill, grouped
 /// work/material lines with totals, the approval stepper, a status note and
@@ -29,15 +30,26 @@ class EstimateDetailScreen extends StatefulWidget {
   State<EstimateDetailScreen> createState() => _EstimateDetailScreenState();
 }
 
-class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
+class _EstimateDetailScreenState extends State<EstimateDetailScreen> with LiveReload<EstimateDetailScreen> {
   late OrderEstimate _estimate = widget.estimate;
+  late Order _order = widget.order;
   bool _busy = false;
+
+  @override
+  String get liveBookingId => _order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final estimate = (await widget.api.estimates(_order.id)).where((e) => e.id == _estimate.id).firstOrNull;
+    final order = (await widget.api.list()).where((o) => o.id == _order.id).firstOrNull;
+    if (mounted) setState(() { _estimate = estimate ?? _estimate; _order = order ?? _order; });
+  }
 
   Future<void> _refresh() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final fresh = await widget.api.estimates(widget.order.id);
+      final fresh = await widget.api.estimates(_order.id);
       for (final e in fresh) {
         if (e.id == _estimate.id && mounted) setState(() => _estimate = e);
       }
@@ -53,11 +65,11 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   bool get _canEdit =>
       _work != null &&
       _estimate.status == EstimateStatus.proposed &&
-      (widget.order.status == OrderStatus.arrived || widget.order.status == OrderStatus.inProgress);
+      (_order.status == OrderStatus.arrived || _order.status == OrderStatus.inProgress);
 
   Future<void> _edit() async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => EstimateEditScreen(api: _work!, order: widget.order, estimate: _estimate)),
+      MaterialPageRoute<bool>(builder: (_) => EstimateEditScreen(api: _work!, order: _order, estimate: _estimate)),
     );
     if (saved == true && mounted) await _refresh();
   }
@@ -65,7 +77,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   Future<void> _history(Strings s) async {
     List<OrderEvent> events = const [];
     try {
-      events = [for (final e in await widget.api.events(widget.order.id)) if (e.action.contains('estimate')) e];
+      events = [for (final e in await widget.api.events(_order.id)) if (e.action.contains('estimate')) e];
     } catch (_) {
       events = const [];
     }
@@ -99,7 +111,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   Widget _orderCard(Strings s) {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
+    final order = _order;
     final (String pill, Color bg, Color fg, IconData? icon) = switch (_estimate.status) {
       EstimateStatus.proposed => (s['estimateAwaitingApproval'], dark ? BizColors.warningSurfaceDark : BizColors.warningSurface, BizColors.warningText, null),
       EstimateStatus.approved => (s['estimateAgreedShort'], BizColors.successSurface, BizColors.success, Icons.check_circle),
@@ -175,7 +187,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
+    final order = _order;
     final serviceLines = [for (final l in _estimate.lines) if (l.kind == 'service') l];
     final materialLines = [for (final l in _estimate.lines) if (l.kind == 'material') l];
     final hasLines = _estimate.lines.isNotEmpty;

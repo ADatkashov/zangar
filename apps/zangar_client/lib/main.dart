@@ -14,6 +14,7 @@ import 'auth/auth_controller.dart';
 import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'realtime/realtime_client.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
@@ -61,7 +62,8 @@ Future<void> main() async {
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
-  runApp(ZangarApp(lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support));
+  final realtime = createRealtimeClient(serviceUrl: AppConfig.homeServicesUrl, session: session, lock: lock);
+  runApp(ZangarApp(lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support, realtime: realtime));
   await lock.whenUnlocked();
   await controller.bootstrap(); // restores the Keystore session without network
 }

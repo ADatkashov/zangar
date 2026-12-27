@@ -10,6 +10,7 @@ import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText;
 import 'order_map_actions.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
 /// decide (server deadline, B1), and Accept / Decline. Accepting returns to the queue; the
@@ -24,10 +25,31 @@ class IncomingOrderScreen extends StatefulWidget {
   State<IncomingOrderScreen> createState() => _IncomingOrderScreenState();
 }
 
-class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
+class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveReload<IncomingOrderScreen> {
   late Order _order = widget.order;
   bool _busy = false;
   String? _error;
+
+  /// Set once the order no longer waits for this company's decision (taken, cancelled, expired).
+  bool _gone = false;
+
+  @override
+  String get liveBookingId => _order.id;
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final fresh = (await widget.api.list()).where((o) => o.id == _order.id).firstOrNull;
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() {
+      _gone = fresh == null || !fresh.canDecide;
+      if (fresh != null) _order = fresh;
+      _error = _gone ? Strings.of(context)['actionStale'] : null;
+    });
+  }
 
   Future<void> _accept() async {
     if (_busy) return;
@@ -249,7 +271,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
               Expanded(
                 child: OutlinedButton(
                   key: const Key('incoming-decline'),
-                  onPressed: _busy ? null : _decline,
+                  onPressed: _busy || _gone ? null : _decline,
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
                     foregroundColor: BizColors.brand,
@@ -263,7 +285,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
               Expanded(
                 child: FilledButton(
                   key: const Key('incoming-accept'),
-                  onPressed: _busy ? null : _accept,
+                  onPressed: _busy || _gone ? null : _accept,
                   style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   child: Text(s['acceptOrder']),
                 ),

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../realtime/live.dart';
 import 'order_direct_payment.dart';
 import 'order_info_card.dart';
 import 'order_parts.dart';
@@ -20,7 +22,11 @@ class OrderPaymentTab extends StatefulWidget {
     this.finance,
     this.direct,
     this.onChanged,
+    this.revision = 0,
   });
+
+  /// Grows when a live signal asks for the settlement again.
+  final int revision;
 
   /// Resolves to the payment when it is direct; then the settlement is not read at all.
   final Future<FinancePaymentDetail?>? direct;
@@ -37,6 +43,21 @@ class OrderPaymentTab extends StatefulWidget {
 }
 
 class _OrderPaymentTabState extends State<OrderPaymentTab> {
+  Future<OrderSettlement>? _settlement;
+
+  @override
+  void didUpdateWidget(OrderPaymentTab old) {
+    super.didUpdateWidget(old);
+    final intentId = widget.order.paymentIntentId;
+    if (old.order.paymentIntentId != intentId) {
+      _settlement = null;
+    } else if (old.revision != widget.revision && _settlement != null && intentId != null) {
+      silently(() => widget.api.settlement(intentId), (read) {
+        if (mounted) setState(() => _settlement = SynchronousFuture(read));
+      });
+    }
+  }
+
   static String _tenge(int v) {
     final digits = v.abs().toString();
     final buf = StringBuffer(v < 0 ? '-' : '');
@@ -131,7 +152,7 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
       _ => kind,
     };
     return FutureBuilder<OrderSettlement>(
-      future: widget.api.settlement(intentId),
+      future: _settlement ??= widget.api.settlement(intentId),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return ListView(
@@ -149,7 +170,7 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
                 icon: Icons.cloud_off_outlined,
                 title: s['dirFailed'],
                 actionLabel: s['retry'],
-                onAction: () => setState(() {}),
+                onAction: () => setState(() => _settlement = null),
               ),
             ],
           );

@@ -1,5 +1,7 @@
 import 'commercial.dart';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -29,6 +31,7 @@ import 'ops/refunds_view.dart';
 import 'wired/derive.dart';
 import 'section_tab.dart';
 import 'control_palette.dart';
+import '../realtime/live.dart';
 export 'partner_accrual.dart' show showPartnerAccrual;
 part 'finance_mode.dart';
 
@@ -55,17 +58,12 @@ class FinanceScreen extends StatefulWidget {
 }
 
 class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
-  List<ControlPayment>? _items;
-  Object? _error;
-  bool _loading = true;
   String _query = '';
   int _segment = 0; // 0 all, 1 refunds, 2 failures
   int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds, 4 manual returns, 5 reconciliation, 6 payment mode
 
   late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
   int _reload = 0;
-  bool _requested = false;
-  Future<List<ControlPayout>>? _payoutsFuture;
   String _payoutQuery = '';
   final _search = TextEditingController();
   final _payoutSearch = TextEditingController();
@@ -152,7 +150,10 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final l = Loc.of(context);
     final all = _items;

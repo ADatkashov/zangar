@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart' show ControlApiException;
@@ -32,6 +34,31 @@ class OverviewData {
           ? '≥$count'
           : '$count';
     }, onError: (Object _) => null);
+  }
+
+  OverviewData._(
+    this.disputesApi,
+    this.supportApi,
+    this.ordersApi,
+    this.partnersApi,
+    this.catalogApi,
+  );
+
+  /// The same reads, already completed, so a background refresh swaps in without skeletons. A figure that could not
+  /// be read keeps its value from [previous]; a refused or failed snapshot keeps everything (returns null).
+  Future<OverviewData?> settledOver(OverviewData previous) async {
+    try {
+      final next = OverviewData._(disputesApi, supportApi, ordersApi, partnersApi, catalogApi);
+      next.summary = SynchronousFuture(await summary ?? await previous.summary);
+      next.disputes = SynchronousFuture(await disputes ?? await previous.disputes);
+      next.support = SynchronousFuture(await support ?? await previous.support);
+      next.orders = SynchronousFuture(await orders ?? await previous.orders);
+      next.clients = SynchronousFuture(await clients ?? await previous.clients);
+      next.partners = SynchronousFuture(await partners ?? await previous.partners);
+      return next;
+    } on Object {
+      return null;
+    }
   }
 
   final DisputesApi disputesApi;

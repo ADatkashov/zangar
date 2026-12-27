@@ -16,6 +16,8 @@ import 'strings.dart';
 
 import 'activity_day.dart';
 import 'activity_identity_card.dart';
+import 'activity_labels.dart';
+import '../realtime/live_reload.dart';
 
 /// One specialist's busy calendar (ref 53): identity + effective schedule card,
 /// Неделя/Месяц/Список modes. The week timeline is built from the partner
@@ -39,7 +41,7 @@ class EmployeeActivityScreen extends StatefulWidget {
 
 enum _ActivityMode { week, month, list }
 
-class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
+class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with LiveReload<EmployeeActivityScreen> {
   Map<DateTime, List<Order>>? _byDay;
   List<WorkDay>? _schedule;
   Object? _error;
@@ -51,6 +53,12 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
 
   /// Week mode shows the ref-53 day by default; the menu switches to the ref-65 grid.
   bool _grid = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability};
+
+  @override
+  Future<void> liveReload() => _load();
 
   @override
   void initState() {
@@ -105,29 +113,6 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
     final selected = _selectedDay;
     if (selected != null) _selectedDay = selected.add(Duration(days: 7 * delta));
   });
-
-  String _monthLabel(String lang) {
-    final months = switch (lang) {
-      'kk' => monthsKk,
-      'en' => monthsEn,
-      _ => monthsRu,
-    };
-    return '${months[_month.month - 1]} ${_month.year}';
-  }
-
-  String _weekLabel(String lang) {
-    final start = _weekStart;
-    final end = start.add(const Duration(days: 6));
-    final months = switch (lang) {
-      'kk' => monthsKk,
-      'en' => monthsEn,
-      _ => monthsRu,
-    };
-    if (start.month == end.month && start.year == end.year) {
-      return '${start.day} – ${end.day} ${months[start.month - 1]} ${start.year}';
-    }
-    return '${formatDay(lang, start)} – ${formatDay(lang, end)}';
-  }
 
   WorkDay? _windowFor(DateTime day) {
     for (final entry in _schedule ?? const <WorkDay>[]) {
@@ -305,7 +290,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
         _periodNav(
           s,
           labelKey: 'activity-month-label',
-          label: _monthLabel(s.lang),
+          label: monthLabel(s.lang, _month),
           prevKey: 'activity-prev-month',
           nextKey: 'activity-next-month',
           onPrev: () => _shiftMonth(-1),
@@ -340,7 +325,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
         _periodNav(
           s,
           labelKey: 'activity-week-label',
-          label: _weekLabel(s.lang),
+          label: weekLabel(s.lang, _weekStart),
           prevKey: 'activity-prev-week',
           nextKey: 'activity-next-week',
           onPrev: () => _shiftWeek(-1),
@@ -399,7 +384,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> {
       _periodNav(
         s,
         labelKey: 'activity-week-label',
-        label: _weekLabel(s.lang),
+        label: weekLabel(s.lang, _weekStart),
         prevKey: 'activity-prev-week',
         nextKey: 'activity-next-week',
         onPrev: () => _shiftWeek(-1),

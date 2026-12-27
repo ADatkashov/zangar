@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../../disputes/models.dart';
+import '../../realtime/live.dart';
 import '../localization/loc.dart';
 import '../table/table_kit.dart';
 import '../wired/failure.dart';
@@ -21,7 +25,11 @@ class ServerList<P> extends StatefulWidget {
     this.pageSize = 20,
     this.filters,
     this.sizes = const [10, 20, 50],
+    this.topics = LiveTopics.finance,
   });
+
+  /// Live signals that read the current page again.
+  final Set<String> topics;
 
   final Object queryKey;
   final Future<P> Function(int offset, int limit) fetch;
@@ -91,13 +99,36 @@ class ServerListState<P> extends State<ServerList<P>> {
     }
   }
 
+  /// The same page again, without skeletons; a failed read keeps what is shown.
+  Future<void> _reloadSilently() async {
+    if (_loading) return;
+    final generation = _generation;
+    final page = _page;
+    await silently(() => widget.fetch(page * _size, _size), (r) {
+      if (!mounted || generation != _generation) return;
+      // The page emptied under the operator: go back to the first one.
+      if (widget.count(r) == 0 && page > 0) {
+        _page = 0;
+        unawaited(reload());
+        return;
+      }
+      setState(() {
+        _data = r;
+        _error = null;
+      });
+    });
+  }
+
   void _go(int page) {
     _page = page;
     reload();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: widget.topics, onRefresh: _reloadSilently, child: _list(context));
+
+  Widget _list(BuildContext context) {
     final l = Loc.of(context);
     final data = _data;
     final error = _error;

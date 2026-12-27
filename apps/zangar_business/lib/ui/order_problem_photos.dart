@@ -7,6 +7,7 @@ import '../orders/problem_photos.dart';
 import 'biz_colors.dart';
 import 'order_surface.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// «Фото от клиента» (ref 18): the problem photos the server holds for this order. Absent when the order
 /// has none; the company cannot add to them, so there is no «Добавить» tile.
@@ -19,11 +20,22 @@ class OrderProblemPhotos extends StatefulWidget {
   State<OrderProblemPhotos> createState() => _OrderProblemPhotosState();
 }
 
-class _OrderProblemPhotosState extends State<OrderProblemPhotos> {
+class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload<OrderProblemPhotos> {
   late final ProblemPhotosApi? _api = ProblemPhotosApi.forOrders(widget.api);
   List<String>? _ids;
   bool _failed = false;
   final Map<String, Future<String>> _urls = {};
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final api = _api;
+    if (api == null || widget.order.problemPhotoCount == 0) return;
+    final ids = await api.problemPhotos(widget.order.id);
+    if (mounted) setState(() { _ids = ids; _failed = false; });
+  }
 
   @override
   void initState() {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../admin/access.dart';
@@ -14,6 +15,7 @@ import 'ops/dispute_case_cards.dart';
 import 'ops/dispute_decision_form.dart';
 import 'wired/derive.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 /// One dispute (ref 019): essence, order context, parties, both positions from the
 /// thread, evidence photos, the review timeline, and the operator's decision.
@@ -56,15 +58,16 @@ class _DisputeScreenState extends State<DisputeScreen> {
     _loadCase();
   }
 
-  Future<void> _loadCase() async {
+  /// [quiet] (a live signal): a failed read keeps what is shown.
+  Future<void> _loadCase({bool quiet = false}) async {
     final api = _cases;
     if (api == null) return;
-    setState(() => _caseFailed = false);
+    if (!quiet) setState(() => _caseFailed = false);
     try {
       final detail = await api.detail(widget.dispute.id);
-      if (mounted) setState(() => _case = detail);
+      if (mounted) setState(() { _case = detail; _caseFailed = false; });
     } catch (_) {
-      if (mounted) setState(() => _caseFailed = true);
+      if (mounted && !quiet) setState(() => _caseFailed = true);
     }
   }
 
@@ -76,13 +79,13 @@ class _DisputeScreenState extends State<DisputeScreen> {
     super.dispose();
   }
 
-  Future<void> _loadThread() async {
-    setState(() => _threadFailed = false);
+  Future<void> _loadThread({bool quiet = false}) async {
+    if (!quiet) setState(() => _threadFailed = false);
     try {
       final thread = await widget.api.messages(widget.dispute.id);
-      if (mounted) setState(() => _thread = thread);
+      if (mounted) setState(() { _thread = thread; _threadFailed = false; });
     } catch (_) {
-      if (mounted) setState(() => _threadFailed = true);
+      if (mounted && !quiet) setState(() => _threadFailed = true);
     }
   }
 
@@ -165,7 +168,14 @@ class _DisputeScreenState extends State<DisputeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.disputeCase,
+    bookingId: widget.dispute.bookingId,
+    onRefresh: () => Future.wait([_loadThread(quiet: true), _loadCase(quiet: true)]),
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

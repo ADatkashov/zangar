@@ -12,6 +12,10 @@ import 'company_profile.dart';
 import 'ref_card.dart';
 import 'schedule_format.dart';
 import 'security_screen.dart';
+import '../realtime/live_reload.dart';
+import '../ui/support_dialog.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'company_load_error.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -61,12 +65,28 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileScreen> {
   Future<CompanyProfile>? _future;
   String? _futureLang;
   CompanyProfile? _loadedProfile;
   Future<List<WorkDay>>? _scheduleFuture;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.application, RealtimeTopics.membership, RealtimeTopics.availability};
+
+  /// The hub is replaced only by a successful answer, without the loading skeleton.
+  @override
+  Future<void> liveReload() async {
+    final lang = _futureLang;
+    if (lang == null || widget.companyLoader == null) return;
+    final profile = await widget.companyLoader!(lang);
+    final week = await widget.scheduleLoader?.call();
+    if (!mounted || lang != _futureLang) return;
+    setState(() {
+      _future = SynchronousFuture(profile);
+      if (week != null) _scheduleFuture = SynchronousFuture(week);
+    });
+  }
 
   Future<CompanyProfile> _loadFor(String lang) {
     if (_future == null || _futureLang != lang) {
@@ -90,19 +110,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null || widget.onEditCompany == null) return;
     final changed = await widget.onEditCompany!(profile);
     if (changed && mounted) _retry();
-  }
-
-  void _openSupport(Strings s) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s['supportTitle']),
-        content: Text(s['supportBody'], key: const Key('support-body')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
-    );
   }
 
   @override
@@ -218,33 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _loadedProfile = snapshot.data;
           return _companyCard(s, snapshot.data!);
         }
-        if (snapshot.hasError) {
-          final t = Theme.of(context).textTheme;
-          final z = ZangarColors.of(context);
-          return RefCard(
-            key: const Key('company-error-card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  s['companyLoadFailed'],
-                  key: const Key('company-error'),
-                  style: t.bodyMedium?.copyWith(
-                    color: z.danger,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                TextButton.icon(
-                  key: const Key('company-retry'),
-                  onPressed: _retry,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(s['retry']),
-                ),
-              ],
-            ),
-          );
-        }
+        if (snapshot.hasError) return CompanyLoadError(onRetry: _retry);
         return const ZSkeleton(key: Key('company-loading'), height: 180);
       },
     );
@@ -584,7 +565,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       icon: Icons.support_agent_outlined,
       title: s['supportTitle'],
       subtitle: s['supportRowSub'],
-      onTap: () => _openSupport(s),
+      onTap: () => showSupportDialog(context),
     ));
 
     return RefCard(

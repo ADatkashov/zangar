@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -14,6 +15,7 @@ import 'ops_parts.dart';
 import 'refund_dialog.dart';
 import 'return_action_dialog.dart';
 import '../control_palette.dart';
+import '../../realtime/live.dart';
 
 /// Payment card (slot 062, ref 031). No client name/phone, payment method, payment-system id, client IP or PDF receipt:
 /// the contract has none of them. The refund is shown only with FINANCE_WRITE and a refundable remainder.
@@ -95,8 +97,19 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
       d.refundableTenge > 0 &&
       (d.payment.mode != 'direct' || d.payment.status == 'succeeded' || d.payment.status == 'partially_refunded');
 
+  Future<void> _refreshLive() => silently(() => widget.api.payment(widget.intentId), (detail) {
+    if (!mounted) return;
+    setState(() {
+      _detail = detail;
+      _error = null;
+    });
+  });
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final l = Loc.of(context);
     final d = _detail;

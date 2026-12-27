@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../ui/ref_colors.dart';
@@ -145,13 +146,15 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool silent = false}) async {
+    final before = _intent;
     try {
       final intent = await widget.api.orderPayment(widget.orderId);
-      if (!mounted) return;
+      // An action that ran meanwhile has the newer answer.
+      if (!mounted || (silent && (_busy || !identical(before, _intent)))) return;
       setState(() => _intent = intent);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() => _actionFailed = true);
     }
   }
@@ -173,7 +176,9 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.payment}, bookingId: widget.orderId, onRefresh: () async {
+      if (!_busy && !_loading && !_loadFailed) await _refresh(silent: true);
+    }, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -239,7 +244,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _breakdownCard(Strings s) {

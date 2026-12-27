@@ -1,0 +1,22 @@
+# Prometheus alert rules of the realtime channel (ADR-021). Not loaded anywhere yet: no scraper is deployed for Home Services.
+groups:
+  - name: home-services-realtime
+    rules:
+      - alert: RealtimeListenerDown
+        expr: zangar_realtime_listener_up == 0 and on(instance) sum by (instance) (zangar_realtime_sessions) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Realtime delivery is polling only"}
+      - alert: RealtimeDispatchErrors
+        expr: increase(zangar_realtime_errors_total[10m]) > 10
+        labels: {severity: warning}
+        annotations: {summary: "Realtime events fail to be delivered"}
+      - alert: RealtimeDeliverySlow
+        expr: rate(zangar_realtime_delivery_lag_seconds_sum[5m]) / rate(zangar_realtime_delivery_lag_seconds_count[5m]) > 5
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Average delivery lag above 5 s"}
+      - alert: RealtimeRejections
+        expr: increase(zangar_realtime_rejected_total{reason=~"unauthorized|forbidden"}[10m]) > 100
+        labels: {severity: warning}
+        annotations: {summary: "Many refused realtime connections or frames"}

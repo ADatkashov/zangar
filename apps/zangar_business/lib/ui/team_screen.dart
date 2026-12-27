@@ -12,6 +12,7 @@ import 'specialist_form.dart';
 import 'strings.dart';
 import 'team_specialist_card.dart';
 import 'team_stats_screen.dart';
+import '../realtime/live_reload.dart';
 
 export 'specialist_form.dart';
 
@@ -28,7 +29,7 @@ class TeamScreen extends StatefulWidget {
 
 enum _TeamFilter { all, active, inactive }
 
-class _TeamScreenState extends State<TeamScreen> {
+class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
   static const _toolbarFont = 14.0;
 
   double _captionWidth(BuildContext context, String text, TextStyle? style) {
@@ -50,6 +51,24 @@ class _TeamScreenState extends State<TeamScreen> {
   bool _failed = false;
   _TeamFilter _filter = _TeamFilter.all;
   final _search = TextEditingController();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.order, RealtimeTopics.review};
+
+  /// Ratings are replaced one by one, so the cards never blink.
+  @override
+  Future<void> liveReload() async {
+    final generation = ++_generation;
+    _pending = null;
+    final team = await widget.api.specialists();
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _list = team;
+      _failed = false;
+    });
+    _pending = team.iterator;
+    _drainStats();
+  }
 
   @override
   void initState() {

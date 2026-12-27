@@ -11,15 +11,6 @@ import 'payments_api.dart';
 /// Payment as seen from the order history: the button's words and the screen it opens.
 PaymentsApi orderPaymentsApi(Object api) => api is PaymentsApi ? api : const NotConnectedPaymentsApi();
 
-/// The latest payment of an order, or null when there is none or it cannot be read.
-Future<PaymentIntent?> loadOrderPayment(PaymentsApi api, String orderId) async {
-  try {
-    return await api.orderPayment(orderId);
-  } on Object {
-    return null;
-  }
-}
-
 String orderPaymentButtonLabel(Strings s, PaymentIntent? p) {
   if (p == null) return s['orHPay'];
   if (p.openReturns > 0) return s['dpCheckReturn'];

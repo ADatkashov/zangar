@@ -1,6 +1,7 @@
 import 'package:zangar_calendar/zangar_calendar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -26,11 +27,16 @@ import 'job_final_report_screen.dart';
 import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
-import 'estimate_detail_screen.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
 import 'job_action_bar.dart';
 import 'job_payment_card.dart';
+import 'estimate_detail_live.dart';
+import 'job_call_dialog.dart';
+import 'job_gone_view.dart';
+import 'job_snapshot.dart';
+import 'location_sharing_card.dart';
+import 'location_sharing_scope.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
@@ -50,6 +56,7 @@ class _JobScreenState extends State<JobScreen> {
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   bool _busy = false;
   bool _justCompleted = false;
+  bool _gone = false; // taken off this specialist while a screen was open above
   String? _message;
   List<Estimate> _estimates = const [];
   List<JobPhoto> _photos = const [];
@@ -68,24 +75,52 @@ class _JobScreenState extends State<JobScreen> {
     if (_job.status.index < JobStatus.arrived.index) return;
     try {
       final l = await widget.api.estimates(_job.id);
-      if (mounted) setState(() => _estimates = l);
+      if (mounted && !sameEstimates(l, _estimates)) setState(() => _estimates = l);
     } catch (_) {
       // the list is informational; actions still reach the server and report their own errors
     }
     try {
       final p = await widget.api.photos(_job.id);
-      if (mounted) {
-        setState(() => _photos = p.where((x) => x.status == PhotoStatus.uploaded).toList());
-      }
+      final uploaded = p.where((x) => x.status == PhotoStatus.uploaded).toList();
+      if (mounted && !samePhotos(uploaded, _photos)) setState(() => _photos = uploaded);
     } catch (_) {
       // counts are informational only
     }
   }
 
+  /// Silent re-read after somebody else changed the order. An action in flight wins: its answer is newer.
+  Future<void> _refresh() async {
+    if (_busy || _justCompleted || _gone) return;
+    final before = _job;
+    final found = (await widget.api.list()).where((j) => j.id == before.id).firstOrNull;
+    if (!mounted || _busy || !identical(before, _job)) return;
+    if (found == null) {
+      if (before.status != JobStatus.completed && before.status != JobStatus.cancelled) _leave();
+      return;
+    }
+    if (!sameJob(found, before)) {
+      setState(() {
+        _job = found;
+        _message = null;
+      });
+      await LocationSharingScope.read(context)?.observe(found);
+    }
+    await _loadEstimates();
+  }
+
+  void _leave() {
+    LocationSharingScope.read(context)?.verify();
+    if (ModalRoute.of(context)?.isCurrent != true) {
+      setState(() => _gone = true);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['jobGoneTitle'])));
+    Navigator.of(context).pop();
+  }
+
   /// B2: opens a platform-mediated call session; the dialog never shows a phone number.
   Future<void> _callCustomer() async {
     if (_busy) return;
-    final s = Strings.of(context);
     setState(() => _busy = true);
     CallSession? session;
     try {
@@ -95,18 +130,7 @@ class _JobScreenState extends State<JobScreen> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('job-call-dialog'),
-        title: Text(s['callCustomer']),
-        content: Text(
-          session == null ? s['callFailed'] : '${session.customerName ?? s['customer']}\n${s['callMockNote']}',
-          key: const Key('job-call-message'),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close']))],
-      ),
-    );
+    await showJobCallDialog(context, session);
   }
 
   Future<String?> _thumbUrl(String photoId) async {
@@ -150,6 +174,7 @@ class _JobScreenState extends State<JobScreen> {
       _job = result as Job;
       if (action == JobAction.complete) _justCompleted = true;
     });
+    LocationSharingScope.read(context)?.observe(_job);
     _loadEstimates();
   }
 
@@ -294,11 +319,13 @@ class _JobScreenState extends State<JobScreen> {
   void _openEstimate(Estimate e) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EstimateDetailScreen(
-          estimate: e,
+        builder: (_) => liveEstimateDetail(
+          api: widget.api,
           job: _job,
-          onWithdraw: () => _withdraw(e),
-          onRevise: _priceStage && !_hasOpen ? () { Navigator.of(context).pop(); _propose(); } : null,
+          estimate: e,
+          canRevise: _priceStage,
+          onWithdraw: _withdraw,
+          onRevise: () { Navigator.of(context).pop(); _propose(); },
         ),
       ),
     );
@@ -332,7 +359,14 @@ class _JobScreenState extends State<JobScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.order, RealtimeTopics.payment},
+    bookingId: _job.id,
+    onRefresh: _refresh,
+    child: _gone ? const JobGoneView() : _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     if (_justCompleted) {
       return CompletedJobScreen(job: _job, estimates: _estimates, api: widget.api);
@@ -372,6 +406,7 @@ class _JobScreenState extends State<JobScreen> {
               onCall: _callCustomer,
               onDirections: _openDirections,
               onEstimate: _openEstimate,
+              sharing: LocationSharingCard(job: _job),
             )
           else ...[
             if (_job.status == JobStatus.assigned) ...[

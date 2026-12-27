@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'events_api.dart';
 import '../ui/control_palette.dart';
+import '../realtime/live.dart';
 
 /// Event center (slot 007): server-derived platform events with severity counts, tabs, period and paging.
 /// Only real events are shown; system events the platform does not collect are stated, not invented.
@@ -32,13 +35,23 @@ class _EventsScreenState extends State<EventsScreen> {
     _load();
   }
 
+  Future<EventPage> _read() => widget.api.platformEvents(
+    days: _days,
+    severity: _severity,
+    limit: _pageSize,
+    offset: _page * _pageSize,
+  );
+
   void _load() {
-    _future = widget.api.platformEvents(
-      days: _days,
-      severity: _severity,
-      limit: _pageSize,
-      offset: _page * _pageSize,
-    )..ignore(); // the builder renders the error; an early failure must not be reported as unhandled
+    _future = _read()..ignore(); // the builder renders the error; an early failure must not be reported as unhandled
+  }
+
+  Future<void> _refreshLive() {
+    final shown = _future;
+    return silently(_read, (page) {
+      // A tab, period or page chosen meanwhile wins.
+      if (mounted && identical(shown, _future)) setState(() => _future = SynchronousFuture(page));
+    });
   }
 
   void _change(VoidCallback update) => setState(() {
@@ -73,7 +86,10 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     return Scaffold(

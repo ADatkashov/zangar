@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -7,6 +8,7 @@ import 'analytics/analytics_charts.dart';
 import 'localization/loc.dart';
 import 'section_layout.dart';
 import 'strings.dart';
+import '../realtime/live.dart';
 
 /// Captured payment statuses (money actually taken, refunds included).
 bool isCaptured(ControlPayment p) =>
@@ -53,7 +55,17 @@ class FinanceReports extends StatefulWidget {
 }
 
 class _FinanceReportsState extends State<FinanceReports> {
-  late final Future<Map<String, int>> _totals = readTotals(widget.api);
+  late Future<Map<String, int>> _totals = readTotals(widget.api);
+
+  /// The screen read the payments again, so the ledger totals are read again with them.
+  @override
+  void didUpdateWidget(FinanceReports old) {
+    super.didUpdateWidget(old);
+    if (identical(old.items, widget.items)) return;
+    silently(() => readTotals(widget.api), (totals) {
+      if (mounted) setState(() => _totals = SynchronousFuture(totals));
+    });
+  }
 
   static String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 

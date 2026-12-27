@@ -9,6 +9,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/auth_controller.dart';
 import 'booking/repository.dart';
@@ -26,6 +27,7 @@ import 'orders/orders_api.dart';
 import 'orders/order_history_screen.dart';
 import 'orders/orders_controller.dart';
 import 'orders/scope.dart';
+import 'realtime/realtime_gate.dart';
 import 'service_details/details_api.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
@@ -68,6 +70,7 @@ class ZangarApp extends StatefulWidget {
     this.maps,
     this.passkeys,
     this.lock,
+    this.realtime,
   });
 
   final AuthController controller;
@@ -119,6 +122,9 @@ class ZangarApp extends StatefulWidget {
 
   /// Biometric lock of the stored session (null on web and in tests: no lock).
   final AppLock? lock;
+
+  /// Live updates (null in tests and builds without a service URL: screens refresh as before).
+  final RealtimeClient? realtime;
 
   @override
   State<ZangarApp> createState() => _ZangarAppState();
@@ -263,7 +269,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
+        builder: (context, child) => RealtimeGate(client: widget.realtime, controller: widget.controller, notifications: _notifications, lock: widget.lock, child: AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
           await widget.controller.logout();
           if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
         }, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
@@ -299,7 +305,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-        ))),
+        )))),
         home: ListenableBuilder(
           listenable: widget.controller,
           // Guest Mode: no session lands on the shell (public browsing); sign-in is asked for only by

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -75,6 +76,18 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final me = await widget.api.me();
+    final days = await widget.api.companySchedule();
+    if (!mounted) return;
+    setState(() {
+      _available = me.available;
+      _days = days;
+    });
+    widget.onMeChanged(me);
+  }
+
   Future<void> _tab(String tab) async {
     if (tab == 'calendar') return Navigator.of(context).pop('month');
     if (tab != 'availability') return;
@@ -89,7 +102,13 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.availability},
+    onRefresh: _refresh,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       appBar: AppBar(

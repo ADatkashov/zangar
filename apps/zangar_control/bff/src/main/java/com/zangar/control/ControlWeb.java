@@ -54,7 +54,7 @@ public class ControlWeb {
     @Profile("!setup")
     @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients) throws Exception {
         return http.authorizeHttpRequests(a -> a
-                .requestMatchers("/api/**", "/control/session").authenticated()
+                .requestMatchers("/api/**", "/control/session", "/ws").authenticated()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

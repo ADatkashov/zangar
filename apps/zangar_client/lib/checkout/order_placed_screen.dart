@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/models.dart';
+import '../booking/scope.dart';
 import '../orders/order_history_screen.dart';
 import '../orders/scope.dart';
 import '../ui/strings.dart';
@@ -21,6 +23,14 @@ class OrderPlacedScreen extends StatefulWidget {
 
 class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
   BookingRequest get _r => widget.result.request;
+
+  /// The server's newer status after a realtime signal; null while the answer of the order placement holds.
+  BookingStatus? _status;
+
+  Future<void> _live() async {
+    final fresh = await BookingScope.of(context).api.refresh(_r.id);
+    if (mounted) setState(() => _status = fresh.status);
+  }
 
   @override
   void initState() {
@@ -50,11 +60,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
     final c = ZHomeColors.of(context);
     final r = _r;
     final offer = r.draft.service;
-    final status = r.status;
+    final status = _status ?? r.status;
     final confirmed = status != BookingStatus.pending && status != BookingStatus.declined && status != BookingStatus.cancelled;
     final started = const {BookingStatus.enRoute, BookingStatus.arrived, BookingStatus.inProgress, BookingStatus.completed}.contains(status);
     final address = [r.draft.street.trim(), if (r.draft.apartment.trim().isNotEmpty) '${s['coApartment']} ${r.draft.apartment.trim()}'].join(', ');
-    return PopScope(
+    return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: r.id, onRefresh: _live, child: PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _home();
@@ -112,6 +122,6 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }

@@ -28,6 +28,7 @@ class JobActiveSummary extends StatelessWidget {
     required this.onCall,
     required this.onDirections,
     required this.onEstimate,
+    this.sharing,
   });
   final Job job;
   final List<Estimate> estimates;
@@ -36,6 +37,9 @@ class JobActiveSummary extends StatelessWidget {
   final Future<void> Function() onCall;
   final Future<void> Function() onDirections;
   final ValueChanged<Estimate> onEstimate;
+
+  /// En route: the location consent control, under the route strip.
+  final Widget? sharing;
 
   static bool covers(JobStatus status) =>
       status == JobStatus.enRoute || status == JobStatus.arrived || status == JobStatus.inProgress;
@@ -67,6 +71,7 @@ class JobActiveSummary extends StatelessWidget {
           JobProgress(status: job.status, strings: s, stepTimes: _stepTimes),
           gap,
           JobRouteStrip(job: job, onDirections: onDirections, onCall: onCall),
+          ?sharing,
           gap,
           JobInfoCard(dense: true, rows: [_address(context, s), _time(s), ..._notes(s)]),
           gap,

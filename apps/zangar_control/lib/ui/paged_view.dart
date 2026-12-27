@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../admin/admin_errors.dart';
 import '../disputes/models.dart';
+import '../realtime/live.dart';
 import 'localization/admin_strings.dart';
 import 'table/table_kit.dart';
 
@@ -54,7 +58,11 @@ class PagedView<T> extends StatefulWidget {
     this.bodyBuilder,
     this.card = false,
     this.sizes = const [],
+    this.topics = const {},
   });
+
+  /// Live signals that read the current page again; empty: only the operator reloads.
+  final Set<String> topics;
   final PageFetch<T> fetch;
   final Widget Function(BuildContext context, T item) itemBuilder;
   final String emptyText;
@@ -120,13 +128,37 @@ class _PagedViewState<T> extends State<PagedView<T>> {
     }
   }
 
+  /// The same page again, without skeletons; a failed read keeps what is shown.
+  Future<void> _reloadSilently() async {
+    if (_items == null && _error == null) return;
+    final generation = _generation;
+    final page = _page;
+    await silently(() => widget.fetch(page * _size, _size), (r) {
+      if (!mounted || generation != _generation) return;
+      if (r.items.isEmpty && page > 0) {
+        _page = 0;
+        unawaited(_load());
+        return;
+      }
+      setState(() {
+        _items = r.items;
+        _total = r.total;
+        _error = null;
+      });
+    });
+  }
+
   void _go(int page) {
     _page = page;
     _load();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.topics.isEmpty
+      ? _content(context)
+      : RealtimeRefresh(topics: widget.topics, onRefresh: _reloadSilently, child: _content(context));
+
+  Widget _content(BuildContext context) {
     final items = _items;
     if (_error != null) {
       return LoadFailure(error: _error!, onRetry: _load, forbidden: widget.forbidden);

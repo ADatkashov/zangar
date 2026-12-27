@@ -11,6 +11,8 @@ import 'onboarding_options.dart';
 import 'onboarding_details.dart';
 import 'onboarding_status.dart';
 import 'onboarding_step.dart';
+import '../realtime/live_reload.dart';
+import 'support_message.dart';
 
 export 'onboarding_step.dart';
 
@@ -31,7 +33,7 @@ class OnboardingFlow extends StatefulWidget {
 }
 
 class _OnboardingFlowState extends State<OnboardingFlow>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, LiveReload<OnboardingFlow> {
   final _form = GlobalKey<FormState>();
   final _fields = <String, TextEditingController>{};
   OnboardingData? _application;
@@ -52,6 +54,26 @@ class _OnboardingFlowState extends State<OnboardingFlow>
   OnboardingApi get api => widget.api;
   OnboardingData get application => _application ?? const {};
   OnboardingData? get policy => _setup?['policy'] as OnboardingData?;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.application, RealtimeTopics.membership};
+
+  @override
+  bool get liveBusy => _busy;
+
+  /// The decision on the application appears by itself. Forms being filled in are never reloaded.
+  @override
+  Future<void> liveReload() async {
+    final step = _step;
+    if (_inCabinet) return;
+    if (step == null) return _refresh();
+    if (step.index < OnboardingStep.pending.index) return;
+    final data = await api.load();
+    if (step != OnboardingStep.active && onboardingStep(data) == OnboardingStep.active && data['id'] != null) _setup = await api.setup();
+    if (!mounted || _busy || _step != step) return;
+    _apply(data);
+    if (data['status'] == 'ACTIVE' && data['id'] == null) setState(() => _inCabinet = true);
+  }
 
   @override
   void initState() {
@@ -268,30 +290,8 @@ class _OnboardingFlowState extends State<OnboardingFlow>
   }
 
   Future<void> _support() async {
-    String message = '';
-    final send = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(text('support')),
-        content: TextField(
-          maxLength: 1000,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: text('supportMessage')),
-          onChanged: (value) => message = value.trim(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(text('close')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(text('send')),
-          ),
-        ],
-      ),
-    );
-    if (send != true || message.length < 5 || !mounted) return;
+    final message = await askSupportMessage(context);
+    if (message == null || message.length < 5 || !mounted) return;
     await _run(() async {
       final previous = _supportRetry;
       final key = previous != null && previous.$1 == message

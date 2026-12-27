@@ -9,6 +9,7 @@ import 'localization/evidence.dart';
 import 'localization/estimates.dart';
 import 'localization/support.dart';
 import 'localization/schedule.dart';
+import 'localization/sharing.dart';
 import 'localization/job_list.dart';
 import 'localization/job_actions.dart';
 import 'localization/customer.dart';
@@ -53,6 +54,7 @@ class Strings {
       ...customerRu,
       ...commonRu,
       ...a11yRu,
+      ...sharingRu,
     },
     'kk': {
       ...accountKk,
@@ -68,6 +70,7 @@ class Strings {
       ...customerKk,
       ...commonKk,
       ...a11yKk,
+      ...sharingKk,
     },
     'en': {
       ...accountEn,
@@ -83,6 +86,7 @@ class Strings {
       ...customerEn,
       ...commonEn,
       ...a11yEn,
+      ...sharingEn,
     },
   };
 }

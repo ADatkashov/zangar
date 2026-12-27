@@ -12,6 +12,8 @@ import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 import 'today_attention_card.dart';
 import 'today_card.dart';
+import 'today_attention.dart';
+import '../realtime/live_reload.dart';
 
 /// Today's real numbers (reference 14): violet header, the day's order count with its delta
 /// to yesterday, four pastel state tiles, key metrics (ledger revenue, average check,
@@ -32,8 +34,7 @@ class TodayScreen extends StatefulWidget {
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-
-class _TodayScreenState extends State<TodayScreen> {
+class _TodayScreenState extends State<TodayScreen> with LiveReload<TodayScreen> {
   List<Order>? _orders;
   PartnerFinance? _finance;
   bool _failed = false;
@@ -66,6 +67,16 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   bool _isToday(Order order) => _isDay(order, _today);
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.payment};
+
+  @override
+  Future<void> liveReload() async {
+    final orders = await widget.api.list();
+    final finance = await _financeBestEffort();
+    if (mounted) setState(() { _orders = orders; _finance = finance ?? _finance; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -251,7 +262,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final completion = today.isEmpty
         ? 0
         : (completed * 100 / today.length).round();
-    final attention = _attention(today);
+    final attention = todayAttention(Strings.of(context), today, _today);
     final revenue = _finance?.todayRevenueTenge;
 
     return RefreshIndicator(
@@ -601,40 +612,4 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  /// One row per order that needs a decision, earliest booking first; an urgent flag is a second reason for an order
-  /// that is already waiting or unassigned.
-  List<({Order order, String reason})> _attention(List<Order> today) {
-    final s = Strings.of(context);
-    final rows = <({Order order, String reason})>[];
-    String waited(Order o) {
-      final deadline = o.decisionDeadline;
-      if (deadline == null) return '';
-      final minutes = _today
-          .difference(deadline.subtract(const Duration(minutes: 30)))
-          .inMinutes;
-      return minutes < 1
-          ? ''
-          : ' · ${s['todayWaitedMinutes'].replaceAll('{n}', '$minutes')}';
-    }
-
-    for (final order in today) {
-      if (order.status == OrderStatus.pending) {
-        final base = '${s['attentionPending']}${waited(order)}';
-        rows.add((
-          order: order,
-          reason: order.urgent ? '$base · ${s['urgentOrder']}' : base,
-        ));
-      } else if (order.status == OrderStatus.confirmed &&
-          order.specialistId == null) {
-        rows.add((
-          order: order,
-          reason: order.urgent
-              ? '${s['attentionNoSpecialist']} · ${s['urgentOrder']}'
-              : s['attentionNoSpecialist'],
-        ));
-      }
-    }
-    rows.sort((a, b) => a.order.slot.compareTo(b.order.slot));
-    return rows;
-  }
 }

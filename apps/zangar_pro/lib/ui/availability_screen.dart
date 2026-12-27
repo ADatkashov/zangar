@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -29,6 +30,9 @@ class AvailabilityScreen extends StatefulWidget {
 
 class _AvailabilityScreenState extends State<AvailabilityScreen> {
   late bool _on = widget.initialAvailable;
+
+  /// What the server has; [_on] differs only while the specialist has an unsaved choice.
+  late bool _saved = widget.initialAvailable;
   bool _busy = false;
   List<ProScheduleDay>? _days;
 
@@ -41,6 +45,13 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           if (mounted) setState(() => _days = d);
         })
         .catchError((_) {});
+  }
+
+  /// Follows the server only while there is nothing unsaved.
+  Future<void> _refresh() async {
+    final me = await widget.api.me();
+    if (!mounted || _busy || _on != _saved) return;
+    setState(() => _on = _saved = me.available);
   }
 
   ValueChanged<bool>? get _toggle =>
@@ -65,9 +76,13 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 
   /// Back asks before dropping an unsaved switch change; save/failed-save pops are programmatic and never blocked.
   @override
-  Widget build(BuildContext context) => ProUnsavedGuard(
-    isDirty: () => _on != widget.initialAvailable && !_busy,
-    child: Builder(builder: _page),
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.availability},
+    onRefresh: _refresh,
+    child: ProUnsavedGuard(
+      isDirty: () => _on != _saved && !_busy,
+      child: Builder(builder: _page),
+    ),
   );
 
   Widget _page(BuildContext context) {

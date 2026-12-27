@@ -134,3 +134,8 @@ GRANT USAGE, SELECT ON SEQUENCE payment_settings_audit_id_seq TO :runtime_role;
 -- recently viewed services are personal data and may be deleted.
 GRANT SELECT, INSERT, UPDATE, DELETE ON home_section, home_collection_item, user_service_view, user_favorite_master TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON home_collection, home_special_offer TO :runtime_role;
+-- Realtime signals (V83): written by triggers in the writer's transaction, read for delivery and replay, purged by age.
+GRANT SELECT, INSERT, DELETE ON realtime_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE realtime_event_id_seq TO :runtime_role;
+-- Specialist location on the way (V83): the latest point only, removed when the trip ends or sharing stops.
+GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_location TO :runtime_role;

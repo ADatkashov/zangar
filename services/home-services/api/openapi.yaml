@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.98.0
+  version: 1.99.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -18,6 +18,80 @@ servers:
 security:
   - bearer: []
 paths:
+  /api/v1/realtime/events:
+    get:
+      operationId: realtimeEvents
+      summary: Signals missed since the cursor, under the visibility rules of the realtime channel (ADR-021). Without a cursor returns only the current one.
+      parameters:
+        - {in: query, name: cursor, schema: {type: string}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/RealtimePage'}}}}
+        '400': {description: invalid_cursor}
+        '403': {description: forbidden}
+  /api/v1/control/realtime/events:
+    get:
+      operationId: controlRealtimeEvents
+      summary: Signals missed since the cursor, under the visibility rules of the realtime channel (ADR-021). Without a cursor returns only the current one.
+      parameters:
+        - {in: query, name: cursor, schema: {type: string}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/RealtimePage'}}}}
+        '400': {description: invalid_cursor}
+        '403': {description: forbidden}
+  /api/v1/pro/jobs/{id}/location:
+    put:
+      operationId: proShareLocation
+      summary: Latest point of the assigned specialist, accepted only while en_route; updates closer than 5 s are ignored
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [latitude, longitude]
+              properties:
+                latitude: {type: number, minimum: -90, maximum: 90}
+                longitude: {type: number, minimum: -180, maximum: 180}
+                accuracyMeters: {type: integer, minimum: 0, maximum: 100000}
+      responses:
+        '204': {description: Stored or ignored as too frequent}
+        '404': {description: job_not_found}
+        '409': {description: not_en_route}
+    delete:
+      operationId: proStopSharingLocation
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Point removed}
+  /api/v1/booking-requests/{id}/master-location:
+    get:
+      operationId: clientMasterLocation
+      summary: The specialist's latest point while on the way to the order; sharing=false when there is none
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MasterLocation'}}}}
+        '404': {description: Not the caller's order}
+  /api/v1/partner/booking-requests/{id}/master-location:
+    get:
+      operationId: partnerMasterLocation
+      summary: The specialist's latest point while on the way to the order; sharing=false when there is none
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MasterLocation'}}}}
+        '404': {description: Not the caller's order}
+  /api/v1/control/orders/{id}/master-location:
+    get:
+      operationId: controlMasterLocation
+      summary: The specialist's latest point while on the way to the order; sharing=false when there is none
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MasterLocation'}}}}
+        '404': {description: Not the caller's order}
   /api/v1/me/notifications/{id}/read:
     post:
       operationId: consumerReadOne
@@ -5132,6 +5206,33 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    RealtimeSignal:
+      type: object
+      required: [id, topic, action, occurredAt]
+      description: Re-read the named thing over REST. Carries no personal data.
+      properties:
+        id: {type: integer, format: int64}
+        topic: {type: string, enum: [order, chat, availability, location, payment, review, application, membership, notification]}
+        action: {type: string}
+        bookingId: {type: [string, 'null'], format: uuid}
+        targetId: {type: [string, 'null'], format: uuid}
+        occurredAt: {type: string, format: date-time}
+    RealtimePage:
+      type: object
+      required: [events, cursor, reset]
+      properties:
+        events: {type: array, items: {$ref: '#/components/schemas/RealtimeSignal'}}
+        cursor: {type: string}
+        reset: {type: boolean, description: The gap cannot be replayed; re-read every open screen}
+    MasterLocation:
+      type: object
+      required: [sharing]
+      properties:
+        sharing: {type: boolean}
+        latitude: {type: [number, 'null']}
+        longitude: {type: [number, 'null']}
+        accuracyMeters: {type: [integer, 'null']}
+        recordedAt: {type: [string, 'null'], format: date-time}
     ControlClientBlock:
       type: object
       required: [reason, blockedAt, blockedBy]

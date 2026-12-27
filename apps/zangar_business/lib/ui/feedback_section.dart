@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'dispute_detail_screen.dart';
 import 'dispute_labels.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 export 'dispute_labels.dart';
 
@@ -23,9 +24,21 @@ class FeedbackSection extends StatefulWidget {
   State<FeedbackSection> createState() => _FeedbackSectionState();
 }
 
-class _FeedbackSectionState extends State<FeedbackSection> {
+class _FeedbackSectionState extends State<FeedbackSection> with LiveReload<FeedbackSection> {
   OrderFeedback? _data;
   bool _failed = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review, RealtimeTopics.chat};
+
+  @override
+  String get liveBookingId => widget.orderId;
+
+  @override
+  Future<void> liveReload() async {
+    final data = await widget.api.feedback(widget.orderId);
+    if (mounted) setState(() { _data = data; _failed = false; });
+  }
 
   @override
   void initState() {

@@ -56,6 +56,8 @@ dependencies:
     path: ../../packages/zangar_phone_signin
   zangar_push:
     path: ../../packages/zangar_push
+  zangar_realtime:
+    path: ../../packages/zangar_realtime
   flutter_localizations:
     sdk: flutter
   image_picker: ^1.2.4

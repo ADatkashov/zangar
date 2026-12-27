@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -113,6 +114,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     _load(silent: true);
   }
 
+  /// A signal also recovers a dashboard that has no data yet (the company link has just appeared).
+  Future<void> _onSignal() async {
+    if (!_loading) await _load(silent: true);
+  }
+
   Future<void> _load({bool silent = false}) async {
     final wasWaiting =
         _error is JobsApiException && (_error as JobsApiException).notLinked;
@@ -200,7 +206,18 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {
+      RealtimeTopics.order,
+      RealtimeTopics.availability,
+      RealtimeTopics.notification,
+      RealtimeTopics.membership,
+    },
+    onRefresh: _onSignal,
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     if (_loading && _me == null && _error == null) {
       return const DashboardLoadingSkeleton();

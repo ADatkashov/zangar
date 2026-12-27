@@ -130,7 +130,8 @@ class OrdersController extends ChangeNotifier {
     } on Object {
       if (!_disposed && seq == _seq && q == _query) s.moreFailed = true;
     } finally {
-      if (!_disposed && seq == _seq) s.loadingMore = false;
+      // Also when a refresh overtook this page: the flag must not stay up and block further paging.
+      if (!_disposed) s.loadingMore = false;
     }
     if (!_disposed) notifyListeners();
   }
@@ -161,12 +162,16 @@ class OrdersController extends ChangeNotifier {
   }
 
   /// Called after the user changed something elsewhere (placed, cancelled, rated an order).
-  void invalidate() {
-    if (_tabs[_tab]!.phase != ListPhase.idle) unawaited(refresh());
+  void invalidate() => unawaited(sync());
+
+  /// [invalidate] that completes when the shown tab has been re-read (realtime signals).
+  Future<void> sync() async {
+    final current = _tabs[_tab]!.phase != ListPhase.idle ? refresh() : null;
     for (final t in OrdersTab.values) {
       // The other tabs are re-read when opened.
       if (t != _tab && _tabs[t]!.phase == ListPhase.ready) _tabs[t]!.phase = ListPhase.idle;
     }
+    await current;
   }
 
   /// Sign-out: the next account must never see this account's orders.
@@ -213,19 +218,23 @@ class OrderDetailController extends ChangeNotifier {
   bool busy = false;
   Timer? _timer;
   bool _disposed = false;
+  int _seq = 0;
 
   Future<void> load({bool silent = false}) async {
+    final seq = ++_seq; // an older, slower answer never replaces a newer one
     if (!silent) {
       loading = detail == null;
       failed = false;
       notifyListeners();
     }
     try {
-      detail = await _api.orderDetail(orderId, lang: lang);
+      final next = await _api.orderDetail(orderId, lang: lang);
+      if (_disposed || seq != _seq) return;
+      detail = next;
       notFound = false;
       failed = false;
     } on Object catch (e) {
-      if (_disposed) return;
+      if (_disposed || seq != _seq) return;
       if (_status(e) == 404) {
         notFound = true;
       } else if (detail == null) {

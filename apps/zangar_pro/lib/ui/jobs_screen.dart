@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -91,6 +92,10 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     };
     if (widget.initialSegment == null && widget.memory != null) _filter = widget.memory!.filter;
     _load();
+  }
+
+  Future<void> _onSignal() async {
+    if (!_loading) await _load(silent: true);
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -285,7 +290,11 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         ),
       const SizedBox(height: 8),
     ];
-    return Scaffold(backgroundColor: Colors.transparent, body: _body(s, header));
+    return RealtimeRefresh(
+      topics: const {RealtimeTopics.order},
+      onRefresh: _onSignal,
+      child: Scaffold(backgroundColor: Colors.transparent, body: _body(s, header)),
+    );
   }
 
   String segLabel(Strings s, JobSegment seg) => switch (seg) {

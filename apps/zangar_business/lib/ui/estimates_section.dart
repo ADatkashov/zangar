@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'estimate_detail_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// What the specialist proposed on site and what the customer decided. Read-only: the partner never changes a price here.
 class EstimatesSection extends StatefulWidget {
@@ -19,9 +20,18 @@ class EstimatesSection extends StatefulWidget {
   State<EstimatesSection> createState() => _EstimatesSectionState();
 }
 
-class _EstimatesSectionState extends State<EstimatesSection> {
+class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<EstimatesSection> {
   List<OrderEstimate>? _items;
   bool _failed = false;
+
+  @override
+  String get liveBookingId => widget.orderId;
+
+  @override
+  Future<void> liveReload() async {
+    final items = await widget.api.estimates(widget.orderId);
+    if (mounted) setState(() { _items = items; _failed = false; });
+  }
 
   @override
   void initState() {

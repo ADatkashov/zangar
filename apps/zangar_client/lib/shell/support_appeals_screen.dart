@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../disputes/thread_screens.dart';
 import '../ui/ref_colors.dart';
@@ -87,7 +88,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final center = ShellScope.of(context).support;
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.chat}, onRefresh: center.load, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -190,7 +191,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _appealCard(SupportRequest r) {

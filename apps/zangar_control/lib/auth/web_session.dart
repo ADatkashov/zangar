@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'package:zangar_realtime/zangar_realtime.dart' show isRealtimeRefresh;
 import '../net/control_timeouts.dart';
 
 /// The browser only talks to the same-origin Control BFF (ADR-007).
@@ -41,6 +42,8 @@ class ControlWebSession {
       throw StateError('Invalid Control request');
     }
     request.headers['X-CSRF-TOKEN'] = csrf;
+    // Reloads nobody asked for must not keep an unattended console signed in.
+    if (isRealtimeRefresh) request.headers['X-Zangar-Background'] = '1';
     final response = await http.Response.fromStream(await _http.send(request));
     if (response.statusCode == 401 && csrf == _csrf) {
       _csrf = null;

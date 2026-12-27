@@ -12,6 +12,7 @@ import 'service_archive.dart';
 import 'service_deactivation.dart';
 import 'service_form_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Read-only service details (ref 40): hero card with cover/status/title/
 /// category/price, gallery row, description and duration rows with edit
@@ -27,11 +28,29 @@ class ServiceDetailsScreen extends StatefulWidget {
   State<ServiceDetailsScreen> createState() => _ServiceDetailsScreenState();
 }
 
-class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
+class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveReload<ServiceDetailsScreen> {
   late OfferService _offer = widget.offer;
   List<GalleryImage> _gallery = const [];
   ServiceCategory? _category;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final offer = (await widget.api.list()).where((o) => o.id == _offer.id).firstOrNull;
+    final gallery = await widget.api.gallery(_offer.id);
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() {
+      _offer = offer ?? _offer;
+      _gallery = [for (final g in gallery) if (g.available) g]..sort((a, b) => a.order.compareTo(b.order));
+    });
+  }
 
   @override
   void initState() {

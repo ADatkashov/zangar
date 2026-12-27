@@ -1,5 +1,11 @@
 # Next task
 
+## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
+- PR #999, branch `claude/magical-ritchie-yxrgb6`: backend (V83, `/ws`, replay, specialist location), `packages/zangar_realtime`, wiring of all four apps, Control BFF relay. See [plan](docs/engineering/realtime/PLAN.md), [runbook](docs/engineering/realtime/README.md), ADR-021.
+- Local evidence: Home Services 493 tests, package 12, Client 491, Business 288, Pro 384, Control 430, BFF 18; quality gates and `tests/` green. CI result: see the PR.
+- NOT deployed, NOT verified on DEV or devices. Not Production Ready.
+- Next: merge when required CI is green; DEV image, `home-services-db.yml` migrate (V83), deploy, smoke; redeploy the Control BFF (manual Render service; `CONTROL_WEB_ORIGIN` must be the exact browser origin); APK runs; cross-app order flow on DEV; screenshots of the new location card and sharing control.
+
 ## Mobile device integration
 
 Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 40 DEV capture guard tests passed locally. Next run verify_device on main Android APKs for the four roles.

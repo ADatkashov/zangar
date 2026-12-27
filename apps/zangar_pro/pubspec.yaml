@@ -52,6 +52,8 @@ dependencies:
     path: ../../packages/zangar_identity
   zangar_push:
     path: ../../packages/zangar_push
+  zangar_realtime:
+    path: ../../packages/zangar_realtime
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
   flutter_localizations:

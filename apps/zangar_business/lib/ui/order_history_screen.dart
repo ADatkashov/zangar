@@ -11,6 +11,8 @@ import 'work_report_controller.dart';
 import 'order_presentation.dart' show actorLabel, eventActionLabel, historyEventTitle, kindOf, priceText, statusLabel;
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
+import 'history_nav_row.dart';
 
 /// Full order chronology (ref 29): violet header + order card, a vertical
 /// timeline built from the partner-visible events (titles and actor roles
@@ -26,11 +28,22 @@ class OrderHistoryScreen extends StatefulWidget {
   State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
-class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload<OrderHistoryScreen> {
   List<OrderEvent>? _events;
   List<OrderEstimate> _estimates = const [];
   int? _photoCount;
   bool _failed = false;
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final events = await widget.api.events(widget.order.id);
+    final photos = await widget.api.photos(widget.order.id);
+    final estimates = await widget.api.estimates(widget.order.id);
+    if (mounted) setState(() { _events = events; _photoCount = photos.length; _estimates = estimates; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -175,40 +188,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
   }
 
-  Widget _navRow(Strings s, {required Key key, required IconData icon, required String label, required VoidCallback onTap}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: Material(
-        color: colors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: BizColors.brand, size: 20),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                Icon(Icons.chevron_right, color: colors.muted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _showChanges(Strings s, List<OrderEvent> changes) async {
     await showDialog<void>(
       context: context,
@@ -277,8 +256,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   _timeline(s, events),
                 const SizedBox(height: ZSpace.md),
                 if (_photoCount != null)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-photos-row'),
                     icon: Icons.photo_library_outlined,
                     label: s['historyPhotosRow'].replaceAll('{count}', '$_photoCount'),
@@ -287,8 +265,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                   ),
                 if (target != null)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-estimate-row'),
                     icon: Icons.description_outlined,
                     label: s['historyEstimateRow'].replaceAll('{amount}', formatPrice(target.amountTenge)),
@@ -297,15 +274,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                   ),
                 if (changes.isNotEmpty)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-changes-row'),
                     icon: Icons.swap_horiz,
                     label: s['historyChangesRow'].replaceAll('{count}', '${changes.length}'),
                     onTap: () => _showChanges(s, changes),
                   ),
-                _navRow(
-                  s,
+                HistoryNavRow(
                   key: const Key('history-comments-row'),
                   icon: Icons.chat_bubble_outline,
                   label: s['historyCommentsRow'],
@@ -331,7 +306,7 @@ class OrderPhotosScreen extends StatefulWidget {
   State<OrderPhotosScreen> createState() => _OrderPhotosScreenState();
 }
 
-class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
+class _OrderPhotosScreenState extends State<OrderPhotosScreen> with LiveReload<OrderPhotosScreen> {
   List<OrderPhoto>? _photos;
   bool _failed = false;
   String _tab = 'before';
@@ -345,6 +320,17 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
   void dispose() {
     _work?.dispose();
     super.dispose();
+  }
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final photos = await widget.api.photos(widget.order.id);
+    if (!mounted) return;
+    setState(() { _photos = photos; _failed = false; });
+    if (!(_work?.busy ?? true)) await _work!.load();
   }
 
   @override
