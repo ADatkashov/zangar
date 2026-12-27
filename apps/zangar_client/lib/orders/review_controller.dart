@@ -88,7 +88,7 @@ class ReviewController extends ChangeNotifier {
     }
     PickedPhoto? picked;
     try {
-      picked = await picker.pick(source);
+      picked = await picker.scopedTo('review.$orderId').pick(source);
     } on Object {
       notice = 'rvPhotoFailed';
       _touch();

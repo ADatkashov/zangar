@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'auth/keystore_store.dart';
+import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -147,6 +148,7 @@ class BusinessApp extends StatefulWidget {
 class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final MapsLauncher _maps = widget.maps ?? MapsLauncher(store: _settings.navigatorStore);
+  void Function()? _disposeLinks;
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
@@ -157,6 +159,11 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _disposeLinks = installDeviceLinks(
+      role: 'business', host: verifiedLinkHost, lock: widget.lock, auth: widget.auth,
+      signedIn: () => widget.auth.phase == BizAuthPhase.signedIn,
+      open: (uri) => _openFromPush(PushMessage(eventId: 'link', action: 'open', bookingId: destinationBooking(uri))),
+    );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.push?.onOpen = _openFromPush;
@@ -166,6 +173,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposeLinks?.call();
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
@@ -228,7 +236,8 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
-      navigatorKey: _navigator,
+      initialRoute: widget.lock == null ? null : '/',
+        navigatorKey: _navigator,
       title: 'ZANGAR Business',
       debugShowCheckedModeBanner: false,
       theme: businessLightTheme(),

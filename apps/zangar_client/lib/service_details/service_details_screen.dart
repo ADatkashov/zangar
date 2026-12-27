@@ -100,7 +100,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final price = _priceText(s, d.price);
     final text = [d.title, ?price, 'ZANGAR'].join(' — ');
     try {
-      await (widget.share ?? shareImpl)(text, subject: d.title);
+      await shareFrom(context, widget.share, text, d.title);
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['detailsShareFailed'])));
     }

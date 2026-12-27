@@ -1,3 +1,4 @@
+import 'package:zangar_calendar/zangar_calendar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -442,6 +443,8 @@ class _JobScreenState extends State<JobScreen> {
           ],
           if (_job.status.index < JobStatus.completed.index) ...[
             const SizedBox(height: ZSpace.md),
+            if (_job.status == JobStatus.accepted)
+              BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
             JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
           ],
           if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.inProgress && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[

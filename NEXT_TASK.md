@@ -1,5 +1,11 @@
 # Next task
 
+## Mobile device integration
+
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Next check native CI for mobile/routes-calendar at the current head.
+
+See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
+
 ## Biometric app lock for all four apps, 2026-12-27
 - Owner confirmed passkey works on a real Samsung. Passkey and Keycloak code, realm and image are unchanged.
 - New shared package `packages/zangar_app_lock` (local_auth plus a small native enrolment marker): one-time offer after sign-in, unlock on start and after 2 minutes in the background, on/off in Profile -> Security, RU/KK/EN, light/dark. Details and limits in its README.

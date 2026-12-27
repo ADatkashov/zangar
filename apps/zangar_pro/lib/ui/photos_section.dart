@@ -128,7 +128,9 @@ class _PhotosSectionState extends State<PhotosSection> {
     final messenger = ScaffoldMessenger.of(context);
     void say(String text) => messenger.showSnackBar(SnackBar(content: Text(text)));
     final room = maxPhotosPerJob - _photos.length - _uploads.length;
-    final picker = widget.picker;
+    final picker = widget.picker is SystemPhotoPicker
+        ? SystemPhotoPicker('${widget.jobId}.${_kind.name}')
+        : widget.picker;
     final List<PickedPhoto> picked;
     try {
       picked = source == PhotoSource.gallery && picker is MultiPhotoPicker && room > 1

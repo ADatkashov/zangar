@@ -1,5 +1,21 @@
 # Native capabilities matrix
 
+## Device integration changes awaiting verification
+
+This table supersedes the corresponding historical entries. Partial means implementation without end-to-end acceptance. A dash indicates no change in this batch.
+
+| Capability | Client | Business | Pro | Control | Remaining evidence |
+|---|---|---|---|---|---|
+| Android photo recovery | Partial | Partial | Partial | Partial | Activity destruction, context and account changes |
+| Verified links | Disabled | Disabled | Disabled | Disabled | Signed builds, published associations and real domains |
+| Inbox shortcuts | Partial | Partial | Partial | — | Cold and warm routing behind #990 |
+| Calendar | Partial | — | Partial | — | Android editor and iOS 17+ save/cancel |
+| Share | Partial | — | — | — | iPad popover |
+| Offline categories | Guest only | — | — | — | Restart offline and reconnect |
+| Order stages | Android foreground only | — | — | — | Device privacy and delivery |
+
+See [the roadmap](../roadmap/device-capabilities.md) for configuration and manual cases.
+
 ## 2026-12-27 · mobile P0 update
 
 This section supersedes the historical snapshot below for these capabilities.

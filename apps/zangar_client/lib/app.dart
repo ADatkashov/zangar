@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'auth/keystore_store.dart';
+import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -124,6 +125,7 @@ class ZangarApp extends StatefulWidget {
 }
 
 class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
+  void Function()? _disposeLinks;
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   late final AppSettings _settings = widget.settings ?? AppSettings();
@@ -135,6 +137,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()),
     guestCities: _settings,
     guestRecent: _settings,
+    offline: _settings.offlineCategories,
     isGuest: () => widget.controller.phase != SignInPhase.signedIn,
   );
   late final OrdersApi _ordersApi = widget.orders ?? (widget.api is OrdersApi ? widget.api as OrdersApi : const NotConnectedBackend());
@@ -151,6 +154,16 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _disposeLinks = installDeviceLinks(
+      role: 'client', host: verifiedLinkHost, lock: widget.lock, auth: widget.controller,
+      signedIn: () => widget.controller.phase == SignInPhase.signedIn,
+      signIn: () {
+        if (widget.controller.phase != SignInPhase.restoring && !_showSignIn) {
+          setState(() { _showLoggedOut = false; _showSignIn = true; });
+        }
+      },
+      open: (uri) => _openFromPush(PushMessage(eventId: 'link', action: 'open', bookingId: destinationBooking(uri))),
+    );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     final push = widget.push;
@@ -192,6 +205,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposeLinks?.call();
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onAuth);
@@ -237,6 +251,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
+        initialRoute: widget.lock == null ? null : '/',
         navigatorKey: _navigator,
         title: 'ZANGAR',
         debugShowCheckedModeBanner: false,

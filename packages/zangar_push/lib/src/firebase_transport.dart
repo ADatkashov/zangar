@@ -18,12 +18,34 @@ const pushInitializationSettings = InitializationSettings(
   iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
 );
 
+/// A stage of this particular foreground event, not an ETA. Never infer
+/// progress from a generic or redacted message (ADR-012).
+int _stage(PushMessage? message) {
+  if (message == null || message.domain != 'home' || message.app != 'client' ||
+      message.channel != pushChannelOrders || (message.bookingId ?? '').isEmpty ||
+      (message.title ?? '').trim().isEmpty || message.title!.trim().toUpperCase() == 'ZANGAR') {
+    return 0;
+  }
+  return switch (message.action) {
+    'confirm' => 1,
+    'assign' => 2,
+    'accept' => 3,
+    'depart' => 4,
+    'arrive' => 5,
+    'start' => 6,
+    'complete' => 7,
+    _ => 0,
+  };
+}
+
 /// How a message received in the foreground is shown. The category doubles as the iOS thread (grouping) id.
 @visibleForTesting
-NotificationDetails foregroundDetails(String? channel, [String language = 'ru']) {
+NotificationDetails foregroundDetails(String? channel, [String language = 'ru', PushMessage? message]) {
+  final step = _stage(message);
   final id = pushChannelIds.contains(channel) ? channel! : pushChannelId;
   return NotificationDetails(
-    android: AndroidNotificationDetails(id, pushChannelNames(language)[id]!, icon: 'ic_stat_zangar', importance: Importance.high, priority: Priority.high),
+    android: AndroidNotificationDetails(id, pushChannelNames(language)[id]!, icon: 'ic_stat_zangar', importance: Importance.high, priority: Priority.high,
+        showProgress: step > 0, maxProgress: 7, progress: step),
     iOS: DarwinNotificationDetails(
       presentBanner: true,
       presentList: true,
@@ -135,7 +157,7 @@ class FirebaseTransport implements LocalizedPushTransport {
         id: m.eventId.hashCode & 0x7fffffff,
         title: m.title ?? 'ZANGAR',
         body: m.body,
-        notificationDetails: foregroundDetails(m.channel, _language),
+        notificationDetails: foregroundDetails(m.channel, _language, m),
         payload: jsonEncode(m.toData()),
       );
 
