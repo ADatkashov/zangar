@@ -191,6 +191,7 @@ def main():
         req = {"serviceId": sid, "slot": slot, "street": "Abay Ave 1", "apartment": "12"}
         s, first = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 201 and first["status"] == "pending", f"create {s} {first}")
         crew.created(first["id"])
+        crew.operator_without_order_rights(first["id"])
         s, again = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 200 and again["id"] == first["id"], f"replay must return the same booking, got {s}")
         s, mine = call("GET", "/api/v1/booking-requests", a); expect(len([x for x in mine if x["id"] == first["id"]]) == 1, "no duplicate on resubmission")
         s, err = call("POST", "/api/v1/booking-requests", a, {**req, "street": "Other 5"}, key); expect(s == 422 and err["code"] == "idempotency_key_reused", f"key reuse {s} {err}")
@@ -272,6 +273,8 @@ def main():
         client_account(a, jid, b)
         sup = str(uuid.uuid4())
         s, sr = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 201 and sr["status"] == "open", f"support create {s} {sr}")
+        crew.support_opened()
+        crew.close()
         s, sr2 = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 200 and sr2["id"] == sup, f"support retry {s} {sr2}")
         s, er = call("PUT", f"/api/v1/me/support-requests/{sup}", pt, {"category": "app", "message": "takeover attempt"}); expect(s == 404, f"foreign support id {s} {er}")
         s, q = call("GET", "/api/v1/control/support-requests", c); expect(s == 200 and any(x["id"] == sup for x in q), f"control must see the open request {s}")
