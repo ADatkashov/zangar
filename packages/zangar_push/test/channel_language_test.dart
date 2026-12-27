@@ -14,6 +14,8 @@ class _Transport implements LocalizedPushTransport {
   @override
   Future<void> initialize() async => inits++;
   @override
+  Future<bool> hasPermission() async => true;
+  @override
   Future<bool> requestPermission() async => true;
   @override
   Future<String?> token() async => 'tok-aaaaaaaaaaaaaaaaaaaaaaaa';

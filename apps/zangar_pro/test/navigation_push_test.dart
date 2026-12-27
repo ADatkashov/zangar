@@ -35,6 +35,8 @@ class _Transport implements PushTransport {
   @override
   Future<void> initialize() async {}
   @override
+  Future<bool> hasPermission() async => false;
+  @override
   Future<bool> requestPermission() async => false;
   @override
   Future<String?> token() async => null;

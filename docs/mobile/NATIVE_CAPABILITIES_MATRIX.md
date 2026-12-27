@@ -1,5 +1,19 @@
 # Native capabilities matrix
 
+## 2026-12-27 · mobile P0 update
+
+This section supersedes the historical snapshot below for these capabilities.
+C = Client, B = Business, P = Pro, K = Control.
+
+| Capability | C | B | P | K | Evidence and gaps |
+|---|---|---|---|---|---|
+| Passkey | DEV_VERIFIED | DEV_VERIFIED | DEV_VERIFIED | NOT_APPLICABLE | #984, virtual authenticators only, runs 52031644586 / 52032555436 / 52032557074. Physical enrollment, authentication and revocation still needed. |
+| Push device permission | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | Shared zangar_push, explicit opt-in, silent checks on resume. Verify actual prompts on clean installs, denial, settings return and delivery via FCM/APNs. |
+| iOS project | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | Runner exists in all apps. Build and launch evidence in #985, run 52015809819. |
+| Android startup | TESTED | TESTED | TESTED | TESTED | #985 commit 53fee77, emulator smoke C 52015809765, B 52015809768, P 52015809763, K 52015809753. Does not exercise picker or notifications. |
+
+## Historical snapshot
+
 Plan: [ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md](ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md). Baseline: `main` @ `aa2c285`, 2026-12-20. Method: static code/config inspection only; **no device, emulator or CI run was used as evidence for any row**.
 
 ## Legend

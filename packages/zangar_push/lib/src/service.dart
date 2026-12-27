@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'api.dart';
 import 'models.dart';
 import 'storage.dart';
@@ -50,12 +51,19 @@ class PushService {
   final bool enabled;
   final Duration revokeTimeout;
 
-  PushStatus _status = PushStatus.disabled;
+  final _state = ValueNotifier<PushStatus>(PushStatus.disabled);
+  ValueListenable<PushStatus> get statusChanges => _state;
+  PushStatus get _status => _state.value;
+  set _status(PushStatus value) {
+    if (!_disposed) _state.value = value;
+  }
+  bool _disposed = false;
   PushStatus get status => _status;
 
   Future<void>? _starting;
   bool _started = false;
   bool _signedIn = false;
+  int _session = 0;
   bool _registering = false;
   String? _registeredToken;
   String? _registeredLocale;
@@ -92,7 +100,7 @@ class PushService {
     if (launch != null) _open(launch);
   }
 
-  /// Call when a session exists (restored or fresh): asks for permission once and registers the device.
+  /// Call when a session exists (restored or fresh): registers only if permission is already granted.
   Future<void> signedIn() async {
     await _starting;
     if (!_started) return;
@@ -124,11 +132,16 @@ class PushService {
     _channelLocale = language;
   }
 
+  /// Only the explicit device opt-in action may show the system prompt.
+  Future<void> enableOnDevice() => _register(prompt: true);
+
   /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete. Also picks
   /// up a change of the phone's language.
   Future<void> resume() async {
     await languageChanged();
-    if (_started && _signedIn && _status == PushStatus.pending) await _register();
+    if (_started && _signedIn && (_status == PushStatus.pending || _status == PushStatus.permissionDenied || _status == PushStatus.registered)) {
+      await _register();
+    }
   }
 
   /// MUST run before the tokens are cleared. Revokes the device on the backend (best effort) and always invalidates the FCM token,
@@ -137,6 +150,7 @@ class PushService {
     await _starting;
     if (!_started) return;
     _signedIn = false;
+    _session++;
     _pendingOpen = null;
     final id = await _installationId();
     try {
@@ -165,6 +179,10 @@ class PushService {
   static PushService? active;
 
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    _signedIn = false;
+    _state.dispose();
     if (identical(active, this)) active = null;
     for (final s in _subs) {
       await s.cancel();
@@ -181,47 +199,58 @@ class PushService {
     return fresh;
   }
 
-  Future<void> _register({String? token}) async {
+  Future<void> _register({String? token, bool prompt = false}) async {
     if (!_signedIn || _registering) return;
+    final session = _session;
+    bool current() => _signedIn && session == _session;
     _registering = true;
     try {
-      if (!await transport.requestPermission()) {
+      final allowed = await (prompt ? transport.requestPermission() : transport.hasPermission());
+      if (!current()) return;
+      if (!allowed) {
         _status = PushStatus.permissionDenied;
         return;
       }
+      if (!prompt && token == null && _status == PushStatus.registered && locale() == _registeredLocale) return;
       final t = token ?? await transport.token();
+      if (!current()) return;
       if (t == null || t.isEmpty) {
         _status = PushStatus.pending;
         return;
       }
       if (t == _registeredToken && _status == PushStatus.registered && locale() == _registeredLocale) return;
       try {
-        await _put(t);
+        await _put(t, session);
       } on PushApiException catch (e) {
         if (e.status == 409) {
-          await _put(t); // device_changed: another account held this token a moment ago; one retry is correct
+          await _put(t, session); // device_changed: another account held this token a moment ago; one retry is correct
         } else {
           rethrow;
         }
       }
+      if (!current()) return;
       _registeredToken = t;
       _status = PushStatus.registered;
       // The language changed while the request was on its way: send the new one after this registration ends.
       if (locale() != _registeredLocale) Timer.run(() => unawaited(_register()));
     } on PushApiException catch (e) {
+      if (!current()) return;
       _status = e.status == 403 ? PushStatus.forbidden : PushStatus.pending;
     } on Object {
+      if (!current()) return;
       _status = PushStatus.pending; // offline: retried by resume() and the next token refresh
     } finally {
       _registering = false;
+      if (_signedIn && session != _session) unawaited(_register());
     }
   }
 
-  Future<void> _put(String token) async {
+  Future<void> _put(String token, int session) async {
     final installationId = await _installationId();
+    if (!_signedIn || session != _session) return;
     final language = locale();
     await api.register(app: app, installationId: installationId, token: token, locale: language);
-    _registeredLocale = language;
+    if (_signedIn && session == _session) _registeredLocale = language;
   }
 
   void _foreground(PushMessage m) {

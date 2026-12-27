@@ -5,6 +5,9 @@ abstract interface class PushTransport {
   /// Initializes Firebase and local notifications (Android channels). Idempotent.
   Future<void> initialize();
 
+  /// Reads the current OS authorization without showing a permission prompt.
+  Future<bool> hasPermission();
+
   /// Android 13+ / iOS notification permission. Returns whether notifications may be shown.
   Future<bool> requestPermission();
 

@@ -9,7 +9,14 @@ class _T implements PushTransport {
   @override
   Future<void> initialize() async {}
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> hasPermission() async => allowed;
+  bool allowed = true;
+  int prompts = 0;
+  @override
+  Future<bool> requestPermission() async {
+    prompts++;
+    return allowed = true;
+  }
   @override
   Future<String?> token() async => 'tok-aaaaaaaaaaaaaaaaaaaaaaaa';
   @override
@@ -55,6 +62,29 @@ Widget host(PushService s, String lang, {Brightness brightness = Brightness.ligh
     );
 
 void main() {
+  for (final lang in ['ru', 'kk', 'en']) {
+    testWidgets('device opt-in requires a tap in $lang', (tester) async {
+      final s = service({'pushEnabled': true}, []);
+      final t = s.transport as _T;
+      t.allowed = false;
+      addTearDown(s.dispose);
+      await tester.runAsync(() async {
+        await s.start();
+        await s.signedIn();
+      });
+      expect(s.status, PushStatus.permissionDenied);
+      await tester.pumpWidget(host(s, lang, brightness: Brightness.dark));
+      await tester.pumpAndSettle();
+      expect(t.prompts, 0);
+      final action = find.byKey(const Key('push-device-enable'));
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(t.prompts, 1);
+      expect(action, findsNothing);
+      expect(s.status, PushStatus.registered);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  }
+
   testWidgets('loads the stored settings and saves only the changed field', (tester) async {
     final puts = <Map<String, dynamic>>[];
     final server = <String, dynamic>{'pushEnabled': true, 'hideDetails': false, 'ordersEnabled': true, 'remindersEnabled': true, 'supportEnabled': true};
