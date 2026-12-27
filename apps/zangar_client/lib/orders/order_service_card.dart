@@ -11,7 +11,7 @@ import 'orders_widgets.dart';
 /// Compact header card (ref 11): service photo, title, category, order number and the status
 /// pill. Slot/address/price live on the orders list and in the contact sheet.
 class OrderServiceCard extends StatelessWidget {
-  const OrderServiceCard({required this.order});
+  const OrderServiceCard({super.key, required this.order});
   final OrderCardData order;
   @override
   Widget build(BuildContext context) {

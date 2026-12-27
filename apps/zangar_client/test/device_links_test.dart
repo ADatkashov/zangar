@@ -17,7 +17,7 @@ class _Lock extends AppLock {
   @override
   bool get locked => _blocked;
 
-  void unlock() {
+  void simulateUnlock() {
     _blocked = false;
     notifyListeners();
   }
@@ -42,7 +42,7 @@ void main() {
     await push('first');
     expect(opened, isEmpty);
     auth.value = false;
-    lock.unlock();
+    lock.simulateUnlock();
     auth.value = true;
     await tester.pump();
     expect(opened, isEmpty);
