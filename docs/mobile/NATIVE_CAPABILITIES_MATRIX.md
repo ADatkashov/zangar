@@ -1,6 +1,6 @@
 # Native capabilities matrix
 
-## Device integration after #995 and #997
+## Device integration after #1001
 
 Android DEV APK, emulator startup and iOS build and simulator launch passed for Client, Business, Pro and Control on #997 (85b8035, merged as 7db48ba). [iOS run](https://github.com/ADatkashov/zangar/actions/runs/52105494027) and [gate](https://github.com/ADatkashov/zangar/actions/runs/52105494045) passed after retrying runner allocation. No production domains, physical devices or distribution signing verified.
 
@@ -8,9 +8,9 @@ This table supersedes the corresponding historical entries. Partial means implem
 
 | Capability | Client | Business | Pro | Control | Remaining evidence |
 |---|---|---|---|---|---|
-| Android photo recovery | Partial | Partial | Partial | Partial | Activity destruction, context and account changes |
+| Android photo recovery | Partial | Partial | Partial | Partial | Client DEV interruption scenario added. Verify consent, context and account changes |
 | Verified links | Disabled | Disabled | Disabled | Disabled | Signed builds, published associations and real domains |
-| Inbox shortcuts | Partial | Partial | Partial | — | Android warm intent failed on #997. Repeat warm and cold after OPEN_INBOX fix. iOS device pending |
+| Inbox shortcuts | Partial | Partial | Partial | — | Android fix merged in #1001. Repeat warm and cold intents. iOS device pending |
 | Calendar | Partial | — | Partial | — | Android editor and iOS 17+ save/cancel |
 | Share | Partial | — | — | — | iPad popover |
 | Offline categories | Guest only | — | — | — | Restart offline and reconnect |

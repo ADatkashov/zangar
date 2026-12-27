@@ -42,18 +42,62 @@ def _whole_screen(h):
         return []
 
 
-def _pick(h):
+def _pid(h, package):
+    rows = h.adb("shell", "ps", "-A", "-o", "PID,NAME").decode().splitlines()
+    if not rows or rows[0].split() != ["PID", "NAME"]:
+        raise RuntimeError("cannot determine emulator process state")
+    return next((parts[0] for line in rows[1:] if len(parts := line.split()) == 2 and parts[1] == package), None)
+
+
+def _interrupt(h, package):
+    # Only kill the background DEV app, never the system picker or the task
+    # carrying its result. A new Activity alone does not prove process death.
+    if package != "kz.zangar.zangar_client":
+        raise ValueError("expected the DEV Client")
+    before = _pid(h, package)
+    if not before:
+        raise RuntimeError("missing original Client process")
+    h.adb("shell", "am", "kill", "--user", "current", package)
+    for _ in range(10):
+        if _pid(h, package) is None:
+            return before
+        time.sleep(1)
+    raise RuntimeError("Android kept the Client process alive")
+
+
+def _pick(h, interrupt=None):
     for _ in range(20):
         node = thumbnail(_whole_screen(h))
         if node is not None:
+            old = _interrupt(h, interrupt) if interrupt else None
             h.tap(node)
             time.sleep(3)
-            return
+            return old
         time.sleep(2)
     raise RuntimeError("the system picker showed no picture")
 
 
-def run(h, package, output):
+def _recover(h, package, tour):
+    old = _pick(h, interrupt=package)
+    h.wait_for(package, lambda tree: h.signed_in(tree, "client"), "restored Client after photo selection", 100)
+    current = _pid(h, package)
+    if not current or old == current:
+        raise RuntimeError("no new Client process after selection")
+    tour.tab("Профиль")
+    tour.open("Изменить фото")
+    tour.open("Выбрать из галереи")
+    tour.expect("Прикрепить ранее выбранные фото здесь?", "photo-recovery-confirmation")
+    tour.back()
+    h.wait_for(package, lambda tree: h.containing(tree, "Изменить фото"), "avatar after cancel")
+    tour.open("Изменить фото")
+    tour.expect("Выбрать из галереи", "photo-recovery-cancelled")
+    if h.containing(h.nodes(package), "Удалить фото") is not None:
+        raise RuntimeError("unexpected avatar after cancellation")
+    tour.back()
+    print("Verified Client process death, recovery prompt and cancellation", flush=True)
+
+
+def run(h, package, output, recovery=False):
     with tempfile.TemporaryDirectory() as folder:
         local = Path(folder) / "zangar-avatar.png"
         local.write_bytes(picture())
@@ -64,7 +108,11 @@ def run(h, package, output):
         tour.tab("Профиль")
         tour.open("Изменить фото")
         tour.expect("Выбрать из галереи", "photo-choices")
+        if h.containing(h.nodes(package), "Удалить фото") is not None:
+            raise RuntimeError("fixture already has an avatar")
         tour.open("Выбрать из галереи")
+        if recovery:
+            return _recover(h, package, tour)
         _pick(h)
         # The remove choice exists only once the server has the photo: that is the proof of the upload.
         time.sleep(15)
