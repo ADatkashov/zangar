@@ -87,3 +87,15 @@ Apps: C Client, B Business, P Pro, K Control. Complexity (Cx) S/M/L/XL; Value (V
 | Mobile security audit | NOT_STARTED | Cleartext policy, R8/ProGuard, dependency CVEs not examined in this audit. |
 | Battery/performance | NOT_STARTED | No measurements. |
 | Device capabilities telemetry | NOT_APPLICABLE | Deliberately not collecting identifiers. |
+
+## 2026-12-27 · device P0 follow-up
+
+Use the [current roadmap](../roadmap/device-capabilities.md) for per-role scope and manual acceptance.
+#985 merged at 945c3be. All four Android emulator and iOS simulator startup checks passed on 53fee77.
+#988 push package tests passed on eef123c (36 tests, run 52068756412).
+
+| Capability | Client | Business | Pro | Control | Evidence still required |
+|---|---|---|---|---|---|
+| Haptics | IMPLEMENTED | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | Confirm one success impact after a real order action, no duplicate or background impact. |
+| GPS | IN_PROGRESS | NOT_APPLICABLE | IN_PROGRESS | NOT_APPLICABLE | Manual override, approximate position, timeout and external route with GPS off. |
+| Photo privacy | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | Inspect actual upload metadata and picker restoration after Android process death. |

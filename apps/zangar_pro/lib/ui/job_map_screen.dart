@@ -105,7 +105,13 @@ class _JobMapScreenState extends State<JobMapScreen> {
   }
 
   Future<void> _loadRoute(String lang) async {
-    final leg = await widget.routeLoader(_point!, lang);
+    RouteLeg? leg;
+    try {
+      leg = await widget.routeLoader(_point!, lang).timeout(const Duration(seconds: 20));
+    } on Object {
+      // Keep the customer pin and external navigation available without a GPS fix.
+      leg = null;
+    }
     if (!mounted) return;
     setState(() => _leg = leg);
     unawaited(_draw());

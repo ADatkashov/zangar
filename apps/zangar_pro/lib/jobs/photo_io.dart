@@ -61,7 +61,7 @@ class SystemPhotoPicker implements MultiPhotoPicker {
 
   @override
   Future<List<PickedPhoto>> pickMany(int limit) async {
-    final files = await _picker.pickMultiImage(maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: limit);
+    final files = await _picker.pickMultiImage(requestFullMetadata: false, maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: limit);
     return [for (final file in files) await _read(file)];
   }
 

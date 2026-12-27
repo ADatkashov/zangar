@@ -371,6 +371,7 @@ class CheckoutController extends ChangeNotifier {
     try {
       picked = await picker.pick(source);
     } on Object {
+      if (_disposed) return;
       notice = 'coPhotoPickFailed';
       notifyListeners();
       return;
@@ -581,11 +582,29 @@ class CheckoutController extends ChangeNotifier {
   /// "My location". Returns the position when it is inside the city so the screen can move the map; otherwise sets [notice].
   Future<LocationResult?> locate() async {
     if (locating) return null;
+    final addressVersion = _geoToken;
     locating = true;
     notifyListeners();
-    final r = await location.current();
-    locating = false;
+    LocationResult r;
+    try {
+      r = await location.current();
+    } on Object {
+      r = const LocationResult(LocationStatus.unavailable);
+    } finally {
+      locating = false;
+    }
     if (_disposed) return null;
+    // Editing the address or moving the pin while GPS was pending takes precedence.
+    if (addressVersion != _geoToken) {
+      notifyListeners();
+      return null;
+    }
+    if (r.status == LocationStatus.ok) {
+      final lat = r.latitude, lon = r.longitude;
+      if (lat == null || lon == null || !lat.isFinite || !lon.isFinite || lat.abs() > 90 || lon.abs() > 180) {
+        r = const LocationResult(LocationStatus.unavailable);
+      }
+    }
     switch (r.status) {
       case LocationStatus.ok:
         final c = city;
@@ -657,7 +676,13 @@ class CheckoutController extends ChangeNotifier {
       await _draftWrite;
       await _flushDeletes();
       final request = await booking.submit(toDraft());
-      final note = await _saveAddress();
+      // A storage error after the server accepted the order must never offer resubmission.
+      String? note;
+      try {
+        note = await _saveAddress();
+      } on Object {
+        note = 'coAddressNotSaved';
+      }
       result = CheckoutResult(request, addressNote: note);
       submitState = SubmitState.idle;
     } on SlotTaken {
