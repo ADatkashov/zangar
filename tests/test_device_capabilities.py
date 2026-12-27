@@ -55,3 +55,30 @@ class DeviceCapabilities(unittest.TestCase):
                     self.assertEqual(len(values), 1)
                     if language == "ru":
                         self.assertEqual(values[0], fallback)
+
+    def test_callback_is_role_specific_on_both_platforms(self):
+        for app in APPS:
+            with self.subTest(app=app.name):
+                expected = "zangar" if app.name == "zangar_client" else app.name.replace("_", "-")
+                manifest = ElementTree.parse(app / "android/app/src/main/AndroidManifest.xml")
+                callbacks = [
+                    data.get(ANDROID + "scheme")
+                    for data in manifest.findall("./application/activity/intent-filter/data")
+                    if data.get(ANDROID + "host") == "callback"
+                ]
+                self.assertEqual(callbacks, [expected])
+                info = plistlib.loads((app / "ios/Runner/Info.plist").read_bytes())
+                schemes = [scheme for item in info["CFBundleURLTypes"] for scheme in item["CFBundleURLSchemes"]]
+                self.assertEqual([s for s in schemes if s.startswith("zangar")], [expected])
+
+    def test_backup_and_push_configuration(self):
+        for app in APPS:
+            with self.subTest(app=app.name):
+                manifest = ElementTree.parse(app / "android/app/src/main/AndroidManifest.xml")
+                self.assertEqual(manifest.find("./application").get(ANDROID + "allowBackup"), "false")
+                runner = app / "ios/Runner"
+                info = plistlib.loads((runner / "Info.plist").read_bytes())
+                self.assertIn("remote-notification", info["UIBackgroundModes"])
+                self.assertNotIn("location", info["UIBackgroundModes"])
+                entitlements = plistlib.loads((runner / "Runner.entitlements").read_bytes())
+                self.assertEqual(entitlements["aps-environment"], "$(APS_ENVIRONMENT)")
