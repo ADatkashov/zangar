@@ -219,7 +219,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
   });
 
   void _chooseLogo() => _run(() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (image == null) return;
     if (await image.length() > 5 * 1024 * 1024) {
       throw const OnboardingException('logo_too_large');
