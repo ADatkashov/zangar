@@ -47,3 +47,21 @@ class DeviceEntryTest(unittest.TestCase):
             verify("control", "app", Path("home.png"))
         settings.assert_called_once()
         adb.assert_not_called()
+
+    def test_client_enters_preferences_through_settings_and_checks_the_switch_hint(self):
+        entry = capture["capture_notification_settings"]
+        steps = iter(["Настройки", "Уведомления", "Push-уведомления", "Получать уведомления на это устройство"])
+
+        def find(package, predicate, description, **kwargs):
+            if description == "notification settings screen":
+                self.assertIsNone(predicate([Element("node", text="Push-уведомления")]))
+            node = Element("node", text=next(steps))
+            self.assertIs(predicate([node]), node)
+            return node
+
+        shots = Mock()
+        with patch.dict(entry.__globals__, adb=Mock(), wait_for=find, _swipe_until_found=find,
+                        capture_png=shots, tap=Mock(), _tap_tab=Mock(), time=Mock()):
+            entry("client", "app", Path("client-home.png"))
+        self.assertEqual(shots.call_count, 2)
+        self.assertIsNone(next(steps, None))

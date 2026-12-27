@@ -799,13 +799,16 @@ def capture_notification_settings(role, package, output):
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
         if role == "client":
-            # The client keeps its notification settings in the settings hub, behind the language row / gear.
-            wait_for(package, lambda tree: labelled(tree, {"Язык", "Language", "Тіл"}), "client profile rows")
-            tap(labelled(nodes(package), {"Язык", "Language", "Тіл"}))
+            # The bell opens the inbox. Device settings are behind the profile gear.
+            tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
+            tap(wait_for(package, lambda tree: labelled(tree, {"Уведомления", "Notifications", "Хабарландырулар"}), "notification preferences"))
     time.sleep(2)
-    row = _swipe_until_found(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_ROW), "notification settings row", attempts=10)
+    labels = NOTIFICATION_SETTINGS_READY | {"Push-хабарламалар"} if role == "client" else NOTIFICATION_SETTINGS_ROW
+    row = _swipe_until_found(package, lambda tree: labelled(tree, labels), "notification settings row", attempts=10)
     tap(row)
-    wait_for(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_READY), "notification settings screen")
+    # The Client row and the switch have the same label. Only the final page shows the hint.
+    hints = {"Получать уведомления на это устройство", "Receive notifications on this device", "Осы құрылғыға хабарландыру алу"}
+    wait_for(package, lambda tree: labelled(tree, hints), "notification settings screen")
     time.sleep(3)
     capture_png(shot(False))
     adb("shell", "cmd", "uimode", "night", "yes")
