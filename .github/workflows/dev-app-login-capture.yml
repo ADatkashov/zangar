@@ -59,7 +59,7 @@ on:
       client_tour:
         description: Client role - read-only screen sweep; photo uploads a profile photo through the picker and removes it
         type: choice
-        options: [none, orders, profile, settings, account, sessions, support, photo]
+        options: [none, home, orders, profile, settings, account, sessions, support, photo]
         default: none
       verify_new_screens:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)
@@ -78,7 +78,7 @@ on:
         type: boolean
         default: false
       verify_guest:
-        description: Client role, no sign-in - guest home/catalog/details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
+        description: Client role, no sign-in - the whole guest home, catalog, details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
         type: boolean
         default: false
 

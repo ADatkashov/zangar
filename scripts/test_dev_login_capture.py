@@ -327,6 +327,16 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
 
+class HomeScrollTest(unittest.TestCase):
+    def test_home_is_captured_until_a_swipe_no_longer_moves_it(self):
+        scroll = capture_script["scroll_home"]
+        screens = [[{"text": name}] for name in ("top", "middle", "end", "end")]
+        shots = []
+        with patch.dict(scroll.__globals__, {"nodes": lambda _p: screens.pop(0), "adb": lambda *_a: None}), patch("time.sleep"):
+            scroll("pkg", shots.append, "home")
+        self.assertEqual(["home-2", "home-3"], shots)
+
+
 class AdbRetryTest(unittest.TestCase):
     adb = staticmethod(capture_script["adb"])
 

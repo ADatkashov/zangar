@@ -74,12 +74,14 @@ void main() {
         tester.widget<TextField>(field).autofillHints,
         contains(AutofillHints.oneTimeCode),
       );
-      await tester.enterText(field, '1234567');
+      await tester.showKeyboard(field);
+      tester.testTextInput.enterText('0123456');
+      await tester.pump();
       final confirm = find.byKey(const Key('code-submit'));
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.pumpAndSettle();
-      expect(session.code, '123456');
+      expect(session.code, '012345');
       expect(auth.phase, BizAuthPhase.signedIn);
     },
   );

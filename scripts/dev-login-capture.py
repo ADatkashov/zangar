@@ -1801,6 +1801,22 @@ def capture_client_guest(package, output):
         raise
 
 
+def scroll_home(package, shot, name, screens=9):
+    """Captures the rest of the open Home, screen by screen, until a swipe no longer moves it."""
+    def visible():
+        return [(n.get("text", ""), n.get("content-desc", ""), n.get("bounds", "")) for n in nodes(package)]
+
+    previous = visible()
+    for number in range(2, screens + 1):
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "600")
+        time.sleep(2)
+        current = visible()
+        if current == previous:
+            return
+        previous = current
+        shot(f"{name}-{number}")
+
+
 def _capture_client_guest_inner(package, output):
     """Guest Mode on a fresh install: no sign-in at all — public home/catalog/details, the order guard
     sheet (cancelled, nothing submitted), the guest profile invitation and the sign-in form on demand."""
@@ -1831,6 +1847,7 @@ def _capture_client_guest_inner(package, output):
     wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
     time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
     shot("home")
+    scroll_home(package, shot, "home")
     tap_text("Услуги", "Services tab")
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
     time.sleep(4)
@@ -1861,7 +1878,15 @@ def _capture_client_guest_inner(package, output):
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(3)
     shot("signin-dark")
-    print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
+    # Home in the dark theme comes last: the emulator's software renderer is at its weakest after a theme change.
+    # A restart lands on the top of Home whatever the sign-in form and keyboard left open (the carousel is once per install).
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for(package, lambda tree: labelled(tree, {"Главная"}), "guest Home after restart", 220)
+    time.sleep(8)
+    shot("home-dark")
+    scroll_home(package, shot, "home-dark")
+    print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
 def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None):
@@ -2109,7 +2134,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("orders", "profile", "settings", "account", "sessions", "support", "photo"), help="Client role: read-only sweep of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     args = parser.parse_args()
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")

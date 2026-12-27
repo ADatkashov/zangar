@@ -574,3 +574,8 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 ## Device P0 follow-up, 2026-12-27
 - #985 merged 945c3be, 7 successful workflows including iOS 52015809819. #988 eef123c push suite passed 36 tests (52068756412). Passkey #984 already in main. No deployments.
 - Check the GPS, photo and order feedback PR on its head. Track physical tests separately in docs/roadmap/device-capabilities.md. Verified links require authoritative domains and platform association files.
+
+## Mobile device verification, 2026-12-27
+
+- Merged #985 945c3be, #988 43b851a, #989 c3d4367 after successful checks. No production changes. Physical devices unverified.
+- See docs/roadmap/device-capabilities.md for CI runs, skipped tests and P0 gates. Verify OS suggestions separately from simulated OTP input. Preserve Control production browser login. Confirm domain associations before HTTPS redirect rollout.

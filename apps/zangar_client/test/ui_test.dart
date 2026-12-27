@@ -120,9 +120,12 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.byType(EditableText), findsOneWidget);
 
-    await t.enterText(find.byKey(const Key('code-field')), '12 34-56');
+    h.idp.nativeCode = '012345';
+    await t.showKeyboard(find.byKey(const Key('code-field')));
+    t.testTextInput.enterText('01 23-45');
+    await t.pump();
     final field = t.widget<TextField>(find.byKey(const Key('code-field')));
-    expect(field.controller!.text, '123456');
+    expect(field.controller!.text, h.idp.nativeCode);
     expect(field.autofillHints, contains(AutofillHints.oneTimeCode));
     await t.ensureVisible(find.byKey(const Key('confirm')));
     await t.tap(find.byKey(const Key('confirm')));
