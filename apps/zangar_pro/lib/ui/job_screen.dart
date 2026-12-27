@@ -325,10 +325,7 @@ class _JobScreenState extends State<JobScreen> {
           estimate: e,
           canRevise: _priceStage,
           onWithdraw: _withdraw,
-          onRevise: () {
-            Navigator.of(context).pop();
-            _propose();
-          },
+          onRevise: () { Navigator.of(context).pop(); _propose(); },
         ),
       ),
     );

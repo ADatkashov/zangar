@@ -94,6 +94,11 @@ class _ThreadViewState extends State<ThreadView> {
     }
   }
 
+  String? get _bookingId {
+    final ref = widget.ref;
+    return ref is DisputeThreadRef ? ref.bookingId : null;
+  }
+
   void _onCtl() {
     if (mounted) setState(() {});
   }
@@ -190,8 +195,7 @@ class _ThreadViewState extends State<ThreadView> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final ctl = _ctl!;
-    final ref = widget.ref;
-    return RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: ref is DisputeThreadRef ? ref.bookingId : null, onRefresh: () => ctl.load(silent: true), child: Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(
         builder: (context, box) {

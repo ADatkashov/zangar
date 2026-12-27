@@ -67,8 +67,7 @@ class OrderOverviewTab extends StatelessWidget {
             MapActionButtons(latitude: o.latitude, longitude: o.longitude, address: o.address),
           ],
           if (o.hasMapPoint) ...[
-            const SizedBox(height: ZSpace.md),
-            ControlOrderMap(order: o),
+            const SizedBox(height: ZSpace.md), ControlOrderMap(order: o),
           ],
           ?masterLocation,
         ],

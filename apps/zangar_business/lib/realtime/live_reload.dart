@@ -5,6 +5,16 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 export 'package:zangar_realtime/zangar_realtime.dart' show RealtimeTopics;
 
+/// What the home screen's tiles and latest orders are made of.
+const overviewTopics = {
+  RealtimeTopics.order,
+  RealtimeTopics.notification,
+  RealtimeTopics.payment,
+  RealtimeTopics.availability,
+  RealtimeTopics.membership,
+  RealtimeTopics.application,
+};
+
 /// Silent re-read of a screen when the server says something changed (ADR-021). [liveReload] must keep what is shown when it
 /// fails and must not touch what the person is typing. Without a [RealtimeScope] above (tests, previews) nothing happens.
 mixin LiveReload<T extends StatefulWidget> on State<T> {
