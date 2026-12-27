@@ -124,7 +124,7 @@ class ZangarApp extends StatefulWidget {
 }
 
 class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
-  PhotoRecovery? _photoRecovery;
+  void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
@@ -151,7 +151,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
+    _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     final push = widget.push;
     if (push != null) {
@@ -192,7 +192,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _photoRecovery?.dispose();
+    _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onAuth);
     _orders.dispose();

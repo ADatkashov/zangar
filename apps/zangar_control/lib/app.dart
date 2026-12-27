@@ -81,7 +81,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
+    _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_onAuth);
     widget.push?.onOpen = _openFromPush;
@@ -90,7 +90,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _photoRecovery?.dispose();
+    _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
     super.dispose();
@@ -101,7 +101,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && widget.auth.phase == ControlAuthPhase.signedIn) unawaited(widget.push?.resume());
   }
 
-  PhotoRecovery? _photoRecovery;
+  void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
 
   late final _router = DestinationRouter(disputes: widget.api, support: widget.support, orders: widget.orders, applications: widget.applications);

@@ -147,7 +147,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final MapsLauncher _maps = widget.maps ??
       MapsLauncher(store: switch (_settings.store) { final store? => SecureNavigatorStore(store), null => null });
-  PhotoRecovery? _photoRecovery;
+  void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
 
@@ -160,7 +160,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
+    _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.push?.onOpen = _openFromPush;
     widget.auth.addListener(_onAuth);
@@ -169,7 +169,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _photoRecovery?.dispose();
+    _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
     super.dispose();

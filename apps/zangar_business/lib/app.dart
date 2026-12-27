@@ -147,7 +147,7 @@ class BusinessApp extends StatefulWidget {
 class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final MapsLauncher _maps = widget.maps ?? MapsLauncher(store: _settings.navigatorStore);
-  PhotoRecovery? _photoRecovery;
+  void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
   PartnerPermissions _permissions = PartnerPermissions.open;
@@ -157,7 +157,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
+    _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.push?.onOpen = _openFromPush;
     widget.auth.addListener(_onAuth);
@@ -166,7 +166,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _photoRecovery?.dispose();
+    _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
     super.dispose();
