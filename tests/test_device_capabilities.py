@@ -28,7 +28,7 @@ class DeviceCapabilities(unittest.TestCase):
             with self.subTest(app=app.name):
                 calls = 0
                 for path in (app / "lib").rglob("*.dart"):
-                    for args in re.findall(r"\.pickImage\s*\(([^;]*)\)\s*;", path.read_text()):
+                    for args in re.findall(r"\.pick(?:Multi)?Image\s*\(([^;]*)\)\s*;", path.read_text()):
                         calls += 1
                         self.assertRegex(args, r"\brequestFullMetadata:\s*false\b", str(path))
                 self.assertGreater(calls, 0)

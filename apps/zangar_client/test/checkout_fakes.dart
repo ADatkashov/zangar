@@ -47,13 +47,14 @@ class FakeUploader implements PhotoUploader {
 }
 
 class FakeLocation implements LocationSource {
+  Completer<LocationResult>? pending;
   LocationResult result = const LocationResult(LocationStatus.ok, latitude: 43.2389, longitude: 76.8897);
   int calls = 0;
 
   @override
   Future<LocationResult> current() async {
     calls++;
-    return result;
+    return pending?.future ?? Future.value(result);
   }
 }
 

@@ -139,6 +139,7 @@ class _JobScreenState extends State<JobScreen> {
   /// or from the inline complete dialog: the server answer replaces the local job wholesale.
   void _applyActionResult(Object result, JobAction action) {
     final s = Strings.of(context);
+    if (result is Job || result is JobHandedBack) ZHaptics.success();
     if (result is JobHandedBack) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['handedBack'])));
       Navigator.of(context).pop();

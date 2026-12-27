@@ -570,3 +570,7 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 - 96a4930 and 659e49f — docs/roadmap/device-capabilities.md, picker privacy and native configuration tests. Python device/iOS/Android suites 56 passed, 1 skipped. No local Flutter SDK, device runs or deployments. Next verify limited photo access, cancellation and upload across roles, then Android picker recovery. Keep Passkey work separate (#984).
 - PR #985 follow-up: Control picker error handling and retry widget test. Four static checks passed again. Verify Flutter CI on latest head before merge.
 - 4676ec2 and follow-up: linked picker limit to ImageSpec.sizeBytes. Full Python discovery 158 passed, one skipped (Gradle/keytool).
+
+## Device P0 follow-up, 2026-12-27
+- #985 merged 945c3be, 7 successful workflows including iOS 52015809819. #988 eef123c push suite passed 36 tests (52068756412). Passkey #984 already in main. No deployments.
+- Check the GPS, photo and order feedback PR on its head. Track physical tests separately in docs/roadmap/device-capabilities.md. Verified links require authoritative domains and platform association files.

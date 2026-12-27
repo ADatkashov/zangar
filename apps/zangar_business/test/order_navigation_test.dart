@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
@@ -46,9 +47,17 @@ void main() {
       expect(await t.binding.handlePopRoute(), isTrue);
       await t.pumpAndSettle();
       expect(find.text('№Z-100050'), findsOneWidget);
+      final impacts = <Object?>[];
+      ZHaptics.resetForTest();
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') impacts.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await t.tap(find.byKey(const Key('incoming-accept')));
       await t.pumpAndSettle();
       expect(api.calls, contains('confirm:in1'));
+      expect(impacts.where((v) => v == 'HapticFeedbackType.mediumImpact'), hasLength(1));
       // back in the queue the order is confirmed (assign button appears)
       expect(find.byKey(const Key('queue-assign-in1')), findsOneWidget);
     },

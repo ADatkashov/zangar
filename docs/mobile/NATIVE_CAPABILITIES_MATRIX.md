@@ -1,5 +1,19 @@
 # Native capabilities matrix
 
+## 2026-12-27 · mobile P0 update
+
+This section supersedes the historical snapshot below for these capabilities.
+C = Client, B = Business, P = Pro, K = Control.
+
+| Capability | C | B | P | K | Evidence and gaps |
+|---|---|---|---|---|---|
+| Passkey | DEV_VERIFIED | DEV_VERIFIED | DEV_VERIFIED | NOT_APPLICABLE | #984, virtual authenticators only, runs 52031644586 / 52032555436 / 52032557074. Physical enrollment, authentication and revocation still needed. |
+| Push device permission | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | Shared zangar_push, explicit opt-in, silent checks on resume. Verify actual prompts on clean installs, denial, settings return and delivery via FCM/APNs. |
+| iOS project | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | Runner exists in all apps. Build and launch evidence in #985, run 52015809819. |
+| Android startup | TESTED | TESTED | TESTED | TESTED | #985 commit 53fee77, emulator smoke C 52015809765, B 52015809768, P 52015809763, K 52015809753. Does not exercise picker or notifications. |
+
+## Historical snapshot
+
 Plan: [ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md](ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md). Baseline: `main` @ `aa2c285`, 2026-12-20. Method: static code/config inspection only; **no device, emulator or CI run was used as evidence for any row**.
 
 ## Legend
@@ -87,3 +101,15 @@ Apps: C Client, B Business, P Pro, K Control. Complexity (Cx) S/M/L/XL; Value (V
 | Mobile security audit | NOT_STARTED | Cleartext policy, R8/ProGuard, dependency CVEs not examined in this audit. |
 | Battery/performance | NOT_STARTED | No measurements. |
 | Device capabilities telemetry | NOT_APPLICABLE | Deliberately not collecting identifiers. |
+
+## 2026-12-27 · device P0 follow-up
+
+Use the [current roadmap](../roadmap/device-capabilities.md) for per-role scope and manual acceptance.
+#985 merged at 945c3be. All four Android emulator and iOS simulator startup checks passed on 53fee77.
+#988 push package tests passed on eef123c (36 tests, run 52068756412).
+
+| Capability | Client | Business | Pro | Control | Evidence still required |
+|---|---|---|---|---|---|
+| Haptics | IMPLEMENTED | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | Confirm one success impact after a real order action, no duplicate or background impact. |
+| GPS | IN_PROGRESS | NOT_APPLICABLE | IN_PROGRESS | NOT_APPLICABLE | Manual override, approximate position, timeout and external route with GPS off. |
+| Photo privacy | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | PARTIALLY_IMPLEMENTED | Inspect actual upload metadata and picker restoration after Android process death. |

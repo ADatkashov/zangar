@@ -10,15 +10,29 @@ import 'package:zangar_client/shell/address_book.dart';
 import 'booking_test.dart' show FakeBackend, electrician;
 import 'checkout_fakes.dart';
 
+class _Book extends AddressBook {
+  bool failSave = false;
+
+  @override
+  Future<AddressSave> save({
+    String? id, required String label, required String street, String apartment = '',
+    double? latitude, double? longitude, String entrance = '', String floor = '', String comment = '',
+  }) async {
+    if (failSave) throw StateError('storage unavailable');
+    return super.save(id: id, label: label, street: street, apartment: apartment,
+        latitude: latitude, longitude: longitude, entrance: entrance, floor: floor, comment: comment);
+  }
+}
+
 void main() {
   late FakeBackend b;
-  late AddressBook book;
+  late _Book book;
   late CheckoutController c;
   late FakeLocation location;
 
   setUp(() {
     b = FakeBackend(services: [electrician]);
-    book = AddressBook();
+    book = _Book();
     location = FakeLocation();
     c = CheckoutController(
       offer: electrician,
@@ -108,6 +122,20 @@ void main() {
     expect(c.submitState, SubmitState.slotTaken);
   });
 
+  test('a storage failure after confirmation never invites a duplicate order', () async {
+    await c.start();
+    c.pickSlot(DateTime(2026, 12, 3, 14));
+    c.typeStreet('ул. Абая 1');
+    c.setApartment('12');
+    c.setSaveAddress(true);
+    book.failSave = true;
+    final done = await c.submit();
+    expect(done!.addressNote, 'coAddressNotSaved');
+    expect(c.submitState, SubmitState.idle);
+    expect(await c.submit(), same(done));
+    expect(b.submits, 1);
+  });
+
   test('"save address" saves once, with one id for every retry, and skips an address that is already saved', () async {
     await c.start();
     c.pickSlot(DateTime(2026, 12, 3, 14));
@@ -157,6 +185,35 @@ void main() {
     await c.start();
     expect(c.slot, isNull);
     expect(c.description, 'x');
+  });
+
+  test('late GPS cannot replace a manual address, and double tap requests only once', () async {
+    await c.start();
+    location.pending = Completer<LocationResult>();
+    final first = c.locate();
+    expect(await c.locate(), isNull);
+    c.typeStreet('Абая 12');
+    location.pending!.complete(location.result);
+    expect(await first, isNull);
+    expect(c.street, 'Абая 12');
+    expect(c.hasPoint, isFalse);
+    expect(c.locating, isFalse);
+    expect(location.calls, 1);
+  });
+
+  test('GPS errors and invalid coordinates allow retry', () async {
+    await c.start();
+    location.pending = Completer<LocationResult>();
+    final first = c.locate();
+    location.pending!.completeError(StateError('unavailable'));
+    expect(await first, isNull);
+    expect(c.takeNotice(), 'coLocUnavailable');
+    location.pending = null;
+    location.result = const LocationResult(LocationStatus.ok, latitude: double.nan, longitude: 76);
+    expect(await c.locate(), isNull);
+    expect(c.takeNotice(), 'coLocUnavailable');
+    expect(c.hasPoint, isFalse);
+    expect(c.locating, isFalse);
   });
 
   test('my location: permission states map to messages and nothing moves outside the city', () async {

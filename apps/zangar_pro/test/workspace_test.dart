@@ -368,7 +368,7 @@ void main() {
           home: JobMapScreen(
             job: withPoint,
             onDirections: () {},
-            routeLoader: (_, _) async => null,
+            routeLoader: (_, _) async => throw StateError('GPS unavailable'),
           ),
         ),
       );

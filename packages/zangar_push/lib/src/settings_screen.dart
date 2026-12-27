@@ -22,6 +22,18 @@ class PushSettingsScreen extends StatefulWidget {
 
 class _PushSettingsScreenState extends State<PushSettingsScreen> {
   PushPreferences? _prefs;
+  bool _requesting = false;
+
+  Future<void> _enable() async {
+    if (_requesting) return;
+    setState(() => _requesting = true);
+    try {
+      await widget.service.enableOnDevice();
+    } finally {
+      if (mounted) setState(() => _requesting = false);
+    }
+  }
+
   bool _failed = false;
   bool _saveFailed = false;
 
@@ -64,11 +76,16 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<PushStatus>(
+        valueListenable: widget.service.statusChanges,
+        builder: (context, status, child) => _body(context, status),
+      );
+
+  Widget _body(BuildContext context, PushStatus status) {
     final t = _t;
     final p = _prefs;
     final scheme = Theme.of(context).colorScheme;
-    final denied = widget.service.status == PushStatus.permissionDenied;
+    final denied = status == PushStatus.permissionDenied;
     Widget body;
     if (_failed) {
       body = Center(
@@ -85,12 +102,19 @@ class _PushSettingsScreenState extends State<PushSettingsScreen> {
       body = ListView(
         key: const Key('push-settings-list'),
         children: [
-          if (denied)
+          if (denied && p.push)
             ListTile(
               key: const Key('push-settings-denied'),
               leading: Icon(Icons.notifications_off_outlined, color: scheme.error),
               title: Text(t['denied']!),
-              subtitle: Text(t['deniedHint']!),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t['deniedHint']!),
+                TextButton(
+                  key: const Key('push-device-enable'),
+                  onPressed: _requesting ? null : _enable,
+                  child: Text(t['enableDevice']!),
+                ),
+              ]),
             ),
           if (_saveFailed)
             ListTile(
@@ -168,7 +192,8 @@ const _strings = <String, Map<String, String>>{
     'privacy': 'Конфиденциальность',
     'hide': 'Скрывать подробности',
     'hideHint': 'Без названия услуги, номера заказа и времени визита',
-    'denied': 'Уведомления запрещены в настройках телефона',
+    'denied': 'На этом устройстве уведомления выключены',
+    'enableDevice': 'Разрешить уведомления',
     'deniedHint': 'Разрешите их в системных настройках приложения',
     'loadFailed': 'Не удалось загрузить настройки',
     'saveFailed': 'Не удалось сохранить, попробуйте ещё раз',
@@ -189,7 +214,8 @@ const _strings = <String, Map<String, String>>{
     'privacy': 'Құпиялылық',
     'hide': 'Мәліметтерді жасыру',
     'hideHint': 'Қызмет атауынсыз, тапсырыс нөмірінсіз және визит уақытынсыз',
-    'denied': 'Хабарландыруға телефон баптауларында тыйым салынған',
+    'denied': 'Бұл құрылғыда хабарландырулар өшірулі',
+    'enableDevice': 'Хабарландыруларға рұқсат беру',
     'deniedHint': 'Қолданбаның жүйелік баптауларында рұқсат беріңіз',
     'loadFailed': 'Баптауларды жүктеу мүмкін болмады',
     'saveFailed': 'Сақтау мүмкін болмады, қайталап көріңіз',
@@ -210,7 +236,8 @@ const _strings = <String, Map<String, String>>{
     'privacy': 'Privacy',
     'hide': 'Hide details',
     'hideHint': 'No service name, order number or visit time',
-    'denied': 'Notifications are blocked in the phone settings',
+    'denied': 'Notifications are off on this device',
+    'enableDevice': 'Allow notifications',
     'deniedHint': 'Allow them in the app system settings',
     'loadFailed': 'Could not load settings',
     'saveFailed': 'Could not save, please try again',
