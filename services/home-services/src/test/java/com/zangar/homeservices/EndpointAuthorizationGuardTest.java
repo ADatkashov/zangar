@@ -31,7 +31,7 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
 
     private static final Set<String> PUBLIC_READS = Set.of(
-            "/api/v1/me/home",
+            "/api/v1/me/home", "/api/v1/me/home/sections/{key}", "/api/v1/me/catalog/masters/{id}",
             "/api/v1/me/catalog/categories", "/api/v1/me/catalog/services", "/api/v1/me/catalog/services/{id}",
             "/api/v1/me/catalog/masters", "/api/v1/me/catalog/companies",
             "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",

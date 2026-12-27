@@ -6,8 +6,12 @@ import '../shell/unsaved_guard.dart';
 /// Full-page host for the create/edit forms (the references show them as pages
 /// with a back arrow inside the shell, not as bottom sheets). Pops with the
 /// form's own result (`true` = saved).
-Future<bool?> pushFormPage(BuildContext context, Widget form) =>
-    Navigator.of(context).push<bool>(MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(child: _FormPage(form: form))));
+///
+/// [isDirty] is for forms that keep state outside text fields and switches.
+Future<bool?> pushFormPage(BuildContext context, Widget form, {bool Function()? isDirty}) =>
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(isDirty: isDirty, child: _FormPage(form: form))),
+    );
 
 class _FormPage extends StatelessWidget {
   const _FormPage({required this.form});

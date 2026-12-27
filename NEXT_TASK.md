@@ -1,5 +1,12 @@
 # Next task
 
+## Client Home redesign and Control Home management, 2026-12-26
+- Branch `claude/eager-davinci-oic9rp`: Home Services V82 (home blocks, management API, special offers, cache), Control «Управление главным экраном», Client Home to `design/home-services/client/home-2026-12-26.png`.
+- Local: Home Services `gradlew test` green; Flutter Client 459, Business 279, Pro 360, Control 423, design 70 tests, 0 failures; quality gates and `tests/` green. Client order goldens updated for the new bottom bar.
+- A special offer is a real price cut on a fixed-price service, funded by the partner (Control requires the agreement note). Promo codes are still not applied to payments.
+- Not done: nothing deployed; no DEV check or DEV screenshots; DEV has no curated Home content.
+- Next: PR green and merge → deploy Home Services DEV → APKs → `dev-app-login-capture` (client, control).
+
 ## Passkeys for Client, Business and Pro, 2026-12-26
 - Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
 - Built: Keycloak `zangar-passkey-entry` step and `zangar-passkeys` endpoints (handoff, list, delete), realm flows `-v2`, Keycloak image 26.8.4, SDK methods, one-time offer after sign-in (once per account and device, also for an already signed-in user), Profile -> Security in all three apps, passkey sign-in button. Control unchanged.

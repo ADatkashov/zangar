@@ -25,7 +25,7 @@ class ZHomeHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              ZangarLogo(height: u(48)),
+              ZangarLogo(height: u(52)),
               const Spacer(),
               Semantics(
                 button: true,
@@ -43,7 +43,7 @@ class ZHomeHeader extends StatelessWidget {
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          Icon(Icons.notifications_none_rounded, size: u(46), color: c.ink),
+                          Icon(Icons.notifications_none_rounded, size: u(52), color: c.ink),
                           if (unread > 0)
                             Positioned(
                               key: const Key('unread-dot'),
@@ -67,7 +67,7 @@ class ZHomeHeader extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: u(20)),
+          SizedBox(height: u(8)),
           InkWell(
             key: const Key('home-city'),
             onTap: onCity,
@@ -104,7 +104,7 @@ class ZHomeHeader extends StatelessWidget {
 }
 
 /// Search bar of the Home screen. Tapping the field opens the existing catalog search; the filter icon is shown as in the design and
-/// only reacts when [onFilters] is given (the filters screen is a later task).
+/// opens the search filters.
 class ZHomeSearchBar extends StatelessWidget {
   const ZHomeSearchBar({super.key, required this.hint, required this.onTap, this.onFilters, this.filtersLabel = 'Filters'});
   final String hint;
@@ -135,7 +135,7 @@ class ZHomeSearchBar extends StatelessWidget {
                   hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: zHomeText(size: u(28.5), color: c.ink, height: 1.2),
+                  style: zHomeText(size: u(30), color: c.ink, height: 1.2),
                 ),
               ),
               Semantics(
@@ -144,7 +144,11 @@ class ZHomeSearchBar extends StatelessWidget {
                 child: GestureDetector(
                   onTap: onFilters,
                   behavior: HitTestBehavior.opaque,
-                  child: Icon(Icons.tune_rounded, size: u(44), color: c.ink),
+                  child: ConstrainedBox(
+                    key: const Key('home-filters'),
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Align(alignment: Alignment.centerRight, child: Icon(Icons.tune_rounded, size: u(44), color: c.ink)),
+                  ),
                 ),
               ),
             ],

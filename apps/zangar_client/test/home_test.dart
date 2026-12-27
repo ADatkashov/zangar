@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Проверенные мастера, гарантия и безопасная оплата'), findsOneWidget);
     expect(find.text('Заказать услугу'), findsOneWidget);
     expect(find.text('Категории услуг'), findsOneWidget);
-    expect(find.text('Все'), findsOneWidget);
+    expect(find.text('Все'), findsNWidgets(2)); // categories and popular
     for (final title in ['Сантехника', 'Электрика', 'Ремонт', 'Уборка', 'Сборка мебели', 'Мелкий ремонт', 'Другие услуги']) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
@@ -137,6 +137,8 @@ void main() {
   testWidgets('a popular card opens its service', (t) async {
     await _open(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
@@ -184,12 +186,11 @@ void main() {
     expect(find.text('Категории услуг'), findsOneWidget);
   });
 
-  testWidgets('empty popular list and no banner/categories are handled without invented content', (t) async {
+  testWidgets('empty blocks are hidden entirely, without invented content', (t) async {
     await _open(t, data: _data(banners: const [], popular: const [], categories: const []));
     expect(find.byKey(const Key('banner-cta')), findsNothing);
     expect(find.text('Категории услуг'), findsNothing);
-    await t.scrollUntilVisible(find.byKey(const Key('popular-empty')), 100, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Пока нет популярных услуг в вашем городе'), findsOneWidget);
+    expect(find.text('Популярные услуги'), findsNothing);
   });
 
   testWidgets('pull to refresh reloads the home data', (t) async {

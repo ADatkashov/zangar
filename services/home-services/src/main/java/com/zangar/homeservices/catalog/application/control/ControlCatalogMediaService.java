@@ -1,11 +1,13 @@
 package com.zangar.homeservices.catalog.application.control;
 
+import com.zangar.homeservices.catalog.application.StorefrontChanged;
 import com.zangar.homeservices.catalog.application.CatalogImages;
 import com.zangar.homeservices.catalog.application.ImageUploads.*;
 import com.zangar.homeservices.catalog.infrastructure.ControlCatalogMediaRepository;
 import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.web.ApiException;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -14,11 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 /** Banner and category images, the Home "popular" lead and specialist verification. */
 @Service
 public class ControlCatalogMediaService {
+    private final ApplicationEventPublisher events;
     private final ControlCatalogMediaRepository repo;
     private final CatalogImages images;
     private final ControlEventLog audit;
 
-    ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit) {
+    ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events) {
+        this.events = events;
         this.repo = repo;
         this.images = images;
         this.audit = audit;
@@ -41,6 +45,7 @@ public class ControlCatalogMediaService {
 
     @Transactional
     public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
+        events.publishEvent(new StorefrontChanged());
         bannerExists(id);
         String key = images.confirm("catalog/banners/" + id, spec);
         repo.setBannerImage(id, key);
@@ -54,6 +59,7 @@ public class ControlCatalogMediaService {
 
     @Transactional
     public void confirmCategory(UUID id, ImageSpec spec) {
+        events.publishEvent(new StorefrontChanged());
         categoryExists(id);
         repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
     }
@@ -61,18 +67,21 @@ public class ControlCatalogMediaService {
     /** Idempotent. */
     @Transactional
     public void setFeatured(UUID id, Boolean featured) {
+        events.publishEvent(new StorefrontChanged());
         if (repo.setFeatured(id, featured) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
     }
 
     /** Idempotent. */
     @Transactional
     public void verify(UUID id, Boolean verified) {
+        events.publishEvent(new StorefrontChanged());
         if (repo.setVerified(id, verified) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
     }
 
     /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
     @Transactional
     public void restrict(UUID id, Boolean restricted) {
+        events.publishEvent(new StorefrontChanged());
         if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
     }
 }

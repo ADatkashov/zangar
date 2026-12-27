@@ -1,0 +1,173 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
+import 'package:zangar_client/booking/models.dart';
+import 'package:zangar_client/home/home_api.dart';
+import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/search/search_models.dart' show CatalogMaster;
+
+import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
+
+import 'booking_test.dart' show FakeBackend, pause, signedIn;
+
+/// A backend that also serves the "All" pages, masters and history.
+class _Browse extends FakeBackend implements HomeBrowseApi {
+  _Browse() : super(services: const [ServiceOffer(id: 'faucet', title: 'Установка смесителя', summary: 's', priceFromTenge: 6000, masterName: 'м')]);
+
+  final viewed = <String>[];
+  final marked = <String>{};
+  final pages = <int>[];
+  Object? markError;
+
+  @override
+  Future<HomeData> homeInCity(String lang, String? city) => home(lang);
+  @override
+  Future<HomeData> homeWithRecent(String lang, String? city, List<String> recent) => home(lang);
+
+  @override
+  Future<HomeSectionPage> section(String key, {required String lang, String? city, int page = 0, List<String> recent = const []}) async {
+    pages.add(page);
+    return HomeSectionPage(
+      items: [for (var i = 0; i < 20; i++) HomeCard(id: '$key-$page-$i', title: 'Услуга $page/$i', priceFromTenge: 1000 + i, favorite: false)],
+      hasMore: page == 0,
+    );
+  }
+
+  @override
+  Future<HomeMasterProfile> master(String id, {required String lang, String? city}) async => HomeMasterProfile(
+        master: _master,
+        experienceYears: 5,
+        partnerName: 'Partner',
+        services: const [HomeCard(id: 'faucet', title: 'Установка смесителя', priceFromTenge: 6000, favorite: false)],
+      );
+
+  @override
+  Future<void> setMasterFavorite(String masterId, bool favorite) async {
+    if (markError != null) throw markError!;
+    favorite ? marked.add(masterId) : marked.remove(masterId);
+  }
+
+  @override
+  Future<void> recordView(String serviceId) async => viewed.add(serviceId);
+}
+
+const _master = HomeMaster(master: CatalogMaster(id: 'm1', name: 'Ерлан С.', specialty: 'Сантехник', verified: true, rating: 4.9, reviewCount: 127));
+const _card = HomeCard(id: 'faucet', title: 'Установка смесителя', priceFromTenge: 5400, originalPriceTenge: 6000, favorite: false, priceType: 'fixed');
+
+HomeData _data(List<HomeSection>? sections) => HomeData(
+      city: const HomeCity(slug: 'almaty', name: 'Алматы'),
+      unread: 0,
+      sections: sections,
+      popular: const [HomeCard(id: 'p', title: 'Монтаж освещения', priceFromTenge: 5000, favorite: false)],
+      masters: const [_master],
+      seasonal: const [HomeCard(id: 's', title: 'Утепление окон', priceFromTenge: 6000, favorite: false)],
+      offers: const [HomeOffer(id: 'o', serviceId: 'faucet', serviceTitle: 'Установка смесителя', percent: 10, priceFromTenge: 5400, originalPriceTenge: 6000)],
+      recommended: const [_card],
+      repeats: [HomeRepeat(orderId: 'r', serviceId: 'faucet', title: 'Установка смесителя', orderedAt: DateTime(2025, 1, 12), categoryIcon: 'plumbing')],
+    );
+
+Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections}) async {
+  final b = _Browse()..homeData = _data(sections);
+  await signedIn(t, b, openServices: false, size: const Size(400, 800));
+  await pause(t);
+  return b;
+}
+
+Future<void> _reach(WidgetTester t, Finder f) async {
+  await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await t.pump();
+}
+
+void main() {
+  testWidgets('the blocks show real content in the reference order; empty ones are absent', (t) async {
+    await _open(t);
+    for (final title in ['Популярные услуги', 'Мастера рядом', 'Сезонные услуги', 'Специальные предложения', 'Рекомендуемые услуги', 'Повторить заказ']) {
+      await _reach(t, find.text(title));
+    }
+    expect(find.text('Заказ от 12 янв 2025'), findsOneWidget);
+    expect(find.text('Недавно просмотренные'), findsNothing);
+    expect(find.text('Новые услуги'), findsNothing);
+  });
+
+  testWidgets('the server order wins and a switched-off block is not drawn', (t) async {
+    await _open(t, sections: const [HomeSection('seasonal', title: 'Зима'), HomeSection('popular')]);
+    expect(t.getTopLeft(find.text('Зима')).dy, lessThan(t.getTopLeft(find.text('Популярные услуги')).dy));
+    expect(find.text('Мастера рядом'), findsNothing);
+    expect(find.text('Категории услуг'), findsNothing);
+  });
+
+  testWidgets('a special offer shows its percent and the card keeps the old price struck through', (t) async {
+    await _open(t, sections: const [HomeSection('offers'), HomeSection('recommended')]);
+    expect(find.text('Скидка 10%'), findsOneWidget);
+    expect(find.text('−10%'), findsOneWidget);
+    expect(find.text('на услугу «Установка смесителя»'), findsOneWidget);
+    expect(find.textContaining(formatPrice(6000), findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('"All" opens the block page by page', (t) async {
+    final b = await _open(t, sections: const [HomeSection('popular')]);
+    await t.tap(find.byKey(const Key('all-popular')));
+    await pause(t);
+    expect(find.byKey(const Key('section-screen')), findsOneWidget);
+    expect(find.text('Услуга 0/0'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Услуга 1/19'), 600, scrollable: find.byType(Scrollable).last, maxScrolls: 60);
+    expect(b.pages, [0, 1]);
+  });
+
+  testWidgets('a master card opens the profile; the heart saves and rolls back on failure', (t) async {
+    final b = await _open(t, sections: const [HomeSection('masters')]);
+    final heart = find.descendant(of: find.byKey(const Key('master-m1')), matching: find.byKey(const Key('favorite-toggle')));
+    await t.tap(heart);
+    await pause(t);
+    expect(b.marked, {'m1'});
+    b.markError = const BookingApiException(500, 'http_500');
+    await t.tap(heart);
+    await pause(t);
+    expect(find.descendant(of: heart, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
+    await t.tap(find.text('Ерлан С.'));
+    await pause(t);
+    expect(find.byKey(const Key('master-screen')), findsOneWidget);
+    expect(find.text('Услуги мастера'), findsOneWidget);
+    expect(find.text('Проверенный мастер'), findsOneWidget);
+  });
+
+  testWidgets('opening a service is remembered for "recently viewed"', (t) async {
+    final b = await _open(t, sections: const [HomeSection('recommended')]);
+    await t.tap(find.text('Установка смесителя'));
+    await pause(t);
+    expect(find.byKey(const Key('details-title')), findsOneWidget);
+    expect(b.viewed, ['faucet']);
+  });
+
+  testWidgets('the filter button opens search with the filters', (t) async {
+    await _open(t);
+    await t.tap(find.byKey(const Key('home-filters')));
+    await pause(t);
+    expect(find.byKey(const Key('search-screen')), findsOneWidget);
+    expect(find.byKey(const Key('filter-apply')), findsOneWidget);
+  });
+
+  test('the server answer is read as it is sent', () {
+    final d = HomeData.fromJson({
+      'city': {'slug': 'almaty', 'name': 'Алматы'},
+      'unreadNotifications': 0,
+      'sections': [
+        {'key': 'masters', 'limit': 2, 'title': null},
+      ],
+      'banners': <Object>[],
+      'categories': <Object>[],
+      'popular': <Object>[],
+      'masters': [
+        {'id': 'm', 'name': 'Ерлан С.', 'photoUrl': null, 'specialty': null, 'verified': false, 'rating': null, 'reviewCount': 0, 'favorite': true},
+      ],
+      'repeatOrders': [
+        {'orderId': 'r', 'serviceId': 's', 'title': 't', 'orderedAt': '2025-01-12T10:00:00+05:00', 'categoryIcon': null},
+      ],
+    });
+    expect(d.sections.single.key, 'masters');
+    expect(d.masters.single.favorite, isTrue);
+    expect(d.repeats.single.orderedAt.day, 12);
+    expect(d.seasonal, isEmpty);
+  });
+}

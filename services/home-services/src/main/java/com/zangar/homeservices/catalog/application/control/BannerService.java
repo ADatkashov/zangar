@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.application.control;
 
+import com.zangar.homeservices.catalog.application.StorefrontChanged;
 import com.zangar.homeservices.catalog.application.BannerViews.*;
 import com.zangar.homeservices.catalog.application.CatalogImages;
 import com.zangar.homeservices.catalog.infrastructure.BannerRepository;
@@ -7,6 +8,7 @@ import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -15,11 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 /** Home banners (slots 083-084): texts, typed action, ordering, city targeting and visibility. */
 @Service
 public class BannerService {
+    private final ApplicationEventPublisher events;
     private final BannerRepository repo;
     private final CatalogImages images;
     private final ControlEventLog audit;
 
-    BannerService(BannerRepository repo, CatalogImages images, ControlEventLog audit) {
+    BannerService(BannerRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events) {
+        this.events = events;
         this.repo = repo;
         this.images = images;
         this.audit = audit;
@@ -41,6 +45,7 @@ public class BannerService {
 
     @Transactional
     public BannerView create(Jwt actor, BannerInput in) {
+        events.publishEvent(new StorefrontChanged());
         in.validateAction();
         in.validateWindow();
         checkCampaign(in.campaignId());
@@ -52,6 +57,7 @@ public class BannerService {
 
     @Transactional
     public BannerView update(Jwt actor, UUID id, BannerInput in) {
+        events.publishEvent(new StorefrontChanged());
         in.validateAction();
         in.validateWindow();
         checkCampaign(in.campaignId());

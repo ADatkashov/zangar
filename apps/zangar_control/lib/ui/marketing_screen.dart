@@ -29,8 +29,11 @@ import 'control_palette.dart';
 /// Campaigns (082), promo codes (085-086) and mailings (087) have no domain
 /// entities in the MVP contract and stay blocked in the matrix.
 class MarketingScreen extends StatefulWidget {
-  const MarketingScreen({super.key, required this.api, this.center, this.promoEdit, this.onGoHome, this.onGoSettings});
+  const MarketingScreen({super.key, required this.api, this.center, this.promoEdit, this.onGoHome, this.onGoSettings, this.bannersOnly = false});
   final BannersApi api;
+
+  /// Banner manager without the marketing center tabs and page title, for embedding in another section.
+  final bool bannersOnly;
 
   /// Dashboard, promo codes, campaigns and mailings (slots 081/082/085/087). Derived from the HTTP banners client when
   /// not injected; without it the screen is the banner manager only.
@@ -51,7 +54,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   bool _loading = true;
   String _query = '';
   final _search = TextEditingController();
-  late final MarketingCenterApi? _center = widget.center ?? deriveMarketingCenter(widget.api);
+  late final MarketingCenterApi? _center = widget.bannersOnly ? null : widget.center ?? deriveMarketingCenter(widget.api);
   late int _tab = _center == null ? 1 : 0; // 0 dashboard, 1 banners, 2 promos, 3 campaigns, 4 mailings
   late final PromoEditApi? _promoEdit = widget.promoEdit ?? (_center == null ? null : derivePromoEdit(_center));
   int _promoRevision = 0;
@@ -149,10 +152,10 @@ class _MarketingScreenState extends State<MarketingScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(
-            title: s['tabMarketing'],
-            subtitle: _bannersTab ? s['mktSubtitle'] : Loc.of(context)['mcSub.$_tab'],
+          _header(
+            s,
             actions: [
+              if (!widget.bannersOnly)
               IconButton(
                 key: const Key('mkt-refresh'),
                 tooltip: s['refresh'],
@@ -207,6 +210,17 @@ class _MarketingScreenState extends State<MarketingScreen> {
       ),
     );
   }
+
+  Widget _header(Strings s, {required List<Widget> actions}) => widget.bannersOnly
+      ? Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+          child: Row(mainAxisAlignment: MainAxisAlignment.end, children: actions),
+        )
+      : SectionHeader(
+          title: s['tabMarketing'],
+          subtitle: _bannersTab ? s['mktSubtitle'] : Loc.of(context)['mcSub.$_tab'],
+          actions: actions,
+        );
 
   Widget _errorBody(Strings s) {
     final e = _error;

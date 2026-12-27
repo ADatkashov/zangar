@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../booking/http_backend.dart';
@@ -48,6 +50,7 @@ class ServiceDetailsController extends ChangeNotifier {
     try {
       final d = await _api.details(serviceId, city: city, lang: lang);
       if (mine != _generation || expired) return;
+      if (_data == null) unawaited(_home.viewed(serviceId)); // once per screen, not on every reload
       _data = d;
       _notFound = false;
       _favorite = _home.favoriteOverride(serviceId) ?? d.favorite;

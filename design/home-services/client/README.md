@@ -4,12 +4,15 @@ These 51 JPEGs replace the previous HS/FUT reference set at the owner's request.
 They are the owner's current Client designs (WhatsApp exports, filenames kept as-is
 for provenance). Implementation status per screen: `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`.
 
+**Home (current):** `home-2026-12-26.png`, the owner's design of 2026-12-26. Its three panels are one vertically
+scrolling screen. Block order, visibility and card counts are managed in ZANGAR Control.
+
 All files share the prefix `WhatsApp Image 2026-12-12 at ` — the suffix column below
 is the remainder of each filename.
 
 | # | File suffix | Screen |
 |---|---|---|
-| 01 | `11.09.49.jpeg` | Home (banner, categories, popular services) |
+| 01 | `11.09.49.jpeg` | Home (superseded by `home-2026-12-26.png`) |
 | 02 | `11.09.49 (1).jpeg` | Catalog with category chips |
 | 03 | `11.09.49 (2).jpeg` | Service details |
 | 04 | `11.09.49 (3).jpeg` | Checkout — details (date/time, description, photos) |
