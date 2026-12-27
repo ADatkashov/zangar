@@ -67,8 +67,12 @@ void main() {
       final s = service({'pushEnabled': true}, []);
       final t = s.transport as _T;
       t.allowed = false;
-      await s.start();
-      await s.signedIn();
+      addTearDown(s.dispose);
+      await tester.runAsync(() async {
+        await s.start();
+        await s.signedIn();
+      });
+      expect(s.status, PushStatus.permissionDenied);
       await tester.pumpWidget(host(s, lang, brightness: Brightness.dark));
       await tester.pumpAndSettle();
       expect(t.prompts, 0);
@@ -77,8 +81,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(t.prompts, 1);
       expect(action, findsNothing);
-      await s.dispose();
-    });
+      expect(s.status, PushStatus.registered);
+    }, timeout: const Timeout(Duration(seconds: 30)));
   }
 
   testWidgets('loads the stored settings and saves only the changed field', (tester) async {
