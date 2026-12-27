@@ -121,6 +121,8 @@ class RealtimeApiTest extends IntegrationBase {
     @Test void nothingIsPublishedForARolledBackChange() throws Exception {
         JobFlow.Job order = job(6);
         try (var client = StompProbe.live(port, StompProbe.token(order.client(), "client", "consumer"))) {
+            // Signals of the job just created may still be on their way to a new session.
+            while (!client.silentAbout(order.id().toString())) { }
             tx.executeWithoutResult(status -> {
                 jdbc.sql("INSERT INTO booking_event (booking_id, actor_role, actor_subject, action, to_status) VALUES (:id,'system','t','rolled_back','arrived')")
                         .param("id", order.id()).update();
