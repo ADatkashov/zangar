@@ -96,5 +96,5 @@ class HttpPhotoUploader implements PhotoUploader {
 }
 
 extension CheckoutPickerScope on PhotoPicker {
-  PhotoPicker forOffer(String id) => this is SystemPhotoPicker ? SystemPhotoPicker(id) : this;
+  PhotoPicker scopedTo(String id) => this is SystemPhotoPicker ? SystemPhotoPicker(id) : this;
 }

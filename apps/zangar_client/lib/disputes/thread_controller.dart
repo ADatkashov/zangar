@@ -124,7 +124,11 @@ class ThreadController extends ChangeNotifier {
     }
     PickedPhoto? picked;
     try {
-      picked = await picker.pick(source);
+      final target = switch (ref) {
+        DisputeThreadRef(:final disputeId) => 'dispute.$disputeId',
+        SupportThreadRef(:final supportId) => 'support.$supportId',
+      };
+      picked = await picker.scopedTo(target).pick(source);
     } on Object {
       notice = 'thPhotoFailed';
       _touch();

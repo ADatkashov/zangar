@@ -39,7 +39,7 @@ Future<void> showAvatarSheet(BuildContext context, UserProfile profile) async {
     if (choice == _Choice.remove) {
       await api.removeAvatar();
     } else {
-      final photo = await scope.picker.pick(choice == _Choice.camera ? PhotoSource.camera : PhotoSource.gallery);
+      final photo = await scope.picker.scopedTo('avatar').pick(choice == _Choice.camera ? PhotoSource.camera : PhotoSource.gallery);
       if (photo == null) return;
       if (sniffImageType(photo.bytes) == null || photo.bytes.length > maxPhotoBytes) return fail('accPhotoTooBig');
       await api.uploadAvatar(photo.bytes, photo.contentType, scope.uploader);
