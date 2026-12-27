@@ -22,6 +22,7 @@
     "oauth2.device.authorization.grant.enabled": "false",
     "backchannel.logout.session.required": "true",
     "require.pushed.authorization.requests": "false",
+    "zangar.passkey": "true",
     "zangar.native.otp": "true",
     "zangar.required.role": "business"
   },
@@ -36,6 +37,15 @@
     "zangar-profile"
   ],
   "protocolMappers": [
+    {
+      "name": "passkey-handoff-restriction",
+      "protocol": "openid-connect",
+      "protocolMapper": "zangar-passkey-handoff-mapper",
+      "config": {
+        "access.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
     {
       "name": "audience-zangar-api",
       "protocol": "openid-connect",

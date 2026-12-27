@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import 'auth/auth_controller.dart';
@@ -61,6 +62,7 @@ class ZangarApp extends StatefulWidget {
     this.location,
     this.mapBuilder,
     this.maps,
+    this.passkeys,
   });
 
   final AuthController controller;
@@ -107,6 +109,9 @@ class ZangarApp extends StatefulWidget {
   /// External navigators. Default: no persistence (tests); the real app passes a keystore-backed one.
   final MapsLauncher? maps;
 
+  /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
+  final Passkeys? passkeys;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -131,6 +136,8 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   SignInPhase? _phase;
   bool _showLoggedOut = false;
   bool _showSignIn = false;
+
+  late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.controller.session);
 
   @override
   void initState() {
@@ -198,6 +205,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _profile.load();
       _notifications.load();
       unawaited(widget.push?.signedIn());
+      unawaited(maybeOfferPasskey(_passkeys, _navigator));
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
       // Guest Mode starts here (sign-out or expiry): no personal data may survive into the guest shell.
       _home.clear(); // the next account must never see this account's favourites
@@ -228,7 +236,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => MapsScope(
+        builder: (context, child) => PasskeyScope(passkeys: _passkeys, child: MapsScope(
           launcher: _maps,
           child: ShellScope(
           settings: _settings,
@@ -261,7 +269,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-        ),
+        )),
         home: ListenableBuilder(
           listenable: widget.controller,
           // Guest Mode: no session lands on the shell (public browsing); sign-in is asked for only by

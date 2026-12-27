@@ -37,12 +37,12 @@ class SecuritySession {
 class SecurityCredential {
   const SecurityCredential({required this.id, required this.type, this.label, this.createdAt});
   final String id;
-  final String type; // password (phone OTP backing), webauthn, ...
+  final String type; // password (phone OTP backing), webauthn-passwordless (passkey), ...
   final String? label;
   final DateTime? createdAt;
 
   bool get isPassword => type == 'password';
-  bool get isPasskey => type == 'webauthn';
+  bool get isPasskey => type == 'webauthn-passwordless';
 
   factory SecurityCredential.fromJson(Map<String, dynamic> j) => SecurityCredential(
         id: j['id'] as String,

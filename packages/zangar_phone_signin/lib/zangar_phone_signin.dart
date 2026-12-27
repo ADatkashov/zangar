@@ -3,3 +3,8 @@ export 'src/phone.dart';
 export 'src/strings.dart';
 export 'src/view.dart';
 export 'src/phone_field.dart';
+export 'src/passkey/offer.dart';
+export 'src/passkey/passkeys.dart';
+export 'src/passkey/strings.dart';
+export 'src/passkey/view.dart';
+export 'package:zangar_identity/zangar_identity.dart' show Passkey, PasskeyException, PasskeyFailure, PasskeyRegistration;

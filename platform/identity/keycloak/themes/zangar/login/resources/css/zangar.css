@@ -73,3 +73,11 @@ body.zg-body { margin: 0; min-height: 100dvh; color: var(--zg-text); background:
 .zg-card #kc-form-options, .zg-card #kc-info-wrapper { margin-top: 8px; }
 /* the base theme ships an icon-font based password toggle: without that font it renders as an empty box */
 .zg-card button[aria-controls="password"] { display: none; }
+/* Keycloak's WebAuthn (passkey) pages: their retry control is input[type=button], cancel is a secondary action. */
+.zg-card input[type="button"] { width: 100%; min-height: 48px; padding: 12px 18px; font: inherit; font-weight: 700; border-radius: 12px; border: 0; cursor: pointer;
+  background: var(--zg-accent); color: var(--zg-on-accent); }
+.zg-card input[type="button"]:hover { background: var(--zg-accent-hover); }
+.zg-card #kc-webauthn-settings-form { margin-top: 10px; }
+.zg-card #kc-webauthn-settings-form button[type="submit"] { background: transparent; color: var(--zg-accent); box-shadow: inset 0 0 0 1.5px var(--zg-border); }
+.zg-card input[type="button"]:focus-visible, .zg-card button:focus-visible { outline: 3px solid var(--zg-focus); outline-offset: 2px; }
+.zg-card label:has(> input[type="checkbox"]) { font-weight: 500; color: var(--zg-muted); }

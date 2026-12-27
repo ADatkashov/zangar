@@ -65,7 +65,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (api is SecurityApi) {
       try {
         final creds = await (api as SecurityApi).credentials();
-        if (mounted) setState(() => _passkeySet = creds.any((c) => c.type == 'webauthn'));
+        if (mounted) setState(() => _passkeySet = creds.any((c) => c.isPasskey));
       } on Object {
         // Unknown: the row shows no value instead of a guessed state.
       }

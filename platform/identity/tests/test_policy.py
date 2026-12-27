@@ -1,5 +1,5 @@
 """Static policy validator unit tests: unsafe configurations must be refused before any apply (no Keycloak needed)."""
-import copy, sys, unittest
+import copy, re, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import kc_realm
@@ -69,7 +69,7 @@ class PolicyTest(unittest.TestCase):
         _, clients = kc_realm.desired_state("dev")
         business = next(c for c in clients if c["clientId"] == "zangar-business")
         alias, spec = kc_realm.flow_spec(business)
-        self.assertEqual("zangar-browser-business-enrollment", alias)
+        self.assertEqual("zangar-browser-business-enrollment-v2", alias)
         self.assertIn("'otp.allow.registration': 'true'", repr(spec))
         self.assertNotIn("deny-access-authenticator", repr(spec))
         self.assertIn("webauthn-authenticator-passwordless", repr(spec))
@@ -88,6 +88,15 @@ class PolicyTest(unittest.TestCase):
         self.assertNotIn("webauthn", flow("control"))
         for role in ("consumer", "business", "pro"):
             self.assertIn("webauthn-authenticator-passwordless", flow(role), role)
+            self.assertIn("zangar-passkey-entry", flow(role), role)
+        self.assertNotIn("zangar-passkey-entry", flow("control"))
+        by = {c["clientId"]: c["attributes"] for c in self.clients}
+        for app in ("zangar-client", "zangar-business", "zangar-pro"):
+            self.assertEqual("true", by[app].get("zangar.passkey"), app)
+        self.assertNotIn("zangar.passkey", by["zangar-control"])
+        c = copy.deepcopy(self.clients)
+        next(x for x in c if x["clientId"] == "zangar-control")["attributes"]["zangar.passkey"] = "true"
+        self.bad("dev", clients=c)
 
     def test_control_sms_exception_is_dev_only(self):
         """ADR-007 amendment: control may sign in by phone OTP in DEV only; every other environment keeps password + TOTP."""
@@ -153,6 +162,36 @@ class PolicyTest(unittest.TestCase):
         idle = {c["clientId"]: int(c["attributes"]["client.session.idle.timeout"]) for c in self.clients if "client.session.idle.timeout" in c["attributes"]}
         self.assertEqual(4, len(set(idle.values())))
         self.assertEqual("zangar-control", min(idle, key=idle.get))
+
+    def test_passkey_clients_need_the_handoff_restriction(self):
+        c = copy.deepcopy(self.clients)
+        target = next(x for x in c if x["attributes"].get("zangar.passkey") == "true")
+        target["protocolMappers"] = [m for m in target["protocolMappers"] if m["protocolMapper"] != "zangar-passkey-handoff-mapper"]
+        self.bad("dev", clients=c)
+
+    def test_consumer_and_partner_flows_only_authenticate_by_sms_or_passkey(self):
+        """Removing a passkey trusts a recent sign-in in these flows, so no weaker method may appear in them."""
+        def authenticators(items):
+            for kind, name, _, rest in items:
+                yield from ([name] if kind == "ex" else authenticators(rest))
+
+        allowed = {"zangar-passkey-entry", "auth-cookie", "zangar-phone-otp", "webauthn-authenticator-passwordless",
+                   "conditional-user-role", "deny-access-authenticator"}
+        for c in self.clients:
+            if c["attributes"].get("zangar.passkey") == "true":
+                self.assertLessEqual(set(authenticators(kc_realm.flow_spec(c)[1])), allowed, c["clientId"])
+
+    def test_provided_dependencies_match_the_pinned_keycloak_image(self):
+        """Read from /opt/keycloak/lib of the image; re-read them there when the Keycloak version moves."""
+        runtime = {"26.8.4": {"io.micrometer:micrometer-core": "1.17.1", "jakarta.annotation:jakarta.annotation-api": "3.0.0",
+                              "jakarta.ws.rs:jakarta.ws.rs-api": "3.1.0", "org.jboss.logging:jboss-logging": "3.6.3.Final"}}
+        root = Path(__file__).resolve().parent.parent
+        gradle = (root / "sms-otp" / "build.gradle").read_text()
+        kc = re.search(r"def kc = '([^']+)'", gradle).group(1)
+        self.assertIn(f"keycloak:{kc}@sha256:", (root / "keycloak" / "Dockerfile").read_text())
+        for artifact, version in runtime[kc].items():
+            declared = set(re.findall(rf"'{re.escape(artifact)}:([^'$]+)'", gradle))
+            self.assertEqual({version}, declared, artifact)
 
 
 if __name__ == "__main__":

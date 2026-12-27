@@ -332,7 +332,7 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
             OnboardingButton(
               label: text('passkey'),
-              onPressed: busy ? null : auth.signIn,
+              onPressed: busy ? null : auth.signInWithPasskey,
               icon: Icons.key_outlined,
               secondary: true,
             ),
