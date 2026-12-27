@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_app_lock/testing.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_client/shell/city_api.dart';
@@ -49,6 +48,8 @@ import 'support/fake_direct_payments.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
+
+import '../../../packages/zangar_app_lock/test/support/fakes.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).

@@ -4,9 +4,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
-
-import 'src/biometrics.dart';
 
 /// A device whose fingerprint reader answers what the test tells it to.
 class FakeBiometrics implements Biometrics {

@@ -4,7 +4,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_app_lock/testing.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
@@ -21,6 +20,8 @@ import 'shot.dart';
 import 'fake_jobs.dart' as ui show FakeApi;
 
 import 'capture_fixtures.dart';
+
+import '../../../../packages/zangar_app_lock/test/support/fakes.dart';
 
 class _FakeBrowser implements AuthBrowser {
   @override
