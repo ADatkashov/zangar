@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/disputes/models.dart' show ControlApiException;
+import 'package:zangar_control/orders/orders_api.dart';
 import 'package:zangar_control/ui/analytics_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -22,7 +24,35 @@ Future<void> _pump(WidgetTester t, FakeOrders api) async {
   await t.pumpAndSettle();
 }
 
+class _RefreshOrders extends FakeOrders {
+  int? failure;
+
+  @override
+  Future<List<ControlOrder>> list({String? status, String? specialistId}) async {
+    final code = failure;
+    if (code != null) throw ControlApiException(code, 'test');
+    return super.list(status: status, specialistId: specialistId);
+  }
+}
+
 void main() {
+  for (final status in [401, 403, 503]) {
+    testWidgets('analytics refresh with HTTP $status respects access', (t) async {
+      final api = _RefreshOrders();
+      await _pump(t, api);
+      final kpi = find.byKey(const Key('kpi-ana-orders'));
+      expect(kpi, findsOneWidget);
+      api.failure = status;
+      await t.tap(find.byKey(const Key('ana-refresh')));
+      await t.pumpAndSettle();
+      expect(kpi, status == 503 ? findsOneWidget : findsNothing);
+      if (status == 403) {
+        expect(find.byKey(const Key('forbidden')), findsOneWidget);
+      }
+    });
+  }
+
+
   testWidgets('analytics: KPI/dynamics/status/cities/partners over the loaded samples', (t) async {
     final api = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api);

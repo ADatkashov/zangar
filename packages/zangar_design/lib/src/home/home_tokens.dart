@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
 @immutable
 class ZHomeColors {
+  static const favorite = Color(0xFFE11D48);
+
   const ZHomeColors({
     required this.page,
     required this.ink,

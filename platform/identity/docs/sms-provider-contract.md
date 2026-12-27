@@ -9,6 +9,8 @@ documented server-side deduplication must return `false` so ambiguous failures (
 response is ambiguous and therefore fatal. Production wiring always wraps the provider in `ResilientSmsProvider`
 (destination allow-list `+7`, hourly spend budgets, duplicate suppression, circuit breaker).
 
+The text is localized (RU/KK/EN, `OtpMessages`): at most one segment (70 characters for Cyrillic) and, for a code, exactly one run of six digits, which `VendorHttp.extractCode` and keyboard autofill rely on. Keep both rules when editing a text.
+
 Keycloak stays authoritative for the code lifecycle: `OtpService` generates the 6-digit code, stores only a salted
 HMAC (pepper), and enforces TTL/cooldown/attempt/phone/IP limits. A provider receives the code (inside the SMS text,
 or as a structured `code` field with vendor OTP APIs) exactly as any SMS gateway would, and must never become the
@@ -24,7 +26,7 @@ start at all with `ZANGAR_OTP_FIXED_CODE` set anywhere). Selecting a real provid
 | Provider id | Channel(s) | Required secret (Render env) | Optional env |
 |---|---|---|---|
 | `fake` | none (store-only, admin-protected test endpoint) | — | `ZANGAR_OTP_TEST_NUMBERS` + `ZANGAR_OTP_TEST_CODE` (synthetic `+7701999xxxx` only, non-production only) |
-| `autocall` | `ZANGAR_OTP_CHANNEL=sms\|telegram\|whatsapp` (default `sms`) | `ZANGAR_AUTOCALL_TOKEN` (Bearer, IP-allow-list in vendor dashboard) | `ZANGAR_OTP_CHANNEL_FALLBACK=sms` (telegram → SMS on synchronous `422 no_telegram`, same code), `ZANGAR_AUTOCALL_BRAND` (sms only, ≤30 chars, vendor-moderated), `ZANGAR_AUTOCALL_LANGUAGE=ru\|kk\|en` (default `ru`), `ZANGAR_AUTOCALL_BASE_URL` (https only) |
+| `autocall` | `ZANGAR_OTP_CHANNEL=sms\|telegram\|whatsapp` (default `sms`) | `ZANGAR_AUTOCALL_TOKEN` (Bearer, IP-allow-list in vendor dashboard) | `ZANGAR_OTP_CHANNEL_FALLBACK=sms` (telegram → SMS on synchronous `422 no_telegram`, same code), `ZANGAR_AUTOCALL_BRAND` (sms only, ≤30 chars, vendor-moderated), `ZANGAR_AUTOCALL_LANGUAGE=ru\|kk\|en` (default `ru`; a localized code SMS overrides it with its own language), `ZANGAR_AUTOCALL_BASE_URL` (https only) |
 | `mobizon` | SMS | `ZANGAR_MOBIZON_API_KEY` (IP-allow-list in vendor panel) | `ZANGAR_MOBIZON_FROM` (registered alpha name; omit = shared signer, Beeline unreachable), `ZANGAR_MOBIZON_URL` (https only) |
 
 Notes:

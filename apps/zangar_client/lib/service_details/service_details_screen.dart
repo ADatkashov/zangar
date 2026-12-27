@@ -100,7 +100,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final price = _priceText(s, d.price);
     final text = [d.title, ?price, 'ZANGAR'].join(' — ');
     try {
-      await (widget.share ?? shareImpl)(text, subject: d.title);
+      await shareFrom(context, widget.share, text, d.title);
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['detailsShareFailed'])));
     }
@@ -149,7 +149,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                   onBack: () => Navigator.of(context).maybePop(),
                   onFavorite: d == null
                       ? null
-                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: ctl.toggleFavorite),
+                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(); }),
                   onShare: d == null ? null : () => _share(s, d),
                 ),
                 Expanded(child: _body(context, s, ctl, d, u)),
@@ -229,11 +229,11 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             footer: benefits.isEmpty ? null : ZBenefitsRow(items: benefits),
           ),
           if (d.included.isNotEmpty) ...[
-            SizedBox(height: u(22)),
+            SizedBox(height: u(16)),
             ZIncludedCard(title: s['detailsIncluded'], items: [for (final w in d.included) w.title]),
           ],
           if (m != null) ...[
-            SizedBox(height: u(22)),
+            SizedBox(height: u(16)),
             ZMasterCard(
               name: m.name,
               verified: m.verified,

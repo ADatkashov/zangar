@@ -5,11 +5,15 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import '../auth/control_auth.dart';
 import '../config.dart';
 import 'strings.dart';
+import 'control_palette.dart';
 
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, required this.auth, this.onLanguage});
+  const SignInScreen({super.key, required this.auth, this.onLanguage, this.nativePhoneOverride});
+
+  /// Test seam for the design captures: forces the in-app phone form on or off. Production passes null.
+  final bool? nativePhoneOverride;
   final ValueChanged<String>? onLanguage;
   final ControlAuth auth;
 
@@ -26,7 +30,8 @@ class _SignInScreenState extends State<SignInScreen> {
   );
 
   /// In-app phone sign-in is on for this build.
-  bool get _nativePhone => !widget.auth.isWeb && AppConfig.environmentLabel.toUpperCase() == 'DEV';
+  bool get _nativePhone =>
+      widget.nativePhoneOverride ?? (!widget.auth.isWeb && AppConfig.environmentLabel.toUpperCase() == 'DEV');
 
   @override
   void dispose() {
@@ -49,7 +54,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _ => null,
     };
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? z.primary : const Color(0xff7226d9);
+    final accent = dark ? z.primary : controlSignInViolet;
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -95,10 +100,24 @@ class _SignInScreenState extends State<SignInScreen> {
                                       ),
                                     ),
                                     if (wide) ...[
-                                      const SizedBox(width: 32),
-                                      const Icon(Icons.home_outlined),
+                                      const SizedBox(width: 24),
+                                      Container(width: 1, height: 36, color: z.outline),
+                                      const SizedBox(width: 24),
+                                      const Icon(Icons.home_outlined, size: 28),
                                       const SizedBox(width: 8),
-                                      Flexible(child: Text('Home Services', style: t.titleSmall)),
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Home Services',
+                                              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                            ),
+                                            Text(s['controlTagline'], style: t.bodySmall?.copyWith(color: z.muted)),
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -131,7 +150,8 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                         ConstrainedBox(
                           constraints: BoxConstraints(minHeight: (box.maxHeight - 100).clamp(0, double.infinity)),
-                          child: Center(
+                          child: Align(
+                            alignment: wide ? const Alignment(0, -.6) : Alignment.center,
                             child: Padding(
                               padding: const EdgeInsets.all(ZSpace.md),
                               child: Container(
@@ -143,9 +163,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                   borderRadius: BorderRadius.circular(wide ? 30 : 20),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: accent.withValues(alpha: .10),
-                                      blurRadius: 36,
-                                      offset: const Offset(0, 14),
+                                      color: accent.withValues(alpha: .08),
+                                      blurRadius: 48,
+                                      offset: const Offset(0, 16),
                                     ),
                                   ],
                                 ),
@@ -168,13 +188,35 @@ class _SignInScreenState extends State<SignInScreen> {
                                     ),
                                     const SizedBox(height: ZSpace.sm),
                                     Text(
-                                      s['controlIntro'],
+                                      // One sentence per line like the reference; narrow screens wrap naturally.
+                                      wide ? s['controlIntro'].replaceFirst('. ', '.\n') : s['controlIntro'],
                                       textAlign: TextAlign.center,
-                                      style: (wide ? t.titleMedium : t.bodyLarge)?.copyWith(color: z.muted),
+                                      style: (wide ? t.titleMedium : t.bodyLarge)?.copyWith(
+                                        color: z.muted,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                     SizedBox(height: wide ? 42 : ZSpace.lg),
                                     if (_nativePhone && !busy)
-                                      PhoneSignInView(controller: _phone)
+                                      PhoneSignInView(
+                                        controller: _phone,
+                                        showLabel: false,
+                                        fieldStyle: PhoneFieldStyle(
+                                          fill: dark ? z.card : Colors.white,
+                                          border: dark ? z.outline : const Color(0xffd9d3ee),
+                                          radius: 14,
+                                          height: 58,
+                                          text: t.titleMedium,
+                                        ),
+                                        submitStyle: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 58),
+                                          backgroundColor: controlSignInViolet,
+                                          foregroundColor: Colors.white,
+                                          disabledBackgroundColor: controlSignInViolet.withValues(alpha: .35),
+                                          disabledForegroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                      )
                                     else ...[
                                       Text(
                                         s['signInBody'],
@@ -187,7 +229,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                         onPressed: busy ? null : auth.signIn,
                                         style: FilledButton.styleFrom(
                                           minimumSize: const Size(0, 56),
-                                          backgroundColor: const Color(0xff7226d9),
+                                          backgroundColor: controlSignInViolet,
                                           foregroundColor: Colors.white,
                                         ),
                                         icon: const Icon(Icons.login),

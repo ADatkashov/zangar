@@ -1,18 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
-import 'services_screen.dart' show confirmDeactivateService, formatPrice;
+import 'biz_colors.dart';
+import 'price_format.dart';
+import 'service_archive.dart';
+import 'service_cover.dart';
+import 'service_deactivation.dart';
+import 'service_field.dart';
+import 'service_stats_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Service status (ref 43): cover card with the published pill, the
 /// activity switch (deactivation keeps the shared confirmation sheet,
-/// ref 44), the publication-period row and 30-day results. Views and
-/// order transitions have no analytics endpoint, so their tiles stay
-/// «—»; there is no delete-service endpoint, so no delete button is
-/// shown. The period row is informational — no scheduling contract
-/// exists, hence no chevron.
+/// ref 44), the publication-period row and 30-day results from the real
+/// analytics endpoint (views and orders; «Переходы» has no source and stays
+/// «—»). «Удалить услугу» is the soft archive (confirmation, restorable);
+/// an archived offer shows a restore action and cannot be switched on. The
+/// period row is informational — no scheduling contract exists, hence no
+/// chevron.
 class ServiceStatusScreen extends StatefulWidget {
   const ServiceStatusScreen({super.key, required this.api, required this.offer, this.categoryName});
   final ServicesApi api;
@@ -23,10 +32,25 @@ class ServiceStatusScreen extends StatefulWidget {
   State<ServiceStatusScreen> createState() => _ServiceStatusScreenState();
 }
 
-class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
+class _ServiceStatusScreenState extends State<ServiceStatusScreen> with LiveReload<ServiceStatusScreen> {
   late OfferService _offer = widget.offer;
-  ServiceStats? _stats;
+  ServiceAnalytics? _stats;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final offer = (await widget.api.list()).where((o) => o.id == _offer.id).firstOrNull;
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() => _offer = offer ?? _offer);
+    await _loadStats();
+  }
 
   @override
   void initState() {
@@ -36,7 +60,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
 
   Future<void> _loadStats() async {
     try {
-      final stats = await widget.api.serviceStats(_offer.id);
+      final stats = await widget.api.analytics(_offer.id, days: 30);
       if (mounted) setState(() => _stats = stats);
     } catch (_) {
       // tiles keep «—»
@@ -56,37 +80,32 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
         _offer = updated;
         _busy = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+      final archived = e is ServicesApiException && e.serviceArchived;
+      setState(() {
+        _busy = false;
+        if (archived) _offer = _offer.copyWith(archived: true, active: false);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(archived ? s['svcArchivedLocked'] : s['svcSaveFailed'])));
     }
   }
 
-  Widget _cover(double size) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final url = _offer.imageUrl;
-    Widget fallback() => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 40),
-        );
-    if (url == null || url.isEmpty) return fallback();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Image.network(
-        url,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stack) => fallback(),
-      ),
-    );
+  /// «Удалить услугу» of ref 43 is the soft archive; restore returns the offer paused.
+  Future<void> _archiveOrRestore() async {
+    if (_busy) return;
+    if (!_offer.archived && !await confirmArchiveService(context, _offer)) return;
+    if (!mounted) return;
+    setState(() => _busy = true);
+    final updated = await runArchiveToggle(context, widget.api, _offer);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (updated != null) _offer = updated;
+    });
   }
+
+  Widget _cover(double size) => ServiceCover(url: _offer.imageUrl, size: size);
 
   Widget _tile(Strings s, IconData icon, String label, String value, Key key) {
     final theme = Theme.of(context);
@@ -96,13 +115,13 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
         key: key,
         padding: const EdgeInsets.all(ZSpace.md),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+          color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: const Color(0xFF7025EF), size: 24),
+            Icon(icon, color: BizColors.brand, size: 24),
             const SizedBox(height: ZSpace.xs),
             Text(label, style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
             Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -118,14 +137,26 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final active = _offer.active;
+    final canWrite = PartnerAccessScope.of(context).canWriteOffers;
+    final archived = _offer.archived;
+    final active = _offer.active && !archived;
+    final pending = _offer.awaitsModeration;
+    final note = archived
+        ? s['svcArchivedNote']
+        : pending
+        ? s['svcModerationNote']
+        : _offer.rejected
+        ? s['svcRejectedNote']
+        : active
+        ? s['svcActiveNote']
+        : s['svcHiddenNote'];
     return Scaffold(
       appBar: BizAppBar(title: Text(s['svcStatusTitle'])),
       body: ListView(
         key: const Key('service-status-screen'),
         padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
         children: [
-          ZCard(
+          SoftCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -146,7 +177,7 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                         const SizedBox(height: ZSpace.xs),
                         Row(
                           children: [
-                            const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                            const Icon(Icons.layers_outlined, color: BizColors.brand, size: 18),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -162,13 +193,21 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                       const SizedBox(height: ZSpace.xs),
                       Text(formatPrice(_offer.priceFrom), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: ZSpace.sm),
-                      ZStatusBadge(
+                      ServiceStatePill(
                         key: const Key('svc-status-pill'),
-                        kind: active ? ZStatusKind.success : ZStatusKind.neutral,
-                        label: active ? s['svcPublishedPill'] : s['svcHiddenPill'],
+                        live: active && !pending && !_offer.rejected,
+                        label: archived
+                            ? s['svcStatusArchived']
+                            : pending
+                            ? s['svcStatusModeration']
+                            : _offer.rejected
+                            ? s['svcStatusRejected']
+                            : active
+                            ? s['svcPublishedPill']
+                            : s['svcHiddenPill'],
                       ),
                       const SizedBox(height: ZSpace.sm),
-                      Text(active ? s['svcActiveNote'] : s['svcHiddenNote'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
+                      Text(note, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                     ],
                   ),
                 ),
@@ -176,10 +215,10 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          ZCard(
+          SoftCard(
             child: Row(
               children: [
-                const Icon(Icons.power_settings_new, color: Color(0xFF7025EF), size: 26),
+                const Icon(Icons.power_settings_new, color: BizColors.brand, size: 26),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
@@ -193,17 +232,17 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
                 Switch(
                   key: const Key('svc-status-switch'),
                   value: active,
-                  onChanged: _busy ? null : _toggle,
+                  onChanged: _busy || archived || !canWrite ? null : _toggle,
                 ),
               ],
             ),
           ),
           const SizedBox(height: ZSpace.sm),
-          ZCard(
+          SoftCard(
             key: const Key('svc-status-period'),
             child: Row(
               children: [
-                const Icon(Icons.event_available_outlined, color: Color(0xFF7025EF), size: 26),
+                const Icon(Icons.event_available_outlined, color: BizColors.brand, size: 26),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
                   child: Column(
@@ -218,41 +257,82 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> {
             ),
           ),
           const SizedBox(height: ZSpace.md),
-          Text(s['svcResults30'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              _tile(s, Icons.visibility_outlined, s['svcViews'], '—', const Key('svc-status-views')),
-              const SizedBox(width: ZSpace.sm),
-              _tile(s, Icons.ads_click_outlined, s['svcTransitions'], '—', const Key('svc-status-transitions')),
-              const SizedBox(width: ZSpace.sm),
-              _tile(s, Icons.shopping_cart_outlined, s['svcStatsTotal'], _stats == null ? '—' : '${_stats!.ordersTotal}', const Key('svc-status-orders')),
-            ],
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.md, ZSpace.sm + 2, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s['svcResults30'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: ZSpace.sm),
+                Row(
+                  children: [
+                    _tile(s, Icons.visibility_outlined, s['svcViews'], _stats == null ? '—' : '${_stats!.views}', const Key('svc-status-views')),
+                    const SizedBox(width: ZSpace.sm),
+                    _tile(s, Icons.ads_click_outlined, s['svcTransitions'], '—', const Key('svc-status-transitions')),
+                    const SizedBox(width: ZSpace.sm),
+                    _tile(s, Icons.shopping_cart_outlined, s['svcOrdersTile'], _stats == null ? '—' : '${_stats!.orders}', const Key('svc-status-orders')),
+                  ],
+                ),
+                const SizedBox(height: ZSpace.xs),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    key: const Key('svc-status-open-stats'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => ServiceStatsScreen(api: widget.api, offer: _offer, categoryName: widget.categoryName)),
+                    ),
+                    icon: const Icon(Icons.chevron_right),
+                    iconAlignment: IconAlignment.end,
+                    label: Text(s['svcStatsOpen']),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: ZSpace.md),
+          const SizedBox(height: ZSpace.sm),
           Container(
             padding: const EdgeInsets.all(ZSpace.md),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+              color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(s['svcStatusNote'], style: theme.textTheme.bodyMedium)),
               ],
             ),
           ),
           const SizedBox(height: ZSpace.lg),
-          FilledButton.icon(
-            key: const Key('svc-status-toggle'),
-            onPressed: _busy ? null : () => _toggle(!active),
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-            icon: Icon(active ? Icons.pause_circle_outline : Icons.play_circle_outline),
-            label: Text(active ? s['svcTempDeactivate'] : s['svcActivateService']),
-          ),
+          if (!canWrite)
+            const SizedBox.shrink()
+          else if (archived)
+            FilledButton.icon(
+              key: const Key('svc-status-restore'),
+              onPressed: _busy ? null : _archiveOrRestore,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              icon: const Icon(Icons.unarchive_outlined),
+              label: Text(s['svcRestore']),
+            )
+          else ...[
+            FilledButton.icon(
+              key: const Key('svc-status-toggle'),
+              onPressed: _busy ? null : () => _toggle(!active),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              icon: Icon(active ? Icons.pause_circle_outline : Icons.play_circle_outline),
+              label: Text(active ? s['svcTempDeactivate'] : s['svcActivateService']),
+            ),
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton.icon(
+              key: const Key('svc-status-archive'),
+              onPressed: _busy ? null : _archiveOrRestore,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: Text(s['svcArchiveService']),
+            ),
+          ],
         ],
       ),
     );

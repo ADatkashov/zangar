@@ -1,11 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,13 +10,22 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Control manages the catalog: categories, offer moderation and the client list. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class CatalogAdminApiTest extends IntegrationBase {
     @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry r) { props(r); }
+    static void properties(DynamicPropertyRegistry r) {
+        props(r);
+        // BookingApiTest.control() is the operator "ctl"; catalog, zone and promo writes need CATALOG_WRITE (ADR-016).
+        r.add("zangar.control.bootstrap-super-admins", () -> "ctl");
+    }
 
     @Autowired MockMvc mvc;
     static final ObjectMapper JSON = new ObjectMapper();
@@ -109,6 +112,37 @@ class CatalogAdminApiTest extends IntegrationBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(501))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].subject").value(prefix + "501"));
+    }
+
+    @Test void dashboardInsightsAreControlOnlyAggregatesWithValidatedWindow() throws Exception {
+        String url = "/api/v1/control/dashboard/insights";
+        mvc.perform(get(url).with(BookingApiTest.as("c-1", "consumer"))).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "30")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.turnoverTenge").isNumber()).andExpect(jsonPath("$.paidOrders").isNumber())
+                .andExpect(jsonPath("$.reviews").isNumber()).andExpect(jsonPath("$.cities").isArray())
+                .andExpect(jsonPath("$.cities.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(5)));
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "0")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "91")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("ago", "61")).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void controlEventsFeedIsControlOnlyPagedAndCountsAreConsistent() throws Exception {
+        new JobFlow(mvc).jobAtArrived(14);
+        String url = "/api/v1/control/events";
+        mvc.perform(get(url).with(BookingApiTest.as("c-1", "consumer"))).andExpect(status().isForbidden());
+        JsonNode page = json(mvc.perform(get(url).with(BookingApiTest.control()).param("limit", "5")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray()).andExpect(jsonPath("$.items[0].subject").doesNotExist())
+                .andExpect(jsonPath("$.items[0].code").isNotEmpty()).andReturn());
+        JsonNode c = page.get("counts");
+        long sum = c.get("critical").asLong() + c.get("warning").asLong() + c.get("confirmation").asLong() + c.get("info").asLong();
+        org.assertj.core.api.Assertions.assertThat(page.get("total").asLong()).isEqualTo(sum);
+        org.assertj.core.api.Assertions.assertThat(page.get("items").size()).isLessThanOrEqualTo(5);
+        org.assertj.core.api.Assertions.assertThat(sum).isGreaterThan(0);
+        mvc.perform(get(url).with(BookingApiTest.control()).param("severity", "info")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(c.get("info").asLong()));
+        mvc.perform(get(url).with(BookingApiTest.control()).param("severity", "bogus")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("days", "0")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get(url).with(BookingApiTest.control()).param("limit", "101")).andExpect(status().isUnprocessableEntity());
     }
 
     private static long bucketTotal(JsonNode dashboard) {

@@ -58,7 +58,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   String _groupLabel(Strings s, DateTime at) {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final day = DateTime(at.year, at.month, at.day);
     final today = DateTime(now.year, now.month, now.day);
     final diff = today.difference(day).inDays;
@@ -88,7 +88,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: ListenableBuilder(
                       listenable: center,
                       builder: (context, _) {
-                        if (center.loadFailed) {
+                        if (center.loadFailed && center.items.isEmpty) { // a failed re-read keeps the list
                           return ListView(
                             key: const Key('notifications'),
                             padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
@@ -121,12 +121,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             children
                               ..add(SizedBox(height: u(8)))
                               ..add(Padding(
-                                padding: EdgeInsets.fromLTRB(u(37), u(20), u(37), u(16)),
-                                child: Text(group, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink)),
+                                padding: EdgeInsets.fromLTRB(u(37), u(14), u(37), u(12)),
+                                child: Text(group, style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
                               ));
                           }
                           children.add(Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: _row(n)));
-                          children.add(SizedBox(height: u(20)));
+                          children.add(SizedBox(height: u(14)));
                         }
                         return ListView(key: const Key('notifications'), padding: EdgeInsets.fromLTRB(0, u(8), 0, u(48)), children: children);
                       },
@@ -141,10 +141,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  static const _paymentActions = {
+    'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
+  };
+
   String _body(AppNotification n, Strings s) {
     final number = n.orderNumber?.trim();
     if (n.action == 'reschedule' && n.detail != null) {
-      final dt = DateTime.tryParse(n.detail!);
+      final dt = CityTime.tryParse(n.detail);
       if (dt != null) {
         final date = formatDayShort(s.lang, dt);
         final time = formatTime(dt);
@@ -152,7 +156,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return result;
       }
     }
-    final bodyStatus = n.status == null ? s['notificationGeneric'] : statusLabel(s, n.status!);
+    final bodyStatus = _paymentActions.contains(n.action)
+        ? s['orEv_${n.action}']
+        : n.status == null
+            ? s['notificationGeneric']
+            : statusLabel(s, n.status!);
     if (number != null && number.isNotEmpty) return '${s['order']}: $number · $bodyStatus';
     return bodyStatus;
   }
@@ -162,40 +170,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final c = ZHomeColors.of(context);
     final s = Strings.of(context);
     final (icon, bg, fg) = _medallion(n);
-    final unread = _unreadAtOpen.contains(n.id);
+    final unread = _unreadAtOpen.contains(n.id) || !n.read; // also what arrived while open
     return Container(
       key: Key('notification-${n.id}'),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(u(32)),
-        border: Border.all(color: c.cardBorder, width: 1.2),
+        borderRadius: BorderRadius.circular(u(22)),
+        border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(u(22)),
         onTap: () => _open(n),
         child: Padding(
-          padding: EdgeInsets.all(u(28)),
+          padding: EdgeInsets.symmetric(horizontal: u(22), vertical: u(20)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: u(96),
-                height: u(96),
+                width: u(80),
+                height: u(80),
                 decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, size: u(50), color: fg),
+                child: Icon(icon, size: u(44), color: fg),
               ),
-              SizedBox(width: u(24)),
+              SizedBox(width: u(20)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(n.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                    SizedBox(height: u(6)),
+                    SizedBox(height: u(4)),
                     Text(
                       _body(n, s),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: zHomeText(size: u(28), color: c.hint, height: 1.3),
+                      style: zHomeText(size: u(27), color: c.hint, height: 1.25),
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 import '../orders/orders_api.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 /// Pure aggregations for the Control dashboard over the already-fetched control
 /// order list (server cap applies: counts are lower bounds when the list is full).
@@ -73,7 +74,7 @@ List<ControlOrder> latestOrders(List<ControlOrder> orders, int limit) {
 /// Order timestamps are parsed as Almaty wall time by HttpDisputesApi.wall.
 /// Kazakhstan has used UTC+05:00 since March 2024.
 DateTime almatyWallNow(DateTime instant) {
-  final wall = instant.toUtc().add(const Duration(hours: 5));
+  final wall = CityTime.fromInstant(instant);
   return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second);
 }
 

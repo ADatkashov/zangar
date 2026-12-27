@@ -4,9 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'incoming_order_screen.dart';
-import 'order_screen.dart';
+import 'biz_colors.dart';
+import 'order_navigation.dart';
+import 'order_presentation.dart' show eventActionLabel;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 enum _NtfFilter { all, orders, company, system }
 
@@ -14,26 +16,49 @@ enum _NtfFilter { all, orders, company, system }
 /// (Все / Заказы / Компания / Система), day sections (Сегодня/Вчера/дата),
 /// kind-tinted cards with medallion icons, HH:mm times and unread dots.
 /// The partner feed carries only booking events, so Компания/Система are
-/// honest empty tabs (no such source exists server-side); order numbers and
-/// payment amounts from the mock are likewise absent from the contract.
+/// honest empty tabs (no such source exists server-side); payment amounts from the
+/// mock are likewise absent from the contract. Order numbers come with the feed.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, required this.api});
+  const NotificationsScreen({super.key, required this.api, this.openBookingId});
+
+  /// Set when the screen is opened from a tapped push: the order it names is opened once the feed is shown.
+  final String? openBookingId;
   final OrdersApi api;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen> with LiveReload<NotificationsScreen> {
   Feed? _feed;
   bool _failed = false;
   bool _readAllLocal = false;
+  final _fresh = <Object>{};
   _NtfFilter _filter = _NtfFilter.all;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.notification, RealtimeTopics.order, RealtimeTopics.chat, RealtimeTopics.payment, RealtimeTopics.review};
+
+  /// New items are marked read only while the person is looking; dots of this visit stay.
+  @override
+  Future<void> liveReload() async {
+    final feed = await widget.api.notifications();
+    if (!mounted) return;
+    setState(() {
+      _fresh.addAll([for (final n in _feed?.items ?? const <FeedItem>[]) if (!n.read) n.id]);
+      if (feed.unread > 0) _readAllLocal = false;
+      _feed = feed;
+      _failed = false;
+    });
+    if (feed.unread > 0 && (ModalRoute.of(context)?.isCurrent ?? false)) await widget.api.markNotificationsRead();
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+    final id = widget.openBookingId;
+    if (id != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openBooking(id));
   }
 
   Future<void> _load() async {
@@ -65,14 +90,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() => _readAllLocal = true);
   }
 
-  bool _isUnread(FeedItem n) => !n.read && !_readAllLocal;
+  bool _isUnread(FeedItem n) => (!n.read || _fresh.contains(n.id)) && !_readAllLocal;
 
-  Future<void> _open(FeedItem item) async {
+  Future<void> _open(FeedItem item) => _openBooking(item.bookingId);
+
+  Future<void> _openBooking(String? bookingId) async {
     final s = Strings.of(context);
     Order? order;
     try {
       for (final o in await widget.api.list()) {
-        if (o.id == item.bookingId) order = o;
+        if (o.id == bookingId) order = o;
       }
     } catch (_) {
       order = null;
@@ -83,60 +110,77 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['actionFailed'])));
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => found.status == OrderStatus.pending
-            ? IncomingOrderScreen(order: found, api: widget.api)
-            : OrderScreen(order: found, api: widget.api),
-      ),
+    await openBusinessOrder(
+      context,
+      api: widget.api,
+      order: found,
+      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) await _load();
   }
 
   String _title(Strings s, FeedItem n) => switch (n.action) {
-        'create' => s['newOrderTitle'],
+        'create' => _numbered(s['newOrderTitle'], n),
         'confirm' => s['ntfTitleNeedsSpecialist'],
-        'complete' || 'completion_confirmed' => s['ntfTitleCompleted'],
+        'complete' || 'completion_confirmed' => _numbered(s['ntfTitleCompleted'], n),
+        // The shared feed helper does not know the payment events yet.
+        _ when n.action.startsWith('payment_') => _numbered(eventActionLabel(s, n.action), n),
         _ => describeFeedItem(n, (k) => s[k]),
+      };
+
+  /// Ref 15 puts the order number in the title of the new and completed cards.
+  String _numbered(String title, FeedItem n) => n.orderNumber == null ? title : '$title №${n.orderNumber}';
+
+  String _subtitle(Strings s, FeedItem n) => switch (n.action) {
+        'create' => s['ntfSubService'].replaceAll('{title}', n.serviceTitle),
+        'completion_confirmed' => s['ntfSubClientConfirmed'],
+        _ when n.action == 'complete' || n.action.startsWith('payment_') || n.orderNumber == null => n.serviceTitle,
+        _ => '№${n.orderNumber} · ${n.serviceTitle}',
       };
 
   ({IconData icon, Color medallionBg, Color iconColor, Color? cardBg}) _kind(FeedItem n) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return switch (n.action) {
+      _ when n.action.startsWith('payment_') => (
+          icon: Icons.payments_outlined,
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
+          cardBg: null,
+        ),
       'create' => (
           icon: Icons.event_available_outlined,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
       'complete' || 'completion_confirmed' || 'accept' => (
           icon: Icons.check_circle_outline,
-          medallionBg: dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7),
-          iconColor: const Color(0xFF16A34A),
+          medallionBg: dark ? const Color(0xFF123524) : BizColors.successSurface,
+          iconColor: BizColors.successStrong,
           cardBg: dark ? const Color(0xFF10231A) : const Color(0xFFEAF9F0),
         ),
       'confirm' => (
           icon: Icons.schedule_outlined,
-          medallionBg: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7),
+          medallionBg: dark ? BizColors.warningSurfaceDark : BizColors.warningSurface,
           iconColor: const Color(0xFFEA8A00),
           cardBg: dark ? const Color(0xFF2A2118) : const Color(0xFFFEF3E2),
         ),
       _ when n.action.startsWith('dispute_') => (
           icon: Icons.error_outline,
-          medallionBg: dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC),
-          iconColor: const Color(0xFFE5484D),
+          medallionBg: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
+          iconColor: BizColors.danger,
           cardBg: dark ? const Color(0xFF2A1E22) : const Color(0xFFFDF0F0),
         ),
       'review' => (
           icon: Icons.star_outline,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
       _ => (
           icon: Icons.notifications_outlined,
-          medallionBg: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          iconColor: const Color(0xFF7025EF),
+          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          iconColor: BizColors.brand,
           cardBg: null,
         ),
     };
@@ -159,7 +203,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? const Color(0xFF7025EF) : Colors.white, fontWeight: FontWeight.w700)),
+                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? BizColors.brand : Colors.white, fontWeight: FontWeight.w700)),
                 if (unreadDot && !selected)
                   Positioned(
                     top: -2,
@@ -168,7 +212,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       key: const Key('ntf-orders-dot'),
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
                     ),
                   ),
               ],
@@ -181,14 +225,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _filtersBar(Strings s) {
     final hasUnread = (_feed?.items ?? const []).any(_isUnread);
-    return SingleChildScrollView(
+    // Ref 15 spreads the pills over the full width; narrow or large-text screens scroll.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: [
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: constraints.maxWidth),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         _pill(s, _NtfFilter.all, s['disputeAll'], const Key('ntf-filter-all')),
         _pill(s, _NtfFilter.orders, s['ntfFilterOrders'], const Key('ntf-filter-orders'), unreadDot: hasUnread),
         _pill(s, _NtfFilter.company, s['ntfFilterCompany'], const Key('ntf-filter-company')),
         _pill(s, _NtfFilter.system, s['ntfFilterSystem'], const Key('ntf-filter-system')),
       ]),
+      ),
+    ),
     );
   }
 
@@ -222,8 +272,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title(s, n), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(n.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                    Text(_title(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(_subtitle(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colors.ink)),
                   ],
                 ),
               ),
@@ -238,7 +289,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       key: Key('notification-unread-${n.id}'),
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF43F5E)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
                     ),
                   ],
                 ],
@@ -261,7 +312,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // Day sections in feed order (newest first from the server).
     final sections = <(String, List<FeedItem>)>[];
     for (final item in filtered) {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final day = DateTime(item.at.year, item.at.month, item.at.day);
       final label = day == today

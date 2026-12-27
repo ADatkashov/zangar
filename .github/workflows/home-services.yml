@@ -2,9 +2,9 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml']
+    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml']
+    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,13 +16,13 @@ jobs:
       run:
         working-directory: services/home-services
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/wrapper-validation@v4
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Contract file is valid YAML
         run: |
           python3 -m pip install --quiet PyYAML==6.0.2
@@ -32,7 +32,7 @@ jobs:
           python3 -m pip install --quiet "PyJWT[crypto]==2.10.1"
           python3 -m unittest discover -s ops/fixture_tests -v
       - name: Unit, security and PostgreSQL integration tests
-        run: ./gradlew --no-daemon test bootJar
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar
       - name: Publish test summary
         if: always()
         run: |

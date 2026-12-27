@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../booking/models.dart';
 import '../ui/strings.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
-import 'details_screen.dart' show checkoutDetailsRoute;
+import 'checkout_routes.dart';
 import 'order_placed_screen.dart';
-import 'address_screen.dart' show checkoutAddressRoute;
+
+export 'checkout_routes.dart' show checkoutConfirmRoute;
 
 Widget _broken(BuildContext context, Object error, StackTrace? stack) => const Center(child: Icon(Icons.broken_image_outlined));
-
-const checkoutConfirmRoute = 'checkout/confirm';
 
 /// Confirmation (reference 32): a single page without the stepper and with a centered title —
 /// service card, address/date rows that jump back to their step, the still-editable task
@@ -41,6 +41,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
     final done = await _c.submit();
     if (!mounted) return;
     if (done == null) {
+      ZHaptics.error();
       // The error note sits at the top of the list (always built); jump there so a failed
       // submit from the pinned bar is actually seen.
       if (_scroll.hasClients) {
@@ -48,6 +49,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
       }
       return;
     }
+    ZHaptics.success();
     await Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(settings: const RouteSettings(name: 'checkout/placed'), builder: (_) => OrderPlacedScreen(result: done)),
       (route) => route.isFirst,
@@ -82,6 +84,33 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
         Icon(icon, size: u(44), color: c.accent),
         SizedBox(width: u(16)),
         Expanded(child: title),
+      ]),
+    );
+  }
+
+  /// Cost row: the price takes at most 45% of the row, so a big system font or a long translation wraps instead of overflowing.
+  Widget _estimateRow(BuildContext context, Strings s, ServiceOffer offer) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return LayoutBuilder(
+      builder: (context, box) => Row(children: [
+        SizedBox(width: u(56), child: Icon(Icons.account_balance_wallet_outlined, size: u(46), color: c.icon)),
+        SizedBox(width: u(22)),
+        Expanded(child: Text(s['coEstimateCost'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.25))),
+        InkWell(
+          key: const Key('confirm-price-info'),
+          onTap: () => _priceInfo(s['coPriceNote']),
+          customBorder: const CircleBorder(),
+          child: Padding(
+            padding: EdgeInsets.all(u(8)),
+            child: Icon(Icons.info_outline_rounded, size: u(40), color: c.hint),
+          ),
+        ),
+        SizedBox(width: u(8)),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+          child: Text(priceLabel(s, offer.priceType, offer.priceFromTenge), key: const Key('confirm-estimate'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
+        ),
       ]),
     );
   }
@@ -150,7 +179,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
             scrollController: _scroll,
             bar: ZCheckoutBar(label: sending ? s['coSending'] : s['coConfirmOrder'], busy: sending, onPressed: ready ? _confirm : null),
             children: [
-              ZCheckoutServiceCard(title: offer.title, subtitle: offer.summary, price: priceLabel(s, offer.priceType, offer.priceFromTenge), image: networkImage(offer.photoUrl)),
+              ZCheckoutServiceCard(inkPrice: true, title: offer.title, subtitle: offer.summary, price: priceLabel(s, offer.priceType, offer.priceFromTenge), image: networkImage(offer.photoUrl)),
               if (error != null) CheckoutNote(error, action: _c.submitState == SubmitState.failed ? s['coRetry'] : null, onAction: _c.submitState == SubmitState.failed ? _confirm : null),
               SizedBox(height: u(30)),
               ZCheckoutCard(children: [
@@ -202,7 +231,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(u(28), u(16), u(28), u(24)),
-                    child: Wrap(spacing: u(18), runSpacing: u(18), children: [
+                    child: SizedBox(width: double.infinity, child: Wrap(spacing: u(18), runSpacing: u(18), children: [
                       for (final p in _c.photos)
                         ZPhotoTile(
                           key: ValueKey('photo-${p.localId}'),
@@ -218,7 +247,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                         ),
                       if (_c.photos.length < maxPhotos)
                         ZAddPhotoTile(label: s['coAddPhoto'], tileWidth: 262, tileHeight: 150, onTap: sending ? null : () => _edit(checkoutDetailsRoute)),
-                    ]),
+                    ])),
                   ),
                 ],
               ),
@@ -231,22 +260,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        SizedBox(width: u(56), child: Icon(Icons.account_balance_wallet_outlined, size: u(46), color: c.icon)),
-                        SizedBox(width: u(22)),
-                        Expanded(child: Text(s['coEstimateCost'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink, height: 1.25))),
-                        InkWell(
-                          key: const Key('confirm-price-info'),
-                          onTap: () => _priceInfo(s['coPriceNote']),
-                          customBorder: const CircleBorder(),
-                          child: Padding(
-                            padding: EdgeInsets.all(u(8)),
-                            child: Icon(Icons.info_outline_rounded, size: u(40), color: c.hint),
-                          ),
-                        ),
-                        SizedBox(width: u(8)),
-                        Text(priceLabel(s, offer.priceType, offer.priceFromTenge), key: const Key('confirm-estimate'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                      ]),
+                      _estimateRow(context, s, offer),
                       SizedBox(height: u(8)),
                       Padding(
                         padding: EdgeInsets.only(left: u(78)),

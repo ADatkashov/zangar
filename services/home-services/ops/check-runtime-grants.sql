@@ -22,7 +22,7 @@ BEGIN
   FOREACH target IN ARRAY ARRAY[
     'partner'::regclass, 'partner_member', 'service_offer', 'booking_request', 'specialist', 'estimate', 'estimate_line',
     'booking_photo', 'review', 'dispute', 'service_category', 'booking_event',
-    'service_offer_image', 'offer_work', 'offer_specialist'
+    'service_offer_image', 'offer_work', 'offer_specialist', 'offer_addon', 'offer_view_daily', 'order_stage', 'order_work_note'
   ] LOOP
     FOREACH privilege IN ARRAY ARRAY['SELECT', 'INSERT'] LOOP
       IF NOT has_table_privilege(app, target, privilege) THEN
@@ -31,7 +31,9 @@ BEGIN
     END LOOP;
     IF has_table_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
        has_any_column_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
-       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+       has_table_privilege(app, target, 'DELETE') <> (target = 'estimate_line'::regclass) OR
+       has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
+      -- estimate_line is the one DELETE exception: a revised proposed estimate replaces its own lines (V65).
       RAISE EXCEPTION 'unexpected runtime table privileges on %', target;
     END IF;
   END LOOP;
@@ -52,9 +54,20 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on user_address';
   END IF;
 
-  IF NOT has_table_privilege(app, 'user_profile', 'SELECT,INSERT,UPDATE') OR
-     has_table_privilege(app, 'user_profile', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+  IF NOT has_table_privilege(app, 'user_profile', 'SELECT') OR NOT has_table_privilege(app, 'user_profile', 'INSERT') OR
+     NOT has_table_privilege(app, 'user_profile', 'UPDATE') OR NOT has_table_privilege(app, 'user_profile', 'DELETE') OR
+     has_table_privilege(app, 'user_profile', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_profile';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'user_avatar', 'SELECT') OR NOT has_table_privilege(app, 'user_avatar', 'INSERT') OR
+     NOT has_table_privilege(app, 'user_avatar', 'UPDATE') OR NOT has_table_privilege(app, 'user_avatar', 'DELETE') OR
+     has_table_privilege(app, 'user_avatar', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'SELECT') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'INSERT') OR
+     NOT has_table_privilege(app, 'account_deletion_request', 'UPDATE') OR
+     has_table_privilege(app, 'account_deletion_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on account tables';
   END IF;
 
   IF NOT has_table_privilege(app, 'user_notification_state', 'SELECT,INSERT,UPDATE') OR
@@ -80,6 +93,13 @@ BEGIN
   IF NOT has_table_privilege(app, 'support_request', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'support_request', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on support_request';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'control_support_note', 'SELECT') OR
+     NOT has_table_privilege(app, 'control_support_note', 'INSERT') OR
+     has_any_column_privilege(app, 'control_support_note', 'UPDATE') OR
+     has_table_privilege(app, 'control_support_note', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_support_note';
   END IF;
 
   IF NOT has_table_privilege(app, 'city', 'SELECT') OR
@@ -128,11 +148,26 @@ BEGIN
      NOT has_table_privilege(app, 'payment_method', 'SELECT') OR NOT has_table_privilege(app, 'payment_method', 'INSERT') OR
      NOT has_table_privilege(app, 'payment_method', 'UPDATE') OR NOT has_table_privilege(app, 'payment_method', 'DELETE') OR
      has_table_privilege(app, 'payment_method', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'payment_receipt', 'SELECT') OR NOT has_table_privilege(app, 'payment_receipt', 'INSERT') OR
+     has_any_column_privilege(app, 'payment_receipt', 'UPDATE') OR
+     has_table_privilege(app, 'payment_receipt', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'commission_rule', 'SELECT') OR NOT has_table_privilege(app, 'commission_rule', 'INSERT') OR
+     has_any_column_privilege(app, 'commission_rule', 'UPDATE') OR
+     has_table_privilege(app, 'commission_rule', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
      NOT has_table_privilege(app, 'payment_settlement', 'SELECT') OR NOT has_table_privilege(app, 'payment_settlement', 'INSERT') OR
      has_any_column_privilege(app, 'payment_settlement', 'UPDATE') OR
      has_table_privilege(app, 'payment_settlement', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
      RAISE EXCEPTION 'unexpected runtime privileges on payment tables';
   END IF;
+
+  FOREACH target IN ARRAY ARRAY['partner_payment_method','payment_return','payment_collector','payment_settings_audit']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'payment_settings_audit')
+       OR has_table_privilege(app,target,'DELETE') <> (target::text = 'payment_collector')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected direct payment privileges on %',target;
+    END IF;
+  END LOOP;
 
   IF NOT has_table_privilege(app, 'dispute_message', 'SELECT') OR NOT has_table_privilege(app, 'dispute_message', 'INSERT') OR
      has_any_column_privilege(app, 'dispute_message', 'UPDATE') OR
@@ -144,6 +179,20 @@ BEGIN
      NOT has_table_privilege(app, 'thread_photo', 'UPDATE') OR NOT has_table_privilege(app, 'thread_photo', 'DELETE') OR
      has_table_privilege(app, 'thread_photo', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on thread tables';
+  END IF;
+
+  FOREACH target IN ARRAY ARRAY['notification_device','notification_outbox','notification_preference','notification_cursor','notification_seen']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'notification_seen')
+       OR has_table_privilege(app,target,'DELETE') <> (target::text IN ('notification_device','notification_outbox'))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected notification privileges on %',target;
+    END IF;
+  END LOOP;
+
+  IF NOT has_table_privilege(app, 'control_order_policy', 'SELECT') OR NOT has_table_privilege(app, 'control_order_policy', 'UPDATE') OR
+     has_table_privilege(app, 'control_order_policy', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
   END IF;
 
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR

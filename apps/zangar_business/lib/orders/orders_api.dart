@@ -1,9 +1,9 @@
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
-import 'package:zangar_design/zangar_design.dart' show Feed;
+import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 
+import '../config.dart';
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -92,7 +92,7 @@ abstract class OrdersApi {
   Future<List<OrderSlot>> slots(String serviceId, DateTime day);
 
   /// Moves the order to another slot returned by [slots].
-  Future<Order> reschedule(String id, String slotStart);
+  Future<Order> reschedule(String id, String slotStart, String reason);
 
   /// Photos of the order that the specialist uploaded and the server confirmed (metadata only).
   Future<List<OrderPhoto>> photos(String id);
@@ -107,7 +107,12 @@ abstract class OrdersApi {
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
 class HttpOrdersApi implements OrdersApi {
-  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  Future<Map<String,dynamic>> report(String from,String to) async {
+    final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
+    return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
+  }
+
+  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
 
   final String baseUrl;
   final AuthorizedSend send;
@@ -434,6 +439,7 @@ class HttpOrdersApi implements OrdersApi {
     int amount(String key) => (j[key] as num?)?.toInt() ?? 0;
     return PartnerFinance(
       currency: (j['currency'] as String?) ?? 'KZT',
+      todayAverageTenge: j['todayAverageTenge'] as int?,
       todayRevenueTenge: amount('todayRevenueTenge'),
       totalPayableTenge: amount('totalPayableTenge'),
       succeededPayments: amount('succeededPayments'),
@@ -498,10 +504,10 @@ class HttpOrdersApi implements OrdersApi {
   }
 
   @override
-  Future<Order> reschedule(String id, String slotStart) async {
+  Future<Order> reschedule(String id, String slotStart, String reason) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/booking-requests/$id/reschedule')
       ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'slot': slotStart}));
+      ..body = jsonEncode({'slot': slotStart, 'reason': reason}));
     return _order(body as Map<String, dynamic>);
   }
 
@@ -576,11 +582,5 @@ class HttpOrdersApi implements OrdersApi {
         _ => throw OrdersApiException(200, 'unknown_status:$s'),
       };
 
-  static final _wallRe = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)');
-
-  static DateTime _wall(String iso) {
-    final m = _wallRe.firstMatch(iso);
-    if (m == null) throw const OrdersApiException(200, 'bad_time');
-    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), int.parse(m[4]!), int.parse(m[5]!));
-  }
+  static DateTime _wall(String iso) => CityTime.tryParse(iso) ?? (throw const OrdersApiException(200, 'bad_time'));
 }

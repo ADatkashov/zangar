@@ -1,5 +1,5 @@
 package kz.zangar.zangar_business
 
-import io.flutter.embedding.android.FlutterActivity
+import kz.zangar.device.InboxActivity
 
-class MainActivity : FlutterActivity()
+class MainActivity : InboxActivity("/business/inbox")

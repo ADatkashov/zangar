@@ -1,144 +1,24 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'decline_screen.dart';
-import 'incoming_order_screen.dart';
-import 'order_screen.dart';
+import 'order_filters.dart';
+import 'order_navigation.dart';
+import 'order_presentation.dart';
+import 'notifications_screen.dart';
 import 'specialist_picker.dart';
+import 'order_map_actions.dart';
+import 'queue_filter_pill.dart';
 import 'strings.dart';
+import 'queue_fact.dart';
+import '../realtime/live_reload.dart';
 
-ZStatusKind kindOf(OrderStatus s) => switch (s) {
-  OrderStatus.pending => ZStatusKind.pending,
-  OrderStatus.confirmed ||
-  OrderStatus.assigned ||
-  OrderStatus.accepted ||
-  OrderStatus.enRoute ||
-  OrderStatus.arrived => ZStatusKind.confirmed,
-  OrderStatus.inProgress => ZStatusKind.pending,
-  OrderStatus.completed => ZStatusKind.success,
-  OrderStatus.declined => ZStatusKind.declined,
-  OrderStatus.cancelled => ZStatusKind.danger,
-};
-
-/// The server's creation price snapshot, read as the server defines it: a `fixed` price is the amount,
-/// `from` is a floor. `negotiable`/`after_diagnostics` have no honest amount to show, and an older server
-/// sends nothing - both render as no price line rather than an invented number.
-String? priceText(Strings s, Order order) {
-  final amount = order.priceFrom;
-  if (amount == null) return null;
-  // Grouped like formatPrice (refs show «18 000 ₸»).
-  final digits = amount.toString();
-  final grouped = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(' ');
-    grouped.write(digits[i]);
-  }
-  return switch (order.priceType) {
-    'fixed' => '$grouped ₸',
-    'from' => '${s['priceFromPrefix']} $grouped ₸',
-    _ => null,
-  };
-}
-
-/// Structured cancellation category (B5): the only cancellation reason the partner side may see.
-String? cancelCategoryLabel(Strings s, Order order) {
-  final category = order.cancelReasonCategory;
-  if (category == null) return null;
-  final label = s['cancelCategory_$category'];
-  return '${s['cancelCategoryTitle']}: $label';
-}
-
-/// Countdown to the server decision deadline (B1), computed at build time and refreshed whenever
-/// the list reloads (pull-to-refresh / tab switch). Display only: the server auto-declines past
-/// the deadline regardless of this label.
-class DecisionDeadlineLabel extends StatelessWidget {
-  const DecisionDeadlineLabel({super.key, required this.deadline});
-  final DateTime deadline;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final remaining = deadline.difference(DateTime.now());
-    final expired = remaining.isNegative || remaining == Duration.zero;
-    final colors = ZangarColors.of(context);
-    final urgent = !expired && remaining <= const Duration(minutes: 5);
-    final String text;
-    if (expired) {
-      text = s['decisionExpired'];
-    } else {
-      final mm = remaining.inMinutes.toString().padLeft(2, '0');
-      final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-      text = '${s['decisionRemaining']} $mm:$ss';
-    }
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: expired || urgent ? colors.danger : colors.muted,
-      ),
-    );
-  }
-}
-
-/// Who cancelled the order, as the server's actor role. The consumer's free-text reason is never shown here.
-String cancelledByLabel(Strings s, Order order) => switch (order.cancelledBy) {
-  'consumer' => s['cancelledByConsumer'],
-  'business' => s['cancelledByBusiness'],
-  'pro' => s['cancelledByPro'],
-  'control' => s['cancelledByControl'],
-  _ => s['ntf_cancel'],
-};
-
-String actorLabel(Strings s, String role) => switch (role) {
-  'consumer' => s['actorConsumer'],
-  'business' => s['actorBusiness'],
-  'pro' => s['actorPro'],
-  'control' => s['actorControl'],
-  _ => s['actorSystem'],
-};
-
-/// History action names are the server's event actions; unknown ones fall back to the generic wording.
-String eventActionLabel(Strings s, String action) => switch (action) {
-  'create' => s['ntf_create'],
-  'confirm' => s['ntf_confirm'],
-  'decline' => s['ntf_decline'],
-  'cancel' => s['ntf_cancel'],
-  'auto_decline' => s['ntf_auto_decline'],
-  'assign' => s['ntf_assign'],
-  'accept' => s['ntf_accept'],
-  'depart' => s['ntf_depart'],
-  'arrive' => s['ntf_arrive'],
-  'start' => s['ntf_start'],
-  'complete' => s['ntf_complete'],
-  'reschedule' => s['ntf_reschedule'],
-  'estimate_proposed' => s['ntf_estimate_proposed'],
-  'estimate_approved' => s['ntf_estimate_approved'],
-  'estimate_rejected' => s['ntf_estimate_rejected'],
-  'estimate_withdrawn' => s['ntf_estimate_withdrawn'],
-  'review' => s['ntf_review'],
-  'completion_confirmed' => s['ntf_completion_confirmed'],
-  'dispute_opened' => s['ntf_dispute_opened'],
-  'dispute_resolved' || 'dispute_rejected' => s['ntf_dispute_decided'],
-  _ => s['ntf_generic'],
-};
-
-String statusLabel(Strings s, OrderStatus st) => switch (st) {
-  OrderStatus.pending => s['sPending'],
-  OrderStatus.confirmed => s['sConfirmed'],
-  OrderStatus.declined => s['sDeclined'],
-  OrderStatus.cancelled => s['sCancelled'],
-  OrderStatus.assigned => s['sAssigned'],
-  OrderStatus.accepted => s['sAccepted'],
-  OrderStatus.enRoute => s['sEnRoute'],
-  OrderStatus.arrived => s['sArrived'],
-  OrderStatus.inProgress => s['sInProgress'],
-  OrderStatus.completed => s['sCompleted'],
-};
+export 'order_presentation.dart';
 
 /// The company's request queue, read from the server (tenant resolved server-side). Open orders first, ordered by time.
 class QueueScreen extends StatefulWidget {
@@ -153,17 +33,27 @@ class QueueScreen extends StatefulWidget {
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
-enum _OrderFilter { all, newOrders, active, completed, cancelled }
-
-class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
+class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, LiveReload<QueueScreen> {
   Timer? _autoTimer;
   List<Order>? _orders;
   Object? _error;
   bool _loading = true;
   bool _working = false;
-  _OrderFilter _filter = _OrderFilter.all;
+  OrderFilter _filter = OrderFilter.all;
   String _query = '';
   final _search = TextEditingController();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership};
+
+  @override
+  bool get liveBusy => _working;
+
+  @override
+  Future<void> liveReload() => _silentLoad();
+
+  /// Bumped by every change, so a reload that started earlier cannot undo it.
+  int _revision = 0;
 
   @override
   void dispose() {
@@ -183,24 +73,13 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
 
   /// Timer/resume reload: keeps the current list on screen; a failure keeps the old data too
   /// (the next tick or a manual pull-to-refresh surfaces the honest error state).
-  void _silentLoad() {
-    if (_working || _orders == null) return;
-    _load(silent: true);
+  Future<void> _silentLoad() async {
+    if (_working) return liveMissed();
+    if (_orders != null) await _load(silent: true);
   }
 
-  bool _matchesFilter(Order order, [_OrderFilter? filter]) => switch (filter ??
-      _filter) {
-    _OrderFilter.all => true,
-    _OrderFilter.newOrders => order.status == OrderStatus.pending,
-    _OrderFilter.active => order.isOpen && order.status != OrderStatus.pending,
-    _OrderFilter.completed => order.status == OrderStatus.completed,
-    _OrderFilter.cancelled =>
-      order.status == OrderStatus.cancelled ||
-          order.status == OrderStatus.declined,
-  };
-
-  int _filterCount(List<Order> orders, _OrderFilter filter) =>
-      orders.where((o) => _matchesFilter(o, filter)).length;
+  int _filterCount(List<Order> orders, OrderFilter filter) =>
+      orders.where((o) => matchesOrderFilter(o, filter)).length;
 
   bool _matchesQuery(Order order) {
     final q = _query.trim().toLowerCase();
@@ -230,9 +109,10 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
         _error = null;
       });
     }
+    final revision = ++_revision;
     try {
       final orders = await widget.api.list();
-      if (!mounted) return;
+      if (!mounted || silent && revision != _revision) return;
       setState(() {
         _orders = orders;
         _loading = false;
@@ -251,12 +131,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     if (_working) return;
     // Pending requests open the dedicated incoming-order decision screen (ref 17);
     // everything else opens the order detail as before.
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => o.canDecide
-            ? IncomingOrderScreen(order: o, api: widget.api)
-            : OrderScreen(order: o, api: widget.api),
-      ),
+    await openBusinessOrder(
+      context,
+      api: widget.api,
+      order: o,
+      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) _load(); // the list always reflects the server
   }
@@ -269,6 +148,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
     try {
       final updated = await action();
       if (mounted && updated != null) {
+        _revision++;
         setState(
           () => _orders = [
             for (final order in _orders!)
@@ -372,11 +252,12 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
   Widget _filters(Strings s) {
     final orders = _orders!;
     final labels = {
-      _OrderFilter.all: s['orderTabAll'],
-      _OrderFilter.newOrders: s['orderTabNew'],
-      _OrderFilter.active: s['orderTabActive'],
-      _OrderFilter.completed: s['orderTabCompleted'],
-      _OrderFilter.cancelled: s['orderTabCancelled'],
+      OrderFilter.all: s['orderTabAll'],
+      OrderFilter.newOrders: s['orderTabNew'],
+      OrderFilter.inWork: s['orderTabInWork'],
+      OrderFilter.waiting: s['orderTabWaiting'],
+      OrderFilter.completed: s['orderTabCompleted'],
+      OrderFilter.cancelled: s['orderTabCancelled'],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,8 +275,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final filter in _OrderFilter.values) ...[
-                _FilterPill(
+              for (final filter in OrderFilter.values) ...[
+                QueueFilterPill(
                   key: Key('orders-filter-${filter.name}'),
                   label: labels[filter]!,
                   count: _filterCount(orders, filter),
@@ -466,7 +347,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
       );
     }
     final visible = orders
-        .where((o) => _matchesFilter(o) && _matchesQuery(o))
+        .where((o) => matchesOrderFilter(o, _filter) && _matchesQuery(o))
         .toList();
     if (visible.isEmpty) {
       return ZEmptyState(
@@ -508,7 +389,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
             border: Border.all(color: colors.outline.withValues(alpha: .5)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x142A0C8C),
+                color: BizColors.shadow,
                 blurRadius: 12,
                 offset: Offset(0, 3),
               ),
@@ -558,16 +439,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                        const SizedBox(height: 4),
-                        _QueueFact(
-                          icon: Icons.location_on_outlined,
-                          value: order.address,
-                        ),
-                        const SizedBox(height: 2),
-                        _QueueFact(
-                          icon: Icons.calendar_today_outlined,
-                          value: formatWhen(s.lang, order.slot),
-                        ),
                       ],
                     ),
                   ),
@@ -606,11 +477,20 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         ],
-                        Icon(Icons.chevron_right, color: colors.muted),
                       ],
                     ),
                   ),
+                  SizedBox(height: 52, child: Icon(Icons.chevron_right, color: colors.muted)),
                 ],
+              ),
+              // Full width under the title, so a long address is not squeezed by the price column.
+              Padding(
+                padding: const EdgeInsets.only(left: 62, top: 4),
+                child: QueueFact(icon: Icons.location_on_outlined, value: order.address),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 62, top: 2),
+                child: QueueFact(icon: Icons.calendar_today_outlined, value: formatDayTime(s, order.slot)),
               ),
               if (order.canDecide && order.decisionDeadline != null) ...[
                 const SizedBox(height: ZSpace.xs),
@@ -621,7 +501,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
               ],
               if (order.customerName != null) ...[
                 const SizedBox(height: ZSpace.xs),
-                _QueueFact(
+                QueueFact(
                   icon: Icons.person_outline,
                   value: order.customerName!,
                 ),
@@ -698,105 +578,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver {
                   child: Text(s['assign']),
                 ),
               ],
+              if (order.isOpen) OrderMapActions(order: order),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    super.key,
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = selected ? const Color(0xFF5B21D9) : Colors.white;
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: Material(
-          color: selected ? Colors.white : Colors.white.withValues(alpha: .16),
-          borderRadius: BorderRadius.circular(22),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFEDE3FE)
-                          : Colors.white.withValues(alpha: .18),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      child: Text(
-                        '$count',
-                        style: TextStyle(
-                          color: fg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QueueFact extends StatelessWidget {
-  const _QueueFact({required this.icon, required this.value});
-
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ZangarColors.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: colors.primary),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          child: Text(value, style: TextStyle(color: colors.muted)),
-        ),
-      ],
     );
   }
 }

@@ -1,0 +1,5 @@
+# Screen 14 - New assigned order notification on Home
+Reference `WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg`; capture `capture home states` (pro14), 450x800 headless render (not device/DEV).
+Round 1 (before): major - the banner was missing in the capture state (no unread notification) and, when shown, counters + "Ближайший заказ" sat between banner and card.
+Round 2 (after): the state is "assigned order + unread notification": banner "Новый заказ" directly followed by the detailed card (pill "Назначен вам", number, tool tile + title, address/date/time rows, Принять заказ, Открыть детали); counters are hidden in this state as in the reference. Accept opens the order (confirmation dialog lives there, ref 22).
+Kept deviations: Home header follows the first variant (ref 10: heading + silhouette avatar + availability card) instead of the ref 14 header ("Здравствуйте, Асан!" with photo and status chip) per AGENTS.md; no job description text in the API (tile shows the title only); duration "(≈ 2 ч)" not shown; real address/date.

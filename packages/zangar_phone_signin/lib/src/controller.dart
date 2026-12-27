@@ -103,6 +103,7 @@ class PhoneSignInController extends ChangeNotifier {
       _challenge = await requestCode(phone);
       if (resend) _codeError = null;
     } on NativeSignInException catch (e) {
+      _logFailure('request', e);
       if (e.needsBrowser) {
         browser = true;
       } else if (resend) {
@@ -143,6 +144,7 @@ class PhoneSignInController extends ChangeNotifier {
       _phone = null;
       signedIn = true;
     } on NativeSignInException catch (e) {
+      _logFailure('verify', e);
       if (e.needsBrowser) {
         browser = true;
       } else {
@@ -181,6 +183,12 @@ class PhoneSignInController extends ChangeNotifier {
     _codeError = null;
     _phoneError = null;
     _set(PhoneSignInPhase.phone);
+  }
+
+  /// One logcat line (tag `flutter`) for a refused step, so a DEV capture can tell a timeout from a 400 or a 502. The detail is a
+  /// status, an error code or an exception type: never a number, a code or a token.
+  void _logFailure(String step, NativeSignInException e) {
+    debugPrint('zangar-signin $step failed: ${e.kind.name}${e.detail == null ? '' : ' (${e.detail})'}');
   }
 
   Future<void> _fallToBrowser() async {

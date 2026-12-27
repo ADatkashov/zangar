@@ -1,0 +1,21 @@
+name: zangar_calendar
+description: Native event editor for confirmed bookings in Client and Pro.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  zangar_design:
+    path: ../zangar_design
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: kz.zangar.zangar_calendar
+        pluginClass: ZangarCalendarPlugin
+      ios:
+        pluginClass: ZangarCalendarPlugin

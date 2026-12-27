@@ -1,21 +1,25 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../booking/scope.dart' show BookingScope;
-import '../checkout/checkout_common.dart' show networkImage, whenLabel;
+import 'order_service_card.dart';
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
+import '../ui/ref_colors.dart';
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import '../payments/payment_screen.dart';
+import '../payments/order_payment_entry.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
+import 'history_placeholder.dart';
+import 'master_location_card.dart';
+import 'order_destination.dart';
 import 'order_photos.dart';
+import 'order_review_summary.dart';
 import 'order_sheets.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
@@ -35,6 +39,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   OrderDetailController? _ctl;
   List<OrderDocument>? _docs;
   String _lang = '';
+  PaymentIntent? _payment;
+  int _events = 0;
 
   @override
   void didChangeDependencies() {
@@ -44,7 +50,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (_ctl == null) {
       _ctl = OrderDetailController(scope.api, widget.orderId, pollInterval: scope.detailPoll)
         ..lang = lang
+        ..addListener(_watchEvents)
         ..startPolling();
+      unawaited(_loadPayment());
       unawaited(_ctl!.load());
       unawaited(_loadDocs());
     } else if (lang != _lang) {
@@ -59,7 +67,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       final d = await OrdersScope.of(context).api.orderDocuments(widget.orderId);
       if (mounted) setState(() => _docs = d);
     } on Object {
-      if (mounted) setState(() => _docs = const []);
+      if (mounted && _docs == null) setState(() => _docs = const []); // a failed re-read keeps the list
     }
   }
 
@@ -141,7 +149,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _openWorkResult(OrderDetailData d) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => WorkResultScreen(detail: d, onConfirm: () => _confirm(d), onDispute: () => _dispute(d))),
+      MaterialPageRoute<void>(builder: (_) => ListenableBuilder(listenable: _ctl!, builder: (_, _) => WorkResultScreen(detail: _ctl!.detail ?? d, onConfirm: () => _confirm(d), onDispute: () => _dispute(d)))),
     );
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
@@ -156,26 +164,33 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Future<void> _openPayment(OrderDetailData d) async {
-    final api = OrdersScope.of(context).api;
-    final paymentsApi = api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
-    final s = Strings.of(context);
-    final now = BookingScope.of(context).now();
-    final card = d.card;
-    final minutes = card.slotEnd?.difference(card.slot).inMinutes ?? 60;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => PaymentScreen(
-        api: paymentsApi,
-        orderId: card.id,
-        orderNumber: card.orderNumber,
-        amountTenge: card.finalPrice ?? 0,
-        serviceTitle: card.serviceTitle,
-        serviceCategory: card.category,
-        slotLabel: whenLabel(s, card.slot, minutes, DateTime(now.year, now.month, now.day)),
-        streetLabel: [card.street, if (card.apartment.trim().isNotEmpty) '${s['apartment']} ${card.apartment.trim()}'].join(', '),
-        imageUrl: card.imageUrl,
-      ),
-    ));
-    if (mounted) unawaited(_ctl!.load(silent: true));
+    await openOrderPayment(context, orderPaymentsApi(OrdersScope.of(context).api), d.card);
+    if (!mounted) return;
+    unawaited(_loadPayment());
+    unawaited(_ctl!.load(silent: true));
+  }
+
+  Future<void> _loadPayment() async {
+    try {
+      final p = await orderPaymentsApi(OrdersScope.of(context).api).orderPayment(widget.orderId);
+      if (mounted) setState(() => _payment = p);
+    } on Object {
+      // A failed re-read keeps what is shown.
+    }
+  }
+
+  /// A realtime signal about this order: everything is re-read quietly.
+  Future<void> _live() async {
+    if (_ctl!.busy) return; // the action re-reads when it ends
+    unawaited(_loadPayment());
+    unawaited(_loadDocs());
+    await _ctl!.load(silent: true);
+  }
+
+  void _watchEvents() { // a new server event (the business answered) makes the payment state stale
+    final count = _ctl?.detail?.events.length ?? 0;
+    if (_events != 0 && count != _events) unawaited(_loadPayment());
+    _events = count;
   }
 
   Future<void> _estimate(OrderDetailData d) async {
@@ -199,7 +214,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final ctl = _ctl!;
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, bookingId: widget.orderId, onRefresh: _live, child: Scaffold(
       key: const Key('order-history'),
       backgroundColor: c.page,
       body: LayoutBuilder(builder: (context, box) {
@@ -217,7 +232,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ZCheckoutHeader(title: s['orHTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
-                          ? _Placeholder(ctl: ctl)
+                          ? HistoryPlaceholder(ctl: ctl)
                           : RefreshIndicator(
                               onRefresh: () => ctl.load(silent: true),
                               child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: u(40)), children: _content(context, d, ctl)),
@@ -231,7 +246,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           }),
         );
       }),
-    );
+    ));
   }
 
   List<Widget> _content(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
@@ -243,15 +258,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final terminal = o.tab != OrdersTab.active;
     return [
       SizedBox(height: u(20)),
-      _ServiceCard(order: o),
+      OrderServiceCard(order: o),
+      if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
-        _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), onDisputeThread: () => _openDisputeThread(d)),
+        _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
+      if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
       OrderSectionTitle(s['orHPhotos']),
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
       OrderSectionTitle(s['orHDocs']),
       _Documents(docs: _docs, onEstimate: () => _estimate(d)),
-      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), _ReviewSummary(review: d.review!)],
+      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
       if (d.actions.review)
         Padding(padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0), child: GradientPill(key: const Key('history-rate'), label: s['orHRateCta'], icon: Icons.star_rounded, onPressed: () => _rate(d))),
       SizedBox(height: u(10)),
@@ -280,74 +297,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 }
 
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.ctl});
-  final OrderDetailController ctl;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    if (ctl.loading) return Center(key: const Key('history-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(u(60)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(ctl.notFound ? Icons.search_off_rounded : Icons.cloud_off_rounded, color: c.hint, size: u(120)),
-          SizedBox(height: u(20)),
-          Text(ctl.notFound ? s['orHNotFound'] : s['orHLoadFailed'], key: const Key('history-error'), textAlign: TextAlign.center, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink)),
-          if (!ctl.notFound) ...[SizedBox(height: u(24)), GradientPill(key: const Key('history-retry'), label: s['retry'], compact: true, onPressed: ctl.load)],
-        ]),
-      ),
-    );
-  }
-}
-
-/// Compact header card (ref 11): service photo, title, category, order number and the status
-/// pill. Slot/address/price live on the orders list and in the contact sheet.
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.order});
-  final OrderCardData order;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final o = order;
-    final img = networkImage(o.imageUrl, cacheKey: 'order-${o.id}-${o.serviceId}');
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Container(
-        key: const Key('history-service-card'),
-        padding: EdgeInsets.all(u(26)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRRect(borderRadius: BorderRadius.circular(u(24)), child: SizedBox(width: u(150), height: u(130), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(52))))),
-          SizedBox(width: u(20)),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(29), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-              if (o.category != null) Text(o.category!, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), color: c.accent)),
-              SizedBox(height: u(6)),
-              Text(s['orNumber'].replaceAll('{n}', o.orderNumber), key: const Key('history-number'), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink)),
-              SizedBox(height: u(10)),
-              Align(alignment: Alignment.centerRight, child: OrderStatusBadge(status: o.status)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 class _CompletionBlock extends StatelessWidget {
-  const _CompletionBlock({required this.detail, required this.busy, required this.onWorkResult, required this.onDispute, required this.onEstimate, required this.onPay, required this.onDisputeThread});
+  const _CompletionBlock({required this.detail, required this.busy, required this.onWorkResult, required this.onDispute, required this.onEstimate, required this.onPay, required this.payLabel, required this.onDisputeThread});
   final OrderDetailData detail;
   final bool busy;
   final VoidCallback onWorkResult;
   final VoidCallback onDispute;
   final VoidCallback onEstimate;
   final VoidCallback onPay;
+  final String payLabel;
   final VoidCallback onDisputeThread;
   @override
   Widget build(BuildContext context) {
@@ -389,7 +347,7 @@ class _CompletionBlock extends StatelessWidget {
           if (a.dispute) ...[SizedBox(height: u(14)), ZSoftButton(buttonKey: const Key('history-dispute'), label: s['orHDispute'], onPressed: onDispute)],
           if (detail.completionConfirmedAt != null && (detail.card.finalPrice ?? 0) > 0) ...[
             SizedBox(height: u(14)),
-            GradientPill(key: const Key('history-pay'), label: s['orHPay'], compact: true, onPressed: onPay),
+            GradientPill(key: const Key('history-pay'), label: payLabel, compact: true, onPressed: onPay),
           ],
         ]),
       ),
@@ -408,6 +366,7 @@ class _Timeline extends StatelessWidget {
     'create', 'confirm', 'decline', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete', 'cancel', 'reschedule',
     'estimate_proposed', 'estimate_approved', 'estimate_rejected', 'estimate_withdrawn', 'completion_confirmed', 'dispute_opened',
     'dispute_resolved', 'dispute_rejected', 'review',
+    'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
   };
 
   @override
@@ -444,7 +403,7 @@ class _Timeline extends StatelessWidget {
             return t == null ? null : s['orEvNewTime'].replaceAll('{t}', dateTimeText(s, t));
           }(),
         'assign' => s['orEvMaster'].replaceAll('{n}', d),
-        'cancel' => s['orEvReason'].replaceAll('{r}', d),
+        'cancel' || 'payment_rejected' || 'payment_return_rejected' => s['orEvReason'].replaceAll('{r}', d),
         _ => null,
       };
       if (fromDetail != null) return fromDetail;
@@ -468,7 +427,7 @@ class _Row extends StatelessWidget {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected';
+    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected' || event.code == 'payment_rejected' || event.code == 'payment_return_rejected';
     final ring = highlighted && !bad;
     return Semantics(
       container: true,
@@ -493,7 +452,7 @@ class _Row extends StatelessWidget {
                     child: Container(width: u(18), height: u(18), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
                   )
                 else
-                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? const Color(0xFFD93A3A) : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
+                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? refDangerSoft : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
                 if (!last) Expanded(child: Container(width: u(4), color: c.dotIdle)),
               ]),
             ),
@@ -560,33 +519,6 @@ class _Documents extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
         child: Column(children: [row('estimate', s['orHDocEstimate']), Divider(height: 1, color: c.cardBorder), row('completion_act', s['orHDocAct'])]),
-      ),
-    );
-  }
-}
-
-class _ReviewSummary extends StatelessWidget {
-  const _ReviewSummary({required this.review});
-  final OrderReviewData review;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final crit = [if (review.punctual) s['rvCritPunctual'], if (review.quality) s['rvCritQuality'], if (review.tidy) s['rvCritTidy']];
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Container(
-        key: const Key('history-review'),
-        padding: EdgeInsets.all(u(28)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(46), color: const Color(0xFFF5A623))]),
-          SizedBox(height: u(8)),
-          Text(review.published ? s['orReviewPublished'] : s['orReviewPending'], style: zHomeText(size: u(26), weight: FontWeight.w700, color: c.hint)),
-          if (review.comment != null && review.comment!.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(10)), child: Text(review.comment!, style: zHomeText(size: u(30), color: c.ink, height: 1.35))),
-          if (crit.isNotEmpty) Padding(padding: EdgeInsets.only(top: u(10)), child: Text(s['rvCriteriaDone'].replaceAll('{c}', crit.join(', ')), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
-        ]),
       ),
     );
   }

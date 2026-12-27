@@ -1,15 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../booking/booking_transport.dart' show BookingApiException;
 import '../booking/models.dart';
+import '../shell/city_api.dart';
 import 'home_api.dart';
 import 'home_models.dart';
+import 'offline_categories.dart';
 
-/// State of the Home screen. All data comes from the server; nothing is persisted on the phone (favourites live in PostgreSQL, so they
+/// State of the Home screen. All data comes from the server; only guest category labels are cached offline (favourites live in PostgreSQL, so they
 /// survive a restart and follow the account). A favourite tap is shown at once and rolled back when the server refuses it.
 class HomeController extends ChangeNotifier {
-  HomeController(this._api);
+  HomeController(this._api, {this._offline, this._guestCities, this._guestRecent, this._isGuest = _never});
 
+  static bool _never() => false;
+
+  final OfflineCategories? _offline;
+  CategorySnapshot? _snapshot;
+  CategorySnapshot? get snapshot => _isGuest() ? _snapshot : null;
   final HomeApi _api;
+  final GuestCityStore? _guestCities;
+  final GuestRecentStore? _guestRecent;
+  final bool Function() _isGuest;
+  CityOption? _chosen; // picked in this session and not yet echoed by the server
+  bool _cityOfPreviousSession = false;
   HomeData? _data;
   bool _loading = false;
   Object? _error;
@@ -26,33 +41,143 @@ class HomeController extends ChangeNotifier {
   HomeData? get data => _data;
   bool get loading => _loading;
 
+  /// The city every catalog request is made for. Null: not known yet, and the server applies the profile's city.
+  String? get citySlug => _chosen?.slug ?? _guestCity ?? (_cityOfPreviousSession ? null : _data?.city.slug);
+  String? get cityName => _data?.city.name ?? _chosen?.name;
+  String? get _guestCity => _isGuest() ? _guestCities?.guestCity : null;
+
   /// The last load failed. Data from an earlier successful load stays visible (stale but real) next to the error.
   Object? get error => _error;
   bool get favoriteFailed => _favoriteFailed;
   void ackFavoriteFailure() => _favoriteFailed = false;
 
+  /// Re-reads what is shown without a loading or stale state (realtime). Does nothing before the first answer.
+  Future<void> refreshSilently() async {
+    if (_data != null) await load(_lang ?? 'ru', silent: true);
+  }
+
   /// Loads (or reloads) in [lang]. A newer call wins over an older one still in flight.
-  Future<void> load(String lang) async {
+  Future<void> load(String lang, {bool silent = false}) async {
     final mine = ++_generation;
-    _touched.clear();
+    _touched.removeWhere((id) => !_inFlight.contains(id)); // a write still on its way stays the newest truth
     _lang = lang;
-    _loading = true;
-    _error = null;
-    notifyListeners();
+    if (!silent) {
+      _snapshot = null;
+      _loading = true;
+      _error = null;
+      notifyListeners();
+    }
     try {
-      final d = await _api.home(lang);
+      final d = await _fetch(lang);
       if (mine != _generation) return;
+      unawaited(_offline?.save(d, lang, _guestCity));
       // A tap made after this read began is newer than the response: keep what the user chose.
       _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
-      _data = _touched.isEmpty ? d : d.copyWith(popular: [for (final p in d.popular) _touched.contains(p.id) ? p.withFavorite(_latest[p.id] ?? p.favorite) : p]);
+      _chosen = null; // the answer names the city from here on
+      _cityOfPreviousSession = false;
+      _data = d.withFavorites({for (final id in _touched) id: ?_latest[id]});
+      _snapshot = null;
+      _error = null;
     } on Object catch (e) {
       if (mine != _generation) return;
-      _error = e;
+      if (_data == null && _guestCity != null && _offline != null) {
+        final city = _guestCity;
+        final cached = await _offline.fallback(e, lang, city);
+        if (mine != _generation) return;
+        if (city == _guestCity) _snapshot = cached;
+      }
+      if (!silent) _error = e;
     } finally {
       if (mine == _generation) {
         _loading = false;
         notifyListeners();
       }
+    }
+  }
+
+  List<String> get _recentOfGuest => _isGuest() ? _guestRecent?.guestRecent ?? const [] : const [];
+
+  Future<HomeData> _fetch(String lang) async {
+    final city = _guestCity;
+    final api = _api;
+    final recent = _recentOfGuest;
+    Future<HomeData> read(String? city) {
+      if (api is HomeBrowseApi && recent.isNotEmpty) return api.homeWithRecent(lang, city, recent);
+      return city != null && api is GuestHomeApi ? api.homeInCity(lang, city) : api.home(lang);
+    }
+
+    if (city == null) return read(null);
+    try {
+      return await read(city);
+    } on BookingApiException catch (e) {
+      if (e.code != 'city_not_found') rethrow;
+      await _guestCities!.setGuestCity(null);
+      return read(null);
+    }
+  }
+
+  /// [citySlug], asking Home first when nothing has said it yet.
+  Future<String?> knownCity() async {
+    await null; // callers may be inside a build
+    if (citySlug == null) await refresh();
+    return citySlug;
+  }
+
+  /// Applies a city the picker has saved: it counts at once, whether or not Home can be reloaded, and the
+  /// previous city's content is not shown under it.
+  Future<void> selectCity(CityOption city) async {
+    _snapshot = null;
+    _chosen = city;
+    if (_data?.city.slug != city.slug) _data = null;
+    if (_isGuest()) await _guestCities?.setGuestCity(city.slug);
+    await refresh();
+  }
+
+  /// A guest signed in: what is on screen was answered for the guest, so ask again for the account.
+  void sessionStarted() {
+    _chosen = null;
+    _cityOfPreviousSession = true;
+    final lang = _lang;
+    if (lang != null) unawaited(load(lang));
+  }
+
+  HomeBrowseApi? get _browse => _api is HomeBrowseApi ? _api : null;
+
+  /// One block in full, for the "All" screen; null when this build's backend cannot page it.
+  Future<HomeSectionPage>? section(String key, {required String lang, required int page}) =>
+      _browse?.section(key, lang: lang, city: citySlug, page: page, recent: _recentOfGuest);
+
+  Future<HomeMasterProfile>? master(String id, {required String lang}) => _browse?.master(id, lang: lang, city: citySlug);
+
+  /// A service was opened: remembered for "recently viewed", on the phone for a guest. Never disturbs what the user is doing.
+  Future<void> viewed(String serviceId) async {
+    try {
+      if (_isGuest()) {
+        await _guestRecent?.addGuestRecent(serviceId);
+      } else {
+        await _browse?.recordView(serviceId);
+      }
+    } on Object {
+      // History is a convenience: a failure to record it is not worth an error message.
+    }
+  }
+
+  /// Marks or unmarks a master; shown at once and put back when the server refuses.
+  Future<bool> setMasterFavorite(String masterId, bool favorite) async {
+    final api = _browse;
+    if (api == null) return false;
+    final epoch = _epoch;
+    _data = _data?.withMasterFavorite(masterId, favorite);
+    notifyListeners();
+    try {
+      await api.setMasterFavorite(masterId, favorite);
+      return true;
+    } on Object {
+      if (epoch != _epoch) return false;
+      _data = _data?.withMasterFavorite(masterId, !favorite);
+      _favoriteFailed = true;
+      notifyListeners();
+      return false;
     }
   }
 
@@ -67,7 +192,7 @@ class HomeController extends ChangeNotifier {
     final d = _data;
     // A service that is not in the popular list (opened from the catalog or a banner) passes the value its screen shows.
     // The screen that passes [current] shows the freshest server value, so it wins over Home's possibly older cached copy.
-    final shown = current ?? d?.popular.where((p) => p.id == serviceId).firstOrNull?.favorite;
+    final shown = current ?? d?.favoriteOf(serviceId);
     if (shown == null) return;
     final wanted = !shown;
     // With no write in flight, what the screen shows is the best known server state: rebase on it (a stale baseline would make the
@@ -120,12 +245,13 @@ class HomeController extends ChangeNotifier {
 
   void _set(String id, bool favorite) {
     final d = _data;
-    if (d != null) _data = d.copyWith(popular: [for (final p in d.popular) p.id == id ? p.withFavorite(favorite) : p]);
+    if (d != null) _data = d.withFavorites({id: favorite});
     notifyListeners();
   }
 
   void clear() {
     _generation++;
+    _snapshot = null;
     _epoch++;
     _favoriteFailed = false;
     _confirmed.clear();
@@ -134,6 +260,8 @@ class HomeController extends ChangeNotifier {
     _touched.clear();
     _inFlight.clear();
     _data = null;
+    _chosen = null;
+    _cityOfPreviousSession = false;
     _error = null;
     _loading = false;
     notifyListeners();

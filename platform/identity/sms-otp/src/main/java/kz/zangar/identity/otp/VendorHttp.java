@@ -58,7 +58,7 @@ final class VendorHttp {
 
     private static final Pattern SIX_DIGITS = Pattern.compile("(?<![0-9])([0-9]{6})(?![0-9])");
 
-    /** The one OTP code inside a {@link SmsProvider#send} text ("ZANGAR: 123456. ..."). Never logged by callers. */
+    /** The one OTP code inside a {@link SmsProvider#send} text (see {@link OtpMessages}). Never logged by callers. */
     static String extractCode(String text) {
         if (text == null) return null;
         Matcher m = SIX_DIGITS.matcher(text);

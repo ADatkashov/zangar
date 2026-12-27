@@ -1,0 +1,16 @@
+name: zangar_realtime
+description: Shared realtime channel of the four ZANGAR apps (STOMP over WebSocket, ADR-021). Signals say what changed; screens re-read it over REST. Reconnect, token renewal, replay, de-duplication and the polling fallback live here.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  stomp_dart_client: ^3.0.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  fake_async: ^1.3.0

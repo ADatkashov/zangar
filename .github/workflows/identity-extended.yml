@@ -21,6 +21,7 @@ on:
       - 'platform/identity/sms-otp/**'
       - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
       - '.github/workflows/identity-extended.yml'
+      - 'scripts/ci/retry_infra.py'
       - '.github/actions/identity-stack/**'
 permissions:
   contents: read
@@ -33,9 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/identity-stack
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: '22'}
       - name: Playwright E2E (mobile/desktop, light/dark, ru/kk/en, axe accessibility)
         run: |
@@ -47,7 +48,8 @@ jobs:
         run: |
           set -a; . platform/identity/local/.env; set +a
           cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules KC_ADMIN_USER="$KC_ADMIN_USER" KC_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" node passkey.js
-      - uses: actions/upload-artifact@v4
+          cd "$GITHUB_WORKSPACE/platform/identity/tests/e2e" && NODE_PATH=/tmp/e2e/node_modules KC_ADMIN_USER="$KC_ADMIN_USER" KC_ADMIN_PASSWORD="$KC_ADMIN_PASSWORD" node passkey_app.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: identity-login-screenshots
@@ -61,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/identity-stack
       - name: Operational tests
         run: |
@@ -75,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/identity-stack
       - name: Resource server, token validation and Keycloak outage
         working-directory: templates/spring-service
@@ -84,7 +86,7 @@ jobs:
           pgpw=$(openssl rand -hex 16); echo "::add-mask::$pgpw"
           docker run -d --name pgref --network host -e POSTGRES_PASSWORD="$pgpw" -e POSTGRES_DB=ref postgres:16
           for i in $(seq 1 30); do docker exec pgref pg_isready -U postgres -d ref && break; sleep 1; done; sleep 2
-          for i in 1 2 3 4; do ./gradlew --no-daemon bootJar -x test && break; sleep $((i * 15)); done
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon bootJar -x test
           DB_URL=jdbc:postgresql://localhost:5432/ref MIGRATION_USER=postgres MIGRATION_PASSWORD="$pgpw" SPRING_PROFILES_ACTIVE=migrate java -jar build/libs/service.jar
           DB_URL=jdbc:postgresql://localhost:5432/ref DB_USER=postgres DB_PASSWORD="$pgpw" PORT=8081 \
             OIDC_ISSUER=http://localhost:8180/realms/zangar-local OIDC_AUDIENCE=zangar-api \
@@ -108,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/identity-stack
       - name: Recreate Keycloak with the Render Free limits (realm already applied; data stays in PostgreSQL)
         run: |
@@ -134,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/identity-stack
       - name: Recreate Keycloak with the guard ON and a per-run secret
         run: |

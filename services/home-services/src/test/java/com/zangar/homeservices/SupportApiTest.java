@@ -1,12 +1,6 @@
 package com.zangar.homeservices;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.zangar.homeservices.booking.PhotoStorage;
+import com.zangar.homeservices.media.domain.PhotoStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +15,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Support requests end to end: customer creates (idempotent), Control answers once, customer reads the reply; ownership, limit, roles. */
 @SpringBootTest
@@ -159,6 +158,12 @@ class SupportApiTest extends IntegrationBase {
         STORED.add("support-photos/" + id + "/" + pid);
         mvc.perform(post("/api/v1/me/support-requests/" + id + "/photos/" + pid + "/confirm").with(BookingApiTest.as(u, "consumer")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("uploaded"));
+        String other = user();
+        String photoPath = "/support-requests/" + id + "/photos/" + pid;
+        mvc.perform(post("/api/v1/me" + photoPath + "/confirm").with(BookingApiTest.as(other, "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("support_request_not_found"));
+        mvc.perform(get("/api/v1/control" + photoPath + "/view").with(BookingApiTest.as(u, "consumer")))
+                .andExpect(status().isForbidden());
         // an unknown photo refuses the whole message (nothing is kept)
         mvc.perform(post("/api/v1/me/support-requests/" + id + "/messages").with(BookingApiTest.as(u, "consumer")).contentType("application/json")
                 .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Смотрите фото\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}"))

@@ -1,0 +1,4 @@
+# Screen 15 — Order confirmation (ref `11.09.51 (10).jpeg`) — headless render
+Rounds: 2 (k3 → c1). Composition matched (service card, address+date card, description, photos, estimate, Send). Fixed: price in ink on this screen (`ZCheckoutServiceCard.inkPrice`, default unchanged so checkout details keeps the accent price as its ref), add-photo tile left-aligned in the photo card.
+Kept deviations: fixture service has no photo (placeholder) and no attached photos; fixture date/price differ from the ref's demo values; extra note «Выбранное время — пожелание…» is a business rule (slot is a wish until partner confirms) and stays; description box is taller than ref's single-line box (shared textarea).
+Status: VISUAL_VERIFIED (headless). Navigation: edit rows push back to the matching step with draft kept; submit is idempotent (existing controller); Back pops to address step.

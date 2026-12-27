@@ -1,11 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -21,12 +15,17 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Signed PSP webhooks (normalized shape): HMAC required, amounts verified against the intent,
  *  a replayed eventId is a no-op, refunds arriving by webhook claw back the partner leg. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"zangar.payments.provider=mock", "zangar.payments.webhook-secret=test-webhook-secret"})
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock", "zangar.payments.webhook-secret=test-webhook-secret"})
 class PaymentsWebhookTest extends IntegrationBase {
     private static final String SECRET = "test-webhook-secret";
 
@@ -88,7 +87,7 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .content("{\"scenario\":\"pending\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("processing"));
 
-        String raw = "{\"eventId\":\"evt-wh-1\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_" + intentId
+        String raw = "{\"eventId\":\"evt-wh-1-" + intentId + "\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_" + intentId
                 + "\",\"amountTenge\":15000,\"commissionTenge\":0}";
         JsonNode applied = body(webhook(raw, SECRET));
         // The webhook call itself has no JWT: the signature authenticated it.
@@ -121,6 +120,11 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .header("X-Zangar-Signature", sign(SECRET, wrongAmount)).content(wrongAmount))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
 
+        String missing = wrongAmount.replace(",\"amountTenge\":1", "");
+        mvc.perform(post("/api/v1/payments/webhooks/mock").contentType("application/json")
+                        .header("X-Zangar-Signature", sign(SECRET, missing)).content(missing))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+
         String unknown = "{\"eventId\":\"evt-wh-4\",\"type\":\"payment.succeeded\",\"providerRef\":\"mock_does-not-exist\",\"amountTenge\":15000}";
         mvc.perform(post("/api/v1/payments/webhooks/mock").contentType("application/json")
                         .header("X-Zangar-Signature", sign(SECRET, unknown)).content(unknown))
@@ -135,8 +139,38 @@ class PaymentsWebhookTest extends IntegrationBase {
                         .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("succeeded"));
 
-        String raw = "{\"eventId\":\"evt-wh-5\",\"type\":\"payment.refunded\",\"providerRef\":\"mock_" + intentId
+        String partner = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
+                .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn())
+                .get("entries").get(0).get("partnerId").asString();
+        String transfer = """
+                {"eventId":"paid-%s","type":"settlement.transferred","providerRef":"mock_%s",
+                 "partnerId":"%s","operationRef":"allocation-%s","amountTenge":12000}
+                """.formatted(intentId,intentId,partner,intentId);
+        webhook(transfer, SECRET);
+        webhook(transfer.replace("paid-", "repeated-"), SECRET);
+        webhook(transfer.replace("paid-", "fee-").replace("settlement.transferred","settlement.acquiring")
+                .replace("12000}", "100}"), SECRET);
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        String report = "/api/v1/partner/finance/report?from=" + day.minusDays(1) + "&to=" + day;
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.outstandingTenge").value(3000))
+                .andExpect(jsonPath("$.orders[0].transferredTenge").value(12000))
+                .andExpect(jsonPath("$.orders[0].acquiringTenge").value(100))
+                .andExpect(jsonPath("$.transferredTenge").doesNotExist());
+
+        String raw = "{\"eventId\":\"evt-wh-5-" + intentId + "\",\"type\":\"payment.refunded\",\"providerRef\":\"mock_" + intentId
                 + "\",\"amountTenge\":4000}";
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var start = new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<Integer> replay = () -> {
+                start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return body(webhook(raw, SECRET)).get("refundedTenge").asInt();
+            };
+            var first = pool.submit(replay);
+            var second = pool.submit(replay);
+            assertThat(first.get()).isEqualTo(4000);
+            assertThat(second.get()).isEqualTo(4000);
+        }
         JsonNode refunded = body(webhook(raw, SECRET));
         assertThat(refunded.get("status").asString()).isEqualTo("partially_refunded");
         assertThat(refunded.get("refundedTenge").asInt()).isEqualTo(4000);
@@ -146,5 +180,15 @@ class PaymentsWebhookTest extends IntegrationBase {
         JsonNode settlement = body(mvc.perform(get("/api/v1/control/payments/" + intentId + "/settlement")
                         .with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(settlement.get("partnerPayableTenge").asInt()).isEqualTo(11000);
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.debtTenge").value(1000))
+                .andExpect(jsonPath("$.outstandingTenge").value(0));
+        String chargeback = raw.replace("evt-wh-5-", "chargeback-").replace("payment.refunded","payment.chargeback")
+                .replace("4000}", "11000}");
+        assertThat(body(webhook(chargeback, SECRET)).get("status").asString()).isEqualTo("refunded");
+        assertThat(body(webhook(chargeback, SECRET)).get("refundedTenge").asInt()).isEqualTo(15000);
+        mvc.perform(get(report).with(BookingApiTest.as(j.business(),"business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.debtTenge").value(12000))
+                .andExpect(jsonPath("$.discrepancies").value(0));
     }
 }

@@ -23,7 +23,7 @@ class TestNumbersTest {
         List<String> sent = new CopyOnWriteArrayList<>();
         OtpService s = service(TestNumbers.parse("dev", SYN, "424242"), sent);
         OtpConfig cfg = OtpConfig.defaults();
-        assertEquals(OtpService.SendResult.SENT, s.issue(SYN, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.SENT, s.issue(SYN, "ip", cfg, true, OtpMessages.Language.EN));
         assertEquals(OtpService.VerifyResult.OK, s.verify(SYN, "424242", cfg));
         assertEquals(OtpService.VerifyResult.EXPIRED_OR_MISSING, s.verify(SYN, "424242", cfg), "single use even for test numbers");
     }
@@ -32,14 +32,14 @@ class TestNumbersTest {
         List<String> sent = new CopyOnWriteArrayList<>();
         OtpService s = service(TestNumbers.parse("dev", SYN, "424242"), sent);
         OtpConfig cfg = OtpConfig.defaults();
-        s.issue(REAL, "ip", cfg, true);
+        s.issue(REAL, "ip", cfg, true, OtpMessages.Language.EN);
         assertEquals(OtpService.VerifyResult.INVALID, s.verify(REAL, "424242", cfg), "the fixed code must not work for a normal number");
     }
 
     @Test void attemptLimitStillAppliesToTestNumbers() {
         OtpService s = service(TestNumbers.parse("dev", SYN, "424242"), new CopyOnWriteArrayList<>());
         OtpConfig cfg = OtpConfig.defaults();
-        s.issue(SYN, "ip", cfg, true);
+        s.issue(SYN, "ip", cfg, true, OtpMessages.Language.EN);
         OtpService.VerifyResult last = null;
         for (int i = 0; i < cfg.maxAttempts(); i++) last = s.verify(SYN, "000000", cfg);
         assertEquals(OtpService.VerifyResult.TOO_MANY_ATTEMPTS, last);
@@ -49,8 +49,8 @@ class TestNumbersTest {
     @Test void resendCooldownStillAppliesToTestNumbers() {
         OtpService s = service(TestNumbers.parse("dev", SYN, "424242"), new CopyOnWriteArrayList<>());
         OtpConfig cfg = OtpConfig.defaults();
-        assertEquals(OtpService.SendResult.SENT, s.issue(SYN, "ip", cfg, true));
-        assertEquals(OtpService.SendResult.COOLDOWN, s.issue(SYN, "ip", cfg, true));
+        assertEquals(OtpService.SendResult.SENT, s.issue(SYN, "ip", cfg, true, OtpMessages.Language.EN));
+        assertEquals(OtpService.SendResult.COOLDOWN, s.issue(SYN, "ip", cfg, true, OtpMessages.Language.EN));
     }
 
     @Test void notConfiguredMeansDisabledAndBlankIsAccepted() {

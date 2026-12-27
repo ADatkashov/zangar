@@ -87,7 +87,7 @@ void main() {
   testWidgets(
     'clients list renders KPI, search filters by name, activity derives from last order',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final api = FakeClients()
         ..items = [
           ClientRow(
@@ -127,7 +127,7 @@ void main() {
   testWidgets(
     'client activity, ordering, pages and reset share one result set',
     (t) async {
-      final now = DateTime.now();
+      final now = CityTime.now();
       final api = FakeClients()
         ..items = List.generate(
           11,

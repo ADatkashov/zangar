@@ -1,0 +1,4 @@
+# Screen 16 — Order placed (ref `11.09.49 (5).jpeg`) — headless render
+Rounds: 2 (c1 → c2). Composition already matched (success badge, title, summary card, «Что дальше?» timeline, Track / Home). Fixed: title size, order-number line weight, subtitle in ink.
+Kept deviations: subtitle «Мы сообщим, когда партнёр его подтвердит» and timeline step 2 «Ждём подтверждения партнёра» replace the ref's «Мастер скоро свяжется» (business rule: order is accepted only when a partner confirms — never promise contact); service photo / demo values come from the real order; price is «от …» (estimate), the ref shows a fixed price.
+Status: VISUAL_VERIFIED (headless). Navigation: system Back from this screen goes Home (order flow stack cleared, no way back into checkout) — covered by existing checkout/navigation tests; «Отслеживать заказ» opens the order, Back from it returns Home/Orders.

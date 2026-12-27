@@ -1,8 +1,10 @@
 """Capture the signed-in landing screen in an Android emulator using a DEV fixture."""
 import argparse
+import contextlib
 import os
 import re
 import subprocess
+import sys
 import time
 from io import BytesIO
 from pathlib import Path
@@ -21,20 +23,99 @@ HOME_LABELS = {
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
+# Control has no Profile tab: its profile and settings live behind the "More" tab.
+CONTROL_MORE = {"More", "Ещё", "Тағы"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
 SIGN_IN = {"Sign in", "Войти", "Кіру"}
 
 
 
-def adb(*args, payload=None, timeout=30):
-    result = subprocess.run(
-        ["adb", *args], input=payload, capture_output=True, timeout=timeout, check=False
-    )
-    if result.returncode:
+# Emulator/adb transport failures (the command may never have reached the device).
+ADB_TRANSPORT_ERRORS = ("error: closed", "device offline", "no devices/emulators found", "Unable to connect to adb daemon", "protocol fault")
+# Only side-effect free commands are retried: a tap, swipe, key event or typed text may already have run.
+ADB_IDEMPOTENT = (("shell", "uiautomator", "dump"), ("exec-out", "cat"), ("exec-out", "screencap"), ("shell", "rm"), ("shell", "dumpsys"))
+
+
+def adb(*args, payload=None, timeout=30, attempts=3):
+    idempotent = payload is None and any(tuple(args[: len(p)]) == p for p in ADB_IDEMPOTENT)
+    for attempt in range(1, attempts + 1):
+        result = subprocess.run(
+            ["adb", *args], input=payload, capture_output=True, timeout=timeout, check=False
+        )
+        if not result.returncode:
+            return result.stdout
         # Name the failing command (never stdin payloads: phone and code digits travel there) and the tool's own message.
         err = result.stderr.decode("utf-8", "replace").strip().replace("\n", " ")[:160]
+        transport = any(m in err for m in ADB_TRANSPORT_ERRORS)
+        if idempotent and transport and attempt < attempts:
+            time.sleep(3 * attempt)
+            continue
         raise RuntimeError(f"Android emulator command failed: adb {' '.join(args[:5])} -> {result.returncode} {err}")
-    return result.stdout
+
+
+DIAGNOSTICS_DIR = Path("dev-login-diagnostics")
+# Log tags worth keeping for a failed sign-in: the Flutter engine/Dart print (the sign-in diagnostic line), the HTTP stacks, crashes.
+LOGCAT_TAGS = ("flutter", "okhttp", "OkHttp", "chromium", "cronet", "System.err", "AndroidRuntime", "DartVM", "DEBUG", "libc", "NetworkSecurity")
+_LOGCAT_TAG_LINE = re.compile(r"\s[VDIWEF]\s+(?:" + "|".join(re.escape(t) for t in LOGCAT_TAGS) + r")\s*:")
+_LOGCAT_KEYED_VALUE = re.compile(r"(?i)\b(code|otp|token|secret|password|txn|verifier|challenge)(\W{1,4})[^\s,;)}\]]+")
+_LOGCAT_DIGITS = re.compile(r"\d{4,}")
+
+
+def redact_log_line(line):
+    """A log line safe to store: values of code/otp/token-like keys and every run of 4 or more digits (OTP, phone, ids) are removed."""
+    line = _LOGCAT_KEYED_VALUE.sub(lambda m: f"{m.group(1)}{m.group(2)}<redacted>", line)
+    return _LOGCAT_DIGITS.sub("<n>", line)
+
+
+def filter_logcat(text, package, limit=400):
+    """Only lines from the app package or the networking/Flutter tags, redacted, newest `limit` lines."""
+    kept = [
+        redact_log_line(line.rstrip())
+        for line in text.splitlines()
+        if package in line or _LOGCAT_TAG_LINE.search(line)
+    ]
+    return kept[-limit:]
+
+
+def ui_node_summary(limit=80):
+    """What uiautomator sees (all packages), redacted: tells a missing node from a wrong label. Never raises."""
+    path = "/data/local/tmp/zangar-device-ui-diag.xml"
+    try:
+        adb("shell", "uiautomator", "dump", path)
+        root = ElementTree.fromstring(adb("exec-out", "cat", path))
+        rows = [
+            redact_log_line(" | ".join(
+                (node.get("package", ""), node.get("class", ""), node.get("text", "")[:60].replace("\n", " "),
+                 node.get("content-desc", "")[:60].replace("\n", " "), node.get("bounds", ""))
+            ))
+            for node in root.iter("node")
+        ]
+        return rows[:limit] or ["(no nodes)"]
+    except Exception as error:
+        return [f"ui dump unavailable: {type(error).__name__}"]
+    finally:
+        try:
+            adb("shell", "rm", "-f", path)
+        except Exception:
+            pass
+
+
+def dump_failure_diagnostics(role, package, error):
+    """Write the exception text and a filtered logcat next to the diagnostic screenshots.
+    Call only when the OTP was never typed: the workflow uploads this directory. Never raises."""
+    try:
+        DIAGNOSTICS_DIR.mkdir(parents=True, exist_ok=True)
+        lines = [f"role={role} package={package}", f"exception={type(error).__name__}: {redact_log_line(str(error))[:500]}", ""]
+        try:
+            raw = adb("logcat", "-d", "-v", "threadtime", timeout=60, attempts=1).decode("utf-8", "replace")
+            lines += filter_logcat(raw, package)
+        except Exception as log_error:  # a dead emulator must not hide the real failure
+            lines.append(f"logcat unavailable: {type(log_error).__name__}")
+        lines += ["", "ui nodes (package | class | text | content-desc | bounds):"] + ui_node_summary()
+        (DIAGNOSTICS_DIR / f"{role}-failure.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Wrote {DIAGNOSTICS_DIR / (role + '-failure.txt')}", flush=True)
+    except Exception as write_error:
+        print(f"diagnostics skipped: {type(write_error).__name__}", flush=True)
 
 
 def nodes(package):
@@ -48,6 +129,23 @@ def nodes(package):
         return []
     finally:
         adb("shell", "rm", "-f", path)
+
+
+def dismiss_notification_permission():
+    """Decline an Android permission prompt (notifications after sign-in, location on a map); while it is up, the app's own
+    nodes are not dumped."""
+    path = "/data/local/tmp/zangar-device-ui.xml"
+    try:
+        adb("shell", "uiautomator", "dump", path)
+        root = ElementTree.fromstring(adb("exec-out", "cat", path))
+        for node in root.iter("node"):
+            if node.get("resource-id", "").endswith(":id/permission_deny_button"):
+                tap(node)
+                print("Permission prompt declined", flush=True)
+                return True
+    except (RuntimeError, ElementTree.ParseError, subprocess.TimeoutExpired):
+        pass
+    return False
 
 
 def labelled(tree, labels):
@@ -79,15 +177,21 @@ def phone_is_entered(tree, expected):
     field = editable(tree)
     if field is None:
         return False
-    return re.sub(r"\D", "", field.get("text", "")) == expected.removeprefix("+")
+    # The shared phone field shows +7 as a prefix, so its text may hold only the national digits.
+    digits = re.sub(r"\D", "", field.get("text", ""))
+    full = expected.removeprefix("+")
+    return digits in (full, full.removeprefix("7"))
 
 
 def wait_for(package, match, description, seconds=100):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        value = match(nodes(package))
+        tree = nodes(package)
+        value = match(tree)
         if value is not None and (isinstance(value, ElementTree.Element) or value):
             return value
+        if not tree:
+            dismiss_notification_permission()
         time.sleep(2)
     raise RuntimeError(f"Timed out waiting for {description}")
 
@@ -141,14 +245,23 @@ def capture_png(output):
     output.write_bytes(png)
 
 
+def _primary_pixel(rgb):
+    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    r, g, b = rgb[:3]
+    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+
+
 def challenge_button(png):
     """Find the primary CTA only on the verified pre-OTP screen."""
     from PIL import Image
 
-    ocr = subprocess.run(
-        ["tesseract", "stdin", "stdout", "--psm", "11"],
-        input=png, capture_output=True, timeout=15, check=False,
-    )
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None  # a slow runner must not abort the capture: wait_for_challenge polls again
     if ocr.returncode or b"code sent to" not in ocr.stdout.lower():
         return None
     with Image.open(BytesIO(png)) as original:
@@ -158,8 +271,7 @@ def challenge_button(png):
         samples = [int(width * x / 10) for x in (2, 3, 4, 6, 7, 8)]
         rows = [
             y for y in range(height // 6, height * 4 // 5)
-            if sum(screen.getpixel((x, y)) == (55, 48, 163) for x in samples) >= 5
-            or sum(screen.getpixel((x, y)) == (4, 120, 87) for x in samples) >= 5
+            if sum(_primary_pixel(screen.getpixel((x, y))) for x in samples) >= 5
         ]
         bands = []
         for y in rows:
@@ -186,7 +298,7 @@ def wait_for_challenge():
 def signed_in(tree, role):
     return (
         labelled(tree, HOME_LABELS[role]) is not None
-        and labelled(tree, PROFILE) is not None
+        and labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None
         and labelled(tree, GET_CODE | SIGN_IN) is None
     )
 
@@ -248,7 +360,14 @@ def _tap_tab(package, labels, ready, description, seconds=90):
         wait_for(package, ready, description + " screen", seconds)
 
 
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"}
+PRO_ACTION_LABELS = {"Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+# The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
+PRO_CONFIRM_LABELS = {
+    "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
+    "Подтвердить",
+}
+# Completing a job shows the final report first; its button leads on to the completion confirmation.
+PRO_REPORT_CONTINUE = {"Продолжить к завершению заказа"}
 PRO_JOB_DONE = {"Заказ успешно завершён"}
 PRO_ESTIMATE_PENDING_PREFIX = "Клиент ещё не ответил по цене"
 
@@ -259,16 +378,21 @@ def pro_primary_action(tree):
 
 
 def pro_first_job(tree):
-    """The first fixture job card title in the orders list (titles carry the '· DEV' marker).
+    """The first fixture job card still to be worked on (titles carry the '· DEV' marker): a finished or cancelled one
+    cannot be driven through the lifecycle, so it is taken only when there is nothing else.
     Flutter may expose the title as text or merged into the card's content-desc."""
-    return next(
-        (
-            node
-            for node in tree
-            if "· DEV" in (node.get("text") or "") or "· DEV" in (node.get("content-desc") or "")
-        ),
-        None,
-    )
+    jobs = [node for node in tree if any("· DEV" in (node.get(a) or "") for a in ("text", "content-desc"))]
+    finished = ("Выполнен", "Отмен")
+    open_jobs = [node for node in jobs if not any(word in (node.get(a) or "") for a in ("text", "content-desc") for word in finished)]
+    return first_found(*open_jobs, *jobs)
+
+
+# Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
+PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
+
+
+# Job screen titles (ru); the old "Задание" title no longer exists in the app.
+PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
 
 
 def capture_pro_lifecycle(package, output):
@@ -306,7 +430,7 @@ def capture_pro_lifecycle(package, output):
         raise
     tap(job)
     time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E job screen", 90)
+    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
     capture_png(screen("e2e-job"))
 
     # Map detour (best-effort): tap the address row into the KUNDE map screen
@@ -322,7 +446,9 @@ def capture_pro_lifecycle(package, output):
     for fx in (0.5, 0.15, 0.85):
         tap_at(addr, fx, 0.5)
         time.sleep(3)
-        if labelled(nodes(package), {"Адрес на карте"}) is not None:
+        if dismiss_notification_permission():  # the map screen asks for the location first; declining keeps the address map
+            time.sleep(2)
+        if labelled(nodes(package), PRO_MAP_TITLES) is not None:
             opened = True
             break
     if opened:
@@ -333,7 +459,7 @@ def capture_pro_lifecycle(package, output):
     else:
         print("Pro E2E map detour: map screen did not appear, continuing from the job screen", flush=True)
         capture_png(screen("e2e-debug-map"))
-    wait_for(package, lambda tree: labelled(tree, {"Задание"}), "Pro E2E back to job", 60)
+    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E back to job", 60)
 
     completed = False
     for step in range(1, 7):
@@ -346,7 +472,16 @@ def capture_pro_lifecycle(package, output):
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
         tap(action)
         time.sleep(2)
-        confirm = wait_for(package, lambda t: labelled(t, {"Подтвердить"}), f"Pro E2E step {step} confirmation", 60)
+        try:
+            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_REPORT_CONTINUE), f"Pro E2E step {step} confirmation", 60)
+            if labelled([confirm], PRO_REPORT_CONTINUE) is not None:
+                capture_png(screen("e2e-report"))
+                tap(confirm)
+                time.sleep(3)
+                confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS), f"Pro E2E step {step} confirmation", 60)
+        except RuntimeError:
+            capture_png(screen(f"e2e-debug-step-{step}"))
+            raise
         tap(confirm)
         time.sleep(4)
         capture_png(screen(f"e2e-step-{step}"))
@@ -362,8 +497,75 @@ def capture_pro_lifecycle(package, output):
     capture_png(screen("e2e-orders"))
 
 
+# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
+# ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
+# reviews screen is recognised by its own content instead.
+PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
+PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
+PRO_JOB_TITLES = {
+    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
+    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
+}
+PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
+PRO_REVIEWS_LOADED = {
+    "Средний рейтинг", "Average rating", "Орташа рейтинг",
+    "Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ",
+}
+PRO_OPTIONAL_ERRORS = (RuntimeError, subprocess.TimeoutExpired)
+
+
+def _pro_back_to_tabs(package):
+    """Press Back only while the bottom tab bar is covered by a pushed screen."""
+    for _ in range(3):
+        if labelled(nodes(package), PRO_HOME_TAB) is not None:
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
+def capture_pro_job(package, screen, dark):
+    """Optional and READ ONLY: the only taps are the first order card; no order action is ever pressed."""
+    try:
+        tap(wait_for(package, pro_first_job, "Pro first order card", 30))
+        time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro job details", 60)
+        time.sleep(3)
+        capture_png(screen("job", dark))
+        adb("shell", "input", "swipe", "540", "1700", "540", "600", "400")
+        time.sleep(2)
+        capture_png(screen("job-bottom", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro job capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+
+
+def capture_pro_reviews(package, screen, dark):
+    """Optional and READ ONLY: the reviews sub-screen of the profile. The profile list keeps its
+    scroll offset across tabs, so it is returned to the top for the next theme pass."""
+    try:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_REVIEWS_ROW), "Pro reviews row"))
+        time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, PRO_REVIEWS_LOADED), "Pro reviews screen", 60)
+        time.sleep(3)
+        capture_png(screen("reviews", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro reviews capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+        _pro_scroll_profile_top(package)
+
+
+def _pro_scroll_profile_top(package):
+    for _ in range(6):
+        if labelled(nodes(package), PRO_PROFILE_TOP) is not None:
+            return
+        adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+        time.sleep(1)
+
+
 def capture_pro_screens(package, output):
-    """Pro landing sweep: dashboard, orders, schedule and profile in light and dark themes."""
+    """Pro sweep: the four landing tabs plus order details and reviews, in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
     schedule_labels = {"Расписание", "Schedule", "Кесте"}
     profile_labels = {"Профиль", "Profile"}
@@ -387,9 +589,14 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             schedule_labels,
-            lambda tree: _any_text_startswith(tree, "Заказы на выбранный день") is not None
-            or _any_text_startswith(tree, "Jobs on the selected day") is not None
-            or _any_text_startswith(tree, "Таңдалған күннің тапсырыстары") is not None,
+            lambda tree: any(
+                _any_text_startswith(tree, prefix) is not None
+                # The schedule title follows the day/week/month mode (the old "jobs on the selected day" label is gone).
+                for prefix in (
+                    "Расписание на", "Календарь заказов", "Күннің кестесі", "Аптаның кестесі",
+                    "Тапсырыстар күнтізбесі", "Day schedule", "Week schedule", "Orders calendar",
+                )
+            ),
             "Pro schedule",
         )
         time.sleep(3)
@@ -410,6 +617,202 @@ def capture_pro_screens(package, output):
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     sweep(dark=True)
+    # Optional frames come last: losing the emulator here must not cost any of the landing tabs.
+    _capture_pro_extras(package, screen)
+
+
+def _capture_pro_extras(package, screen):
+    # Job details in both themes first: the reviews step has twice taken the emulator down.
+    steps = (
+        ({"Заказы", "Orders", "Тапсырыстар"}, "Pro orders", capture_pro_job),
+        ({"Профиль", "Profile"}, "Pro profile", capture_pro_reviews),
+    )
+    try:
+        for labels, name, capture in steps:
+            for dark in (False, True):
+                adb("shell", "cmd", "uimode", "night", "yes" if dark else "no")
+                time.sleep(5)
+                _tap_tab(package, labels, None, name)
+                time.sleep(3)
+                capture(package, screen, dark)
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro optional capture stopped: {redact_log_line(str(error))}", flush=True)
+
+
+NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
+NOTIFICATION_SETTINGS_READY = {"Push-уведомления", "Push notifications", "Push-хабарландырулар"}
+PROFILE_TAB = {"Профиль", "Profile"}
+
+
+CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
+CONTROL_ORDERS_TAB = {"Orders", "Заказы", "Тапсырыстар"}
+
+
+def capture_control_screens(package, output):
+    """Control sweep (read only): the dashboard scrolled to the insights cards, the event center opened from Home, and the orders list."""
+    def shot(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    try:
+        adb("shell", "cmd", "uimode", "night", "no")
+        time.sleep(8)
+        for _ in range(3):
+            adb("shell", "input", "swipe", "540", "1700", "540", "500", "400")
+            time.sleep(1)
+        time.sleep(3)
+        capture_png(shot("dashboard-insights"))
+        for _ in range(3):
+            adb("shell", "input", "swipe", "540", "500", "540", "1700", "400")
+            time.sleep(1)
+        tap(wait_for(package, lambda tree: labelled(tree, CONTROL_EVENTS), "Control event center button"))
+        time.sleep(6)
+        capture_png(shot("event-center"))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+        _tap_tab(package, CONTROL_ORDERS_TAB, None, "Control orders")
+        time.sleep(6)
+        capture_png(shot("orders"))
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+CONTROL_SECTIONS = (
+    ("clients", {"Clients", "Клиенты", "Клиенттер"}),
+    ("business", {"Business", "Бизнес"}),
+    ("specialists", {"Specialists", "Специалисты", "Мамандар"}),
+    ("catalog", {"Catalog", "Каталог"}),
+    ("finance", {"Finance", "Финансы", "Қаржы"}),
+    ("disputes", {"Disputes & support", "Споры и поддержка", "Даулар және қолдау"}),
+    ("reviews", {"Reviews", "Отзывы", "Пікірлер"}),
+    ("marketing", {"Marketing", "Маркетинг"}),
+    ("home-screen", {"Home screen", "Главный экран", "Басты экран"}),
+    ("analytics", {"Analytics", "Аналитика"}),
+    ("geography", {"Geography", "География"}),
+    ("admins", {"Administrators", "Администраторы", "Әкімшілер"}),
+    ("settings", {"Settings", "Настройки", "Баптаулар"}),
+)
+
+
+# Rows of the Settings "Platform" card that push a full screen (slots 112, 115, 117).
+CONTROL_PLATFORM_SCREENS = (
+    ("notification-channels", {"Notification channels and templates", "Каналы и шаблоны уведомлений", "Хабарлама арналары мен үлгілері"}),
+    ("integrations", {"Integrations", "Интеграции", "Интеграциялар"}),
+    ("maintenance", {"Maintenance", "Техническое обслуживание", "Техникалық қызмет көрсету"}),
+)
+
+
+def _capture_control_platform(package, shot, dark):
+    """Opens each platform settings screen from the Settings section, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_PLATFORM_SCREENS:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, labels), name + " row"))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
+def capture_control_sections(package, output):
+    """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
+    def shot(name, dark):
+        return output.with_name(output.stem.replace("-home", "-sec-" + name + ("-dark" if dark else "")) + output.suffix)
+
+    failed = []
+    for dark in (False, True):
+        adb("shell", "cmd", "uimode", "night", "yes" if dark else "no")
+        time.sleep(8)
+        for name, labels in CONTROL_SECTIONS:
+            try:
+                _tap_tab(package, CONTROL_MORE, None, "Control more")
+                time.sleep(1)
+                tap(_swipe_drawer_until(package, lambda tree: labelled(tree, labels), name))
+                time.sleep(14)  # DEV cold data loads take several seconds; a skeleton screen is not evidence
+                capture_png(shot(name, dark))
+                if name == "settings":
+                    _capture_control_platform(package, shot, dark)
+            except RuntimeError as error:
+                failed.append(f"{name}{'-dark' if dark else ''}: {error}")
+                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(2)
+    if failed:
+        print("Control sections not captured: " + "; ".join(failed))
+
+
+def _swipe_drawer_until(package, match, description, attempts=6):
+    for _ in range(attempts):
+        node = match(nodes(package))
+        if node is not None:
+            return node
+        adb("shell", "input", "swipe", "300", "1700", "300", "700", "400")
+        time.sleep(1)
+    raise RuntimeError(f"Timed out waiting for drawer item {description}")
+
+
+def check_default_push_permission(package):
+    # Android 14 records USER_SET even when the generic wait helper dismissed a
+    # prompt. A silent denial and a fresh install must not be confused.
+    state = adb("shell", "dumpsys", "package", package).decode("utf-8", "replace")
+    line = next((row for row in state.splitlines()
+                 if "android.permission.POST_NOTIFICATIONS: granted=" in row), "")
+    if "granted=false" not in line or "flags=[" not in line or "USER_SET" in line or "USER_FIXED" in line:
+        raise RuntimeError("Expected untouched notification permission after sign-in")
+
+
+def verify_device_entry(role, package, output):
+    check_default_push_permission(package)
+    if role == "control":
+        capture_notification_settings(role, package, output)
+        check_default_push_permission(package)
+        return
+    titles = {"Уведомления", "Notifications", "Хабарландырулар", "Хабарламалар"}
+
+    def inbox(tree):
+        return labelled(tree, titles) is not None and not signed_in(tree, role) and editable(tree) is None
+
+    for phase in ("warm", "cold"):
+        if phase == "cold":
+            adb("shell", "am", "force-stop", package)
+        adb("shell", "am", "start", "-W", "-a", f"{package}.OPEN_INBOX", "-n", f"{package}/.MainActivity")
+        wait_for(package, inbox, f"{phase} notifications route", 90)
+        check_default_push_permission(package)
+        capture_png(output.with_name(f"{role}-inbox-{phase}.png"))
+        print(f"Verified {phase} inbox intent with notification permission untouched", flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        wait_for(package, lambda tree: signed_in(tree, role), "return to signed-in shell", 60)
+
+
+def capture_notification_settings(role, package, output):
+    """Any role: open the notification settings from the real app and capture them in light and dark themes.
+    The switches are only read; the synthetic account's stored settings are not changed."""
+    def shot(dark):
+        return output.with_name(output.stem.replace("-home", "-notification-settings") + ("-dark" if dark else "") + output.suffix)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(10)
+    if role == "control":
+        _tap_tab(package, CONTROL_MORE, None, "Control more tab")
+        # The More tab opens a menu of sections; Settings is the one holding the profile and notification rows.
+        settings = wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
+        tap(settings)
+    else:
+        _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
+        if role == "client":
+            # The bell opens the inbox. Device settings are behind the profile gear.
+            tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
+            tap(wait_for(package, lambda tree: labelled(tree, {"Уведомления", "Notifications", "Хабарландырулар"}), "notification preferences"))
+    time.sleep(2)
+    labels = NOTIFICATION_SETTINGS_READY | {"Push-хабарламалар"} if role == "client" else NOTIFICATION_SETTINGS_ROW
+    row = _swipe_until_found(package, lambda tree: labelled(tree, labels), "notification settings row", attempts=10)
+    tap(row)
+    # The Client row and the switch have the same label. Only the final page shows the hint.
+    hints = {"Получать уведомления на это устройство", "Receive notifications on this device", "Осы құрылғыға хабарландыру алу"}
+    wait_for(package, lambda tree: labelled(tree, hints), "notification settings screen")
+    time.sleep(3)
+    capture_png(shot(False))
+    adb("shell", "cmd", "uimode", "night", "yes")
+    time.sleep(5)
+    capture_png(shot(True))
 
 
 BUSINESS_ORDERS_TAB = {"Заказы", "Orders", "Тапсырыстар"}
@@ -452,6 +855,32 @@ def capture_business_screens(package, output):
         raise
 
 
+def _tap_team_menu_item(package, labels, description):
+    """Invite and team statistics sit in the team screen's «…» menu."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"More", "Ещё", "Тағы"}), "Business team menu", 30))
+    time.sleep(2)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), description, 20))
+    except RuntimeError:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # close the menu so the next step starts on the list
+        raise
+    time.sleep(2)
+
+
+@contextlib.contextmanager
+def _optional_step(package, step):
+    """A failed step is logged and skipped; BACK returns to the tab bar so the tour can go on."""
+    try:
+        yield
+    except RuntimeError as error:
+        print(f"Business {step} step skipped: {error}", flush=True)
+        for _ in range(3):
+            if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+                break
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(2)
+
+
 def _business_flow(package, output):
     def screen(name, dark=False):
         base = output.stem.replace("-home", "-" + name)
@@ -466,8 +895,7 @@ def _business_flow(package, output):
         )
 
     def open_first_order():
-        # The with_point fixture is urgent and carries coordinates (the map carrier), but the queue
-        # sorts by slot time, so prefer the Urgent badge card when one is listed.
+        # Prefer the Urgent card (the with_point fixture, which carries the map); the queue sorts by slot time.
         card = None
         for urgent_label in ("Urgent", "Срочный", "Шұғыл"):
             try:
@@ -517,81 +945,7 @@ def _business_flow(package, output):
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
-    open_first_order()
-    time.sleep(3)
-    _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
-    time.sleep(2)
-    capture_png(screen("order-detail"))
-    # B2 call-through (mock on DEV): the button exists only when the customer has a masked name.
-    # The history swipe above may have scrolled it away, so scroll back toward the facts first.
-    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
-    time.sleep(1)
-    try:
-        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
-        time.sleep(2)
-        capture_png(screen("call-session"))
-        back()  # dismiss the dialog
-    except RuntimeError as error:
-        print(f"Business call-through step skipped: {error}", flush=True)
-    back()
-    _tap_tab(
-        package,
-        {"Профиль", "Profile"},
-        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
-        "Business profile",
-    )
-    time.sleep(2)
-    # Company edit form from the hub (prefilled editable fields; legal data is read-only on the server).
-    tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit button", 60))
-    time.sleep(2)
-    # The field labels are hints inside the text fields and never reach the accessibility
-    # tree as text nodes (run 49037816469 dumped counters but no labels), so the form is
-    # recognized by its Save button instead.
-    wait_for(
-        package,
-        lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None,
-        "Business company edit form",
-        60,
-    )
-    time.sleep(2)
-    capture_png(screen("company-edit"))
-    back()
-    entry = _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry")
-    tap(entry)
-    time.sleep(2)
-    wait_for(
-        package,
-        lambda tree: _any_text_startswith(tree, "All") is not None
-        or _any_text_startswith(tree, "Все") is not None
-        or _any_text_startswith(tree, "Барл") is not None
-        or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
-        "Business disputes screen",
-        60,
-    )
-    time.sleep(3)
-    capture_png(screen("disputes"))
-    back()
-    # Services list (cover images) and the edit form scrolled to the photos section (gallery read side).
-    _tap_tab(
-        package,
-        {"Услуги", "Services", "Қызметтер"},
-        lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
-        or containing(tree, "· DEV") is not None,
-        "Business services",
-    )
-    time.sleep(3)
-    capture_png(screen("services"))
-    tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
-    time.sleep(2)
-    _swipe_until_found(
-        package,
-        lambda tree: labelled(tree, {"Service photos", "Фотографии услуги", "Қызмет фотолары"}),
-        "Business service photos section",
-        attempts=12,
-    )
-    time.sleep(3)
-    capture_png(screen("service-photos"))
-    back()
+    # Team runs right after the orders list: the emulator has kept dying on a later step (run 51663881304).
     # Team list and the first specialist's profile with its server statistics card (best effort:
     # fixture specialist names are seed data, so a miss skips the step instead of failing the tour).
     employee_opened = False
@@ -601,8 +955,7 @@ def _business_flow(package, output):
         capture_png(screen("team"))
         # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Invite specialist", "Пригласить специалиста", "Маманды шақыру"}), "Business invite button", 20))
-            time.sleep(2)
+            _tap_team_menu_item(package, {"Invite specialist", "Пригласить сотрудника", "Маманды шақыру"}, "Business invite item")
             capture_png(screen("team-invite"))
             back()
         except RuntimeError as error:
@@ -610,9 +963,8 @@ def _business_flow(package, output):
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:
-            tap(wait_for(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics button", 45))
+            _tap_team_menu_item(package, {"Team statistics", "Статистика команды", "Команда статистикасы"}, "Business team statistics item")
             stats_opened = True
-            time.sleep(2)
             wait_for(
                 package,
                 lambda tree: labelled(tree, {"Completed orders", "Завершённые заказы", "Аяқталған тапсырыстар"}) is not None,
@@ -659,6 +1011,10 @@ def _business_flow(package, output):
             raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
+        # The profile is tabbed (ref 56): the calendar sits on «Schedule», the schedule editor on «Actions».
+        tap(wait_for(package, lambda tree: labelled(tree, {"Schedule", "График", "Кесте"}), "Business employee schedule tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-schedule"))
         # Activity calendar of the same specialist (month grid from the partner bookings list).
         # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
         # timed out on the schedule button below the activity button).
@@ -674,7 +1030,10 @@ def _business_flow(package, output):
         capture_png(screen("employee-activity"))
         back()
         # Personal weekly schedule editor of the same specialist.
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Working schedule", "Рабочее расписание", "Жұмыс кестесі"}), "Business specialist schedule button", attempts=8))
+        tap(wait_for(package, lambda tree: labelled(tree, {"Actions", "Действия", "Әрекеттер"}), "Business employee actions tab", 30))
+        time.sleep(2)
+        capture_png(screen("employee-tab-actions"))
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Set up schedule", "Настроить график", "Кестені баптау"}), "Business specialist schedule button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
@@ -696,20 +1055,103 @@ def _business_flow(package, output):
     finally:
         if employee_opened:
             back()
+    for _ in range(3):  # a skipped team step can leave a nested screen open
+        if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+            break
+        back()
+    _tap_tab(
+        package,
+        {"Профиль", "Profile"},
+        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
+        "Business profile",
+    )
+    time.sleep(2)
+    # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
+    with _optional_step(package, "company edit"):
+        for part in ("button", "menu item"):
+            tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit " + part, 60))
+            time.sleep(2)
+        wait_for(package, lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None, "Business company edit form", 60)
+        time.sleep(2)
+        capture_png(screen("company-edit"))
+        back()
+    with _optional_step(package, "disputes"):
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry"))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: any(_any_text_startswith(tree, t) is not None for t in ("All", "Все", "Барл"))
+            or labelled(tree, {"No disputes", "Споров нет", "Даулар жоқ"}) is not None,
+            "Business disputes screen",
+            60,
+        )
+        time.sleep(3)
+        capture_png(screen("disputes"))
+        back()
+    with _optional_step(package, "services"):
+        _tap_tab(
+            package,
+            {"Услуги", "Services", "Қызметтер"},
+            lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
+            or containing(tree, "· DEV") is not None,
+            "Business services",
+        )
+        time.sleep(3)
+        capture_png(screen("services"))
+        tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
+        time.sleep(5)
+        capture_png(screen("service-details"))  # gallery row, price and duration
+        back()
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")
     time.sleep(3)
     capture_png(screen("orders", dark=True))
+    # Order detail runs last: its native map has coincided with the emulator dying, which must not cost other screens.
+    adb("shell", "cmd", "uimode", "night", "no")
+    _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
+    open_first_order()
+    time.sleep(3)
+    _swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history")
+    time.sleep(2)
+    capture_png(screen("order-detail"))
+    # B2 call-through (mock on DEV, needs a masked name): scroll back up to the button the history swipe passed.
+    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+    time.sleep(1)
+    try:
+        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
+        time.sleep(2)
+        capture_png(screen("call-session"))
+        back()  # dismiss the dialog
+    except RuntimeError as error:
+        print(f"Business call-through step skipped: {error}", flush=True)
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
 def verify_client_favorites(package):
-    """Verify DEV writes by reloading Home in a fresh app process."""
+    """Verify DEV writes by reloading the Services catalog in a fresh app process."""
+    # Every fresh launch re-raises the Android 13+ notification prompt and declining it after a force-stop did not
+    # work (runs 51015104628, 51017197958, 51019446636): grant the runtime permission up front so it never appears.
+    adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
     def reload_home():
+        # Home has no favourite hearts since Batch B: the first checkable heart is on the Services catalog.
         adb("shell", "am", "force-stop", package)
         adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
-        return wait_for(package, favorite_control, "Client Home favorite control", 90)[0]
+        # Every fresh launch re-raises the Android 13+ notification prompt, late (runs 51015104628, 51017197958);
+        # the app tree is not empty behind it, so wait_for would never decline it: check on every poll instead.
+        def services_or_decline(tree):
+            tab = labelled(tree, {"Услуги"})
+            if tab is None:
+                dismiss_notification_permission()
+            return tab
+        try:
+            tap(wait_for(package, services_or_decline, "Services tab", 120))
+        except RuntimeError:
+            capture_png(Path("dev-login-diagnostics") / "client-favorites-services-tab.png")  # the OTP is long gone here
+            raise
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
+        return wait_for(package, favorite_control, "Client catalog favorite control", 160)[0]
 
     original = reload_home()
     initial = original.get("checked")
@@ -729,6 +1171,19 @@ def verify_client_favorites(package):
             if reload_home().get("checked") != initial:
                 raise RuntimeError("DEV favorite restoration did not persist after restart")
     print("DEV Client favorite toggle and restoration persisted after restart", flush=True)
+
+
+def _capture_client_account_screens(package, screen, back):
+    """Profile -> Settings -> agreement draft and account deletion. Both are only opened: nothing is submitted."""
+    _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Настройки"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
+    tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки"}), "Settings menu entry"))
+    for row, title, name in (("Пользовательское соглашение", "Черновик", "terms-draft"), ("Удалить аккаунт", "Вы действительно", "delete-account")):
+        tap(_swipe_until_found(package, lambda tree, label=row: tightest(tree, label), row))
+        wait_for(package, lambda tree, expected=title: containing(tree, expected), name, 60)
+        time.sleep(2)
+        capture_png(screen(name))
+        back()
+    back()
 
 
 def capture_client_new_screens(package, output):
@@ -753,7 +1208,7 @@ def capture_client_new_screens(package, output):
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
-    wait_for(package, lambda tree: containing(tree, "Найдено:"), "full-screen search services", 90)
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # Services tab (ru) reads «Найдено N услуг» since Batch B: no colon
     time.sleep(4)
     # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
     # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
@@ -800,6 +1255,7 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     capture_png(screen("security"))
     back()
+    _capture_client_account_screens(package, screen, back)
     # --- Dispute thread: first completed order whose history carries the thread entry. ---
     _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Завершённые", "Completed"}) is not None, "Client orders")
     tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
@@ -849,7 +1305,7 @@ def capture_client_new_screens(package, output):
     wait_for(package, lambda tree: labelled(tree, {"Детали спора"}) is not None, "dispute thread screen", 60)
     time.sleep(3)
     capture_png(screen("dispute-thread"))
-    print("New Client screens captured (search x3, favorites screen, security, dispute thread)", flush=True)
+    print("New Client screens captured (search x3, favorites screen, security, account, dispute thread)", flush=True)
 
 
 CATALOG_CATEGORIES = ("Сантехника", "Электрика", "Ремонт", "Уборка", "Климат", "Сборка мебели")
@@ -881,6 +1337,7 @@ def chip(package, name):
         if node is not None:
             return node
         swipe_chips(tree, "right" if attempt < 3 else "left")
+    capture_png(Path("dev-login-diagnostics") / f"client-chip-{name}.png")
     raise RuntimeError(f"Timed out waiting for the {name} chip")
 
 
@@ -915,7 +1372,15 @@ def capture_client_catalog(package, output):
     capture_png(output.with_name(output.stem + "-search" + output.suffix))
     clear = wait_for(package, lambda tree: labelled(tree, {"Очистить поиск"}), "clear catalog search")
     tap(clear)
-    hide_keyboard()
+    # No hide_keyboard() here: the IME state can already read "hidden" while the keyboard animates away, and a BACK keypress then
+    # pops the Services tab back to the tab it was opened from (Profile in this flow; run 51046740666). The chips sit above the IME.
+    time.sleep(3)
+    try:
+        wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+    except RuntimeError:
+        capture_png(Path("dev-login-diagnostics") / "client-catalog-after-clear.png")
+        raise
+    swipe_chips(nodes(package), "right")  # refreshes the chip row height: it differs from the search layout
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
     category_services_shown(package, "Сантехника")
@@ -948,6 +1413,11 @@ def containing(tree, fragment):
         (node for node in tree if any(fragment in node.get(attribute, "") for attribute in ("text", "content-desc"))),
         None,
     )
+
+
+def first_found(*nodes_or_none):
+    """The first node that was found. `a or b` must not be used for this: an element without children is falsy."""
+    return next((node for node in nodes_or_none if node is not None), None)
 
 
 def tightest(tree, fragment):
@@ -985,8 +1455,11 @@ def payable_completed_card(tree):
 
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
-    # Sign-in lands on the Profile tab (guest-profile entry); go Home first (see _checkout_flow).
-    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
+    # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    time.sleep(3)
+    tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
     time.sleep(3)
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120)
     tap(card)
@@ -1062,6 +1535,16 @@ ORDER_NUMBER = re.compile(r"Z-\d{6,}")
 
 
 def capture_client_city(package, output):
+    """Wrapper that keeps a screenshot and the visible labels when a city step times out (run 51148612510 left neither)."""
+    try:
+        _city_flow(package, output)
+    except RuntimeError:
+        label_dump(package)
+        capture_png(output.with_name(output.stem + "-failure" + output.suffix))
+        raise
+
+
+def _city_flow(package, output):
     """Real city-picker E2E on DEV: open the picker from the Home header, switch the fixture account
     to Astana and back to Almaty (restored at the end), in light and dark."""
     def shot(name):
@@ -1073,6 +1556,8 @@ def capture_client_city(package, output):
         wait_for(package, lambda tree: containing(tree, "Выберите город"), "city picker", 60)
 
     adb("shell", "cmd", "uimode", "night", "no")
+    # Sign-in arrives via the guest profile, so the shell opens on Profile (run 51152174401 timed out here): go Home first.
+    tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads the current city from the API
     open_picker("Алматы", "current city in the Home header")
     shot("city-light")
@@ -1115,8 +1600,18 @@ def _orders_flow(package, output, verify_pay=False):
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(2)
 
+    def reveal(match, description):
+        """The payment screen is a list: swipe up until the wanted node is in the accessibility tree."""
+        for _ in range(4):
+            try:
+                return wait_for(package, match, description, 8)
+            except RuntimeError:
+                adb("shell", "input", "swipe", "540", "1600", "540", "900", "400")
+        return wait_for(package, match, description, 20)
+
     def pay_flow():
-        # Pay for the completed fixture order with an approved estimate after confirming completion (mock provider on DEV).
+        # Direct payment of the completed fixture order: choose a method, report "I paid" and stop at "awaiting
+        # confirmation". Only the business can confirm, so the client capture never shows a paid order it made itself.
         go("Завершённые", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
         tap(wait_for(package, payable_completed_card, "completed payable order card", 60))
@@ -1125,15 +1620,29 @@ def _orders_flow(package, output, verify_pay=False):
             tap(wait_for(package, lambda tree: labelled(tree, {"Подтвердить выполнение"}), "confirm completion", 20))
         except RuntimeError:
             pass  # already confirmed on a previous capture run
-        go("Оплатить заказ", "pay button in order history")
+        # The button names the payment state on a repeated run.
+        entry = {"Оплатить заказ", "Оплата ждёт подтверждения", "Оплата подтверждена · детали"}
+        tap(wait_for(package, lambda tree: labelled(tree, entry), "pay button in order history", 60))
         wait_for(package, lambda tree: containing(tree, "Оплата заказа"), "payment screen", 60)
         shot("pay-light")
-        try:
-            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "already paid", 15)
-        except RuntimeError:
-            tap(wait_for(package, lambda tree: containing(tree, "Оплатить"), "pay confirm button", 60))
-            wait_for(package, lambda tree: containing(tree, "Оплата успешна"), "payment success", 90)
-        shot("pay-success-light")
+
+        def state(tree):
+            for name, fragment in (("claim", "Я оплатил"), ("awaiting", "Ожидает подтверждения бизнесом"),
+                                   ("confirmed", "Оплата подтверждена бизнесом"), ("choose", "Выбрать этот способ")):
+                if containing(tree, fragment) is not None:
+                    return name
+            return None
+
+        current = reveal(state, "direct payment state")
+        if current == "choose":
+            tap(reveal(lambda tree: labelled(tree, {"Выбрать этот способ"}), "choose payment method"))
+            current = "claim"
+        if current == "claim":
+            tap(reveal(lambda tree: containing(tree, "Я оплатил"), "report payment button"))
+            tap(wait_for(package, lambda tree: labelled(tree, {"Да, оплатил"}), "payment report confirmation", 30))
+            reveal(lambda tree: containing(tree, "Ожидает подтверждения бизнесом"), "awaiting business confirmation")
+            current = "awaiting"
+        shot("pay-confirmed-light" if current == "confirmed" else "pay-awaiting-light")
         back()
         back()
 
@@ -1149,7 +1658,7 @@ def _orders_flow(package, output, verify_pay=False):
         wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders", 90)
         shot(f"active-{suffix}")
         go("Завершённые", "completed tab")
-        wait_for(package, lambda tree: labelled(tree, {"Выполнен"}) or containing(tree, "Итоговая стоимость"), "completed orders", 60)
+        wait_for(package, lambda tree: first_found(labelled(tree, {"Выполнен"}), containing(tree, "Итоговая стоимость")), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
         wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
@@ -1164,7 +1673,7 @@ def _orders_flow(package, output, verify_pay=False):
             hide_keyboard()
             shot("search")
             go("Закрыть поиск", "close search")
-        card = wait_for(package, lambda tree: containing(tree, "Замена") or containing(tree, "Прочистка"), "an order card", 60)
+        card = wait_for(package, lambda tree: first_found(containing(tree, "Замена"), containing(tree, "Прочистка")), "an order card", 60)
         tap(card)
         wait_for(package, lambda tree: containing(tree, "История заказа"), "order history", 60)
         shot(f"history-{suffix}")
@@ -1238,19 +1747,23 @@ def _checkout_flow(package, output):
     toggle_variants(package, output, "1-details", on_details)
 
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
-    tap(wait_for(package, lambda tree: containing(tree, "Выберите дату"), "date and time field"))
-    sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
-    wait_for(package, sheet, "time sheet", 30)
-    chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
-    tap(chips[1])
-    tap(wait_for(package, free_slot, "free time slot", 60))
-    wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
-    tap(wait_for(package, editable, "description field"))
-    enter("E2E_checkout_check")
-    hide_keyboard()
-    urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
-    tap(urgent)
-    time.sleep(2)
+    # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
+    # re-entering would append to the description and toggle urgency off.
+    first = wait_for(package, lambda tree: first_found(containing(tree, "Выберите дату"), containing(tree, "E2E_checkout_check")), "date and time field or the restored draft")
+    if "Выберите дату" in (first.get("text", "") + first.get("content-desc", "")):
+        tap(first)
+        sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
+        wait_for(package, sheet, "time sheet", 30)
+        chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
+        tap(chips[1])
+        tap(wait_for(package, free_slot, "free time slot", 60))
+        wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
+        tap(wait_for(package, editable, "description field"))
+        enter("E2E_checkout_check")
+        hide_keyboard()
+        urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
+        tap(urgent)
+        time.sleep(2)
     capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
@@ -1259,21 +1772,25 @@ def _checkout_flow(package, output):
     wait_for(package, on_address, "address step", 60)
     time.sleep(6)  # tiles come from the public OSM server
     toggle_variants(package, output, "2-address", on_address)
-    tap(wait_for(package, lambda tree: containing(tree, "Укажите адрес"), "address field", 30))
-    tap(wait_for(package, editable, "address search field", 30))
-    enter("Abaya_1")
-    time.sleep(3)
-    hide_keyboard()
-    tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
-    wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
+    # The restored draft may already hold the typed address: only type it when the field still asks for one.
+    field = wait_for(package, lambda tree: first_found(containing(tree, "Укажите адрес"), containing(tree, "Abaya_1")), "address field or the restored address", 30)
+    if "Укажите адрес" in (field.get("text", "") + field.get("content-desc", "")):
+        tap(field)
+        tap(wait_for(package, editable, "address search field", 30))
+        enter("Abaya_1")
+        time.sleep(3)
+        hide_keyboard()
+        tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
+        wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
     capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
     # confirmation
-    on_confirm = lambda tree: labelled(tree, {"Подтвердить заказ"}) is not None
+    submit_labels = {"Отправить заказ", "Подтвердить заказ"}  # the CTA of the confirmation step was renamed in the reference redesign
+    on_confirm = lambda tree: labelled(tree, submit_labels) is not None
     wait_for(package, on_confirm, "confirmation step", 60)
     toggle_variants(package, output, "3-confirm", on_confirm)
-    tap(labelled(nodes(package), {"Подтвердить заказ"}))
+    tap(labelled(nodes(package), submit_labels))
 
     # order placed: the number comes from the server
     placed = lambda tree: labelled(tree, {"Заказ оформлен!"}) is not None
@@ -1321,6 +1838,22 @@ def capture_client_guest(package, output):
         raise
 
 
+def scroll_home(package, shot, name, screens=9):
+    """Captures the rest of the open Home, screen by screen, until a swipe no longer moves it."""
+    def visible():
+        return [(n.get("text", ""), n.get("content-desc", ""), n.get("bounds", "")) for n in nodes(package)]
+
+    previous = visible()
+    for number in range(2, screens + 1):
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "600")
+        time.sleep(2)
+        current = visible()
+        if current == previous:
+            return
+        previous = current
+        shot(f"{name}-{number}")
+
+
 def _capture_client_guest_inner(package, output):
     """Guest Mode on a fresh install: no sign-in at all — public home/catalog/details, the order guard
     sheet (cancelled, nothing submitted), the guest profile invitation and the sign-in form on demand."""
@@ -1351,6 +1884,7 @@ def _capture_client_guest_inner(package, output):
     wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
     time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
     shot("home")
+    scroll_home(package, shot, "home")
     tap_text("Услуги", "Services tab")
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
     time.sleep(4)
@@ -1381,10 +1915,18 @@ def _capture_client_guest_inner(package, output):
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(3)
     shot("signin-dark")
-    print("Guest Mode captured (home, catalog, details, order guard, guest profile, sign-in)", flush=True)
+    # Home in the dark theme comes last: the emulator's software renderer is at its weakest after a theme change.
+    # A restart lands on the top of Home whatever the sign-in form and keyboard left open (the carousel is once per install).
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for(package, lambda tree: labelled(tree, {"Главная"}), "guest Home after restart", 220)
+    time.sleep(8)
+    shot("home-dark")
+    scroll_home(package, shot, "home-dark")
+    print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -1393,6 +1935,19 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     adb("wait-for-device")
     adb("install", "-r", str(apk), timeout=120)
     adb("shell", "pm", "clear", package)
+    try:
+        adb("logcat", "-c")  # only this run's lines in the failure diagnostics
+    except RuntimeError:
+        pass
+    otp_entered = False
+    verify_device = os.environ.get("VERIFY_DEVICE") == "true"
+    try:
+        # Granted before the first launch so the post-sign-in notification dialog never appears: declining it was followed by the
+        # emulator disappearing from adb in several runs (51061451302, 51074403397, 51145087085).
+        if not verify_device:
+            adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+    except RuntimeError:
+        pass  # the app does not declare it (older Android): nothing to grant
     if verify_guest:
         # Before first launch: set-app-locales after the process starts is ignored (run 49089405068
         # showed the welcome carousel in English and every Russian wait timed out).
@@ -1408,7 +1963,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                     adb(*cleanup)
                 except Exception as error:
                     print(f"cleanup skipped: {error}", flush=True)
-    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role == "business" else GET_CODE
+    code_labels = GET_CODE | {"Continue", "Продолжить", "Жалғастыру"} if role in ("business", "pro") else GET_CODE
     try:
         if role == "client":
             # Fresh installs meet the welcome carousel before the phone form (once per install; pm clear
@@ -1442,8 +1997,15 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         tap(field)
         time.sleep(1)
         phone = FIXTURE_NUMBERS[role]
-        enter(phone)
-        wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
+        # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
+        # so a full number would overflow its 10 national digits. Type the national part only.
+        enter(phone.removeprefix("+7"))
+        try:
+            wait_for(package, lambda tree: phone_is_entered(tree, phone), "phone input", 30)
+        except RuntimeError as error:
+            # Synthetic fixture phone only (never the OTP): show what the field actually holds.
+            seen = editable(nodes(package))
+            raise RuntimeError(f"{error}; field text={None if seen is None else seen.get('text')!r}") from error
         # The phone field handles keyboard submission too. Prefer it while focused.
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
         time.sleep(2)
@@ -1454,11 +2016,19 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         print("Phone request submitted", flush=True)
 
         try:
-            if role == "business":
+            if role in ("business", "pro"):
                 titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
-                field = wait_for(package, lambda tree: editable(tree) if labelled(tree, titles) is not None else None,
-                                 "Business OTP form")
-                tap(field)
+                if role == "pro":
+                    titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
+                marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
+                if role == "pro":
+                    # Pro's 6-cell code screen keeps its input in a hidden field that uiautomator does not list as an
+                    # EditText; the form (title + Confirm) is the signal and the field is autofocused.
+                    wait_for(package, lambda tree: labelled(tree, marker), "Pro OTP form")
+                else:
+                    field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
+                                     "Business OTP form")
+                    tap(field)
             else:
                 submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
@@ -1466,9 +2036,16 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_png(Path("dev-login-diagnostics") / f"{role}-before-code-entry.png")
             raise
         # Both OTP implementations autofocus the field. Never capture screen pixels while the OTP is visible.
+        otp_entered = True
         enter(otp)
         if role == "business":
             adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        elif role == "pro":
+            # Pro's 6-cell code screen (design ref 2): submit with its Confirm button when it is still shown
+            # (the field may already have submitted itself on the sixth digit).
+            confirm = labelled(nodes(package), {"Confirm", "Подтвердить", "Растау"})
+            if confirm is not None:
+                tap(confirm)
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
@@ -1493,8 +2070,24 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 120,
             )
 
+        if verify_device:
+            verify_device_entry(role, package, output)
+            return
+
         if verify_pro_lifecycle:
             capture_pro_lifecycle(package, output)
+            return
+
+        if verify_control_sections:
+            capture_control_sections(package, output)
+            return
+
+        if verify_control:
+            capture_control_screens(package, output)
+            return
+
+        if verify_notification_settings:
+            capture_notification_settings(role, package, output)
             return
 
         if verify_pro:
@@ -1518,6 +2111,14 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_orders(package, output.with_name(output.stem.replace("-home", "-orders") + output.suffix), verify_pay=verify_pay)
             return
 
+        if client_tour in ("photo", "recovery"):
+            import dev_client_photo
+
+            dev_client_photo.run(sys.modules[__name__], package, output, recovery=client_tour == "recovery")
+        elif client_tour:
+            import dev_client_tour
+
+            dev_client_tour.run(sys.modules[__name__], package, output, client_tour)
         if verify_new_screens:
             # screen() in the sweep replaces "-home" itself; passing the home output keeps every name distinct.
             capture_client_new_screens(package, output)
@@ -1541,6 +2142,11 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         capture_png(output.with_name(output.stem + "-dark" + output.suffix))
         if role == "client" and verify_favorites:
             verify_client_favorites(package)
+    except Exception as error:
+        # Before the OTP was typed nothing secret can be in the log or on screen; afterwards nothing is dumped.
+        if not otp_entered and not verify_guest:
+            dump_failure_diagnostics(role, package, error)
+        raise
     finally:
         # Cleanup must never hide the real failure (a dead emulator would raise here instead).
         for cleanup in (("shell", "cmd", "uimode", "night", "auto"), ("shell", "pm", "clear", package)):
@@ -1561,14 +2167,20 @@ if __name__ == "__main__":
     parser.add_argument("--verify-checkout", action="store_true")
     parser.add_argument("--verify-orders", action="store_true")
     parser.add_argument("--verify-city", action="store_true")
-    parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and pay for the unreviewed completed fixture order (mock provider)")
-    parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile in light and dark themes")
+    parser.add_argument("--verify-pay", action="store_true", help="With --verify-orders: confirm completion and report a direct payment for the unreviewed completed fixture order (awaits business confirmation)")
+    parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile, order details and reviews in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")
     parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
+    parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
+    parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
+    parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
+    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     args = parser.parse_args()
+    if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
+        parser.error("--client-tour requires the Client role and a separate capture")
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-business requires the Business role and a separate capture")
     if args.business_locale and args.role != "business":
@@ -1594,7 +2206,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'package:http/http.dart' as http;
-
 import '../disputes/disputes_api.dart';
-
+import '../events/events_api.dart';
+import '../shell/insights_api.dart';
+import '../net/control_timeouts.dart';
+part 'control_payment.dart';
 /// One order as Control sees it: every partner, no customer identity.
 class ControlOrder {
   const ControlOrder({
@@ -175,38 +178,6 @@ class OrderSettlement {
   final List<SettlementEntry> entries;
 }
 
-/// One payment intent in Control's finance list (slot 061). No consumer identity.
-class ControlPayment {
-  const ControlPayment({
-    required this.intentId,
-    required this.orderId,
-    this.orderNumber = '',
-    this.serviceTitle = '',
-    this.partnerName = '',
-    required this.status,
-    required this.provider,
-    required this.amountTenge,
-    required this.commissionTenge,
-    required this.refundedTenge,
-    this.currency = 'KZT',
-    this.createdAt,
-  });
-  final String intentId;
-  final String orderId;
-  final String orderNumber;
-  final String serviceTitle;
-  final String partnerName;
-  final String status;
-  final String provider;
-  final int amountTenge;
-  final int commissionTenge;
-  final int refundedTenge;
-  final String currency;
-  final DateTime? createdAt;
-
-  bool get hasRefund => refundedTenge > 0;
-}
-
 /// One partner's simulated settlement accrual (slots 064-065): ledger legs, not transfers.
 class ControlPayout {
   const ControlPayout({
@@ -307,7 +278,36 @@ abstract interface class PartnerAccrualApi {
   Future<ControlPayout?> accrual(String id);
 }
 
-class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+abstract interface class LedgerApi {
+  Future<Map<String, int>> ledgerTotals();
+}
+
+Future<Map<String,int>> readTotals(ControlOrdersApi api) async {
+  if (api is! LedgerApi) return const {};
+  try {
+    return await (api as LedgerApi).ledgerTotals();
+  } catch (_) {
+    // Older deployments may lack totals. Never substitute a partial page sum.
+    return const {};
+  }
+}
+
+class HttpControlOrdersApi with InsightsFetch, EventsFetch implements LedgerApi, ControlOrdersApi, DashboardApi, OrderHistoryApi, PartnerAccrualApi {
+  @override
+  Future<Map<String,int>> ledgerTotals() async =>
+      (await _get('/api/v1/control/payments/totals') as Map).cast<String,int>();
+
+  Future<List<Map<String,dynamic>>> rules() async =>
+    (await _get('/api/v1/control/payments/rules') as List).cast<Map<String,dynamic>>();
+
+  Future<void> saveRule(Map<String,dynamic> input) async {
+    await controlJson(send, timeout, () => http.Request('POST', Uri.parse('$baseUrl/api/v1/control/payments/rules'))
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode(input));
+  }
+
+  Future<Map<String,dynamic>> report(Map<String,String> query) async =>
+    await _get(Uri(path:'/api/v1/control/payments/report',queryParameters:query).toString()) as Map<String,dynamic>;
   @override
   Future<({List<ControlOrder> items, bool more})> history({
     required String ownerId, required bool company, required bool completed,
@@ -343,15 +343,14 @@ class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHisto
     );
   }
 
-
   HttpControlOrdersApi({
     required this.baseUrl,
     required this.send,
-    this.timeout = const Duration(seconds: 100),
+    this.timeout = ControlTimeouts.coldStart,
   });
-  final String baseUrl;
-  final AuthorizedSend send;
-  final Duration timeout;
+  @override final String baseUrl;
+  @override final AuthorizedSend send;
+  @override final Duration timeout;
 
   Future<Object?> _get(String path) => controlJson(
     send,
@@ -491,6 +490,8 @@ class HttpControlOrdersApi implements ControlOrdersApi, DashboardApi, OrderHisto
           refundedTenge: (j['refundedTenge'] as num).toInt(),
           currency: (j['currency'] as String?) ?? 'KZT',
           createdAt: j['createdAt'] == null ? null : _w(j['createdAt'] as String),
+          mode: (j['mode'] as String?) ?? 'online',
+          method: j['method'] as String?,
         ),
     ];
   }

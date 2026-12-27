@@ -49,7 +49,10 @@ void main() {
     final c = make();
     await tester.pumpWidget(host(c));
     await tester.enterText(find.byKey(const Key('phone-field')), '123');
-    await tester.tap(find.byKey(const Key('phone-submit')));
+    await tester.pump();
+    // incomplete number: the button stays off, the keyboard action shows the error and sends nothing
+    expect(tester.widget<FilledButton>(find.byKey(const Key('phone-submit'))).onPressed, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(find.byKey(const Key('phone-error')), findsOneWidget);
     expect(events, isEmpty);
@@ -59,6 +62,7 @@ void main() {
     final c = make();
     await tester.pumpWidget(host(c));
     await tester.enterText(find.byKey(const Key('phone-field')), '+7 701 123 45 67');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('phone-submit')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('code-field')), findsOneWidget);
@@ -73,6 +77,7 @@ void main() {
     final c = make();
     await tester.pumpWidget(host(c));
     await tester.enterText(find.byKey(const Key('phone-field')), '+77011234567');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('phone-submit')));
     await tester.pumpAndSettle();
     for (var i = 0; i < 6; i++) {
@@ -88,6 +93,7 @@ void main() {
     final c = make();
     await tester.pumpWidget(host(c));
     await tester.enterText(find.byKey(const Key('phone-field')), '+77011234567');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('phone-submit')));
     await tester.pumpAndSettle();
     verifyFailure = NativeSignInException(NativeSignInError.invalidCode);
@@ -102,6 +108,7 @@ void main() {
     final c = make();
     await tester.pumpWidget(host(c));
     await tester.enterText(find.byKey(const Key('phone-field')), '+77011234567');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('phone-submit')));
     await tester.pumpAndSettle();
     final button = tester.widget<TextButton>(find.byKey(const Key('resend')));
@@ -117,6 +124,7 @@ void main() {
       await tester.pumpWidget(host(c, locale: Locale(lang), scale: 2));
       expect(tester.takeException(), isNull);
       await tester.enterText(find.byKey(const Key('phone-field')), '+77011234567');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('phone-submit')), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

@@ -1,12 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,12 +11,18 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Payments (stage 9, mock provider): pay only after completion confirmation, idempotent intents,
  *  declined/pending/timeout/cancel, seeded mock methods, and Control refunds (partial and full). */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "zangar.payments.provider=mock")
+@TestPropertySource(properties = {"zangar.payments.mode=online", "zangar.payments.provider=mock"})
 class PaymentsApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
@@ -110,6 +109,17 @@ class PaymentsApiTest extends IntegrationBase {
         assertThat(mine.get(0).get("id").asString()).isEqualTo(intentId);
 
         int amount = paid.get("amountTenge").asInt();
+        mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                .with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
+                .with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/me/orders/" + j.id() + "/payment")
+                .with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("succeeded"))
+                .andExpect(jsonPath("$.refundedTenge").value(0));
         mvc.perform(post("/api/v1/control/payments/" + intentId + "/refund")
                 .with(BookingApiTest.control()).contentType("application/json").content("{\"amountTenge\":1000}"))
                 .andExpect(status().isOk())

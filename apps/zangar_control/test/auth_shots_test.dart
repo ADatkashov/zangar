@@ -24,5 +24,11 @@ void main() {
       SignInScreen(auth: auth, onLanguage: (_) {}),
       logical: const Size(1487, 1058),
     );
+    await captureScreen(
+      t,
+      'ctrl-sign-in-phone',
+      SignInScreen(auth: auth, onLanguage: (_) {}, nativePhoneOverride: true),
+      logical: const Size(1487, 1058),
+    );
   });
 }

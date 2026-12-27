@@ -7,7 +7,9 @@ import '../booking/scope.dart';
 import '../orders/order_sheets.dart' show OrderInfoPlate, OrderServiceSummaryCard;
 import '../orders/orders_models.dart' show OrderCardData;
 import '../orders/orders_widgets.dart' show GradientPill;
+import 'ref_colors.dart';
 import 'strings.dart';
+import 'unsaved_guard.dart';
 
 String reasonLabel(Strings s, DisputeReason r) => switch (r) {
       DisputeReason.price => s['fbReasonPrice'],
@@ -25,12 +27,15 @@ const _disputeReasonOrder = [DisputeReason.noShow, DisputeReason.quality, Disput
 /// thread after creation — the open-dispute contract carries no photoIds, so no fake
 /// attach tile is shown here.
 class DisputeScreen extends StatefulWidget {
-  const DisputeScreen({super.key, required this.bookingId, this.order});
+  const DisputeScreen({super.key, required this.bookingId, this.order, this.initialReason = DisputeReason.noShow});
 
   final String bookingId;
 
   /// Display-only summary of the disputed order (photo/title/number/status).
   final OrderCardData? order;
+
+  /// Preselected reason (a payment problem opens with "price").
+  final DisputeReason initialReason;
 
   @override
   State<DisputeScreen> createState() => _DisputeScreenState();
@@ -39,7 +44,7 @@ class DisputeScreen extends StatefulWidget {
 class _DisputeScreenState extends State<DisputeScreen> {
   static const _maxDescription = 500; // reference counter; the server allows 1000.
 
-  DisputeReason _reason = DisputeReason.noShow;
+  late DisputeReason _reason = widget.initialReason;
   final _description = TextEditingController();
   bool _sending = false;
   String? _error;
@@ -89,7 +94,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: _description, dirty: () => !_sending && _description.text.trim().isNotEmpty, child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -139,7 +144,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
                                               color: _reason == _disputeReasonOrder[i] ? c.accent : null,
-                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.hint, width: 2.5),
+                                              border: Border.all(color: _reason == _disputeReasonOrder[i] ? c.accent : c.dotIdle, width: 2.5),
                                             ),
                                             child: _reason == _disputeReasonOrder[i]
                                                 ? Center(child: Container(width: u(20), height: u(20), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)))
@@ -171,7 +176,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                           decoration: BoxDecoration(
                             color: c.card,
                             borderRadius: BorderRadius.circular(u(32)),
-                            border: Border.all(color: _error != null ? const Color(0xFFD92D20) : c.cardBorder, width: _error != null ? 1.8 : 1.2),
+                            border: Border.all(color: _error != null ? refDanger : c.cardBorder, width: _error != null ? 1.8 : 1.2),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,7 +212,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                         ),
                         if (_error != null) ...[
                           SizedBox(height: u(14)),
-                          Text(_error!, key: const Key('fb-error'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                          Text(_error!, key: const Key('fb-error'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                         ],
                         SizedBox(height: u(32)),
                         OrderInfoPlate(text: s['disputeReviewNote']),
@@ -227,6 +232,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }

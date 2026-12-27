@@ -80,6 +80,7 @@ void main() {
     final h = await boot(t);
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '8 701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
 
@@ -112,15 +113,19 @@ void main() {
     final h = await boot(t, locale: const Locale('kk'));
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.ensureVisible(find.byKey(const Key('sign-in')));
     await t.tap(find.byKey(const Key('sign-in')));
     await settle(t);
     expect(t.takeException(), isNull);
     expect(find.byType(EditableText), findsOneWidget);
 
-    await t.enterText(find.byKey(const Key('code-field')), '12 34-56');
+    h.idp.nativeCode = '012345';
+    await t.showKeyboard(find.byKey(const Key('code-field')));
+    t.testTextInput.enterText('01 23-45');
+    await t.pump();
     final field = t.widget<TextField>(find.byKey(const Key('code-field')));
-    expect(field.controller!.text, '123456');
+    expect(field.controller!.text, h.idp.nativeCode);
     expect(field.autofillHints, contains(AutofillHints.oneTimeCode));
     await t.ensureVisible(find.byKey(const Key('confirm')));
     await t.tap(find.byKey(const Key('confirm')));
@@ -136,7 +141,10 @@ void main() {
     final h = await boot(t);
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '12');
-    await t.tap(find.byKey(const Key('sign-in')));
+    await t.pump();
+    // an incomplete number keeps the button off; the keyboard action still explains why
+    expect(t.widget<FilledButton>(find.byKey(const Key('sign-in'))).onPressed, isNull);
+    await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
     expect(find.textContaining('Проверьте номер'), findsOneWidget);
     expect(h.idp.nativeRequests, isEmpty);
@@ -160,17 +168,20 @@ void main() {
     await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
-    await scrollProfileTo(t, 'logout');
-    await t.tap(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('menu-settings')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('settings-logout')), 200, scrollable: find.descendant(of: find.byKey(const Key('settings')), matching: find.byType(Scrollable)).first);
+    await t.ensureVisible(find.byKey(const Key('settings-logout')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('settings-logout')));
     await t.pumpAndSettle();
     // the confirmation asks first: cancelling keeps the session untouched
     expect(find.byKey(const Key('logout-confirm')), findsOneWidget);
     await t.tap(find.byKey(const Key('logout-cancel')));
     await t.pumpAndSettle();
     expect(h.idp.logoutCount, 0);
-    expect(h.controller.phase, SignInPhase.signedIn); // the name card is scrolled off in the lazy list
-    await scrollProfileTo(t, 'logout');
-    await t.tap(find.byKey(const Key('logout')));
+    expect(h.controller.phase, SignInPhase.signedIn);
+    await t.tap(find.byKey(const Key('settings-logout')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('logout-confirm')));
     // The SDK sign-out hops through fake-async microtasks: give it real time to land (like the fallback test).
@@ -192,6 +203,7 @@ void main() {
     h.browser.cancel = true;
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     // several real-time hops (probe, refused SMS request, probe, browser): the fake-async microtasks need a pump between them
     for (var i = 0; i < 12; i++) {
@@ -215,6 +227,7 @@ void main() {
     h.idp.probeGate = Completer<void>();
     await openPhoneSignIn(t);
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Подключение…'), findsOneWidget);
@@ -243,16 +256,15 @@ void main() {
     expect(find.text('Код алу'), findsOneWidget);
   });
 
-  testWidgets('home screen shows no token or personal data; refresh keeps working', (t) async {
-    final h = await boot(t);
+  testWidgets('profile shows no token, environment or session controls', (t) async {
+    await boot(t);
     await nativeSignIn(t);
     await openProfile(t);
-    await scrollProfileTo(t, 'refresh');
-    await t.tap(find.byKey(const Key('refresh')));
-    await settle(t);
-    expect(find.byKey(const Key('refreshed')), findsOneWidget);
+    for (final gone in ['refresh', 'refreshed', 'logout']) {
+      expect(find.byKey(Key(gone)), findsNothing);
+    }
+    expect(find.textContaining('Окружение'), findsNothing);
     expect(find.textContaining('access-'), findsNothing);
     expect(find.textContaining('refresh-'), findsNothing);
-    expect(h.controller.phase, SignInPhase.signedIn);
   });
 }

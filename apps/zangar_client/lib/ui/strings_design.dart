@@ -2,6 +2,11 @@
 /// KK texts are written by the team and are NOT yet reviewed by a native speaker.
 const designStrings = <String, Map<String, String>>{
   'ru': {
+    'unsavedTitle': 'Выйти без сохранения?',
+    'unsavedBody': 'Введённые данные будут потеряны.',
+    'unsavedStay': 'Остаться',
+    'unsavedLeave': 'Выйти',
+    'splashLoading': 'Загрузка приложения',
     'orNumberShort': '№ {n}',
     'profThemeRow': 'Тема оформления',
     'profLogoutRow': 'Выйти из аккаунта',
@@ -14,6 +19,11 @@ const designStrings = <String, Map<String, String>>{
     'themeNameSystem': 'Системная',
   },
   'kk': {
+    'unsavedTitle': 'Сақтамай шығасыз ба?',
+    'unsavedBody': 'Енгізілген деректер жоғалады.',
+    'unsavedStay': 'Қалу',
+    'unsavedLeave': 'Шығу',
+    'splashLoading': 'Қолданба жүктелуде',
     'orNumberShort': '№ {n}',
     'profThemeRow': 'Безендіру тақырыбы',
     'profLogoutRow': 'Аккаунттан шығу',
@@ -26,6 +36,11 @@ const designStrings = <String, Map<String, String>>{
     'themeNameSystem': 'Жүйелік',
   },
   'en': {
+    'unsavedTitle': 'Leave without saving?',
+    'unsavedBody': 'The information you entered will be lost.',
+    'unsavedStay': 'Stay',
+    'unsavedLeave': 'Leave',
+    'splashLoading': 'Loading the app',
     'orNumberShort': 'No. {n}',
     'profThemeRow': 'Appearance',
     'profLogoutRow': 'Sign out',

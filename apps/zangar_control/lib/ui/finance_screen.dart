@@ -1,21 +1,55 @@
+import 'commercial.dart';
+
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
+import 'section_layout.dart';
+import 'amount_format.dart';
 import 'strings.dart';
-import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'table/table_strings.dart';
 
-/// Finance section (slots 061-063): the control payments list over payment intents
-/// (amounts/status/provider from the server ledger, never the consumer identity),
-/// with refunds/failures segments and a payment-details dialog backed by the
-/// existing settlement read. Not faked: payouts (no payout entity in the MVP
-/// contract, slots 064-065), CSV/PDF export (066), client name/phone, receipts.
+import 'finance_display.dart';
+import 'payment_details.dart';
+import 'payment_export.dart';
+import 'finance_payouts.dart';
+import 'finance_payments.dart';
+import 'finance_reports.dart';
+import 'localization/loc.dart';
+import 'ops/finance_export_dialog.dart';
+import 'ops/manual_returns_view.dart';
+import 'ops/payment_mode_view.dart';
+import 'ops/reconciliation_view.dart';
+import 'ops/payments_view.dart';
+import 'ops/payouts_view.dart';
+import 'ops/refunds_view.dart';
+import 'wired/derive.dart';
+import 'section_tab.dart';
+import 'control_palette.dart';
+import '../realtime/live.dart';
+export 'partner_accrual.dart' show showPartnerAccrual;
+part 'finance_mode.dart';
+
+/// Finance section (slots 061-066). With the finance backend: server-paged payments, payment card with refund, refunds,
+/// accruals and CSV export. Without it (fakes) the screen keeps the list over the latest 500 payments. Reports always use
+/// that list. Partner accruals are not completed transfers.
 class FinanceScreen extends StatefulWidget {
-  const FinanceScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const FinanceScreen({
+    super.key,
+    required this.api,
+    this.onGoHome,
+    this.onGoSettings,
+    this.finance,
+  });
   final ControlOrdersApi api;
+
+  /// Overrides the client derived from [api] (tests).
+  final FinanceApi? finance;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -23,14 +57,13 @@ class FinanceScreen extends StatefulWidget {
   State<FinanceScreen> createState() => _FinanceScreenState();
 }
 
-class _FinanceScreenState extends State<FinanceScreen> {
-  List<ControlPayment>? _items;
-  Object? _error;
-  bool _loading = true;
+class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
   String _query = '';
   int _segment = 0; // 0 all, 1 refunds, 2 failures
-  int _topTab = 0; // 0 payments, 1 payouts
-  Future<List<ControlPayout>>? _payoutsFuture;
+  int _topTab = 0; // 0 payments, 1 payouts, 2 reports, 3 refunds, 4 manual returns, 5 reconciliation, 6 payment mode
+
+  late final FinanceApi? _finance = widget.finance ?? deriveFinance(widget.api);
+  int _reload = 0;
   String _payoutQuery = '';
   final _search = TextEditingController();
   final _payoutSearch = TextEditingController();
@@ -38,7 +71,35 @@ class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_finance == null) {
+      _load();
+    } else {
+      _modeLoading = true;
+      _loadMode(_finance);
+    }
+  }
+
+  void _openPayments(String status) {
+    setState(() => _statusFilter = status);
+    _select(0);
+    setState(() => _reload++);
+  }
+
+  void _openReturns(String state) {
+    setState(() => _returnFilter = state);
+    _select(4);
+    setState(() => _reload++);
+  }
+
+  /// The legacy list is read for the reports tab only when the finance backend serves the other tabs.
+  void _select(int tab) {
+    // A filter set by the reconciliation applies to one visit only.
+    if (tab != _topTab) {
+      if (_topTab == 0) _statusFilter = null;
+      if (_topTab == 4) _returnFilter = null;
+    }
+    setState(() => _topTab = tab);
+    if (tab == 2 && _finance != null && !_requested) _load();
   }
 
   @override
@@ -49,6 +110,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Future<void> _load() async {
+    _requested = true;
     setState(() {
       _loading = true;
       _error = null;
@@ -72,496 +134,210 @@ class _FinanceScreenState extends State<FinanceScreen> {
     }
   }
 
-  static String _money(int v) {
-    final digits = v.abs().toString();
-    final buf = StringBuffer(v < 0 ? '-' : '');
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
-      buf.write(digits[i]);
-    }
-    return '$buf ₸';
-  }
-
   bool _inSegment(ControlPayment p) => switch (_segment) {
-        1 => p.hasRefund || p.status == 'refunded' || p.status == 'partially_refunded',
-        2 => p.status == 'failed' || p.status == 'cancelled',
-        _ => true,
-      };
+    1 =>
+      p.hasRefund || p.status == 'refunded' || p.status == 'partially_refunded',
+    2 => p.status == 'failed' || p.status == 'cancelled',
+    _ => true,
+  };
 
   bool _matches(ControlPayment p) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return '${p.orderNumber} ${p.serviceTitle} ${p.partnerName} ${p.intentId}'.toLowerCase().contains(q);
-  }
-
-  ZStatusKind _statusKind(String status) => switch (status) {
-        'succeeded' => ZStatusKind.success,
-        'failed' || 'cancelled' => ZStatusKind.declined,
-        'refunded' || 'partially_refunded' => ZStatusKind.pending,
-        _ => ZStatusKind.confirmed,
-      };
-
-  Future<void> _showDetails(Strings s, ControlPayment p) async {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-            ],
-          ),
-        );
-    String kindLabel(String kind) => switch (kind) {
-          'partner_payable' => s['payKindPartner'],
-          'platform_commission' => s['payKindCommission'],
-          'partner_clawback' => s['payKindClawback'],
-          _ => kind,
-        };
-    await showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        scrollable: true,
-        title: Text(s['finDetails']),
-        content: SizedBox(
-          width: 460,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  p.orderNumber.isNotEmpty ? '${p.orderNumber} · ${p.serviceTitle}' : p.serviceTitle,
-                  style: t.titleMedium,
-                ),
-                const SizedBox(height: ZSpace.xs),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                SelectableText(p.intentId, style: t.bodySmall),
-                Text(s['finLedgerNotice'], style: t.bodySmall),
-                fact(s['finThAmount'], _money(p.amountTenge)),
-                fact(s['finThCommission'], _money(p.commissionTenge)),
-                fact(s['payRefunded'], _money(p.refundedTenge)),
-                fact(s['payProvider'], p.provider),
-                fact(s['spThCompany'], p.partnerName),
-                if (p.createdAt != null) fact(s['catThCreated'], formatWhen(s.lang, p.createdAt!)),
-                const Divider(height: 18),
-                FutureBuilder<OrderSettlement>(
-                  key: Key('fin-settlement-${p.intentId}'),
-                  future: widget.api.settlement(p.intentId),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
-                    final st = snapshot.data;
-                    if (snapshot.hasError || st == null) {
-                      return Text(s['dirFailed'], key: const Key('fin-settlement-error'), style: t.bodyMedium?.copyWith(color: z.muted));
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        fact(s['payPartnerPayable'], _money(st.partnerPayableTenge)),
-                        fact(s['payPlatform'], _money(st.platformCommissionTenge)),
-                        if (st.entries.isNotEmpty) ...[
-                          const SizedBox(height: ZSpace.sm),
-                          Text(s['payEntries'], style: t.titleSmall),
-                          const SizedBox(height: ZSpace.xs),
-                          for (final e in st.entries)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      e.createdAt == null ? kindLabel(e.kind) : '${kindLabel(e.kind)} · ${formatWhen(s.lang, e.createdAt!)}',
-                                      style: t.bodyMedium,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  Flexible(child: Text(_money(e.amountTenge), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
-    );
+    return '${p.orderNumber} ${p.serviceTitle} ${p.partnerName} ${p.intentId}'
+        .toLowerCase()
+        .contains(q);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final l = Loc.of(context);
     final all = _items;
-    final visible = [for (final p in all ?? const <ControlPayment>[]) if (_inSegment(p) && _matches(p)) p];
+    final visible = [
+      for (final p in all ?? const <ControlPayment>[])
+        if (_inSegment(p) && _matches(p)) p,
+    ];
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['tabFinance'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      Text(s['finSubtitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ],
-                  ),
-                ),
-                if (_topTab == 0)
-                  IconButton(
-                    key: const Key('fin-export'),
-                    tooltip: s['finExport'],
-                    onPressed: (_loading || all == null) ? null : () => _showExport(s, visible),
-                    icon: const Icon(Icons.download_outlined),
-                  ),
+          SectionHeader(
+            title: _finance == null || _topTab == 2 || _topTab > 3
+                ? s['tabFinance']
+                : TableStrings.of(context)[switch (_topTab) { 1 => 'payoutTitle', 3 => 'refundTitle', _ => 'finTitle' }],
+            subtitle: _direct ? l['pay.subtitle'] : s['finSubtitle'],
+            actions: [
+              if (_finance != null)
+                _exportButton(context, _finance)
+              else if (_topTab == 0)
                 IconButton(
-                  key: const Key('fin-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading && _topTab == 0
+                  key: const Key('fin-export'),
+                  tooltip: s['finExport'],
+                  onPressed: (_loading || all == null)
                       ? null
-                      : () => _topTab == 1
+                      : () => showPaymentExport(context, s, visible),
+                  icon: const Icon(Icons.download_outlined),
+                ),
+              IconButton(
+                key: const Key('fin-refresh'),
+                tooltip: s['refresh'],
+                onPressed: _finance != null && _topTab != 2
+                    ? () => setState(() => _reload++)
+                    : _loading && _topTab != 1
+                    ? null
+                    : () => _topTab == 1
                           ? setState(() => _payoutsFuture = null)
                           : _load(),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _topTabWidget('fin-tab-payments', s['finTabPayments'], _topTab == 0, () => setState(() => _topTab = 0)),
-                _topTabWidget('fin-tab-payouts', s['finTabPayouts'], _topTab == 1, () => setState(() => _topTab = 1)),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: _topTab == 1
-                ? _payoutsBody(s)
-                : _loading && all == null
-                ? ListView(
-                    padding: const EdgeInsets.all(ZSpace.md),
-                    children: [
-                      for (var i = 0; i < 3; i++)
-                        const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64)),
-                    ],
-                  )
-                : (_error != null && all == null)
-                ? _errorBody(s)
-                : _listBody(s, all ?? const [], visible),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _topTabWidget(String key, String label, bool selected, VoidCallback onTap) {
-    final t = Theme.of(context).textTheme;
-    const violet = Color(0xFF7939E4);
-    return InkWell(
-      key: Key(key),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: selected ? violet : Colors.transparent, width: 2)),
-        ),
-        child: Text(
-          label,
-          style: t.titleSmall?.copyWith(
-            color: selected ? violet : ZangarColors.of(context).muted,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Partner payouts (slots 064-065): simulated settlement accruals per partner
-  /// from the ledger — never presented as paid-out transfers.
-  Widget _payoutsBody(Strings s) {
-    final t = Theme.of(context).textTheme;
-    _payoutsFuture ??= widget.api.payouts();
-    return FutureBuilder<List<ControlPayout>>(
-      key: const Key('fin-payouts-future'),
-      future: _payoutsFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: const [
-              Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(key: Key('fin-payouts-loading'), height: 64)),
+                icon: const Icon(Icons.refresh),
+              ),
             ],
-          );
-        }
-        if (snapshot.hasError) {
-          return ZStateView(
-            key: const Key('fin-payouts-failed'),
-            icon: Icons.cloud_off_outlined,
-            title: s['dirFailed'],
-            actionLabel: s['retry'],
-            onAction: () => setState(() => _payoutsFuture = null),
-          );
-        }
-        final q = _payoutQuery.trim().toLowerCase();
-        final all = snapshot.data ?? const <ControlPayout>[];
-        final visible = [for (final p in all) if (q.isEmpty || p.partnerName.toLowerCase().contains(q)) p];
-        if (all.isEmpty) {
-          return ZEmptyState(key: const Key('fin-payouts-empty'), title: s['finPayoutsEmpty']);
-        }
-        final net = all.fold<int>(0, (a, p) => a + p.netTenge);
-        final clawback = all.fold<int>(0, (a, p) => a + p.clawbackTenge);
-        return ListView(
-          key: const Key('fin-payouts-scroll'),
-          padding: EdgeInsets.zero,
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-              child: Row(
-                children: [
-                  _kpi('kpi-pay-partners', s['bizCompanies'], '${all.length}', Icons.business_outlined, const Color(0xFF7939E4)),
-                  _kpi('kpi-pay-net', s['finNet'], _money(net), Icons.payments_outlined, const Color(0xFF7939E4)),
-                  _kpi('kpi-pay-clawback', s['finClawback'], _money(clawback), Icons.money_off_outlined, const Color(0xFFF59E0B)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-              child: TextField(
-                key: const Key('pay-search'),
-                controller: _payoutSearch,
-                onChanged: (v) => setState(() => _payoutQuery = v),
-                decoration: InputDecoration(hintText: s['finSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
-              ),
-            ),
-            if (visible.isEmpty)
-              SizedBox(
-                height: 320,
-                child: ZEmptyState(key: const Key('fin-payouts-empty'), title: s['finPayoutsEmpty']),
-              )
-            else
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-                  return wide ? _payoutsTable(s, visible, shrinkWrap: true) : _payoutsCards(s, visible, shrinkWrap: true);
-                },
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-              child: Text('${s['ordersShown']}: ${visible.length}', key: const Key('fin-payouts-shown'), style: t.bodySmall),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _payoutsCards(Strings s, List<ControlPayout> items, {bool shrinkWrap = false}) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ListView.separated(
-      key: const Key('fin-payouts-list'),
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.all(ZSpace.md),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-      itemBuilder: (context, i) {
-        final p = items[i];
-        return ZCard(
-          key: Key('payout-${p.partnerId}'),
-          onTap: () => _showPayoutLegs(s, p),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+          ScrollableTabs(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(p.partnerName, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        Text(
-                          '${s['finPayable']}: ${_money(p.payableTenge)} · ${s['finClawback']}: ${_money(p.clawbackTenge)}',
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+              KeyedSubtree(
+                key: const Key('fin-tab-payments'),
+                child: SectionTab(
+                  label: s['finTabPayments'],
+                  selected: _topTab == 0,
+                  onTap: () => _select(0),
+                ),
+              ),
+              if (_finance != null && !_direct)
+                KeyedSubtree(
+                  key: const Key('fin-tab-refunds'),
+                  child: SectionTab(
+                    label: l['op.tabRefunds'],
+                    selected: _topTab == 3,
+                    onTap: () => _select(3),
+                  ),
+                ),
+              ..._returnTabs(l, _topTab, _select),
+              // No accruals to or from partners in direct mode.
+              if (!_direct)
+                KeyedSubtree(
+                  key: const Key('fin-tab-payouts'),
+                  child: SectionTab(
+                    label: s['finTabPayouts'],
+                    selected: _topTab == 1,
+                    onTap: () => _select(1),
+                  ),
+                ),
+              KeyedSubtree(
+                key: const Key('fin-tab-reports'),
+                child: SectionTab(
+                  label: s['finTabReports'],
+                  selected: _topTab == 2,
+                  onTap: () => _select(2),
+                ),
+              ),
+              if (_finance != null)
+                KeyedSubtree(
+                  key: const Key('fin-tab-mode'),
+                  child: SectionTab(label: l['pay.pm.tab'], selected: _topTab == 6, onTap: () => _select(6)),
+                ),
+              if (widget.api is HttpControlOrdersApi && !_direct)
+                KeyedSubtree(
+                  key: const Key('fin-rules'),
+                  child: SectionTab(
+                    label: commercialTitle(context),
+                    selected: false,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CommercialPage(
+                          api: widget.api as HttpControlOrdersApi,
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(child: Text(_money(p.netTenge), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _payoutsTable(Strings s, List<ControlPayout> items, {bool shrinkWrap = false}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-          flex: flex,
-          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600)),
-        );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-          flex: flex,
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight)),
-        );
-    return ListView(
-      key: const Key('fin-payouts-table'),
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              head(s['spThCompany'], 30),
-              head(s['finPayable'], 20),
-              head(s['finClawback'], 20),
-              head(s['finNet'], 16),
-              head(s['finLegs'], 8),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final p in items)
-          InkWell(
-            key: Key('payout-${p.partnerId}'),
-            onTap: () => _showPayoutLegs(s, p),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-              child: Row(
-                children: [
-                  cell(p.partnerName, 30, weight: FontWeight.w600),
-                  cell(_money(p.payableTenge), 20),
-                  cell(_money(p.clawbackTenge), 20),
-                  cell(_money(p.netTenge), 16, weight: FontWeight.w800),
-                  cell('${p.legs}', 8),
-                ],
-              ),
-            ),
-          ),
-        const Divider(height: 1),
-      ],
-    );
-  }
-
-  Future<void> _showPayoutLegs(Strings s, ControlPayout p) =>
-      showPartnerAccrual(context, widget.api, p.partnerId, initial: p);
-
-  static String _csvField(Object? v) {
-    final raw = '${v ?? ''}';
-    // Treat untrusted names as spreadsheet text, including after leading spaces.
-    final unsafe = v is String && (RegExp(r'^[=+@\-＝＋－＠]').hasMatch(raw.trimLeft()) ||
-        raw.startsWith('\t') || raw.startsWith('\r') || raw.startsWith('\n'));
-    final text = unsafe ? "'$raw" : raw;
-    return RegExp(r'[,"\r\n;]').hasMatch(text) ? '"${text.replaceAll('"', '""')}"' : text;
-  }
-
-  /// CSV of the current payments selection (slot 066): generated from the loaded
-  /// list on-device; the sample cap applies and is stated in the dialog.
-  Future<void> _showExport(Strings s, List<ControlPayment> rows) async {
-    final header = ['intentId', 'createdAt', 'orderNumber', 'service', 'partner', 'status', 'provider', 'amountTenge', 'commissionTenge', 'refundedTenge', 'currency'];
-    final csv = StringBuffer(header.join(','));
-    for (final p in rows) {
-      csv.write('\r\n');
-      csv.write([
-        p.intentId,
-        p.createdAt?.toIso8601String() ?? '',
-        p.orderNumber,
-        p.serviceTitle,
-        p.partnerName,
-        p.status,
-        p.provider,
-        p.amountTenge,
-        p.commissionTenge,
-        p.refundedTenge,
-        p.currency,
-      ].map(_csvField).join(','));
-    }
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(s['finExportTitle']),
-        content: SizedBox(
-          width: 560,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('${s['finExportNote']} · ${rows.length}', style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: ZSpace.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 320),
-                child: SingleChildScrollView(
-                  child: SelectableText(
-                    csv.toString(),
-                    key: const Key('fin-export-text'),
-                    style: const TextStyle(fontSize: 11, fontFeatures: [FontFeature.tabularFigures()]),
-                  ),
                 ),
-              ),
             ],
           ),
-        ),
-        actions: [
-          FilledButton.icon(
-            key: const Key('fin-export-save'),
-            icon: Icon(kIsWeb ? Icons.download_outlined : Icons.copy),
-            label: Text(kIsWeb ? s['finExport'] : MaterialLocalizations.of(context).copyButtonLabel),
-            onPressed: rows.isEmpty ? null : () async {
-              final dialog = Navigator.of(context);
-              final route = ModalRoute.of(context);
-              try {
-                await exportCsv(csv.toString());
-                if (context.mounted && route?.isCurrent == true) dialog.pop();
-              } catch (_) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirFailed'])));
-              }
-            },
-          ),
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
+          const Divider(height: 1),
+          Expanded(child: _modeLoading ? _skeletons() : _content(s, all, visible)),
         ],
       ),
     );
   }
+
+  /// Labelled like ref 096; an icon on a phone.
+  Widget _exportButton(BuildContext context, FinanceApi finance) {
+    final label = Loc.of(context)['op.export'];
+    void open() => showDialog<void>(
+      context: context,
+      builder: (_) => FinanceExportDialog(
+        api: finance,
+        direct: _direct,
+        initialKind: switch (_topTab) { 1 => 'payouts', 3 => 'refunds', _ => 'payments' },
+      ),
+    );
+    if (isCompactWidth(context)) {
+      return IconButton(key: const Key('fin-export'), tooltip: label, onPressed: open, icon: const Icon(Icons.download_outlined));
+    }
+    return OutlinedButton.icon(
+      key: const Key('fin-export'),
+      style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+      onPressed: open,
+      icon: const Icon(Icons.download_outlined),
+      label: Text(label),
+    );
+  }
+
+  /// The content of the selected tab.
+  Widget _content(Strings s, List<ControlPayment>? all, List<ControlPayment> visible) {
+    final finance = _finance;
+    if (finance != null && _topTab != 2) {
+      return KeyedSubtree(
+        key: ValueKey((_topTab, _reload, _topTab != 6 && _direct)),
+        child: switch (_topTab) {
+          1 => PayoutsView(api: finance),
+          3 => RefundsView(api: finance),
+          4 => ManualReturnsView(api: finance, initialState: _returnFilter),
+          5 => ReconciliationView(api: finance, onPayments: _openPayments, onReturns: _openReturns),
+          6 => PaymentModeView(api: finance, onLoaded: _setMode),
+          _ => PaymentsView(api: finance, direct: _direct, initialStatus: _statusFilter),
+        },
+      );
+    }
+    if (_topTab == 1) {
+      return FinancePayouts(
+        api: widget.api,
+        future: _payoutsFuture ??= widget.api.payouts(),
+        search: _payoutSearch,
+        query: _payoutQuery,
+        onQuery: (v) => setState(() => _payoutQuery = v),
+        onRetry: () => setState(() => _payoutsFuture = null),
+      );
+    }
+    if (all == null) {
+      if (_loading) {
+        return _topTab == 2 ? const Center(child: CircularProgressIndicator()) : _skeletons();
+      }
+      if (_error != null) return _errorBody(s);
+    }
+    if (_topTab == 2) return FinanceReports(api: widget.api, items: all ?? const [], direct: _direct);
+    return _listBody(s, all ?? const [], visible);
+  }
+
+  Widget _skeletons() => ListView(
+    padding: const EdgeInsets.all(ZSpace.md),
+    children: List.filled(
+      3,
+      const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64)),
+    ),
+  );
 
   Widget _errorBody(Strings s) {
     final e = _error;
     if (e is ControlApiException && e.forbidden) {
-      return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
+      return AccessDeniedScreen(
+        key: const Key('forbidden'),
+        onHome: widget.onGoHome,
+        onSettings: widget.onGoSettings,
+      );
     }
     return ZErrorState(
       key: const Key('fin-error'),
@@ -575,46 +351,25 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget _chip(String key, String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.xs),
-      child: ChoiceChip(key: Key(key), label: Text(label), selected: selected, onSelected: (_) => onTap()),
-    );
-  }
-
-  Widget _kpi(String key, String label, String value, IconData icon, Color tint) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: 230,
-        child: ZCard(
-          key: Key(key),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(value, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+      child: ChoiceChip(
+        key: Key(key),
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
       ),
     );
   }
 
-  Widget _listBody(Strings s, List<ControlPayment> all, List<ControlPayment> visible) {
-    final sum = all.fold<int>(0, (a, p) => a + p.amountTenge);
+  Widget _listBody(
+    Strings s,
+    List<ControlPayment> all,
+    List<ControlPayment> visible,
+  ) {
+    // List-based sums: the ledger totals only count settled (completed) orders, so
+    // a paid-but-not-yet-completed payment would otherwise read as 0 next to its row.
+    final paid = all
+        .where(isCaptured)
+        .fold<int>(0, (a, p) => a + p.amountTenge);
     final refunds = all.fold<int>(0, (a, p) => a + p.refundedTenge);
     // Single scroll surface: at 320dp/200% the fixed header blocks plus the list
     // would overflow a Column; KPI/search/chips scroll away with the rows.
@@ -624,317 +379,119 @@ class _FinanceScreenState extends State<FinanceScreen> {
         key: const Key('fin-scroll'),
         padding: EdgeInsets.zero,
         children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: Row(
+          KpiStrip(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.sm,
+              ZSpace.md,
+              0,
+            ),
             children: [
-              _kpi('kpi-fin-total', s['finTotal'], '${all.length}', Icons.account_balance_wallet_outlined, const Color(0xFF7939E4)),
-              _kpi('kpi-fin-sum', s['finSum'], _money(sum), Icons.payments_outlined, const Color(0xFF7939E4)),
-              _kpi('kpi-fin-refunds', s['finRefundsSum'], _money(refunds), Icons.money_off_outlined, const Color(0xFFF59E0B)),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: TextField(
-            key: const Key('fin-search'),
-            controller: _search,
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(hintText: s['finSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _chip('fin-seg-all', s['finSegAll'], _segment == 0, () => setState(() => _segment = 0)),
-              _chip('fin-seg-refunds', s['finSegRefunds'], _segment == 1, () => setState(() => _segment = 1)),
-              _chip('fin-seg-failed', s['finSegFailed'], _segment == 2, () => setState(() => _segment = 2)),
-            ],
-          ),
-        ),
-        if (visible.isEmpty)
-          SizedBox(
-            height: 320,
-            child: ZEmptyState(key: const Key('fin-empty'), title: s['finEmpty']),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, bounds) {
-              final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-              return wide ? _table(s, visible, shrinkWrap: true) : _cards(s, visible, shrinkWrap: true);
-            },
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-          child: Text('${s['ordersShown']}: ${visible.length}', key: const Key('fin-shown'), style: Theme.of(context).textTheme.bodySmall),
-        ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cards(Strings s, List<ControlPayment> items, {bool shrinkWrap = false}) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ListView.separated(
-      key: const Key('fin-list'),
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.all(ZSpace.md),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-      itemBuilder: (context, i) {
-        final p = items[i];
-        return ZCard(
-          key: Key('payment-${p.intentId}'),
-          onTap: () => _showDetails(s, p),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF7939E4).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.payments_outlined, size: 21, color: Color(0xFF7939E4)),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.orderNumber.isNotEmpty ? '${p.orderNumber} · ${p.serviceTitle}' : p.serviceTitle,
-                          style: t.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          p.partnerName,
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Flexible(child: Text(_money(p.amountTenge), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ],
+              financeKpi(
+                context,
+                'kpi-fin-total',
+                s['finTotal'],
+                '${all.length}',
+                Icons.account_balance_wallet_outlined,
+                controlViolet,
               ),
-              const SizedBox(height: ZSpace.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
+              financeKpi(
+                context,
+                'kpi-fin-sum',
+                s['finPaidIn'],
+                formatTenge(paid),
+                Icons.payments_outlined,
+                controlViolet,
+              ),
+              financeKpi(
+                context,
+                'kpi-fin-refunds',
+                s['finRefundsSum'],
+                formatTenge(refunds),
+                Icons.money_off_outlined,
+                controlAmber,
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _table(Strings s, List<ControlPayment> items, {bool shrinkWrap = false}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-          flex: flex,
-          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted, fontWeight: FontWeight.w600)),
-        );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-          flex: flex,
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight)),
-        );
-    return ListView(
-      key: const Key('fin-table'),
-      shrinkWrap: shrinkWrap,
-      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              head(s['catThCreated'], 18),
-              head(s['ordersThNumber'], 14),
-              head(s['catThService'], 26),
-              head(s['spThCompany'], 18),
-              head(s['finThAmount'], 14),
-              head(s['finThCommission'], 12),
-              head(s['catThStatus'], 16),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final p in items)
-          InkWell(
-            key: Key('payment-${p.intentId}'),
-            onTap: () => _showDetails(s, p),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-              child: Row(
-                children: [
-                  cell(p.createdAt == null ? '—' : formatWhen(s.lang, p.createdAt!), 18),
-                  cell(p.orderNumber.isEmpty ? '—' : p.orderNumber, 14, weight: FontWeight.w600),
-                  cell(p.serviceTitle, 26),
-                  cell(p.partnerName, 18),
-                  cell(_money(p.amountTenge), 14, weight: FontWeight.w600),
-                  cell(_money(p.commissionTenge), 12),
-                  Expanded(
-                    flex: 16,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(kind: _statusKind(p.status), label: paymentStatusLabel(s, p.status)),
-                    ),
-                  ),
-                ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.sm,
+              ZSpace.md,
+              0,
+            ),
+            child: TextField(
+              key: const Key('fin-search'),
+              controller: _search,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: s['finSearchHint'],
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
               ),
             ),
           ),
-        const Divider(height: 1),
-      ],
-    );
-  }
-}
-
-
-Future<void> showPartnerAccrual(BuildContext context, ControlOrdersApi api, String id, {ControlPayout? initial}) {
-  final s = Strings.of(context);
-  return showDialog<void>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      scrollable: true,
-      title: Text(s['finPayoutDetails']),
-      insetPadding: const EdgeInsets.all(16),
-      content: SizedBox(width: 920, child: _Accrual(api, id, initial)),
-      actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(s['close']))],
-    ),
-  );
-}
-
-class _Accrual extends StatefulWidget {
-  const _Accrual(this.api, this.id, this.initial);
-  final ControlOrdersApi api;
-  final String id;
-  final ControlPayout? initial;
-  @override
-  State<_Accrual> createState() => _AccrualState();
-}
-
-class _AccrualState extends State<_Accrual> {
-  Future<ControlPayout?>? summary;
-  Future<List<PayoutLeg>>? legs;
-
-  Widget failed(Strings s) => Column(mainAxisSize: MainAxisSize.min, children: [
-    Text(s['dirFailed'], key: const Key('fin-legs-error')),
-    TextButton(onPressed: () => setState(() {summary = null; legs = null;}), child: Text(s['retry'])),
-  ]);
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final initial = widget.initial;
-    if (initial != null) return details(s, initial);
-    return FutureBuilder<ControlPayout?>(
-      future: summary ??= (widget.api as PartnerAccrualApi).accrual(widget.id),
-      builder: (context, result) {
-        if (result.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
-        if (result.hasError) return failed(s);
-        final p = result.data;
-        if (p == null) return Text(s['finPayoutsEmpty']);
-        if (p.partnerId != widget.id) return failed(s);
-        return details(s, p);
-      },
-    );
-  }
-
-  Widget details(Strings s, ControlPayout p) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-              Flexible(child: Text(value, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-            ],
-          ),
-        );
-    String kindLabel(String kind) => switch (kind) {
-          'partner_payable' => s['payKindPartner'],
-          'partner_clawback' => s['payKindClawback'],
-          _ => kind,
-        };
-    final summaryCard = ZCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Icon(Icons.account_balance_outlined, color: Theme.of(context).colorScheme.primary),
-      Text(p.partnerName, style: t.titleMedium),
-      Text(_FinanceScreenState._money(p.netTenge), style: t.headlineSmall),
-      Text(s['finLedgerNotice'], style: t.bodySmall),
-    ]));
-    final breakdown = ZCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(s['finBreakdown'], style: t.titleMedium),
-      const SizedBox(height: ZSpace.sm),
-      fact(s['finPayable'], _FinanceScreenState._money(p.payableTenge)),
-      fact(s['finClawback'], _FinanceScreenState._money(p.clawbackTenge)),
-      const Divider(),
-      fact(s['finNet'], _FinanceScreenState._money(p.netTenge)),
-    ]));
-    final wide = MediaQuery.sizeOf(context).width >= 880 && MediaQuery.textScalerOf(context).scale(14) < 20;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: summaryCard), const SizedBox(width: ZSpace.md), Expanded(child: breakdown),
-      ]) else ...[summaryCard, const SizedBox(height: ZSpace.md), breakdown],
-      const SizedBox(height: ZSpace.md),
-      ZCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${s['finLegs']} (${p.legs})', style: t.titleMedium),
-        const Divider(),
-                FutureBuilder<List<PayoutLeg>>(
-                  key: Key('fin-legs-${p.partnerId}'),
-                  future: legs ??= widget.api.payoutLegs(p.partnerId),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 64);
-                    final l = MaterialLocalizations.of(context);
-                    final entries = snapshot.data;
-                    if (snapshot.hasError || entries == null) {
-                      return failed(s);
-                    }
-                    if (entries.isEmpty) {
-                      return Text(s['finPayoutsEmpty'], key: const Key('fin-legs-empty'), style: t.bodyMedium?.copyWith(color: z.muted));
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (entries.length < p.legs) Text(l.pageRowsInfoTitle(1, entries.length, p.legs, false)),
-                        for (final leg in entries)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    leg.orderNumber.isEmpty ? kindLabel(leg.kind) : '${kindLabel(leg.kind)} · ${leg.orderNumber}',
-                                    style: t.bodyMedium,
-
-                                  ),
-                                ),
-                                if (wide && leg.createdAt != null) Expanded(child: Text(l.formatShortDate(leg.createdAt!.toLocal()), style: t.bodyMedium)),
-                                Flexible(child: Text(_FinanceScreenState._money(leg.amountTenge), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600), textAlign: TextAlign.end)),
-                              ],
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              ZSpace.xs,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _chip(
+                  'fin-seg-all',
+                  s['finSegAll'],
+                  _segment == 0,
+                  () => setState(() => _segment = 0),
                 ),
-      ])),
-    ]);
+                _chip(
+                  'fin-seg-refunds',
+                  s['finSegRefunds'],
+                  _segment == 1,
+                  () => setState(() => _segment = 1),
+                ),
+                _chip(
+                  'fin-seg-failed',
+                  s['finSegFailed'],
+                  _segment == 2,
+                  () => setState(() => _segment = 2),
+                ),
+              ],
+            ),
+          ),
+          if (visible.isEmpty)
+            SizedBox(
+              height: 320,
+              child: ZEmptyState(
+                key: const Key('fin-empty'),
+                title: s['finEmpty'],
+              ),
+            )
+          else
+            FinancePayments(
+              items: visible,
+              onDetails: (p) => showPaymentDetails(context, widget.api, s, p),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              ZSpace.md,
+              0,
+              ZSpace.md,
+              ZSpace.sm,
+            ),
+            child: Text(
+              '${s['ordersShown']}: ${visible.length}. ${s['finListNote']}',
+              key: const Key('fin-shown'),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: ZangarColors.of(context).muted),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

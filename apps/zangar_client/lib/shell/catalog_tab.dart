@@ -99,10 +99,7 @@ class _CatalogTabState extends State<CatalogTab> {
     });
   }
 
-  void _clear() {
-    _search.clear();
-    _searchChanged('');
-  }
+  void _clear() { _search.clear(); _searchChanged(''); }
 
   /// Ref 31: the full-screen search (Services/Masters/Companies) with the current query carried over.
   void _openSearch() {
@@ -118,6 +115,7 @@ class _CatalogTabState extends State<CatalogTab> {
 
   void _select(String? id) {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _searchFocus.unfocus(); // a focused field would pop the keyboard back up when a details screen above is closed
     _catalog.select(id);
   }
 
@@ -176,7 +174,7 @@ class _CatalogTabState extends State<CatalogTab> {
                         child: Text(
                           s['tabCatalog'],
                           style: zHomeText(
-                            size: u(30.5),
+                            size: u(33),
                             weight: FontWeight.w800,
                             color: colors.ink,
                           ),
@@ -211,10 +209,10 @@ class _CatalogTabState extends State<CatalogTab> {
                       onChanged: _searchChanged,
                       onSubmitted: (_) => _openSearch(),
                       maxLength: 120,
-                      textInputAction: TextInputAction.search,
+                      textInputAction: TextInputAction.search, textAlignVertical: TextAlignVertical.center,
                       style: zHomeText(size: u(20), color: colors.ink),
                       decoration: InputDecoration(
-                        counterText: '',
+                        constraints: const BoxConstraints(minHeight: 48), counterText: '',
                         isDense: true,
                         prefixIconConstraints: const BoxConstraints(),
                         contentPadding: EdgeInsets.symmetric(vertical: u(10.5)),
@@ -354,15 +352,15 @@ class _CatalogTabState extends State<CatalogTab> {
               constraints: BoxConstraints(minWidth: u(92), minHeight: 28),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: u(26),
-                  vertical: u(11),
+                  horizontal: u(24),
+                  vertical: u(13),
                 ),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   style: zHomeText(
-                    size: u(15.5),
-                    weight: FontWeight.w700,
+                    size: u(18.5),
+                    weight: FontWeight.w600,
                     color: selected ? Colors.white : colors.ink,
                   ),
                 ),
@@ -613,7 +611,7 @@ class _ServiceCard extends StatelessWidget {
                 ),
                 Align(
                   alignment: Alignment.topRight,
-                  child: IconButton(
+                  child: Semantics(checked: favorite, button: true, label: s['homeFavorite'], onTap: onFavorite, excludeSemantics: true, child: IconButton(
                     key: Key('catalog-favorite-${item.id}'),
                     tooltip: s['homeFavorite'],
                     onPressed: onFavorite,
@@ -625,7 +623,7 @@ class _ServiceCard extends StatelessWidget {
                       color: favorite ? const Color(0xFFE5393B) : colors.accent,
                       size: u(32),
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

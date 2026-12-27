@@ -1,0 +1,15 @@
+name: zangar_device
+description: Shared mobile device flows for ZANGAR apps.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  image_picker: ^1.2.2
+  zangar_identity:
+    path: ../zangar_identity
+  zangar_app_lock:
+    path: ../zangar_app_lock

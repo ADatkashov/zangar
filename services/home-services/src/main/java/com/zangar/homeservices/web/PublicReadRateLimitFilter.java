@@ -1,6 +1,5 @@
 package com.zangar.homeservices.web;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,6 +10,7 @@ import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Minimal fixed-window rate limit for the anonymous (guest) read endpoints: 180 requests per minute per
@@ -32,7 +32,7 @@ class PublicReadRateLimitFilter extends OncePerRequestFilter {
     static boolean isPublicRead(HttpServletRequest req) {
         if (!"GET".equals(req.getMethod())) return false;
         String p = req.getRequestURI();
-        return p.equals("/api/v1/me/home") || p.startsWith("/api/v1/me/catalog/") || p.startsWith("/api/v1/me/geo/")
+        return p.equals("/api/v1/me/home") || p.startsWith("/api/v1/me/home/") || p.startsWith("/api/v1/me/catalog/") || p.startsWith("/api/v1/me/geo/")
                 || p.equals("/api/v1/services") || p.startsWith("/api/v1/services/") || p.equals("/api/v1/categories");
     }
 

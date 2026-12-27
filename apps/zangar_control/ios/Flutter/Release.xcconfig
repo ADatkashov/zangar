@@ -1,0 +1,5 @@
+#include "Generated.xcconfig"
+#include "Environment.xcconfig"
+APS_ENVIRONMENT=production
+// Optional, never committed: CI writes the signing settings (and the PROD bundle id) here.
+#include? "Signing.xcconfig"

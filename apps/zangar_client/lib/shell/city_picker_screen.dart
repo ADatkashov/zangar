@@ -1,14 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
+import '../auth/auth_guard.dart';
+import '../checkout/scope.dart';
 import 'city_api.dart';
+import 'scope.dart';
 
 /// Photo-grid city selector (owner-selected variant): pick a city, then «Продолжить» saves it
-/// server-side (`PUT /me/profile/city`) and the caller reloads Home; «Выбрать позже» or back
+/// server-side (`PUT /me/profile/city`) and pops it (see [openCityPicker]); «Выбрать позже» or back
 /// leaves without saving. Tiles use gradients and landmark icons until licensed city
 /// photography is supplied as server data; names always come from the server, localized.
 /// The header skyline is drawn shapes (mountains, blocks, Kok Tobe), not a photograph.
+Future<void> openCityPicker(BuildContext context) async {
+  final api = CheckoutScope.of(context).api;
+  final server = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
+  final home = ShellScope.of(context).home;
+  final cities = AuthGuard.isSignedIn(context) ? server : GuestCitiesApi(server);
+  final picked = await Navigator.of(context).push<CityOption>(
+    MaterialPageRoute<CityOption>(builder: (_) => CityPickerScreen(api: cities, lang: Strings.of(context).lang, currentSlug: home.citySlug)),
+  );
+  if (picked != null) await home.selectCity(picked);
+}
+
+/// Callers open it through [openCityPicker].
 class CityPickerScreen extends StatefulWidget {
   const CityPickerScreen({super.key, required this.api, required this.lang, this.currentSlug});
 
@@ -77,7 +93,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     final slug = _selectedSlug;
     if (slug == null || _saving) return;
     if (slug == widget.currentSlug) {
-      Navigator.of(context).pop(false);
+      Navigator.of(context).pop();
       return;
     }
     setState(() {
@@ -87,7 +103,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     try {
       await widget.api.setCity(slug);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop((_cities ?? const <CityOption>[]).firstWhere((c) => c.slug == slug));
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -98,7 +114,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
   }
 
   void _leave() {
-    if (!_saving) Navigator.of(context).pop(false);
+    if (!_saving) Navigator.of(context).pop();
   }
 
   List<CityOption> get _filtered {
@@ -122,11 +138,11 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
             if (_saveFailed)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Text(s['cityPickerSaveError'], key: const Key('city-set-error'), textAlign: TextAlign.center, style: zHomeText(size: 13.5, color: const Color(0xFFD92D20), height: 1.3)),
+                child: Text(s['cityPickerSaveError'], key: const Key('city-set-error'), textAlign: TextAlign.center, style: zHomeText(size: 13.5, color: refDanger, height: 1.3)),
               ),
             if (_cities != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: const EdgeInsets.fromLTRB(20, 14, 16, 8),
                 child: Align(alignment: Alignment.centerLeft, child: Text(s['cityPopular'], style: zHomeText(size: 18, weight: FontWeight.w800, color: h.ink))),
               ),
             Expanded(child: _body(s, h)),
@@ -139,10 +155,10 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
 
   Widget _header(Strings s, ZHomeColors h) {
     return SizedBox(
-      height: 234,
+      height: 292,
       child: Stack(
         children: [
-          Positioned(left: 0, right: 0, bottom: 30, height: 92, child: CustomPaint(painter: _CityHeaderPainter(fade: h.page))),
+          Positioned(left: 0, right: 0, bottom: 34, height: 150, child: CustomPaint(painter: _CityHeaderPainter(fade: h.page))),
           Positioned(
             top: 2,
             left: 4,
@@ -154,26 +170,26 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
             ),
           ),
           Positioned(
-            top: 4,
+            top: 16,
             left: 0,
             right: 0,
             child: Column(
               children: [
-                const ZangarGemMark(size: 54),
+                SizedBox(height: 50, child: OverflowBox(maxHeight: 66, child: const ZangarGemMark(size: 66))),
                 const SizedBox(height: 4),
-                Text('ZANGAR', style: zHomeText(size: 22, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.5), textScaler: TextScaler.noScaling),
+                Text('ZANGAR', style: zHomeText(size: 26, weight: FontWeight.w800, color: h.logoText, letterSpacing: 0.5), textScaler: TextScaler.noScaling),
               ],
             ),
           ),
           Positioned(
-            top: 94,
-            left: 54,
-            right: 54,
+            top: 112,
+            left: 40,
+            right: 40,
             child: Column(
               children: [
                 Text(s['cityPickerTitle'], textAlign: TextAlign.center, style: zHomeText(size: 25, weight: FontWeight.w800, color: h.ink, height: 1.2)),
-                const SizedBox(height: 6),
-                Text(s['cityPickerBody'], textAlign: TextAlign.center, style: zHomeText(size: 13.5, weight: FontWeight.w500, color: h.hint, height: 1.35)),
+                const SizedBox(height: 10),
+                Text(s['cityPickerBody'], textAlign: TextAlign.center, style: zHomeText(size: 14, weight: FontWeight.w500, color: h.ink, height: 1.3)),
               ],
             ),
           ),
@@ -207,7 +223,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -216,15 +232,15 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
               onTap: _saving ? null : _confirm,
               borderRadius: BorderRadius.circular(27),
               child: Container(
-                height: 54,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
+                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: refCtaGradient),
                   borderRadius: BorderRadius.circular(27),
                 ),
                 child: _saving
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Text(s['cityContinue'], style: zHomeText(size: 16.5, weight: FontWeight.w600, color: Colors.white)),
+                    : Text(s['cityContinue'], style: zHomeText(size: 17, weight: FontWeight.w700, color: Colors.white)),
               ),
             ),
             TextButton(
@@ -248,13 +264,13 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
 
   Widget _currentCard(Strings s, ZHomeColors h, CityOption city) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: InkWell(
         key: const Key('city-current'),
         onTap: _saving ? null : () => _choose(city),
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
             color: h.tile,
             borderRadius: BorderRadius.circular(20),
@@ -308,15 +324,15 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
       return Center(child: Text(s['cityPickerEmpty'], key: const Key('city-empty'), style: zHomeText(size: 14.5, color: h.hint)));
     }
     return LayoutBuilder(builder: (context, box) {
-      // Fixed 74dp tile height at any width so all rows fit under the pinned CTA (ref 30).
+      // Fixed 60dp tile height at any width so all rows fit under the pinned CTA (ref 30).
       final tileW = (box.maxWidth - 32 - 12) / 2;
       return GridView.builder(
         padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: tileW / 74,
+          mainAxisSpacing: 8,
+          childAspectRatio: tileW / 60,
         ),
         itemCount: items.length,
         itemBuilder: (context, i) => _tile(items[i], h),
@@ -336,14 +352,14 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
         onTap: _saving ? null : () => _choose(city),
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: h.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: selected ? h.accent : h.cardBorder, width: selected ? 1.6 : 1.2),
           ),
           child: LayoutBuilder(builder: (context, box) {
-            final thumbW = (box.maxWidth * 0.40).clamp(48.0, 74.0);
+            final thumbW = (box.maxWidth * 0.40).clamp(48.0, 78.0);
             return Row(
               children: [
                 Container(
@@ -351,7 +367,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                   height: box.maxHeight,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
                     child: _saving && selected
@@ -359,8 +375,8 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                         : Icon(_icons[city.slug] ?? Icons.location_city_outlined, size: 30, color: Colors.white70),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(city.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: 15, weight: FontWeight.w600, color: h.ink))),
+                const SizedBox(width: 8),
+                Expanded(child: Text(city.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: 15, weight: FontWeight.w700, color: h.ink))),
               ],
             );
           }),

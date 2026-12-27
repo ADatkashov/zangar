@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import 'performance.dart';
+import '../net/control_timeouts.dart';
 
 class Partner {
   const Partner({
@@ -64,6 +65,9 @@ class GlobalSpecialist {
     this.specialtyKk,
     this.specialtyEn,
     this.available = true,
+    this.city,
+    this.rating,
+    this.reviews = 0,
   });
   final String id;
   final String name;
@@ -81,6 +85,11 @@ class GlobalSpecialist {
 
   /// Own on-shift switch (Pro self-service); read-only for Control.
   final bool available;
+
+  /// Service city (slug) of the company and the average of published reviews; null on older servers.
+  final String? city;
+  final double? rating;
+  final int reviews;
 
   String? specialty(String lang) => switch (lang) {
         'kk' => specialtyKk ?? specialtyRu,
@@ -103,6 +112,9 @@ class GlobalSpecialist {
         specialtyKk: specialtyKk,
         specialtyEn: specialtyEn,
         available: available,
+        city: city,
+        rating: rating,
+        reviews: reviews,
       );
 }
 
@@ -145,7 +157,7 @@ class HttpPartnersApi implements PartnersApi, PerformanceApi {
     return PerformanceReport.fromJson(value as Map<String, dynamic>);
   }
 
-  HttpPartnersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpPartnersApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
 
   final String baseUrl;
   final AuthorizedSend send;
@@ -190,6 +202,9 @@ class HttpPartnersApi implements PartnersApi, PerformanceApi {
             verified: (j['verified'] as bool?) ?? false,
             restricted: (j['restricted'] as bool?) ?? false,
             createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
+            city: j['city'] as String?,
+            rating: (j['rating'] as num?)?.toDouble(),
+            reviews: (j['reviews'] as num?)?.toInt() ?? 0,
             phone: j['phone'] as String?,
             specialtyRu: j['specialtyRu'] as String?,
             specialtyKk: j['specialtyKk'] as String?,

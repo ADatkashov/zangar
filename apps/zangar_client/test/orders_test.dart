@@ -9,6 +9,7 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/checkout/photo_io.dart' show PickedPhoto;
 import 'package:zangar_client/orders/orders_models.dart';
 import 'package:zangar_client/shell/support_center.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
@@ -226,7 +227,7 @@ void main() {
       await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
       expect(find.byKey(const Key('history-service-card')), findsOneWidget);
-      expect(find.text('Заказ № ZG-9'), findsOneWidget);
+      expect(find.text('№ ZG-9'), findsOneWidget);
       expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail (ref 11)
       for (final e in ['Заказ создан', 'Заказ принят в работу', 'Мастер назначен', 'Мастер принял заказ', 'Мастер приехал', 'Работа началась']) {
         await t.scrollUntilVisible(find.text(e).first, 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
@@ -341,7 +342,7 @@ void main() {
     });
 
     testWidgets('pending card shows the decision countdown; auto-declined card explains itself', (t) async {
-      final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: DateTime.now().add(const Duration(minutes: 24)));
+      final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: CityTime.now().add(const Duration(minutes: 24)));
       final expired = FakeOrder('dl2', number: 'ZG-8', status: BookingStatus.declined, autoDeclined: true);
       await openOrders(t, [pending, expired]);
       expect(find.textContaining('Остаётся 2'), findsWidgets); // ~24 minutes left at pump time

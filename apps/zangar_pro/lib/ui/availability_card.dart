@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'strings.dart';
+import 'pro_palette.dart';
 
 /// The specialist's own availability switch (the corporate schedule stays with the company).
 /// Optimistic locally, rolled back when the server refuses.
@@ -81,8 +82,8 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
               end: Alignment.bottomRight,
               colors: _available
                   ? const [
-                      Color(0xFF0A8A5C),
-                      Color(0xFF0C8B5E),
+                      Color(0xFF08805A),
+                      Color(0xFF0A8160),
                       Color(0xFF087552),
                     ]
                   : const [
@@ -96,22 +97,24 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
             type: MaterialType.transparency,
             child: Row(
               children: [
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _available
-                            ? const Color(0xFF0A8A5C)
-                            : const Color(0xFF64748B),
-                        shape: BoxShape.circle,
+                ExcludeSemantics(
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _available
+                              ? ProPalette.emeraldBright
+                              : const Color(0xFF64748B),
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ),
@@ -129,7 +132,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         style: t.titleMedium?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 19.5,
+                          fontSize: 17.5,
                           height: 1.2,
                         ),
                       ),
@@ -137,8 +140,8 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                       Text(
                         _available ? s['availableOn'] : s['availableOff'],
                         style: t.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 15.5,
+                          color: Colors.white.withValues(alpha: 0.95),
+                          fontSize: 13.5,
                           height: 1.25,
                         ),
                       ),
@@ -154,20 +157,23 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                   child: Center(
                     child: Transform.scale(
                       scale: 1.4,
-                      child: Switch(
+                      child: Semantics(
+                        label: s['availableForOrders'],
+                        child: Switch(
                         key: const Key('availability-switch'),
                         value: _available,
                         onChanged: _busy ? null : _toggle,
                         thumbColor: const WidgetStatePropertyAll(Colors.white),
                         trackColor: WidgetStatePropertyAll(
                           _available
-                              ? const Color(0xFF41C95A)
+                              ? ProPalette.switchTrack
                               : Colors.white.withValues(alpha: 0.35),
                         ),
                         trackOutlineColor: const WidgetStatePropertyAll(
                           Colors.transparent,
                         ),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       ),
                     ),
                   ),

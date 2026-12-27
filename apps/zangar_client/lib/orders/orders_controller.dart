@@ -21,7 +21,12 @@ class _TabState {
 /// - a refresh replaces the list with the server's answer, so a duplicate can never appear and an order that moved to another tab disappears;
 /// - a slow answer for an old tab or query is dropped (sequence guard).
 class OrdersController extends ChangeNotifier {
-  OrdersController(this._api, {this.pollInterval = const Duration(seconds: 20), this.pageSize = 20});
+  OrdersController(this._api, {this.pollInterval = defaultPollInterval, this.pageSize = 20});
+
+  static const defaultPollInterval = Duration(seconds: 20);
+
+  /// The largest page the orders endpoint serves.
+  static const maxPageSize = 50;
 
   final OrdersApi _api;
   final Duration pollInterval;
@@ -86,7 +91,7 @@ class OrdersController extends ChangeNotifier {
       notifyListeners();
     }
     // A refresh re-reads as many rows as are shown (up to the server's maximum), so loaded pages are not lost and nothing is duplicated.
-    final limit = silent && s.items.length > pageSize ? (s.items.length > 50 ? 50 : s.items.length) : pageSize;
+    final limit = silent && s.items.length > pageSize ? (s.items.length > maxPageSize ? maxPageSize : s.items.length) : pageSize;
     try {
       final page = await _api.orders(tab: t, q: q.isEmpty ? null : q, limit: limit, lang: lang);
       if (_disposed || seq != _seq || q != _query) return;
@@ -125,7 +130,8 @@ class OrdersController extends ChangeNotifier {
     } on Object {
       if (!_disposed && seq == _seq && q == _query) s.moreFailed = true;
     } finally {
-      if (!_disposed && seq == _seq) s.loadingMore = false;
+      // Also when a refresh overtook this page: the flag must not stay up and block further paging.
+      if (!_disposed) s.loadingMore = false;
     }
     if (!_disposed) notifyListeners();
   }
@@ -156,12 +162,16 @@ class OrdersController extends ChangeNotifier {
   }
 
   /// Called after the user changed something elsewhere (placed, cancelled, rated an order).
-  void invalidate() {
-    if (_tabs[_tab]!.phase != ListPhase.idle) unawaited(refresh());
+  void invalidate() => unawaited(sync());
+
+  /// [invalidate] that completes when the shown tab has been re-read (realtime signals).
+  Future<void> sync() async {
+    final current = _tabs[_tab]!.phase != ListPhase.idle ? refresh() : null;
     for (final t in OrdersTab.values) {
       // The other tabs are re-read when opened.
       if (t != _tab && _tabs[t]!.phase == ListPhase.ready) _tabs[t]!.phase = ListPhase.idle;
     }
+    await current;
   }
 
   /// Sign-out: the next account must never see this account's orders.
@@ -192,7 +202,9 @@ class OrdersController extends ChangeNotifier {
 
 /// The state of one order's history screen: the server's detail, refreshed while it is open, plus the customer's actions.
 class OrderDetailController extends ChangeNotifier {
-  OrderDetailController(this._api, this.orderId, {this.pollInterval = const Duration(seconds: 15)});
+  OrderDetailController(this._api, this.orderId, {this.pollInterval = defaultPollInterval});
+
+  static const defaultPollInterval = Duration(seconds: 15);
 
   final OrdersApi _api;
   final String orderId;
@@ -206,19 +218,23 @@ class OrderDetailController extends ChangeNotifier {
   bool busy = false;
   Timer? _timer;
   bool _disposed = false;
+  int _seq = 0;
 
   Future<void> load({bool silent = false}) async {
+    final seq = ++_seq; // an older, slower answer never replaces a newer one
     if (!silent) {
       loading = detail == null;
       failed = false;
       notifyListeners();
     }
     try {
-      detail = await _api.orderDetail(orderId, lang: lang);
+      final next = await _api.orderDetail(orderId, lang: lang);
+      if (_disposed || seq != _seq) return;
+      detail = next;
       notFound = false;
       failed = false;
     } on Object catch (e) {
-      if (_disposed) return;
+      if (_disposed || seq != _seq) return;
       if (_status(e) == 404) {
         notFound = true;
       } else if (detail == null) {

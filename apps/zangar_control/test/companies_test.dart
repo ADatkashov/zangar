@@ -57,7 +57,7 @@ Future<void> _pump(WidgetTester t, FakeCompanies api) async {
 
 void main() {
   testWidgets('companies list: KPI totals, search filters by name, row opens facts with specialists', (t) async {
-    final now = DateTime.now();
+    final now = CityTime.now();
     final api = FakeCompanies()
       ..items = [
         Partner(id: 'p1', name: 'Мастер ТОО', tradeName: 'Master', city: 'almaty', createdAt: now.subtract(const Duration(days: 2)), servicesCount: 4, ordersCount: 12, specialistsCount: 3),

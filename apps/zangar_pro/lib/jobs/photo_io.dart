@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -17,6 +18,9 @@ class PickedPhoto {
 /// What the server accepts: JPEG, PNG or WebP up to 10 MiB (the server re-checks both).
 const maxPhotoBytes = 10 * 1024 * 1024;
 
+/// Server-side cap of photos per job (WorkPhotoService.MAX_PHOTOS_PER_JOB), all kinds together.
+const maxPhotosPerJob = 20;
+
 /// JPEG, PNG or WebP by magic bytes, otherwise null.
 String? sniffImageType(Uint8List b) {
   if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return 'image/jpeg';
@@ -34,19 +38,36 @@ abstract class PhotoPicker {
   Future<PickedPhoto?> pick(PhotoSource source);
 }
 
+/// A picker whose gallery can hand over several images at once.
+abstract class MultiPhotoPicker implements PhotoPicker {
+  /// Up to [limit] (at least 2) images; empty when the user cancelled. Some platforms ignore the limit.
+  Future<List<PickedPhoto>> pickMany(int limit);
+}
+
 /// Camera and gallery through the system pickers. Images are downscaled so a phone photo fits the 10 MiB limit.
-class SystemPhotoPicker implements PhotoPicker {
-  final _picker = ImagePicker();
+class SystemPhotoPicker implements MultiPhotoPicker {
+  SystemPhotoPicker([String jobId = '']) : _picker = DevicePicker('job.$jobId');
+  final DevicePicker _picker;
 
   @override
   Future<PickedPhoto?> pick(PhotoSource source) async {
     final file = await _picker.pickImage(
+      requestFullMetadata: false,
       source: source == PhotoSource.camera ? ImageSource.camera : ImageSource.gallery,
       maxWidth: 2048,
       maxHeight: 2048,
       imageQuality: 85,
     );
-    if (file == null) return null;
+    return file == null ? null : _read(file);
+  }
+
+  @override
+  Future<List<PickedPhoto>> pickMany(int limit) async {
+    final files = await _picker.pickMultiImage(requestFullMetadata: false, maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: limit);
+    return [for (final file in files) await _read(file)];
+  }
+
+  Future<PickedPhoto> _read(XFile file) async {
     final bytes = await file.readAsBytes();
     return PickedPhoto(bytes, sniffImageType(bytes) ?? 'application/octet-stream');
   }

@@ -1,18 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../orders/work_report.dart';
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel, priceText;
-import 'services_screen.dart' show formatPrice;
+import 'biz_colors.dart';
+import 'estimate_edit_screen.dart';
+import 'node_stepper.dart';
+import 'order_brief_card.dart';
+import 'order_presentation.dart' show actorLabel, eventActionLabel, priceText;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// One estimate in full (ref 25): order card with the approval pill, grouped
 /// work/material lines with totals, the approval stepper, a status note and
-/// refresh/history actions. There is no partner edit endpoint for an
-/// estimate (the specialist proposes, the customer decides), so no edit
-/// button is shown.
+/// refresh/history actions. An open estimate can be revised («Изменить смету»)
+/// by the company while the order is arrived or in progress; the customer
+/// decides on the latest revision, so the button is hidden once it is decided.
 class EstimateDetailScreen extends StatefulWidget {
   const EstimateDetailScreen({super.key, required this.api, required this.order, required this.estimate});
   final OrdersApi api;
@@ -23,15 +30,26 @@ class EstimateDetailScreen extends StatefulWidget {
   State<EstimateDetailScreen> createState() => _EstimateDetailScreenState();
 }
 
-class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
+class _EstimateDetailScreenState extends State<EstimateDetailScreen> with LiveReload<EstimateDetailScreen> {
   late OrderEstimate _estimate = widget.estimate;
+  late Order _order = widget.order;
   bool _busy = false;
+
+  @override
+  String get liveBookingId => _order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final estimate = (await widget.api.estimates(_order.id)).where((e) => e.id == _estimate.id).firstOrNull;
+    final order = (await widget.api.list()).where((o) => o.id == _order.id).firstOrNull;
+    if (mounted) setState(() { _estimate = estimate ?? _estimate; _order = order ?? _order; });
+  }
 
   Future<void> _refresh() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final fresh = await widget.api.estimates(widget.order.id);
+      final fresh = await widget.api.estimates(_order.id);
       for (final e in fresh) {
         if (e.id == _estimate.id && mounted) setState(() => _estimate = e);
       }
@@ -42,10 +60,24 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     }
   }
 
+  WorkReportApi? get _work => WorkReportApi.forOrders(widget.api);
+
+  bool get _canEdit =>
+      _work != null &&
+      _estimate.status == EstimateStatus.proposed &&
+      (_order.status == OrderStatus.arrived || _order.status == OrderStatus.inProgress);
+
+  Future<void> _edit() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => EstimateEditScreen(api: _work!, order: _order, estimate: _estimate)),
+    );
+    if (saved == true && mounted) await _refresh();
+  }
+
   Future<void> _history(Strings s) async {
     List<OrderEvent> events = const [];
     try {
-      events = [for (final e in await widget.api.events(widget.order.id)) if (e.action.contains('estimate')) e];
+      events = [for (final e in await widget.api.events(_order.id)) if (e.action.contains('estimate')) e];
     } catch (_) {
       events = const [];
     }
@@ -77,73 +109,22 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
-    final price = priceText(s, order);
-    final (String pill, Color bg, Color fg, IconData? pillIcon) = switch (_estimate.status) {
-      EstimateStatus.proposed => (s['estimateAwaitingApproval'], dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7), const Color(0xFFB45309), null),
-      EstimateStatus.approved => (s['estimateAgreedShort'], const Color(0xFFD9FBE7), const Color(0xFF067647), Icons.check_circle),
-      EstimateStatus.rejected => (s['estimateRejected'], dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D), null),
+    final order = _order;
+    final (String pill, Color bg, Color fg, IconData? icon) = switch (_estimate.status) {
+      EstimateStatus.proposed => (s['estimateAwaitingApproval'], dark ? BizColors.warningSurfaceDark : BizColors.warningSurface, BizColors.warningText, null),
+      EstimateStatus.approved => (s['estimateAgreedShort'], BizColors.successSurface, BizColors.success, Icons.check_circle),
+      EstimateStatus.rejected => (s['estimateRejected'], dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger, null),
       EstimateStatus.withdrawn => (s['estimateWithdrawn'], colors.skeleton, colors.muted, null),
     };
-    return ZCard(
+    return OrderBriefCard(
       key: const Key('estimate-order-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Text(order.serviceTitle, key: const Key('estimate-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (price != null)
-                      Text(price, key: const Key('estimate-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: ZSpace.xs),
-                    Container(
-                      key: const Key('estimate-status-pill'),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (pillIcon != null) ...[Icon(pillIcon, size: 14, color: fg), const SizedBox(width: 4)],
-                        Flexible(child: Text(pill, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w700))),
-                      ]),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-          const SizedBox(height: ZSpace.sm),
-          Row(children: [
-            const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes), style: theme.textTheme.bodyMedium)),
-          ]),
-          const SizedBox(height: ZSpace.xs),
-          Row(children: [
-            const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(order.address, style: theme.textTheme.bodyMedium)),
-          ]),
-        ],
-      ),
+      title: order.serviceTitle,
+      titleKey: const Key('estimate-service-title'),
+      price: priceText(s, order),
+      priceKey: const Key('estimate-price'),
+      status: OrderPill(pill, key: const Key('estimate-status-pill'), background: bg, foreground: fg, icon: icon),
     );
   }
 
@@ -157,10 +138,10 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-          decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFF7025EF), size: 20),
+              Icon(icon, color: BizColors.brand, size: 20),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
               Text(formatPrice(total), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -189,71 +170,14 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   }
 
   Widget _stepper(Strings s) {
-    final theme = Theme.of(context);
-    final labels = [s['estimateStepCreated'], s['estimateStepAwaiting'], s['estimateStepAgreed'], s['estimateStepExecution']];
-    final current = switch (_estimate.status) {
-      EstimateStatus.proposed => 1,
-      EstimateStatus.approved => 2,
-      EstimateStatus.rejected || EstimateStatus.withdrawn => 1,
-    };
     final done = _estimate.status == EstimateStatus.approved;
     String hhmm(DateTime? d) => d == null ? '' : '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-    final times = [
-      hhmm(_estimate.createdAt),
-      '',
-      done ? hhmm(_estimate.decidedAt) : '',
-      '',
-    ];
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < 4; i++)
-          Expanded(
-            child: Column(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (done || i < current || i == current) ? const Color(0xFF7025EF) : ZangarColors.of(context).card,
-                    border: Border.all(color: (done || i < current || i == current) ? Colors.white.withValues(alpha: 0.9) : ZangarColors.of(context).outline, width: 2),
-                  ),
-                  child: Icon(
-                    done || i < current ? Icons.check : i == current ? Icons.play_arrow : null,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  labels[i],
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: i <= current || done ? const Color(0xFF7025EF) : ZangarColors.of(context).muted,
-                    fontWeight: i == current || done ? FontWeight.w700 : null,
-                  ),
-                ),
-                if (times[i].isNotEmpty) Text(times[i], style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-              ],
-            ),
-          ),
-      ],
-    );
-    return LayoutBuilder(
-      builder: (context, c) => Stack(
-        children: [
-          Positioned(
-            top: 14,
-            left: c.maxWidth / 8,
-            right: c.maxWidth / 8,
-            child: Container(height: 2, color: const Color(0xFF7025EF).withValues(alpha: 0.4)),
-          ),
-          row,
-        ],
-      ),
+    return NodeStepper(
+      labels: [s['estimateStepCreated'], s['estimateStepAwaiting'], s['estimateStepAgreed'], s['estimateStepExecution']],
+      current: done ? 2 : 1,
+      // An approved estimate has passed the approval node; execution is not an estimate state.
+      allDone: false,
+      times: [hhmm(_estimate.createdAt), '', done ? hhmm(_estimate.decidedAt) : ''],
     );
   }
 
@@ -263,7 +187,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
+    final order = _order;
     final serviceLines = [for (final l in _estimate.lines) if (l.kind == 'service') l];
     final materialLines = [for (final l in _estimate.lines) if (l.kind == 'material') l];
     final hasLines = _estimate.lines.isNotEmpty;
@@ -309,7 +233,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 Container(
                   key: const Key('estimate-detail-total'),
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       Expanded(child: Text(s['estimateGrandTotal'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
@@ -332,9 +256,9 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 Container(
                   key: const Key('estimate-status-note'),
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+                    const Icon(Icons.info_outline, color: BizColors.info, size: 22),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(child: Text(note, style: theme.textTheme.bodyMedium)),
                   ]),
@@ -350,6 +274,16 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
             icon: const Icon(Icons.check),
             label: Text(s['estimateRefreshStatus']),
           ),
+          if (_canEdit && PartnerAccessScope.of(context).canWriteJob) ...[
+            const SizedBox(height: ZSpace.sm),
+            OutlinedButton.icon(
+              key: const Key('estimate-edit'),
+              onPressed: _busy ? null : _edit,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(s['estimateEdit']),
+            ),
+          ],
           const SizedBox(height: ZSpace.md),
           Material(
             color: colors.card,
@@ -362,7 +296,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 22),
+                    const Icon(Icons.schedule_outlined, color: BizColors.brand, size: 22),
                     const SizedBox(width: ZSpace.sm),
                     Expanded(child: Text(s['estimateHistory'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
                     Icon(Icons.chevron_right, color: colors.muted),

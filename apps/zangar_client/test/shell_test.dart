@@ -172,10 +172,26 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(find.byKey(Key(page)), findsOneWidget);
-        final back = find.byKey(const Key('checkout-back'));
-        await t.tap(back.evaluate().isNotEmpty ? back : find.byType(BackButton));
+        final keys = [find.byKey(const Key('account-back')), find.byKey(const Key('checkout-back'))];
+        await t.tap(keys.firstWhere((f) => f.evaluate().isNotEmpty, orElse: () => find.byType(BackButton)));
         await pause(t);
       }
+    });
+
+    testWidgets('system back from settings returns to the profile and never leaves the app', (t) async {
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+      await tapTab(t, 'tab-profile');
+      await t.tap(find.byKey(const Key('menu-settings')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('settings-language-row')));
+      await pause(t);
+      expect(await t.binding.handlePopRoute(), isTrue); // language -> settings
+      await pause(t);
+      expect(find.byKey(const Key('settings')), findsOneWidget);
+      expect(await t.binding.handlePopRoute(), isTrue); // settings -> profile
+      await pause(t);
+      expect(find.byKey(const Key('settings')), findsNothing);
+      expect(find.byKey(const Key('profile-list')), findsOneWidget);
     });
 
     testWidgets('addresses: add, use as a shortcut when ordering, delete; empty state first', (t) async {
@@ -298,8 +314,8 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(t.takeException(), isNull, reason: menu);
-        final back = find.byKey(const Key('checkout-back'));
-        await t.tap(back.evaluate().isNotEmpty ? back : find.byType(BackButton));
+        final keys = [find.byKey(const Key('account-back')), find.byKey(const Key('checkout-back'))];
+        await t.tap(keys.firstWhere((f) => f.evaluate().isNotEmpty, orElse: () => find.byType(BackButton)));
         await pause(t);
       }
     });
@@ -310,7 +326,9 @@ void main() {
       final book = ShellScope.of(t.element(find.byKey(const Key('signed-in')))).addresses;
       await book.save(label: 'Дом', street: 'ул. Абая 10');
       expect(book.items, hasLength(1));
-      await t.tap(find.byKey(const Key('logout')));
+      await t.tap(find.byKey(const Key('menu-settings')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('settings-logout')));
       await pause(t);
       await t.tap(find.byKey(const Key('logout-confirm')));
       for (var i = 0; i < 12; i++) {

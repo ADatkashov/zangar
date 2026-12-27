@@ -9,8 +9,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 
-import 'services_test.dart' show FakeServices;
-import 'ui_test.dart' show FakeApi;
+import 'service_fixtures.dart' show FakeServices;
+import 'order_fixtures.dart' show FakeApi;
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)

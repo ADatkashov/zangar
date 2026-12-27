@@ -76,7 +76,9 @@ void main() {
     expect(h.controller.phase, SignInPhase.signedIn);
     await t.tap(find.byKey(const Key('tab-profile')));
     await pause(t);
-    await t.tap(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('menu-settings')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('settings-logout')));
     await pause(t);
     await t.tap(find.byKey(const Key('logout-confirm')));
     await pause(t);

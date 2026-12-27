@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/onboarding_api.dart';
+import '../access/partner_access.dart';
 import '../orders/orders_api.dart';
+import 'finance.dart';
 import '../services/services_api.dart';
 import '../shell/app_settings.dart';
 import '../shell/company_edit_screen.dart';
@@ -45,7 +47,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
+    // Android Back / iOS swipe on a non-home tab returns to Home first; only Home may leave the app.
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: Scaffold(
       // Only the selected tab is built: every switch reloads from the server, so the queue and the team never show stale data.
       body: switch (_tab) {
         0 => OverviewScreen(
@@ -61,13 +69,16 @@ class _HomeShellState extends State<HomeShell> {
           ),
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
         2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
-        3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api),
+        3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api, services: widget.services),
         _ => ProfileScreen(
             settings: _settings,
             onSignOut: widget.onSignOut,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
             onOpenNotifications: () => _openNotifications(s),
+            onOpenPayments: widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments
+                ? () => openCompanyPayments(context, widget.api as HttpOrdersApi)
+                : null,
             onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             scheduleLoader: widget.api.schedule,
@@ -84,6 +95,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
+      ),
       ),
       ),
     );

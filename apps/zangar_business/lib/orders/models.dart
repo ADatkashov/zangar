@@ -213,6 +213,7 @@ class PartnerDisputeItem {
 class PartnerFinance {
   const PartnerFinance({
     required this.currency,
+    this.todayAverageTenge,
     required this.todayRevenueTenge,
     required this.totalPayableTenge,
     required this.succeededPayments,
@@ -220,6 +221,7 @@ class PartnerFinance {
   });
 
   final String currency;
+  final int? todayAverageTenge;
   final int todayRevenueTenge;
   final int totalPayableTenge;
   final int succeededPayments;

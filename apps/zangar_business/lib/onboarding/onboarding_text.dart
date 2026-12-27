@@ -54,9 +54,9 @@ const _translations = <String, List<String>>{
     "Enter your official company details.",
   ],
   "profileHint": [
-    "Заполните профиль, чтобы клиенты могли вас найти.",
-    "Клиенттер сізді табуы үшін профильді толтырыңыз.",
-    "Complete your profile so customers can find you.",
+    "Заполните профиль вашей компании, чтобы клиенты могли вас найти",
+    "Клиенттер сізді табуы үшін компанияңыздың профилін толтырыңыз",
+    "Complete your company profile so customers can find you",
   ],
   "reviewHint": [
     "Проверьте информацию и отправьте заявку на подключение.",
@@ -100,6 +100,11 @@ const _translations = <String, List<String>>{
   "address": ["Адрес", "Мекенжай", "Address"],
   "phone": ["Контактный телефон", "Байланыс телефоны", "Contact phone"],
   "whatsapp": ["WhatsApp", "WhatsApp", "WhatsApp"],
+  "whatsappLabel": [
+    "Дополнительный контакт (WhatsApp)",
+    "Қосымша байланыс (WhatsApp)",
+    "Additional contact (WhatsApp)",
+  ],
   "logo": ["Логотип компании", "Компания логотипі", "Company logo"],
   "logoHint": [
     "PNG или JPG, до 5 МБ. Рекомендуем 512 × 512 и больше.",

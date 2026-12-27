@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// One customer review in the Control moderation queue (slot 076-080).
 /// No consumer identity is exposed by the server contract.
@@ -79,10 +80,22 @@ abstract class ReviewsApi {
   Future<ReviewSummary> summary();
 
   /// Newest first; [published] null returns every review (server caps the list).
-  Future<List<ControlReview>> list({bool? published, String q = '', int? rating, int limit = 200, int offset = 0});
+  /// [from]/[to] bound the review creation time; [offerId] and [specialistId] narrow to one service or specialist.
+  Future<List<ControlReview>> list({
+    bool? published,
+    String q = '',
+    int? rating,
+    DateTime? from,
+    DateTime? to,
+    String? offerId,
+    String? specialistId,
+    int limit = 200,
+    int offset = 0,
+  });
 
-  /// Allow or revoke inclusion in public catalog aggregates (existing endpoint).
-  Future<void> setPublished(String reviewId, bool published);
+  /// Allow or revoke inclusion in public catalog aggregates (existing endpoint). [reason] (up to 300 characters) is kept in the
+  /// moderation history.
+  Future<void> setPublished(String reviewId, bool published, {String? reason});
 
   /// One review with order context (slot 078).
   Future<ControlReviewDetail> review(String id);
@@ -90,7 +103,7 @@ abstract class ReviewsApi {
 }
 
 class HttpReviewsApi implements ReviewsApi {
-  HttpReviewsApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpReviewsApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
 
   final String baseUrl;
   final AuthorizedSend send;
@@ -101,6 +114,10 @@ class HttpReviewsApi implements ReviewsApi {
     bool? published,
     String q = '',
     int? rating,
+    DateTime? from,
+    DateTime? to,
+    String? offerId,
+    String? specialistId,
     int limit = 200,
     int offset = 0,
   }) async {
@@ -109,6 +126,10 @@ class HttpReviewsApi implements ReviewsApi {
         if (published != null) 'published': '$published',
         if (q.isNotEmpty) 'q': q,
         if (rating != null) 'rating': '$rating',
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+        'offerId': ?offerId,
+        'specialistId': ?specialistId,
         'limit': '$limit',
         'offset': '$offset',
       },
@@ -175,14 +196,17 @@ class HttpReviewsApi implements ReviewsApi {
   }
 
   @override
-  Future<void> setPublished(String reviewId, bool published) async {
+  Future<void> setPublished(String reviewId, bool published, {String? reason}) async {
     await controlJson(
       send,
       timeout,
       () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/publication'))
         ..headers['Accept'] = 'application/json'
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'published': published}),
+        ..body = jsonEncode({
+          'published': published,
+          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        }),
     );
   }
 

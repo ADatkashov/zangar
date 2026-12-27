@@ -1,12 +1,6 @@
 package com.zangar.homeservices;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.zangar.homeservices.account.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +17,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** B13 invite lifecycle: partner invite -> verified-phone acceptance -> auto-link (idempotent, scoped). */
 @SpringBootTest
@@ -77,7 +76,7 @@ class SpecialistInviteApiTest extends IntegrationBase {
 
     @Test void inviteAcceptAutoLinksByVerifiedPhoneAndIsIdempotent() throws Exception {
         newPartner();
-        String phone = "+7701" + BookingApiTest.uid().replaceAll("[^0-9]", "") + "99";
+        String phone = "+7701" + java.util.concurrent.ThreadLocalRandom.current().nextInt(1000000, 7000000);
         UUID specialist = invite(phone);
         // duplicate phone at the same partner is a conflict
         mvc.perform(post("/api/v1/partner/specialists/invite").with(BookingApiTest.as(biz, "business"))

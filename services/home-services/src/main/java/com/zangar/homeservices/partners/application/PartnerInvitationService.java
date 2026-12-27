@@ -1,0 +1,120 @@
+package com.zangar.homeservices.partners.application;
+
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
+import com.zangar.homeservices.partners.application.PartnerDtos.InviteView;
+import com.zangar.homeservices.partners.domain.Membership;
+import com.zangar.homeservices.partners.domain.PartnerRole;
+import com.zangar.homeservices.partners.domain.Permission;
+import com.zangar.homeservices.partners.infrastructure.PartnerAuditRepository;
+import com.zangar.homeservices.partners.infrastructure.PartnerInvitationRepository;
+import com.zangar.homeservices.partners.infrastructure.PartnerMemberRepository;
+import com.zangar.homeservices.web.ApiException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * ADR 015 step 4: invitations into a business. An OWNER may invite any role except OWNER; a MANAGER only STAFF and VIEWER.
+ * The invitee proves the number through the normal phone sign-in; acceptance reads the verified phone from Identity,
+ * never from the request. Delivery is out of band for now (no SMS is sent): the response says {@code delivery: "not_sent"}.
+ */
+@Service
+public class PartnerInvitationService {
+    static final Duration WINDOW = Duration.ofDays(7);
+    private final PartnerAccess access;
+    private final PartnerInvitationRepository invites;
+    private final PartnerMemberRepository members;
+    private final PartnerAuditRepository audit;
+    private final Clock clock;
+    private final IdentityAdminClient identities;
+
+    PartnerInvitationService(PartnerAccess access, PartnerInvitationRepository invites, PartnerMemberRepository members,
+                             PartnerAuditRepository audit, Clock clock, IdentityAdminClient identities) {
+        this.access = access;
+        this.invites = invites;
+        this.members = members;
+        this.audit = audit;
+        this.clock = clock;
+        this.identities = identities;
+    }
+
+    private OffsetDateTime now() { return clock.instant().atOffset(ZoneOffset.UTC); }
+
+    @Transactional
+    public InviteView create(String subject, String phone, String requestedRole) {
+        Membership m = access.membership(subject);
+        PartnerRole role;
+        try {
+            role = PartnerRole.valueOf(requestedRole);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Unknown role");
+        }
+        if (role == PartnerRole.OWNER) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "An owner cannot be invited; promote a member");
+        }
+        Permission needed = role == PartnerRole.MANAGER ? Permission.MEMBERS_MANAGE : Permission.MEMBERS_INVITE_LOW;
+        if (!PartnerAccess.allows(m.role(), needed)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+        OffsetDateTime now = now();
+        // an expired pending invitation for the same number no longer blocks a new one
+        invites.revokeExpired(m.partnerId(), phone, now);
+        if (invites.hasPending(m.partnerId(), phone)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invite_exists", "An invitation for this number is already pending");
+        }
+        UUID id = UUID.randomUUID();
+        try {
+            invites.insert(id, m.partnerId(), phone, role.name(), subject, now.plus(WINDOW));
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "invite_exists", "An invitation for this number is already pending");
+        }
+        audit.record(m.partnerId(), subject, "INVITE_CREATED", id.toString(), role.name());
+        return invites.find(id);
+    }
+
+    public List<InviteView> pending(String subject) {
+        UUID partner = access.require(subject, Permission.MEMBERS_INVITE_LOW);
+        return invites.pending(partner, now());
+    }
+
+    @Transactional
+    public void revoke(String subject, UUID id) {
+        UUID partner = access.require(subject, Permission.MEMBERS_INVITE_LOW);
+        int n = invites.revoke(partner, id, now());
+        if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No such pending invitation");
+        audit.record(partner, subject, "INVITE_REVOKED", id.toString(), invites.role(id));
+    }
+
+    /**
+     * The verified phone of the caller (from Identity) claims the single outstanding invitation for that number. A person who
+     * already belongs to a business, or has their own onboarding application, is refused: one person, one partner.
+     * Returns the role joined with.
+     */
+    @Transactional
+    public String accept(String subject) {
+        if (members.isMember(subject)) {
+            throw new ApiException(HttpStatus.CONFLICT, "already_member", "This account already belongs to a business");
+        }
+        if (invites.hasOwnApplication(subject)) {
+            throw new ApiException(HttpStatus.CONFLICT, "has_own_application", "This account has its own business application");
+        }
+        String phone = identities.verifiedPhone(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
+        List<Map<String, Object>> pending = invites.openFor(phone, now());
+        if (pending.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No invitation for this phone number");
+        if (pending.size() > 1) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "Several invitations match this phone number");
+        var inv = pending.get(0);
+        int claimed = invites.claim(inv.get("id"), subject, now());
+        if (claimed == 0) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "The invitation was already claimed");
+        members.join(subject, inv.get("partner"), inv.get("role"), inv.get("id"));
+        audit.record((UUID) inv.get("partner"), subject, "INVITE_ACCEPTED", subject, (String) inv.get("role"));
+        return (String) inv.get("role");
+    }
+}

@@ -1,7 +1,20 @@
+import 'dart:async';
+
+import 'admin/access.dart';
+import 'orders/orders_page_api.dart';
+import 'reviews/review_insights_api.dart';
+import 'specialists/specialist_profile_api.dart';
+import 'specialists/specialist_requests_api.dart';
+import 'admin/admin_api.dart';
 import 'applications/applications_api.dart';
+import 'clients/client_directory_api.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -13,13 +26,16 @@ import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'shell/app_settings.dart';
+import 'shell/navigator_store.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
+import 'home/home_api.dart';
 import 'orders/orders_api.dart';
 import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
+import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
 
 Future<void> main() async {
@@ -28,6 +44,10 @@ Future<void> main() async {
   final AppSettings settings;
   final AuthorizedSend send;
   final String baseUrl;
+  AppLock? lock; // phones only: a browser has no biometric lock
+  PushService? push; // Android only: the web console has no FCM registration
+  MapsLauncher? maps; // web console: web maps only, nothing to remember
+  RealtimeToken? realtimeToken; // web console: the BFF holds the token
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
@@ -38,10 +58,28 @@ Future<void> main() async {
     final store = KeystoreStore();
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
     settings = AppSettings(store: store);
+    session.language = () => appLanguage(settings.locale?.languageCode);
+    maps = MapsLauncher(store: SecureNavigatorStore(store));
     await settings.load();
-    auth = ControlAuth(session: session);
+    late final PushService service;
+    auth = ControlAuth(session: session, beforeSignOut: () => service.beforeSignOut());
+    service = PushService(
+      app: PushApp.control,
+      enabled: true,
+      transport: FirebaseTransport(),
+      api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+      storage: const SecurePushStorage(),
+      locale: () => appLanguage(settings.locale?.languageCode),
+    );
+    unawaited(service.start());
+    settings.addListener(() => unawaited(service.languageChanged()));
+    push = service;
     send = session.send;
+    realtimeToken = session.accessToken;
     baseUrl = AppConfig.homeServicesUrl;
+    // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
+    lock = AppLock(session: session, store: store);
+    await lock.start();
   }
   final api = HttpDisputesApi(baseUrl: baseUrl, send: send);
   final partners = HttpPartnersApi(baseUrl: baseUrl, send: send);
@@ -52,6 +90,10 @@ Future<void> main() async {
   final reviews = HttpReviewsApi(baseUrl: baseUrl, send: send);
   final banners = HttpBannersApi(baseUrl: baseUrl, send: send);
   final accountSecurity = HttpAccountSecurityApi(baseUrl: baseUrl, send: send);
+  final access = ControlAccess(
+    admin: HttpAdminApi(baseUrl: baseUrl, send: send),
+    directory: HttpClientDirectoryApi(baseUrl: baseUrl, send: send),
+  );
   runApp(
     ControlApp(
       applications: applications,
@@ -63,9 +105,20 @@ Future<void> main() async {
       catalog: catalog,
       reviews: reviews,
       banners: banners,
+      home: HttpHomeManagementApi(baseUrl: baseUrl, send: send),
       accountSecurity: accountSecurity,
+      access: access,
+      ordersPage: HttpOrdersPageApi(baseUrl: baseUrl, send: send),
+      specialistRequests: HttpSpecialistRequestsApi(baseUrl: baseUrl, send: send),
+      specialistProfile: HttpSpecialistProfileApi(baseUrl: baseUrl, send: send),
+      reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
       settings: settings,
+      push: push,
+      maps: maps,
+      lock: lock,
+      realtime: controlRealtimeClient(serviceUrl: baseUrl, send: send, token: realtimeToken),
     ),
   );
+  await lock?.whenUnlocked();
   await auth.bootstrap();
 }

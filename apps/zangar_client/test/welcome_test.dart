@@ -101,4 +101,38 @@ void main() {
     await t.pumpAndSettle();
     expect(tapped, isTrue);
   });
+
+  testWidgets('touch targets are at least 48 dp and the screen survives a small phone at 200% text', (t) async {
+    for (final (size, scale) in [(const Size(400, 900), 1.0), (const Size(320, 568), 2.0)]) {
+      t.view.physicalSize = size * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+          child: MaterialApp(
+            theme: zangarLightTheme(),
+            locale: const Locale('ru'),
+            supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: '$size x$scale');
+      if (scale == 1.0) {
+        for (final k in ['welcome-lang', 'welcome-next', 'welcome-signin', 'welcome-register']) {
+          final r = t.getRect(find.byKey(Key(k)));
+          expect(r.height, greaterThanOrEqualTo(47.9), reason: k);
+          expect(r.width, greaterThanOrEqualTo(47.9), reason: k);
+        }
+      }
+    }
+  });
+
+  testWidgets('the Russian intro keeps the reference two-line subtitle break', (t) async {
+    await pumpWelcome(t, onDone: () {});
+    expect(find.text('Проверенные мастера, удобный заказ\nи контроль выполнения в одном приложении'), findsOneWidget);
+  });
 }

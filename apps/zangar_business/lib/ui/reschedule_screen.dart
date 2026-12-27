@@ -4,19 +4,31 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show priceText, statusLabel;
+import 'biz_colors.dart';
+import 'order_brief_card.dart';
+import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
+import 'reschedule_reasons.dart';
+import 'order_map_actions.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Full-screen reschedule (ref 26): order card with the current slot, a new
 /// date row (system date picker over the same 14-day horizon the server
 /// grid offers) and a new time row (server slot grid), the notification
-/// note and pinned actions. The mock's reason cards are intentionally not
-/// reproduced: the reschedule contract accepts only the slot, so a reason
-/// selection would go nowhere. Returns the chosen slot wire value or null.
-Future<String?> pickSlot(BuildContext context, OrdersApi api, Order order) {
-  return Navigator.of(context).push<String>(
-    MaterialPageRoute<String>(builder: (_) => RescheduleScreen(api: api, order: order)),
+/// «Причина переноса» radio cards (stored on the audit event by the API;
+/// the mock's preselected «По просьбе клиента» is the default), the
+/// notification note and pinned actions. Returns slot + reason or null.
+Future<RescheduleChoice?> pickSlot(BuildContext context, OrdersApi api, Order order) {
+  return Navigator.of(context).push<RescheduleChoice>(
+    MaterialPageRoute<RescheduleChoice>(builder: (_) => RescheduleScreen(api: api, order: order)),
   );
+}
+
+/// What the screen hands back: the chosen slot wire value and the reason code.
+class RescheduleChoice {
+  const RescheduleChoice(this.slot, this.reason);
+  final String slot;
+  final String reason;
 }
 
 class RescheduleScreen extends StatefulWidget {
@@ -28,14 +40,34 @@ class RescheduleScreen extends StatefulWidget {
   State<RescheduleScreen> createState() => _RescheduleScreenState();
 }
 
-class _RescheduleScreenState extends State<RescheduleScreen> {
-  late final DateTime _today = DateTime.now();
+class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<RescheduleScreen> {
+  late final DateTime _today = CityTime.now();
   late DateTime _day = DateTime(_today.year, _today.month, _today.day);
   List<OrderSlot>? _slots;
   bool _failed = false;
   String? _chosen;
   DateTime? _chosenAt;
   bool _showSlots = false;
+  String _reason = rescheduleReasons.first;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability};
+
+  /// Re-reads the day's slots; the chosen time stays unless somebody else took it.
+  @override
+  Future<void> liveReload() async {
+    final day = _day;
+    if (_slots == null) return;
+    final slots = await widget.api.slots(widget.order.serviceId, day);
+    if (!mounted || day != _day) return;
+    setState(() {
+      _slots = slots;
+      if (!slots.any((s) => s.start == _chosen && s.available)) {
+        _chosen = null;
+        _chosenAt = null;
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -98,9 +130,6 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order;
     final price = priceText(s, order);
     final pillText = order.status == OrderStatus.pending
@@ -110,69 +139,23 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             : order.status == OrderStatus.assigned || order.status == OrderStatus.accepted || order.status == OrderStatus.enRoute
                 ? s['pickInWork']
                 : statusLabel(s, order.status);
-    return ZCard(
+    return OrderBriefCard(
       key: const Key('reschedule-order-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Text(order.serviceTitle, key: const Key('reschedule-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (price != null)
-                      Text(price, key: const Key('reschedule-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: ZSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7), borderRadius: BorderRadius.circular(999)),
-                      child: Text(pillText, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFB45309), fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s['rescheduleCurrentLabel'], style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                    Text(formatSlotRange(s, order.slot, order.slotMinutes), key: const Key('reschedule-current'), style: theme.textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Row(children: [
-            const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(order.address, style: theme.textTheme.bodyMedium)),
-          ]),
-        ],
-      ),
+      title: order.serviceTitle,
+      titleKey: const Key('reschedule-service-title'),
+      price: price,
+      priceKey: const Key('reschedule-price'),
+      status: OrderPill(pillText),
+      footer: OrderMapActions(order: order),
+      facts: [
+        OrderBriefFact(
+          Icons.calendar_month_outlined,
+          formatSlotRange(s, order.slot, order.slotMinutes),
+          label: s['rescheduleCurrentLabel'],
+          valueKey: const Key('reschedule-current'),
+        ),
+        OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order)),
+      ],
     );
   }
 
@@ -181,7 +164,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      padding: const EdgeInsets.only(bottom: ZSpace.xs),
       child: Material(
         color: colors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
@@ -190,18 +173,18 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 6),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: const Color(0xFF7025EF), size: 20),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+                  child: Icon(icon, color: BizColors.brand, size: 20),
                 ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                Flexible(
+                Expanded(
                   child: Text(
                     value,
                     textAlign: TextAlign.end,
@@ -299,12 +282,16 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             _slotsPanel(s),
             const SizedBox(height: ZSpace.sm),
           ],
+          Text(s['rescheduleReasonTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: ZSpace.sm),
+          RescheduleReasonList(selected: _reason, onChanged: (r) => setState(() => _reason = r)),
+          const SizedBox(height: ZSpace.xs),
           Container(
             key: const Key('reschedule-info-note'),
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+              const Icon(Icons.info_outline, color: BizColors.info, size: 22),
               const SizedBox(width: ZSpace.sm),
               Expanded(child: Text(s['rescheduleInfoNote'], style: theme.textTheme.bodyMedium)),
             ]),
@@ -320,7 +307,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
             children: [
               FilledButton(
                 key: const Key('reschedule-confirm'),
-                onPressed: _chosen == null ? null : () => Navigator.pop(context, _chosen),
+                onPressed: _chosen == null ? null : () => Navigator.pop(context, RescheduleChoice(_chosen!, _reason)),
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 child: Text(s['rescheduleConfirm']),
               ),
@@ -330,8 +317,8 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                 onPressed: () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                  foregroundColor: const Color(0xFF7025EF),
-                  side: const BorderSide(color: Color(0xFF7025EF)),
+                  foregroundColor: BizColors.brand,
+                  side: const BorderSide(color: BizColors.brand),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 child: Text(s['cancel']),

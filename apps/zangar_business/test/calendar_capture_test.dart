@@ -4,7 +4,7 @@ import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 
 import 'support/shot.dart';
-import 'ui_test.dart' show FakeApi;
+import 'order_fixtures.dart' show FakeApi;
 
 const employee = Specialist(
   id: 'sp', name: 'Ерлан Ахметов', specialtyRu: 'Сантехник',

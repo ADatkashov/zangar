@@ -1,0 +1,105 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../jobs/models.dart';
+import 'assigned_job_card.dart';
+import 'strings.dart';
+import 'pro_palette.dart';
+
+class JobActionBar extends StatelessWidget {
+  const JobActionBar({
+    super.key,
+    required this.job,
+    required this.busy,
+    required this.message,
+    required this.onAction,
+    required this.onDecline,
+  });
+  final Job job;
+  final bool busy;
+  final String? message;
+  final ValueChanged<JobAction> onAction;
+  final VoidCallback onDecline;
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    final actions = job.nextActions;
+    final next = actions.where((action) => action != JobAction.decline).firstOrNull;
+    final canDecline = actions.contains(JobAction.decline);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(ZSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (message != null) _message(context, actions.isEmpty),
+            if (job.status == JobStatus.assigned)
+              AssignedActions(busy: busy, onAccept: () => onAction(JobAction.accept), onDecline: onDecline)
+            else if (actions.isNotEmpty) ...[
+              if (next != null) _primary(context, next, s),
+              if (next != null && canDecline) const SizedBox(height: ZSpace.xs),
+              if (canDecline)
+                TextButton(
+                  key: const Key('action-decline'),
+                  onPressed: busy ? null : onDecline,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    foregroundColor: z.ink,
+                    textStyle: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  child: Text(s['decline'], textAlign: TextAlign.center),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _labels = {
+    JobAction.depart: 'departStart',
+    JobAction.start: 'startConfirmButton',
+    JobAction.complete: 'completeWorkAction',
+  };
+
+  Widget _message(BuildContext context, bool alone) => Padding(
+    padding: EdgeInsets.only(bottom: alone ? 0 : ZSpace.sm),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message!,
+        key: const Key('job-message'),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+
+  /// One dominant full-width CTA (ref 24); starting the trip carries the navigation icon.
+  Widget _primary(BuildContext context, JobAction next, Strings s) {
+    final depart = next == JobAction.depart;
+    return FilledButton(
+      key: Key('action-${next.name}'),
+      onPressed: busy ? null : () => onAction(next),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(54),
+        backgroundColor: ProPalette.action,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(depart ? 18 : 26)),
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!busy && (depart || next == JobAction.complete)) ...[
+            Icon(depart ? Icons.near_me_outlined : Icons.check_circle_outline, size: 24),
+            const SizedBox(width: 10),
+          ],
+          Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
@@ -38,6 +39,19 @@ void main() {
     events = [];
     requestFailure = null;
     verifyFailure = null;
+  });
+
+  test('a refused request writes one diagnostic line without the number', () async {
+    final lines = <String>[];
+    final old = debugPrint;
+    debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
+    addTearDown(() => debugPrint = old);
+    requestFailure = NativeSignInException(NativeSignInError.network, 'status 502 invalid_request');
+    final c = make();
+    await c.submitPhone('+7 701 999 00 03');
+    expect(c.phoneError, NativeSignInError.network);
+    expect(lines, ['zangar-signin request failed: network (status 502 invalid_request)']);
+    expect(lines.single, isNot(contains('7019990003')));
   });
 
   test('a bad number never reaches the server', () async {

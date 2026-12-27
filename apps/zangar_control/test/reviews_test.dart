@@ -26,6 +26,10 @@ class FakeReviews implements ReviewsApi {
     bool? published,
     String q = '',
     int? rating,
+    DateTime? from,
+    DateTime? to,
+    String? offerId,
+    String? specialistId,
     int limit = 200,
     int offset = 0,
   }) async {
@@ -64,7 +68,7 @@ class FakeReviews implements ReviewsApi {
   }
 
   @override
-  Future<void> setPublished(String reviewId, bool published) async {
+  Future<void> setPublished(String reviewId, bool published, {String? reason}) async {
     publishCalls.add('$reviewId:$published');
     items = [for (final r in items) r.id == reviewId ? r.copyWith(published: published) : r];
   }
@@ -165,7 +169,7 @@ void main() {
     await t.tap(find.byKey(const Key('review-r1')));
     await t.pumpAndSettle();
     expect(api.detailCalls, ['r1']);
-    expect(find.text('Детали отзыва'), findsOneWidget);
+    expect(find.text('Детали отзыва Z-100501'), findsOneWidget);
     expect(find.textContaining('Абая 10'), findsWidgets);
     expect(find.textContaining('Z-100501'), findsWidgets);
     expect(find.byType(AlertDialog), findsNothing);

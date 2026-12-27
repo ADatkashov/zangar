@@ -1,44 +1,18 @@
 import 'dart:async';
 import 'dart:math';
-
 import 'package:flutter/foundation.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/repository.dart';
 import '../shell/address_book.dart';
 import 'checkout_api.dart';
+import 'checkout_state.dart';
 import 'location.dart';
 import 'photo_io.dart';
 
-enum PhotoState { uploading, uploaded, failed }
-
-/// One problem photo on the details step. Either picked now (has [bytes]) or restored from the draft (has [url]).
-class PhotoItem {
-  PhotoItem({required this.localId, this.bytes, this.contentType, this.serverId, this.url, this.state = PhotoState.uploading});
-  final int localId;
-  final Uint8List? bytes;
-  final String? contentType;
-  String? serverId;
-  String? url;
-  PhotoState state;
-  double progress = 0;
-}
-
-enum LoadState { idle, loading, ready, failed }
-
-enum PlaceState { none, resolving, found, notFound, failed }
-
-enum SubmitState { idle, sending, failed, slotTaken, rejected }
-
-/// What the user sees after the order was created.
-class CheckoutResult {
-  const CheckoutResult(this.request, {this.addressNote});
-  final BookingRequest request;
-
-  /// `coAddressNotSaved` / `coAddressLimit` when the "save address" choice could not be honoured; null otherwise.
-  final String? addressNote;
-}
+export 'checkout_state.dart';
 
 const maxDescription = 500;
 const maxPhotos = 5;
@@ -95,9 +69,9 @@ class CheckoutController extends ChangeNotifier {
   List<TimeSlot> slots = const [];
   int _slotToken = 0;
 
-  /// The wall clock of the service city (Almaty, UTC+5, no daylight saving); the phone's own zone does not matter.
+  /// The wall clock of the service city, in the offset the server states; the phone's own zone does not matter.
   DateTime cityNow() {
-    final u = now().toUtc().add(const Duration(hours: 5));
+    final u = CityTime.fromInstant(now());
     return DateTime(u.year, u.month, u.day, u.hour, u.minute);
   }
 
@@ -369,8 +343,9 @@ class CheckoutController extends ChangeNotifier {
     }
     PickedPhoto? picked;
     try {
-      picked = await picker.pick(source);
+      picked = await picker.scopedTo('offer.${offer.id}').pick(source);
     } on Object {
+      if (_disposed) return;
       notice = 'coPhotoPickFailed';
       notifyListeners();
       return;
@@ -581,32 +556,25 @@ class CheckoutController extends ChangeNotifier {
   /// "My location". Returns the position when it is inside the city so the screen can move the map; otherwise sets [notice].
   Future<LocationResult?> locate() async {
     if (locating) return null;
+    final addressVersion = _geoToken;
     locating = true;
     notifyListeners();
-    final r = await location.current();
+    final r = await location.readSafely();
     locating = false;
     if (_disposed) return null;
-    switch (r.status) {
-      case LocationStatus.ok:
-        final c = city;
-        if (c != null && !c.contains(r.latitude!, r.longitude!)) {
-          notice = 'coLocOutside';
-          notifyListeners();
-          return null;
-        }
-        mapMoved(r.latitude!, r.longitude!);
-        return r;
-      case LocationStatus.denied:
-        notice = 'coLocDenied';
-      case LocationStatus.deniedForever:
-        notice = 'coLocDeniedForever';
-      case LocationStatus.serviceOff:
-        notice = 'coLocOff';
-      case LocationStatus.unavailable:
-        notice = 'coLocUnavailable';
+    // A manual edit while GPS was pending takes precedence.
+    if (addressVersion != _geoToken) {
+      notifyListeners();
+      return null;
     }
-    notifyListeners();
-    return null;
+    final problem = r.problemIn(city);
+    if (problem != null) {
+      notice = problem;
+      notifyListeners();
+      return null;
+    }
+    mapMoved(r.latitude!, r.longitude!);
+    return r;
   }
 
   /// Null when fine, otherwise the string key.
@@ -657,7 +625,13 @@ class CheckoutController extends ChangeNotifier {
       await _draftWrite;
       await _flushDeletes();
       final request = await booking.submit(toDraft());
-      final note = await _saveAddress();
+      // A storage error after the server accepted the order must never offer resubmission.
+      String? note;
+      try {
+        note = await _saveAddress();
+      } on Object {
+        note = 'coAddressNotSaved';
+      }
       result = CheckoutResult(request, addressNote: note);
       submitState = SubmitState.idle;
     } on SlotTaken {

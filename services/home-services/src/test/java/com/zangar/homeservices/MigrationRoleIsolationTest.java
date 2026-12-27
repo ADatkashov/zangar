@@ -1,8 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -11,6 +8,8 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Proves runtime-role least privilege against real PostgreSQL: DML only, no DDL, no Flyway history access. */
 class MigrationRoleIsolationTest {
@@ -123,6 +122,31 @@ class MigrationRoleIsolationTest {
             assertThatThrownBy(() -> s.execute("DELETE FROM booking_request")).isInstanceOf(SQLException.class);
             assertThatThrownBy(() -> s.execute("DELETE FROM partner")).isInstanceOf(SQLException.class);
             assertThatThrownBy(() -> s.execute("CREATE INDEX x ON booking_request(status)")).isInstanceOf(SQLException.class);
+        }
+    }
+
+    /** A migration that adds a table without a runtime grant passes every superuser test and fails only when deployed. */
+    @Test void everyServiceTableIsReadableByTheRuntimeRole() throws Exception {
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
+             // by oid, so the planner cannot evaluate the privilege check on catalog rows outside the filter
+             var rs = s.executeQuery("SELECT t.relname FROM pg_class t WHERE t.relnamespace = 'public'::regnamespace AND t.relkind = 'r' "
+                     + "AND t.relname NOT IN ('flyway_schema_history', 'service_metadata', 'later_table') "
+                     + "AND NOT has_table_privilege('svc_app', t.oid, 'SELECT') ORDER BY 1")) {
+            var missing = new java.util.ArrayList<String>();
+            while (rs.next()) missing.add(rs.getString(1));
+            assertThat(missing).as("tables without a grant in ops/runtime-grants.sql").isEmpty();
+        }
+    }
+
+    @Test void everySerialColumnOfAnInsertableTableHasSequenceUsage() throws Exception {
+        try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
+             var rs = s.executeQuery("SELECT d.refobjid::regclass::text || ' -> ' || seq.relname FROM pg_depend d "
+                     + "JOIN pg_class seq ON seq.oid = d.objid AND seq.relkind = 'S' "
+                     + "WHERE d.deptype = 'a' AND has_table_privilege('svc_app', d.refobjid, 'INSERT') "
+                     + "AND CASE WHEN seq.relkind = 'S' THEN NOT has_sequence_privilege('svc_app', seq.oid, 'USAGE') ELSE false END ORDER BY 1")) {
+            var missing = new java.util.ArrayList<String>();
+            while (rs.next()) missing.add(rs.getString(1));
+            assertThat(missing).as("sequences without USAGE in ops/runtime-grants.sql").isEmpty();
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.zangar.homeservices.web;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Fixed-window rate limit for authenticated write traffic: a per-token budget plus a coarse
@@ -40,8 +40,8 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
     private long[] globalWindow = {0, 0};
 
     WriteRateLimitFilter(ObjectMapper mapper,
-                         @Value("${zangar.security.write-rate-limit-per-minute:300}") int perTokenLimit,
-                         @Value("${zangar.security.write-rate-limit-global-per-minute:5000}") int globalLimit) {
+                         @Value("${zangar.security.write-rate-limit-per-minute:" + DEFAULT_PER_TOKEN_PER_MINUTE + "}") int perTokenLimit,
+                         @Value("${zangar.security.write-rate-limit-global-per-minute:" + DEFAULT_GLOBAL_PER_MINUTE + "}") int globalLimit) {
         this.mapper = mapper;
         this.perTokenLimit = perTokenLimit;
         this.globalLimit = globalLimit;

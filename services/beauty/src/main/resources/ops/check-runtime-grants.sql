@@ -47,6 +47,33 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on appointment tables';
   END IF;
 
+  IF NOT has_table_privilege(app, 'completion_confirmation', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'completion_confirmation', 'UPDATE') OR
+     has_table_privilege(app, 'completion_confirmation', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'review', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'review', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on completion/review tables';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'user_notification_state', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'user_notification_state', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on user_notification_state';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'notification_device', 'SELECT,INSERT,UPDATE,DELETE') OR
+     NOT has_table_privilege(app, 'notification_outbox', 'SELECT,INSERT,UPDATE,DELETE') OR
+     NOT has_table_privilege(app, 'notification_preference', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'notification_preference', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     has_table_privilege(app, 'notification_device', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     has_table_privilege(app, 'notification_outbox', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on push notification tables';
+  END IF;
+
+  IF NOT has_table_privilege(app, 'service_offer_image', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'service_offer_image', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on service_offer_image';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

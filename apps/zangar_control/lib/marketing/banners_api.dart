@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
+import '../net/control_timeouts.dart';
 
 /// A Home banner as Control manages it (slots 083-084). Texts are trilingual;
 /// [cities] is the comma-separated slug list, null/empty means all cities.
@@ -25,6 +26,9 @@ class ControlBanner {
     this.active = true,
     this.cities = '',
     this.createdAt,
+    this.startsAt,
+    this.endsAt,
+    this.campaignId,
   });
   final String id;
   final String titleRu;
@@ -43,6 +47,13 @@ class ControlBanner {
   final bool active;
   final String cities;
   final DateTime? createdAt;
+
+  /// Publication period, UTC; null means no bound.
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+
+  /// Campaign the banner belongs to; a save keeps it.
+  final String? campaignId;
 
   String title(String lang) => switch (lang) {
         'kk' => titleKk,
@@ -65,6 +76,9 @@ class ControlBanner {
         'sortOrder': sortOrder,
         'active': active,
         'cities': cities.trim().isEmpty ? null : [for (final s in cities.split(',').map((e) => e.trim())) if (s.isNotEmpty) s],
+        'startsAt': startsAt?.toUtc().toIso8601String(),
+        'endsAt': endsAt?.toUtc().toIso8601String(),
+        'campaignId': campaignId,
       };
 }
 
@@ -85,7 +99,7 @@ abstract class BannersApi {
 }
 
 class HttpBannersApi implements BannersApi {
-  HttpBannersApi({required this.baseUrl, required this.send, this.timeout = const Duration(seconds: 100)});
+  HttpBannersApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;
@@ -117,6 +131,9 @@ class HttpBannersApi implements BannersApi {
         active: (j['active'] as bool?) ?? true,
         cities: (j['cities'] as String?) ?? '',
         createdAt: j['createdAt'] == null ? null : HttpDisputesApi.wall(j['createdAt'] as String),
+        startsAt: j['startsAt'] == null ? null : DateTime.parse(j['startsAt'] as String).toUtc(),
+        endsAt: j['endsAt'] == null ? null : DateTime.parse(j['endsAt'] as String).toUtc(),
+        campaignId: j['campaignId'] as String?,
       );
 
   @override

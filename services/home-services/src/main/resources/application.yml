@@ -29,14 +29,32 @@ zangar:
     # /v3/api-docs is public on DEV (deploy verification reads it anonymously). PROD MUST set
     # ZANGAR_API_DOCS_PUBLIC=false so the schema requires a valid token (audit P2-7).
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  control:
+    # ADR-016: comma-separated Keycloak subjects that are always super_admin (recovery path when no active super_admin row exists).
+    # Deployment configuration only, never data; empty by default.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
   payments:
+    # ADR 019. direct: the client pays the business outside ZANGAR, commission is always 0. online: a PSP moves the
+    # money; needs a real provider and the owner's approval (mock is DEV/TEST only and needs neither).
+    mode: ${ZANGAR_PAYMENTS_MODE:direct}
+    online-approved: ${ZANGAR_PAYMENTS_ONLINE_APPROVED:false}
     provider: ${ZANGAR_PAYMENTS_PROVIDER:none}
     # Platform commission in basis points of the order amount (100 bps = 1%), snapshot on each intent.
-    # Default 0 keeps the current DEV behaviour; the client total is amount + commission (see PAYMENTS.md).
+    # Default 0. Partner-funded only. Charge exactly the agreed amount (ADR 013).
     commission-bps: ${ZANGAR_PAYMENTS_COMMISSION_BPS:0}
     # HMAC secret for signed PSP webhooks (POST /api/v1/payments/webhooks/{provider}). Empty = webhook
     # endpoint honestly disabled (503). Never commit a real value; DEV/TEST may use a throw-away one.
     webhook-secret: ${ZANGAR_PAYMENTS_WEBHOOK_SECRET:}
+  realtime:
+    # ADR-021: STOMP at /ws. Each instance keeps one extra database connection (LISTEN) while somebody is connected.
+    # Browser origins allowed on the handshake; native apps send none and Control Web goes through its own server.
+    allowed-origins: ${ZANGAR_REALTIME_ALLOWED_ORIGINS:}
+    max-sessions: ${ZANGAR_REALTIME_MAX_SESSIONS:500}
+    poll-interval: ${ZANGAR_REALTIME_POLL_INTERVAL:PT10S}
+  account-deletion:
+    # Due requests are executed only when switched on (retention is an owner decision). Grace period before execution.
+    execute: ${ZANGAR_ACCOUNT_DELETION_EXECUTE:false}
+    grace-days: ${ZANGAR_ACCOUNT_DELETION_GRACE_DAYS:30}
   identity-admin:
     # Account-security screens only (sessions/credentials via Admin REST). Unset = honest 503, never faked.
     base-url: ${KC_BASE_URL:}
@@ -50,6 +68,13 @@ zangar:
     # Absent = public OSM providers (Nominatim/OSRM demo, DEV only) — see ADR-010.
     base-url: ${ZANGAR_GEO_BASE_URL:https://nominatim.openstreetmap.org}
     router-url: ${ZANGAR_GEO_ROUTER_URL:https://router.project-osrm.org}
+notifications:
+  push:
+    # Explicit opt-in only: the worker and the real FCM sender exist solely when the environment
+    # sets NOTIFICATIONS_PUSH_ENABLED=true (deploy syncs it only when Firebase credentials are
+    # provisioned on the service). Credentials resolve from FIREBASE_SERVICE_ACCOUNT_JSON /
+    # GOOGLE_APPLICATION_CREDENTIALS_JSON / FIREBASE_CREDENTIALS_JSON (raw or base64) or ADC.
+    enabled: ${NOTIFICATIONS_PUSH_ENABLED:false}
 management:
   endpoints:
     web:

@@ -11,7 +11,7 @@ APPS = {"client", "business", "pro", "control"}
 # A change inside them selects only that component. Only the published contract directory
 # (platform/<name>/contract/) fans out to declared dependents and apps (consumer compatibility).
 PLATFORM = {"identity"}
-APP_PACKAGES = {"zangar_identity", "zangar_design"}
+APP_PACKAGES = {"zangar_identity", "zangar_design", "zangar_maps_launcher"}
 
 def affected(paths, services):
     all_components = set(services) | {"app:" + a for a in APPS}

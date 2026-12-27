@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/strings.dart';
 import 'applications_api.dart';
+import '../realtime/live.dart';
 
 class ApplicationsScreen extends StatefulWidget {
   const ApplicationsScreen({super.key, required this.api});
@@ -27,8 +30,18 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
     }
   }
 
+  Future<void> _refreshLive() {
+    final page = _page;
+    return silently(() => widget.api.list(page: page, size: _pageSize), (items) {
+      if (mounted && page == _page) setState(() => _list = SynchronousFuture(items));
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     return FutureBuilder(
       future: _list,
@@ -92,6 +105,16 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
       },
     );
   }
+}
+
+/// A partner application by id (opened from a tapped push).
+class ApplicationDetailsScreen extends StatelessWidget {
+  const ApplicationDetailsScreen({super.key, required this.api, required this.id});
+  final ApplicationsApi api;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => _ApplicationDetails(api: api, id: id);
 }
 
 class _ApplicationDetails extends StatefulWidget {
@@ -267,8 +290,15 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
         ),
   ];
 
+  Future<void> _refreshLive() => silently(_load, (details) {
+    if (mounted && !_busy) setState(() => _details = SynchronousFuture(details));
+  });
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(_text('applicationTitle'))),
     body: FutureBuilder(
       future: _details,

@@ -7,6 +7,8 @@ import 'package:zangar_client/shell/address_book.dart';
 
 import 'package:zangar_identity/zangar_identity.dart';
 
+import 'denied_backend.dart';
+
 /// Contract-level double of `/api/v1/me/addresses` (services/home-services/api/openapi.yaml). The real server is covered by
 /// AddressApiTest (Java, PostgreSQL) and the DEV smoke; this proves the client maps the wire format and keeps the server as truth.
 class FakeAddressServer implements AddressApi {
@@ -109,6 +111,32 @@ void main() {
     final id = AddressBook.newId();
     expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
     expect(AddressBook.newId(), isNot(id));
+  });
+
+  for (final status in [401, 403]) {
+    test('address operations propagate HTTP $status without treating it as a limit', () async {
+      final (api, denied) = deniedBackend(status);
+      const address = SavedAddress(id: 'a1', label: 'Home', street: 'Main');
+      await expectLater(api.listAddresses(), denied);
+      await expectLater(api.putAddress(address), denied);
+      await expectLater(api.deleteAddress(address.id), denied);
+    });
+  }
+
+  test('cache includes the ID while PUT sends only complete map points and address fields', () async {
+    final bodies = <Object?>[];
+    final api = HttpBackend(baseUrl: 'https://x.test', send: (build) async {
+      final request = build() as http.Request;
+      expect(request.url.path, '/api/v1/me/addresses/a1');
+      bodies.add(jsonDecode(request.body));
+      return http.Response('{}', 200);
+    });
+    const address = SavedAddress(id: 'a1', label: 'Home', street: 'Main', latitude: 43.2, longitude: 76.9, entrance: '2', floor: '3', comment: 'Bell');
+    final fields = {'label': 'Home', 'street': 'Main', 'apartment': '', 'latitude': 43.2, 'longitude': 76.9, 'entrance': '2', 'floor': '3', 'comment': 'Bell'};
+    expect(address.toJson(), {'id': 'a1', ...fields});
+    await api.putAddress(address);
+    await api.putAddress(const SavedAddress(id: 'a1', label: 'Home', street: 'Main', latitude: 43.2));
+    expect(bodies, [fields, {'label': 'Home', 'street': 'Main', 'apartment': ''}]);
   });
 
   test('HttpBackend speaks the documented wire format', () async {

@@ -178,7 +178,7 @@ void main() {
     expect(t.takeException(), isNull, reason: 'seg-support');
   });
 
-  testWidgets('wide: all 14 canonical sections reachable; blocked ones explain the missing backend', (t) async {
+  testWidgets('wide: all 14 canonical sections reachable; blocked ones explain why', (t) async {
     await shell(t, size: const Size(1440, 900), withCatalog: true, withOrders: true);
     expect(find.byKey(const Key('control-sidebar')), findsOneWidget);
     for (final k in [
@@ -204,7 +204,7 @@ void main() {
     expect(find.byKey(const Key('section-finance')), findsOneWidget);
     expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     await tab(t, 'tab-admins');
-    expect(find.textContaining('Identity'), findsOneWidget);
+    expect(find.textContaining('Недостаточно прав'), findsOneWidget);
     await tab(t, 'tab-specialists');
     expect(find.byKey(const Key('section-specialists')), findsOneWidget);
     await tab(t, 'tab-disputes-support');
@@ -298,5 +298,15 @@ void main() {
     await b.load();
     expect(b.themeMode, ThemeMode.dark);
     expect(b.locale, const Locale('kk'));
+  });
+
+  testWidgets('wide layout: a pushed detail screen keeps the sidebar and top bar', (t) async {
+    await shell(t, size: const Size(1400, 900));
+    await tab(t, 'tab-disputes-support');
+    await t.tap(find.byKey(const Key('dispute-d1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('theme-toggle')), findsOneWidget); // top bar still there
+    expect(find.byKey(const Key('tab-disputes-support')), findsOneWidget); // sidebar still there
+    expect(find.byKey(const Key('dispute-actions')), findsOneWidget); // the detail is open
   });
 }

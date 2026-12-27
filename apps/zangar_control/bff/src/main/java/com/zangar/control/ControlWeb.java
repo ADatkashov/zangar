@@ -36,7 +36,7 @@ public class ControlWeb {
         if (secret.isBlank()) throw new IllegalArgumentException("Missing confidential client configuration");
         String oidc = https(issuer, false) + "/protocol/openid-connect";
         return new InMemoryClientRegistrationRepository(ClientRegistration.withRegistrationId("control")
-                .clientId("zangar-control-web").clientSecret(secret)
+                .clientId(ControlAccess.CLIENT_ID).clientSecret(secret)
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .redirectUri(https(origin, true) + "/login/oauth2/code/control")
@@ -54,7 +54,7 @@ public class ControlWeb {
     @Profile("!setup")
     @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients) throws Exception {
         return http.authorizeHttpRequests(a -> a
-                .requestMatchers("/api/**", "/control/session").authenticated()
+                .requestMatchers("/api/**", "/control/session", "/ws").authenticated()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

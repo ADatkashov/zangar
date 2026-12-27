@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../service_area.dart';
 import '../shell/scope.dart';
 import '../ui/components.dart';
 import '../ui/strings.dart';
@@ -11,14 +11,15 @@ import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
 import 'address_screen.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
+import 'checkout_routes.dart';
 import 'photo_io.dart';
 import 'scope.dart';
+
+export 'checkout_routes.dart' show checkoutDetailsRoute;
 
 /// Opens the checkout of [offer]: details, address, confirmation, order placed.
 Future<void> openCheckout(BuildContext context, ServiceOffer offer) =>
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutDetailsRoute), builder: (_) => CheckoutDetailsScreen(offer: offer)));
-
-const checkoutDetailsRoute = 'checkout/details';
 
 /// Step 2: date and time, description, photos, urgency, materials. The controller created here is shared with the later steps.
 class CheckoutDetailsScreen extends StatefulWidget {
@@ -89,7 +90,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   void _next() {
     final c = _c!;
     if (!c.tryDetails()) {
-      HapticFeedback.selectionClick();
+      ZHaptics.error();
       return;
     }
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutAddressRoute), builder: (_) => CheckoutAddressScreen(controller: c)));
@@ -143,10 +144,11 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               rating: serviceRating(s, offer),
               image: networkImage(offer.photoUrl),
             ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coDateTime']),
+            ZCheckoutSectionTitle(top: 22, s['coDateTime']),
             // Reference: two side-by-side pills (date | time), both opening the same picker sheet.
-            Row(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
@@ -170,17 +172,19 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                   ),
                 ),
               ],
+            )),
+            ZCheckoutSectionTitle(top: 22, s['coDescription']),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: ZCheckoutTextArea(
+                controller: _text,
+                maxLength: maxDescription,
+                minLines: 2,
+                hint: s['coDescriptionHint'],
+                onChanged: c.setDescription,
+              ),
             ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coDescription']),
-            ZCheckoutTextArea(
-              controller: _text,
-              maxLength: maxDescription,
-              hint: s['coDescriptionHint'],
-              onChanged: c.setDescription,
-            ),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coPhotos'], hint: s['coOptional']),
+            ZCheckoutSectionTitle(top: 22, s['coPhotos'], hint: s['coOptional']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
               child: Wrap(spacing: u(18), runSpacing: u(18), children: [
@@ -201,8 +205,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               ]),
             ),
             if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coExtra']),
+            ZCheckoutSectionTitle(top: 22, s['coExtra']),
             ZCheckoutCard(children: [
               ZSwitchRow(key: const Key('urgent-row'), icon: Icons.verified_user_outlined, title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
               ZSwitchRow(key: const Key('materials-row'), icon: Icons.build_outlined, title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
@@ -230,7 +233,7 @@ class _TimeSheet extends StatelessWidget {
       builder: (context, _) {
         final c = controller;
         final today = c.today;
-        final days = [for (var i = 0; i < 14; i++) DateTime(today.year, today.month, today.day + i)];
+        final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
         final inStrip = days.contains(c.day);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.lg),

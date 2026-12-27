@@ -4,15 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'dispute_detail_screen.dart';
+import 'dispute_labels.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
-String disputeReasonLabel(Strings s, String reason) => switch (reason) {
-      'price' => s['reasonPrice'],
-      'quality' => s['reasonQuality'],
-      'no_show' => s['reasonNoShow'],
-      'damage' => s['reasonDamage'],
-      _ => s['reasonOther'],
-    };
+export 'dispute_labels.dart';
 
 /// What the customer said about a completed order: the rating (read-only) and
 /// any reports with Control's decision; a dispute card opens its thread detail.
@@ -28,9 +24,21 @@ class FeedbackSection extends StatefulWidget {
   State<FeedbackSection> createState() => _FeedbackSectionState();
 }
 
-class _FeedbackSectionState extends State<FeedbackSection> {
+class _FeedbackSectionState extends State<FeedbackSection> with LiveReload<FeedbackSection> {
   OrderFeedback? _data;
   bool _failed = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review, RealtimeTopics.chat};
+
+  @override
+  String get liveBookingId => widget.orderId;
+
+  @override
+  Future<void> liveReload() async {
+    final data = await widget.api.feedback(widget.orderId);
+    if (mounted) setState(() { _data = data; _failed = false; });
+  }
 
   @override
   void initState() {

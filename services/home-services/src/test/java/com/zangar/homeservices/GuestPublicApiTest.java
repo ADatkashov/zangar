@@ -1,10 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +8,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Guest mode: the public catalog reads answer anonymously (default/requested city, favourite=false,
@@ -51,7 +50,7 @@ class GuestPublicApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/home?city=" + city)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.city.slug").value(city))
                 .andExpect(jsonPath("$.unreadNotifications").value(0))
-                .andExpect(jsonPath("$.popular[0].favorite").value(false));
+                .andExpect(jsonPath("$.newServices[0].favorite").value(false));
         // Anonymous catalog + details + masters/companies + geo cities.
         mvc.perform(get("/api/v1/me/catalog/services?city=" + city)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(offer))
@@ -73,7 +72,7 @@ class GuestPublicApiTest extends IntegrationBase {
         mvc.perform(putFavorite(offer, me)).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.city.slug").value(city))
-                .andExpect(jsonPath("$.popular[0].favorite").value(true));
+                .andExpect(jsonPath("$.newServices[0].favorite").value(true));
         mvc.perform(get("/api/v1/me/catalog/services?city=" + city).with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].favorite").value(true));
         // ...while the anonymous answer in the same city stays unpersonalized.

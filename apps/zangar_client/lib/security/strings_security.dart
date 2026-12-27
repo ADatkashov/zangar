@@ -3,6 +3,9 @@
 /// server actually returns is shown.
 const securityStrings = <String, Map<String, String>>{
   'ru': {
+    'secDevicesNote': 'Не узнаёте устройство? Завершите его сеанс, чтобы защитить аккаунт.',
+    'secPasskeyNote': 'Passkey позволяет входить в аккаунт быстро и безопасно по отпечатку пальца, лицу или коду устройства.',
+    'secMyPasskeys': 'Мои Passkey',
     'secPasskeyLead': 'Вход без пароля — с помощью биометрии вашего устройства',
     'secDevicesLead': 'Устройства, на которых выполнен вход в ваш аккаунт',
     'secSignInRow': 'Вход и авторизация',
@@ -37,6 +40,9 @@ const securityStrings = <String, Map<String, String>>{
     'secStarted': 'Вход: {d}',
   },
   'kk': {
+    'secDevicesNote': 'Құрылғыны танымайсыз ба? Аккаунтты қорғау үшін оның сеансын аяқтаңыз.',
+    'secPasskeyNote': 'Passkey аккаунтқа саусақ ізімен, бет-әлпетпен немесе құрылғы кодымен жылдам әрі қауіпсіз кіруге мүмкіндік береді.',
+    'secMyPasskeys': 'Менің Passkey',
     'secPasskeyLead': 'Құпиясөзсіз кіру — құрылғыңыздың биометриясы арқылы',
     'secDevicesLead': 'Аккаунтқа кірген құрылғылар',
     'secSignInRow': 'Кіру және авторизация',
@@ -71,6 +77,9 @@ const securityStrings = <String, Map<String, String>>{
     'secStarted': 'Кіру: {d}',
   },
   'en': {
+    'secDevicesNote': 'Don’t recognise a device? End its session to protect your account.',
+    'secPasskeyNote': 'A passkey lets you sign in quickly and securely with a fingerprint, face or device code.',
+    'secMyPasskeys': 'My passkeys',
     'secPasskeyLead': 'Password-free sign-in with your device biometrics',
     'secDevicesLead': 'Devices where your account is signed in',
     'secSignInRow': 'Sign-in and authorization',

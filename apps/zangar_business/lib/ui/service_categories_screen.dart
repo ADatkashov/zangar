@@ -1,10 +1,17 @@
 import 'biz_chrome.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'services_screen.dart' show ServiceFormScreen, formatPrice, showServicePublished;
+import 'biz_colors.dart';
+import 'price_format.dart';
+import 'service_category_step.dart' show serviceCategoryIcon;
+import 'service_field.dart';
+import 'service_form_screen.dart';
+import 'service_publication.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Catalog categories of the company's offers. Counts are computed from the partner's own list:
 /// the contract returns categories without an icon or a service count.
@@ -17,12 +24,21 @@ class ServiceCategoriesScreen extends StatefulWidget {
   State<ServiceCategoriesScreen> createState() => _ServiceCategoriesScreenState();
 }
 
-class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
+class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> with LiveReload<ServiceCategoriesScreen> {
   List<ServiceCategory>? _categories;
   List<OfferService>? _offers;
   bool _failed = false;
   bool _loading = false;
   final _search = TextEditingController();
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  Future<void> liveReload() async {
+    final (categories, offers) = await (widget.api.categories(), widget.api.list()).wait;
+    if (mounted) setState(() { _categories = categories; _offers = offers; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -68,7 +84,7 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
   }
 
   List<({String? id, String title})> _rows(Strings s) {
-    final offers = _offers ?? const <OfferService>[];
+    final offers = [for (final o in _offers ?? const <OfferService>[]) if (!o.archived) o];
     final query = _search.text.trim().toLowerCase();
     final rows = <({String? id, String title})>[
       for (final category in _categories ?? const <ServiceCategory>[]) (id: category.id, title: category.title(s.lang)),
@@ -110,7 +126,14 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
             key: const Key('category-search'),
             controller: _search,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s['svcCategorySearch'], border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: s['svcCategorySearch'],
+              filled: true,
+              fillColor: ZangarColors.of(context).primaryContainer.withValues(alpha: .6),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
           ),
         ),
         Expanded(
@@ -131,33 +154,33 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> {
   }
 
   Widget _rowCard(Strings s, ({String? id, String title}) row) {
-    final offers = _offers ?? const <OfferService>[];
+    final offers = [for (final o in _offers ?? const <OfferService>[]) if (!o.archived) o];
     final count = offers.where((offer) => offer.categoryId == row.id).length;
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    return ZCard(
+    return SoftCard(
       key: Key('category-${row.id ?? 'none'}'),
       onTap: () => _open(row.id, row.title),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-            child: Icon(Icons.category_outlined, color: colors.onPrimaryContainer),
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(18)),
+            child: Icon(serviceCategoryIcon(row.title), color: colors.primary, size: 32),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(row.title, style: theme.textTheme.titleMedium),
+                Text(row.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.xs),
-                Text(serviceCountText(s.lang, count), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+                Text(serviceCountText(s.lang, count), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          Icon(Icons.chevron_right, color: colors.primary),
         ],
       ),
     );
@@ -176,10 +199,19 @@ class CategoryServicesScreen extends StatefulWidget {
   State<CategoryServicesScreen> createState() => _CategoryServicesScreenState();
 }
 
-class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
+class _CategoryServicesScreenState extends State<CategoryServicesScreen> with LiveReload<CategoryServicesScreen> {
   List<OfferService>? _offers;
   bool _failed = false;
   bool _loading = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  Future<void> liveReload() async {
+    final all = await widget.api.list();
+    if (mounted) setState(() { _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId && !offer.archived) offer]; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -196,7 +228,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     try {
       final all = await widget.api.list();
       if (!mounted) return;
-      setState(() => _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId) offer]);
+      setState(() => _offers = [for (final offer in all) if (offer.categoryId == widget.categoryId && !offer.archived) offer]);
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
@@ -221,21 +253,21 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final url = offer.imageUrl;
     Widget fallback() => Container(
-          width: 84,
-          height: 84,
+          width: 92,
+          height: 92,
           decoration: BoxDecoration(
-            color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 34),
+          child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 34),
         );
     if (url == null || url.isEmpty) return fallback();
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Image.network(
         url,
-        width: 84,
-        height: 84,
+        width: 92,
+        height: 92,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) => fallback(),
       ),
@@ -269,17 +301,17 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           // Ref 46 header: category tile + count, add-service pill at right.
-          ZCard(
+          SoftCard(
             child: Row(
               children: [
                 Container(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.category_outlined, color: Color(0xFF7025EF), size: 28),
+                  child: Icon(serviceCategoryIcon(widget.title), color: BizColors.brand, size: 28),
                 ),
                 const SizedBox(width: ZSpace.md),
                 Expanded(
@@ -299,8 +331,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                   key: const Key('category-add-service'),
                   onPressed: _loading ? null : () => _edit(),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF7025EF),
-                    side: const BorderSide(color: Color(0xFF7025EF)),
+                    foregroundColor: BizColors.brand,
+                    side: const BorderSide(color: BizColors.brand),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                     padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   ),
@@ -318,7 +350,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
             for (final offer in offers)
               Padding(
                 padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: ZCard(
+                child: SoftCard(
+                  padding: const EdgeInsets.all(ZSpace.sm + 2),
                   key: Key('category-service-${offer.id}'),
                   onTap: _loading ? null : () => _edit(offer),
                   child: Row(
@@ -345,24 +378,30 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
                                   key: Key('category-service-more-${offer.id}'),
                                   tooltip: s['svcEditService'],
                                   onPressed: _loading ? null : () => _edit(offer),
-                                  icon: const Icon(Icons.more_horiz, color: Color(0xFF7025EF)),
+                                  icon: const Icon(Icons.more_horiz, color: BizColors.brand),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ],
                             ),
-                            Text(formatPrice(offer.priceFrom), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            Text(formatPrice(offer.priceFrom), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                             const SizedBox(height: ZSpace.xs),
                             Row(
                               children: [
-                                const Icon(Icons.schedule_outlined, size: 18, color: Color(0xFF7025EF)),
+                                const Icon(Icons.schedule_outlined, size: 18, color: BizColors.brand),
                                 const SizedBox(width: ZSpace.xs),
                                 Flexible(child: Text(formatServiceDuration(s, offer.slotMinutes), style: TextStyle(color: colors.muted))),
                               ],
                             ),
                             const SizedBox(height: ZSpace.xs),
-                            ZStatusBadge(
-                              kind: offer.active ? ZStatusKind.success : ZStatusKind.neutral,
-                              label: offer.active ? s['svcActiveShort'] : s['svcInactiveShort'],
+                            ServiceStatePill(
+                              live: offer.active && !offer.awaitsModeration && !offer.rejected,
+                              label: offer.awaitsModeration
+                                  ? s['svcStatusModeration']
+                                  : offer.rejected
+                                  ? s['svcStatusRejected']
+                                  : offer.active
+                                  ? s['svcActiveShort']
+                                  : s['svcInactiveShort'],
                             ),
                           ],
                         ),

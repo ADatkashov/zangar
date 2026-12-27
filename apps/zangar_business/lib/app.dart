@@ -1,15 +1,31 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
+import 'auth/keystore_store.dart';
+import 'verified_link_host.dart';
+import 'package:zangar_device/zangar_device.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
+import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_realtime/zangar_realtime.dart' show RealtimeClient;
+
+import 'access/partner_access.dart';
 import 'auth/biz_auth.dart';
 import 'onboarding/onboarding_api.dart';
 import 'onboarding/onboarding_flow.dart';
 import 'orders/orders_api.dart';
+import 'realtime/business_realtime.dart';
 import 'services/services_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/splash.dart';
 import 'ui/biz_chrome.dart';
+import 'ui/biz_colors.dart';
+import 'ui/employee_profile_route.dart';
 import 'ui/home_shell.dart';
+import 'ui/notifications_screen.dart';
+import 'ui/orders_scope.dart';
 import 'ui/sign_in_screen.dart';
 
 /// Business accent from the owner's design references: violet `#7025EF` instead of the
@@ -83,10 +99,10 @@ ThemeData businessLightTheme() => _businessTheme(
         ZangarColors.light,
         background: const Color(0xFFF7F5FD),
         card: const Color(0xFFFFFFFF),
-        primary: const Color(0xFF7025EF),
+        primary: BizColors.brand,
         onPrimary: const Color(0xFFFFFFFF),
         primaryContainer: const Color(0xFFF1EAFE),
-        onPrimaryContainer: const Color(0xFF7025EF),
+        onPrimaryContainer: BizColors.brand,
       ),
     );
 
@@ -95,29 +111,127 @@ ThemeData businessDarkTheme() => _businessTheme(
       zangarDarkTheme(),
       _businessColors(
         ZangarColors.dark,
-        primary: const Color(0xFFC4B5FD),
+        primary: BizColors.violetPale,
         onPrimary: const Color(0xFF2E1065),
         primaryContainer: const Color(0xFF4C1D95),
-        onPrimaryContainer: const Color(0xFFC4B5FD),
+        onPrimaryContainer: BizColors.violetPale,
       ),
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
   final OnboardingApi? onboarding;
 
+  /// Reads `GET /partner/access` after sign-in so screens hide actions the role lacks (null in tests: everything stays visible).
+  final PartnerAccessApi? access;
+
+  /// External navigators. Default: the OS launcher remembering the choice in the settings store; tests inject a fake.
+  final MapsLauncher? maps;
+
+  /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
+  final PushService? push;
+
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
+
+  /// Biometric lock of the stored session (null on web and in tests: no lock).
+  final AppLock? lock;
+
+  /// Live updates (null in tests: screens refresh manually and by their timers).
+  final RealtimeClient? realtime;
+
+  /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
+  final Passkeys? passkeys;
 
   @override
   State<BusinessApp> createState() => _BusinessAppState();
 }
 
-class _BusinessAppState extends State<BusinessApp> {
+class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  late final MapsLauncher _maps = widget.maps ?? MapsLauncher(store: _settings.navigatorStore);
+  void Function()? _disposeLinks;
+  void Function()? _disposeRecovery;
+  final _navigator = GlobalKey<NavigatorState>();
+  BizAuthPhase? _phase;
+  PartnerPermissions _permissions = PartnerPermissions.open;
+
+  late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
+
+  @override
+  void initState() {
+    super.initState();
+    _disposeLinks = installDeviceLinks(
+      role: 'business', host: verifiedLinkHost, lock: widget.lock, auth: widget.auth,
+      signedIn: () => widget.auth.phase == BizAuthPhase.signedIn,
+      open: (uri) => _openFromPush(PushMessage(eventId: 'link', action: 'open', bookingId: destinationBooking(uri))),
+    );
+    _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
+    WidgetsBinding.instance.addObserver(this);
+    widget.push?.onOpen = _openFromPush;
+    widget.auth.addListener(_onAuth);
+    _onAuth();
+  }
+
+  @override
+  void dispose() {
+    _disposeLinks?.call();
+    _disposeRecovery?.call();
+    WidgetsBinding.instance.removeObserver(this);
+    widget.auth.removeListener(_onAuth);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.auth.phase == BizAuthPhase.signedIn) unawaited(widget.push?.resume());
+  }
+
+  void _onAuth() {
+    final phase = widget.auth.phase;
+    if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
+      unawaited(widget.push?.signedIn());
+      // One offer at a time: the biometric lock first, then the passkey.
+      unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
+      unawaited(_loadAccess());
+      _replayPendingPush();
+    } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
+      unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+      _permissions = PartnerPermissions.open;
+    }
+    _phase = phase;
+  }
+
+  Future<void> _loadAccess() async {
+    final p = await widget.access?.load();
+    if (mounted && p != null) setState(() => _permissions = p);
+  }
+
+  PushMessage? _pendingPush;
+
+  /// A tapped push carries ids only: open the feed and, when the push names an order, that order (resolved fresh from the server).
+  /// Not signed in yet (cold start, expired session): the tap is kept and replayed once the cabinet is up, so sign-in returns to the
+  /// original action. Repeated taps never stack screens: the stack is reset to the shell first, so Back lands on Home.
+  void _openFromPush(PushMessage m) {
+    if (widget.auth.phase != BizAuthPhase.signedIn) {
+      _pendingPush = m;
+      return;
+    }
+    final nav = _navigator.currentState;
+    if (nav == null) return;
+    nav.popUntil((r) => r.isFirst);
+    nav.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api, openBookingId: m.bookingId)));
+  }
+
+  void _replayPendingPush() {
+    final m = _pendingPush;
+    if (m == null) return;
+    _pendingPush = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openFromPush(m));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,11 +241,14 @@ class _BusinessAppState extends State<BusinessApp> {
     return ListenableBuilder(
       listenable: _settings,
       builder: (context, _) => MaterialApp(
+      initialRoute: widget.lock == null ? null : '/',
+        navigatorKey: _navigator,
       title: 'ZANGAR Business',
       debugShowCheckedModeBanner: false,
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
+      builder: (context, child) => BusinessRealtime(client: widget.realtime, auth: auth, onMembership: _loadAccess, child: AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

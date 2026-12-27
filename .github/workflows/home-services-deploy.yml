@@ -35,7 +35,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       DIGEST: ${{ inputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate inputs
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
@@ -61,7 +61,7 @@ jobs:
       - name: Sync the non-secret OIDC client allowlist (Terraform ignores env_vars after creation; keep equal to environments/dev/main.tf)
         run: |
           export SID="$RENDER_SERVICE_ID"
-          want="zangar-client,zangar-business,zangar-pro,zangar-control"
+          want="zangar-client,zangar-business,zangar-pro,zangar-control,zangar-control-web"
           have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
           echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
           if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
@@ -71,6 +71,17 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_PAYMENTS_PROVIDER)
           echo "ZANGAR_PAYMENTS_PROVIDER before: ${have:-<unset>}"
           if [ "$have" != "mock" ]; then printf '%s' "mock" | python3 platform/identity/scripts/render_env.py put ZANGAR_PAYMENTS_PROVIDER; echo "ZANGAR_PAYMENTS_PROVIDER now: mock"; fi
+      - name: Enable push only when Firebase credentials are provisioned (env names only, never values)
+        run: |
+          export SID="$RENDER_SERVICE_ID"
+          have=$(python3 platform/identity/scripts/render_env.py get NOTIFICATIONS_PUSH_ENABLED); echo "NOTIFICATIONS_PUSH_ENABLED before: ${have:-<unset>}"
+          cred=0
+          for k in FIREBASE_SERVICE_ACCOUNT_JSON GOOGLE_APPLICATION_CREDENTIALS_JSON FIREBASE_CREDENTIALS_JSON GOOGLE_APPLICATION_CREDENTIALS; do
+            v=$(python3 platform/identity/scripts/render_env.py get "$k")
+            if [ -n "$v" ]; then echo "::add-mask::$v"; cred=1; echo "firebase credential env present: $k"; fi
+          done
+          if [ "$cred" = "1" ] && [ "$have" != "true" ]; then printf '%s' "true" | python3 platform/identity/scripts/render_env.py put NOTIFICATIONS_PUSH_ENABLED; echo "NOTIFICATIONS_PUSH_ENABLED now: true"; fi
+          if [ "$cred" != "1" ]; then echo "::warning::no Firebase credential env provisioned on the service; push stays disabled"; fi
       - name: Resolve Identity admin credentials (masked; password via envfile so a trailing newline survives, like realm-apply)
         run: |
           set +e
@@ -310,7 +321,7 @@ jobs:
               sys.exit(1)
           print("self-check: load-bearing Admin REST check OK")
           PY
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
           GH_TOKEN: ${{ github.token }}

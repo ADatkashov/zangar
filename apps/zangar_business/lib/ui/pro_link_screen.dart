@@ -4,7 +4,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Ref 66: the specialist's ZANGAR Pro linking in full — identity header
 /// with the connection pill, account rows from the real specialist record
@@ -22,9 +25,19 @@ class ProLinkScreen extends StatefulWidget {
   State<ProLinkScreen> createState() => _ProLinkScreenState();
 }
 
-class _ProLinkScreenState extends State<ProLinkScreen> {
+class _ProLinkScreenState extends State<ProLinkScreen> with LiveReload<ProLinkScreen> {
   late Specialist _specialist = widget.specialist;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership};
+
+  @override
+  Future<void> liveReload() async {
+    final all = await widget.api.specialists();
+    final person = all.where((p) => p.id == _specialist.id).firstOrNull;
+    if (mounted && person != null) setState(() => _specialist = person);
+  }
 
   Future<void> _refresh() async {
     if (_busy) return;
@@ -42,20 +55,13 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
     }
   }
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts[0].substring(0, 1)}${parts[1].substring(0, 1)}'.toUpperCase();
-  }
-
   Widget _row(Strings s, IconData icon, String label, Widget value) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF7025EF), size: 22),
+          Icon(icon, color: BizColors.brand, size: 22),
           const SizedBox(width: ZSpace.sm),
           Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
           Flexible(child: value),
@@ -86,10 +92,10 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                 children: [
                   CircleAvatar(
                     radius: 34,
-                    backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                    backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                     child: Text(
-                      _initials(_specialist.name),
-                      style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800),
+                      specialistInitials(_specialist.name),
+                      style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
                     ),
                   ),
                   const SizedBox(width: ZSpace.md),
@@ -111,7 +117,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                           key: const Key('pro-link-pill'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: linked ? const Color(0xFFD9FBE7) : colors.skeleton,
+                            color: linked ? BizColors.successSurface : colors.skeleton,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Row(
@@ -120,7 +126,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                               Icon(
                                 linked ? Icons.link : Icons.info_outline,
                                 size: 14,
-                                color: linked ? const Color(0xFF067647) : colors.muted,
+                                color: linked ? BizColors.success : colors.muted,
                               ),
                               const SizedBox(width: 5),
                               Flexible(
@@ -129,7 +135,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: linked ? const Color(0xFF067647) : colors.muted,
+                                    color: linked ? BizColors.success : colors.muted,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -173,7 +179,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                           width: 9,
                           height: 9,
                           decoration: BoxDecoration(
-                            color: linked ? const Color(0xFF22C55E) : colors.muted,
+                            color: linked ? BizColors.successBright : colors.muted,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -182,7 +188,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                           linked ? s['proActive'] : s['notLinked'],
                           key: const Key('pro-link-status'),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: linked ? const Color(0xFF067647) : colors.muted,
+                            color: linked ? BizColors.success : colors.muted,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -208,7 +214,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
             Container(
               padding: const EdgeInsets.all(ZSpace.md),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -216,7 +222,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                      const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                       const SizedBox(width: ZSpace.sm),
                       Expanded(
                         child: Text(s['linkHowTitle'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -233,7 +239,7 @@ class _ProLinkScreenState extends State<ProLinkScreen> {
                           Container(
                             width: 26,
                             height: 26,
-                            decoration: const BoxDecoration(color: Color(0xFF7025EF), shape: BoxShape.circle),
+                            decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
                             child: Center(
                               child: Text(
                                 '${i + 1}',

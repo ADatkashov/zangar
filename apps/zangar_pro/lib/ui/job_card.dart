@@ -7,7 +7,7 @@ import 'strings.dart';
 
 /// "Сегодня, 21 янв." / "Вчера, 20 янв." / "21 янв." (the reference list rows).
 String relativeDay(Strings s, DateTime t) {
-  final now = DateTime.now();
+  final now = CityTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final d = DateTime(t.year, t.month, t.day).difference(today).inDays;
   final date = formatDay(s.lang, t);
@@ -57,10 +57,10 @@ class ProJobCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fresh = job.status == JobStatus.assigned;
     final bg = fresh
-        ? (dark ? ProPalette.tileDark : const Color(0xFFDDF4E6))
+        ? (dark ? ProPalette.tileDark : ProPalette.tileSelected)
         : z.card;
     final numberText = job.orderNumber == null ? null : '№ ${job.orderNumber}';
-    final base = TextStyle(fontSize: 14, height: 1.25, color: z.ink);
+    final base = TextStyle(fontSize: 13.5, height: 1.25, color: z.ink);
     Widget fact(
       IconData icon,
       String text, {
@@ -92,7 +92,7 @@ class ProJobCard extends StatelessWidget {
             numberText,
             style: TextStyle(
               fontFamily: 'Manrope',
-              fontSize: 17,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
               color: z.ink,
               height: 1.2,
@@ -110,7 +110,7 @@ class ProJobCard extends StatelessWidget {
                   job.serviceTitle,
                   style: TextStyle(
                     fontFamily: 'Manrope',
-                    fontSize: 15.5,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
                     height: 1.25,
@@ -150,7 +150,7 @@ class ProJobCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
           child: LayoutBuilder(
             builder: (context, c) {
-              final narrow = c.maxWidth < 380;
+              final narrow = c.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(10) > 12;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -213,7 +213,7 @@ Widget _iconTile(
     width: 52,
     height: 52,
     decoration: BoxDecoration(
-      color: bg ?? (dark ? ProPalette.tileDark : const Color(0xFFD9F2E4)),
+      color: bg ?? (dark ? ProPalette.tileDark : ProPalette.tileSoft),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Icon(icon, size: 28, color: color ?? z.primary),
@@ -239,7 +239,7 @@ Widget _fact(
             text,
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14, height: 1.25, color: z.ink),
+            style: TextStyle(fontSize: 13.5, height: 1.25, color: z.ink),
           ),
         ),
       ],
@@ -277,7 +277,7 @@ class _FreshCard extends StatelessWidget {
     );
     final btnText = TextStyle(
       fontFamily: 'Manrope',
-      fontSize: 15,
+      fontSize: 14,
       fontWeight: FontWeight.w800,
     );
     return Container(
@@ -300,7 +300,7 @@ class _FreshCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: dark
                           ? ProPalette.tileDark
-                          : const Color(0xFFD9F2E4),
+                          : ProPalette.tileSoft,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -317,7 +317,7 @@ class _FreshCard extends StatelessWidget {
                   final wide = c.maxWidth >= 300;
                   final title = Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(job.serviceTitle, style: _title(context)),
+                    child: Text(job.serviceTitle, style: _title(context, size: 15)),
                   );
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +360,7 @@ class _FreshCard extends StatelessWidget {
                       key: Key('job-open-${job.id}'),
                       onPressed: onTap,
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
+                        minimumSize: const Size.fromHeight(40),
                         foregroundColor: z.primary,
                         side: BorderSide(
                           color: z.primary.withValues(alpha: 0.6),
@@ -377,8 +377,8 @@ class _FreshCard extends StatelessWidget {
                       key: Key('job-confirm-${job.id}'),
                       onPressed: onTap,
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44),
-                        backgroundColor: const Color(0xFF047857),
+                        minimumSize: const Size.fromHeight(40),
+                        backgroundColor: ProPalette.emerald,
                         foregroundColor: Colors.white,
                         shape: btnShape,
                         textStyle: btnText,
@@ -421,7 +421,7 @@ class _ActiveCard extends StatelessWidget {
     };
     final btnBg = tonal
         ? (dark ? ProPalette.tileDark : const Color(0xFFCFF0DC))
-        : const Color(0xFF047857);
+        : ProPalette.emerald;
     final btnFg = tonal ? z.primary : Colors.white;
     return Container(
       decoration: _cardDeco(context),
@@ -569,8 +569,8 @@ class _HistoryCard extends StatelessWidget {
                     color: cancelled ? z.danger : null,
                     bg: cancelled
                         ? (dark
-                              ? const Color(0xFF3A1A20)
-                              : const Color(0xFFFDE6E4))
+                              ? ProPalette.dangerTintDark
+                              : ProPalette.dangerTintLight)
                         : null,
                   ),
                   const SizedBox(width: 12),

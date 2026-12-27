@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'estimate_detail_screen.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel, kindOf, priceText, statusLabel;
-import 'services_screen.dart' show formatPrice;
+import 'order_brief_card.dart';
+import 'order_work_blocks.dart';
+import 'work_report_controller.dart';
+import 'order_presentation.dart' show actorLabel, eventActionLabel, historyEventTitle, kindOf, priceText, statusLabel;
+import 'price_format.dart' show formatPrice;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
+import 'history_nav_row.dart';
 
 /// Full order chronology (ref 29): violet header + order card, a vertical
 /// timeline built from the partner-visible events (titles and actor roles
@@ -23,11 +28,22 @@ class OrderHistoryScreen extends StatefulWidget {
   State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
-class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload<OrderHistoryScreen> {
   List<OrderEvent>? _events;
   List<OrderEstimate> _estimates = const [];
   int? _photoCount;
   bool _failed = false;
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final events = await widget.api.events(widget.order.id);
+    final photos = await widget.api.photos(widget.order.id);
+    final estimates = await widget.api.estimates(widget.order.id);
+    if (mounted) setState(() { _events = events; _photoCount = photos.length; _estimates = estimates; _failed = false; });
+  }
 
   @override
   void initState() {
@@ -80,8 +96,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+            child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 30),
           ),
           const SizedBox(width: ZSpace.md),
           Expanded(
@@ -97,15 +113,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: completed ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: completed ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (completed) ...[const Icon(Icons.check_circle, size: 14, color: Color(0xFF067647)), const SizedBox(width: 4)],
+                    if (completed) ...[const Icon(Icons.check_circle, size: 14, color: BizColors.success), const SizedBox(width: 4)],
                     Flexible(
                       child: Text(
                         completed ? s['sCompleted'] : order.status == OrderStatus.pending ? s['declineNewPill'] : s['pickInWork'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]),
@@ -117,17 +133,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       ),
     );
   }
-
-  /// Ref-29 lifecycle titles; other actions keep the shared event labels.
-  String _eventTitle(Strings s, OrderEvent e) => switch (e.action) {
-        'create' => s['histCreated'],
-        'confirm' => s['histAcceptedByCompany'],
-        'assign' => s['histMasterAssigned'],
-        'estimate_approved' => s['histEstimateAgreed'],
-        'complete' => s['histWorkDone'],
-        'completion_confirmed' => s['histCompletedTitle'],
-        _ => eventActionLabel(s, e.action),
-      };
 
   Widget _timeline(Strings s, List<OrderEvent> events) {
     final theme = Theme.of(context);
@@ -155,10 +160,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     Container(
                       width: 28,
                       height: 28,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: completed && i == events.length - 1 ? const Color(0xFF22C55E) : const Color(0xFF7025EF)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: completed && i == events.length - 1 ? BizColors.successBright : BizColors.brand),
                       child: const Icon(Icons.check, size: 16, color: Colors.white),
                     ),
-                    if (i < events.length - 1) Container(width: 2, height: 34, color: const Color(0xFF7025EF).withValues(alpha: 0.35)),
+                    if (i < events.length - 1) Container(width: 2, height: 34, color: BizColors.brand.withValues(alpha: 0.35)),
                   ],
                 ),
                 const SizedBox(width: ZSpace.md),
@@ -166,7 +171,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_eventTitle(s, events[i]), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(historyEventTitle(s, events[i]), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       Text(actorLabel(s, events[i].actorRole), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
                     ],
                   ),
@@ -179,40 +184,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             if (i < events.length - 1) const SizedBox(height: ZSpace.xs),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _navRow(Strings s, {required Key key, required IconData icon, required String label, required VoidCallback onTap}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: Material(
-        color: colors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: const Color(0xFF7025EF), size: 20),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                Icon(Icons.chevron_right, color: colors.muted),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -285,8 +256,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   _timeline(s, events),
                 const SizedBox(height: ZSpace.md),
                 if (_photoCount != null)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-photos-row'),
                     icon: Icons.photo_library_outlined,
                     label: s['historyPhotosRow'].replaceAll('{count}', '$_photoCount'),
@@ -295,8 +265,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                   ),
                 if (target != null)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-estimate-row'),
                     icon: Icons.description_outlined,
                     label: s['historyEstimateRow'].replaceAll('{amount}', formatPrice(target.amountTenge)),
@@ -305,15 +274,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     ),
                   ),
                 if (changes.isNotEmpty)
-                  _navRow(
-                    s,
+                  HistoryNavRow(
                     key: const Key('history-changes-row'),
                     icon: Icons.swap_horiz,
                     label: s['historyChangesRow'].replaceAll('{count}', '${changes.length}'),
                     onTap: () => _showChanges(s, changes),
                   ),
-                _navRow(
-                  s,
+                HistoryNavRow(
                   key: const Key('history-comments-row'),
                   icon: Icons.chat_bubble_outline,
                   label: s['historyCommentsRow'],
@@ -339,13 +306,32 @@ class OrderPhotosScreen extends StatefulWidget {
   State<OrderPhotosScreen> createState() => _OrderPhotosScreenState();
 }
 
-class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
+class _OrderPhotosScreenState extends State<OrderPhotosScreen> with LiveReload<OrderPhotosScreen> {
   List<OrderPhoto>? _photos;
   bool _failed = false;
   String _tab = 'before';
   final _beforeKey = GlobalKey();
   final _afterKey = GlobalKey();
   final Map<String, Future<String>> _thumbFutures = {};
+
+  late final WorkReportController? _work = WorkReportController.forOrder(widget.api, widget.order);
+
+  @override
+  void dispose() {
+    _work?.dispose();
+    super.dispose();
+  }
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final photos = await widget.api.photos(widget.order.id);
+    if (!mounted) return;
+    setState(() { _photos = photos; _failed = false; });
+    if (!(_work?.busy ?? true)) await _work!.load();
+  }
 
   @override
   void initState() {
@@ -437,42 +423,12 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
   }
 
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final order = widget.order;
-    final price = priceText(s, order);
     final completed = order.status == OrderStatus.completed;
-    return ZCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-          ),
-          const SizedBox(width: ZSpace.md),
-          Expanded(
-            child: Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (price != null)
-                  Text(price, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: ZSpace.xs),
-                ZStatusBadge(
-                  kind: kindOf(order.status),
-                  label: completed ? s['workDonePill'] : statusLabel(s, order.status),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return OrderBriefCard(
+      title: order.serviceTitle,
+      price: priceText(s, order),
+      status: ZStatusBadge(kind: kindOf(order.status), label: completed ? s['workDonePill'] : statusLabel(s, order.status)),
     );
   }
 
@@ -480,7 +436,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       key: Key('report-photo-${photo.id}'),
-      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -494,7 +450,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                   final url = snap.data;
                   if (snap.hasError) {
                     return const Center(
-                      child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                      child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28),
                     );
                   }
                   if (url == null) {
@@ -506,7 +462,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                       url,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) => const Center(
-                        child: Icon(Icons.broken_image_outlined, color: Color(0xFF7025EF), size: 28),
+                        child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28),
                       ),
                     ),
                   );
@@ -520,7 +476,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                 width: 26,
                 height: 26,
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: const Icon(Icons.search, size: 15, color: Color(0xFF7025EF)),
+                child: const Icon(Icons.search, size: 15, color: BizColors.brand),
               ),
             ),
           ],
@@ -535,24 +491,21 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
       key: sectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.sm),
-        ZCard(
-          child: photos.isEmpty
-              ? Text(s['photosEmpty'], style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
-              : GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: ZSpace.sm,
-                    mainAxisSpacing: ZSpace.sm,
-                    childAspectRatio: 0.92,
-                  ),
-                  itemCount: photos.length,
-                  itemBuilder: (context, i) => _thumb(photos[i]),
-                ),
-        ),
+        if (photos.isEmpty)
+          Text(s['photosEmpty'], style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))
+        else
+          // Ref 27: three or four square tiles in a row, the row always fills the card.
+          GridView.count(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: photos.length.clamp(3, 4),
+            crossAxisSpacing: ZSpace.sm,
+            mainAxisSpacing: ZSpace.sm,
+            children: [for (final photo in photos) _thumb(photo)],
+          ),
       ],
     );
   }
@@ -579,7 +532,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
       final selected = _tab == tab;
       return Expanded(
         child: Material(
-          color: selected ? const Color(0xFF7025EF) : Colors.transparent,
+          color: selected ? BizColors.brand : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             key: key,
@@ -614,7 +567,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
               children: [
                 _orderCard(s),
                 const SizedBox(height: ZSpace.md),
-                Text(s['photoMasterTitle'], style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text(s['photoMasterTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: ZSpace.sm),
                 if (photos == null)
                   const ZSkeleton(key: Key('report-photos-loading'), height: 220)
@@ -622,7 +575,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -633,21 +586,28 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                     ),
                   ),
                   const SizedBox(height: ZSpace.md),
-                  _section(s, '${s['photoBeforeTab']} (${before.length})', before, _beforeKey),
-                  const SizedBox(height: ZSpace.md),
-                  _section(s, '${s['photoAfterTab']} (${after.length})', after, _afterKey),
+                  ZCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _section(s, '${s['photoBeforeTab']} (${before.length})', before, _beforeKey),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: ZSpace.sm), child: Divider(height: 1)),
+                        _section(s, '${s['photoAfterTab']} (${after.length})', after, _afterKey),
+                      ],
+                    ),
+                  ),
                   if (photos.isNotEmpty) ...[
                     const SizedBox(height: ZSpace.md),
                     Container(
                       padding: const EdgeInsets.all(ZSpace.md),
                       decoration: BoxDecoration(
-                        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+                          const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(child: Text(s['photoUploadedNote'], style: theme.textTheme.bodyMedium)),
                         ],
@@ -655,6 +615,8 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                     ),
                   ],
                 ],
+                // Ref 27: the master's comment as the server stored it; read-only here, absent when there is none.
+                OrderWorkBlock.comment(_work, false),
                 const SizedBox(height: ZSpace.md),
                 Material(
                   color: colors.card,
@@ -667,7 +629,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                       child: Row(
                         children: [
-                          const Icon(Icons.schedule_outlined, color: Color(0xFF7025EF), size: 22),
+                          const Icon(Icons.schedule_outlined, color: BizColors.brand, size: 22),
                           const SizedBox(width: ZSpace.sm),
                           Expanded(child: Text(s['photoHistoryRow'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
                           Icon(Icons.chevron_right, color: colors.muted),

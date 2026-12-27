@@ -1,14 +1,20 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:zangar_identity/zangar_identity.dart';
+import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_identity/zangar_identity.dart';
+import 'package:zangar_push/zangar_push.dart';
+
+import 'access/partner_access.dart';
 import 'app.dart';
 import 'auth/keystore_store.dart';
 import 'auth/biz_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
 import 'onboarding/onboarding_api.dart';
+import 'realtime/business_realtime.dart';
 import 'shell/app_settings.dart';
-import 'orders/orders_api.dart';
+import 'orders/order_completion_api.dart';
 import 'services/services_api.dart';
 
 Future<void> main() async {
@@ -16,13 +22,30 @@ Future<void> main() async {
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
+  session.language = () => appLanguage(settings.locale?.languageCode);
   await settings.load(); // local keystore read only
-  final auth = BizAuth(session: session);
-  final api = HttpOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
+  late final PushService push;
+  final auth = BizAuth(session: session, beforeSignOut: () => push.beforeSignOut());
+  push = PushService(
+    app: PushApp.business,
+    enabled: true,
+    transport: FirebaseTransport(),
+    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    storage: const SecurePushStorage(),
+    locale: () => appLanguage(settings.locale?.languageCode),
+  );
+  unawaited(push.start());
+  settings.addListener(() => unawaited(push.languageChanged()));
+  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding));
+  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send, companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
+  // Biometric lock (optional): while locked, the stored session is not used.
+  final lock = AppLock(session: session, store: store);
+  await lock.start();
+  runApp(BusinessApp(realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
+  await lock.whenUnlocked();
   await auth.bootstrap();
 }

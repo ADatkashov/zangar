@@ -1,7 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -17,6 +15,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Guard against an endpoint that ships open to every authenticated user: the chain only says "authenticated", the role check is the
@@ -32,11 +31,13 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     private static final Set<String> ROLES = Set.of("ROLE_consumer", "ROLE_business", "ROLE_pro", "ROLE_control");
 
     private static final Set<String> PUBLIC_READS = Set.of(
-            "/api/v1/me/home",
+            "/api/v1/me/home", "/api/v1/me/home/sections/{key}", "/api/v1/me/catalog/masters/{id}",
             "/api/v1/me/catalog/categories", "/api/v1/me/catalog/services", "/api/v1/me/catalog/services/{id}",
             "/api/v1/me/catalog/masters", "/api/v1/me/catalog/companies",
             "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",
             "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories");
+    // ADR-016: Control endpoints may narrow the realm role with an operator permission (default deny, evaluated server-side).
+    private static final Pattern CONTROL_PERMISSION = Pattern.compile("^hasAuthority\\('ROLE_control'\\) and @operators\\.can\\(authentication, '[A-Z_]+'\\)$");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
     // Multi-role reads (e.g. ETA for both customer and specialist) are explicit too: every listed role must be known.
     private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
@@ -80,7 +81,9 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             boolean applicantPath = info.getPathPatternsCondition().getPatternValues().stream()
                     .allMatch(p -> p.equals("/api/v1/business-onboarding") || p.startsWith("/api/v1/business-onboarding/"));
             boolean ok;
-            if (m.matches()) {
+            if (CONTROL_PERMISSION.matcher(rule).matches()) {
+                ok = !applicantPath;
+            } else if (m.matches()) {
                 ok = applicantPath ? "ROLE_business_applicant".equals(m.group(1)) : ROLES.contains(m.group(1));
             } else if (any.matches() && !applicantPath) {
                 var tokens = ROLE_TOKEN.matcher(any.group(1)).results().map(r -> r.group(1)).toList();

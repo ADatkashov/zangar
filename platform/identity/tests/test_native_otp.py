@@ -2,7 +2,7 @@
 LOCAL timings (see environments/local.json): code lifetime 30 s, resend cooldown 2 s, 5 attempts, 5 SMS per phone per hour."""
 import json, time, unittest, urllib.parse
 import kc
-from kc import BASE, REALM, KC, adm, create_user, delete_user, http, new_phone, pkce, refresh, sms_code, token, verify
+from kc import BASE, REALM, KC, adm, create_user, delete_user, http, new_phone, pkce, refresh, sms_code, sms_text, token, verify
 
 NATIVE = f"{KC}/realms/{REALM}/zangar-native-auth/otp"
 REDIRECT = "zangar://callback"
@@ -232,6 +232,19 @@ class NativeOtp(unittest.TestCase):
             s, out, _, _ = request(stranger, client=client, redirect=redir)
             self.assertEqual(s, 200, out)
             self.assertFalse(kc.users_by_phone(stranger), "no account may be created for an unknown number")
+
+    def test_14_the_sms_language_follows_ui_locales_then_accept_language_then_the_realm_default(self):
+        for extra, headers, expected in ((dict(ui_locales="kk"), {"Accept-Language": "en"}, "ешкімге айтпаңыз"),
+                                         ({}, {"Accept-Language": "en-US,en;q=0.9"}, "Do not share this code"),
+                                         (dict(ui_locales="fr"), {}, "Никому его не сообщайте"),
+                                         (dict(ui_locales="ru-KZ"), {"Accept-Language": "en"}, "Никому его не сообщайте")):
+            phone = new_phone()
+            _verifier, ch = pkce()
+            s, out, _ = http("POST", f"{NATIVE}/request",
+                             {"client_id": "zangar-client", "redirect_uri": REDIRECT, "phone": phone, "code_challenge": ch,
+                              "state": "st", "nonce": "no", "scope": "openid", **extra}, headers)
+            self.assertEqual(s, 200, out)
+            self.assertIn(expected, sms_text(phone), (extra, headers))
 
 if __name__ == "__main__":
     unittest.main()

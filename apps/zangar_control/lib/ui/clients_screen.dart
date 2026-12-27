@@ -1,12 +1,16 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
+import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
 import 'access_denied_screen.dart';
+import 'client_card/client_card_screen.dart';
+import 'clients_kpi.dart';
+import 'localization/admin_strings.dart';
 import 'strings.dart';
+import 'control_palette.dart';
+import '../net/server_caps.dart';
 
 /// Clients list (ref 130) over `GET /control/clients`: customers who placed orders,
 /// with order counts and first/last order activity. Phone, registration date and
@@ -17,8 +21,12 @@ class ClientsScreen extends StatefulWidget {
     required this.api,
     this.onGoHome,
     this.onGoSettings,
+    this.access,
   });
   final CatalogApi api;
+
+  /// Operator permissions; the client card and the blocked badge appear only when the operator may read clients.
+  final ControlAccess? access;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -64,11 +72,35 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   void initState() {
     super.initState();
+    widget.access?.addListener(_onAccess);
+    widget.access?.clientLink?.addListener(_onAccess);
+    _onAccess();
     _load();
   }
 
+  void _onAccess() {
+    widget.access?.clients?.ensureLoaded();
+    if (mounted) setState(() {});
+  }
+
+  bool _blocked(ClientRow c) => widget.access?.clients?.isBlocked(c.subject) ?? false;
+
+  VoidCallback? _open(ClientRow c) {
+    final access = widget.access;
+    if (access?.clients == null) return null;
+    return () => openClientCard(context, access!, c.subject, c.displayName);
+  }
+
+  (ZStatusKind, String) _badge(Strings s, ClientRow c, DateTime now) => _blocked(c)
+      ? (ZStatusKind.danger, AdminStrings.of(context)['cdBlockedBadge'])
+      : _isActive(c, now)
+      ? (ZStatusKind.success, s['cliStActive'])
+      : (ZStatusKind.neutral, s['cliStInactive']);
+
   @override
   void dispose() {
+    widget.access?.removeListener(_onAccess);
+    widget.access?.clientLink?.removeListener(_onAccess);
     _debounce?.cancel();
     _search.dispose();
     super.dispose();
@@ -244,164 +276,118 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ),
             )
             .length;
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['cliTitle'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(
-                          fontSize: wide ? 32 : null,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        all != null && !_remote && all.length >= 500
-                            ? s['cliCap']
-                            : s['cliSubtitle'],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
+    final header = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          0,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (MediaQuery.sizeOf(context).width >= 900)
+                    Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: t.titleLarge?.copyWith(fontSize: wide ? 32 : null, fontWeight: FontWeight.w800)),
+                  Text(
+                    all != null && !_remote && all.length >= ServerCaps.clients
+                        ? s['cliCap']
+                        : s['cliSubtitle'],
+                    key: const Key('cli-subtitle'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(color: z.muted),
                   ),
-                ),
-                IconButton(
-                  key: const Key('clients-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
+                ],
+              ),
             ),
+            IconButton(
+              key: const Key('clients-refresh'),
+              tooltip: s['refresh'],
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+      ),
+      if (all != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          child: ClientKpis(
+            total: !_remote && all.length >= ServerCaps.clients ? '≥${all.length}' : '${_result?.total ?? all.length}',
+            active: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$activeCount',
+            recent: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$newCount',
+            blocked: widget.access?.clients?.blockedTotal,
           ),
-          if (all != null)
-            LayoutBuilder(
-              builder: (context, bounds) {
-                final width =
-                    ((bounds.maxWidth - ZSpace.md * 2) / 3 - ZSpace.md).clamp(
-                      252.0,
-                      double.infinity,
-                    );
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(
-                    ZSpace.md,
-                    ZSpace.md,
-                    ZSpace.md,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      _kpi(
-                        width,
-                        'kpi-clients-total',
-                        s['cliTotal'],
-                        !_remote && all.length >= 500
-                            ? '≥${all.length}'
-                            : '${_result?.total ?? all.length}',
-                        Icons.people_outline,
-                        const Color(0xFF7939E4),
-                      ),
-                      _kpi(
-                        width,
-                        'kpi-clients-active',
-                        s['cliActive30'],
-                        '${!_remote && all.length >= 500 ? '≥' : ''}$activeCount',
-                        Icons.person_add_alt_1_outlined,
-                        const Color(0xFF2FA46E),
-                      ),
-                      _kpi(
-                        width,
-                        'kpi-clients-new',
-                        s['cliNew7'],
-                        '${!_remote && all.length >= 500 ? '≥' : ''}$newCount',
-                        Icons.auto_awesome_outlined,
-                        const Color(0xFF7939E4),
-                      ),
-                    ],
-                  ),
-                );
-              },
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.md,
+          ZSpace.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('clients-search'),
+                controller: _search,
+                maxLength: 128,
+                onChanged: (v) => _change(() {
+                  _query = v;
+                  _page = 0;
+                }, delay: true),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: s['cliSearchHint'],
+                  prefixIcon: const Icon(Icons.search),
+                  isDense: true,
+                ),
+              ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.sm,
+            const SizedBox(width: 8),
+            menu(
+              'clients-status',
+              'cliThStatus',
+              _status,
+              ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
+              Icons.filter_list,
+              (v) => _status = v,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('clients-search'),
-                    controller: _search,
-                    maxLength: 128,
-                    onChanged: (v) => _change(() {
-                      _query = v;
-                      _page = 0;
-                    }, delay: true),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: s['cliSearchHint'],
-                      prefixIcon: const Icon(Icons.search),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                menu(
-                  'clients-status',
-                  'cliThStatus',
-                  _status,
-                  ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
-                  Icons.filter_list,
-                  (v) => _status = v,
-                ),
-                const SizedBox(width: 8),
-                menu(
-                  'clients-sort',
-                  'cliSort',
-                  _sort,
-                  ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
-                  Icons.sort,
-                  (v) => _sort = v,
-                ),
-                IconButton(
-                  key: const Key('clients-reset'),
-                  tooltip: s['catReset'],
-                  icon: const Icon(Icons.filter_alt_off_outlined),
-                  onPressed: () => _change(() {
-                    _query = '';
-                    _search.clear();
-                    _status = 'filterAll';
-                    _sort = 'cliThLast';
-                    _page = 0;
-                  }),
-                ),
-              ],
+            const SizedBox(width: 8),
+            menu(
+              'clients-sort',
+              'cliSort',
+              _sort,
+              ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
+              Icons.sort,
+              (v) => _sort = v,
             ),
-          ),
-          Expanded(child: _content(s, rows, now)),
-          if (matched > _size)
-            Row(
+            if (_query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast')
+            IconButton(
+              key: const Key('clients-reset'),
+              tooltip: s['catReset'],
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              onPressed: () => _change(() {
+                _query = '';
+                _search.clear();
+                _status = 'filterAll';
+                _sort = 'cliThLast';
+                _page = 0;
+              }),
+            ),
+          ],
+        ),
+      ),
+    ];
+    final pager = matched > _size
+        ? Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
@@ -424,66 +410,29 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
-            ),
+            )
+        : null;
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // On phones the header and KPI scroll away with the list, so rows stay reachable with the keyboard open.
+          if (compact)
+            Expanded(
+              child: NestedScrollView(
+                headerSliverBuilder: (_, _) => [
+                  SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header)),
+                ],
+                body: _content(s, rows, now),
+              ),
+            )
+          else ...[
+            ...header,
+            Expanded(child: _content(s, rows, now)),
+          ],
+          ?pager,
         ],
-      ),
-    );
-  }
-
-  Widget _kpi(
-    double width,
-    String key,
-    String label,
-    String value,
-    IconData icon,
-    Color tint,
-  ) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.md),
-      child: SizedBox(
-        width: width,
-        child: ZCard(
-          key: Key(key),
-          padding: EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: width > 290 ? 28 : 16,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 21, color: tint),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      value,
-                      style: t.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -573,9 +522,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
           );
         }
         final c = items[i];
-        final active = _isActive(c, now);
+        final badge = _badge(s, c, now);
         return ZCard(
           key: Key('client-${c.subject}'),
+          onTap: _open(c),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -583,14 +533,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 children: [
                   CircleAvatar(
                     radius: 21,
-                    backgroundColor: const Color(0xFF7939E4)
+                    backgroundColor: controlViolet
                         .withValues(alpha: 0.14),
                     child: Text(
                       _initials(c),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF7939E4),
+                        color: controlViolet,
                       ),
                     ),
                   ),
@@ -623,10 +573,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               const SizedBox(height: ZSpace.xs),
               Align(
                 alignment: Alignment.centerRight,
-                child: ZStatusBadge(
-                  kind: active ? ZStatusKind.success : ZStatusKind.neutral,
-                  label: active ? s['cliStActive'] : s['cliStInactive'],
-                ),
+                child: ZStatusBadge(kind: badge.$1, label: badge.$2),
               ),
             ],
           ),
@@ -682,8 +629,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
         ),
         const Divider(height: 1),
         for (final c in items)
-          Padding(
+          InkWell(
             key: Key('client-${c.subject}'),
+            onTap: _open(c),
+            child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: ZSpace.sm,
               vertical: 10,
@@ -696,14 +645,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     children: [
                       CircleAvatar(
                         radius: 17,
-                        backgroundColor: const Color(0xFF7939E4)
+                        backgroundColor: controlViolet
                             .withValues(alpha: 0.14),
                         child: Text(
                           _initials(c),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF7939E4),
+                            color: controlViolet,
                           ),
                         ),
                       ),
@@ -752,17 +701,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: ZStatusBadge(
-                      kind: _isActive(c, now)
-                          ? ZStatusKind.success
-                          : ZStatusKind.neutral,
-                      label: _isActive(c, now)
-                          ? s['cliStActive']
-                          : s['cliStInactive'],
+                      kind: _badge(s, c, now).$1,
+                      label: _badge(s, c, now).$2,
                     ),
                   ),
                 ),
               ],
             ),
+          ),
           ),
         const Divider(height: 1),
         Padding(

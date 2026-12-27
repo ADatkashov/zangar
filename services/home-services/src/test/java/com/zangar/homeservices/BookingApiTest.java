@@ -1,13 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -23,9 +15,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -34,6 +26,13 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** End-to-end behaviour of the booking API against real PostgreSQL: catalog, slots, request, partner decision, tenancy. */
 @SpringBootTest
@@ -253,8 +252,22 @@ class BookingApiTest extends IntegrationBase {
         jdbc.sql("UPDATE service_offer SET slot_minutes = 90 WHERE id = :id").param("id", service).update();
         // 10:00 belongs to the booked 30-minute grid, not the edited 90-minute grid.
         mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business"))
-                .contentType("application/json").content("{\"slot\":\"" + slot(9, 10) + "\"}"))
+                .contentType("application/json").content("{\"slot\":\"" + slot(9, 10) + "\",\"reason\":\"master_busy\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.slotMinutes").value(30));
+        // the reason is required and one of the fixed choices
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 11) + "\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 11) + "\",\"reason\":\"whim\"}")).andExpect(status().isBadRequest());
+        // idempotent replay of the same slot: no second audit event; the reason is stored on the first one
+        mvc.perform(post(url + "/" + id + "/reschedule").with(as(biz, "business")).contentType("application/json")
+                .content("{\"slot\":\"" + slot(9, 10) + "\",\"reason\":\"master_busy\"}")).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT count(*) FROM booking_event WHERE booking_id = :b AND action = 'reschedule'")
+                .param("b", UUID.fromString(id)).query(Long.class).single()).isEqualTo(1L);
+        assertThat(jdbc.sql("SELECT reason_code FROM booking_event WHERE booking_id = :b AND action = 'reschedule'")
+                .param("b", UUID.fromString(id)).query(String.class).single()).isEqualTo("master_busy");
+        mvc.perform(get(url + "/" + id + "/events").with(as(biz, "business")))
+                .andExpect(jsonPath("$[?(@.action=='reschedule')].reason").value("master_busy"));
         mvc.perform(get(url).with(as(biz, "business")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].slotMinutes").value(30));

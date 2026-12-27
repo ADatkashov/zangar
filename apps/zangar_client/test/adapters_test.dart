@@ -6,6 +6,8 @@ import 'package:zangar_client/auth/web_auth_browser.dart';
 import 'package:zangar_client/config.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+const devIssuer = 'https://zangar-identity-dev.onrender.com/realms/zangar-dev';
+
 void main() {
   group('WebAuthBrowser', () {
     test('returns the callback URI', () async {
@@ -33,8 +35,8 @@ void main() {
   });
 
   test('configuration: explicit DEV issuer, zangar-client, exact registered redirect, no secret field', () {
-    final c = IdentityConfig.forApp(IdentityApp.client, issuer: AppConfig.devIssuer);
-    expect(c.issuer, AppConfig.devIssuer);
+    final c = IdentityConfig.forApp(IdentityApp.client, issuer: devIssuer);
+    expect(c.issuer, devIssuer);
     expect(c.clientId, 'zangar-client');
     expect(c.redirectUri, 'zangar://callback');
     expect(c.redirectUri.contains('*'), isFalse);

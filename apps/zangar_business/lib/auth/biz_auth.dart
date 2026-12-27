@@ -7,13 +7,16 @@ enum BizAuthPhase { restoring, signedOut, signingIn, signedIn, cancelled, failed
 
 /// Sign-in with the shared Identity SDK (system browser, PKCE). No OIDC logic of its own.
 class BizAuth extends ChangeNotifier {
-  BizAuth({required this.session}) {
+  BizAuth({required this.session, this.beforeSignOut}) {
     _sub = session.events.listen((e) {
       if (e == IdentityEvent.sessionExpired) _set(BizAuthPhase.sessionExpired);
     });
   }
 
   final IdentitySession session;
+
+  /// Runs before the tokens are wiped (push: revoke the device while the session can still authenticate it). Never blocks sign-out.
+  final Future<void> Function()? beforeSignOut;
   StreamSubscription<IdentityEvent>? _sub;
   BizAuthPhase _phase = BizAuthPhase.restoring;
   String? lastError;
@@ -28,11 +31,16 @@ class BizAuth extends ChangeNotifier {
   /// Restores the stored session without network.
   Future<void> bootstrap() async => _set(await session.restore() ? BizAuthPhase.signedIn : BizAuthPhase.signedOut);
 
-  Future<void> signIn() async {
+  Future<void> signIn() => _browserSignIn(session.login);
+
+  /// Signs in with a passkey alone (no SMS): the system browser goes straight to the passkey.
+  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey);
+
+  Future<void> _browserSignIn(Future<void> Function() login) async {
     if (_phase == BizAuthPhase.signingIn) return;
     _set(BizAuthPhase.signingIn);
     try {
-      await session.login();
+      await login();
       _set(BizAuthPhase.signedIn);
     } on LoginCancelledException {
       _set(BizAuthPhase.cancelled);
@@ -46,6 +54,11 @@ class BizAuth extends ChangeNotifier {
   Future<void> completeNative() async => _set(BizAuthPhase.signedIn);
 
   Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call();
+    } on Object {
+      // Sign-out must always complete.
+    }
     await session.logout();
     _set(BizAuthPhase.signedOut);
   }

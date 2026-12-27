@@ -108,6 +108,7 @@ def api(method, path, token, data=None, *, statuses=(200,), key=None):
 
 
 SPECIALIST_NAME = "Ерлан Омаров"
+FINISHED = ("completed", "cancelled", "declined")
 NEXT_JOB_ACTION = {"assigned": "accept", "accepted": "depart", "en_route": "arrive", "arrived": "start", "in_progress": "complete"}
 OFFERS = [
     ("Замена кухонного смесителя", "Демонтаж старого смесителя, установка нового и проверка соединений.", 8500, "Домофон не работает, позвоните по телефону."),
@@ -130,7 +131,11 @@ def ensure_dataset(call, tokens, specialist, new_slot):
     """Brings the three demo orders to their target state. Everything that already exists is reused and only the missing steps run."""
     business, pro, client = tokens["business"], tokens["pro"], tokens["client"]
     offers = {row["title"]: row for row in call("GET", "/partner/services", business)[1]}
-    orders = {row["serviceId"]: row for row in call("GET", "/booking-requests", client)[1]}
+    orders = {}
+    for row in call("GET", "/booking-requests", client)[1]:
+        # An order that is still open wins over a finished one of the same service.
+        if row["serviceId"] not in orders or orders[row["serviceId"]]["status"] in FINISHED:
+            orders[row["serviceId"]] = row
     jobs = []
     for index, (title, description, price, note) in enumerate(OFFERS):
         offer = offers.get(title + " · DEV")
@@ -142,7 +147,8 @@ def ensure_dataset(call, tokens, specialist, new_slot):
                 "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
             }, statuses=(201,))[1]
         order = orders.get(offer["id"])
-        if order is None:
+        # The assigned order is the one the Pro lifecycle E2E drives to completion: once finished, a new one is needed.
+        if order is None or (index == 1 and order["status"] in FINISHED):
             order = call("POST", "/booking-requests", client, {
                 "serviceId": offer["id"], "slot": new_slot(offer["id"], index),
                 "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": str(20 + index), "note": note,

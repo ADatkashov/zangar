@@ -1,4 +1,6 @@
 import 'package:http/http.dart' as http;
+import 'package:zangar_realtime/zangar_realtime.dart' show isRealtimeRefresh;
+import '../net/control_timeouts.dart';
 
 /// The browser only talks to the same-origin Control BFF (ADR-007).
 /// The OAuth client and its tokens stay on the server.
@@ -18,7 +20,7 @@ class ControlWebSession {
   Future<bool> restore() async {
     final result = await _http
         .get(origin.resolve('/control/session'), headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 15));
+        .timeout(ControlTimeouts.session);
     if (result.statusCode == 401 && origin.queryParameters['login'] != 'failed') {
       _csrf = null;
       return false;
@@ -40,6 +42,8 @@ class ControlWebSession {
       throw StateError('Invalid Control request');
     }
     request.headers['X-CSRF-TOKEN'] = csrf;
+    // Reloads nobody asked for must not keep an unattended console signed in.
+    if (isRealtimeRefresh) request.headers['X-Zangar-Background'] = '1';
     final response = await http.Response.fromStream(await _http.send(request));
     if (response.statusCode == 401 && csrf == _csrf) {
       _csrf = null;
@@ -53,7 +57,7 @@ class ControlWebSession {
     if (csrf == null) return;
     final result = await _http
         .post(origin.resolve('/logout'), headers: {'X-CSRF-TOKEN': csrf})
-        .timeout(const Duration(seconds: 15));
+        .timeout(ControlTimeouts.session);
     if (result.statusCode != 204 && result.statusCode != 401) throw StateError('Sign out failed');
     _csrf = null;
   }

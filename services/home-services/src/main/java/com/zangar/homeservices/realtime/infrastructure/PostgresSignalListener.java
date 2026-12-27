@@ -1,0 +1,108 @@
+package com.zangar.homeservices.realtime.infrastructure;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.util.function.BooleanSupplier;
+import org.postgresql.PGConnection;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Wakes this instance after any instance commits a change (LISTEN/NOTIFY). It holds its own connection, outside the
+ * pool, only while somebody is connected, so an idle service lets the database sleep. When the connection cannot be had
+ * or breaks, the wake-up still fires on the poll interval: delivery gets slower, nothing is lost.
+ */
+@Component
+public class PostgresSignalListener implements DisposableBean {
+    private static final Logger log = LoggerFactory.getLogger(PostgresSignalListener.class);
+    private static final Duration IDLE_CHECK = Duration.ofSeconds(1);
+
+    private final String url;
+    private final String user;
+    private final String password;
+    private final Duration pollInterval;
+    private volatile boolean running;
+    private volatile boolean listening;
+    private volatile long reconnects;
+    private Thread thread;
+
+    PostgresSignalListener(@Value("${spring.datasource.url}") String url, @Value("${spring.datasource.username}") String user,
+                           @Value("${spring.datasource.password}") String password,
+                           @Value("${zangar.realtime.poll-interval:PT10S}") Duration pollInterval) {
+        this.url = url;
+        this.user = user;
+        this.password = password;
+        this.pollInterval = pollInterval;
+    }
+
+    public synchronized void start(BooleanSupplier wanted, Runnable wake) {
+        if (running) return;
+        running = true;
+        thread = Thread.ofPlatform().daemon().name("realtime-listener").start(() -> run(wanted, wake));
+    }
+
+    public boolean listening() { return listening; }
+
+    public long reconnects() { return reconnects; }
+
+    private void run(BooleanSupplier wanted, Runnable wake) {
+        while (running) {
+            try {
+                if (!wanted.getAsBoolean()) {
+                    Thread.sleep(IDLE_CHECK);
+                    continue;
+                }
+                listen(wanted, wake);
+            } catch (InterruptedException e) {
+                return;
+            } catch (SQLException | RuntimeException e) {
+                if (!running) return;
+                reconnects++;
+                log.warn("realtime listener unavailable, polling instead: {}", e.getClass().getSimpleName());
+                try {
+                    Thread.sleep(pollInterval);
+                } catch (InterruptedException interrupted) {
+                    return;
+                }
+                wake.run();
+            } finally {
+                listening = false;
+            }
+        }
+    }
+
+    private void listen(BooleanSupplier wanted, Runnable wake) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(url, user, password);
+             Statement statement = connection.createStatement()) {
+            statement.execute("LISTEN zangar_realtime");
+            listening = true;
+            log.info("realtime listener connected");
+            // Anything committed while there was no listener.
+            wake.run();
+            long lastWake = System.nanoTime();
+            PGConnection pg = connection.unwrap(PGConnection.class);
+            while (running && wanted.getAsBoolean()) {
+                var notifications = pg.getNotifications((int) IDLE_CHECK.toMillis());
+                boolean due = System.nanoTime() - lastWake >= pollInterval.toNanos();
+                if ((notifications != null && notifications.length > 0) || due) {
+                    wake.run();
+                    lastWake = System.nanoTime();
+                }
+                // A silently dead connection (suspended database, dropped NAT entry) must not look healthy.
+                if (due && !connection.isValid(5)) throw new SQLException("listener connection lost");
+            }
+        }
+    }
+
+    @Override
+    public synchronized void destroy() {
+        running = false;
+        if (thread != null) thread.interrupt();
+    }
+}

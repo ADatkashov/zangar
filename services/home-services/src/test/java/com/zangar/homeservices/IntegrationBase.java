@@ -27,6 +27,8 @@ abstract class IntegrationBase {
         // Many cached Spring contexts share one PostgreSQL (max_connections 100): idle pools must give their connections back.
         r.add("spring.datasource.hikari.minimum-idle", () -> "0");
         r.add("spring.datasource.hikari.idle-timeout", () -> "10000");
+        // Home content is read back right after tests change it directly; the cache has its own test.
+        r.add("zangar.home.cache-ttl", () -> "PT0S");
         r.add("spring.flyway.enabled", () -> "true");
         r.add("spring.flyway.url", IntegrationBase::dbUrl);
         r.add("spring.flyway.user", IntegrationBase::dbUser);

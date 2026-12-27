@@ -1,24 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_api.dart' show formatPhone;
+import '../account/avatar_sheet.dart';
 import '../checkout/scope.dart';
+import '../payments/payment_config.dart';
+import '../payments/order_payment_entry.dart' show paymentScreenFor;
+import '../payments/payment_history_screen.dart';
 import '../payments/payment_methods_screen.dart';
 import '../payments/payments_api.dart';
 import '../security/security_api.dart';
 import '../security/security_screen.dart';
+import '../ui/ref_colors.dart';
 import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/strings.dart';
 import 'addresses_screen.dart';
 import 'scope.dart';
-import 'settings_screen.dart' show LanguageSettingsScreen;
+import 'language_settings_screen.dart' show LanguageSettingsScreen;
 import 'user_profile.dart';
+import '../ui/unsaved_guard.dart';
 
 /// Edit profile (ref 20): person card, personal-data name/surname fields, language row,
 /// passkey status row, addresses/payment-methods shortcuts, save. Elements the contract
-/// cannot support are absent and recorded: the phone line (no phone field — PII decision),
-/// password row (consumer sign-in is phone OTP), notification toggles (no push/preferences
-/// contract — toggles would control nothing), and the avatar photo (no media storage;
-/// initials meanwhile).
+/// cannot support are absent and recorded: password row (consumer sign-in is phone OTP), notification toggles (no push/preferences
+/// contract — toggles would control nothing).
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.profile});
 
@@ -35,6 +40,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _failed = false;
   bool? _passkeySet;
   String? _defaultMethodLabel;
+  bool _savedCards = false;
   bool _started = false;
 
   @override
@@ -59,12 +65,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (api is SecurityApi) {
       try {
         final creds = await (api as SecurityApi).credentials();
-        if (mounted) setState(() => _passkeySet = creds.any((c) => c.type == 'webauthn'));
+        if (mounted) setState(() => _passkeySet = creds.any((c) => c.isPasskey));
       } on Object {
         // Unknown: the row shows no value instead of a guessed state.
       }
     }
     if (api is PaymentsApi) {
+      final config = await loadPaymentConfig(api as PaymentsApi);
+      if (!config.savedCards) return;
+      if (mounted) setState(() => _savedCards = true);
       try {
         final methods = await (api as PaymentsApi).methods();
         PaymentMethod? found;
@@ -103,11 +112,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2);
-    return parts.map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
-
   String _addressesWord(Strings s, int n) {
     if (s.lang == 'kk') return s['addrWordOne'];
     if (s.lang == 'en') return n == 1 ? s['addrWordOne'] : s['addrWordMany'];
@@ -131,24 +135,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return api is SecurityApi ? api as SecurityApi : const NotConnectedSecurityApi();
     }
 
-    PaymentsApi paymentsApi() {
-      final api = CheckoutScope.of(context).api;
-      return api is PaymentsApi ? api as PaymentsApi : const NotConnectedPaymentsApi();
-    }
-
     void push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
     Widget sectionTitle(String text) => Padding(
-          padding: EdgeInsets.fromLTRB(u(37), u(36), u(37), u(18)),
-          child: Text(text, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
+          padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), u(14)),
+          child: Text(text, style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink)),
         );
 
     Widget card(List<Widget> rows) => Container(
           margin: EdgeInsets.symmetric(horizontal: u(37)),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(u(32)),
-            border: Border.all(color: c.cardBorder, width: 1.2),
+            borderRadius: BorderRadius.circular(u(24)),
+            border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
           ),
           child: Column(
             children: [
@@ -160,24 +159,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         );
 
-    Widget iconTile(IconData icon) => Container(
-          width: u(84),
-          height: u(84),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
-          child: Icon(icon, size: u(44), color: c.accent),
-        );
+    // Reference rows carry a bare outlined glyph (no tile), which keeps every row near 76 u high.
+    Widget iconTile(IconData icon) => SizedBox(width: u(52), height: u(52), child: Icon(icon, size: u(44), color: c.accent));
 
     Widget navRow({required Key key, required IconData icon, required String label, String? value, Widget? valueWidget, required VoidCallback onTap}) {
       return InkWell(
         key: key,
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(u(24)),
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(24)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(13)),
           child: Row(
             children: [
               iconTile(icon),
-              SizedBox(width: u(24)),
+              SizedBox(width: u(22)),
               Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.ink))),
               ?valueWidget,
               if (value != null) Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint))),
@@ -186,16 +183,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ],
           ),
         ),
+        ),
       );
     }
 
     Widget nameField({required Key key, required String label, required TextEditingController controller, required IconData icon}) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(13)),
         child: Row(
           children: [
             iconTile(icon),
-            SizedBox(width: u(24)),
+            SizedBox(width: u(22)),
             SizedBox(width: u(190), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.ink))),
             Expanded(
               child: TextField(
@@ -204,16 +204,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 textAlign: TextAlign.right,
                 maxLength: UserProfile.maxLength,
                 onChanged: (_) => setState(() {}),
-                style: zHomeText(size: u(30), color: c.ink),
-                decoration: const InputDecoration(counterText: '', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
+                style: zHomeText(size: u(30), color: c.ink), textAlignVertical: TextAlignVertical.center,
+                decoration: const InputDecoration(constraints: BoxConstraints(minHeight: 48), isDense: true, contentPadding: EdgeInsets.zero, counterText: '', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
               ),
             ),
           ],
         ),
+        ),
       );
     }
 
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: Listenable.merge([_name, _surname]), dirty: () => !_busy && (_name.text != (widget.profile.displayName ?? '') || _surname.text != (widget.profile.surname ?? '')), child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -232,33 +233,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: u(37)),
                           child: Container(
-                            padding: EdgeInsets.all(u(28)),
+                            padding: EdgeInsets.all(u(20)),
                             decoration: BoxDecoration(
                               color: c.card,
-                              borderRadius: BorderRadius.circular(u(32)),
-                              border: Border.all(color: c.cardBorder, width: 1.2),
+                              borderRadius: BorderRadius.circular(u(24)),
+                              border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: u(130),
-                                  height: u(130),
-                                  decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
-                                  child: Center(
-                                    child: Text(
-                                      _draftName.isEmpty ? '?' : _initials(_draftName),
-                                      style: zHomeText(size: u(44), weight: FontWeight.w800, color: c.accent),
-                                    ),
-                                  ),
-                                ),
+                                EditablePhoto(profile: widget.profile, name: _draftName, size: u(150)),
                                 SizedBox(width: u(26)),
                                 Expanded(
-                                  child: Text(
-                                    _draftName.isEmpty ? s['profileNamePrompt'] : _draftName,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2),
-                                  ),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                    Text(
+                                      _draftName.isEmpty ? s['profileNamePrompt'] : _draftName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2),
+                                    ),
+                                    if (widget.profile.phone != null) Text(formatPhone(widget.profile.phone!), key: const Key('edit-profile-phone'), style: zHomeText(size: u(28), color: c.hint)),
+                                  ]),
                                 ),
                               ],
                             ),
@@ -306,17 +300,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           navRow(
                             key: const Key('profile-payments-row'),
-                            icon: Icons.credit_card_rounded,
-                            label: s['paymentMethods'],
+                            icon: _savedCards ? Icons.credit_card_rounded : Icons.receipt_long_outlined,
+                            label: _savedCards ? s['paymentMethods'] : s['paymentHistory'],
                             value: _defaultMethodLabel,
-                            onTap: () => push(PaymentMethodsScreen(api: paymentsApi())),
+                            onTap: () => push(_savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
                           ),
                         ]),
                         if (_failed) ...[
                           SizedBox(height: u(20)),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: u(37)),
-                            child: Text(s['profileNameFailed'], key: const Key('profile-name-failed'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                            child: Text(s['profileNameFailed'], key: const Key('profile-name-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                           ),
                         ],
                       ],
@@ -339,6 +333,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 }
+
+Widget Function(PaymentIntent) _payScreen(PaymentsApi api) => (p) => paymentScreenFor(api, p);

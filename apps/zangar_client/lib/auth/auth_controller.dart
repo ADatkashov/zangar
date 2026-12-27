@@ -39,7 +39,7 @@ enum SignInPhase {
 
 /// Drives sign-in, session restore, refresh and logout on top of the shared SDK. Contains no OIDC logic of its own.
 class AuthController extends ChangeNotifier {
-  AuthController({required this.session, required this.warmUp, DateTime Function()? now}) : _now = now ?? DateTime.now {
+  AuthController({required this.session, required this.warmUp, this.beforeLogout, DateTime Function()? now}) : _now = now ?? DateTime.now {
     _eventsSub = session.events.listen((e) {
       if (e == IdentityEvent.sessionExpired) _set(SignInPhase.sessionExpired);
     });
@@ -47,6 +47,9 @@ class AuthController extends ChangeNotifier {
 
   final IdentitySession session;
   final IdentityWarmUp warmUp;
+
+  /// Runs before the tokens are wiped (push: revoke the device while the session can still authenticate it). Never blocks logout.
+  final Future<void> Function()? beforeLogout;
   final DateTime Function() _now;
 
   SignInPhase _phase = SignInPhase.restoring;
@@ -120,7 +123,12 @@ class AuthController extends ChangeNotifier {
 
   /// Starts exactly one sign-in: wake Identity (bounded), open the system browser, exchange the code.
   /// Ignored while another attempt is running. No OTP is sent from here: the SMS is requested by the user on the Keycloak page.
-  Future<void> signIn() async {
+  Future<void> signIn() => _browserSignIn(session.login);
+
+  /// Signs in with a passkey alone (no SMS): the same guarded attempt, straight to the passkey in the system browser.
+  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey);
+
+  Future<void> _browserSignIn(Future<void> Function() login) async {
     if (_busy) return;
     _busy = true;
     _waking = false;
@@ -144,7 +152,7 @@ class AuthController extends ChangeNotifier {
       _waking = false;
       _set(SignInPhase.inBrowser);
       // SDK: PKCE + state + nonce, system browser, callback validation, token exchange, secure storage write.
-      await session.login();
+      await login();
     } on WarmUpCancelledException {
       result = SignInPhase.cancelled;
     } on LoginCancelledException {
@@ -336,6 +344,11 @@ class AuthController extends ChangeNotifier {
 
   /// SDK logout: asks the server to end the session (best effort) and always wipes the local copy.
   Future<void> logout() async {
+    try {
+      await beforeLogout?.call();
+    } on Object {
+      // Logout must always complete.
+    }
     await session.logout();
     _challenge = null;
     _phone = null;

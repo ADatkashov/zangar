@@ -59,7 +59,8 @@ public class PhoneOtpAuthenticator implements Authenticator {
         KeycloakSession session = ctx.getSession();
         boolean deliver = PhoneAccounts.shouldDeliver(session, ctx.getRealm(), cfg, phone);
         OtpService svc = service(session);
-        OtpService.SendResult r = svc.issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver);
+        OtpService.SendResult r = svc.issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver,
+                SmsLanguages.resolve(session, ctx.getRealm(), phone, null));
         switch (r) {
             case SENT, COOLDOWN -> {
                 audit(ctx, r == OtpService.SendResult.COOLDOWN ? "otp_cooldown" : resend ? "otp_resent" : "otp_requested", phone);
@@ -140,7 +141,7 @@ public class PhoneOtpAuthenticator implements Authenticator {
         AtomicStore store = new KeycloakStore(session.singleUseObjects());
         SmsProvider resilient = new ResilientSmsProvider(SmsProviders.create(s, store), store, s.hasher::id, Clock.systemUTC(),
                 ResilientSmsProvider.Policy.fromEnv(System::getenv), OtpMetrics.SMS, s.smsShared);
-        return new OtpService(store, resilient, s.hasher, Clock.systemUTC(), s.testNumbers);
+        return new OtpService(store, resilient, s.hasher, Clock.systemUTC(), s.testNumbers, s.env);
     }
 
     private Response phoneForm(AuthenticationFlowContext ctx, String error) {

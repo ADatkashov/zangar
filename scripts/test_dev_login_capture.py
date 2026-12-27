@@ -1,3 +1,4 @@
+import re
 import os
 import runpy
 import unittest
@@ -8,9 +9,33 @@ from xml.etree import ElementTree
 capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.py")))
 capture = capture_script["capture"]
 signed_in = capture_script["signed_in"]
+challenge_button = capture_script["challenge_button"]
+filter_logcat = capture_script["filter_logcat"]
 
 
 class DeviceCaptureTest(unittest.TestCase):
+    def test_challenge_button_finds_the_client_violet_gradient_cta(self):
+        from io import BytesIO
+        from types import SimpleNamespace
+
+        from PIL import Image, ImageDraw
+
+        image = Image.new("RGB", (1080, 2400), (248, 245, 255))
+        draw = ImageDraw.Draw(image)
+        for x in range(40, 1040):  # horizontal gradient like the real Continue button
+            t = (x - 40) / 1000
+            draw.line([(x, 1255), (x, 1380)], fill=(int(72 + 38 * t), int(8 + 37 * t), int(229 + 26 * t)))
+        buffer = BytesIO()
+        image.save(buffer, "PNG")
+        ocr = SimpleNamespace(returncode=0, stdout=b"Code sent to")
+        with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=ocr):
+            point = challenge_button(buffer.getvalue())
+        self.assertIsNotNone(point)
+        self.assertEqual(point[0], 540)
+        self.assertTrue(1255 <= point[1] <= 1380)
+        with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
+            self.assertIsNone(challenge_button(buffer.getvalue()))
+
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
             """<hierarchy>
@@ -36,6 +61,11 @@ class DeviceCaptureTest(unittest.TestCase):
         check = capture_script["phone_is_entered"]
         self.assertTrue(check([field], "+77019990001"))
         self.assertFalse(check([field], "+77019990002"))
+        national = ElementTree.Element(
+            "node", {"class": "android.widget.EditText", "text": "701 999 00 01"}
+        )
+        self.assertTrue(check([national], "+77019990001"))
+        self.assertFalse(check([national], "+77019990002"))
 
     def test_business_locale_switches_to_known_android_locales(self):
         # --business-locale maps to (Android locale tag, orders-tab label proving the re-render).
@@ -92,7 +122,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
+        for label in ("Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -114,6 +144,49 @@ class DeviceCaptureTest(unittest.TestCase):
             """<hierarchy><node content-desc="Замена розетки · DEV&#10;10 дек"/></hierarchy>"""
         )
         self.assertIs(capture_script["pro_first_job"](list(merged)), merged[0])
+
+    def test_pro_first_job_prefers_an_unfinished_job(self):
+        tree = ElementTree.fromstring(
+            """<hierarchy>
+              <node content-desc="Прочистка сифона · DEV&#10;Выполнен"/>
+              <node content-desc="Замена розетки · DEV&#10;Назначен"/>
+            </hierarchy>"""
+        )
+        self.assertIs(capture_script["pro_first_job"](list(tree)), tree[1])
+        self.assertIs(capture_script["pro_first_job"]([tree[0]]), tree[0])
+
+    def test_pro_map_titles_match_the_app_strings(self):
+        strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/customer.dart").read_text(encoding="utf-8")
+        titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("mapTitle", "mapAddressTitle")}
+        self.assertEqual(titles, capture_script["PRO_MAP_TITLES"])
+
+    def test_pro_confirm_labels_match_the_app_strings(self):
+        strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/job_actions.dart").read_text(encoding="utf-8")
+        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
+        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
+        self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
+        report = re.search(r"'finalContinue': '([^']+)'", strings).group(1)
+        self.assertEqual({report}, capture_script["PRO_REPORT_CONTINUE"])
+
+    def test_pro_action_labels_match_the_job_action_bar(self):
+        ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
+        strings = (ui / "localization/job_actions.dart").read_text(encoding="utf-8")
+        bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
+        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # actions whose button is not named after them
+        keys = (renamed.get(action, action) for action in ("accept", "depart", "arrive", "start", "complete"))
+        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
+        self.assertEqual(labels, capture_script["PRO_ACTION_LABELS"])
+
+    def test_first_found_keeps_a_leaf_element(self):
+        leaf = ElementTree.fromstring('<node text="Выберите дату"/>')
+        self.assertFalse(len(leaf))  # a leaf is falsy to `or`, which lost the checkout date field
+        self.assertIs(capture_script["first_found"](leaf, None), leaf)
+        self.assertIs(capture_script["first_found"](None, leaf), leaf)
+        self.assertIsNone(capture_script["first_found"](None, None))
+
+    def test_no_lookup_is_chained_with_or(self):
+        source = (Path(__file__).parent / "dev-login-capture.py").read_text(encoding="utf-8")
+        self.assertEqual([], re.findall(r"(?:containing|labelled|tightest)\(tree[^\n]*?\) or (?:containing|labelled|tightest)\(", source))
 
     def test_any_node_contains_matches_text_and_content_desc(self):
         tree = ElementTree.fromstring(
@@ -142,6 +215,169 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(point("[100,200][300,400]", 0.5, 0.5), (200, 300))
         self.assertEqual(point("[100,200][300,400]", 0.15, 0.85), (130, 370))
         self.assertEqual(point("[0,0][10,10]", 0.85, 0.5), (8, 5))
+
+
+class FailureDiagnosticsTest(unittest.TestCase):
+    def test_logcat_keeps_app_and_flutter_lines_and_redacts_digits_and_code_values(self):
+        raw = "\n".join([
+            "12-23 10:00:01.123  4321  4321 I flutter : zangar-signin request failed: network (status 502 invalid_request)",
+            "12-23 10:00:02.000  4321  4400 D OkHttp  : sent code=123456 to +77019990003",
+            '12-23 10:00:03.000  999   999 I SurfaceFlinger: unrelated 123456',
+            "12-23 10:00:04.000  4321  4321 W kz.zangar.zangar_pro: otp: 654321 txn=ABCDEF",
+        ])
+        kept = filter_logcat(raw, "kz.zangar.zangar_pro")
+        self.assertEqual(len(kept), 3)
+        text = "\n".join(kept)
+        self.assertIn("status 502 invalid_request", text)
+        self.assertNotRegex(text, r"\d{4,}")
+        self.assertNotIn("ABCDEF", text)
+        self.assertNotIn("SurfaceFlinger", text)
+
+    def test_capture_failing_before_the_code_writes_a_redacted_diagnostics_file(self):
+        import tempfile
+
+        logcat = b"12-23 10:00:01.123  4321  4321 I flutter : failed code=123456\n"
+
+        def fake_adb(*args, **kwargs):
+            return logcat if args[:1] == ("logcat",) and "-d" in args else b""
+
+        def fake_wait(*args, **kwargs):
+            raise RuntimeError("Timed out waiting for phone form 123456")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with patch.dict(os.environ, {"DEV_TEST_LOGIN_CODE": "123456"}), patch.dict(
+                    capture.__globals__, {"adb": fake_adb, "wait_for": fake_wait}
+                ):
+                    with self.assertRaises(RuntimeError):
+                        capture("pro", Path("x.apk"), Path("out.png"))
+                body = Path("dev-login-diagnostics/pro-failure.txt").read_text()
+            finally:
+                os.chdir(old)
+        self.assertIn("Timed out waiting for phone form", body)
+        self.assertIn("flutter", body)
+        self.assertNotIn("123456", body)
+
+
+class ProSubScreenCaptureTest(unittest.TestCase):
+    TABS = '<node text="Главная"/>'
+
+    def run_capture(self, name, screens):
+        """Drive an optional capture over a fake device: each tap/Back moves to the next fake tree."""
+        function = capture_script[name]
+        trees = [list(ElementTree.fromstring(f"<h>{body}</h>")) for body in screens]
+        state = {"at": 0}
+        taps, shots, keys = [], [], []
+
+        def forward(*args, **kwargs):
+            state["at"] = min(state["at"] + 1, len(trees) - 1)
+
+        def fake_tap(node):
+            taps.append(node.get("content-desc") or node.get("text"))
+            forward()
+
+        def fake_adb(*args, **kwargs):
+            if "keyevent" in args:
+                keys.append(args[-1])
+                forward()
+
+        def fake_wait(package, match, description, seconds=100):
+            value = match(trees[state["at"]])
+            if value is None:
+                raise RuntimeError(f"Timed out waiting for {description}")
+            return value
+
+        fakes = {
+            "nodes": lambda _: trees[state["at"]],
+            "tap": fake_tap,
+            "adb": fake_adb,
+            "wait_for": fake_wait,
+            "capture_png": shots.append,
+        }
+        with patch.dict(function.__globals__, fakes), patch("time.sleep"), patch("builtins.print"):
+            function("pro", lambda screen, dark: screen, False)
+        return taps, shots, keys
+
+    def test_job_capture_opens_only_the_order_card_and_returns(self):
+        card = '<node content-desc="№ Z-1&#10;Замена розетки · DEV"/>' + self.TABS
+        details = '<node text="Детали нового заказа"/><node text="Принять заказ"/><node text="Отказаться"/>'
+        taps, shots, keys = self.run_capture("capture_pro_job", [card, details, card])
+        self.assertEqual(taps, ["№ Z-1\nЗамена розетки · DEV"])
+        self.assertEqual(shots, ["job", "job-bottom"])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+    def test_job_capture_without_an_order_is_skipped_without_leaving_the_app(self):
+        taps, shots, keys = self.run_capture("capture_pro_job", [self.TABS])
+        self.assertEqual((taps, shots, keys), ([], [], []))
+
+    def test_job_capture_failure_on_a_pushed_screen_goes_back(self):
+        card = '<node text="Замена розетки · DEV"/>' + self.TABS
+        _, shots, keys = self.run_capture("capture_pro_job", [card, '<node text="?"/>', card])
+        self.assertEqual(shots, [])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+    def test_reviews_capture_waits_for_loaded_content_and_returns(self):
+        profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
+        reviews = '<node text="Отзывы клиентов"/><node content-desc="4,8&#10;Средний рейтинг"/>'
+        taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
+        self.assertEqual(taps, ["Отзывы клиентов"])
+        self.assertEqual(shots, ["reviews"])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
+
+class HomeScrollTest(unittest.TestCase):
+    def test_home_is_captured_until_a_swipe_no_longer_moves_it(self):
+        scroll = capture_script["scroll_home"]
+        screens = [[{"text": name}] for name in ("top", "middle", "end", "end")]
+        shots = []
+        with patch.dict(scroll.__globals__, {"nodes": lambda _p: screens.pop(0), "adb": lambda *_a: None}), patch("time.sleep"):
+            scroll("pkg", shots.append, "home")
+        self.assertEqual(["home-2", "home-3"], shots)
+
+
+class AdbRetryTest(unittest.TestCase):
+    adb = staticmethod(capture_script["adb"])
+
+    @staticmethod
+    def proc(code, err=b""):
+        class P:
+            returncode = code
+            stderr = err
+            stdout = b"out"
+        return P()
+
+    def test_idempotent_read_retries_transport_error_only(self):
+        seq = [self.proc(1, b"error: closed"), self.proc(0)]
+        with patch("time.sleep"), patch("subprocess.run", side_effect=seq) as run:
+            self.assertEqual(b"out", self.adb("shell", "rm", "-f", "/x"))
+        self.assertEqual(2, run.call_count)
+
+    def test_tap_is_never_retried(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("shell", "input", "tap", "1", "2")
+        self.assertEqual(1, run.call_count)
+
+    def test_payload_command_is_never_retried(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("shell", "sh", "-s", payload=b"input text 123456\n")
+        self.assertEqual(1, run.call_count)
+
+    def test_functional_error_is_not_retried_and_payload_not_in_message(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"No such file")) as run:
+            with self.assertRaises(RuntimeError) as ctx:
+                self.adb("shell", "rm", "-f", "/x")
+        self.assertEqual(1, run.call_count)
+        self.assertNotIn("123456", str(ctx.exception))
+
+    def test_attempts_are_bounded(self):
+        with patch("time.sleep"), patch("subprocess.run", return_value=self.proc(1, b"error: closed")) as run:
+            with self.assertRaises(RuntimeError):
+                self.adb("exec-out", "cat", "/x")
+        self.assertEqual(3, run.call_count)
 
 
 if __name__ == "__main__":

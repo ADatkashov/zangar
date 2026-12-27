@@ -1,0 +1,43 @@
+/// Screen-reader-only strings (never drawn on screen).
+const a11yRu = <String, String>{
+  'a11yRating': 'Оценка {n} из 5',
+  'a11yRatingFilter': 'Оценка {n} из 5, отзывов: {count}',
+  'a11yPhoto': '{kind}: фото {n}',
+  'a11yPhotoNew': '{kind}: выбранное фото',
+  'a11yYes': 'да',
+  'a11yNo': 'нет',
+  'a11yPrevDay': 'Предыдущий день',
+  'a11yNextDay': 'Следующий день',
+  'a11yPrevWeek': 'Предыдущая неделя',
+  'a11yNextWeek': 'Следующая неделя',
+  'a11yPrevMonth': 'Предыдущий месяц',
+  'a11yNextMonth': 'Следующий месяц',
+};
+const a11yKk = <String, String>{
+  'a11yRating': 'Баға: 5-тен {n}',
+  'a11yRatingFilter': 'Баға: 5-тен {n}, пікірлер: {count}',
+  'a11yPhoto': '{kind}: {n}-фото',
+  'a11yPhotoNew': '{kind}: таңдалған фото',
+  'a11yYes': 'иә',
+  'a11yNo': 'жоқ',
+  'a11yPrevDay': 'Алдыңғы күн',
+  'a11yNextDay': 'Келесі күн',
+  'a11yPrevWeek': 'Алдыңғы апта',
+  'a11yNextWeek': 'Келесі апта',
+  'a11yPrevMonth': 'Алдыңғы ай',
+  'a11yNextMonth': 'Келесі ай',
+};
+const a11yEn = <String, String>{
+  'a11yRating': 'Rating {n} out of 5',
+  'a11yRatingFilter': 'Rating {n} out of 5, reviews: {count}',
+  'a11yPhoto': '{kind}: photo {n}',
+  'a11yPhotoNew': '{kind}: selected photo',
+  'a11yYes': 'yes',
+  'a11yNo': 'no',
+  'a11yPrevDay': 'Previous day',
+  'a11yNextDay': 'Next day',
+  'a11yPrevWeek': 'Previous week',
+  'a11yNextWeek': 'Next week',
+  'a11yPrevMonth': 'Previous month',
+  'a11yNextMonth': 'Next month',
+};

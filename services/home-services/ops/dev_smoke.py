@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
+import dev_realtime  # noqa: E402  (same directory as this script)
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
 HS = os.environ["HS_URL"].rstrip("/")
@@ -70,6 +71,51 @@ def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation,
     step("photo_storage", uploaded=1, refused_non_image=True, readback="identical")
 
 
+def account_deletion_refused_with_active_order(token):
+    s, r = call("POST", "/api/v1/me/account-deletion", token, {"confirm": True})
+    expect(s == 409 and r["code"] == "active_orders", f"deletion with an active order must be refused {s} {r}")
+    step("account_deletion_active_orders", refused=409)
+
+
+def client_account(token, reviewed_order, other_token):
+    """Profile phone, own reviews, avatar in real storage and a deletion request that is cancelled again."""
+    s, pr = call("GET", "/api/v1/me/profile", token); expect(s == 200 and pr["phone"], f"verified phone on the profile {s}")
+    s, rv = call("GET", "/api/v1/me/reviews", token); expect(s == 200 and any(x["orderId"] == reviewed_order and x["rating"] == 5 for x in rv["items"]), f"own reviews {s} {rv}")
+    s, rv = call("GET", "/api/v1/me/reviews", other_token); expect(s == 200 and rv["items"] == [], f"another user must not see the review {s}")
+
+    jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)
+    s, up = call("POST", "/api/v1/me/profile/avatar", token, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)})
+    if s == 503 and os.environ.get("HS_EXPECT_PHOTOS") != "1":
+        step("avatar", storage="not_configured")
+    else:
+        expect(s == 201, f"avatar reservation {s} {up}")
+        path = f"/api/v1/me/profile/avatar/{up['id']}/confirm"
+        s, r = call("POST", path, token); expect(s == 409 and r["code"] == "not_uploaded", f"confirm before upload {s} {r}")
+        s, r = call("POST", path, other_token); expect(s == 404, f"another user must not confirm the avatar {s}")
+        expect(put_object(up["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "PUT of the avatar failed")
+        s, pr = call("POST", path, token); expect(s == 200 and pr["avatarUrl"], f"avatar confirm {s}")
+        with urllib.request.urlopen(pr["avatarUrl"], timeout=120) as response:
+            expect(response.read() == jpeg, "avatar bytes read back differ")
+        s, _ = call("DELETE", "/api/v1/me/profile/avatar", token); expect(s == 204, f"avatar delete {s}")
+        s, pr = call("GET", "/api/v1/me/profile", token); expect(s == 200 and pr["avatarUrl"] is None, f"avatar must be gone {s}")
+        step("avatar", uploaded=True, readback="identical", removed=True)
+
+    s, sessions = call("GET", "/api/v1/me/security/sessions", token)
+    expect(s == 200 and any("zangar-client" in x["clients"] for x in sessions), f"sessions must name the app, not an internal id {s}")
+    step("sessions", named=True)
+
+    path = "/api/v1/me/account-deletion"
+    s, r = call("GET", path, token); expect(s == 200 and r["status"] == "none", f"no request yet {s} {r}")
+    s, r = call("POST", path, token, {"confirm": False}); expect(s == 400, f"unconfirmed request must be refused {s}")
+    s, first = call("POST", path, token, {"confirm": True}); expect(s == 200 and first["status"] == "pending" and first["scheduledFor"], f"request {s} {first}")
+    s, again = call("POST", path, token, {"confirm": True}); expect(s == 200 and again == first, f"repeat must keep the dates {s} {again}")
+    s, r = call("GET", path, other_token); expect(s == 200 and r["status"] == "none", f"another user has no request {s} {r}")
+    s, _ = call("GET", "/api/v1/me/profile", token); expect(s == 200, f"the account keeps working while pending {s}")
+    s, r = call("DELETE", path, token); expect(s == 200 and r["status"] == "none", f"cancel {s} {r}")
+    s, r = call("GET", path, token); expect(s == 200 and r["status"] == "none", f"cancelled request {s} {r}")
+    step("account_deletion", requested=True, repeated_kept_dates=True, cancelled=True)
+
+
 def expect(cond, msg):
     if not cond:
         raise AssertionError(msg)
@@ -124,6 +170,12 @@ def main():
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
 
+        # Availability requires an active specialist before the first slot query.
+        pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
+        s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
+        s, _e = call("GET", "/api/v1/pro/jobs", p); expect(s == 403, f"business token on Pro API must be 403, got {s}")
+        s, sp = call("POST", f"/api/v1/control/partners/{partner_id}/specialists", c, {"name": f"Smoke Pro {rid}", "memberSubject": pc["sub"]})
+        expect(s in (200, 201), f"specialist {s} {sp}")
         day = (dt.datetime.now(ZONE) + dt.timedelta(days=2)).date()
         s, slots = call("GET", f"/api/v1/services/{sid}/slots?date={day}", a)
         expect(s == 200 and len(slots) == 9 and all(x["available"] for x in slots), f"slots: {s} {slots}")
@@ -133,9 +185,13 @@ def main():
         step("slots", day=str(day), count=len(slots), first=slots[0]["start"])
 
         # --- consumer A creates, retries, B collides ----------------------------------------------------------------
+        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "pro": pt})
+        step("realtime_connected", roles=sorted(crew.probes))
         key = "dev-" + secrets.token_hex(8)
         req = {"serviceId": sid, "slot": slot, "street": "Abay Ave 1", "apartment": "12"}
         s, first = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 201 and first["status"] == "pending", f"create {s} {first}")
+        crew.created(first["id"])
+        crew.operator_without_order_rights(first["id"])
         s, again = call("POST", "/api/v1/booking-requests", a, req, key); expect(s == 200 and again["id"] == first["id"], f"replay must return the same booking, got {s}")
         s, mine = call("GET", "/api/v1/booking-requests", a); expect(len([x for x in mine if x["id"] == first["id"]]) == 1, "no duplicate on resubmission")
         s, err = call("POST", "/api/v1/booking-requests", a, {**req, "street": "Other 5"}, key); expect(s == 422 and err["code"] == "idempotency_key_reused", f"key reuse {s} {err}")
@@ -151,19 +207,17 @@ def main():
         s, err = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/confirm", p); expect(s == 409 and err["code"] == "invalid_state", f"second decision {s} {err}")
         s, hidden = call("GET", f"/api/v1/booking-requests/{first['id']}", b); expect(s == 404, "another consumer must not see the booking")
         step("confirmation", booking=first["id"], pending_to="confirmed", consumer_sees="confirmed")
+        account_deletion_refused_with_active_order(a)
 
         # --- V3-V6: Pro lifecycle, estimates, photos, review, dispute, Control resolution ------------------------------
-        pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
-        s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
-        s, _e = call("GET", "/api/v1/pro/jobs", p); expect(s == 403, f"business token on Pro API must be 403, got {s}")
-        s, sp = call("POST", f"/api/v1/control/partners/{partner_id}/specialists", c, {"name": f"Smoke Pro {rid}", "memberSubject": pc["sub"]})
-        expect(s in (200, 201), f"specialist {s} {sp}")
         s, asg = call("POST", f"/api/v1/partner/booking-requests/{first['id']}/assign", p, {"specialistId": sp["id"]}); expect(s == 200, f"assign {s} {asg}")
         jid = first["id"]
+        crew.assigned(jid)
         s, jobs = call("GET", "/api/v1/pro/jobs", pt); expect(s == 200 and any(x["id"] == jid for x in jobs), f"Pro must see the assigned job: {s} {str(jobs)[:300]} assign={asg.get('status') if isinstance(asg, dict) else asg}")
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5}); expect(s == 409 and rv["code"] == "invalid_state", f"review before completion {s} {rv}")
-        for action in ("accept", "depart", "arrive"):
+        for action, then in (("accept", None), ("depart", crew.on_the_way), ("arrive", crew.arrived)):
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
+            if then: then(jid)
         s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
         s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
         jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)   # synthetic bytes with a real JPEG signature
@@ -176,6 +230,7 @@ def main():
             photo_round_trip(jid, pt, a, p, ph, jpeg)
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
+        step("realtime", signals=crew.finished(jid), location="shared_en_route_only", stranger="nothing")
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)
         s, rv = call("POST", f"/api/v1/booking-requests/{jid}/review", a, {"rating": 5, "comment": "DEV smoke"}); expect(s in (200, 201) and rv["rating"] == 5, f"review {s} {rv}")
         s, rv2 = call("GET", f"/api/v1/partner/booking-requests/{jid}/review", p); expect(s == 200 and rv2["rating"] == 5, "partner must see the review")
@@ -215,8 +270,11 @@ def main():
         s, pr = call("GET", "/api/v1/me/profile", a); expect(s == 200 and pr["displayName"] == "DEV smoke", f"profile must persist {s} {pr}")
         s, pr2 = call("GET", "/api/v1/me/profile", pt); expect(s == 200 and pr2["displayName"] != "DEV smoke", "another user must not see the profile")
         step("profile")
+        client_account(a, jid, b)
         sup = str(uuid.uuid4())
         s, sr = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 201 and sr["status"] == "open", f"support create {s} {sr}")
+        crew.support_opened()
+        crew.close()
         s, sr2 = call("PUT", f"/api/v1/me/support-requests/{sup}", a, {"category": "app", "message": "DEV smoke question"}); expect(s == 200 and sr2["id"] == sup, f"support retry {s} {sr2}")
         s, er = call("PUT", f"/api/v1/me/support-requests/{sup}", pt, {"category": "app", "message": "takeover attempt"}); expect(s == 404, f"foreign support id {s} {er}")
         s, q = call("GET", "/api/v1/control/support-requests", c); expect(s == 200 and any(x["id"] == sup for x in q), f"control must see the open request {s}")

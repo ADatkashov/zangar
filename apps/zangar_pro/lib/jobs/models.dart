@@ -1,3 +1,7 @@
+import 'estimate_line.dart';
+export 'dispute_model.dart';
+export 'estimate_line.dart';
+export 'payment_model.dart';
 /// Server state machine as the specialist sees it (services/home-services/api/openapi.yaml, `ProJob`).
 /// The app never sets a status itself: it calls an action and shows what the server answers.
 /// `cancelled` is last on purpose: progress comparisons use enum indexes.
@@ -174,28 +178,6 @@ class Estimate {
   final List<EstimateLine> lines;
 }
 
-enum EstimateLineKind { service, material }
-
-/// One priced position of an estimate. Whole tenge only: total = qty * unitPriceTenge (checked by the server).
-class EstimateLine {
-  const EstimateLine({
-    required this.kind,
-    required this.title,
-    required this.qty,
-    required this.unit,
-    required this.unitPriceTenge,
-    this.id,
-  });
-  final String? id;
-  final EstimateLineKind kind;
-  final String title;
-  final int qty;
-  final String unit;
-  final int unitPriceTenge;
-
-  int get totalTenge => qty * unitPriceTenge;
-}
-
 /// The calling specialist's own profile as the server resolves it (company included). Rating counts published reviews only.
 class ProMe {
   const ProMe({
@@ -266,32 +248,6 @@ class ProReview {
   final DateTime createdAt;
 }
 
-/// A dispute on one of this specialist's jobs.
-class ProDispute {
-  const ProDispute({
-    required this.id,
-    required this.bookingId,
-    this.orderNumber,
-    required this.serviceTitle,
-    required this.reason,
-    required this.description,
-    required this.status,
-    this.resolution,
-    required this.createdAt,
-    this.resolvedAt,
-  });
-  final String id;
-  final String bookingId;
-  final String? orderNumber;
-  final String serviceTitle;
-  final String reason;
-  final String description;
-  final String status;
-  final String? resolution;
-  final DateTime createdAt;
-  final DateTime? resolvedAt;
-}
-
 /// One message of a dispute or support thread.
 class ThreadMsg {
   const ThreadMsg({
@@ -337,6 +293,9 @@ class SupportReq {
   final String status;
   final String? reply;
   final DateTime createdAt;
+
+  bool get isOpen => status == 'open';
+  bool get isAnswered => status == 'answered';
 }
 
 enum PhotoKind { before, after, evidence }

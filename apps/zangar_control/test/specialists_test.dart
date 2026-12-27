@@ -82,6 +82,8 @@ void main() {
     await _pump(t, FakePartners(), orders);
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('sp-open-history')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sp-open-history')));
     await t.pumpAndSettle();
     expect(find.text('Заказов нет'), findsOneWidget);

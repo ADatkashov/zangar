@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'pro_palette.dart';
+
 
 
 /// Shared building blocks for the pushed (non-tab) Pro screens of the references. Metrics are in dp
@@ -10,7 +12,7 @@ class ProKit {
 
   static const ctaGreen = Color(0xFF066E47);
   static const mint = Color(0xFFE6F4EC);
-  static const mintDark = Color(0xFF173325);
+  static const mintDark = ProPalette.tileDark;
   static const hairline = Color(0xFFE9E5E6);
   static const fieldLine = Color(0xFFDAD8D9);
   static const required = Color(0xFFC21A1A);
@@ -64,17 +66,20 @@ class ProPushHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    final titleW = Text(
-      title,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      textAlign: centered ? TextAlign.center : TextAlign.start,
-      style: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: titleSize,
-        fontWeight: FontWeight.w700,
-        color: z.ink,
-        height: 1.15,
+    final titleW = Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: centered ? TextAlign.center : TextAlign.start,
+        style: TextStyle(
+          fontFamily: 'Manrope',
+          fontSize: titleSize,
+          fontWeight: FontWeight.w700,
+          color: z.ink,
+          height: 1.15,
+        ),
       ),
     );
     return SizedBox(

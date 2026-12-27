@@ -11,6 +11,8 @@ import 'pkce.dart';
 import 'storage.dart';
 import 'tokens.dart';
 
+part 'passkeys.dart';
+
 enum AuthState { unknown, unauthenticated, authenticated, sessionExpired }
 
 /// Events the app reacts to without parsing HTTP: a forbidden response means "signed in, not allowed" (show an access screen,
@@ -30,6 +32,16 @@ class IdentitySession {
         _now = now ?? (() => DateTime.now().toUtc());
 
   static const _storeKey = 'zangar.identity.session';
+  static const _uiLocales = {'ru', 'kk', 'en'};
+
+  /// The language the app shows now (`ru`, `kk` or `en`), sent as `ui_locales` so the server writes the SMS code and its
+  /// sign-in pages in it. Read at every request, so a change applies to the next code. Null or another value sends nothing.
+  String? Function()? language;
+
+  String? get _uiLocale {
+    final code = language?.call();
+    return _uiLocales.contains(code) ? code : null;
+  }
 
   final IdentityConfig config;
   final SecureStore _store;
@@ -72,19 +84,24 @@ class IdentitySession {
   }
 
   /// Authorization Code + PKCE (S256) in the system browser, with state and nonce validation.
-  Future<void> login() async {
+  Future<void> login() => _browserLogin(const {});
+
+  Uri _authorizationUrl(PkceSession p, Map<String, String> extra) => config.authorizationEndpoint.replace(queryParameters: {
+        'client_id': config.clientId,
+        'response_type': 'code',
+        'scope': config.scopes.join(' '),
+        'redirect_uri': config.redirectUri,
+        'state': p.state,
+        'nonce': p.nonce,
+        'code_challenge': p.challenge,
+        'code_challenge_method': 'S256',
+        if (_uiLocale case final locale?) 'ui_locales': locale,
+        ...extra,
+      });
+
+  Future<void> _browserLogin(Map<String, String> extra) async {
     final p = PkceSession();
-    final url = config.authorizationEndpoint.replace(queryParameters: {
-      'client_id': config.clientId,
-      'response_type': 'code',
-      'scope': config.scopes.join(' '),
-      'redirect_uri': config.redirectUri,
-      'state': p.state,
-      'nonce': p.nonce,
-      'code_challenge': p.challenge,
-      'code_challenge_method': 'S256',
-    });
-    final callback = await _browser.authorize(url, config.callbackScheme);
+    final callback = await _browser.authorize(_authorizationUrl(p, extra), config.callbackScheme);
     if (callback == null) throw LoginCancelledException();
     final q = callback.queryParameters;
     if (q['error'] != null) throw LoginFailedException('provider error: ${q['error']}');
@@ -112,6 +129,7 @@ class IdentitySession {
       'state': p.state,
       'nonce': p.nonce,
       'scope': config.scopes.join(' '),
+      if (_uiLocale case final locale?) 'ui_locales': locale,
     });
     final body = _jsonBody(res);
     if (res.statusCode != 200) throw _nativeError(res.statusCode, body);
@@ -120,7 +138,9 @@ class IdentitySession {
     final resend = body['resend_after'];
     final expires = body['expires_in'];
     if (txn is! String || txn.isEmpty || length is! int || resend is! num || expires is! num) {
-      throw NativeSignInException(NativeSignInError.network, 'malformed request answer');
+      // Field names and runtime types only (never a value: txn is a secret handle).
+      throw NativeSignInException(NativeSignInError.network,
+          'malformed request answer txn=${txn.runtimeType} code_length=${length.runtimeType} resend_after=${resend.runtimeType} expires_in=${expires.runtimeType}');
     }
     return NativePhoneChallenge(
       txn: txn,
@@ -155,11 +175,14 @@ class IdentitySession {
     }
   }
 
+  /// One native sign-in step (send or check a code). No retry: the server counts every attempt and SMS.
+  static const _nativeStepTimeout = Duration(seconds: 25);
+
   Future<http.Response> _nativePost(String step, Map<String, String> body) async {
     try {
       return await _http
           .post(Uri.parse('${_nativeBase}/$step'), headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: json.encode(body))
-          .timeout(const Duration(seconds: 25));
+          .timeout(_nativeStepTimeout);
     } on Object catch (e) {
       throw NativeSignInException(NativeSignInError.network, e.runtimeType.toString());
     }
@@ -185,9 +208,12 @@ class IdentitySession {
       (429, 'too_many_attempts') => NativeSignInException(NativeSignInError.tooManyAttempts),
       (429, _) => NativeSignInException(NativeSignInError.rateLimited),
       (503, _) => NativeSignInException(NativeSignInError.deliveryFailed),
-      _ => NativeSignInException(NativeSignInError.network, 'status $status'),
+      _ => NativeSignInException(NativeSignInError.network, 'status $status${_errorCode(e)}'),
     };
   }
+
+  /// The server's short error code (`invalid_request`, ...) for the diagnostic detail; anything that is not a plain code is dropped.
+  static String _errorCode(Object? e) => e is String && RegExp(r'^[a-z_]{1,40}$').hasMatch(e) ? ' $e' : '';
 
   Future<void> _exchangeCode(String code, PkceSession p) async {
     final res = await _post({

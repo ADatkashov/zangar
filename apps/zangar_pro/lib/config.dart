@@ -9,13 +9,17 @@ import 'package:zangar_identity/zangar_identity.dart';
 class AppConfig {
   AppConfig._();
 
-  /// The DEV realm issuer, for explicit `--dart-define=ZANGAR_ISSUER=...` builds (CI does this).
-  static const devIssuer = 'https://zangar-identity-dev.onrender.com/realms/zangar-dev';
   static const issuer = String.fromEnvironment('ZANGAR_ISSUER');
   static const environmentLabel = String.fromEnvironment('ZANGAR_ENV');
 
+  /// The version shown in the profile: the Flutter build passes pubspec.yaml's (or `--build-name`).
+  static const version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.0');
+
   /// `zangar-pro`, redirect `zangar-pro://callback` (exactly as registered in the realm, no wildcard).
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.pro, issuer: issuer);
+
+  /// Public OIDC discovery document: probed before the first phone-code request so a sleeping Identity wakes up first.
+  static Uri? warmUpProbe() => issuer.isEmpty ? null : Uri.parse('$issuer/.well-known/openid-configuration');
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
 }

@@ -4,8 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_history_screen.dart';
-import 'queue_screen.dart' show actorLabel, eventActionLabel;
+import 'order_presentation.dart' show actorLabel, eventActionLabel;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// The partner-visible history of one order (`GET /partner/booking-requests/{id}/events`):
 /// actions with actor roles and times. Subjects and event details never reach this screen.
@@ -21,9 +22,18 @@ class HistorySection extends StatefulWidget {
   State<HistorySection> createState() => _HistorySectionState();
 }
 
-class _HistorySectionState extends State<HistorySection> {
+class _HistorySectionState extends State<HistorySection> with LiveReload<HistorySection> {
   List<OrderEvent>? _events;
   bool _failed = false;
+
+  @override
+  String get liveBookingId => widget.orderId;
+
+  @override
+  Future<void> liveReload() async {
+    final events = await widget.api.events(widget.orderId);
+    if (mounted) setState(() { _events = events; _failed = false; });
+  }
 
   @override
   void initState() {

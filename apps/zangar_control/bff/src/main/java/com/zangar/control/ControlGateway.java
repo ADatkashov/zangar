@@ -20,9 +20,14 @@ import org.springframework.web.bind.annotation.*;
 @org.springframework.context.annotation.Profile("!setup")
 @RestController
 class ControlGateway {
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    /** Stays below the Control app's cold-start deadline, so the browser still gets this gateway's answer. */
+    private static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(90);
+    private static final int MAX_BODY_BYTES = 1_048_576;
+
     private final String backend;
-    private final JwtDecoder decoder;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+    private final ControlAccess access;
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER).build();
 
     @Bean static JwtDecoder controlDecoder(@Value("${control.issuer}") String issuer) {
@@ -33,29 +38,12 @@ class ControlGateway {
 
     ControlGateway(@Value("${control.backend}") String backend, JwtDecoder decoder) {
         this.backend = ControlWeb.https(backend, true);
-        this.decoder = decoder;
-    }
-
-    private boolean allowed(OAuth2AuthorizedClient client) {
-        if (client == null) return false;
-        try {
-            Jwt token = decoder.decode(client.getAccessToken().getTokenValue());
-            List<String> roles = token.getClaimAsStringList("roles");
-            return token.getSubject() != null && !token.getSubject().isBlank()
-                    && token.getSubject().equals(client.getPrincipalName())
-                    && "Bearer".equals(token.getClaimAsString("typ"))
-                    && token.getExpiresAt() != null && token.getExpiresAt().isAfter(java.time.Instant.now())
-                    && "zangar-control-web".equals(token.getClaimAsString("azp"))
-                    && token.getAudience() != null && token.getAudience().containsAll(List.of("zangar-api", "zangar-control-api"))
-                    && roles != null && roles.contains("control");
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
+        this.access = new ControlAccess(decoder);
     }
 
     @GetMapping("/control/session")
     ResponseEntity<Void> session(@RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized, CsrfToken csrf) {
-        if (!allowed(authorized)) return ResponseEntity.status(403).build();
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-CSRF-TOKEN", csrf.getToken()).build();
     }
 
@@ -63,21 +51,21 @@ class ControlGateway {
             method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
     ResponseEntity<byte[]> forward(HttpServletRequest request,
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
-        if (!allowed(authorized)) return ResponseEntity.status(403).build();
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
         String path = request.getRequestURI();
         if (!path.matches("/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)")) {
             return ResponseEntity.badRequest().build();
         }
         String query = request.getQueryString();
         try {
-            byte[] body = request.getInputStream().readNBytes(1_048_577);
-            if (body.length > 1_048_576) return ResponseEntity.status(413).build();
+            byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+            if (body.length > MAX_BODY_BYTES) return ResponseEntity.status(413).build();
             if (body.length > 0 && (request.getContentType() == null
                     || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType())))) {
                 return ResponseEntity.status(415).build();
             }
             var builder = HttpRequest.newBuilder(URI.create(backend + path + (query == null ? "" : "?" + query)))
-                    .timeout(Duration.ofSeconds(90)).header("Accept", "application/json")
+                    .timeout(UPSTREAM_TIMEOUT).header("Accept", "application/json")
                     .header("Authorization", "Bearer " + authorized.getAccessToken().getTokenValue());
             if (body.length > 0) builder.header("Content-Type", "application/json");
             for (String name : List.of("Idempotency-Key", "If-Match", "Accept-Language")) {

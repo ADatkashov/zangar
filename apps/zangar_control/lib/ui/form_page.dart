@@ -1,0 +1,47 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../shell/unsaved_guard.dart';
+
+/// Full-page host for the create/edit forms (the references show them as pages
+/// with a back arrow inside the shell, not as bottom sheets). Pops with the
+/// form's own result (`true` = saved).
+///
+/// [isDirty] is for forms that keep state outside text fields and switches.
+Future<bool?> pushFormPage(BuildContext context, Widget form, {bool Function()? isDirty}) =>
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => UnsavedChangesGuard(isDirty: isDirty, child: _FormPage(form: form))),
+    );
+
+class _FormPage extends StatelessWidget {
+  const _FormPage({required this.form});
+  final Widget form;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    key: const Key('form-back'),
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(false),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: form),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}

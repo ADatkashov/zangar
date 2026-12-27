@@ -1,9 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/models.dart';
 import 'ids.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
+import 'thread_bubbles.dart';
 
 typedef ThreadLoader = Future<List<ThreadMsg>> Function();
 typedef ThreadPoster = Future<void> Function(String messageId, String body);
@@ -16,10 +20,17 @@ class ThreadView extends StatefulWidget {
     required this.load,
     required this.post,
     this.readOnly = false,
+    this.header,
+    this.titleKey = 'thread',
   });
   final ThreadLoader load;
   final ThreadPoster post;
   final bool readOnly;
+  final String titleKey;
+
+  /// When set, the view fills its parent (ref 79): [header] and the messages scroll
+  /// and the composer stays pinned to the bottom edge.
+  final Widget? header;
 
   @override
   State<ThreadView> createState() => _ThreadViewState();
@@ -58,11 +69,23 @@ class _ThreadViewState extends State<ThreadView> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e;
-        _loading = false;
-      });
+      showRefreshFailed(context, e, _messages);
+      _error = e;
+      setState(() => _loading = false);
     }
+  }
+
+  /// New messages from the other side appear without a skeleton; the composer's text is never touched.
+  Future<void> _refresh() async {
+    if (_loading || _sending) return;
+    final m = await widget.load();
+    if (!mounted || _loading || _sending) return;
+    final shown = _messages;
+    if (shown != null && shown.length == m.length && (m.isEmpty || shown.last.id == m.last.id)) return;
+    setState(() {
+      _messages = m;
+      _error = null;
+    });
   }
 
   Future<void> _send() async {
@@ -85,85 +108,106 @@ class _ThreadViewState extends State<ThreadView> {
     }
   }
 
-  String _authorLabel(Strings s, String role) => switch (role) {
-    'pro' => s['you'],
-    'control' => s['supportName'],
-    _ => s['customer'],
-  };
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: const {RealtimeTopics.chat}, onRefresh: _refresh, child: _thread(context));
+
+  Widget _thread(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final header = widget.header;
+    Widget wrap(Widget body) => header == null
+        ? body
+        : ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: [
+              header,
+              const SizedBox(height: ZSpace.md),
+              body,
+            ],
+          );
     if (_loading && _messages == null) {
-      return const Padding(
-        padding: EdgeInsets.all(ZSpace.md),
-        child: ZSkeleton(height: 72),
+      return wrap(
+        const Padding(
+          padding: EdgeInsets.all(ZSpace.md),
+          child: ZSkeleton(height: 72),
+        ),
       );
     }
     if (_error != null && _messages == null) {
-      return ZErrorState(
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
+      return wrap(
+        ProLoadErrorState(error: _error!, onRetry: _load),
       );
     }
     final messages = _messages ?? const <ThreadMsg>[];
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s[widget.titleKey], style: t.titleSmall),
+        const SizedBox(height: ZSpace.sm),
+        if (messages.isEmpty)
+          Text(s['threadEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
+        else
+          ThreadBubbles(messages: messages),
+      ],
+    );
+    if (header != null) {
+      return Column(
+        children: [
+          Expanded(child: wrap(list)),
+          if (!widget.readOnly)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ZSpace.md,
+                  ZSpace.xs,
+                  ZSpace.md,
+                  ZSpace.sm,
+                ),
+                child: _composer(s),
+              ),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s['thread'], style: t.titleSmall),
-        const SizedBox(height: ZSpace.sm),
-        if (messages.isEmpty)
-          Text(
-            s['threadEmpty'],
-            style: t.bodyMedium?.copyWith(color: z.muted),
-          )
-        else
-          for (final m in messages)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                key: Key('thread-msg-${m.id}'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_authorLabel(s, m.authorRole)} · ${formatWhen(s.lang, m.createdAt)}',
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(m.body, style: t.bodyMedium),
-                  ],
-                ),
-              ),
-            ),
+        list,
         if (!widget.readOnly) ...[
           const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('thread-input'),
-                  controller: _controller,
-                  decoration: InputDecoration(labelText: s['writeMessage']),
-                  onSubmitted: (_) => _send(),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: FilledButton(
-                  key: const Key('thread-send'),
-                  onPressed: _sending ? null : _send,
-                  child: Text(_sending ? '…' : s['send']),
-                ),
-              ),
-            ],
-          ),
+          _composer(s),
         ],
       ],
     );
   }
+
+  Widget _composer(Strings s) => Row(
+    children: [
+      Expanded(
+        child: TextField(
+          key: const Key('thread-input'),
+          controller: _controller,
+          inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+          decoration: InputDecoration(hintText: s['writeMessage']),
+          onSubmitted: (_) => _send(),
+        ),
+      ),
+      const SizedBox(width: ZSpace.sm),
+      IconButton.filled(
+        key: const Key('thread-send'),
+        tooltip: s['threadSend'],
+        onPressed: _sending ? null : _send,
+        icon: _sending
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.send_rounded),
+      ),
+    ],
+  );
 }

@@ -1,14 +1,6 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import com.zangar.homeservices.booking.PhotoStorage;
+import com.zangar.homeservices.media.domain.PhotoStorage;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +18,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The customer's order management against real PostgreSQL: list, tabs, search, paging, history, documents, review and isolation. */
 @SpringBootTest
@@ -54,7 +53,7 @@ class OrdersApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
-    @Autowired com.zangar.homeservices.booking.BookingService bookings;
+    @Autowired com.zangar.homeservices.booking.application.BookingExpiry bookings;
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
@@ -524,6 +523,11 @@ class OrdersApiTest extends IntegrationBase {
         assertThat(found.get("partnerName").asText()).isNotBlank();
         assertThat(found.has("consumerSubject")).isFalse();
         String queue = "/api/v1/control/reviews";
+        mvc.perform(get(queue + "/" + rid).with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(queue + "/" + rid + "/publication").with(BookingApiTest.as(j.client(), "consumer"))
+                .contentType("application/json").content("{\"published\":true}"))
+                .andExpect(status().isForbidden());
         String number = found.get("orderNumber").asText();
         mvc.perform(get(queue).param("q", number).param("rating", "4").param("limit", "1").with(BookingApiTest.control()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(rid));

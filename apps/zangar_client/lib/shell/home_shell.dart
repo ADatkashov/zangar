@@ -62,6 +62,8 @@ class _HomeShellState extends State<HomeShell> {
       return;
     }
     if (_tab == i) return;
+    // The photo link is short-lived: refresh it whenever the profile is opened.
+    if (i == 3) ShellScope.of(context).profile.reloadDetails();
     if (_tab == 1) FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       if (i == 1) {
@@ -78,9 +80,12 @@ class _HomeShellState extends State<HomeShell> {
     final home = ShellScope.of(context).home;
     final api = BookingScope.of(context).api;
     return PopScope(
-      canPop: _tab != 1,
+      // Android Back / iOS swipe: only Home is the root where the OS may close the app; the Catalog returns to the tab it
+      // was opened from, Orders and Profile return to Home. (Pushed routes above the shell are popped by the Navigator first.)
+      canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _tab == 1) _go(_beforeCatalog);
+        if (didPop) return;
+        _go(_tab == 1 ? _beforeCatalog : 0);
       },
       child: Scaffold(
         backgroundColor: ZHomeColors.of(context).page,
@@ -103,7 +108,7 @@ class _HomeShellState extends State<HomeShell> {
                   listenable: home,
                   builder: (context, _) => CatalogTab(
                     repository: api is CatalogRepository ? api as CatalogRepository : null,
-                    city: home.data?.city.slug,
+                    city: home.citySlug,
                     onBack: () => _go(_beforeCatalog),
                     home: home,
                     request: _request,

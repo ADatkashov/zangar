@@ -56,26 +56,43 @@ class NotificationCenter extends ChangeNotifier {
   NotificationFeed _feed = const NotificationFeed(unread: 0, items: []);
   bool _loading = false;
   bool _failed = false;
+  bool _loaded = false;
+  bool _again = false;
+  int _session = 0; // bumped by clear(): a late answer of a previous account is dropped
 
   int get unread => _feed.unread;
   List<AppNotification> get items => _feed.items;
-  bool get loading => _loading;
+  /// The first load only: a later re-read is silent.
+  bool get loading => _loading && !_loaded;
+
   bool get loadFailed => _failed;
 
+  /// A call while a load runs makes that load ask once more, so no change is missed.
   Future<void> load() async {
     final remote = _remote;
-    if (remote == null || _loading) return;
-    _loading = true;
-    notifyListeners();
-    try {
-      _feed = await remote.notifications();
-      _failed = false;
-    } on Object {
-      _failed = true;
-    } finally {
-      _loading = false;
-      notifyListeners();
+    if (remote == null) return;
+    if (_loading) {
+      _again = true;
+      return;
     }
+    _loading = true;
+    final session = _session;
+    notifyListeners();
+    do {
+      _again = false;
+      try {
+        final feed = await remote.notifications();
+        if (session != _session) return;
+        _feed = feed;
+        _failed = false;
+        _loaded = true;
+      } on Object {
+        if (session != _session) return;
+        _failed = true;
+      }
+    } while (_again);
+    _loading = false;
+    notifyListeners();
   }
 
   /// Marks everything as read on the server first; the badge clears only after the server accepted it.
@@ -95,6 +112,9 @@ class NotificationCenter extends ChangeNotifier {
   }
 
   void clear() {
+    _session++;
+    _loading = false;
+    _loaded = false;
     _feed = const NotificationFeed(unread: 0, items: []);
     _failed = false;
     notifyListeners();

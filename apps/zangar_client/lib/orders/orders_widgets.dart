@@ -1,9 +1,9 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show networkImage;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
 import 'orders_models.dart';
@@ -133,8 +133,7 @@ class OrdersTabs extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       gradient: t == current ? const LinearGradient(colors: ordersGradient) : null,
-                      color: t == current ? null : c.card,
-                      border: t == current ? null : Border.all(color: c.cardBorder),
+                      color: t == current ? null : c.tile,
                       borderRadius: BorderRadius.circular(u(46)),
                     ),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -221,7 +220,7 @@ class StageTrack extends StatelessWidget {
 /// One order in the list (screen №8).
 /// Remaining decision time (server deadline, B1) as "Остаётся 24:10"; expired reads as expired.
 String _decisionCountdownText(Strings s, DateTime deadline) {
-  final remaining = deadline.difference(DateTime.now());
+  final remaining = deadline.difference(CityTime.now());
   if (remaining.isNegative || remaining == Duration.zero) return s['orDecisionExpired'];
   final mm = remaining.inMinutes.toString().padLeft(2, '0');
   final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
@@ -250,23 +249,22 @@ class OrderCardView extends StatelessWidget {
         label: '${s['orNumber'].replaceAll('{n}', o.orderNumber)}, ${statusText(s, o.status)}, ${o.serviceTitle}',
         child: Material(
           color: c.card,
+          clipBehavior: Clip.antiAlias,
           borderRadius: BorderRadius.circular(u(40)),
           child: InkWell(
             key: Key('order-card-${o.id}'),
             borderRadius: BorderRadius.circular(u(40)),
             onTap: onOpen,
             child: Ink(
-              padding: EdgeInsets.all(u(32)),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  width: double.infinity,
+                Container(
+                  width: double.infinity, color: c.accentSoft.withValues(alpha: 0.45), padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(18)),
                   child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: u(16), runSpacing: u(8), children: [
-                    Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.hint)),
-                    OrderStatusBadge(status: o.status),
+                    Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), style: zHomeText(size: u(30), weight: FontWeight.w600, color: c.hint)), OrderStatusBadge(status: o.status),
                   ]),
                 ),
-                SizedBox(height: u(22)),
+                Padding(padding: EdgeInsets.fromLTRB(u(32), u(22), u(32), u(32)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(u(26)),
@@ -312,7 +310,7 @@ class OrderCardView extends StatelessWidget {
                   else
                     Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: u(12), runSpacing: u(6), children: [
                       Text('${s['orYourRating']}:', style: zHomeText(size: u(26), color: c.hint)),
-                      Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 1; i <= 5; i++) Icon(i <= o.review!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(36), color: const Color(0xFFF5A623))]),
+                      Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 1; i <= 5; i++) Icon(i <= o.review!.rating ? Icons.star_rounded : Icons.star_outline_rounded, size: u(36), color: refStar)]),
                       Text(o.review!.published ? s['orReviewPublished'] : s['orReviewPending'], style: zHomeText(size: u(24), color: c.hint)),
                     ]),
                 ],
@@ -332,6 +330,7 @@ class OrderCardView extends StatelessWidget {
                       child: Text(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason'), style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink, height: 1.3)),
                     ),
                 ],
+              ])),
               ]),
             ),
           ),
@@ -454,7 +453,7 @@ class StarRating extends StatelessWidget {
             onTap: () => onChanged(i),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(110), color: i <= value ? const Color(0xFFF5A623) : ZHomeColors.of(context).dotIdle),
+              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? refStar : ZHomeColors.of(context).dotIdle),
             ),
           ),
         ),

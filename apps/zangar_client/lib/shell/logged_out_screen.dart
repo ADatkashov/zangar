@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 
 /// Shown right after a real sign-out ("До новых встреч!", ref 46): sign in again, register
@@ -28,14 +29,14 @@ class LoggedOutScreen extends StatelessWidget {
         children: [
           Positioned(top: -90, right: -70, width: 260, height: 260, child: DecoratedBox(decoration: BoxDecoration(color: h.tile.withValues(alpha: 0.7), shape: BoxShape.circle))),
           Positioned(top: 190, left: -130, width: 180, height: 180, child: DecoratedBox(decoration: BoxDecoration(color: h.tile.withValues(alpha: 0.5), shape: BoxShape.circle))),
-          const Positioned(left: 0, right: 0, bottom: 0, height: 190, child: CustomPaint(painter: _SkylinePainter())),
+          const Positioned(left: 0, right: 0, bottom: 0, height: 240, child: CustomPaint(painter: _SkylinePainter())),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
                   const Spacer(flex: 3),
-                  const _FourPetalMark(size: 92),
+                  const _FourPetalMark(size: 84),
                   const SizedBox(height: 28),
                   Text(s['loggedOutTitle'], key: const Key('logged-out-title'), textAlign: TextAlign.center, style: zHomeText(size: 32, weight: FontWeight.w800, color: h.ink, height: 1.15)),
                   const SizedBox(height: 12),
@@ -49,7 +50,7 @@ class LoggedOutScreen extends StatelessWidget {
                       height: 56,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
+                        gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: refCtaGradient),
                         borderRadius: BorderRadius.circular(28),
                       ),
                       child: Row(
@@ -79,7 +80,9 @@ class LoggedOutScreen extends StatelessWidget {
                     key: const Key('logged-out-guest'),
                     onTap: onContinueAsGuest,
                     borderRadius: BorderRadius.circular(12),
-                    child: Padding(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -90,8 +93,9 @@ class LoggedOutScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    ),
                   ),
-                  const Spacer(flex: 4),
+                  const Spacer(flex: 7),
                 ],
               ),
             ),
@@ -124,7 +128,7 @@ class _FourPetalMark extends StatelessWidget {
           petal(0, 0, const Color(0xFF7C3AED)),
           petal(size - d, 0, const Color(0xFFB79CFF)),
           petal(0, size - d, const Color(0xFFA855F7)),
-          petal(size - d, size - d, const Color(0xFF6D28D9)),
+          petal(size - d, size - d, refViolet),
         ],
       ),
     );

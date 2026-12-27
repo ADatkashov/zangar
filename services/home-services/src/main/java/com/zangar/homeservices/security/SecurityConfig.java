@@ -1,7 +1,6 @@
 package com.zangar.homeservices.security;
 
-import tools.jackson.databind.ObjectMapper;
-import com.zangar.homeservices.onboarding.BusinessEntitlements;
+import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import com.zangar.homeservices.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collection;
@@ -21,11 +20,12 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.ObjectMapper;
 
 /** Deny-by-default, stateless resource server with local JWT validation (OIDC JWKS). */
 @Configuration
@@ -52,11 +52,14 @@ public class SecurityConfig {
                 // Guest mode: public catalog reads are anonymous (GET only). A valid consumer token still
                 // personalizes them (favourite flags, profile city); personal endpoints stay authenticated.
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
-                        "/api/v1/me/home", "/api/v1/me/catalog/**", "/api/v1/me/geo/**",
+                        "/api/v1/me/home", "/api/v1/me/home/sections/*", "/api/v1/me/catalog/**", "/api/v1/me/geo/**",
                         "/api/v1/services", "/api/v1/services/*", "/api/v1/categories").permitAll()
                 // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
                 // the handler is the authentication. Permitted for this path only.
                 .requestMatchers("/api/v1/payments/webhooks/**").permitAll()
+                // Realtime handshake: browsers cannot send a header on it, so the token is checked on the STOMP
+                // CONNECT frame; a socket that does not sign in is closed (ADR-021).
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/ws").permitAll()
                 // Control API (ADR-008): the audience `zangar-control-api` is required IN ADDITION to the role `control`
                 // (@PreAuthorize on each endpoint). A token that only carries `zangar-api` never reaches a control endpoint.
                 .requestMatchers("/api/v1/control/**").access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
@@ -106,7 +109,8 @@ public class SecurityConfig {
         return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", message, null));
     }
 
-    private static JwtAuthenticationConverter converter(BusinessEntitlements entitlements) {
+    /** Also used by the realtime channel, so a socket gets exactly the authorities a REST call would. */
+    public static JwtAuthenticationConverter converter(BusinessEntitlements entitlements) {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
         c.setJwtGrantedAuthoritiesConverter(jwt -> {
             Collection<GrantedAuthority> authorities = roles(jwt);

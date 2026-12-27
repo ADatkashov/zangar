@@ -1,4 +1,5 @@
 import '../checkout/checkout_api.dart' show PhotoTicket;
+import 'package:zangar_design/zangar_design.dart';
 
 /// Which thread a screen is showing: a dispute of one order, or one support request.
 sealed class ThreadRef {
@@ -82,17 +83,7 @@ class ThreadMessage {
   );
 }
 
-DateTime _wall(String iso) {
-  final m = RegExp(r'^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)').firstMatch(iso);
-  if (m == null) throw FormatException('bad time: $iso');
-  return DateTime(
-    int.parse(m[1]!),
-    int.parse(m[2]!),
-    int.parse(m[3]!),
-    int.parse(m[4]!),
-    int.parse(m[5]!),
-  );
-}
+DateTime _wall(String iso) => CityTime.parse(iso);
 
 /// Server side of the dispute and support threads (Home Services API 1.27.0, Flyway V22).
 /// Implemented by the HTTP backend; failures are `BookingApiException`s.

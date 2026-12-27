@@ -10,7 +10,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
 
-import 'ui_test.dart' show FakeApi, job;
+import 'support/fake_jobs.dart' show FakeApi, job;
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -81,12 +81,24 @@ void main() {
           });
         }
 
-        await capture('jobs');
-        await t.tap(find.byKey(const Key('job-new')));
-        await capture('assigned');
-        await t.tap(find.byType(BackButton));
+        Future<void> tap(String key) async {
+          final target = find.byKey(Key(key));
+          expect(target, findsOneWidget);
+          await t.ensureVisible(target);
+          await t.pumpAndSettle();
+          await t.tap(target);
+          await t.pumpAndSettle();
+        }
+
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('job-work')));
+        await tap('tab-orders');
+        await capture('jobs');
+        await tap('job-new');
+        expect(find.byKey(const Key('job-back')), findsOneWidget);
+        await capture('assigned');
+        await tap('job-back');
+        await tap('job-work');
+        expect(find.byKey(const Key('job-back')), findsOneWidget);
         await capture('in-progress');
       },
     );

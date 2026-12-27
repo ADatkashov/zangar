@@ -371,3 +371,15 @@ clarification" are not counted as work in the queue.
   (emulator default); RU/KK device captures still owed.
 - Previous batches: full-plan batch 91 passed / 2 skipped at its merge (PR #229); violet accent (PR #232) added the
   theme test (92 passed then). 72-plan reconciliation: `design/business/IMPLEMENTATION_STATUS.md`.
+
+Partner finance report — lib/ui/finance.dart opens from Overview with the HTTP API. Captured orders and net accruals by period. No transfer confirmation. See docs/payments/evidence/partner-light.png and partner-dark.png. Device verification pending.
+
+Direct Payment Mode (ADR 019, contract `docs/payments/DIRECT_PAYMENT.md`, 2026-12-25): payment card on a completed order
+(confirm with amount and method, reject with reason, manual returns, history), payments list with status filters and totals with
+commission 0% (`lib/ui/payments_screen.dart`; it replaces the finance report in direct mode, `finance.dart` remains for
+`mode=online`), payment methods and specialist confirmation rights (`lib/ui/payment_settings_screen.dart`), six payment events in
+RU/KK/EN. OWNER/MANAGER only; OWNER edits settings. Wire and widget tests against a contract fake (`test/payments_test.dart`);
+not run against a live backend or a device.
+
+## Realtime deviation, 2026-12-27
+Refs 18/24 (order screen) have no location card. While the master shares position an extra card shows the update time, accuracy and «Show on map» (external map). Not screenshot-compared; status unchanged.

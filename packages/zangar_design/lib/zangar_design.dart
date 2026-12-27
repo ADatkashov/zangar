@@ -2,8 +2,11 @@
 library;
 
 export 'src/checkout/checkout_components.dart';
+export 'src/city_time.dart';
+export 'src/clipboard.dart';
 export 'src/components.dart';
 export 'src/evidence_photos.dart';
+export 'src/haptics.dart';
 export 'src/home/banner_art.dart';
 export 'src/home/home_components.dart';
 export 'src/home/home_icons.dart';
@@ -11,7 +14,9 @@ export 'src/home/home_tokens.dart';
 export 'src/home/zangar_gem.dart';
 export 'src/home/zangar_logo.dart';
 export 'src/home/zangar_sparkle.dart';
+export 'src/home/zangar_splash_backdrop.dart';
 export 'src/home/zangar_waves.dart';
+export 'src/ios_adaptations.dart';
 export 'src/service/service_components.dart';
 export 'src/notifications_view.dart';
 export 'src/states.dart';

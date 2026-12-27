@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/scope.dart';
@@ -25,6 +26,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
   bool _failed = false;
   bool _busy = false;
   bool _started = false;
+  int _seq = 0;
 
   @override
   void didChangeDependencies() {
@@ -35,13 +37,20 @@ class _EstimateScreenState extends State<EstimateScreen> {
     }
   }
 
-  Future<void> _load() async {
-    setState(() => _failed = false);
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _failed = false);
+    final seq = ++_seq;
     try {
       final d = await OrdersScope.of(context).api.estimateDocument(widget.orderId, lang: Strings.of(context).lang);
-      if (mounted) setState(() => _doc = d);
+      if (mounted && seq == _seq) {
+        setState(() {
+          _doc = d;
+          _missing = false;
+          _failed = false;
+        });
+      }
     } on BookingApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent || seq != _seq) return;
       setState(() {
         if (e.status == 404) {
           _missing = true;
@@ -50,7 +59,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
         }
       });
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && !silent && seq == _seq) setState(() => _failed = true);
     }
   }
 
@@ -99,7 +108,9 @@ class _EstimateScreenState extends State<EstimateScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final waiting = _doc?.lines.any((l) => l.status == 'proposed') ?? false;
-    return Scaffold(
+    return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: widget.orderId, onRefresh: () async {
+      if (!_busy) await _load(silent: true);
+    }, child: Scaffold(
       key: const Key('estimate-screen'),
       backgroundColor: c.page,
       body: LayoutBuilder(builder: (context, box) {
@@ -149,7 +160,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
           }),
         );
       }),
-    );
+    ));
   }
 }
 

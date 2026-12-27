@@ -1,22 +1,24 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-
 import '../checkout/address_map.dart';
 import '../checkout/checkout_api.dart' show GeoCity, GeoPlace;
 import '../checkout/scope.dart';
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../service_area.dart';
 import '../ui/components.dart';
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
+import 'address_menu.dart';
 import 'scope.dart';
-
+import '../ui/unsaved_guard.dart';
 /// Saved addresses of the account (refs 19/33): label cards, a map preview of the address
 /// with a point, and a map-first add/edit form. The server (`/api/v1/me/addresses`) is the
 /// source of truth; this phone keeps a cache. There is no primary-address concept in the
 /// contract, so the reference's selected-primary state and toggle are not faked.
 class AddressesScreen extends StatefulWidget {
   const AddressesScreen({super.key});
-
   @override
   State<AddressesScreen> createState() => _AddressesScreenState();
 }
@@ -94,7 +96,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: u(37)),
                             child: Container(
-                              decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+                              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder)),
                               child: InkWell(
                                 key: const Key('address-pick-on-map'),
                                 borderRadius: BorderRadius.circular(u(32)),
@@ -105,7 +107,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                     children: [
                                       Icon(Icons.location_on_outlined, size: u(48), color: c.accent),
                                       SizedBox(width: u(20)),
-                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink))),
+                                      Expanded(child: Text(s['addressPickOnMap'], style: zHomeText(size: u(30), weight: FontWeight.w500, color: c.ink))),
                                       Icon(Icons.chevron_right_rounded, size: u(40), color: c.hint),
                                     ],
                                   ),
@@ -198,21 +200,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                key: Key('address-menu-${a.id}'),
-                icon: Icon(Icons.more_horiz_rounded, size: u(44), color: c.hint),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _openForm(context, a);
-                  } else if (value == 'delete') {
-                    _delete(context, a);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(key: Key('address-edit-${a.id}'), value: 'edit', child: Text(s['editAddress'])),
-                  PopupMenuItem(key: Key('address-delete-${a.id}'), value: 'delete', child: Text(s['delete'])),
-                ],
-              ),
+              AddressMenu(a, onEdit: () => _openForm(context, a), onDelete: () => _delete(context, a)),
             ],
           ),
         ),
@@ -344,8 +332,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   }
 
   Future<void> _loadCity() async {
-    final slug = ShellScope.of(context).home.data?.city.slug ?? 'almaty';
-    final api = CheckoutScope.of(context).api;
+    final (home, api) = (ShellScope.of(context).home, CheckoutScope.of(context).api);
+    final slug = await home.knownCity() ?? defaultCitySlug;
     try {
       final city = await api.cityBounds(slug);
       if (!mounted) return;
@@ -473,7 +461,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
-    return Scaffold(
+    return UnsavedChangesGuard(listenable: Listenable.merge([_street, _apt, _entrance, _floor, _comment]), dirty: () => !_busy && (_street.text != (widget.existing?.street ?? '') || _apt.text != (widget.existing?.apartment ?? '') || _entrance.text != (widget.existing?.entrance ?? '') || _floor.text != (widget.existing?.floor ?? '') || _comment.text != (widget.existing?.comment ?? '')), child: Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
         bottom: false,
@@ -499,8 +487,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               _fieldLabel(Icons.location_on_outlined, s['addressStreetLabel']),
                               SizedBox(height: u(16)),
                               _field(
-                                key: const Key('address-street'),
-                                controller: _street,
+                                key: const Key('address-street'), controller: _street, limit: 200,
                                 errorText: _streetMissing ? s['streetRequired'] : null,
                                 onChanged: (v) {
                                   if (v != _programmaticStreet) _streetEdited = true;
@@ -511,11 +498,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(child: _miniField(u, icon: Icons.apartment_rounded, label: s['apartment'], fieldKey: const Key('address-apartment'), controller: _apt)),
+                                  Expanded(child: _miniField(u, icon: Icons.apartment_rounded, label: s['apartment'], fieldKey: const Key('address-apartment'), controller: _apt, limit: 20)),
                                   SizedBox(width: u(18)),
-                                  Expanded(child: _miniField(u, icon: Icons.door_front_door_outlined, label: s['coEntrance'], fieldKey: const Key('address-entrance'), controller: _entrance)),
+                                  Expanded(child: _miniField(u, icon: Icons.door_front_door_outlined, label: s['coEntrance'], fieldKey: const Key('address-entrance'), controller: _entrance, limit: 20)),
                                   SizedBox(width: u(18)),
-                                  Expanded(child: _miniField(u, icon: Icons.layers_outlined, label: s['coFloor'], fieldKey: const Key('address-floor'), controller: _floor)),
+                                  Expanded(child: _miniField(u, icon: Icons.layers_outlined, label: s['coFloor'], fieldKey: const Key('address-floor'), controller: _floor, limit: 20)),
                                 ],
                               ),
                               SizedBox(height: u(30)),
@@ -534,10 +521,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                                 ],
                               ),
                               SizedBox(height: u(16)),
-                              _field(key: const Key('address-comment'), controller: _comment),
+                              _field(key: const Key('address-comment'), controller: _comment, limit: 300),
                               if (_failed) ...[
                                 SizedBox(height: u(18)),
-                                Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: const Color(0xFFD92D20), height: 1.3)),
+                                Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
                               ],
                               SizedBox(height: u(36)),
                               GradientPill(key: const Key('address-save'), label: s['saveAddress'], busy: _busy, onPressed: _busy ? null : _save),
@@ -553,7 +540,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           );
         }),
       ),
-    );
+    ));
   }
 
   Widget _header(Strings s) {
@@ -570,7 +557,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               key: const Key('checkout-back'),
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent)),
+              child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent))),
             ),
           ),
           Expanded(
@@ -653,9 +640,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     style: zHomeText(size: u(29), color: c.ink),
                     decoration: InputDecoration(
                       hintText: s['addressSearchHint'],
-                      hintStyle: zHomeText(size: u(29), color: c.hint),
-                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: c.hint),
-                      border: InputBorder.none,
+                      hintStyle: zHomeText(size: u(29), color: c.ink),
+                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: c.accent),
+                      border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                       contentPadding: EdgeInsets.symmetric(vertical: u(22)),
                     ),
                   ),
@@ -710,7 +697,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     );
   }
 
-  Widget _miniField(double Function(double) u, {required IconData icon, required String label, required Key fieldKey, required TextEditingController controller}) {
+  Widget _miniField(double Function(double) u, {required IconData icon, required String label, required Key fieldKey, required TextEditingController controller, required int limit}) {
     final c = ZHomeColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,24 +710,24 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           ],
         ),
         SizedBox(height: u(14)),
-        _field(key: fieldKey, controller: controller),
+        _field(key: fieldKey, controller: controller, limit: limit),
       ],
     );
   }
 
-  Widget _field({required Key key, required TextEditingController controller, String? errorText, ValueChanged<String>? onChanged}) {
+  Widget _field({required Key key, required TextEditingController controller, required int limit, String? errorText, ValueChanged<String>? onChanged}) {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     return TextField(
       key: key,
-      controller: controller,
+      controller: controller, inputFormatters: [LengthLimitingTextInputFormatter(limit)],
       onChanged: onChanged,
       style: zHomeText(size: u(30), color: c.ink, height: 1.25),
       decoration: InputDecoration(
         filled: true,
         fillColor: c.card,
         errorText: errorText,
-        errorStyle: zHomeText(size: u(25), color: const Color(0xFFD92D20)),
+        errorStyle: zHomeText(size: u(25), color: refDanger),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.cardBorder, width: 1.2)),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.cardBorder, width: 1.2)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide(color: c.accent, width: 1.6)),

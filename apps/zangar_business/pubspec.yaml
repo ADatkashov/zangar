@@ -30,22 +30,33 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   flutter_web_auth_2: ^6.1.0
   flutter_secure_storage: ^11.2.0
-  http: ^1.6.0
+  http: ^1.7.0
   image_picker: ^1.2.2
   url_launcher: ^6.3.2
+  zangar_app_lock:
+    path: ../../packages/zangar_app_lock
+  zangar_device:
+    path: ../../packages/zangar_device
   zangar_design:
     path: ../../packages/zangar_design
   zangar_identity:
     path: ../../packages/zangar_identity
+  zangar_push:
+    path: ../../packages/zangar_push
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  zangar_realtime:
+    path: ../../packages/zangar_realtime
+  # External navigators (2GIS, Google, Yandex, Apple) through public deep links.
+  zangar_maps_launcher:
+    path: ../../packages/zangar_maps_launcher
   # Owner's KUNDE Maps Flutter SDK (separate repo, ADR-010): map view over the
   # self-hosted PMTiles stack, configured by dart-define URLs with DEV defaults
   # and no API key in mobile builds. Pinned by commit; bump deliberately.

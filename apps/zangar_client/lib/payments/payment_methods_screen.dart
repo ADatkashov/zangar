@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'payment_brand.dart';
 import 'payment_history_screen.dart';
@@ -85,7 +86,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       await _load();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _addFailed = true);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['payActionError'])));
     }
   }
 
@@ -118,7 +119,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(s['orLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
+                                Text(s['payLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
                                 SizedBox(height: u(24)),
                                 GradientPill(key: const Key('methods-retry'), label: s['retry'], compact: true, onPressed: _load),
                               ],
@@ -130,8 +131,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           else ...[
                             ...?_mainSection(s),
                             if (_methods!.any((m) => !m.isDefault)) ...[
-                              SizedBox(height: u(36)),
-                              Text(s['payOtherMethods'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
+                              SizedBox(height: u(28)),
+                              Text(s['payOtherMethods'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
                               SizedBox(height: u(20)),
                               Container(
                                 decoration: paymentCardDecoration(context),
@@ -174,6 +175,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           TextField(
                             key: const Key('method-brand'),
                             controller: _brand,
+                            inputFormatters: [LengthLimitingTextInputFormatter(40)],
                             style: zHomeText(size: u(29), color: c.ink),
                             decoration: InputDecoration(labelText: s['methodBrand'], labelStyle: zHomeText(size: u(27), color: c.hint)),
                           ),
@@ -189,7 +191,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           ),
                           if (_addFailed) ...[
                             SizedBox(height: u(12)),
-                            Text(s['payActionError'], style: zHomeText(size: u(27), color: const Color(0xFFD92D20))),
+                            Text(s['payActionError'], style: zHomeText(size: u(27), color: refDanger)),
                           ],
                           SizedBox(height: u(24)),
                           GradientPill(key: const Key('method-add'), label: s['addMethod'], busy: _busy, onPressed: _busy ? null : _add),
@@ -199,12 +201,12 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                           decoration: paymentCardDecoration(context),
                           child: InkWell(
                             key: const Key('methods-history'),
-                            borderRadius: BorderRadius.circular(u(32)),
+                            borderRadius: BorderRadius.circular(u(24)),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(builder: (_) => PaymentHistoryScreen(api: widget.api)),
                             ),
                             child: Padding(
-                              padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(26)),
+                              padding: EdgeInsets.symmetric(horizontal: u(26), vertical: u(18)),
                               child: Row(
                                 children: [
                                   Container(
@@ -245,7 +247,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     if (main == null) return null;
     final u = context.hpx;
     return [
-      Text(s['payMainMethod'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: ZHomeColors.of(context).ink)),
+      Text(s['payMainMethod'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: ZHomeColors.of(context).ink)),
       SizedBox(height: u(20)),
       _methodRow(main, highlighted: true),
     ];
@@ -256,11 +258,11 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     final c = ZHomeColors.of(context);
     return Container(
       key: ValueKey('method-${m.id}'),
-      padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(24)),
+      padding: EdgeInsets.symmetric(horizontal: u(26), vertical: u(18)),
       decoration: highlighted
           ? BoxDecoration(
               color: c.accent.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(u(32)),
+              borderRadius: BorderRadius.circular(u(24)),
               border: Border.all(color: c.accent, width: 1.6),
             )
           : null,
@@ -303,16 +305,16 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
+      padding: EdgeInsets.all(u(24)),
+      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: u(96),
-            height: u(96),
+            width: u(80),
+            height: u(80),
             decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
-            child: Icon(Icons.verified_user_outlined, size: u(52), color: c.accent),
+            child: Icon(Icons.verified_user_outlined, size: u(44), color: c.accent),
           ),
           SizedBox(width: u(24)),
           Expanded(

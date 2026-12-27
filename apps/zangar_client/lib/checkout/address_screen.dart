@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -10,10 +9,11 @@ import 'address_map.dart';
 import 'checkout_api.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
-import 'confirm_screen.dart';
+import 'checkout_routes.dart';
+import 'confirm_screen.dart' show CheckoutConfirmScreen;
 import 'scope.dart';
 
-const checkoutAddressRoute = 'checkout/address';
+export 'checkout_routes.dart' show checkoutAddressRoute;
 
 /// Step 3: where the work is done. A real map (the pin stays in the centre, the user pans), search, saved addresses, manual entry.
 class CheckoutAddressScreen extends StatefulWidget {
@@ -76,7 +76,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
 
   void _next() {
     if (!_c.tryAddress()) {
-      HapticFeedback.selectionClick();
+      ZHaptics.error();
       return;
     }
     _c.clearSubmitError();
@@ -140,16 +140,19 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
           physics: _touchingMap ? const NeverScrollableScrollPhysics() : null,
           bar: ZCheckoutBar(label: s['coNext'], onPressed: _next),
           children: [
-            ZCheckoutSectionTitle(s['coAddressTitle']),
+            ZCheckoutSectionTitle(top: 22, s['coAddressTitle']),
             _mapArea(s, colors, u),
             SizedBox(height: u(24)),
-            ZPickerField(
-              key: const Key('checkout-address-field'),
-              icon: Icons.location_on_outlined,
-              text: _c.street.trim().isEmpty ? s['coAddressPlaceholder'] : _c.street,
-              placeholder: _c.street.trim().isEmpty,
-              onTap: _search,
-              errorText: problem == null ? null : s[problem],
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: u(37)),
+              child: ZPickerField(
+                key: const Key('checkout-address-field'),
+                icon: Icons.location_on_outlined,
+                text: _c.street.trim().isEmpty ? s['coAddressPlaceholder'] : _c.street,
+                placeholder: _c.street.trim().isEmpty,
+                onTap: _search,
+                errorText: problem == null ? null : s[problem],
+              ),
             ),
             switch (_c.place) {
               PlaceState.resolving => CheckoutNote(s['coResolving'], error: false),
@@ -158,8 +161,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
               _ => const SizedBox.shrink(),
             },
             if (_c.hasPoint && _c.city != null && !_c.city!.contains(_c.latitude!, _c.longitude!)) CheckoutNote(s['coAddressOutside']),
-            SizedBox(height: u(34)),
-            ZCheckoutSectionTitle(s['coEntranceFloorApt']),
+            ZCheckoutSectionTitle(top: 22, s['coEntranceFloorApt']),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(37)),
               child: _BorderlessFields(

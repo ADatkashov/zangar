@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -7,8 +8,9 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
+import 'package:zangar_pro/ui/pro_status_pill.dart';
 
-import 'ui_test.dart' show FakeApi, job;
+import 'support/fake_jobs.dart' show FakeApi, job;
 
 class _Browser implements AuthBrowser {
   @override
@@ -194,7 +196,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История пуста'), findsOneWidget);
+    expect(find.text('История заказов пуста'), findsOneWidget);
   });
 
   testWidgets(
@@ -218,12 +220,15 @@ void main() {
       expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
       Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), 200, scrollable: find.byType(Scrollable).first);
+      // The theme row sits above the help row: scroll back up to it.
+      await t.scrollUntilVisible(find.byKey(const Key('profile-theme')), -200, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.byKey(const Key('profile-theme')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-theme')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('profile')))).brightness,
@@ -235,6 +240,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('lang-confirm')));
+      await t.pumpAndSettle();
       expect(
         find.text('Settings'),
         findsNothing,
@@ -243,6 +250,8 @@ void main() {
       await t.tap(find.byKey(const Key('profile-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-kk')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
       expect(find.text('Көмек және қолдау'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 200, scrollable: find.byType(Scrollable).first);
@@ -279,6 +288,45 @@ void main() {
       expect(t.takeException(), isNull, reason: k);
     }
   });
+
+  testWidgets(
+    'schedule day badges are never truncated at 320/369/450 dp and 200 % text',
+    (t) async {
+      final now = CityTime.now();
+      final slot = DateTime(now.year, now.month, now.day, 9);
+      for (final (size, scale) in [
+        (const Size(369, 800), 1.0),
+        (const Size(450, 800), 1.0),
+        (const Size(320, 640), 1.0),
+        (const Size(320, 640), 2.0),
+      ]) {
+        final api = FakeApi([
+          job(
+            JobStatus.inProgress,
+            id: 'p',
+            slot: slot,
+            orderNumber: 'Z-100147',
+          ),
+          job(JobStatus.accepted, id: 'q', slot: slot, orderNumber: 'Z-100148'),
+        ]);
+        await shell(t, api, size: size, textScale: scale);
+        await tab(t, 'tab-schedule');
+        expect(t.takeException(), isNull, reason: '$size x$scale');
+        final pills = find.descendant(
+          of: find.byType(ProStatusPill),
+          matching: find.byType(Text),
+        );
+        expect(pills, findsAtLeastNWidgets(2));
+        for (final e in pills.evaluate()) {
+          final p = t.renderObject<RenderParagraph>(find.byWidget(e.widget));
+          // Wraps (no maxLines) and never ellipsizes the status label.
+          expect(p.maxLines, isNull, reason: '$size x$scale');
+          expect(p.overflow, isNot(TextOverflow.ellipsis));
+          expect(p.didExceedMaxLines, isFalse, reason: '$size x$scale');
+        }
+      }
+    },
+  );
 
   test('settings persist and ignore unknown values', () async {
     final store = InMemoryStore();

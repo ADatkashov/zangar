@@ -11,6 +11,9 @@ class AppSettings extends ChangeNotifier {
   static const languages = ['ru', 'kk', 'en'];
 
   final SecureStore? _store;
+
+  /// The backing store, shared with other non-secret preferences (the remembered navigator).
+  SecureStore? get store => _store;
   ThemeMode _theme = ThemeMode.system;
   Locale? _locale;
 

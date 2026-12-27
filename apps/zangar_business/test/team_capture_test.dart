@@ -1,10 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 
 import 'support/shot.dart';
-import 'ui_test.dart' show FakeApi;
+import 'order_fixtures.dart' show FakeApi;
 
 FakeApi referenceTeam() {
   const people = [
@@ -29,5 +30,40 @@ void main() {
   testWidgets('team statistics reference 52', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ref52', TeamStatsScreen(api: referenceTeam()),
         logical: const Size(400, 800));
+  });
+
+  testWidgets('employee actions reference 56', skip: !shotsEnabled, (t) async {
+    const active = Specialist(id: 's0', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник');
+    await captureScreen(t, 'employee_actions', EmployeeScreen(api: referenceTeam(), specialist: active), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-tab-actions')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 120);
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('employee deactivate sheet reference 56', skip: !shotsEnabled, (t) async {
+    const active = Specialist(id: 's0', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник');
+    await captureScreen(t, 'deactivate_employee', EmployeeScreen(api: referenceTeam(), specialist: active), settle: (t) async {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-tab-actions')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 120);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('employee-toggle')));
+      await t.pumpAndSettle();
+    });
+  });
+
+  testWidgets('employee profile tabs reference 56', skip: !shotsEnabled, (t) async {
+    const active = Specialist(id: 's0', name: 'Ерлан Ахметов', linked: true, active: true, specialtyRu: 'Сантехник');
+    for (final tab in ['info', 'schedule', 'orders', 'actions']) {
+      await captureScreen(t, 'employee_tab_$tab', EmployeeScreen(api: referenceTeam(), specialist: active), settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(Key('employee-tab-$tab')));
+        await t.pumpAndSettle();
+      });
+    }
   });
 }

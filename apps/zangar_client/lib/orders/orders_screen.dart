@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../shell/support_screen.dart';
 import '../ui/strings.dart';
@@ -124,7 +125,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     final c = OrdersScope.of(context).controller;
     final colors = ZHomeColors.of(context);
-    return ColoredBox(
+    return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, onRefresh: () async {
+      if (_entered) await _c?.sync();
+    }, child: ColoredBox(
       color: colors.page,
       child: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
@@ -145,7 +148,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           }),
         );
       }),
-    );
+    ));
   }
 
   Widget _body(BuildContext context, OrdersController c, Strings s) {

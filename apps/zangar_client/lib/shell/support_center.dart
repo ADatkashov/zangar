@@ -42,26 +42,44 @@ class SupportCenter extends ChangeNotifier {
   List<SupportRequest> _items = const [];
   bool _loading = false;
   bool _failed = false;
+  bool _loaded = false;
+  bool _again = false;
+  int _session = 0; // bumped by clear(): a late answer of a previous account is dropped
 
   List<SupportRequest> get items => _items;
-  bool get loading => _loading;
+
+  /// The first load only: a later re-read is silent.
+  bool get loading => _loading && !_loaded;
+
   bool get loadFailed => _failed;
 
   /// Replies the customer has not seen are not tracked: the list is simply the server's current state.
+  /// A call while a load runs makes that load ask once more, so no change is missed.
   Future<void> load() async {
     final remote = _remote;
-    if (remote == null || _loading) return;
-    _loading = true;
-    notifyListeners();
-    try {
-      _items = await remote.listSupportRequests();
-      _failed = false;
-    } on Object {
-      _failed = true;
-    } finally {
-      _loading = false;
-      notifyListeners();
+    if (remote == null) return;
+    if (_loading) {
+      _again = true;
+      return;
     }
+    _loading = true;
+    final session = _session;
+    notifyListeners();
+    do {
+      _again = false;
+      try {
+        final items = await remote.listSupportRequests();
+        if (session != _session) return;
+        _items = items;
+        _failed = false;
+        _loaded = true;
+      } on Object {
+        if (session != _session) return;
+        _failed = true;
+      }
+    } while (_again);
+    _loading = false;
+    notifyListeners();
   }
 
   /// [requestId] lets the caller reserve thread photos against the id before creation (same id is then used here).
@@ -83,6 +101,9 @@ class SupportCenter extends ChangeNotifier {
   }
 
   void clear() {
+    _session++;
+    _loading = false;
+    _loaded = false;
     _items = const [];
     _failed = false;
     notifyListeners();

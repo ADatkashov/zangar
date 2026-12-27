@@ -1,0 +1,162 @@
+package com.zangar.beauty.appointment.api.business;
+
+import com.zangar.beauty.appointment.application.AppointmentReviewService;
+import com.zangar.beauty.appointment.application.BusinessAppointmentService;
+import com.zangar.beauty.appointment.application.SpecialistTimeOffService;
+import com.zangar.beauty.appointment.domain.AppointmentView;
+import com.zangar.beauty.appointment.domain.ReviewView;
+import com.zangar.beauty.appointment.domain.TimeOffView;
+import com.zangar.beauty.security.TenantAccess;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class BusinessAppointmentController {
+    private final BusinessAppointmentService appointments;
+    private final SpecialistTimeOffService timeOff;
+    private final AppointmentReviewService reviews;
+    private final TenantAccess tenants;
+
+    public BusinessAppointmentController(BusinessAppointmentService appointments, SpecialistTimeOffService timeOff, AppointmentReviewService reviews, TenantAccess tenants) {
+        this.appointments = appointments;
+        this.timeOff = timeOff;
+        this.reviews = reviews;
+        this.tenants = tenants;
+    }
+
+    public record ConfirmRequest(UUID specialistId) {}
+    public record AssignRequest(@NotNull UUID specialistId) {}
+    public record RescheduleRequest(@NotNull OffsetDateTime slotStart, UUID specialistId) {}
+    public record TimeOffWrite(
+            @NotNull OffsetDateTime startsAt,
+            @NotNull OffsetDateTime endsAt,
+            @Size(max = 120) String reason) {}
+
+    @GetMapping("/api/v1/partner/appointments")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<AppointmentView> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String status) {
+        return appointments.appointments(tenants.partnerOf(jwt).id(), status);
+    }
+
+    @GetMapping("/api/v1/partner/appointments/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.appointment(tenants.partnerOf(jwt).id(), id);
+    }
+
+    @GetMapping("/api/v1/partner/appointments/{id}/review")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ReviewView review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return reviews.partnerReview(tenants.partnerOf(jwt).id(), id);
+    }
+
+    @GetMapping("/api/v1/partner/reviews")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<ReviewView> reviews(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) Boolean published) {
+        return reviews.partnerReviews(tenants.partnerOf(jwt).id(), published);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/confirm")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView confirm(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestBody(required = false) ConfirmRequest body) {
+        TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
+        return appointments.confirm(partner.id(), jwt.getSubject(), id, body == null ? null : body.specialistId());
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/decline")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.decline(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/assign")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView assign(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssignRequest body) {
+        return appointments.assign(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.specialistId());
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/cancel")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.cancel(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/start")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.start(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/complete")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.complete(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/no-show")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView noShow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.noShow(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/reschedule")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    AppointmentView reschedule(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody RescheduleRequest body) {
+        return appointments.reschedule(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.slotStart(), body.specialistId());
+    }
+
+    @PostMapping("/api/v1/partner/specialists/{specialistId}/time-off")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<TimeOffView> createTimeOff(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID specialistId,
+            @Valid @RequestBody TimeOffWrite body) {
+        var created = timeOff.createTimeOff(tenants.partnerOf(jwt).id(), specialistId, body.startsAt(), body.endsAt(), body.reason());
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/api/v1/partner/specialists/{specialistId}/time-off")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<TimeOffView> timeOffs(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID specialistId) {
+        return timeOff.timeOffs(tenants.partnerOf(jwt).id(), specialistId);
+    }
+
+    @DeleteMapping("/api/v1/partner/specialists/{specialistId}/time-off/{timeOffId}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<Void> deleteTimeOff(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID specialistId,
+            @PathVariable UUID timeOffId) {
+        timeOff.deleteTimeOff(tenants.partnerOf(jwt).id(), specialistId, timeOffId);
+        return ResponseEntity.noContent().build();
+    }
+}

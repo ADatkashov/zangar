@@ -82,6 +82,8 @@ void main() {
     'reviews': ['tab-reviews'],
     'reviews-pending': ['tab-reviews', 'reviews-filter-pending'],
     'admins': ['tab-admins'],
+    'shell-order-detail': ['tab-orders', 'order-o1'],
+    'shell-dispute-detail': ['tab-disputes-support', 'dispute-d1'],
     'audit-problems': ['tab-orders', 'seg-problems'],
     'audit-events': ['tab-orders', 'order-o1', 'tab-statuses'],
     'audit-assignee': ['tab-orders', 'order-o1', 'tab-specialist'],

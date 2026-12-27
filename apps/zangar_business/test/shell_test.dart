@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'services_test.dart' show FakeServices;
+import 'service_fixtures.dart' show FakeServices;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
-import 'ui_test.dart' show FakeApi;
+import 'order_fixtures.dart' show FakeApi;
 
 class _Host extends StatelessWidget {
   const _Host({required this.api, required this.settings, required this.onSignOut});

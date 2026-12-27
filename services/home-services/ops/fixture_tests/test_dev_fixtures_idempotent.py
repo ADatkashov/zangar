@@ -91,6 +91,18 @@ class Idempotent(unittest.TestCase):
         self.assertEqual(len(api.disputes), 1)
         self.assertEqual(len(api.orders), 3)
 
+    def test_finished_lifecycle_order_is_replaced_once(self):
+        api = FakeApi()
+        _, first = run(api)
+        api._order("ord1")["status"] = "completed"    # the Pro lifecycle E2E finished it
+        _, second = run(api)
+        self.assertNotEqual(first[1], second[1])
+        self.assertEqual(api._order(second[1])["status"], "assigned")
+        self.assertEqual((first[0], first[2]), (second[0], second[2]))
+        _, third = run(api)
+        self.assertEqual(second, third)
+        self.assertEqual(len(api.orders), 4)
+
     def test_linked_partner_without_specialist_is_reported(self):
         api = FakeApi()
         api.partner = {"id": "partner1"}

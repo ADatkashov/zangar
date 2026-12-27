@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
 import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatPrice, formatTime, weekdayShort;
 
@@ -119,7 +120,7 @@ class CheckoutNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    final color = error ? const Color(0xFFD93A3A) : c.hint;
+    final color = error ? refDangerSoft : c.hint;
     return Padding(
       padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

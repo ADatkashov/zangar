@@ -6,6 +6,7 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'package:zangar_design/zangar_design.dart';
+import 'support/fake_direct_payments.dart';
 
 PaymentIntent _intent(String id, String status, {int refunded = 0}) => PaymentIntent(
       id: id,
@@ -13,14 +14,14 @@ PaymentIntent _intent(String id, String status, {int refunded = 0}) => PaymentIn
       orderNumber: 'Z-100043',
       status: status,
       amountTenge: 15000,
-      commissionTenge: 0,
       refundedTenge: refunded,
       provider: 'mock',
       currency: 'KZT',
       createdAt: '2026-12-12T10:00:00+05:00',
+      mode: 'online',
     );
 
-class _FakePaymentsApi implements PaymentsApi {
+class _FakePaymentsApi with OnlineModePayments implements PaymentsApi {
   final List<PaymentMethod> methodList = [
     PaymentMethod(id: 'm-kaspi', provider: 'mock', brand: 'Kaspi.kz', last4: '4587', isDefault: true),
     PaymentMethod(id: 'm-halyk', provider: 'mock', brand: 'Halyk Bank', last4: '1123', isDefault: false),
@@ -91,17 +92,42 @@ Future<void> _pump(WidgetTester t, Widget home) async {
 }
 
 void main() {
+  test('only the agreed price is due even with legacy payloads', () {
+    final payload = <String, dynamic>{
+      'id': 'i', 'orderId': 'o', 'orderNumber': 'n', 'status': 'created',
+      'amountTenge': 15000, 'refundedTenge': 0, 'provider': 'mock',
+      'currency': 'KZT', 'createdAt': '2026-12-12T10:00:00Z',
+    };
+    expect(PaymentIntent.fromJson(payload).totalTenge, 15000);
+    payload['commissionTenge'] = 1050;
+    expect(PaymentIntent.fromJson(payload).totalTenge, 15000);
+  });
+
   testWidgets('pay flow: breakdown and methods render, confirm succeeds', (t) async {
     final api = _FakePaymentsApi();
     await _pump(t, PaymentScreen(api: api, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 15000));
 
     expect(find.textContaining(formatPrice(15000)), findsWidgets);
+    expect(find.text('Комиссия сервиса'), findsNothing);
     expect(find.byKey(const ValueKey('pay-method-m-kaspi')), findsOneWidget);
     await t.tap(find.byKey(const Key('pay-confirm')));
     await t.pumpAndSettle();
 
     expect(api.createCalls, 1);
     expect(find.byKey(const Key('pay-success')), findsOneWidget);
+  });
+
+  testWidgets('a changed server total needs a new tap before confirmation', (t) async {
+    final api = _FakePaymentsApi();
+    await _pump(t, PaymentScreen(api: api, orderId: 'o1', orderNumber: 'Z-100043', amountTenge: 14000));
+    await t.tap(find.byKey(const Key('pay-confirm')));
+    await t.pumpAndSettle();
+    expect(api.stored?.status, 'created');
+    expect(find.text(formatPrice(15000)), findsWidgets);
+    await t.tap(find.byKey(const Key('pay-confirm')));
+    await t.pumpAndSettle();
+    expect(api.stored?.status, 'succeeded');
+    expect(api.createCalls, 1);
   });
 
   testWidgets('declined method fails honestly, retry with another method succeeds', (t) async {

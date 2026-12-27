@@ -2,12 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_colors.dart';
+
 /// Violet header gradient shared by every Business screen (sampled from the references).
 LinearGradient bizHeaderGradient({bool dark = false}) => LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
   colors: dark
-      ? const [Color(0xFF2A1068), Color(0xFF3F1C94), Color(0xFF4A2AA8)]
+      ? const [BizColors.violetInk, Color(0xFF3F1C94), Color(0xFF4A2AA8)]
       : const [Color(0xFF5C2DB5), Color(0xFF7B3CEB), Color(0xFF7636EF)],
 );
 
@@ -178,7 +180,7 @@ class BizHeader extends StatelessWidget {
                   height: 40,
                   child: Row(
                     children: [
-                      if (onBack != null && title == null)
+                      if (onBack != null)
                         _backButton(context)
                       else
                         const SizedBox(width: 8),
@@ -194,22 +196,17 @@ class BizHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (title == null) ...?trailing,
+                      ...?trailing,
                     ],
                   ),
                 ),
                 if (title != null) ...[
                   const SizedBox(height: 2),
-                  // Reference: back arrow and actions share the title row.
-                  Row(
-                    children: [
-                      if (onBack != null) _backButton(context) else const SizedBox(width: 40),
-                      Expanded(child: _titleText(context)),
-                      if (trailing != null)
-                        ...trailing!
-                      else if (onBack != null)
-                        const SizedBox(width: 40),
-                    ],
+                  // Refs 16/18/21/27: back arrow and actions sit in the brand row;
+                  // the title row carries only the title.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: _titleText(context),
                   ),
                 ],
                 if (subtitle != null)
@@ -259,7 +256,7 @@ class BizSearchField extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x1F2A0C8C),
+          color: BizColors.shadowStrong,
           blurRadius: 12,
           offset: Offset(0, 4),
         ),
@@ -269,11 +266,11 @@ class BizSearchField extends StatelessWidget {
       key: fieldKey,
       controller: controller,
       onChanged: onChanged,
-      style: const TextStyle(color: Color(0xFF1B1B3A)),
+      style: const TextStyle(color: BizColors.ink),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Color(0xFF3A3A5C)),
-        prefixIcon: const Icon(Icons.search, color: Color(0xFF1B1B3A)),
+        prefixIcon: const Icon(Icons.search, color: BizColors.ink),
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
@@ -296,7 +293,7 @@ class BizNavFrame extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x1F2A0C8C),
+          color: BizColors.shadowStrong,
           blurRadius: 18,
           offset: Offset(0, -4),
         ),

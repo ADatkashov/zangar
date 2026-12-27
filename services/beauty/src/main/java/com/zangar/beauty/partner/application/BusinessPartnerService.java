@@ -1,0 +1,28 @@
+package com.zangar.beauty.partner.application;
+
+import com.zangar.beauty.partner.domain.PartnerView;
+import com.zangar.beauty.partner.infrastructure.PartnerRepository;
+import com.zangar.beauty.security.TenantAccess;
+import com.zangar.beauty.web.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The salon's own profile. */
+@Service
+public class BusinessPartnerService {
+    private final PartnerRepository partners;
+    private final TenantAccess tenants;
+
+    public BusinessPartnerService(PartnerRepository partners, TenantAccess tenants) {
+        this.partners = partners;
+        this.tenants = tenants;
+    }
+
+    @Transactional(readOnly = true)
+    public PartnerView me(Jwt jwt) {
+        return partners.find(tenants.partnerOf(jwt).id())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No active partner account is linked"));
+    }
+}

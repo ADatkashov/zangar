@@ -1,33 +1,33 @@
 import 'dart:async';
-
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
 import '../catalog/catalog_repository.dart' show CatalogService;
-import '../checkout/scope.dart' show CheckoutScope;
+import '../home/master_screen.dart' show openMaster;
 import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
-import '../service_details/strings_details.dart' show groupedNumber;
-import '../shell/city_api.dart' show CitiesApi, NotConnectedCitiesApi;
-import '../shell/city_picker_screen.dart' show CityPickerScreen;
+import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart' show ShellScope;
+import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'search_api.dart';
+import 'search_cards.dart';
 import 'search_controller.dart';
-import 'search_models.dart';
 
 /// Ref 31: full-screen search with Services / Masters / Companies tabs. Services carry the server-side
-/// sorts; the city chip reuses the existing city picker. Master and company cards are informational —
-/// there are no master/company profile screens in the contract, so no fake navigation is invented.
+/// sorts; the city chip reuses the existing city picker. A master card opens the master's profile; company
+/// cards are informational — there is no company profile in the contract, so no fake navigation is invented.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city});
+  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city, this.openFilters = false});
   final SearchApi api;
   final String initialQuery;
+
+  /// Opened from the filter button of Home: the filter sheet is shown at once.
+  final bool openFilters;
 
   /// null = the server resolves the user's profile city.
   final String? city;
@@ -53,6 +53,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ..city = widget.city
         ..addListener(_onCtl);
       unawaited(_ctl!.setQuery(widget.initialQuery));
+      if (widget.openFilters) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _openFilters() : null);
     }
   }
 
@@ -77,18 +78,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _openCity() async {
-    final api = CheckoutScope.of(context).api;
-    final citiesApi = api is CitiesApi ? api as CitiesApi : const NotConnectedCitiesApi();
-    final scope = ShellScope.of(context);
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => CityPickerScreen(api: citiesApi, lang: Strings.of(context).lang, currentSlug: scope.home.data?.city.slug),
-      ),
-    );
-    if (changed == true && mounted) {
-      await scope.home.refresh();
-      await _ctl!.reload();
-    }
+    final home = ShellScope.of(context).home;
+    final before = home.citySlug;
+    await openCityPicker(context);
+    if (mounted && home.citySlug != before) await _ctl!.changeCity(home.citySlug);
   }
 
   Future<void> _openSort() async {
@@ -262,18 +255,16 @@ class _SearchScreenState extends State<SearchScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: u(16)),
+                    child: IconButton(key: const Key('checkout-back'), tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
+                  ),
+                ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(u(16), u(16), u(40), 0),
-                  child: Row(children: [
-                    IconButton(
-                      key: const Key('checkout-back'),
-                      tooltip: s['detailsBack'],
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52)),
-                    ),
-                    SizedBox(width: u(8)),
-                    Expanded(
-                      child: TextField(
+                  padding: EdgeInsets.fromLTRB(u(30), 0, u(30), 0),
+                  child: TextField(
                     key: const Key('search-input'),
                     controller: _text,
                     autofocus: true,
@@ -290,22 +281,19 @@ class _SearchScreenState extends State<SearchScreen> {
                           : IconButton(
                               key: const Key('search-clear'),
                               tooltip: s['srClear'],
-                              onPressed: () {
-                                _text.clear();
-                                _ctl!.setQuery('');
-                              },
+                              onPressed: () { _text.clear(); _ctl!.setQuery(''); },
                               icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
                             ),
                       filled: true,
-                      fillColor: c.field,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide.none),
+                      fillColor: c.card,
+                      contentPadding: EdgeInsets.symmetric(vertical: u(20)),
+                      enabledBorder: _ring(u, 0.3), // explicit: the theme's focused ring is a heavy dark outline
+                      focusedBorder: _ring(u, 0.55),
                     ),
-                        onChanged: _changed,
-                      ),
-                    ),
-                  ]),
+                    onChanged: _changed,
+                  ),
                 ),
-                SizedBox(height: u(16)),
+                SizedBox(height: u(4)),
                 _tabs(context, ctl),
                 _chips(context, ctl),
                 Expanded(child: _body(context, ctl)),
@@ -316,6 +304,8 @@ class _SearchScreenState extends State<SearchScreen> {
       }),
     );
   }
+
+  OutlineInputBorder _ring(double Function(double) u, double alpha) => OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: ZHomeColors.of(context).accent.withValues(alpha: alpha), width: 1.5));
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
@@ -356,7 +346,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final cityName = ShellScope.of(context).home.data?.city.name;
+    final cityName = ShellScope.of(context).home.cityName;
     Widget chip(Key key, IconData icon, String label, VoidCallback onTap) => Semantics(
           button: true,
           label: label,
@@ -439,8 +429,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<Widget> _cards(BuildContext context, CatalogSearchController ctl) => switch (ctl.tab) {
         SearchTab.services => [for (final item in ctl.services) _ServiceCard(key: Key('search-service-${item.id}'), item: item, ctl: ctl)],
-        SearchTab.masters => [for (final m in ctl.masters) _MasterCard(key: Key('search-master-${m.id}'), master: m)],
-        SearchTab.companies => [for (final comp in ctl.companies) _CompanyCard(key: Key('search-company-${comp.id}'), company: comp)],
+        SearchTab.masters => [for (final m in ctl.masters) SearchMasterCard(key: Key('search-master-${m.id}'), master: m, onTap: () => openMaster(context, m.id))],
+        SearchTab.companies => [for (final comp in ctl.companies) SearchCompanyCard(key: Key('search-company-${comp.id}'), company: comp)],
       };
 }
 
@@ -482,24 +472,14 @@ String _priceOf(Strings s, CatalogService item) => switch (item.priceType) {
       _ => '${s['priceFrom']} ${formatPrice(item.priceFromTenge)}',
     };
 
-String _ratingOf(Strings s, double? rating, int reviewCount) =>
-    rating == null ? '' : '${rating.toStringAsFixed(1).replaceAll('.', ',')} (${groupedNumber(reviewCount)})';
-
-/// «Найдено 12 услуг» for the services tab (Russian plural); other tabs/languages keep the generic label.
+/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 String _foundText(Strings s, CatalogSearchController ctl, int n) {
-  if (ctl.tab != SearchTab.services || s.lang != 'ru') return '${s['srFound']} $n';
-  final mod10 = n % 10;
-  final mod100 = n % 100;
-  final form = mod10 == 1 && mod100 != 11 ? 'услуга' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'услуги' : 'услуг';
-  return 'Найдено $n $form';
+  if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
+  final mod10 = n % 10, mod100 = n % 100;
+  final key = mod10 == 1 && mod100 != 11 ? 'srFoundSvcOne' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'srFoundSvcFew' : 'srFoundSvcMany';
+  return s[key].replaceAll('{n}', '$n');
 }
 
-Widget _image(String? url, String? cacheKey, double Function(double) u, ZHomeColors c) {
-  final placeholder = ColoredBox(color: c.tile, child: Center(child: Icon(Icons.home_repair_service_rounded, color: c.icon, size: u(64))));
-  return url == null
-      ? placeholder
-      : CachedNetworkImage(imageUrl: url, cacheKey: cacheKey, fit: BoxFit.cover, placeholder: (_, _) => placeholder, errorWidget: (_, _, _) => placeholder);
-}
 
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({super.key, required this.item, required this.ctl});
@@ -517,11 +497,11 @@ class _ServiceCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.cardBorder)),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => openServiceDetails(context, item.id),
+        onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug),
         child: Padding(
           padding: EdgeInsets.all(u(20)),
           child: Row(children: [
-            SizedBox(width: u(180), height: u(180), child: ClipRRect(borderRadius: BorderRadius.circular(u(28)), child: _image(item.imageUrl, item.imageCacheKey, u, c))),
+            SizedBox(width: u(180), height: u(180), child: ClipRRect(borderRadius: BorderRadius.circular(u(28)), child: searchImage(item.imageUrl, item.imageCacheKey, u, c))),
             SizedBox(width: u(24)),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -533,9 +513,9 @@ class _ServiceCard extends StatelessWidget {
                 SizedBox(height: u(10)),
                 Row(children: [
                   if (item.rating != null) ...[
-                    Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
+                    Icon(Icons.star_rounded, color: refStar, size: u(34)),
                     SizedBox(width: u(6)),
-                    Flexible(child: Text(_ratingOf(s, item.rating, item.reviewCount), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink))),
+                    Flexible(child: Text(searchRating(s, item.rating, item.reviewCount), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink))),
                     SizedBox(width: u(20)),
                   ],
                   Icon(Icons.work_outline_rounded, color: c.hint, size: u(34)),
@@ -544,109 +524,14 @@ class _ServiceCard extends StatelessWidget {
                 ]),
               ]),
             ),
-            IconButton(
+            Semantics(checked: item.favorite, button: true, label: s['homeFavorite'], onTap: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(item.id); }), excludeSemantics: true, child: IconButton(
               key: Key('search-favorite-${item.id}'),
               tooltip: s['homeFavorite'],
-              onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () => ctl.toggleFavorite(item.id)),
+              onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(item.id); }),
               icon: Icon(item.favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: item.favorite ? const Color(0xFFE5393B) : c.accent, size: u(52)),
-            ),
+            )),
           ]),
         ),
-      ),
-    );
-  }
-}
-
-class _MasterCard extends StatelessWidget {
-  const _MasterCard({super.key, required this.master});
-  final CatalogMaster master;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final radius = BorderRadius.circular(u(36));
-    final initials = master.name.split(' ').take(2).map((p) => p.isEmpty ? '' : p.substring(0, 1)).join();
-    return Semantics(
-      container: true,
-      label: [master.name, if (master.specialty != null) master.specialty!, if (master.partnerName != null) master.partnerName!].join(', '),
-      excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.all(u(24)),
-        decoration: BoxDecoration(color: c.card, borderRadius: radius, border: Border.all(color: c.cardBorder)),
-        child: Row(children: [
-          ClipOval(
-            child: SizedBox(
-              width: u(140),
-              height: u(140),
-              child: master.photoUrl == null
-                  ? ColoredBox(color: c.tile, child: Center(child: Text(initials, style: zHomeText(size: u(52), weight: FontWeight.w800, color: c.accent))))
-                  : _image(master.photoUrl, master.photoCacheKey, u, c),
-            ),
-          ),
-          SizedBox(width: u(24)),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(child: Text(master.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink))),
-                if (master.verified) ...[SizedBox(width: u(8)), Icon(Icons.verified_rounded, color: c.accent, size: u(40), semanticLabel: s['rvVerified'])],
-              ]),
-              if (master.specialty != null) Text(master.specialty!, style: zHomeText(size: u(28), color: c.hint)),
-              if (master.partnerName != null) Text(master.partnerName!, style: zHomeText(size: u(26), color: c.hint)),
-              SizedBox(height: u(8)),
-              Wrap(spacing: u(16), runSpacing: u(4), children: [
-                if (master.rating != null)
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
-                    SizedBox(width: u(6)),
-                    Text(_ratingOf(s, master.rating, master.reviewCount), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
-                  ]),
-                if (master.experienceYears != null) Text(s['srExperience'].replaceAll('{n}', '${master.experienceYears}'), style: zHomeText(size: u(26), color: c.hint)),
-              ]),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-class _CompanyCard extends StatelessWidget {
-  const _CompanyCard({super.key, required this.company});
-  final CatalogCompany company;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final radius = BorderRadius.circular(u(36));
-    return Semantics(
-      container: true,
-      label: '${company.name}, ${s['srServiceCount'].replaceAll('{n}', '${company.serviceCount}')}',
-      excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.all(u(20)),
-        decoration: BoxDecoration(color: c.card, borderRadius: radius, border: Border.all(color: c.cardBorder)),
-        child: Row(children: [
-          SizedBox(width: u(180), height: u(180), child: ClipRRect(borderRadius: BorderRadius.circular(u(28)), child: _image(company.imageUrl, company.imageCacheKey, u, c))),
-          SizedBox(width: u(24)),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(company.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.15)),
-              SizedBox(height: u(6)),
-              Text(s['srServiceCount'].replaceAll('{n}', '${company.serviceCount}'), style: zHomeText(size: u(28), color: c.hint)),
-              SizedBox(height: u(8)),
-              if (company.rating != null)
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.star_rounded, color: const Color(0xFFF5A623), size: u(34)),
-                  SizedBox(width: u(6)),
-                  Text(_ratingOf(s, company.rating, company.reviewCount), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
-                ]),
-            ]),
-          ),
-        ]),
       ),
     );
   }

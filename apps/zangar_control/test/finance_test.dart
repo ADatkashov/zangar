@@ -56,7 +56,7 @@ void main() {
     expect(find.byKey(const Key('kpi-fin-total')), findsOneWidget);
     expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     expect(find.byKey(const Key('payment-pay-2')), findsOneWidget);
-    expect(find.textContaining('12 000 ₸'), findsWidgets);
+    expect(find.textContaining('12\u00a0000\u00a0₸'), findsWidgets);
 
     await t.tap(find.byKey(const Key('fin-seg-refunds')));
     await t.pumpAndSettle();
@@ -70,7 +70,7 @@ void main() {
     await t.tap(find.byKey(const Key('payment-pay-2')));
     await t.pumpAndSettle();
     expect(find.text('Детали платежа'), findsOneWidget);
-    expect(find.textContaining('11 400 ₸'), findsWidgets);
+    expect(find.textContaining('11\u00a0400\u00a0₸'), findsWidgets);
     expect(api.calls, contains('settlement:pay-2'));
   });
 
@@ -81,7 +81,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('payout-p1')), findsOneWidget);
     expect(find.byKey(const Key('payout-p2')), findsOneWidget);
-    expect(find.textContaining('11 400 ₸'), findsWidgets);
+    expect(find.textContaining('11\u00a0400\u00a0₸'), findsWidgets);
 
     await t.enterText(find.byKey(const Key('pay-search')), 'clean');
     await t.pumpAndSettle();

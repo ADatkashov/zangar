@@ -6,10 +6,12 @@ plugins {
 
 android {
     namespace = "kz.zangar.zangar_control"
-    compileSdk = flutter.compileSdkVersion
+    // Push plugins (flutter_local_notifications, androidx.core 1.19) require compile SDK 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -28,14 +30,6 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
-
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
-        }
-    }
 }
 
 kotlin {
@@ -44,6 +38,19 @@ kotlin {
     }
 }
 
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+}
+
 flutter {
     source = "../.."
+}
+
+// Release signing shared by the four apps: debug key only for a DEV APK, otherwise the owner's keystore or no build.
+apply(from = rootDir.resolve("../../../scripts/android/release-signing.gradle"))
+
+// Standard Firebase configuration: the DEV project's google-services.json (public client config, never a service-account key)
+// sits next to this file. Without it the build still works and push stays disabled (the apps keep polling).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

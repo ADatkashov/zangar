@@ -1,0 +1,19 @@
+name: zangar_maps_launcher
+description: Opens a destination from the four ZANGAR apps in an installed navigator (2GIS, Google Maps, Yandex, Apple Maps) through public deep links. No provider SDK or API; only coordinates leave the app.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  url_launcher: ^6.3.2
+  zangar_design:
+    path: ../zangar_design
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

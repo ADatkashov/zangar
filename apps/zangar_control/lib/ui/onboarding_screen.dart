@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
+import '../shell/unsaved_guard.dart';
 import 'strings.dart';
 import 'specialist_accounts_screen.dart';
 
@@ -10,6 +11,9 @@ import 'specialist_accounts_screen.dart';
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.api});
   final PartnersApi api;
+
+  /// Full-screen route with the unsaved-changes guard (Back with typed input asks first).
+  static Route<void> route(PartnersApi api) => MaterialPageRoute<void>(builder: (_) => UnsavedChangesGuard(discardResult: null, child: OnboardingScreen(api: api)));
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();

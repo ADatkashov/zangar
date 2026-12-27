@@ -1,24 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
-import 'jobs_screen.dart' show statusLabel;
 import 'pro_chrome.dart';
+import 'review_card.dart';
+import 'review_details_screen.dart';
+import 'rating_screen.dart';
+import 'review_summary.dart';
+import 'live_value.dart';
+import 'load_error_state.dart';
 import 'strings.dart';
-
-Widget starsRow(int rating) => Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    for (var i = 1; i <= 5; i++)
-      Icon(
-        i <= rating ? Icons.star : Icons.star_border,
-        size: 18,
-        color: const Color(0xFFF59E0B),
-      ),
-  ],
-);
 
 /// The specialist's own customer reviews (refs 61–63). The headline rating comes from /pro/me
 /// (published reviews only, computed by the server); the list shows every own review with its state.
@@ -61,9 +55,23 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      showRefreshFailed(context, e, _reviews);
+      _error = e;
+      setState(() => _loading = false);
+    }
+  }
+
+  static const _topics = {RealtimeTopics.review};
+
+  Future<void> _refresh() async {
+    if (_loading) return;
+    final reviews = await widget.api.reviews();
+    final me = await widget.api.me();
+    if (mounted && !_loading) {
       setState(() {
-        _error = e;
-        _loading = false;
+        _reviews = reviews;
+        _me = me;
+        _error = null;
       });
     }
   }
@@ -73,9 +81,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s['reviewsTitle'])),
-      body: _body(s, t, z),
+    return RealtimeRefresh(
+      topics: _topics,
+      onRefresh: _refresh,
+      child: Scaffold(
+        appBar: AppBar(title: Text(s['reviewsTitle'])),
+        body: _body(s, t, z),
+      ),
     );
   }
 
@@ -93,11 +105,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     }
     if (_error != null && _reviews == null) {
-      return ZErrorState(
+      return ProLoadErrorState(
         key: const Key('reviews-error'),
-        title: s['loadFailedTitle'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
+        error: _error!,
         onRetry: _load,
       );
     }
@@ -107,7 +117,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final dark = Theme.of(context).brightness == Brightness.dark;
       return ProCenteredState(
         key: const Key('reviews-empty'),
-        illustration: const ProClipboardIllustration(stars: true),
+        titleSize: 22,
+        illustration: const ProReviewsStateIllustration(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
         child: Container(
@@ -136,18 +147,18 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         me != null &&
         me.publishedReviews > 0 &&
         published.length == me.publishedReviews;
-    int countFor(int? rating) => rating == null
-        ? published.length
-        : published
-              .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
-              .length;
+    int countFor(int rating) => published
+        .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
+        .length;
     final shown = _ratingFilter == null
         ? reviews
         : reviews
               .where(
                 (r) =>
                     r.published &&
-                    (_ratingFilter == 0 ? r.rating <= 2 : r.rating == _ratingFilter),
+                    (_ratingFilter == 0
+                        ? r.rating <= 2
+                        : r.rating == _ratingFilter),
               )
               .toList();
     return RefreshIndicator(
@@ -156,68 +167,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           if (me != null && me.ratingAvg != null)
-            ZCard(
-              key: const Key('rating-summary'),
-              child: Row(
-                children: [
-                  Column(
-                    children: [
-                      Text(
-                        me.ratingAvg!.toStringAsFixed(1).replaceAll('.', ','),
-                        style: t.headlineMedium,
-                      ),
-                      starsRow(me.ratingAvg!.round()),
-                    ],
-                  ),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['ratingTitle'], style: t.titleSmall),
-                        Text(
-                          '${s['reviewsCount']}: ${me.publishedReviews}',
-                          style: t.bodyMedium?.copyWith(color: z.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ReviewSummaryCard(me: me, onOpenRating: () => _openRating(me)),
           const SizedBox(height: ZSpace.md),
           if (showChips) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (value, label) in <(int?, String)>[
-                    (null, '${s['ratingFilterAll']} (${me.publishedReviews})'),
-                    (5, '5 ★ (${countFor(5)})'),
-                    (4, '4 ★ (${countFor(4)})'),
-                    (3, '3 ★ (${countFor(3)})'),
-                    (0, '1–2 ★ (${countFor(0)})'),
-                  ]) ...[
-                    ChoiceChip(
-                      key: Key('review-filter-${value ?? 'all'}'),
-                      selected: _ratingFilter == value,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _ratingFilter = value),
-                      label: Text(label),
-                      labelStyle: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: _ratingFilter == value ? Colors.white : z.ink,
-                      ),
-                      selectedColor: const Color(0xFF047857),
-                      backgroundColor: z.card,
-                      side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
-                      shape: const StadiumBorder(),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            ReviewFilterChips(
+              total: me.publishedReviews,
+              countFor: countFor,
+              selected: _ratingFilter,
+              onSelected: (value) => setState(() => _ratingFilter = value),
             ),
             const SizedBox(height: ZSpace.md),
           ],
@@ -232,49 +189,23 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           for (final r in shown)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                key: Key('review-${r.id}'),
-                onTap: () => _open(r),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        starsRow(r.rating),
-                        Text('${r.rating},0', style: t.titleSmall),
-                        ZStatusBadge(
-                          kind: r.published
-                              ? ZStatusKind.success
-                              : ZStatusKind.pending,
-                          label: r.published
-                              ? s['published']
-                              : s['notPublished'],
-                        ),
-                      ],
-                    ),
-                    if (r.comment != null && r.comment!.trim().isNotEmpty) ...[
-                      const SizedBox(height: ZSpace.xs),
-                      Text(
-                        r.comment!,
-                        style: t.bodyMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    const SizedBox(height: ZSpace.xs),
-                    Text(
-                      '${r.serviceTitle} · ${formatWhen(s.lang, r.createdAt)}',
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
+              child: ReviewCard(review: r, onTap: () => _open(r)),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Ref 63: rating breakdown over the already loaded reviews.
+  void _openRating(ProMe me) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LiveValue<(ProMe, List<ProReview>)>(
+          initial: (me, _reviews ?? const []),
+          topics: _topics,
+          load: () async => (await widget.api.me(), await widget.api.reviews()),
+          builder: (_, v) => RatingScreen(me: v.$1, reviews: v.$2),
+        ),
       ),
     );
   }
@@ -287,9 +218,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       final job = jobs.where((j) => j.id == bookingId).firstOrNull;
       if (!mounted) return;
       if (job == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
         return;
       }
       await Navigator.of(context).push(
@@ -299,214 +229,19 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s['loadFailedBody'])));
     }
   }
 
   void _open(ProReview r) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(s['reviewDetails'])),
-          body: ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              // Ref 62 order card: icon tile, order number + service, completed pill, chevron to the job.
-              ZCard(
-                child: InkWell(
-                  key: const Key('review-order-card'),
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _openJob(r.bookingId),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final tile = Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: ProPalette.tile(dark),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.build_outlined,
-                            color: z.primary,
-                            size: 24,
-                          ),
-                        );
-                        final title = Text(
-                          r.orderNumber == null
-                              ? r.serviceTitle
-                              : s['orderNumberTitle'].replaceAll(
-                                  '{n}',
-                                  r.orderNumber!,
-                                ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        );
-                        final subtitle = r.orderNumber == null
-                            ? null
-                            : Text(
-                                r.serviceTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.bodyMedium?.copyWith(color: z.muted),
-                              );
-                        final pill = ProStatusPill(
-                          status: JobStatus.completed,
-                          label: statusLabel(s, JobStatus.completed),
-                        );
-                        final chevron = Icon(
-                          Icons.chevron_right,
-                          color: z.muted,
-                          size: 24,
-                        );
-                        // Narrow phones (the ref canvas is 369dp): the pill drops to the
-                        // subtitle line so the order number never truncates mid-word.
-                        if (constraints.maxWidth < 380) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  tile,
-                                  const SizedBox(width: 12),
-                                  Expanded(child: title),
-                                  chevron,
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child:
-                                        subtitle ??
-                                        const SizedBox.shrink(),
-                                  ),
-                                  pill,
-                                ],
-                              ),
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            tile,
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [title, ?subtitle],
-                              ),
-                            ),
-                            pill,
-                            const SizedBox(width: 4),
-                            chevron,
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        starsRow(r.rating),
-                        const Spacer(),
-                        Text(
-                          '${r.rating}${s.lang == 'en' ? '.0' : ',0'}',
-                          style: const TextStyle(
-                            fontFamily: 'Manrope',
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            formatWhen(s.lang, r.createdAt),
-                            style: t.bodySmall?.copyWith(color: z.muted),
-                          ),
-                        ),
-                        ZStatusBadge(
-                          kind: r.published
-                              ? ZStatusKind.success
-                              : ZStatusKind.pending,
-                          label: r.published
-                              ? s['published']
-                              : s['notPublished'],
-                        ),
-                      ],
-                    ),
-                    if (r.comment != null && r.comment!.trim().isNotEmpty) ...[
-                      const SizedBox(height: ZSpace.sm),
-                      Text(r.comment!, style: t.bodyLarge),
-                    ],
-                    if (r.punctual != null ||
-                        r.quality != null ||
-                        r.tidy != null) ...[
-                      const Divider(height: ZSpace.lg),
-                      Text(s['criteria'], style: t.titleSmall),
-                      const SizedBox(height: ZSpace.xs),
-                      Wrap(
-                        spacing: ZSpace.xs,
-                        children: [
-                          if (r.punctual != null)
-                            Chip(
-                              label: Text(
-                                '${s['critPunctual']}: ${r.punctual! ? '✓' : '—'}',
-                              ),
-                            ),
-                          if (r.quality != null)
-                            Chip(
-                              label: Text(
-                                '${s['critQuality']}: ${r.quality! ? '✓' : '—'}',
-                              ),
-                            ),
-                          if (r.tidy != null)
-                            Chip(
-                              label: Text(
-                                '${s['critTidy']}: ${r.tidy! ? '✓' : '—'}',
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              FilledButton(
-                key: const Key('review-to-job'),
-                onPressed: () => _openJob(r.bookingId),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(s['toJob']),
-              ),
-            ],
-          ),
+        builder: (_) => LiveValue<ProReview>(
+          initial: r,
+          topics: _topics,
+          load: () async => (await widget.api.reviews()).where((x) => x.id == r.id).firstOrNull,
+          builder: (_, current) => ReviewDetailsScreen(review: current, onOpenJob: _openJob),
         ),
       ),
     );

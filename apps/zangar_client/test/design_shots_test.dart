@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_client/shell/city_api.dart';
 import 'package:zangar_client/shell/city_picker_screen.dart';
 import 'package:zangar_client/shell/logged_out_screen.dart';
@@ -33,16 +35,21 @@ import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/disputes/threads_api.dart' show DisputeThreadRef, SupportThreadRef, ThreadMessage, ThreadPhotoRef;
 import 'package:zangar_client/shell/notification_center.dart' show AppNotification, NotificationCenter;
 import 'package:zangar_client/shell/support_center.dart' show SupportCenter, SupportRequest, SupportCategory;
+import 'package:zangar_design/zangar_design.dart' show CityTime;
 import 'booking_test.dart' show FakeBackend, fixedNow, pause, signedIn;
 import 'checkout_fakes.dart';
 import 'favorites_test.dart' show FakeFavoritesApi;
 import 'notifications_test.dart' show FakeNotifications;
-import 'security_test.dart' show FakeSecurityApi;
+import 'security_test.dart' show FakePasskeys, FakeSecurityApi;
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'support.dart' show Harness;
 import 'orders_fakes.dart';
+import 'support/fake_direct_payments.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
+
+import '../../../packages/zangar_app_lock/test/support/fakes.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -101,7 +108,7 @@ void main() {
     await shotOf(t, key, '08-profile');
   });
 
-  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true}) async {
+  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true, Passkeys? passkeys, AppLock? lock}) async {
     await loadShotFonts();
     t.view.physicalSize = shotLogical * 2;
     t.view.devicePixelRatio = 2;
@@ -118,6 +125,12 @@ void main() {
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: passkeys == null && lock == null
+            ? null
+            : (context, child) {
+                final app = passkeys == null ? child! : PasskeyScope(passkeys: passkeys, child: child!);
+                return lock == null ? app : AppLockScope(lock: lock, child: app);
+              },
         home: screen,
       ),
     ));
@@ -151,6 +164,7 @@ void main() {
     await pause(t);
     await shotOf(t, key, '26-phone');
     await t.enterText(find.byKey(const Key('phone-field')), '701 999 00 01');
+    await t.pump();
     await t.tap(find.byKey(const Key('sign-in')));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
     await t.pumpAndSettle();
@@ -181,6 +195,8 @@ void main() {
     phoneChrome(t);
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await pause(t);
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     await shotOf(t, key, '03-details');
@@ -269,7 +285,7 @@ void main() {
   testWidgets('P7 notifications and empty orders', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
-    final now = DateTime.now();
+    final now = CityTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final api = FakeNotifications([
       AppNotification(id: 4, bookingId: 'b4', serviceTitle: 'Установка смесителя', status: BookingStatus.completed, at: today.add(const Duration(hours: 7)), read: false, action: 'complete', orderNumber: 'Z-784392'),
@@ -337,13 +353,6 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
-    // Seed a name so the settings person card renders (remote-less profile keeps it locally).
-    await t.ensureVisible(find.byKey(const Key('profile-card')));
-    await t.tap(find.byKey(const Key('profile-card')));
-    await pause(t);
-    await t.enterText(find.byKey(const Key('profile-name')), 'Ануар');
-    await t.tap(find.byKey(const Key('profile-save-changes')));
-    await pause(t);
     await t.ensureVisible(find.byKey(const Key('menu-settings')));
     await t.tap(find.byKey(const Key('menu-settings')));
     await pause(t);
@@ -358,10 +367,7 @@ void main() {
     await shotOf(t, key, '37-theme');
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
-    await t.tap(find.byKey(const Key('checkout-back')));
-    await pause(t);
-    await t.ensureVisible(find.byKey(const Key('logout')));
-    await t.tap(find.byKey(const Key('logout')));
+    await t.tap(find.byKey(const Key('settings-logout')));
     await pause(t);
     await shotOf(t, key, '45-logout-dialog');
     await t.tap(find.byKey(const Key('logout-cancel')));
@@ -393,10 +399,30 @@ void main() {
       ]
       ..credentialList = const [
         SecurityCredential(id: '33333333-3333-4333-8333-333333333333', type: 'password'),
-        SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn', label: 'Pixel'),
+        SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn-passwordless', label: 'Pixel'),
       ];
     await standalone(t, '38-security', SecurityScreen(api: security));
-    await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys));
+    // The same screen with the biometric lock installed, and the lock's own screens.
+    final lockStore = InMemoryStore();
+    final lockSession = IdentitySession(config: IdentityConfig.forApp(IdentityApp.client, issuer: 'https://idp.test/realms/zangar-dev'), store: lockStore, browser: _NoBrowser());
+    final lock = AppLock(session: lockSession, store: lockStore, biometrics: FakeBiometrics()..result = BiometricResult.cancelled);
+    await t.runAsync(() async {
+      await seedSession(lockStore);
+      await seedAppLock(lockStore);
+      await lock.start();
+    });
+    await standalone(t, '38-security-biometrics', SecurityScreen(api: security), lock: lock);
+    await standalone(t, '38-security-biometrics-dark', SecurityScreen(api: security), lock: lock, mode: ThemeMode.dark);
+    await standalone(t, 'app-lock', AppLockScreen(lock: lock, onSignInAgain: () async {}));
+    await standalone(t, 'app-lock-dark', AppLockScreen(lock: lock, onSignInAgain: () async {}), mode: ThemeMode.dark);
+    await standalone(t, 'app-lock-offer', AppLockOfferScreen(lock: lock));
+    await standalone(t, 'app-lock-offer-dark', AppLockOfferScreen(lock: lock), mode: ThemeMode.dark);
+    final passkeys = FakePasskeys()
+      ..keys.addAll([Passkey(id: 'a', label: 'iPhone 15 Pro', createdAt: DateTime(2026, 12, 12)), Passkey(id: 'b', label: 'Pixel 7', createdAt: DateTime(2026, 12, 5))]);
+    await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys), passkeys: passkeys);
+    await standalone(t, '39-passkeys-dark', SecurityScreen(api: security, section: SecuritySection.passkeys), passkeys: passkeys, mode: ThemeMode.dark);
+    await standalone(t, 'passkey-offer', PasskeyOfferScreen(passkeys: passkeys), passkeys: passkeys);
+    await standalone(t, 'passkey-offer-dark', PasskeyOfferScreen(passkeys: passkeys), passkeys: passkeys, mode: ThemeMode.dark);
     await standalone(t, '40-devices', SecurityScreen(api: security, section: SecuritySection.devices));
     await standalone(
       t,
@@ -439,6 +465,8 @@ void main() {
     await t.tap(find.byKey(const Key('order-card-c1')));
     await pause(t);
     await t.scrollUntilVisible(find.byKey(const Key('history-rate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-rate')));
     await pause(t);
     await t.tap(find.byKey(const Key('star-5')));
@@ -446,6 +474,10 @@ void main() {
     await shotOf(t, key, '10-review');
     await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
+    await t.pumpAndSettle();
+    // A selected rating is an unsaved review. Leave it without submitting.
+    expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('unsaved-leave')));
     await t.pumpAndSettle();
     // Back from the history to the orders list.
     await t.tap(find.byKey(const Key('checkout-back')));
@@ -456,6 +488,8 @@ void main() {
     await t.tap(find.byKey(const Key('order-card-e1')));
     await pause(t);
     await t.scrollUntilVisible(find.byKey(const Key('history-estimate')), 250, scrollable: find.byType(Scrollable).first);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-estimate')));
     await pause(t);
     await shotOf(t, key, '12-estimate');
@@ -537,16 +571,20 @@ void main() {
     final threads = FakeThreadsApi()
       ..seed(const DisputeThreadRef('d1', 'd1'), [
         ThreadMessage(
+          id: 'm0',
+          authorRole: 'consumer',
+          body: 'Смеситель установлен, но протекает, вода капает под раковиной.',
+          photos: [for (var i = 0; i < 5; i++) ThreadPhotoRef(id: 'cp$i', contentType: 'image/png', sizeBytes: 100, status: 'uploaded')],
+          createdAt: DateTime(2026, 12, 12, 19, 10),
+        ),
+        ThreadMessage(
           id: 'm1',
           authorRole: 'consumer',
-          body: 'Смеситель протекает, прикрепляю фото.',
-          photos: const [
-            ThreadPhotoRef(id: 'tp1', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-            ThreadPhotoRef(id: 'tp2', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-            ThreadPhotoRef(id: 'tp3', contentType: 'image/png', sizeBytes: 100, status: 'uploaded'),
-          ],
+          body: 'Смеситель протекает, прикрепляю фото и видео.',
+          photos: const [],
           createdAt: DateTime(2026, 12, 12, 19, 12),
         ),
+        ThreadMessage(id: 'm1b', authorRole: 'pro', body: 'Понял. Готов приехать завтра и устранить проблему.', photos: const [], createdAt: DateTime(2026, 12, 12, 19, 35)),
         ThreadMessage(id: 'm2', authorRole: 'control', body: 'Спор принят. Мы рассмотрим его в течение 24 часов.', photos: const [], createdAt: DateTime(2026, 12, 12, 19, 40)),
       ]);
     final backend = FakeBackend(services: _svc)
@@ -659,7 +697,7 @@ class _ShotSearchApi implements SearchApi {
 }
 
 /// Minimal payments double for the P8 captures (same shape as payments_test's fake).
-class _FakePaymentsApi implements PaymentsApi {
+class _FakePaymentsApi with OnlineModePayments implements PaymentsApi {
   final List<PaymentMethod> methodList = [
     PaymentMethod(id: 'm-kaspi', provider: 'mock', brand: 'Kaspi.kz', last4: '4587', isDefault: true),
     PaymentMethod(id: 'm-halyk', provider: 'mock', brand: 'Halyk Bank', last4: '1123', isDefault: false),
@@ -667,7 +705,7 @@ class _FakePaymentsApi implements PaymentsApi {
   ];
   PaymentIntent? stored;
 
-  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, commissionTenge: 0, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00');
+  PaymentIntent _intent(String id, String status) => PaymentIntent(id: id, orderId: 'o1', orderNumber: 'Z-100043', status: status, amountTenge: 15000, refundedTenge: 0, provider: 'mock', currency: 'KZT', createdAt: '2026-12-12T10:00:00+05:00', mode: 'online');
 
   @override
   Future<PaymentIntent?> orderPayment(String orderId) async => stored;
@@ -706,4 +744,9 @@ Future<void> signedInGuest(WidgetTester t, GlobalKey key) async {
   await t.pumpWidget(RepaintBoundary(key: key, child: ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, picker: FakePicker(), uploader: FakeUploader(), location: FakeLocation(), mapBuilder: FakeMapHandle().builder, orders: FakeOrdersApi(), ordersPoll: Duration.zero)));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
+}
+
+class _NoBrowser implements AuthBrowser {
+  @override
+  Future<Uri?> authorize(Uri url, String callbackScheme) async => null;
 }

@@ -56,12 +56,38 @@ on:
         type: choice
         options: [none, ru, kk]
         default: none
+      client_tour:
+        description: Client role - read-only screen sweep; photo uploads and removes a fixture avatar, recovery interrupts the picker and cancels attachment
+        type: choice
+        options: [none, home, orders, profile, settings, account, sessions, support, photo, recovery]
+        default: none
       verify_new_screens:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)
         type: boolean
         default: false
+      verify_device:
+        description: Verify no push permission decision on login and exercise the Android inbox intent warm and cold where supported
+        type: boolean
+        default: false
+      verify_notification_settings:
+        description: Any role - open the notification settings screen and capture it in light and dark themes (settings are only read)
+        type: boolean
+        default: false
+      verify_control_sections:
+        description: Control role - capture every drawer section in light and dark themes (read only)
+        type: boolean
+        default: false
+      verify_control:
+        description: Control role - capture the dashboard insights, the event center and the orders list (read only)
+        type: boolean
+        default: false
       verify_guest:
-        description: Client role, no sign-in - guest home/catalog/details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
+        description: Client role, no sign-in - the whole guest home, catalog, details, order guard sheet, guest profile and sign-in form (fresh install, no OTP used)
+        type: boolean
+        default: false
+
+      verify_passkey:
+        description: Client, Business or Pro - SMS sign-in, passkey registration, sign-in without SMS and removal against DEV Identity (virtual authenticator, no APK or emulator; apk_run_id is ignored)
         type: boolean
         default: false
 
@@ -74,13 +100,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  capture:
-    if: github.ref == 'refs/heads/main'
+  passkey:
+    if: github.ref == 'refs/heads/main' && inputs.verify_passkey && inputs.role != 'control'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: dev
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: '22'}
+      - name: DEV endpoints (repository variables override .github/dev.env)
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+        run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
+      - name: Install the browser
+        run: |
+          mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Passkey registration and SMS-free sign-in on DEV
+        env:
+          DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
+          APP_ROLE: ${{ inputs.role }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            [ "$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$IDENTITY_ISSUER/.well-known/openid-configuration" || true)" = 200 ] && break
+            sleep 10
+          done
+          case "$APP_ROLE" in client) phone=+77019990001 ;; business) phone=+77019990002 ;; pro) phone=+77019990003 ;; esac
+          mkdir -p shots
+          KC_URL="${IDENTITY_ISSUER%/realms/*}" KC_REALM="${IDENTITY_ISSUER##*/}" KC_CLIENT="zangar-$APP_ROLE" \
+            APP_PHONE="$phone" APP_CODE="$DEV_TEST_LOGIN_CODE" SHOTS="$PWD/shots" NODE_PATH=/tmp/e2e/node_modules \
+            node platform/identity/tests/e2e/passkey_app.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('shots/*.png') != '' }}
+        with:
+          name: zangar-${{ inputs.role }}-passkey-dev
+          path: shots/*.png
+          retention-days: 14
+
+  capture:
+    if: github.ref == 'refs/heads/main' && !inputs.verify_passkey
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install pre-OTP screen recognition dependencies
         run: |
           if ! command -v tesseract >/dev/null || ! python3 -c 'import PIL'; then
@@ -88,7 +154,7 @@ jobs:
             sudo apt-get install -y tesseract-ocr python3-pil
           fi
       - name: Test capture guards
-        run: python3 -m unittest discover -s scripts -p test_dev_login_capture.py
+        run: python3 -m unittest discover -s scripts -p "test_dev_*.py"
       - name: Verify main APK provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,7 +169,7 @@ jobs:
               .headBranch == "main" and .conclusion == "success"
               and .workflowName == $expected and (.event == "push" or .event == "workflow_dispatch")
             ' >/dev/null
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.apk_run_id }}
@@ -115,29 +181,53 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: DEV endpoints (repository variables override .github/dev.env)
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+        run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
+      - name: Wake DEV services (unauthenticated health probes only)
+        run: |
+          # Free-tier DEV services sleep when idle; a cold home-services leaves the app on skeletons past the capture waits.
+          for url in "$IDENTITY_ISSUER/.well-known/openid-configuration" "$HOME_SERVICES_URL/actuator/health"; do
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$url" || true)
+              echo "probe attempt $attempt: HTTP $code"
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+          done
       - name: Capture authenticated DEV navigation
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         env:
           DEV_TEST_LOGIN_CODE: ${{ secrets.DEV_TEST_LOGIN_CODE }}
           APP_ROLE: ${{ inputs.role }}
+          VERIFY_DEVICE: ${{ inputs.verify_device }}
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }}
-      - uses: actions/upload-artifact@v4
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }} ${{ inputs.verify_control && '--verify-control' || '' }} ${{ inputs.verify_control_sections && '--verify-control-sections' || '' }} ${{ inputs.client_tour != 'none' && format('--client-tour {0}', inputs.client_tour) || '' }}
+      - name: Why did the emulator die? (host kernel log)
+        if: failure()
+        run: |
+          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process|segfault|qemu|trap ' | tail -30 || true
+          free -h
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ success() || (!cancelled() && hashFiles('shots/*.png') != '') }}
         with:
           name: zangar-${{ inputs.role }}-signed-in-dev-${{ inputs.apk_run_id }}
           path: shots/*.png
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: zangar-${{ inputs.role }}-before-code-entry-diagnostic
-          path: dev-login-diagnostics/*.png
+          path: |
+            dev-login-diagnostics/*.png
+            dev-login-diagnostics/*.txt
           retention-days: 3
           if-no-files-found: ignore

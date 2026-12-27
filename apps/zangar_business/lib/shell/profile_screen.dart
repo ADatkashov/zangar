@@ -1,12 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../config.dart';
 import '../orders/models.dart';
 import '../ui/biz_chrome.dart';
+import '../ui/biz_colors.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
+import 'ref_card.dart';
+import 'schedule_format.dart';
+import 'security_screen.dart';
+import '../realtime/live_reload.dart';
+import '../ui/support_dialog.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'company_load_error.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -23,6 +32,7 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenReviews,
     this.onOpenDisputes,
     this.onOpenNotifications,
+    this.onOpenPayments,
     this.onEditCompany,
   });
   final AppSettings settings;
@@ -36,6 +46,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Opens the notifications feed; null hides the entry row.
   final VoidCallback? onOpenNotifications;
+
+  /// Opens payments and finance (OWNER/MANAGER); null hides the row.
+  final VoidCallback? onOpenPayments;
 
   /// Opens the company edit form for the loaded profile; null keeps the honest
   /// "editing unavailable" note (hosts without an onboarding/partner API).
@@ -52,13 +65,28 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-const _violet = Color(0xFF7025EF);
-
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileScreen> {
   Future<CompanyProfile>? _future;
   String? _futureLang;
   CompanyProfile? _loadedProfile;
   Future<List<WorkDay>>? _scheduleFuture;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.application, RealtimeTopics.membership, RealtimeTopics.availability};
+
+  /// The hub is replaced only by a successful answer, without the loading skeleton.
+  @override
+  Future<void> liveReload() async {
+    final lang = _futureLang;
+    if (lang == null || widget.companyLoader == null) return;
+    final profile = await widget.companyLoader!(lang);
+    final week = await widget.scheduleLoader?.call();
+    if (!mounted || lang != _futureLang) return;
+    setState(() {
+      _future = SynchronousFuture(profile);
+      if (week != null) _scheduleFuture = SynchronousFuture(week);
+    });
+  }
 
   Future<CompanyProfile> _loadFor(String lang) {
     if (_future == null || _futureLang != lang) {
@@ -82,19 +110,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null || widget.onEditCompany == null) return;
     final changed = await widget.onEditCompany!(profile);
     if (changed && mounted) _retry();
-  }
-
-  void _openSupport(Strings s) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s['supportTitle']),
-        content: Text(s['supportBody'], key: const Key('support-body')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close'])),
-        ],
-      ),
-    );
   }
 
   @override
@@ -162,6 +177,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
                   ),
                   const SizedBox(height: ZSpace.lg),
+                  const NavigatorCard(accent: BizColors.brand),
+                  const SizedBox(height: ZSpace.lg),
                   FilledButton(
                     key: const Key('sign-out'),
                     onPressed: widget.onSignOut,
@@ -208,33 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _loadedProfile = snapshot.data;
           return _companyCard(s, snapshot.data!);
         }
-        if (snapshot.hasError) {
-          final t = Theme.of(context).textTheme;
-          final z = ZangarColors.of(context);
-          return _RefCard(
-            key: const Key('company-error-card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  s['companyLoadFailed'],
-                  key: const Key('company-error'),
-                  style: t.bodyMedium?.copyWith(
-                    color: z.danger,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                TextButton.icon(
-                  key: const Key('company-retry'),
-                  onPressed: _retry,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(s['retry']),
-                ),
-              ],
-            ),
-          );
-        }
+        if (snapshot.hasError) return CompanyLoadError(onRetry: _retry);
         return const ZSkeleton(key: Key('company-loading'), height: 180);
       },
     );
@@ -255,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: ZSpace.md),
-          _RefCard(
+          RefCard(
             padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
                       child: Row(
                         children: [
-                          Icon(visible[i].$1, color: _violet, size: 26),
+                          Icon(visible[i].$1, color: BizColors.brand, size: 26),
                           const SizedBox(width: ZSpace.md),
                           Flexible(
                             flex: 0,
@@ -294,7 +285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           if (canEdit) ...[
                             const SizedBox(width: ZSpace.xs),
-                            const Icon(Icons.chevron_right, color: _violet, size: 24),
+                            const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
                           ],
                         ],
                       ),
@@ -313,7 +304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: const Key('company-hub'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RefCard(
+        RefCard(
           padding: EdgeInsets.zero,
           child: InkWell(
             key: const Key('company-edit'),
@@ -328,10 +319,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 88,
                     height: 88,
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(Icons.apartment_rounded, color: _violet, size: 48),
+                    child: const Icon(Icons.apartment_rounded, color: BizColors.brand, size: 48),
                   ),
                   const SizedBox(width: ZSpace.md),
                   Expanded(
@@ -365,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (profile.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: ZSpace.md),
-            child: _RefCard(
+            child: RefCard(
               child: Text(
                 s['companyEmpty'],
                 key: const Key('company-empty'),
@@ -407,7 +398,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       key: const Key('company-status'),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFD9FBE7) : ZangarColors.of(context).skeleton,
+        color: active ? BizColors.successSurface : ZangarColors.of(context).skeleton,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -416,7 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icon(
             active ? Icons.check_circle : Icons.info_outline,
             size: 13,
-            color: active ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+            color: active ? BizColors.success : ZangarColors.of(context).muted,
           ),
           const SizedBox(width: 4),
           Flexible(
@@ -426,7 +417,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: active ? const Color(0xFF067647) : ZangarColors.of(context).muted,
+                color: active ? BizColors.success : ZangarColors.of(context).muted,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -446,12 +437,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, snapshot) {
         final days = snapshot.data;
         if (days == null || days.isEmpty) return const SizedBox.shrink();
-        final value = _formatSchedule(s, days);
+        final value = formatSchedule(s, days);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: ZSpace.md),
-            _RefCard(
+            RefCard(
               padding: EdgeInsets.zero,
               child: InkWell(
                 onTap: canEdit ? _editCompany : null,
@@ -459,7 +450,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_month_outlined, color: _violet, size: 26),
+                      const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 26),
                       const SizedBox(width: ZSpace.sm),
                       Flexible(
                         flex: 0,
@@ -481,7 +472,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       if (canEdit) ...[
                         const SizedBox(width: ZSpace.xs),
-                        const Icon(Icons.chevron_right, color: _violet, size: 24),
+                        const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
                       ],
                     ],
                   ),
@@ -492,30 +483,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
-  }
-
-  /// Compact week range: consecutive days with identical hours group into «Пн–Сб, 09:00–19:00».
-  String _formatSchedule(Strings s, List<WorkDay> days) {
-    final byWeekday = <int, WorkDay>{for (final d in days) d.weekday: d};
-    final groups = <String>[];
-    var start = 1;
-    while (start <= 7) {
-      final first = byWeekday[start];
-      if (first == null) {
-        start++;
-        continue;
-      }
-      var end = start;
-      while (end < 7) {
-        final next = byWeekday[end + 1];
-        if (next == null || next.start != first.start || next.end != first.end) break;
-        end++;
-      }
-      final label = start == end ? s['wd$start'] : '${s['wd$start']}–${s['wd$end']}';
-      groups.add('$label, ${first.start}–${first.end}');
-      start = end + 1;
-    }
-    return groups.join('; ');
   }
 
   /// Account / notifications / reviews / disputes / support rows in one reference card.
@@ -543,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: _violet, size: 22),
+                Icon(icon, color: BizColors.brand, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
                   child: Column(
@@ -576,53 +543,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onTap: widget.onOpenNotifications,
       ));
     }
-    if (widget.onOpenReviews != null) {
+    if (PushSettingsScreen.available()) {
       addRow(row(
-        key: const Key('open-reviews'),
-        icon: Icons.star_outline,
-        title: s['reviewsTitle'],
-        onTap: widget.onOpenReviews,
+        key: const Key('open-notification-settings'),
+        icon: Icons.tune,
+        title: pushSettingsTitle(s.lang),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       ));
     }
-    if (widget.onOpenDisputes != null) {
-      addRow(row(
-        key: const Key('open-disputes'),
-        icon: Icons.gavel_outlined,
-        title: s['disputesTitle'],
-        onTap: widget.onOpenDisputes,
-      ));
+    for (final (key, icon, title, onTap) in [
+      ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
+      ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
+      ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
+      ('open-security', Icons.shield_outlined, 'securityTitle', securityOpener(context)),
+    ]) {
+      if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
     }
     addRow(row(
       key: const Key('open-support'),
       icon: Icons.support_agent_outlined,
       title: s['supportTitle'],
       subtitle: s['supportRowSub'],
-      onTap: () => _openSupport(s),
+      onTap: () => showSupportDialog(context),
     ));
 
-    return _RefCard(
+    return RefCard(
       padding: EdgeInsets.zero,
       child: Column(children: rows),
-    );
-  }
-}
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class _RefCard extends StatelessWidget {
-  const _RefCard({super.key, required this.child, this.padding = const EdgeInsets.all(ZSpace.md)});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
     );
   }
 }

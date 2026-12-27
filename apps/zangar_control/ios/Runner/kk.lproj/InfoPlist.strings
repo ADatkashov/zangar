@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Камера өтінімге, қызметке немесе профильге фото тіркеу үшін қажет.";
+"NSPhotoLibraryUsageDescription" = "Жарнамалық баннерге сурет таңдаңыз.";
+"NSLocationWhenInUseUsageDescription" = "Геопозиция картада орныңызды көрсету және мекенжайды белгілеу үшін қажет.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Геопозиция тек қолданбамен жұмыс істеген кезде пайдаланылады.";
+"NSFaceIDUsageDescription" = "Face ID қосымшаны келесі ашқанда SMS-кодсыз кіру үшін қажет.";

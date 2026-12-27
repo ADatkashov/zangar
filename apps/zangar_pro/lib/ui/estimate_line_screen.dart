@@ -3,66 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'price_formatting.dart';
 import 'pro_kit.dart';
+import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 
 /// Result popped by [EstimateLineScreen] when the master deletes the position.
 class EstimateLineDeleted {
   const EstimateLineDeleted();
-}
-
-/// Groups typed digits with spaces while typing («25000» -> «25 000»), keeping
-/// the cursor after the same digit count; deleting a separator deletes the
-/// digit before it instead of getting stuck. Digits only — the parser also
-/// strips whitespace.
-class _PriceGroupingFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final sel = newValue.selection;
-    var digitPos = digits.length;
-    if (sel.isValid && sel.start > 0) {
-      digitPos = newValue.text
-          .substring(0, sel.start)
-          .replaceAll(RegExp(r'\D'), '')
-          .length;
-    }
-    final oldDigits = oldValue.text.replaceAll(RegExp(r'\D'), '');
-    if (newValue.text.length < oldValue.text.length &&
-        digits.length == oldDigits.length &&
-        digitPos > 0) {
-      digits = digits.substring(0, digitPos - 1) + digits.substring(digitPos);
-      digitPos--;
-    }
-    if (digits.isEmpty) return const TextEditingValue(text: '');
-    final grouped = _groupThousands(int.tryParse(digits));
-    var offset = 0;
-    var seen = 0;
-    while (offset < grouped.length && seen < digitPos) {
-      if (grouped[offset] != ' ') seen++;
-      offset++;
-    }
-    return TextEditingValue(
-      text: grouped,
-      selection: TextSelection.collapsed(offset: offset),
-    );
-  }
-}
-
-/// «12 000» for the price field (refs 39/40 show grouped money; the ₸ itself is
-/// the field's suffix, so only digits are grouped here). Empty when no value.
-String _groupThousands(int? value) {
-  if (value == null) return '';
-  final digits = value.abs().toString();
-  final buf = StringBuffer(value < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
-    buf.write(digits[i]);
-  }
-  return buf.toString();
 }
 
 /// Add / edit one estimate position (refs 39 and 40): kind toggle (add), name, quantity stepper,
@@ -82,12 +30,11 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   late final _title = TextEditingController(text: widget.initial?.title ?? '');
   late final _qty = TextEditingController(text: '${widget.initial?.qty ?? 1}');
   late final _price = TextEditingController(
-    text: _groupThousands(widget.initial?.unitPriceTenge),
+    text: groupThousands(widget.initial?.unitPriceTenge),
   );
-  late String _unit = widget.initial?.unit ?? 'шт';
+  late String _unit = widget.initial?.unit ?? unitPieces;
   String? _titleError, _qtyError, _priceError;
 
-  static const _units = ['шт', 'услуга', 'м', 'компл.'];
   bool get _editing => widget.initial != null;
 
   @override
@@ -104,7 +51,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
 
   void _step(int d) {
     final q = (_qtyValue ?? 1) + d;
-    setState(() => _qty.text = '${q.clamp(1, 100000)}');
+    setState(() => _qty.text = '${q.clamp(1, maxEstimateQty)}');
   }
 
   void _save() {
@@ -114,8 +61,8 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
     final price = _priceValue;
     setState(() {
       _titleError = title.isEmpty ? s['titleRequired'] : null;
-      _qtyError = (qty == null || qty < 1 || qty > 100000) ? s['amountInvalid'] : null;
-      _priceError = (price == null || price < 1 || price > 10000000) ? s['amountInvalid'] : null;
+      _qtyError = (qty == null || qty < 1 || qty > maxEstimateQty) ? s['amountInvalid'] : null;
+      _priceError = (price == null || price < 1 || price > maxUnitPriceTenge) ? s['amountInvalid'] : null;
     });
     if (_titleError != null || _qtyError != null || _priceError != null) return;
     Navigator.pop(
@@ -125,18 +72,67 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
   }
 
   String _unitLabel(Strings s, String u) => switch (u) {
-    'услуга' => s['unit_service'],
-    'м' => s['unit_m'],
-    'компл.' => s['unit_set'],
+    unitService => s['unit_service'],
+    unitMetre => s['unit_m'],
+    unitSet => s['unit_set'],
     _ => s['unit_pcs'],
   };
 
+  Widget _totalBar(BuildContext context, Strings s) {
+    final z = ZangarColors.of(context);
+    final dark = ProKit.dark(context);
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.fromLTRB(15, 0, 22, 0),
+      decoration: BoxDecoration(color: ProKit.mintOf(context), borderRadius: BorderRadius.circular(22)),
+      child: Row(
+        children: [
+          ProIconTile(
+            icon: Icons.calculate_outlined,
+            size: 48,
+            circle: true,
+            iconSize: 30,
+            color: dark ? ProKit.mintDark : const Color(0xFFD5EFDF),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              s['lineTotal'],
+              style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
+            ),
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                ProKit.money(_sum),
+                key: const Key('line-sum'),
+                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProUnsavedGuard(
+    listenable: Listenable.merge([_title, _qty, _price]),
+    isDirty: () =>
+        _title.text != (widget.initial?.title ?? '') ||
+        _qty.text != '${widget.initial?.qty ?? 1}' ||
+        _price.text != groupThousands(widget.initial?.unitPriceTenge) ||
+        _kind != (widget.initial?.kind ?? EstimateLineKind.service) ||
+        _unit != (widget.initial?.unit ?? 'шт'),
+    child: Builder(builder: _buildForm),
+  );
+
+  Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final dark = ProKit.dark(context);
-    final unitValue = _units.contains(_unit) ? _unit : 'шт';
+    final unitValue = estimateUnits.contains(_unit) ? _unit : 'шт';
     final kindIcon = _kind == EstimateLineKind.service ? Icons.handyman : Icons.layers_outlined;
     final kindLabel = _kind == EstimateLineKind.service ? s['lineService'] : s['lineMaterial'];
 
@@ -205,7 +201,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       onSelected: (v) => setState(() => _unit = v),
       position: PopupMenuPosition.under,
       itemBuilder: (_) => [
-        for (final u in _units) PopupMenuItem(value: u, child: Text(_unitLabel(s, u))),
+        for (final u in estimateUnits) PopupMenuItem(value: u, child: Text(_unitLabel(s, u))),
       ],
       child: ProFieldBox(
         height: _editing ? 43 : 45,
@@ -229,8 +225,8 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       SizedBox(height: _editing ? 6 : 8),
       ProTextInput(
         fieldKey: const Key('line-title'),
-        controller: _title,
-        height: _editing ? 43 : 46,
+        controller: _title, inputFormatters: [LengthLimitingTextInputFormatter(120)],
+        height: _editing ? 51 : 46,
         errorText: _titleError,
         onChanged: (_) => setState(() {}),
         size: _editing ? 17 : 19,
@@ -292,7 +288,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
         keyboardType: TextInputType.number,
         size: _editing ? 17 : 19,
         errorText: _priceError,
-        inputFormatters: [_PriceGroupingFormatter()],
+        inputFormatters: [PriceGroupingFormatter()],
         onChanged: (_) => setState(() {}),
         suffix: Padding(
           padding: const EdgeInsets.only(right: 10),
@@ -472,34 +468,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: fields),
         ),
         const SizedBox(height: 27),
-        Container(
-          height: 72,
-          padding: const EdgeInsets.fromLTRB(15, 0, 22, 0),
-          decoration: BoxDecoration(color: ProKit.mintOf(context), borderRadius: BorderRadius.circular(22)),
-          child: Row(
-            children: [
-              ProIconTile(
-                icon: Icons.calculate_outlined,
-                size: 48,
-                circle: true,
-                iconSize: 30,
-                color: dark ? ProKit.mintDark : const Color(0xFFD5EFDF),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  s['lineTotal'],
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
-                ),
-              ),
-              Text(
-                ProKit.money(_sum),
-                key: const Key('line-sum'),
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
-              ),
-            ],
-          ),
-        ),
+        _totalBar(context, s),
       ],
     );
   }

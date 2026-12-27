@@ -5,7 +5,7 @@ import 'orders_controller.dart';
 
 /// The orders backend and the list state shared by the shell tab and every order screen.
 class OrdersScope extends InheritedWidget {
-  const OrdersScope({super.key, required this.api, required this.controller, this.detailPoll = const Duration(seconds: 15), required super.child});
+  const OrdersScope({super.key, required this.api, required this.controller, this.detailPoll = OrderDetailController.defaultPollInterval, required super.child});
 
   final OrdersApi api;
   final OrdersController controller;

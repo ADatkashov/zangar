@@ -1,11 +1,18 @@
+import '../access/partner_access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'service_status_screen.dart';
-import 'services_screen.dart' show ServiceFormScreen, confirmDeactivateService, formatPrice;
+import 'price_format.dart';
+import 'service_field.dart';
+import 'service_archive.dart';
+import 'service_deactivation.dart';
+import 'service_form_screen.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Read-only service details (ref 40): hero card with cover/status/title/
 /// category/price, gallery row, description and duration rows with edit
@@ -21,11 +28,29 @@ class ServiceDetailsScreen extends StatefulWidget {
   State<ServiceDetailsScreen> createState() => _ServiceDetailsScreenState();
 }
 
-class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
+class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveReload<ServiceDetailsScreen> {
   late OfferService _offer = widget.offer;
   List<GalleryImage> _gallery = const [];
   ServiceCategory? _category;
   bool _busy = false;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.membership, RealtimeTopics.application};
+
+  @override
+  bool get liveBusy => _busy;
+
+  @override
+  Future<void> liveReload() async {
+    final offer = (await widget.api.list()).where((o) => o.id == _offer.id).firstOrNull;
+    final gallery = await widget.api.gallery(_offer.id);
+    if (!mounted) return;
+    if (_busy) return liveMissed();
+    setState(() {
+      _offer = offer ?? _offer;
+      _gallery = [for (final g in gallery) if (g.available) g]..sort((a, b) => a.order.compareTo(b.order));
+    });
+  }
 
   @override
   void initState() {
@@ -102,27 +127,27 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       await widget.api.setActive(_offer.id, active: !_offer.active);
       if (!mounted) return;
       setState(() {
-        _offer = OfferService(
-          id: _offer.id,
-          title: _offer.title,
-          summary: _offer.summary,
-          priceFrom: _offer.priceFrom,
-          masterName: _offer.masterName,
-          included: _offer.included,
-          workStart: _offer.workStart,
-          workEnd: _offer.workEnd,
-          slotMinutes: _offer.slotMinutes,
-          active: !_offer.active,
-          categoryId: _offer.categoryId,
-          imageUrl: _offer.imageUrl,
-        );
+        _offer = _offer.copyWith(active: !_offer.active);
         _busy = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['svcSaveFailed'])));
+      final archived = e is ServicesApiException && e.serviceArchived;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(archived ? s['svcArchivedLocked'] : s['svcSaveFailed'])));
     }
+  }
+
+  /// Restores an archived offer; it comes back paused (publishing is an explicit activate).
+  Future<void> _restore() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final updated = await runArchiveToggle(context, widget.api, _offer);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (updated != null) _offer = updated;
+    });
   }
 
   Widget _cover(double size) {
@@ -132,8 +157,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       return Container(
         width: size,
         height: size,
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+        child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 36),
       );
     }
     return Image.network(
@@ -144,8 +169,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       errorBuilder: (context, error, stack) => Container(
         width: size,
         height: size,
-        color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-        child: const Icon(Icons.handyman_outlined, color: Color(0xFF7025EF), size: 36),
+        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+        child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 36),
       ),
     );
   }
@@ -155,8 +180,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     Widget fallback() => Container(
           width: 84,
           height: 84,
-          color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
-          child: const Icon(Icons.image_outlined, color: Color(0xFF7025EF), size: 28),
+          color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
+          child: const Icon(Icons.image_outlined, color: BizColors.brand, size: 28),
         );
     final url = image.url;
     if (url == null || url.isEmpty) return fallback();
@@ -175,8 +200,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-            child: Icon(icon, color: const Color(0xFF7025EF), size: 22),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+            child: Icon(icon, color: BizColors.brand, size: 22),
           ),
           const SizedBox(width: ZSpace.sm),
           Expanded(
@@ -188,11 +213,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               ],
             ),
           ),
+          if (PartnerAccessScope.of(context).canWriteOffers)
           IconButton(
             key: editKey,
             tooltip: s['svcEditService'],
             onPressed: _busy ? null : _openEdit,
-            icon: const Icon(Icons.edit_outlined, color: Color(0xFF7025EF), size: 20),
+            icon: const Icon(Icons.edit_outlined, color: BizColors.brand, size: 20),
           ),
         ],
       ),
@@ -206,15 +232,35 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final category = _category?.title(s.lang);
+    final live = _offer.active && !_offer.archived && !_offer.awaitsModeration && !_offer.rejected;
+    final note = _offer.archived
+        ? s['svcArchivedNote']
+        : _offer.awaitsModeration
+        ? s['svcModerationNote']
+        : _offer.rejected
+        ? s['svcRejectedNote']
+        : _offer.active
+        ? s['svcDetailsBanner']
+        : null;
     return Scaffold(
       appBar: BizAppBar(
         title: Text(s['svcDetailsTitle']),
         actions: [
-          IconButton(key: const Key('svc-details-menu'), tooltip: s['svcEditService'], onPressed: _busy ? null : _openEdit, icon: const Icon(Icons.more_horiz)),
+          if (PartnerAccessScope.of(context).canWriteOffers && !_offer.archived)
+            PopupMenuButton<bool>(
+              key: const Key('svc-details-menu'),
+              enabled: !_busy,
+              icon: const Icon(Icons.more_horiz),
+              onSelected: (status) => status ? _openStatus() : _openEdit(),
+              itemBuilder: (_) => [
+                PopupMenuItem(key: const Key('svc-details-menu-status'), value: true, child: Text(s['svcStatusTitle'])),
+                PopupMenuItem(key: const Key('svc-details-menu-edit'), value: false, child: Text(s['svcEditService'])),
+              ],
+            ),
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        ZCard(
+        SoftCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -230,11 +276,22 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         Container(
                           key: const Key('svc-details-status'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: _offer.active ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                          decoration: BoxDecoration(color: live ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(_offer.active ? Icons.check_circle : Icons.info_outline, size: 14, color: _offer.active ? const Color(0xFF067647) : colors.muted),
+                            Icon(live ? Icons.check_circle : Icons.info_outline, size: 14, color: live ? BizColors.success : colors.muted),
                             const SizedBox(width: 4),
-                            Text(_offer.active ? s['svcPublishedPill'] : s['svcInactive'], style: theme.textTheme.bodySmall?.copyWith(color: _offer.active ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700)),
+                            Text(
+                              _offer.archived
+                                  ? s['svcStatusArchived']
+                                  : _offer.awaitsModeration
+                                  ? s['svcStatusModeration']
+                                  : _offer.rejected
+                                  ? s['svcStatusRejected']
+                                  : _offer.active
+                                  ? s['svcPublishedPill']
+                                  : s['svcInactive'],
+                              style: theme.textTheme.bodySmall?.copyWith(color: live ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
+                            ),
                           ]),
                         ),
                         const SizedBox(height: ZSpace.xs),
@@ -242,7 +299,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         if (category != null) ...[
                           const SizedBox(height: ZSpace.xs),
                           Row(children: [
-                            const Icon(Icons.layers_outlined, color: Color(0xFF7025EF), size: 18),
+                            const Icon(Icons.layers_outlined, color: BizColors.brand, size: 18),
                             const SizedBox(width: 4),
                             Flexible(child: Text(category, key: const Key('svc-details-category'), style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted))),
                           ]),
@@ -265,7 +322,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                         child: ClipRRect(borderRadius: BorderRadius.circular(14), child: _thumb(image)),
                       ),
                     Material(
-                      color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB),
+                      color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         key: const Key('svc-details-add-photo'),
@@ -275,8 +332,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                           width: 84,
                           height: 84,
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.add, color: Color(0xFF7025EF), size: 26),
-                            Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w600)),
+                            const Icon(Icons.add, color: BizColors.brand, size: 26),
+                            Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w600)),
                           ]),
                         ),
                       ),
@@ -288,29 +345,41 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           ),
         ),
         const SizedBox(height: ZSpace.md),
-        ZCard(
+        SoftCard(
           child: Column(
             children: [
               _row(s, Icons.description_outlined, s['svcDescriptionLabel'], _offer.summary, const Key('svc-details-edit-description')),
               Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
               _row(s, Icons.schedule_outlined, s['svcDurationLabel'], formatServiceDuration(s, _offer.slotMinutes), const Key('svc-details-edit-duration')),
+              Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
+              _row(s, Icons.location_on_outlined, s['svcType'], s[switch (_offer.serviceType) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], const Key('svc-details-edit-type')),
             ],
           ),
         ),
-        if (_offer.active) ...[
+        if (note != null) ...[
           const SizedBox(height: ZSpace.md),
           Container(
             key: const Key('svc-details-banner'),
             padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EEFB), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandTrack, borderRadius: BorderRadius.circular(16)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.info_outline, color: Color(0xFF7025EF), size: 22),
+              const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
               const SizedBox(width: ZSpace.sm),
-              Expanded(child: Text(s['svcDetailsBanner'], style: theme.textTheme.bodyMedium)),
+              Expanded(child: Text(note, style: theme.textTheme.bodyMedium)),
             ]),
           ),
         ],
+        if (PartnerAccessScope.of(context).canWriteOffers) ...[
         const SizedBox(height: ZSpace.md),
+        if (_offer.archived)
+          FilledButton.icon(
+            key: const Key('svc-details-restore'),
+            onPressed: _busy ? null : _restore,
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            icon: const Icon(Icons.unarchive_outlined),
+            label: Text(s['svcRestore']),
+          )
+        else ...[
         FilledButton.icon(
           key: const Key('svc-details-edit'),
           onPressed: _busy ? null : _openEdit,
@@ -320,30 +389,19 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         ),
         const SizedBox(height: ZSpace.sm),
         OutlinedButton.icon(
-          key: const Key('svc-details-status'),
-          onPressed: _busy ? null : _openStatus,
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-            foregroundColor: const Color(0xFF7025EF),
-            side: const BorderSide(color: Color(0xFF7025EF)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          icon: const Icon(Icons.tune_outlined),
-          label: Text(s['svcStatusTitle']),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        OutlinedButton.icon(
           key: const Key('svc-details-toggle'),
           onPressed: _busy ? null : _toggleActive,
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-            foregroundColor: const Color(0xFF7025EF),
-            side: const BorderSide(color: Color(0xFF7025EF)),
+            foregroundColor: BizColors.brand,
+            side: const BorderSide(color: BizColors.brand),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           icon: const Icon(Icons.power_settings_new),
           label: Text(_offer.active ? s['svcDeactivateService'] : s['svcActivateService']),
         ),
+        ],
+        ],
       ]),
     );
   }

@@ -185,3 +185,10 @@ production use can be cut off without notice, and attribution/ODbL applies.
   Сатпаева 24, Алматы (43.2366, 76.9251); public OSRM route 3662 m/318 s;
   kunde-maps DEV routing 3664 m/328 s; kunde-maps DEV search defects
   reproduced and root-caused in its `services/search/server.py`.
+
+## Update 2026-12-24: external navigation
+
+The owner asked for a hybrid: ZANGAR Maps stays for in-app maps and coordinate picking; navigation to a point is handed to the
+user's own navigator by deep link (`packages/zangar_maps_launcher`, all four apps). No provider SDK, API or payment. Only the
+backend's coordinates leave the app. Provider conditions and open items (Yandex unsigned-launch limit) are in the package
+README.

@@ -4,9 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'biz_colors.dart';
 import 'dispute_detail_screen.dart';
-import 'feedback_section.dart' show disputeReasonLabel;
+import 'dispute_labels.dart' show disputeReasonLabel;
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// All disputes on the company's bookings (`GET /partner/disputes`), filterable by status.
 /// Tapping a dispute opens its order, whose detail carries the dispute and Control's decision;
@@ -19,7 +21,7 @@ class DisputesScreen extends StatefulWidget {
   State<DisputesScreen> createState() => _DisputesScreenState();
 }
 
-class _DisputesScreenState extends State<DisputesScreen> {
+class _DisputesScreenState extends State<DisputesScreen> with LiveReload<DisputesScreen> {
   List<PartnerDisputeItem>? _disputes;
   Object? _error;
   bool _loading = true;
@@ -35,6 +37,12 @@ class _DisputesScreenState extends State<DisputesScreen> {
   }
 
   @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.chat};
+
+  @override
+  Future<void> liveReload() => _load();
+
+  @override
   void initState() {
     super.initState();
     _load();
@@ -45,8 +53,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
       _loading = true;
       _error = null;
     });
+    final filter = _filter;
     try {
-      final disputes = await widget.api.partnerDisputes(status: _filter?.name);
+      final disputes = await widget.api.partnerDisputes(status: filter?.name);
       // Chip counts (ref 31) come from one unfiltered read, best-effort: the
       // list itself stays server-filtered as before.
       Map<DisputeStatus, int>? counts;
@@ -56,7 +65,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
       } catch (_) {
         counts = null;
       }
-      if (!mounted) return;
+      if (!mounted || filter != _filter) return;
       setState(() {
         _disputes = disputes;
         _counts = counts;
@@ -105,7 +114,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.sm),
       child: Material(
-        color: selected ? const Color(0xFF7025EF) : colors.card,
+        color: selected ? BizColors.brand : colors.card,
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           key: key,
@@ -276,9 +285,9 @@ class _DisputesScreenState extends State<DisputesScreen> {
     final colors = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (IconData icon, Color tint, Color fg) = switch (d.status) {
-      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
-      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : const Color(0xFFD9FBE7), const Color(0xFF16A34A)),
-      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? const Color(0xFF3A2430) : const Color(0xFFFDECEC), const Color(0xFFE5484D)),
+      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
+      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : BizColors.successSurface, BizColors.successStrong),
+      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
       DisputeStatus.cancelled => (Icons.info_outline, colors.skeleton, colors.muted),
     };
     return ZCard(
@@ -326,7 +335,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
             ],
           ),
           const SizedBox(width: 2),
-          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: Color(0xFF7025EF))),
+          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: BizColors.brand)),
         ],
       ),
     );

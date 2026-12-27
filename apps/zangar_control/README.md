@@ -58,3 +58,9 @@ Build from the repository root with `apps/zangar_control/Dockerfile`. Use the fr
 Provision the confidential client as above before adding CONTROL_WEB_OIDC_SECRET through the Render secret settings. Do not enable public registration. Verify the exact HTTPS callback origin and both audiences before testing. Roll back to setup mode by removing only that secret and redeploying.
 
 Owner-approved exception for a single directly created free service. Import the existing Render service ID into the DEV Terraform state before any Terraform management. Do not create a duplicate service or apply a plan with replacements.
+
+### Existing DEV Identity
+
+Use the manual **Control Web DEV Identity** workflow on main with the protected dev environment. It checks the existing DEV operator flow and binds only the confidential Web client to that flow, with no native OTP grant, self-registration or SSO shortcut. The DEV operator exception in ADR-007 is for test accounts only. Do not apply this workflow to production. The callback is https://zangar-control-dev.onrender.com/login/oauth2/code/control.
+
+The workflow synchronizes the client secret directly to the BFF on Render. It appends the Web authorized party to Home Services while retaining all mobile IDs. Verify the active deployments and restart the same revisions if the provider has not restarted them. Verify the browser redirect, S256 challenge, operator form and anonymous API rejection before signing in. Never log the authorization URL with state, codes or tokens.

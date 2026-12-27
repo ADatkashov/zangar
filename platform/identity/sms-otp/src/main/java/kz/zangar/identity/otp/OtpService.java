@@ -46,12 +46,19 @@ public final class OtpService {
     private final SecureRandom random = new SecureRandom();
     private final Clock clock;
     private final TestNumbers testNumbers;
+    private final String env;
 
     public OtpService(AtomicStore store, SmsProvider sms, Hasher hasher, Clock clock) {
         this(store, sms, hasher, clock, TestNumbers.none());
     }
 
     public OtpService(AtomicStore store, SmsProvider sms, Hasher hasher, Clock clock, TestNumbers testNumbers) {
+        this(store, sms, hasher, clock, testNumbers, "prod");
+    }
+
+    /** @param env ZANGAR_ENV; only dev and local honour a temporary send-limit elevation. */
+    public OtpService(AtomicStore store, SmsProvider sms, Hasher hasher, Clock clock, TestNumbers testNumbers, String env) {
+        this.env = env;
         this.store = store;
         this.sms = sms;
         this.hasher = hasher;
@@ -62,17 +69,18 @@ public final class OtpService {
     /**
      * @param deliver false creates a decoy record (never sent): used when an unknown number must not receive SMS (flows without
      *                self-registration) while the response stays indistinguishable.
+     * @param language language of the SMS text
      */
-    public SendResult issue(String phone, String ip, OtpConfig cfg, boolean deliver) {
-        SendResult r = issue0(phone, ip, cfg, deliver);
+    public SendResult issue(String phone, String ip, OtpConfig cfg, boolean deliver, OtpMessages.Language language) {
+        SendResult r = issue0(phone, ip, cfg, deliver, language);
         OtpMetrics.request(r);
         return r;
     }
 
-    private SendResult issue0(String phone, String ip, OtpConfig cfg, boolean deliver) {
+    private SendResult issue0(String phone, String ip, OtpConfig cfg, boolean deliver, OtpMessages.Language language) {
         String id = hasher.id(phone);
         if (cfg.resendCooldownSeconds() > 0 && !store.putIfAbsent("otp-cd:" + id, cfg.resendCooldownSeconds())) return SendResult.COOLDOWN;
-        if (!slot("phone", id, cfg.sendsPerPhonePerHour()) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
+        if (!slot("phone", id, cfg.phoneSendLimit(phone, env, clock.millis())) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
             return SendResult.RATE_LIMITED;
         }
         String fixed = testNumbers.codeFor(phone, cfg.length());   // synthetic non-production numbers only (see TestNumbers)
@@ -88,7 +96,7 @@ public final class OtpService {
         store.put("otp:" + id, cfg.ttlSeconds(), rec);   // replaces (invalidates) any previous code
         if (!deliver) return SendResult.SENT;
         try {
-            sms.send(phone, "ZANGAR: " + code + ". Do not share this code.");
+            sms.send(phone, OtpMessages.code(language, code));
             return SendResult.SENT;
         } catch (SmsProvider.SmsException e) {
             store.take("otp:" + id);

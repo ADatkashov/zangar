@@ -4,8 +4,14 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'queue_screen.dart' show priceText, statusLabel;
+import 'biz_colors.dart';
+import 'order_brief_card.dart';
+import 'specialist_current_card.dart';
+import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
+import 'order_map_actions.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 /// Full-screen specialist picker (refs 21/22): order card, search, availability
 /// filters with counts, candidate cards with server stats and busy state
@@ -50,8 +56,9 @@ class _SpecialistPickerScreen extends StatefulWidget {
   State<_SpecialistPickerScreen> createState() => _SpecialistPickerScreenState();
 }
 
-class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
+class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> with LiveReload<_SpecialistPickerScreen> {
   Specialist? _selected;
+  late List<Specialist> _people = widget.specialists;
   final Set<String> _outsideSchedule = {};
   final Map<String, SpecialistStats> _stats = {};
   final Map<String, DateTime> _busyUntil = {};
@@ -59,11 +66,33 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   String _query = '';
   _PickFilter _filter = _PickFilter.all;
 
+  /// The current specialist is never offered as their own replacement.
+  List<Specialist> get _candidates => [for (final x in _people) if (x.id != widget.assignedId) x];
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability, RealtimeTopics.membership};
+
+  /// A pick that became busy or left the team is cleared, never silently swapped for another person.
+  @override
+  Future<void> liveReload() async {
+    final api = widget.api;
+    if (api == null) return;
+    final people = (await api.specialists()).where((p) => p.active).toList();
+    if (!mounted) return;
+    final chosen = _selected?.id;
+    setState(() {
+      _people = people;
+      _selected = _candidates.where((p) => p.id == chosen).firstOrNull;
+    });
+    final slot = widget.slot;
+    if (slot != null) await _loadAvailability(api, slot, live: true);
+  }
+
   @override
   void initState() {
     super.initState();
     // Ref 21 preselects the first candidate; loaders below may mark them busy.
-    _selected = widget.specialists.where((s) => s.available).firstOrNull;
+    _selected = _candidates.where((s) => s.available).firstOrNull;
     final api = widget.api;
     final slot = widget.slot;
     if (api != null && slot != null) _loadAvailability(api, slot);
@@ -76,9 +105,9 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     super.dispose();
   }
 
-  Future<void> _loadAvailability(OrdersApi api, DateTime slot) async {
+  Future<void> _loadAvailability(OrdersApi api, DateTime slot, {bool live = false}) async {
     // A failed load leaves candidates selectable; the server gate stays authoritative.
-    final results = await Future.wait(widget.specialists.map((person) async {
+    final results = await Future.wait(_people.map((person) async {
       try {
         final days = await api.specialistSchedule(person.id);
         return (person.id, days.isNotEmpty && !_within(days, slot));
@@ -88,8 +117,8 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     }));
     if (!mounted) return;
     setState(() {
-      _outsideSchedule.addAll([for (final (id, outside) in results) if (outside) id]);
-      _fixSelection();
+      _outsideSchedule..clear()..addAll([for (final (id, outside) in results) if (outside) id]);
+      _fixSelection(live);
     });
     try {
       final duration = Duration(minutes: widget.order?.slotMinutes ?? 60);
@@ -108,8 +137,8 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       }
       if (mounted) {
         setState(() {
-          _busyUntil.addAll(busy);
-          _fixSelection();
+          _busyUntil..clear()..addAll(busy);
+          _fixSelection(live);
         });
       }
     } catch (_) {
@@ -118,7 +147,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   }
 
   Future<void> _loadStats(OrdersApi api) async {
-    final results = await Future.wait(widget.specialists.map((person) async {
+    final results = await Future.wait(_people.map((person) async {
       try {
         return (person.id, await api.specialistStats(person.id));
       } catch (_) {
@@ -145,29 +174,16 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
 
   /// After availability loads, a preselected candidate who turns out busy is
   /// replaced by the first free one (or none) — never kept as a silent pick.
-  void _fixSelection() {
+  void _fixSelection(bool live) {
     final selected = _selected;
     if (selected != null && _isBusy(selected)) {
-      _selected = widget.specialists.where((s) => !_isBusy(s)).firstOrNull;
+      _selected = live ? null : _candidates.where((s) => !_isBusy(s)).firstOrNull;
     }
   }
 
   bool get _replaceMode => widget.assignedId != null;
 
-  String _ordersWord(Strings s, int n) {
-    if (s.lang == 'kk') return s['activityOrder1'];
-    if (s.lang == 'en') return n == 1 ? s['activityOrder1'] : s['activityOrder2'];
-    return n % 10 == 1 && n % 100 != 11
-        ? s['activityOrder1']
-        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
-            ? s['activityOrder2']
-            : s['activityOrder5'];
-  }
-
   Widget _orderCard(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final order = widget.order!;
     final price = priceText(s, order);
     final pillText = order.status == OrderStatus.pending
@@ -177,58 +193,18 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
             : order.status == OrderStatus.assigned || order.status == OrderStatus.accepted || order.status == OrderStatus.enRoute
                 ? s['pickInWork']
                 : statusLabel(s, order.status);
-    return ZCard(
+    return OrderBriefCard(
       key: const Key('pick-order-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-                child: const Icon(Icons.plumbing_outlined, color: Color(0xFF7025EF), size: 30),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Text(order.serviceTitle, key: const Key('pick-service-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (price != null)
-                      Text(price, key: const Key('pick-price'), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: ZSpace.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: dark ? const Color(0xFF3A2A1A) : const Color(0xFFFDEBD7), borderRadius: BorderRadius.circular(999)),
-                      child: Text(pillText, style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFB45309), fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-          const SizedBox(height: ZSpace.sm),
-          Row(children: [
-            const Icon(Icons.calendar_month_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(formatSlotRange(s, order.slot, order.slotMinutes), style: theme.textTheme.bodyMedium)),
-          ]),
-          const SizedBox(height: ZSpace.xs),
-          Row(children: [
-            const Icon(Icons.location_on_outlined, color: Color(0xFF7025EF), size: 22),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(order.address, style: theme.textTheme.bodyMedium)),
-          ]),
-        ],
-      ),
+      title: order.serviceTitle,
+      titleKey: const Key('pick-service-title'),
+      price: price,
+      priceKey: const Key('pick-price'),
+      status: OrderPill(pillText),
+      footer: OrderMapActions(order: order),
+      facts: [
+        OrderBriefFact(Icons.calendar_month_outlined, formatSlotRange(s, order.slot, order.slotMinutes)),
+        OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order)),
+      ],
     );
   }
 
@@ -243,7 +219,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
             ? (s['pickBusyUntil'].replaceAll('{time}', '${busyUntil.hour.toString().padLeft(2, '0')}:${busyUntil.minute.toString().padLeft(2, '0')}'), colors.muted)
             : !specialist.available
                 ? (s['offShift'], colors.muted)
-                : (s['pickFree'], const Color(0xFF16A34A));
+                : (s['pickFree'], BizColors.successStrong);
     return Row(children: [
       Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: dot)),
       const SizedBox(width: 6),
@@ -256,26 +232,25 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     if (stats == null || stats.ratingAvg == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
-    final rating = stats.ratingAvg!.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+    final rating = ratingText(s.lang, stats.ratingAvg!);
     return Row(children: [
-      const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFB400)),
+      const Icon(Icons.star_rounded, size: 16, color: BizColors.star),
       const SizedBox(width: 4),
       Flexible(
-        child: Text('$rating (${stats.completedOrders} ${_ordersWord(s, stats.completedOrders)})', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+        child: Text('$rating (${stats.completedOrders} ${activityOrdersWord(s, stats.completedOrders)})', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
       ),
     ]);
   }
 
   Widget _avatar(String name, {double size = 52}) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final initials = parts.isEmpty ? '?' : parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
+    final initials = specialistInitials(name);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF), borderRadius: BorderRadius.circular(999)),
-      child: Text(initials, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: const Color(0xFF7025EF), fontWeight: FontWeight.w800)),
+      decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
+      child: Text(initials, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800)),
     );
   }
 
@@ -285,10 +260,10 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       height: 26,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: selected ? const Color(0xFF7025EF) : const Color(0xFFB9B4C8), width: 2),
+        border: Border.all(color: selected ? BizColors.brand : BizColors.radioIdle, width: 2),
       ),
       child: selected
-          ? Center(child: Container(width: 13, height: 13, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF7025EF))))
+          ? Center(child: Container(width: 13, height: 13, decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.brand)))
           : null,
     );
   }
@@ -303,10 +278,10 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
       child: Material(
         key: Key('pick-${specialist.id}'),
-        color: selected ? (dark ? const Color(0xFF2E2350) : const Color(0xFFF3EFFF)) : colors.card,
+        color: selected ? (dark ? BizColors.brandSurfaceDark : BizColors.brandSelected) : colors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: selected ? const Color(0xFF7025EF) : colors.outline.withValues(alpha: 0.6), width: selected ? 1.6 : 1),
+          side: BorderSide(color: selected ? BizColors.brand : colors.outline.withValues(alpha: 0.6), width: selected ? 1.6 : 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -340,50 +315,16 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
   }
 
   Widget _currentCard(Strings s) {
-    final current = widget.specialists.where((x) => x.id == widget.assignedId).firstOrNull;
+    final current = _people.where((x) => x.id == widget.assignedId).firstOrNull;
     if (current == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
-      child: ZCard(
-        child: Row(
-          children: [
-            _avatar(current.name),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(current.name, key: const Key('pick-current-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  _ratingLine(s, current),
-                  Row(children: [
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF16A34A))),
-                    const SizedBox(width: 6),
-                    Flexible(child: Text(s['pickInWork'], maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted))),
-                  ]),
-                ],
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            OutlinedButton.icon(
-              key: const Key('pick-current-replace'),
-              onPressed: () {
-                final firstFree = widget.specialists.where((x) => !_isBusy(x)).firstOrNull;
-                if (firstFree != null) setState(() => _selected = firstFree);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF7025EF),
-                side: const BorderSide(color: Color(0xFF7025EF)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
-              ),
-              icon: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(s['replace']),
-            ),
-          ],
-        ),
-      ),
+    return SpecialistCurrentCard(
+      name: current.name,
+      avatar: _avatar(current.name),
+      rating: _ratingLine(s, current),
+      onReplace: () {
+        final firstFree = _candidates.where((x) => !_isBusy(x)).firstOrNull;
+        if (firstFree != null) setState(() => _selected = firstFree);
+      },
     );
   }
 
@@ -394,7 +335,7 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.sm),
       child: Material(
-        color: selected ? const Color(0xFF7025EF) : colors.card,
+        color: selected ? BizColors.brand : colors.card,
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           key: key,
@@ -422,10 +363,11 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     final s = Strings.of(context);
     final colors = ZangarColors.of(context);
     final theme = Theme.of(context);
-    final freeCount = widget.specialists.where((x) => !_isBusy(x)).length;
-    final busyCount = widget.specialists.length - freeCount;
+    final candidates = _candidates;
+    final freeCount = candidates.where((x) => !_isBusy(x)).length;
+    final busyCount = candidates.length - freeCount;
     final visible = [
-      for (final specialist in widget.specialists)
+      for (final specialist in candidates)
         if ((_filter == _PickFilter.all || (_filter == _PickFilter.free) == !_isBusy(specialist)) &&
             (_query.isEmpty || specialist.name.toLowerCase().contains(_query.toLowerCase())))
           specialist,
@@ -433,8 +375,8 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
     final buttonStyle = FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)));
     final outlineStyle = OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-      foregroundColor: const Color(0xFF7025EF),
-      side: const BorderSide(color: Color(0xFF7025EF)),
+      foregroundColor: BizColors.brand,
+      side: const BorderSide(color: BizColors.brand),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     );
     return Scaffold(
@@ -451,8 +393,6 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
             const SizedBox(height: ZSpace.md),
           ],
           if (_replaceMode) ...[
-            Text(s['currentMaster'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: ZSpace.sm),
             _currentCard(s),
           ],
           Text(_replaceMode ? s['pickChooseNew'] : s['pickSpecialist'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
@@ -474,13 +414,13 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
-              _filterPill(s, _PickFilter.all, s['disputeAll'], widget.specialists.length, const Key('pick-filter-all')),
+              _filterPill(s, _PickFilter.all, s['disputeAll'], candidates.length, const Key('pick-filter-all')),
               _filterPill(s, _PickFilter.free, s['pickFreePlural'], freeCount, const Key('pick-filter-free')),
               _filterPill(s, _PickFilter.busy, s['pickBusyPlural'], busyCount, const Key('pick-filter-busy')),
             ]),
           ),
           const SizedBox(height: ZSpace.md),
-          if (widget.specialists.isEmpty)
+          if (candidates.isEmpty)
             Text(s['noSpecialists'], key: const Key('no-specialists'))
           else if (visible.isEmpty)
             Text(s['noSpecialists'], key: const Key('pick-none'))
@@ -491,9 +431,9 @@ class _SpecialistPickerScreenState extends State<_SpecialistPickerScreen> {
             Container(
               key: const Key('pick-replace-note'),
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-              decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E2A3D) : const Color(0xFFEDF2F9), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.info_outline, color: Color(0xFF2F6FED), size: 22),
+                const Icon(Icons.info_outline, color: BizColors.info, size: 22),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(child: Text(s['pickReplaceNote'], style: theme.textTheme.bodyMedium)),
               ]),

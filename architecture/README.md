@@ -29,3 +29,5 @@ build context, for example `docker build -t zangar-geography services/geography`
 
 Architecture Gate builds only runnable pilot services selected by the impact job.
 The `foundation-gate` job checks the registry, impact and selected build results.
+
+Mobile platform capabilities (permissions, plugins, native code, shared mobile packages, iOS foundation): see docs/mobile/ZANGAR_NATIVE_MOBILE_EXPERIENCE_PLAN.md and docs/mobile/NATIVE_CAPABILITIES_MATRIX.md. Proposed, not an ADR; any new shared package or native-code architecture needs an ADR first.

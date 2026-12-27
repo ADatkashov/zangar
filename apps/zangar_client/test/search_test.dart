@@ -23,6 +23,8 @@ import 'package:zangar_client/ui/theme.dart';
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
 
+import 'denied_backend.dart';
+
 CatalogService service(String id) => CatalogService(id: id, title: 'Услуга $id', description: 'Описание', priceFromTenge: 5000, rating: 4.8, reviewCount: 3);
 
 class FakeSearchApi implements SearchApi {
@@ -153,6 +155,15 @@ void main() {
   });
 
   group('HttpBackend search wire format', () {
+    for (final status in [401, 403]) {
+      test('all search tabs propagate HTTP $status', () async {
+        final (api, denied) = deniedBackend(status);
+        await expectLater(api.searchServices(lang: 'kk', query: 'Fix', sort: 'price_asc', page: 0), denied);
+        await expectLater(api.searchMasters(lang: 'ru', query: '', page: 0), denied);
+        await expectLater(api.searchCompanies(query: 'Fix', page: 0), denied);
+      });
+    }
+
     test('services sort, masters and companies paths and params', () async {
       final seen = <String>[];
       Future<http.Response> send(http.BaseRequest Function() build) async {

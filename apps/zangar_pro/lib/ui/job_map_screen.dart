@@ -1,54 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
-import 'package:http/http.dart' as http;
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'jobs_screen.dart' show kindOf, statusLabel;
+import 'job_map_controls.dart';
+import 'job_maps.dart';
+import 'job_status.dart' show kindOf, statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'job_route_bar.dart';
+import 'job_route_loader.dart';
 
-/// A road route from the specialist to the customer point.
-class RouteLeg {
-  const RouteLeg({required this.origin, required this.route});
-  final GeoPoint origin;
-  final MapRoute route;
-
-  int get meters => route.meters.round();
-  int get minutes => Eta.fromSeconds(route.seconds).minutes;
-}
-
-/// Resolves the route from the device position to [destination]; null when the
-/// position or the routing service is unavailable (the route UI is then hidden,
-/// never faked).
-typedef RouteLoader = Future<RouteLeg?> Function(
-  GeoPoint destination,
-  String language,
-);
-
-/// Default loader: device GPS + the KUNDE Maps routing API.
-Future<RouteLeg?> loadRouteFromDevice(
-  GeoPoint destination,
-  String language,
-) async {
-  final client = http.Client();
-  try {
-    final origin = await const Geolocation().currentPoint();
-    if (origin == null) return null;
-    final routing = Routing(
-      MapsClient(MapsConfig.fromEnvironment(language: language), client),
-    );
-    final preview = await routing.preview(origin, destination);
-    return RouteLeg(origin: origin, route: preview.route);
-  } catch (_) {
-    return null;
-  } finally {
-    client.close();
-  }
-}
+export 'job_route_loader.dart' show RouteLeg, RouteLoader, loadRouteFromDevice;
 
 /// Test seam: replaces the native map view.
 typedef MapBuilder = Widget Function(
@@ -103,7 +68,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
   }
 
   Future<void> _loadRoute(String lang) async {
-    final leg = await widget.routeLoader(_point!, lang);
+    final leg = await loadRouteSafely(widget.routeLoader, _point!, lang);
     if (!mounted) return;
     setState(() => _leg = leg);
     unawaited(_draw());
@@ -156,7 +121,8 @@ class _JobMapScreenState extends State<JobMapScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final point = _point;
     return Scaffold(
-      appBar: AppBar(title: Text(s['mapAddressTitle'])),
+      appBar: proSubAppBar(context, s['mapAddressTitle']),
+      bottomNavigationBar: point == null ? null : BuildRouteBar(onPressed: widget.onDirections),
       body: point == null
           ? ListView(
               padding: const EdgeInsets.all(ZSpace.md),
@@ -181,38 +147,21 @@ class _JobMapScreenState extends State<JobMapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _orderHeaderCard(context, s, z),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _mapCard(s, z, dark, point, mapHeight),
-                      const SizedBox(height: ZSpace.md),
+                      const SizedBox(height: ZSpace.sm),
                       _addressCard(context, s, z),
+                      const SizedBox(height: ZSpace.sm),
+                      // The route button is pinned below; this opens the same point outside ZANGAR.
+                      JobMapButtons(job: widget.job, showRoute: false),
                       if (widget.job.customerName != null) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _clientCard(context, s, z),
                       ],
                       if (note.isNotEmpty) ...[
-                        const SizedBox(height: ZSpace.md),
+                        const SizedBox(height: ZSpace.sm),
                         _commentCard(context, s, z, note),
                       ],
-                      const SizedBox(height: ZSpace.lg),
-                      SizedBox(
-                        height: 56,
-                        child: FilledButton.icon(
-                          key: const Key('route-start'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: z.primary,
-                            foregroundColor: z.onPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: widget.onDirections,
-                          icon: const Icon(Icons.navigation_outlined, size: 26),
-                          label: Text(s['buildRoute']),
-                        ),
-                      ),
                     ],
                   ),
                 );
@@ -250,7 +199,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
             Positioned(
               right: 12,
               top: 12,
-              child: _RoundMapButton(
+              child: RoundMapButton(
                 key: const Key('route-recenter'),
                 icon: Icons.navigation_outlined,
                 onTap: _recenter,
@@ -259,7 +208,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
             Positioned(
               right: 12,
               bottom: 12,
-              child: _ZoomPill(onIn: () => _zoom(1), onOut: () => _zoom(-1)),
+              child: MapZoomPill(onIn: () => _zoom(1), onOut: () => _zoom(-1)),
             ),
             if (leg != null)
               Positioned(
@@ -352,7 +301,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
               children: [
                 Icon(Icons.calendar_today_outlined, size: 20, color: z.muted),
                 const SizedBox(width: 10),
-                Expanded(child: Text(formatWhen(s.lang, job.slot), style: t.bodyLarge)),
+                Expanded(child: Text(formatSlotRange(s.lang, job.slot, job.slotEnd), style: t.bodyLarge)),
               ],
             ),
           ],
@@ -401,13 +350,7 @@ class _JobMapScreenState extends State<JobMapScreen> {
           InkWell(
             key: const Key('route-copy-address'),
             borderRadius: BorderRadius.circular(10),
-            onTap: () async {
-              await Clipboard.setData(ClipboardData(text: job.address));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(s['addressCopied'])));
-            },
+            onTap: () => ZClipboard.copy(context, job.address, message: s['addressCopied']),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(Icons.content_copy_outlined, color: z.muted, size: 22),
@@ -520,67 +463,6 @@ class _DistanceChip extends StatelessWidget {
                 color: z.ink,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoundMapButton extends StatelessWidget {
-  const _RoundMapButton({super.key, required this.icon, required this.onTap});
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Icon(icon, size: 26, color: z.ink),
-        ),
-      ),
-    );
-  }
-}
-
-class _ZoomPill extends StatelessWidget {
-  const _ZoomPill({required this.onIn, required this.onOut});
-  final VoidCallback onIn;
-  final VoidCallback onOut;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InkWell(
-            key: const Key('route-zoom-in'),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            onTap: onIn,
-            child: SizedBox(width: 48, height: 48, child: Icon(Icons.add, size: 28, color: z.ink)),
-          ),
-          Divider(height: 1, indent: 10, endIndent: 10, color: z.outline),
-          InkWell(
-            key: const Key('route-zoom-out'),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-            onTap: onOut,
-            child: SizedBox(width: 48, height: 48, child: Icon(Icons.remove, size: 28, color: z.ink)),
           ),
         ],
       ),

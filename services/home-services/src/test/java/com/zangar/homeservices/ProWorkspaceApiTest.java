@@ -1,12 +1,5 @@
 package com.zangar.homeservices;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +10,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The specialist workspace API: own profile and availability, estimate lines, own reviews/disputes, own support. */
 @SpringBootTest
@@ -296,6 +295,16 @@ class ProWorkspaceApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/pro/support-requests/" + sid + "/messages").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
                 .content("{\"id\":\"" + UUID.randomUUID() + "\",\"body\":\"Заказ открывается, спасибо\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.authorRole").value("pro"));
+        // a rejected photo leaves nothing behind: the same message id is still free and the retry creates it
+        String rejected = UUID.randomUUID().toString();
+        mvc.perform(post("/api/v1/pro/support-requests/" + sid + "/messages").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                        .content("{\"id\":\"" + rejected + "\",\"body\":\"Фото во вложении\",\"photoIds\":[\"" + UUID.randomUUID() + "\"]}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_photos"));
+        mvc.perform(get("/api/v1/pro/support-requests/" + sid + "/messages").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(jsonPath("$[?(@.id=='" + rejected + "')]").isEmpty());
+        mvc.perform(post("/api/v1/pro/support-requests/" + sid + "/messages").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                        .content("{\"id\":\"" + rejected + "\",\"body\":\"Фото во вложении\"}"))
+                .andExpect(status().isCreated());
         mvc.perform(get("/api/v1/pro/support-requests/" + sid).with(BookingApiTest.as(other.pro(), "pro"))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/pro/support-requests").with(BookingApiTest.as("pro-unlinked", "pro")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_specialist"));

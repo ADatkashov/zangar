@@ -4,8 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_colors.dart';
 import 'order_screen.dart';
+import 'specialist_presentation.dart';
 import 'strings.dart';
+import '../realtime/live_reload.dart';
 
 typedef _ReviewRow = ({Order order, OrderReview review});
 
@@ -25,11 +28,17 @@ class EmployeeReviewsScreen extends StatefulWidget {
   State<EmployeeReviewsScreen> createState() => _EmployeeReviewsScreenState();
 }
 
-class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
+class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with LiveReload<EmployeeReviewsScreen> {
   List<_ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
   String? _service;
+
+  @override
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
+
+  @override
+  Future<void> liveReload() => _load();
 
   @override
   void initState() {
@@ -75,11 +84,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
     if (mounted) await _load();
   }
 
-  String get _initials {
-    final parts = widget.specialist.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-  }
+  String get _initials => specialistInitials(widget.specialist.name);
 
   @override
   Widget build(BuildContext context) {
@@ -169,16 +174,14 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
     return (total / rows.length * 10).round() / 10;
   }
 
-  String _formatAverage(Strings s, double value) => value.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
-
   /// Review dates in the mock carry no time («18 дек 2026»).
   String _dateLabel(Strings s, DateTime d) {
     final months = switch (s.lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  /// `const Color(0xFF7025EF)` violet used across the Business reference headers/cards.
-  static const _violet = Color(0xFF7025EF);
+  /// `BizColors.brand` violet used across the Business reference headers/cards.
+  static const _violet = BizColors.brand;
 
   Widget _identityCard(Strings s, List<_ReviewRow> shown) {
     final theme = Theme.of(context);
@@ -189,7 +192,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+            backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
             child: Text(_initials, style: theme.textTheme.titleLarge?.copyWith(color: _violet, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: ZSpace.md),
@@ -214,16 +217,16 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: widget.specialist.active && widget.specialist.available ? const Color(0xFFD9FBE7) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: widget.specialist.active && widget.specialist.available ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: widget.specialist.active && widget.specialist.available ? const Color(0xFF16A34A) : colors.muted)),
+                    Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: widget.specialist.active && widget.specialist.available ? BizColors.successStrong : colors.muted)),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         !widget.specialist.active ? s['inactive'] : widget.specialist.available ? s['employeeActive'] : s['offShift'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: widget.specialist.active && widget.specialist.available ? const Color(0xFF067647) : colors.muted, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.bodySmall?.copyWith(color: widget.specialist.active && widget.specialist.available ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]),
@@ -249,7 +252,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
                     const SizedBox(width: ZSpace.xs),
                     Flexible(
                       child: Text(
-                        shown.isEmpty ? '—' : _formatAverage(s, _average(shown)),
+                        shown.isEmpty ? '—' : ratingText(s.lang, _average(shown)),
                         key: const Key('employee-reviews-rating'),
                         maxLines: 1,
                         softWrap: false,
@@ -289,7 +292,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _formatAverage(s, average),
+                ratingText(s.lang, average),
                 key: const Key('employee-reviews-average'),
                 style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
@@ -383,7 +386,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -425,7 +428,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: dark ? const Color(0xFF2E2350) : const Color(0xFFF1EBFF),
+                backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
                 child: const Icon(Icons.person_outline, size: 20, color: _violet),
               ),
               const SizedBox(width: ZSpace.sm),

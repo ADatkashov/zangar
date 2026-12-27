@@ -1,13 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/control_destination.dart';
 import '../orders/orders_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import '../partners/partners_api.dart';
 import 'orders_screen.dart';
 import 'strings.dart';
+import '../net/server_caps.dart';
+import '../realtime/live.dart';
 
 class SpecialistHistory extends StatefulWidget {
   const SpecialistHistory({
@@ -89,8 +94,19 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
     });
   }
 
+  Future<void> _refreshLive() {
+    final shown = _orders;
+    return silently(_fetch, (page) {
+      // A filter or page chosen meanwhile wins.
+      if (mounted && identical(shown, _orders)) setState(() => _orders = SynchronousFuture(page));
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.performance, onRefresh: _refreshLive, child: _screen(context));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final g = widget.specialist;
     final company = widget.company;
@@ -222,7 +238,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (!data.remote && all.length >= 200)
+                          if (!data.remote && all.length >= ServerCaps.orders)
                             Text(s['historyLimited']),
                           if (page.isEmpty)
                             Column(
@@ -387,9 +403,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
 
   void _open(ControlOrder order) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderDetailScreen(order: order, api: widget.api),
-      ),
+      MaterialPageRoute<void>(settings: ControlDestination.orderRoute(order.id), builder: (_) => OrderDetailScreen(order: order, api: widget.api)),
     );
   }
 }

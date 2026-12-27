@@ -23,7 +23,6 @@ import org.keycloak.models.UserSessionModel;
 public class ChangePhoneAction implements RequiredActionProvider {
     private static final Logger LOG = Logger.getLogger(ChangePhoneAction.class);
     static final String NOTE_NEW = "zangar.change.phone";
-    static final String NOTICE = "ZANGAR: the phone number of your account was changed. If this was not you, contact support at once.";
 
     @Override public InitiatedActionSupport initiatedActionSupport() { return InitiatedActionSupport.SUPPORTED; }
     @Override public void evaluateTriggers(RequiredActionContext ctx) {}
@@ -76,7 +75,8 @@ public class ChangePhoneAction implements RequiredActionProvider {
         UserModel user = ctx.getUser();
         boolean free = PhoneAccounts.usersWithVerifiedPhone(session, ctx.getRealm(), phone).isEmpty();
         boolean deliver = free && !phone.equals(user.getFirstAttribute(PhoneAccounts.ATTR_PHONE));
-        OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver);
+        OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver,
+                SmsLanguages.resolve(session, ctx.getRealm(), user, null));
         switch (r) {
             case SENT, COOLDOWN -> {
                 PhoneOtpAuthenticator.audit(ctx.getEvent(), "phone_change_requested", phone);
@@ -143,7 +143,8 @@ public class ChangePhoneAction implements RequiredActionProvider {
         ctx.getAuthenticationSession().removeAuthNote(NOTE_NEW);
         if (old != null && !old.equals(phone)) {
             try {
-                PhoneOtpAuthenticator.service(session).provider().send(old, NOTICE);   // best effort: the change itself is already safe
+                PhoneOtpAuthenticator.service(session).provider().send(old,
+                        OtpMessages.phoneChanged(SmsLanguages.resolve(session, ctx.getRealm(), user, null)));   // best effort: the change itself is already safe
             } catch (SmsProvider.SmsException e) {
                 LOG.warn("notice to the previous number could not be delivered");
             }

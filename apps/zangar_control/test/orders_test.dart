@@ -11,7 +11,13 @@ import 'onboarding_test.dart' show FakePartners;
 import 'ui_test.dart' show FakeApi;
 import 'support_test.dart' show FakeSupport;
 
-class FakeOrders implements ControlOrdersApi {
+class FakeOrders implements ControlOrdersApi, LedgerApi {
+  @override
+  Future<Map<String,int>> ledgerTotals() async => {
+    'gmvTenge': 17000, 'retainedTenge': 15000, 'payableTenge': 14250,
+    'commissionTenge': 750, 'refundsTenge': 2000,
+  };
+
   final calls = <String>[];
   final viewed = <String>[];
   final extra = <ControlOrder>[];
@@ -327,7 +333,7 @@ void main() {
       addTearDown(t.view.reset);
       t.platformDispatcher.localesTestValue = [const Locale('ru')];
       addTearDown(t.platformDispatcher.clearLocalesTestValue);
-      final now = DateTime.now();
+      final now = CityTime.now();
       final orders = FakeOrders()
         ..extra.add(
           ControlOrder(
@@ -389,6 +395,8 @@ void main() {
     expect(find.byKey(const Key('ord-map-view')), findsOneWidget);
     expect(find.byKey(const Key('ord-map-item-o2')), findsOneWidget);
     expect(find.byKey(const Key('ord-map-item-o1')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('ord-map-item-o2')));
+    await t.pump();
     await t.tap(find.byKey(const Key('ord-map-item-o2')));
     // The detail map keeps tile animations running: settle with finite pumps.
     await t.pump();

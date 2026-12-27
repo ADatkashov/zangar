@@ -288,6 +288,9 @@ void main() {
       expect(find.text('Спор принят, смотрим фото.'), findsOneWidget);
       expect(find.text('Поддержка ZANGAR'), findsOneWidget);
       expect(find.byKey(const Key('thread-cancel-dispute')), findsOneWidget);
+      expect(find.byKey(const Key('thread-input')), findsNothing); // ref 26: composer sits behind the button
+      await tapKey(t, 'thread-add-message');
+      expect(find.byKey(const Key('thread-input')), findsOneWidget);
 
       await t.tap(find.byKey(const Key('thread-photo-gallery')));
       await pause(t);
@@ -328,6 +331,7 @@ void main() {
       expect(find.text('Мастер ещё не приехал'), findsOneWidget);
       expect(threads.attempts.single.body, 'Мастер ещё не приехал');
 
+      expect(t.getSize(find.byKey(const Key('checkout-back'))).shortestSide, greaterThanOrEqualTo(48));
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       expect(find.byKey(const Key('support-request-s1')), findsOneWidget); // back on appeals, status reloaded

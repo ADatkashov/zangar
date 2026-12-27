@@ -44,6 +44,7 @@
   },
   "controlDevSmsException": true,
   "otp": {
+    "otp.rate.phone.hour": "5",
     "otp.rate.ip.hour": "60"
   }
 }

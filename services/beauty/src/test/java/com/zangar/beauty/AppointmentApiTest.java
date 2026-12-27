@@ -49,9 +49,13 @@ class AppointmentApiTest extends IntegrationBase {
 
     @BeforeEach
     void cleanup() {
+        jdbc.sql("DELETE FROM user_notification_state").update();
+        jdbc.sql("DELETE FROM review").update();
+        jdbc.sql("DELETE FROM completion_confirmation").update();
         jdbc.sql("DELETE FROM appointment_event").update();
         jdbc.sql("DELETE FROM appointment_request").update();
         jdbc.sql("DELETE FROM specialist_time_off").update();
+        jdbc.sql("DELETE FROM service_offer_image").update();
         jdbc.sql("DELETE FROM service_offer").update();
         jdbc.sql("DELETE FROM partner_schedule").update();
         jdbc.sql("DELETE FROM specialist").update();
@@ -248,10 +252,33 @@ class AppointmentApiTest extends IntegrationBase {
     }
 
     @Test
+    void appointmentListsOnlyReturnRowsForTheAuthenticatedOwner() throws Exception {
+        Scenario s = scenario(true);
+        String consumer = "owner-" + UUID.randomUUID();
+        String id = createAppointment(consumer, "list-key-01", s, null, slot(futureDate(), "10:00")).get("id").asString();
+
+        mvc.perform(get("/api/v1/consumer/appointments").with(as(consumer, "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/v1/consumer/appointments").with(as("other-" + UUID.randomUUID(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/v1/partner/appointments").with(as(s.bizA(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/v1/partner/appointments").with(as(s.bizB(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void crossTenantAndWrongRoleActionsAreRejected() throws Exception {
         Scenario s = scenario(true);
         String id = createAppointment("consumer-1", "cross-key-01", s, null, slot(futureDate(), "10:00")).get("id").asString();
 
+        String detail = "/api/v1/consumer/appointments/" + id;
+        mvc.perform(get(detail).with(as("another-consumer", "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
+        mvc.perform(post(detail + "/cancel").with(as("another-consumer", "consumer")))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
+        mvc.perform(get(detail).with(as("consumer-1", "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("pending"));
         mvc.perform(post("/api/v1/partner/appointments/" + id + "/confirm").with(as(s.bizB(), "business")))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("appointment_not_found"));
         mvc.perform(post("/api/v1/partner/appointments/" + id + "/confirm").with(as("consumer-1", "consumer")))

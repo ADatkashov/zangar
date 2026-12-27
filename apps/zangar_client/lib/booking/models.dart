@@ -124,8 +124,6 @@ class BookingDraft {
   /// Identifies one checkout attempt; part of the Idempotency-Key so a retry replays instead of duplicating, while a later,
   /// identical order is a new one.
   final String? checkoutId;
-
-  String get address => [street.trim(), if (apartment.trim().isNotEmpty) 'кв. ${apartment.trim()}', 'Алматы'].join(', ');
 }
 
 class BookingRequest {

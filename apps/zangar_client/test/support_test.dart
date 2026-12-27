@@ -74,16 +74,28 @@ void main() {
     await expectLater(api.createSupportRequest('a2', SupportCategory.app, 'Вопрос'), throwsA(isA<SupportLimitReached>()));
   });
 
+  testWidgets('Back keeps an unsent appeal until the customer confirms discard', (t) async {
+    await openCreate(t, SupportCenter(remote: FakeSupport()));
+    final message = find.byKey(const Key('support-message'));
+    await t.enterText(message, 'Unsent appeal');
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('unsaved-stay')));
+    await t.pumpAndSettle();
+    expect(find.text('Unsent appeal'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('unsaved-leave')));
+    await t.pumpAndSettle();
+    expect(message, findsNothing);
+    expect(find.byKey(const Key('support-create')), findsOneWidget);
+  });
+
   testWidgets('customer writes a request and later sees the support reply', (t) async {
     final api = FakeSupport();
     final center = SupportCenter(remote: api);
-    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: center);
-    await t.tap(find.byKey(const Key('tab-profile')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('menu-support')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('support-create')));
-    await t.pumpAndSettle();
+    await openCreate(t, center);
     await t.tap(find.byKey(const Key('support-category-field')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('support-cat-payment')));
@@ -110,4 +122,14 @@ void main() {
     expect(find.byKey(Key('support-reply-${r.id}')), findsOneWidget);
     expect(find.text('Вернём деньги'), findsOneWidget);
   });
+}
+
+Future<void> openCreate(WidgetTester t, SupportCenter center) async {
+  await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: center);
+  await t.tap(find.byKey(const Key('tab-profile')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('menu-support')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('support-create')));
+  await t.pumpAndSettle();
 }

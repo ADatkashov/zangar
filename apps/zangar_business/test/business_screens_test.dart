@@ -8,8 +8,8 @@ import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'services_test.dart' show FakeServices;
-import 'ui_test.dart' show FakeApi, erlan;
+import 'service_fixtures.dart' show FakeServices;
+import 'order_fixtures.dart' show FakeApi, erlan;
 
 Order job(OrderStatus status, {required String id, required DateTime slot, String? specialist, String number = '', bool urgent = false, int? priceFrom, String? priceType, String title = 'Электрик'}) => Order(
       id: id,
@@ -110,6 +110,18 @@ void main() {
     expect(find.byKey(const Key('action-assign')), findsOneWidget);
   });
 
+  testWidgets('today: an attention row names the service category when the catalog has it', (t) async {
+    final api = FakeApi([
+      Order(id: 'n', orderNumber: 'Z-1', status: OrderStatus.pending, serviceId: 's1', serviceTitle: 'Замена розетки', slot: DateTime(2026, 12, 8, 10), street: '-', apartment: '-', version: 1),
+    ]);
+    final services = FakeServices(const [
+      OfferService(id: 's1', title: 'Замена розетки', summary: '', priceFrom: 1, masterName: '', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
+    ]);
+    await pumpScreen(t, TodayScreen(api: api, services: services, now: today));
+    await t.scrollUntilVisible(find.byKey(const Key('today-attention-n')), 200);
+    expect(find.text('Электрика · Замена розетки'), findsOneWidget);
+  });
+
   testWidgets('today: an empty day is explicit and a failed load retries', (t) async {
     final api = FakeApi([])..listError = const OrdersApiException(502, 'http_502');
     await pumpScreen(t, TodayScreen(api: api, now: today));
@@ -133,10 +145,16 @@ void main() {
     expect(find.text('Ерлан'), findsOneWidget);
     expect(find.text('Аккаунт привязан'), findsOneWidget);
 
-    await t.scrollUntilVisible(find.byKey(const Key('employee-orders')), 120);
-    await t.ensureVisible(find.byKey(const Key('employee-orders')));
+    // The «Заказы» tab lists this employee's orders inline.
+    await t.tap(find.byKey(const Key('employee-tab-orders')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-orders')));
+    expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
+    expect(find.byKey(const Key('employee-order-other')), findsNothing);
+    await t.tap(find.byKey(const Key('employee-tab-info')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('employee-stats-open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
     for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
       expect(find.text(label), findsOneWidget);
@@ -157,6 +175,8 @@ void main() {
     expect(find.byKey(const Key('employee-order-active')), findsNothing);
 
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
@@ -257,6 +277,8 @@ void main() {
   testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
     final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
+    await t.tap(find.byKey(const Key('employee-tab-actions')));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
