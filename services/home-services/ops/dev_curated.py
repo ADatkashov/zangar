@@ -44,12 +44,21 @@ def apply(d, control, partner, now):
     return {"collection": saved["id"], "offer": offer["id"], "price": [offer["basePrice"], offer["discountedPrice"]], "live": offer["live"]}
 
 
+def operator_token(d, fixtures):
+    """Home writes need an operator with CATALOG_WRITE (ADR-016), so this signs in as the DEV Control test account the owner
+    granted super_admin, the same way dev_device_fixtures does. Nothing is changed in Identity and the test code is not printed."""
+    d.expect(d.kc.REALM == "zangar-dev", "DEV realm only")
+    d.expect(fixtures.CONTROL_PHONE in fixtures.render_var("ZANGAR_OTP_TEST_NUMBERS").split(","), "run the device fixtures first")
+    d.expect(fixtures.account_by_name(fixtures.OPERATOR), "no DEV Control fixture account: run the device fixtures first")
+    code = fixtures.render_var("ZANGAR_OTP_TEST_CODE")
+    d.kc.sms_code = lambda _phone: code
+    return d.kc.tokens("zangar-control", {"username": fixtures.OPERATOR, "phone": fixtures.CONTROL_PHONE})["access_token"]
+
+
 def run(d):
     u = d.find_partner(); d.expect(u, "no demo partner: run seed first")
     partner = d.partner_login(u)
-    ctrl = d.kc.create_user("hs-control", roles=("control",))
-    try:
-        control = d.kc.tokens("zangar-control", ctrl)["access_token"]
-        print("DEMO_RESULT", json.dumps(apply(d, control, partner, datetime.datetime.now(datetime.timezone.utc))))
-    finally:
-        d.kc.delete_user(ctrl)
+    import dev_device_fixtures
+
+    control = operator_token(d, dev_device_fixtures)  # after partner_login: both set the SMS code source
+    print("DEMO_RESULT", json.dumps(apply(d, control, partner, datetime.datetime.now(datetime.timezone.utc))))

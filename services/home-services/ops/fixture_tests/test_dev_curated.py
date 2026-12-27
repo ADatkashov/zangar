@@ -55,6 +55,19 @@ class CuratedTest(unittest.TestCase):
             curated.apply(demo, "c", "p", NOW)
         self.assertEqual([], demo.writes)
 
+    def test_signs_in_as_the_dev_control_account_and_only_on_dev(self):
+        asked = []
+        kc = types.SimpleNamespace(REALM="zangar-dev", tokens=lambda client, user: asked.append((client, user)) or {"access_token": "t"})
+        demo = FakeDemo()
+        demo.kc = kc
+        fixtures = types.SimpleNamespace(OPERATOR="operator", CONTROL_PHONE="+2", account_by_name=lambda _n: {"id": "1"},
+                                         render_var=lambda name: "+1,+2" if name.endswith("NUMBERS") else "000000")
+        self.assertEqual("t", curated.operator_token(demo, fixtures))
+        self.assertEqual([("zangar-control", {"username": "operator", "phone": "+2"})], asked)
+        kc.REALM = "zangar-prod"
+        with self.assertRaises(AssertionError):
+            curated.operator_token(demo, fixtures)
+
 
 if __name__ == "__main__":
     unittest.main()
