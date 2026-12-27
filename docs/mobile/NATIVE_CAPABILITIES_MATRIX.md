@@ -10,7 +10,7 @@ This table supersedes the corresponding historical entries. Partial means implem
 |---|---|---|---|---|---|
 | Android photo recovery | Partial | Partial | Partial | Partial | Activity destruction, context and account changes |
 | Verified links | Disabled | Disabled | Disabled | Disabled | Signed builds, published associations and real domains |
-| Inbox shortcuts | Partial | Partial | Partial | — | Cold and warm routing behind #990 |
+| Inbox shortcuts | Partial | Partial | Partial | — | Android warm intent failed on #997. Repeat warm and cold after OPEN_INBOX fix. iOS device pending |
 | Calendar | Partial | — | Partial | — | Android editor and iOS 17+ save/cancel |
 | Share | Partial | — | — | — | iPad popover |
 | Offline categories | Guest only | — | — | — | Restart offline and reconnect |

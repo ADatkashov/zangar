@@ -53,7 +53,10 @@ class MobileLinks(unittest.TestCase):
             app = ROOT / "apps" / f"zangar_{role}"
             res = app / "android/app/src/main/res"
             action = ElementTree.parse(res / "xml/zangar_shortcuts.xml").find("./shortcut/intent")
-            self.assertEqual(action.get(NS + "data"), f"/{role}/inbox")
+            self.assertIsNone(action.get(NS + "data"))
+            self.assertEqual(action.get(NS + "action"), f"kz.zangar.zangar_{role}.OPEN_INBOX")
+            activity = next((app / "android/app/src/main/kotlin").rglob("MainActivity.kt"))
+            self.assertIn(f'InboxActivity("/{role}/inbox")', activity.read_text())
             self.assertEqual(action.get(NS + "targetClass"), f"kz.zangar.zangar_{role}.MainActivity")
             runner = app / "ios/Runner"
             info = plistlib.loads((runner / "Info.plist").read_bytes())

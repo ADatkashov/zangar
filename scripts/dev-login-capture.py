@@ -773,8 +773,7 @@ def verify_device_entry(role, package, output):
     for phase in ("warm", "cold"):
         if phase == "cold":
             adb("shell", "am", "force-stop", package)
-        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
-            "-d", f"/{role}/inbox", "-n", f"{package}/.MainActivity")
+        adb("shell", "am", "start", "-W", "-a", f"{package}.OPEN_INBOX", "-n", f"{package}/.MainActivity")
         wait_for(package, inbox, f"{phase} notifications route", 90)
         check_default_push_permission(package)
         capture_png(output.with_name(f"{role}-inbox-{phase}.png"))

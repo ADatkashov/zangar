@@ -33,8 +33,7 @@ class DeviceEntryTest(unittest.TestCase):
 
             with patch.dict(verify.__globals__, adb=adb, wait_for=wait, capture_png=shot, check_default_push_permission=Mock()):
                 verify(role, "app", Path("home.png"))
-            launch = call("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
-                          "-d", f"/{role}/inbox", "-n", "app/.MainActivity")
+            launch = call("shell", "am", "start", "-W", "-a", "app.OPEN_INBOX", "-n", "app/.MainActivity")
             back = call("shell", "input", "keyevent", "KEYCODE_BACK")
             self.assertEqual(adb.call_args_list, [launch, back, call("shell", "am", "force-stop", "app"), launch, back])
             self.assertEqual(shot.call_count, 2)
