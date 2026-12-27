@@ -38,3 +38,17 @@ Docker, two application instances (client served by one, specialist connected to
 
 Each chat sends one message, waits for the signal, then sends the next. This is a smoke-level load figure: it says
 nothing about DEV latency, the mobile network or many idle connections.
+
+## Readiness
+| Area | State | Evidence |
+|---|---|---|
+| Backend API, access rules, signals, push queueing | verified locally | Home Services 501 tests (load test skipped there), `OrderChatApiTest` |
+| Two instances | verified locally | load test above |
+| Security review | four findings fixed | access race for a declining specialist, markers across replacement, blank Unicode body, contract enums |
+| Client and Pro UI | verified against an in-memory fake only | `zangar_chat` and app tests; `docs/client/chat/*.png` |
+| Control view | verified against a fake only | `support_orders_actions_test.dart` |
+| Real backend with the apps, DEV, two devices | not verified | - |
+| FCM delivery and tap, encrypted cache on Android and iOS | not verified | - |
+| JWT expiry, lost network, app restart on a device | not verified for chat | covered by the realtime package tests only |
+
+Known limit: delivery is recorded only when the other app fetches the thread.
