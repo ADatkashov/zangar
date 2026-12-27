@@ -144,7 +144,19 @@ class _SuperHomeState extends State<SuperHome> {
   List<Widget> _body(BuildContext context, Strings s, HomeController home, HomeData? data, double Function(double) u) {
     final c = ZHomeColors.of(context);
     if (data == null) {
-      if (home.error != null) return [_ErrorBlock(failure: home.error!, onRetry: home.refresh)];
+      final cache = home.snapshot;
+      if (home.error != null) {
+        final format = MaterialLocalizations.of(context);
+        return [
+          _ErrorBlock(failure: home.error!, onRetry: home.refresh),
+          if (cache != null) ...[
+            Text("${s['offlineCategories']} · ${cache.city} · ${format.formatShortDate(cache.saved)} "
+                "${format.formatTimeOfDay(TimeOfDay.fromDateTime(cache.saved))}",
+                style: zHomeText(size: u(26), color: c.hint)),
+            for (final title in cache.titles) ListTile(title: Text(title)),
+          ],
+        ];
+      }
       return [_Skeleton(u: u)];
     }
     return [

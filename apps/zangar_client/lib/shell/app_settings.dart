@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+import '../home/offline_categories.dart';
 import 'city_api.dart' show GuestCityStore, GuestRecentStore;
 
 /// Theme and language chosen by the user. Persisted in the same keystore-backed [SecureStore] as the session (non-secret values,
@@ -17,6 +18,7 @@ class AppSettings extends ChangeNotifier implements GuestCityStore, GuestRecentS
   static const languages = ['ru', 'kk', 'en'];
 
   final SecureStore? _store;
+  late final offlineCategories = OfflineCategories(_store);
   ThemeMode _theme = ThemeMode.system;
   Locale? _locale;
   bool _welcomeSeen = false;
