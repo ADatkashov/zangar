@@ -1,9 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_client/home/home_api.dart';
+import 'package:zangar_client/home/home_controller.dart';
 import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/home/offline_categories.dart';
 import 'package:zangar_identity/zangar_identity.dart';
+
+class _Home extends Fake implements GuestHomeApi {
+  _Home(this.response);
+
+  final HomeData response;
+  bool online = true;
+
+  @override
+  Future<HomeData> homeInCity(String lang, String? city) async {
+    if (!online) throw TimeoutException('offline');
+    return response;
+  }
+}
 
 void main() {
   const data = HomeData(
@@ -12,6 +28,36 @@ void main() {
     categories: [HomeCategory(id: 'id', title: 'Repair', icon: 'private-url')],
   );
   final error = TimeoutException('offline');
+
+  test('home restarts offline without server cards and retry reloads live data', () async {
+    final store = InMemoryStore();
+    final settings = AppSettings(store: store);
+    await settings.setGuestCity('city');
+    final api = _Home(data);
+    var guest = true;
+    HomeController create() => HomeController(
+      api, guestCities: settings, isGuest: () => guest, offline: OfflineCategories(store),
+    );
+    final first = create();
+    await first.load('kk');
+    expect(first.data?.unread, 56);
+    first.dispose();
+    api.online = false;
+    final reopened = create();
+    await reopened.load('kk');
+    expect(reopened.error, isA<TimeoutException>());
+    expect(reopened.data, isNull);
+    expect(reopened.snapshot?.titles, ['Repair']);
+    guest = false;
+    expect(reopened.snapshot, isNull);
+    guest = true;
+    api.online = true;
+    await reopened.refresh();
+    expect(reopened.snapshot, isNull);
+    expect(reopened.error, isNull);
+    expect(reopened.data?.unread, 56);
+    reopened.dispose();
+  });
 
   test('guest categories survive restart only for the selected city and locale', () async {
     final store = InMemoryStore();
