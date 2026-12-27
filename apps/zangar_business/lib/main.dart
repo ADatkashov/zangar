@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:zangar_observability/zangar_observability.dart' as obs;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -19,6 +21,7 @@ import 'services/services_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final diag = obs.Diagnostics(obs.Application.business)..install();
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
@@ -31,21 +34,21 @@ Future<void> main() async {
     app: PushApp.business,
     enabled: true,
     transport: FirebaseTransport(),
-    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
   unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
-  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send, companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
+  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
+  final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
+  final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
-  runApp(BusinessApp(realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
+  runApp(BusinessApp(realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send))));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await lock.whenUnlocked();
-  await auth.bootstrap();
+  await diag.measure(obs.Operation.auth, () => auth.bootstrap());
 }

@@ -50,6 +50,8 @@ dependencies:
     path: ../../packages/zangar_maps_launcher
   zangar_identity:
     path: ../../packages/zangar_identity
+  zangar_observability:
+    path: ../../packages/zangar_observability
   zangar_push:
     path: ../../packages/zangar_push
   zangar_realtime:

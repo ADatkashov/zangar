@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:zangar_observability/zangar_observability.dart' as obs;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -19,6 +21,7 @@ import 'jobs/jobs_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final diag = obs.Diagnostics(obs.Application.pro)..install();
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
@@ -38,16 +41,16 @@ Future<void> main() async {
     app: PushApp.pro,
     enabled: true,
     transport: FirebaseTransport(),
-    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
   unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
-  final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
+  final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final realtime = proRealtime(session, AppConfig.homeServicesUrl);
   sharing = LocationSharing(
-    api: HttpLocationApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    api: HttpLocationApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     source: const DevicePositionSource(),
     jobs: api.list,
     realtime: realtime,
@@ -59,5 +62,5 @@ Future<void> main() async {
     ProApp(lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
   );
   await lock.whenUnlocked();
-  await auth.bootstrap();
+  await diag.measure(obs.Operation.auth, () => auth.bootstrap());
 }

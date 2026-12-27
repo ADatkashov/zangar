@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:zangar_observability/zangar_observability.dart' as obs;
+
 import 'account/http_account_api.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +26,7 @@ import 'shell/user_profile.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final diag = obs.Diagnostics(obs.Application.client)..install();
   final store = KeystoreStore();
   final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
   final settings = AppSettings(store: store);
@@ -41,13 +44,13 @@ Future<void> main() async {
   final backend = HttpBackend(
     baseUrl: AppConfig.homeServicesUrl,
     send: (build) async =>
-        controller.phase == SignInPhase.signedIn ? session.send(build) : http.Response.fromStream(await anonymous.send(build())),
+        controller.phase == SignInPhase.signedIn ? diag.instrument(session.send)(build) : http.Response.fromStream(await anonymous.send(build())),
   );
   push = PushService(
     app: PushApp.client,
     enabled: true,
     transport: FirebaseTransport(),
-    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
@@ -65,5 +68,5 @@ Future<void> main() async {
   final realtime = createRealtimeClient(serviceUrl: AppConfig.homeServicesUrl, session: session, lock: lock);
   runApp(ZangarApp(lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support, realtime: realtime));
   await lock.whenUnlocked();
-  await controller.bootstrap(); // restores the Keystore session without network
+  await diag.measure(obs.Operation.auth, () => controller.bootstrap()); // restores the Keystore session without network
 }
