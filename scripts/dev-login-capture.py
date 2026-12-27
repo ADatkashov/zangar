@@ -749,6 +749,40 @@ def _swipe_drawer_until(package, match, description, attempts=6):
     raise RuntimeError(f"Timed out waiting for drawer item {description}")
 
 
+def check_default_push_permission(package):
+    # Android 14 records USER_SET even when the generic wait helper dismissed a
+    # prompt. A silent denial and a fresh install must not be confused.
+    state = adb("shell", "dumpsys", "package", package).decode("utf-8", "replace")
+    line = next((row for row in state.splitlines()
+                 if "android.permission.POST_NOTIFICATIONS: granted=" in row), "")
+    if "granted=false" not in line or "flags=[" not in line or "USER_SET" in line or "USER_FIXED" in line:
+        raise RuntimeError("Expected untouched notification permission after sign-in")
+
+
+def verify_device_entry(role, package, output):
+    check_default_push_permission(package)
+    if role == "control":
+        capture_notification_settings(role, package, output)
+        check_default_push_permission(package)
+        return
+    titles = {"Уведомления", "Notifications", "Хабарландырулар", "Хабарламалар"}
+
+    def inbox(tree):
+        return labelled(tree, titles) is not None and not signed_in(tree, role) and editable(tree) is None
+
+    for phase in ("warm", "cold"):
+        if phase == "cold":
+            adb("shell", "am", "force-stop", package)
+        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
+            "-d", f"/{role}/inbox", "-n", f"{package}/.MainActivity")
+        wait_for(package, inbox, f"{phase} notifications route", 90)
+        check_default_push_permission(package)
+        capture_png(output.with_name(f"{role}-inbox-{phase}.png"))
+        print(f"Verified {phase} inbox intent with notification permission untouched", flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        wait_for(package, lambda tree: signed_in(tree, role), "return to signed-in shell", 60)
+
+
 def capture_notification_settings(role, package, output):
     """Any role: open the notification settings from the real app and capture them in light and dark themes.
     The switches are only read; the synthetic account's stored settings are not changed."""
@@ -765,13 +799,16 @@ def capture_notification_settings(role, package, output):
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
         if role == "client":
-            # The client keeps its notification settings in the settings hub, behind the language row / gear.
-            wait_for(package, lambda tree: labelled(tree, {"Язык", "Language", "Тіл"}), "client profile rows")
-            tap(labelled(nodes(package), {"Язык", "Language", "Тіл"}))
+            # The bell opens the inbox. Device settings are behind the profile gear.
+            tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
+            tap(wait_for(package, lambda tree: labelled(tree, {"Уведомления", "Notifications", "Хабарландырулар"}), "notification preferences"))
     time.sleep(2)
-    row = _swipe_until_found(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_ROW), "notification settings row", attempts=10)
+    labels = NOTIFICATION_SETTINGS_READY | {"Push-хабарламалар"} if role == "client" else NOTIFICATION_SETTINGS_ROW
+    row = _swipe_until_found(package, lambda tree: labelled(tree, labels), "notification settings row", attempts=10)
     tap(row)
-    wait_for(package, lambda tree: labelled(tree, NOTIFICATION_SETTINGS_READY), "notification settings screen")
+    # The Client row and the switch have the same label. Only the final page shows the hint.
+    hints = {"Получать уведомления на это устройство", "Receive notifications on this device", "Осы құрылғыға хабарландыру алу"}
+    wait_for(package, lambda tree: labelled(tree, hints), "notification settings screen")
     time.sleep(3)
     capture_png(shot(False))
     adb("shell", "cmd", "uimode", "night", "yes")
@@ -1904,10 +1941,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
     except RuntimeError:
         pass
     otp_entered = False
+    verify_device = os.environ.get("VERIFY_DEVICE") == "true"
     try:
         # Granted before the first launch so the post-sign-in notification dialog never appears: declining it was followed by the
         # emulator disappearing from adb in several runs (51061451302, 51074403397, 51145087085).
-        adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
+        if not verify_device:
+            adb("shell", "pm", "grant", package, "android.permission.POST_NOTIFICATIONS")
     except RuntimeError:
         pass  # the app does not declare it (older Android): nothing to grant
     if verify_guest:
@@ -2031,6 +2070,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 f"Business {business_locale} navigation",
                 120,
             )
+
+        if verify_device:
+            verify_device_entry(role, package, output)
+            return
 
         if verify_pro_lifecycle:
             capture_pro_lifecycle(package, output)

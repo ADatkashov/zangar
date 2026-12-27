@@ -1,6 +1,8 @@
 # Native capabilities matrix
 
-## Device integration changes awaiting verification
+## Device integration after #995 and #997
+
+Android DEV APK, emulator startup and iOS build and simulator launch passed for Client, Business, Pro and Control on #997 (85b8035, merged as 7db48ba). [iOS run](https://github.com/ADatkashov/zangar/actions/runs/52105494027) and [gate](https://github.com/ADatkashov/zangar/actions/runs/52105494045) passed after retrying runner allocation. No production domains, physical devices or distribution signing verified.
 
 This table supersedes the corresponding historical entries. Partial means implementation without end-to-end acceptance. A dash indicates no change in this batch.
 
