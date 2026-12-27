@@ -19,7 +19,14 @@ class FakeTransport implements PushTransport {
   @override
   Future<void> initialize() async => inits++;
   @override
-  Future<bool> requestPermission() async => permission;
+  Future<bool> hasPermission() async => permission;
+  int prompts = 0;
+  Completer<bool>? promptResult;
+  @override
+  Future<bool> requestPermission() async {
+    prompts++;
+    return promptResult?.future ?? Future.value(permission);
+  }
   @override
   Future<String?> token() async => tokenValue;
   @override
@@ -109,6 +116,48 @@ void main() {
     t.tokenValue = 'tok-cccccccccccccccccccccccc';
     await s.resume();
     expect(s.status, PushStatus.registered);
+  });
+
+  test('restore, refresh and resume never prompt; settings can request and retry', () async {
+    t.permission = false;
+    await s.start();
+    await s.signedIn();
+    t.refresh.add('rotated');
+    await Future<void>.delayed(Duration.zero);
+    await s.resume();
+    expect(t.prompts, 0);
+    expect(calls.requests, isEmpty);
+    await s.enableOnDevice();
+    expect(s.status, PushStatus.permissionDenied);
+    expect(t.prompts, 1);
+    t.permission = true;
+    await s.enableOnDevice();
+    expect(t.prompts, 2);
+    expect(s.status, PushStatus.registered);
+    expect(calls.requests, hasLength(1));
+    t.permission = false;
+    await s.resume();
+    expect(s.status, PushStatus.permissionDenied);
+    t.permission = true;
+    await s.resume();
+    expect(s.status, PushStatus.registered);
+    expect(t.prompts, 2);
+  });
+
+  test('sign-out while the permission sheet is open discards a late grant', () async {
+    t.permission = false;
+    await s.start();
+    await s.signedIn();
+    t.promptResult = Completer<bool>();
+    final pending = s.enableOnDevice();
+    await s.enableOnDevice();
+    expect(t.prompts, 1);
+    await s.beforeSignOut();
+    final count = calls.requests.length;
+    t.promptResult!.complete(true);
+    await pending;
+    expect(s.status, PushStatus.idle);
+    expect(calls.requests, hasLength(count));
   });
 
   test('a refused permission registers nothing', () async {

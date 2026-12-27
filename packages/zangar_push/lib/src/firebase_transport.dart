@@ -11,7 +11,7 @@ import 'channels.dart';
 import 'models.dart';
 import 'transport.dart';
 
-/// No permission prompt at initialization on iOS: it is asked by [FirebaseTransport.requestPermission] after sign-in.
+/// No permission prompt at initialization on iOS: it is asked by [FirebaseTransport.requestPermission] only from notification settings.
 @visibleForTesting
 const pushInitializationSettings = InitializationSettings(
   android: AndroidInitializationSettings('@drawable/ic_stat_zangar'),
@@ -91,6 +91,12 @@ class FirebaseTransport implements LocalizedPushTransport {
   static PushMessage? _map(RemoteMessage m) =>
       PushMessage.fromData(m.data,
           title: m.notification?.title, body: m.notification?.body, channel: m.notification?.android?.channelId);
+
+  @override
+  Future<bool> hasPermission() async {
+    final s = await _fm.getNotificationSettings();
+    return s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
+  }
 
   @override
   Future<bool> requestPermission() async {
