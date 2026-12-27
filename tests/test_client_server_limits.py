@@ -234,6 +234,7 @@ APPS = {
         at_most(F("support/api/pro/ProSupportController.java", "RescheduleRequestInput.reason"))],
     "apps/zangar_pro/lib/ui/support_create_screen.dart": [support_message],
     "apps/zangar_pro/lib/ui/thread_view.dart": [thread_body],
+    "packages/zangar_chat/lib/src/state/chat_controller.dart": [F("orderchat/application/ChatViews.java", "NewMessage.body")],
     "packages/zangar_design/lib/src/checkout/address_fields.dart": [
         F(BOOKING, "CreateBooking.apartment"), F(BOOKING, "CreateBooking.addressComment")],
 }

@@ -143,6 +143,10 @@ public final class PushTemplates {
                 "Обращение отклонено|Обращение по заказу[ {order}] отклонено. Подробности — в приложении.",
                 "Өтініш қабылданбады|Тапсырыс[ {order}] бойынша өтініш қабылданбады. Толығырақ қолданбада.",
                 "Dispute rejected|Your dispute for order[ {order}] was rejected. Details are in the app.");
+        reg("client,pro", "order_message", Category.ORDERS, true,
+                "Новое сообщение|Новое сообщение по заказу[ {order}]. Откройте приложение.",
+                "Жаңа хабарлама|Тапсырыс[ {order}] бойынша жаңа хабарлама. Қолданбаны ашыңыз.",
+                "New message|New message on order[ {order}]. Open the app.");
         reg("client,pro,control", "dispute_message", Category.SUPPORT, true,
                 "Новое сообщение по спору|Новое сообщение по обращению[ по заказу {order}]. Ответьте в приложении.",
                 "Дау бойынша жаңа хабарлама|Өтініш бойынша[ тапсырыс {order}] жаңа хабарлама келді. Қолданбада жауап беріңіз.",

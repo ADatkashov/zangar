@@ -92,6 +92,88 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MasterLocation'}}}}
         '404': {description: Not the caller's order}
+  /api/v1/booking-requests/{id}/chat:
+    get:
+      operationId: clientOrderChat
+      summary: Chat of the order between the client and the assigned specialist
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: before, required: false, schema: {type: integer, format: int64}}
+        - {in: query, name: after, required: false, schema: {type: integer, format: int64}}
+        - {in: query, name: limit, required: false, schema: {type: integer}}
+      responses:
+        '200': {description: One page oldest first, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChat'}}}}
+        '404': {description: Not the caller's order}
+  /api/v1/booking-requests/{id}/chat/messages:
+    post:
+      operationId: clientSendOrderChat
+      summary: Send a message; repeating the same clientMessageId returns the stored message
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatNewMessage'}}}}
+      responses:
+        '201': {description: Sent, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatMessage'}}}}
+        '200': {description: Already sent}
+        '404': {description: Not the caller's order}
+        '409': {description: chat_closed or chat_full}
+        '429': {description: chat_rate_limited}
+  /api/v1/booking-requests/{id}/chat/receipts:
+    put:
+      operationId: clientOrderChatReceipts
+      summary: Mark messages delivered and read up to a sequence number
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatReceipts'}}}}
+      responses:
+        '204': {description: Stored}
+        '404': {description: Not the caller's order}
+  /api/v1/pro/jobs/{id}/chat:
+    get:
+      operationId: proOrderChat
+      summary: Chat with the client of an assigned job
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: before, required: false, schema: {type: integer, format: int64}}
+        - {in: query, name: after, required: false, schema: {type: integer, format: int64}}
+        - {in: query, name: limit, required: false, schema: {type: integer}}
+      responses:
+        '200': {description: One page oldest first, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChat'}}}}
+        '404': {description: Not the caller's order}
+  /api/v1/pro/jobs/{id}/chat/messages:
+    post:
+      operationId: proSendOrderChat
+      summary: Send a message; repeating the same clientMessageId returns the stored message
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatNewMessage'}}}}
+      responses:
+        '201': {description: Sent, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatMessage'}}}}
+        '200': {description: Already sent}
+        '404': {description: Not the caller's order}
+        '409': {description: chat_closed or chat_full}
+        '429': {description: chat_rate_limited}
+  /api/v1/pro/jobs/{id}/chat/receipts:
+    put:
+      operationId: proOrderChatReceipts
+      summary: Mark messages delivered and read up to a sequence number
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChatReceipts'}}}}
+      responses:
+        '204': {description: Stored}
+        '404': {description: Not the caller's order}
+  /api/v1/control/orders/{id}/chat:
+    get:
+      operationId: controlOrderChat
+      summary: Read the chat of an order under dispute or support; needs CHAT_REVIEW and is audited
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: before, required: false, schema: {type: integer, format: int64}}
+        - {in: query, name: limit, required: false, schema: {type: integer}}
+      responses:
+        '200': {description: One page oldest first, content: {application/json: {schema: {$ref: '#/components/schemas/OrderChat'}}}}
+        '403': {description: Missing permission, or no_case}
+        '404': {description: Not the caller's order}
   /api/v1/me/notifications/{id}/read:
     post:
       operationId: consumerReadOne
@@ -1666,7 +1748,7 @@ paths:
                   subject: {type: string}
                   role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
                   bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
-                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, FINANCE_WRITE, CATALOG_WRITE, ANALYTICS_READ]}}
+                  permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, FINANCE_WRITE, CATALOG_WRITE, ANALYTICS_READ, CHAT_REVIEW]}}
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
   /api/v1/control/admins/export:
@@ -1798,7 +1880,7 @@ paths:
       parameters:
         - {name: actor, in: query, schema: {type: string, maxLength: 128}}
         - {name: action, in: query, schema: {type: string, example: operator.role_changed}}
-        - {name: targetType, in: query, schema: {type: string, enum: [operator, client]}}
+        - {name: targetType, in: query, schema: {type: string, enum: [operator, client, order]}}
         - {name: targetId, in: query, schema: {type: string, maxLength: 128}}
         - {name: from, in: query, description: Inclusive ISO-8601 instant, schema: {type: string, format: date-time}}
         - {name: to, in: query, description: Exclusive ISO-8601 instant, schema: {type: string, format: date-time}}
@@ -5206,6 +5288,40 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    OrderChatMessage:
+      type: object
+      required: [id, clientMessageId, seq, authorRole, body, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        clientMessageId: {type: string, format: uuid}
+        seq: {type: integer, format: int64}
+        authorRole: {type: string, enum: [consumer, specialist]}
+        body: {type: string}
+        createdAt: {type: string, format: date-time}
+    OrderChat:
+      type: object
+      required: [messages, hasMore, canPost, unread, deliveredUpTo, readUpTo, markersFrom, myReadSeq]
+      properties:
+        messages: {type: array, items: {$ref: '#/components/schemas/OrderChatMessage'}}
+        hasMore: {type: boolean}
+        canPost: {type: boolean}
+        closedReason: {type: string, nullable: true, enum: [completed, cancelled, declined, no_specialist]}
+        unread: {type: integer}
+        deliveredUpTo: {type: integer, format: int64}
+        readUpTo: {type: integer, format: int64}
+        markersFrom: {type: integer, format: int64, description: "deliveredUpTo and readUpTo do not apply to messages before this seq"}
+        myReadSeq: {type: integer, format: int64}
+    OrderChatNewMessage:
+      type: object
+      required: [clientMessageId, body]
+      properties:
+        clientMessageId: {type: string, format: uuid}
+        body: {type: string, minLength: 1, maxLength: 1000}
+    OrderChatReceipts:
+      type: object
+      properties:
+        delivered: {type: integer, format: int64, minimum: 1}
+        read: {type: integer, format: int64, minimum: 1}
     RealtimeSignal:
       type: object
       required: [id, topic, action, occurredAt]
@@ -5401,7 +5517,7 @@ components:
         actorSubject: {type: string}
         actorRole: {type: string}
         action: {type: string}
-        targetType: {type: string, enum: [operator, client]}
+        targetType: {type: string, enum: [operator, client, order]}
         targetId: {type: string}
         before: {type: object, nullable: true, additionalProperties: true}
         after: {type: object, nullable: true, additionalProperties: true}

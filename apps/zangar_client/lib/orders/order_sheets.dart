@@ -629,7 +629,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
   }
 }
 
-/// "Связаться с мастером": the app has no phone or chat with the master, so the honest path is a support request about this order.
+/// Fallback of "Связаться с мастером" when the order chat is not configured: a support request about this order.
 Future<bool> showContactSheet(BuildContext context, OrderCardData order) async {
   final sent = await _sheet<bool>(context, (context) => _ContactSheet(order: order));
   return sent ?? false;

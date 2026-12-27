@@ -5,6 +5,7 @@ import 'auth/keystore_store.dart';
 import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
@@ -23,6 +24,7 @@ import 'checkout/photo_io.dart';
 import 'checkout/scope.dart';
 import 'disputes/scope.dart';
 import 'disputes/threads_api.dart';
+import 'orders/order_chat_route.dart';
 import 'orders/orders_api.dart';
 import 'orders/order_history_screen.dart';
 import 'orders/orders_controller.dart';
@@ -71,6 +73,7 @@ class ZangarApp extends StatefulWidget {
     this.passkeys,
     this.lock,
     this.realtime,
+    this.chat,
   });
 
   final AuthController controller;
@@ -126,6 +129,9 @@ class ZangarApp extends StatefulWidget {
   /// Live updates (null in tests and builds without a service URL: screens refresh as before).
   final RealtimeClient? realtime;
 
+  /// Order chat with the specialist (null in tests that do not use it: the order screen then has no chat entry).
+  final ChatServices? chat;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -174,7 +180,11 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     final push = widget.push;
     if (push != null) {
-      push.onForeground = (_) => _notifications.load();
+      push.onForeground = (m) {
+        _notifications.load();
+        if (m.action == orderMessageAction) widget.chat?.poke();
+      };
+      push.suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
       push.onOpen = _openFromPush;
     }
     widget.controller.addListener(_onAuth);
@@ -195,6 +205,11 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     final nav = _navigator.currentState;
     if (nav == null) return;
     final id = m.bookingId;
+    final chat = widget.chat;
+    if (m.action == orderMessageAction && id != null && chat != null) {
+      openOrderChatFromPush(nav, chat, id);
+      return;
+    }
     pushOnce(nav, id == null ? 'push:notifications' : 'push:order:$id', (_) => id == null ? const NotificationsScreen() : OrderHistoryScreen(orderId: id));
   }
 
@@ -245,6 +260,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _profile.clear();
       _notifications.clear();
       _support.clear();
+      unawaited(widget.chat?.clear()); // private messages never stay for the next account
       unawaited(widget.push?.beforeSignOut()); // explicit logout already revoked; expiry still invalidates the FCM token
       unawaited(_addresses.clear());
       if (mounted) setState(() => _showLoggedOut = true);
@@ -269,7 +285,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => RealtimeGate(client: widget.realtime, controller: widget.controller, notifications: _notifications, lock: widget.lock, child: AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
+        builder: (context, child) => ChatScope(services: widget.chat, child: RealtimeGate(client: widget.realtime, controller: widget.controller, notifications: _notifications, lock: widget.lock, child: AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
           await widget.controller.logout();
           if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
         }, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
@@ -305,7 +321,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-        )))),
+        ))))),
         home: ListenableBuilder(
           listenable: widget.controller,
           // Guest Mode: no session lands on the shell (public browsing); sign-in is asked for only by

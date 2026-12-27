@@ -9,7 +9,7 @@ import static com.zangar.homeservices.operators.domain.OperatorPermission.*;
 /** ADR-016 operator roles. The wire/database code is the lower-case name. */
 public enum OperatorRole {
     SUPER_ADMIN("super_admin", EnumSet.allOf(OperatorPermission.class)),
-    SUPPORT("support", EnumSet.of(CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE)),
+    SUPPORT("support", EnumSet.of(CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, CHAT_REVIEW)),
     FINANCE("finance", EnumSet.of(FINANCE_READ, FINANCE_WRITE, ORDERS_READ, CLIENTS_READ)),
     CATALOG("catalog", EnumSet.of(CATALOG_WRITE, ORDERS_READ)),
     ANALYST("analyst", EnumSet.of(ANALYTICS_READ, ORDERS_READ, CLIENTS_READ));
