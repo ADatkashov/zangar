@@ -9,7 +9,6 @@ import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import java.io.IOException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
@@ -35,7 +34,6 @@ import org.springframework.web.socket.messaging.StompSubProtocolErrorHandler;
 @Configuration
 @ConditionalOnWebApplication
 @EnableWebSocketMessageBroker
-@EnableConfigurationProperties(RealtimeProperties.class)
 class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final long HEARTBEAT_MILLIS = 10_000;
     private static final int MAX_FRAME_BYTES = 16 * 1024;

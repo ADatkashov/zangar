@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Component;
  * does not matter which instance served the change, and no broker sits between them.
  */
 @Component
+// Web processes only: its schedule would otherwise keep the one-shot migration job alive.
+@ConditionalOnWebApplication
 public class RealtimeDispatcher {
     private static final Logger log = LoggerFactory.getLogger(RealtimeDispatcher.class);
     private static final int BATCH = 5000;
