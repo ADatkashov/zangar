@@ -35,9 +35,7 @@ void main() {
     )!;
     addTearDown(stop);
     Future<void> push(String id) async {
-      await tester.binding.handlePushRouteInformation(
-        RouteInformation(uri: Uri.https(host, '/client/orders/$id')),
-      );
+      await tester.binding.handlePushRoute(Uri.https(host, '/client/orders/$id').toString());
       await tester.pump();
     }
 
