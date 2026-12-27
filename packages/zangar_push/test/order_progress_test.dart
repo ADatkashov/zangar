@@ -20,6 +20,7 @@ void main() {
   test('private, unrelated and cancelled events never expose progress', () {
     for (final event in [
       message('start', title: 'ZANGAR'),
+      message('start', title: ' Zangar '),
       message('start', app: 'control'),
       message('start', domain: 'beauty'),
       message('cancel'),

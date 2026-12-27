@@ -23,7 +23,9 @@ const pushInitializationSettings = InitializationSettings(
 int _stage(PushMessage? message) {
   if (message == null || message.domain != 'home' || message.app != 'client' ||
       message.channel != pushChannelOrders || (message.bookingId ?? '').isEmpty ||
-      (message.title ?? '').trim().isEmpty || message.title == 'ZANGAR') return 0;
+      (message.title ?? '').trim().isEmpty || message.title!.trim().toUpperCase() == 'ZANGAR') {
+    return 0;
+  }
   return switch (message.action) {
     'confirm' => 1,
     'assign' => 2,
