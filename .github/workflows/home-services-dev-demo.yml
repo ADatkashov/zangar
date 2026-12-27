@@ -1,12 +1,13 @@
 name: Home Services DEV Demo
 # Manual. `home` adds the two featured Client Home services with cover images. Leaves ONE demo partner + ONE Almaty offer on DEV for the device check (seed), confirms the demo partner's pending bookings (confirm),
+# adds the curated Home blocks through the Control API (curated),
 # or removes the demo offer from the catalog (retire; soft, by ID). Not a test: unlike the smoke it keeps its data on purpose. No bulk SQL, no DELETE.
 on:
   workflow_dispatch:
     inputs:
       mode:
         type: choice
-        options: [seed, home, catalog, details, services, faucet_reset, confirm, retire]
+        options: [seed, home, catalog, details, services, faucet_reset, confirm, retire, curated]
         required: true
 permissions:
   contents: read

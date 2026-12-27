@@ -9,6 +9,7 @@ modes (env DEMO_MODE):
   services    the catalog content: several concrete services in every main category (each with a photo, texts in three languages and a price).
               Idempotent: an existing active service of the same title is reused and its content and cover are re-applied.
   faucet_reset deactivate the demo "Установка смесителя" so that `home` + `details` build it again with a fresh gallery (DEV cannot delete gallery images).
+  curated     one seasonal collection and one special offer through the Control API (dev_curated.py; run `services` first).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -371,7 +372,13 @@ def retire():
     print("DEMO_RESULT", json.dumps({"deactivated": out}))
 
 
+def curated():
+    import dev_curated
+
+    dev_curated.run(sys.modules[__name__])
+
+
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire}[os.environ["DEMO_MODE"]]()
