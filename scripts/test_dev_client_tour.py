@@ -51,6 +51,11 @@ class ClientTourTest(unittest.TestCase):
         for name in ("my-reviews", "edit-profile", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)
 
+    def test_home_is_captured_in_both_themes_until_the_list_ends(self):
+        ui = FakeUi()
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "home")
+        self.assertEqual(ui.shots, ["client-home-light-1.png", "client-home-dark-1.png"])
+
     def test_a_missing_screen_is_skipped_and_the_tour_goes_on(self):
         ui = FakeUi(missing={"Избранное", "Оплатить заказ"})
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
