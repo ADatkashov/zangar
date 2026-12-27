@@ -46,7 +46,8 @@ class OrderActionsBar extends StatelessWidget {
         current: slot,
       ),
     );
-    if (ok == true) {
+    if (ok == true && context.mounted) {
+      ZHaptics.success();
       messenger.showSnackBar(
         SnackBar(
           content: Text(cancel ? s['oaDoneCancel'] : s['oaDoneResched']),

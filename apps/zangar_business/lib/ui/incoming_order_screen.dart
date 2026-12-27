@@ -39,6 +39,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
     try {
       final updated = await widget.api.act(_order.id, OrderAction.confirm);
       if (!mounted) return;
+      ZHaptics.success();
       setState(() {
         _order = updated;
         _busy = false;
@@ -66,6 +67,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> {
     try {
       await widget.api.act(_order.id, OrderAction.decline, declineReason: choice.reason, declineComment: choice.comment);
       if (!mounted) return;
+      ZHaptics.success();
       Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
