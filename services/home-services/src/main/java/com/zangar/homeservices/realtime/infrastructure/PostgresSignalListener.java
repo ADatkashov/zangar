@@ -82,6 +82,7 @@ public class PostgresSignalListener implements DisposableBean {
              Statement statement = connection.createStatement()) {
             statement.execute("LISTEN zangar_realtime");
             listening = true;
+            log.info("realtime listener connected");
             // Anything committed while there was no listener.
             wake.run();
             long lastWake = System.nanoTime();

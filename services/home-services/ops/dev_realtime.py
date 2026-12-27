@@ -146,7 +146,12 @@ class Crew:
 
     def created(self, booking_id):
         for name in ("client", "business", "control"):
-            self.probes[name].of(booking_id, "order")
+            try:
+                self.probes[name].of(booking_id, "order")
+            except AssertionError as missing:
+                status, page = self.call("GET", "/api/v1/realtime/events?cursor=" + urllib.parse.quote(self.cursor), self.tokens["client"])
+                seen = [(e["topic"], e["action"], e.get("bookingId") == booking_id) for e in (page or {}).get("events", [])]
+                raise AssertionError(f"{name}: {missing}; client replay {status} {seen}") from None
         status, page = self.call("GET", "/api/v1/realtime/events?cursor=" + urllib.parse.quote(self.cursor), self.tokens["client"])
         assert status == 200 and not page["reset"] and any(e.get("bookingId") == booking_id for e in page["events"]), f"replay {status} {page}"
 

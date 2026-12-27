@@ -75,9 +75,16 @@ public class RealtimeDispatcher {
             begin();
             long next = events.horizon();
             List<RealtimeEvent> batch = events.since(cursor, BATCH);
+            int fresh = 0;
+            int sent = 0;
             for (RealtimeEvent event : batch) {
-                if (handled.put(event.id(), event.tx()) == null) deliver(event);
+                if (handled.put(event.id(), event.tx()) == null) {
+                    fresh++;
+                    sent += deliver(event);
+                }
             }
+            // Counts only: what an operator needs to tell "nothing to send" from "nobody may see it".
+            if (fresh > 0) log.info("realtime batch events={} sessions={} sent={} from={} to={}", fresh, sessions.listening().size(), sent, cursor, next);
             if (batch.size() < BATCH) {
                 cursor = next;
                 handled.values().removeIf(tx -> tx < next);
@@ -88,12 +95,14 @@ public class RealtimeDispatcher {
         }
     }
 
-    private void deliver(RealtimeEvent event) {
+    private int deliver(RealtimeEvent event) {
+        int sent = 0;
         Timer lag = meters.timer("zangar.realtime.delivery.lag");
         for (RealtimeSession session : sessions.listening()) {
             try {
                 if (sessions.currentViewer(session).filter(v -> v.sees(event)).isEmpty()) continue;
                 sink.getObject().send(session.id(), session.authentication().getName(), event.signal());
+                sent++;
                 meters.counter("zangar.realtime.delivered", "topic", event.topic()).increment();
                 Duration age = Duration.between(event.occurredAt(), clock.instant());
                 lag.record(age.isNegative() ? Duration.ZERO : age);
@@ -103,6 +112,7 @@ public class RealtimeDispatcher {
                 log.warn("realtime send failed: {}", e.getClass().getSimpleName());
             }
         }
+        return sent;
     }
 
     @Scheduled(fixedDelayString = "${zangar.realtime.sweep-interval:PT5S}")
