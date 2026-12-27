@@ -77,7 +77,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   Timer? _autoTimer;
 
   @override
-  Set<String> get liveTopics => overviewTopics;
+  get liveTopics => overviewTopics;
 
   @override
   Future<void> liveReload() => _silentRefresh();
