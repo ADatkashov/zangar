@@ -154,6 +154,34 @@ void main() {
   );
 
   test(
+    'without a token of its own the cursor still moves on',
+    () => fakeAsync((async) {
+      client(async, signedToken: false, poll: Duration.zero).start();
+      async.flushMicrotasks();
+      sockets.single.ready();
+      async.flushMicrotasks();
+      async.elapse(const Duration(minutes: 9));
+      expect(gets, hasLength(3));
+      expect(gets.last.queryParameters['cursor'], '7.1');
+      expect(sockets.single.sent, isEmpty);
+    }),
+  );
+
+  test(
+    'reads the channel starts are marked as background work',
+    () => fakeAsync((async) {
+      final c = client(async, poll: Duration.zero)..start();
+      async.flushMicrotasks();
+      bool? marked;
+      c.subscribe(topics: {'order'}, onRefresh: () async => marked = isRealtimeRefresh);
+      sockets.single.signal('order', id: 1);
+      async.elapse(const Duration(seconds: 1));
+      expect(marked, isTrue);
+      expect(isRealtimeRefresh, isFalse);
+    }),
+  );
+
+  test(
     'polls while there is no connection',
     () => fakeAsync((async) {
       client(async).start();

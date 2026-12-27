@@ -256,9 +256,8 @@ class RealtimeClient {
     var known = false;
     if (get != null) {
       try {
-        final response = await get(
-          cursor == null ? config.replayUrl : config.replayUrl.replace(queryParameters: {'cursor': cursor}),
-        );
+        final url = cursor == null ? config.replayUrl : config.replayUrl.replace(queryParameters: {'cursor': cursor});
+        final response = await asRealtimeRefresh(() => get(url));
         if (generation != _generation) return;
         if (response.statusCode == 200) {
           final page = jsonDecode(response.body) as Map<String, dynamic>;
@@ -281,7 +280,15 @@ class RealtimeClient {
   /// Sends a fresh token before the current one runs out, so the socket is not cut every few minutes.
   Future<void> _scheduleRenewal(int generation) async {
     final token = config.token;
-    if (token == null) return;
+    if (token == null) {
+      // The server side renews the token; only the replay cursor has to keep moving.
+      _renew = Timer(const Duration(minutes: 4), () {
+        if (generation != _generation) return;
+        unawaited(_catchUp(resync: false));
+        unawaited(_scheduleRenewal(generation));
+      });
+      return;
+    }
     String current;
     try {
       current = await token(forceRefresh: false);

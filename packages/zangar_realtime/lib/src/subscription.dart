@@ -2,6 +2,15 @@ import 'dart:async';
 
 import 'signal.dart';
 
+const _refreshZone = #zangarRealtimeRefresh;
+
+/// True inside work the channel started by itself (a signal, a resync or a poll), not something the person did. An app
+/// with an idle timeout must not count requests made here as activity.
+bool get isRealtimeRefresh => Zone.current[_refreshZone] == true;
+
+/// Runs [action] marked as background work, including everything it awaits or starts.
+Future<T> asRealtimeRefresh<T>(Future<T> Function() action) => runZoned(action, zoneValues: {_refreshZone: true});
+
 /// A screen's interest in signals. Bursts are folded into one reload, and reloads never overlap: a signal that arrives
 /// while one runs causes exactly one more.
 class RealtimeSubscription {
@@ -51,7 +60,7 @@ class RealtimeSubscription {
     try {
       do {
         _again = false;
-        await onRefresh();
+        await asRealtimeRefresh(onRefresh);
       } while (_again && !_cancelled);
     } catch (_) {
       // A failed silent reload keeps what is on screen; the next signal or poll tries again.
