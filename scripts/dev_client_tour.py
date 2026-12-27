@@ -232,7 +232,26 @@ def support(t):
     t.step("add-address", add_address)
 
 
-PARTS = {"orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support}
+def home(t, frames=10):
+    """The whole Home, screen by screen, in both themes."""
+    t.tab("Главная")
+    for theme, night in (("light", "no"), ("dark", "yes")):
+        t.h.adb("shell", "cmd", "uimode", "night", night)
+        time.sleep(10)  # content comes from the API and pictures from storage
+        for _ in range(frames):
+            t.swipe(up=True)
+        previous = None
+        for number in range(1, frames + 1):
+            time.sleep(2)
+            visible = [(n.get("text", ""), n.get("content-desc", ""), n.get("bounds", "")) for n in t.h.nodes(t.package)]
+            if visible == previous:
+                break  # the end of the list
+            previous = visible
+            t.shot(f"home-{theme}-{number}")
+            t.swipe()
+
+
+PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support}
 
 
 def run(h, package, output, part):
