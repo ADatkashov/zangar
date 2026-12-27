@@ -3,6 +3,7 @@ import 'dart:async';
 import 'account/http_account_api.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
@@ -57,6 +58,10 @@ Future<void> main() async {
   final support = SupportCenter(remote: backend);
   await Future.wait([settings.load(), addresses.load()]); // local keystore reads only: no network
   final maps = MapsLauncher(store: SecureNavigatorStore(store));
-  runApp(ZangarApp(maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support));
+  // Biometric lock (optional): while locked, the stored session is not used.
+  final lock = AppLock(session: session, store: store);
+  await lock.start();
+  runApp(ZangarApp(lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support));
+  await lock.whenUnlocked();
   await controller.bootstrap(); // restores the Keystore session without network
 }

@@ -57,6 +57,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Камера нужна, чтобы прикрепить фото к заявке, услуге или профилю.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID нужен, чтобы открывать приложение без SMS-кода при следующем запуске.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Геопозиция используется только во время работы с приложением.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
@@ -116,7 +117,10 @@ class ProApp extends StatefulWidget {
     this.push,
     this.maps,
     this.passkeys,
+    this.lock,
   });
+  /// Biometric lock of the stored session (null on web and in tests: no lock).
+  final AppLock? lock;
   final ProAuth auth;
   final JobsApi api;
 
@@ -175,7 +179,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     final phase = widget.auth.phase;
     if (phase == ProAuthPhase.signedIn && _phase != ProAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
-      unawaited(maybeOfferPasskey(_passkeys, _navigator));
+      // One offer at a time: the biometric lock first, then the passkey.
+      unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
       final pending = _pendingPush;
       if (pending != null) {
         _pendingPush = null;
@@ -226,7 +231,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           (s) => s.languageCode == l?.languageCode,
           orElse: () => const Locale('ru'),
         ),
-        builder: (context, child) => PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!))),
+        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: widget.auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: ZIosAdaptations(child: child!)))),
         home: ListenableBuilder(
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {

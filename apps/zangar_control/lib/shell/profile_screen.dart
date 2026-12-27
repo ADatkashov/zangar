@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
@@ -109,6 +110,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: ZSpace.md),
               _SystemCard(orders: orders!),
             ],
+            const AppLockSetting(padding: EdgeInsets.only(top: ZSpace.md)),
             if (accountSecurity != null) ...[
               const SizedBox(height: ZSpace.md),
               SecurityCard(api: accountSecurity!),

@@ -1,5 +1,6 @@
 package kz.zangar.zangar_control
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity: required by the system biometric prompt (local_auth).
+class MainActivity : FlutterFragmentActivity()

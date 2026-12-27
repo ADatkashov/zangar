@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_client/shell/city_api.dart';
 import 'package:zangar_client/shell/city_picker_screen.dart';
 import 'package:zangar_client/shell/logged_out_screen.dart';
@@ -46,6 +48,8 @@ import 'support/fake_direct_payments.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
+
+import '../../../packages/zangar_app_lock/test/support/fakes.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -104,7 +108,7 @@ void main() {
     await shotOf(t, key, '08-profile');
   });
 
-  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true, Passkeys? passkeys}) async {
+  Future<void> standalone(WidgetTester t, String name, Widget screen, {ThemeMode mode = ThemeMode.light, bool settle = true, Passkeys? passkeys, AppLock? lock}) async {
     await loadShotFonts();
     t.view.physicalSize = shotLogical * 2;
     t.view.devicePixelRatio = 2;
@@ -121,7 +125,12 @@ void main() {
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: passkeys == null ? null : (context, child) => PasskeyScope(passkeys: passkeys, child: child!),
+        builder: passkeys == null && lock == null
+            ? null
+            : (context, child) {
+                final app = passkeys == null ? child! : PasskeyScope(passkeys: passkeys, child: child!);
+                return lock == null ? app : AppLockScope(lock: lock, child: app);
+              },
         home: screen,
       ),
     ));
@@ -393,6 +402,21 @@ void main() {
         SecurityCredential(id: '44444444-4444-4444-8444-444444444444', type: 'webauthn-passwordless', label: 'Pixel'),
       ];
     await standalone(t, '38-security', SecurityScreen(api: security));
+    // The same screen with the biometric lock installed, and the lock's own screens.
+    final lockStore = InMemoryStore();
+    final lockSession = IdentitySession(config: IdentityConfig.forApp(IdentityApp.client, issuer: 'https://idp.test/realms/zangar-dev'), store: lockStore, browser: _NoBrowser());
+    final lock = AppLock(session: lockSession, store: lockStore, biometrics: FakeBiometrics()..result = BiometricResult.cancelled);
+    await t.runAsync(() async {
+      await seedSession(lockStore);
+      await seedAppLock(lockStore);
+      await lock.start();
+    });
+    await standalone(t, '38-security-biometrics', SecurityScreen(api: security), lock: lock);
+    await standalone(t, '38-security-biometrics-dark', SecurityScreen(api: security), lock: lock, mode: ThemeMode.dark);
+    await standalone(t, 'app-lock', AppLockScreen(lock: lock, onSignInAgain: () async {}));
+    await standalone(t, 'app-lock-dark', AppLockScreen(lock: lock, onSignInAgain: () async {}), mode: ThemeMode.dark);
+    await standalone(t, 'app-lock-offer', AppLockOfferScreen(lock: lock));
+    await standalone(t, 'app-lock-offer-dark', AppLockOfferScreen(lock: lock), mode: ThemeMode.dark);
     final passkeys = FakePasskeys()
       ..keys.addAll([Passkey(id: 'a', label: 'iPhone 15 Pro', createdAt: DateTime(2026, 12, 12)), Passkey(id: 'b', label: 'Pixel 7', createdAt: DateTime(2026, 12, 5))]);
     await standalone(t, '39-passkeys', SecurityScreen(api: security, section: SecuritySection.passkeys), passkeys: passkeys);
@@ -720,4 +744,9 @@ Future<void> signedInGuest(WidgetTester t, GlobalKey key) async {
   await t.pumpWidget(RepaintBoundary(key: key, child: ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, picker: FakePicker(), uploader: FakeUploader(), location: FakeLocation(), mapBuilder: FakeMapHandle().builder, orders: FakeOrdersApi(), ordersPoll: Duration.zero)));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
+}
+
+class _NoBrowser implements AuthBrowser {
+  @override
+  Future<Uri?> authorize(Uri url, String callbackScheme) async => null;
 }

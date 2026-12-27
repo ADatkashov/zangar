@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/pro_chrome.dart';
@@ -64,11 +65,11 @@ class ProfileSecurityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    // Ref 73 rows (change password, phone confirmation, 2FA/biometric switches,
-    // session list, sign-out everywhere) have no Pro identity contract fields:
-    // sign-in is phone OTP only, the app stores no password, and the identity
-    // SDK exposes no session list here - so only the real Passkey/devices
-    // info rows are shown, restyled as separate cards. Nothing is faked.
+    // Ref 73 rows without a Pro identity contract (change password, phone
+    // confirmation, the 2FA switch, the session list, sign-out everywhere) stay
+    // absent: sign-in is phone OTP only, the app stores no password, and the
+    // identity SDK exposes no session list here. The biometric switch of the
+    // reference is the local app lock. Nothing is faked.
     return ProfileGreenScaffold(
       title: s['securityScreenTitle'],
       light: true,
@@ -77,6 +78,7 @@ class ProfileSecurityScreen extends StatelessWidget {
         children: [
           Text(s['securityBody']),
           const SizedBox(height: ZSpace.md),
+          const AppLockSetting(padding: EdgeInsets.only(bottom: ZSpace.sm)),
           _securityCard(
             context,
             const Key('security-passkey'),

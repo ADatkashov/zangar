@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_push/zangar_push.dart';
 
@@ -33,6 +34,10 @@ Future<void> main() async {
   unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
   final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
-  runApp(ProApp(auth: auth, api: api, settings: settings, push: push));
+  // Biometric lock (optional): while locked, the stored session is not used.
+  final lock = AppLock(session: session, store: store);
+  await lock.start();
+  runApp(ProApp(lock: lock, auth: auth, api: api, settings: settings, push: push));
+  await lock.whenUnlocked();
   await auth.bootstrap();
 }

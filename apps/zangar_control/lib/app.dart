@@ -4,6 +4,7 @@ import 'applications/applications_api.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
@@ -32,7 +33,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -44,6 +45,9 @@ class ControlApp extends StatefulWidget {
   final BannersApi? banners;
   final HomeManagementApi? home;
   final AccountSecurityApi? accountSecurity;
+
+  /// Biometric lock of the stored session (null on web and in tests: no lock).
+  final AppLock? lock;
 
   /// Operator role/permissions (`GET /control/me`), loaded after sign-in; null in builds/tests without the admin API.
   final ControlAccess? access;
@@ -133,6 +137,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
       unawaited(widget.access?.load());
+      unawaited(maybeOfferAppLock(widget.lock, _navigator));
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
     } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
@@ -158,7 +163,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       builder: (context, child) {
         final access = widget.access;
         final app = ZIosAdaptations(child: child!);
-        return MapsScope(launcher: _maps, child: access == null ? app : AccessScope(access: access, child: app));
+        final scoped = MapsScope(launcher: _maps, child: access == null ? app : AccessScope(access: access, child: app));
+        return AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: scoped);
       },
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

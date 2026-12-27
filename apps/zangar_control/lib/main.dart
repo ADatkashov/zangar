@@ -10,6 +10,7 @@ import 'applications/applications_api.dart';
 import 'clients/client_directory_api.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
@@ -41,6 +42,7 @@ Future<void> main() async {
   final AppSettings settings;
   final AuthorizedSend send;
   final String baseUrl;
+  AppLock? lock; // phones only: a browser has no biometric lock
   PushService? push; // Android only: the web console has no FCM registration
   MapsLauncher? maps; // web console: web maps only, nothing to remember
   if (kIsWeb) {
@@ -71,6 +73,9 @@ Future<void> main() async {
     push = service;
     send = session.send;
     baseUrl = AppConfig.homeServicesUrl;
+    // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
+    lock = AppLock(session: session, store: store);
+    await lock.start();
   }
   final api = HttpDisputesApi(baseUrl: baseUrl, send: send);
   final partners = HttpPartnersApi(baseUrl: baseUrl, send: send);
@@ -106,7 +111,9 @@ Future<void> main() async {
       settings: settings,
       push: push,
       maps: maps,
+      lock: lock,
     ),
   );
+  await lock?.whenUnlocked();
   await auth.bootstrap();
 }

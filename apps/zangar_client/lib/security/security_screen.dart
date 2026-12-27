@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
@@ -210,6 +211,28 @@ class _SecurityScreenState extends State<SecurityScreen> {
         SizedBox(height: u(36)),
         row('security-row-signin', Icons.vpn_key_outlined, s['secSignInRow'], s['secSignInRowSub'], SecuritySection.signIn),
         row('security-row-passkeys', Icons.fingerprint_rounded, s['secPasskey'], s['secPasskeyRowSub'], SecuritySection.passkeys),
+        // Ref 73 pattern (owner request): the local biometric lock, a row with a switch.
+        AppLockSetting(
+          padding: EdgeInsets.only(bottom: u(16)),
+          layout: (context, title, subtitle, toggle) => Container(
+            key: const Key('security-row-biometrics'),
+            padding: EdgeInsets.fromLTRB(u(28), u(12), u(16), u(12)),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(24)), border: Border.all(color: c.cardBorder, width: 1.2)),
+            child: Row(children: [
+              Icon(Icons.lock_person_outlined, color: c.accent, size: u(60)),
+              SizedBox(width: u(24)),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
+                  SizedBox(height: u(4)),
+                  Text(subtitle, style: zHomeText(size: u(26), color: c.hint, height: 1.25)),
+                ]),
+              ),
+              SizedBox(width: u(8)),
+              toggle,
+            ]),
+          ),
+        ),
         row('security-row-devices', Icons.devices_outlined, s['secDevices'], s['secDevicesRowSub'], SecuritySection.devices),
         SizedBox(height: u(8)),
         _Note(s['secHubNote']),
