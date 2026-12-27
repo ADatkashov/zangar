@@ -22,8 +22,24 @@ Runner.entitlements,AppDelegate.swift}, общие packages/*/lib и pubspec.yam
 | Галерея | К | К | К | К | image_picker в checkout/photo_io, onboarding_flow и service_photos, jobs/photo_io, marketing/banner_form. Проверить отмену, limited photos, HEIC, лимит размера, обрыв загрузки и восстановление после уничтожения Android Activity (retrieveLostData не найден). |
 | Камера | К | — | К | — | Заказ и отчёт. Системная камера Android, NSCameraUsageDescription iOS. Проверить отказ и отсутствие камеры с переходом к галерее. У B и Control лишние описания. |
 | GPS | Ч | — | Ч | — | C geolocator, Pro job_map_screen → Geolocation.currentPoint. Только C и Pro объявляют fine/coarse. На iOS у всех есть описание Always, фонового режима location нет. Проверить зависимости SDK, оставить foreground, тест приблизительной позиции, выключенного GPS, таймаута и ручного адреса. Карта заказов не требует позиции оператора. |
+
+<details>
+<summary>Исходная оценка push и входа в #985 до интеграции параллельных изменений. Актуальные статусы ниже.</summary>
+
+| Возможность | Client | Business | Pro | Control | Реализация на старте и условие закрытия |
+|---|---|---|---|---|---|
+| Push | Ч | Ч | Ч | Ч | zangar_push, firebase_messaging, flutter_local_notifications, POST_NOTIFICATIONS, aps-environment и remote-notification. service.dart вызывает requestPermission при регистрации после входа. Перенести запрос на явное включение, сохранить регистрацию при уже выданном доступе. Проверить Android 13+, APNs sandbox/release, foreground/background/cold start, ротацию токена, выход и смену пользователя. |
+| Face ID / отпечаток | П | П | П | П | Нет local_auth. Сначала определить операции повторного подтверждения, поддержать системный PIN и повторный вход при блокировке. Локальная проверка не заменяет серверную авторизацию. |
+| Passkey | П | П | П | — | Отдельный draft #984 C/B/Pro, вне main, iOS run 52009625286 failed. Согласовать с Identity, проверить RP ID, challenge, Android Credential Manager и iOS AuthenticationServices, привязку домена, отзыв и восстановление. Для Control отдельно согласовать политику оператора. |
+
+</details>
+
+### Вход, уведомления и остальные возможности P0
+
+| Возможность | Client | Business | Pro | Control | Реализация на старте и условие закрытия |
+|---|---|---|---|---|---|
 | Push | Ч | Ч | Ч | Ч | zangar_push, firebase_messaging, flutter_local_notifications, POST_NOTIFICATIONS, aps-environment и remote-notification. В #988 запрос перенесён на явное включение в настройках устройства внутри приложения. При входе и возобновлении проверяется существующее разрешение. Проверить Android 13+, APNs sandbox/release, foreground/background/cold start, ротацию токена, выход и смену пользователя. |
-| Face ID / отпечаток | П | П | П | П | После #984 SessionPasskeys использует local_auth.isDeviceSupported для проверки блокировки экрана. Это не вызов authenticate. При входе с Passkey способ подтверждения выбирает ОС. Не дублировать запрос. Отдельную локальную блокировку вводить только для согласованных чувствительных операций. Локальная проверка не заменяет серверную авторизацию. |
+| Локальная биометрия | П | П | П | П | Параллельный draft #990, пакет zangar_app_lock. Предлагает локальную разблокировку сессии при запуске и после 2 минут в фоне. Не считать частью main до слияния. Отмена, смена биометрии, выход и резервный вход требуют проверки на физических устройствах. |
 | Passkey | Ч | Ч | Ч | — | #984 в main (9c9e97a). DEV с виртуальным аутентификатором — C 52031644586, B 52032555436, Pro 52032557074. На телефонах проверить создание, вход, отмену, отзыв, повторную аутентификацию и восстановление. Для Control отдельно согласовать политику оператора. |
 | SMS 6 цифр | Ч | Ч | Ч | DEV | C/B ui/sign_in_screen, Pro и мобильный Control DEV используют zangar_phone_signin и oneTimeCode. Control Production использует браузер, пароль и TOTP (см. apps/zangar_control/lib/ui/sign_in_screen.dart). Сохранить длину challenge Keycloak, вставку с ведущим нулём, expiry и resend. Проверить реальное предложение QuickType и Android Autofill. При необходимости SMS Retriever и hash подписанного APK в шаблоне Identity, без READ_SMS. |
 | Deep Links | Ч | Ч | Ч | Ч | flutter_web_auth_2, callback со схемами zangar, zangar-business, zangar-pro, zangar-control. Control уже принимает маршрут через ControlDestination.fromLink (см. docs/production/control/BLOCKERS.md, B-NAV1). До Production нужен подтверждённый домен для каждой роли и регистрация redirect URI в Identity. Нет verified HTTPS в основных манифестах и associated-domains. Для публичных услуг C и защищённых заказов по роли определить маршруты, разместить assetlinks.json и AASA, проверять host/path, сессию и права на сервере. Тест чужого заказа и поддельного callback. |
@@ -124,5 +140,5 @@ Flutter #989 (успех / пропуск в основных наборах) �
 - Подтверждённые HTTPS-ссылки. Нужны назначенные домены, фактические SHA-256 сертификатов подписи приложений, Apple Team ID, доступ к публикации AASA и assetlinks.json и настройка разрешённых redirect URI. Источники — packages/zangar_identity/README.md, docs/mobile/IOS_OWNER_ACTIONS.md и B-NAV1. Не регистрировать дополнительные непроверенные схемы для заказов.
 - Android picker. После уничтожения Activity нужно проверить восстановление на правильном экране и связь с исходным аккаунтом и заказом. Не отправлять найденные файлы автоматически. Проверить EXIF отдельно.
 - Проверить выход из аккаунта и переустановку с реальным Keystore/Keychain, отключённое хранилище, неверный OTP и доставку push на заблокированное устройство. Восстановление сети после отправки проверять по серверному состоянию.
-- Отдельные Face ID и отпечаток вне системного подтверждения Passkey требуют определённой чувствительной операции и резервного способа входа. Не вводить обязательную локальную проверку для всех ролей.
+- SessionPasskeys использует local_auth.isDeviceSupported для проверки поддержки блокировки, а способ подтверждения Passkey выбирает ОС. Локальную защиту сессии проверять отдельно в #990. Для Control сохранить MFA и не обходить серверную проверку прав.
 - До закрытия этих условий P1/P2 остаются в очереди.
