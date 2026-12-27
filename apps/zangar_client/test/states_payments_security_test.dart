@@ -18,7 +18,9 @@ import 'package:zangar_client/ui/theme.dart';
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
-import 'security_test.dart' show FakeSecurityApi;
+import 'package:zangar_phone_signin/zangar_phone_signin.dart';
+
+import 'security_test.dart' show FakePasskeys, FakeSecurityApi;
 import 'threads_test.dart' show FakeThreadsApi;
 import 'support/fake_direct_payments.dart';
 
@@ -78,7 +80,7 @@ class _Payments with OnlineModePayments implements PaymentsApi {
   Future<PaymentMethod> createMethod(String brand, String last4) async => throw _offline;
 }
 
-Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru'}) async {
+Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru', Passkeys? passkeys}) async {
   t.view.physicalSize = const Size(800, 1800);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -89,6 +91,7 @@ Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru'}) async {
     locale: Locale(lang),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    builder: passkeys == null ? null : (context, child) => PasskeyScope(passkeys: passkeys, child: child!),
     home: home,
   ));
 }
@@ -222,7 +225,7 @@ void main() {
 
   group('security states', () {
     Future<void> pumpSecurity(WidgetTester t, SecurityApi api, SecuritySection section, {String lang = 'ru'}) =>
-        _pump(t, SecurityScreen(api: api, section: section), lang: lang);
+        _pump(t, SecurityScreen(api: api, section: section), lang: lang, passkeys: FakePasskeys(api as FakeSecurityApi));
 
     testWidgets('loading shows the spinner, then success', (t) async {
       final api = _SlowSecurity()..gate = Completer();

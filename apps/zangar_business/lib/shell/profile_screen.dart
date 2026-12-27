@@ -10,6 +10,8 @@ import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
 import 'ref_card.dart';
+import 'schedule_format.dart';
+import 'security_screen.dart';
 
 /// Company profile hub (reference 64), theme, language, help and sign-out.
 /// Shows no tokens and no personal data.
@@ -454,7 +456,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, snapshot) {
         final days = snapshot.data;
         if (days == null || days.isEmpty) return const SizedBox.shrink();
-        final value = _formatSchedule(s, days);
+        final value = formatSchedule(s, days);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -500,30 +502,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
-  }
-
-  /// Compact week range: consecutive days with identical hours group into «Пн–Сб, 09:00–19:00».
-  String _formatSchedule(Strings s, List<WorkDay> days) {
-    final byWeekday = <int, WorkDay>{for (final d in days) d.weekday: d};
-    final groups = <String>[];
-    var start = 1;
-    while (start <= 7) {
-      final first = byWeekday[start];
-      if (first == null) {
-        start++;
-        continue;
-      }
-      var end = start;
-      while (end < 7) {
-        final next = byWeekday[end + 1];
-        if (next == null || next.start != first.start || next.end != first.end) break;
-        end++;
-      }
-      final label = start == end ? s['wd$start'] : '${s['wd$start']}–${s['wd$end']}';
-      groups.add('$label, ${first.start}–${first.end}');
-      start = end + 1;
-    }
-    return groups.join('; ');
   }
 
   /// Account / notifications / reviews / disputes / support rows in one reference card.
@@ -597,6 +575,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
       ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
       ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
+      ('open-security', Icons.shield_outlined, 'securityTitle', securityOpener(context)),
     ]) {
       if (onTap != null) addRow(row(key: Key(key), icon: icon, title: s[title], onTap: onTap));
     }

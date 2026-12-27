@@ -108,6 +108,11 @@ def validate(env, realm, clients):
                 errors.append(f"{cid}: {env} requires verified https App Link/Universal Link redirect, got {uri}")
         if c.get("fullScopeAllowed"):
             errors.append(f"{cid}: fullScopeAllowed must be false")
+        restricted = any(m.get("protocolMapper") == "zangar-passkey-handoff-mapper" for m in c.get("protocolMappers", []))
+        if c["attributes"].get("zangar.passkey") == "true" and not restricted:
+            errors.append(f"{cid}: passkeys require the handoff restriction mapper (handoff tokens must carry no roles)")
+        if c["attributes"].get("zangar.passkey") == "true" and c.get("x-zangar", {}).get("requiredRole") == "control":
+            errors.append(f"{cid}: passkeys are not allowed for operators (password + TOTP stay mandatory)")
         # Native in-app phone sign-in (ADR-009) exists only for the consumer app; the server also needs ZANGAR_NATIVE_OTP=1 (default off).
         if c["attributes"].get("zangar.native.otp") == "true":
             role = c.get("x-zangar", {}).get("requiredRole")
@@ -371,7 +376,9 @@ def flow_spec(client):
     if not role:
         return None  # service-account client (zangar-api-admin): no browser flow exists to bind
     enrollment = role == "business" and client.get("attributes", {}).get("zangar.business.enrollment") == "true"
-    alias = "zangar-browser-business-enrollment" if enrollment else f"zangar-browser-{role}"
+    # A bound flow is never rebuilt in place (see reconcile_flows), so a changed declaration gets a new alias: "-v2" added the
+    # passkey entry step. Control's flows are unchanged and keep their names.
+    alias = "zangar-browser-business-enrollment-v2" if enrollment else f"zangar-browser-{role}" + ("" if role == "control" else "-v2")
 
     def phone(register):
         cfg = {"otp.allow.registration": "true" if register else "false", **OTP_CONFIG}
@@ -391,6 +398,9 @@ def flow_spec(client):
                      ("ex", "auth-recovery-authn-code-form", "ALTERNATIVE", None)])])]
     else:
         login = [("sub", f"{alias} login", "REQUIRED", [
+            # First, so an app that asked for its passkey (or carries its own fresh sign-in) is served before any SSO cookie;
+            # without those request parameters it steps aside.
+            ("ex", "zangar-passkey-entry", "ALTERNATIVE", None),
             ("ex", "auth-cookie", "ALTERNATIVE", None),
             ("sub", f"{alias} credentials", "ALTERNATIVE", [phone(register=(role == "consumer" or enrollment))]),
             # Passkey (usernameless WebAuthn, user verification required): signs in an EXISTING account only, never creates one.

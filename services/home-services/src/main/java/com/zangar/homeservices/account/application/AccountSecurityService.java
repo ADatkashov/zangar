@@ -4,6 +4,8 @@ import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.account.domain.IdentityAdminClient.Credential;
 import com.zangar.homeservices.account.domain.IdentityAdminClient.Session;
 import com.zangar.homeservices.web.ApiException;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
@@ -22,7 +24,7 @@ public class AccountSecurityService {
     public record SessionView(String id, String ipAddress, String startedAt, String lastAccessAt, List<String> clients, boolean current) {}
     public record CredentialView(String id, String type, String label, String createdAt) {}
 
-    private static String iso(java.time.Instant i) {
+    private static String iso(Instant i) {
         return i == null ? null : DateTimeFormatter.ISO_INSTANT.format(i);
     }
 
@@ -50,13 +52,26 @@ public class AccountSecurityService {
                 .map(c -> new CredentialView(c.id(), c.type(), c.label(), iso(c.createdAt()))).toList();
     }
 
-    /** The password-type credential backs phone-OTP sign-in and is protected (409 credential_protected). */
-    public void deleteCredential(String me, UUID credentialId) {
+    /** How recent the sign-in must be to remove a credential: the same window as Keycloak's own actions. */
+    private static final Duration FRESH_SIGN_IN = Duration.ofMinutes(5);
+
+    /**
+     * The password-type credential backs phone-OTP sign-in and is protected (409 credential_protected). Passkeys are removed
+     * only through Identity, which verifies a recent sign-in in the session itself (409 passkey_managed_by_identity). Anything
+     * else (e.g. an operator's authenticator app) needs a sign-in at most five minutes old (409 reauth_required).
+     */
+    public void deleteCredential(String me, Instant signedInAt, UUID credentialId) {
         Credential target = identities.credentials(me).stream()
                 .filter(c -> c.id().equals(credentialId.toString())).findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "credential_not_found", "Credential not found"));
         if ("password".equals(target.type())) {
             throw new ApiException(HttpStatus.CONFLICT, "credential_protected", "The sign-in credential cannot be removed");
+        }
+        if ("webauthn-passwordless".equals(target.type())) {
+            throw new ApiException(HttpStatus.CONFLICT, "passkey_managed_by_identity", "Passkeys are removed through Identity");
+        }
+        if (signedInAt == null || signedInAt.isBefore(Instant.now().minus(FRESH_SIGN_IN))) {
+            throw new ApiException(HttpStatus.CONFLICT, "reauth_required", "Sign in again to remove this credential");
         }
         identities.deleteCredential(me, target.id());
     }

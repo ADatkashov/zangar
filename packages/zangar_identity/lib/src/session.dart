@@ -11,6 +11,8 @@ import 'pkce.dart';
 import 'storage.dart';
 import 'tokens.dart';
 
+part 'passkeys.dart';
+
 enum AuthState { unknown, unauthenticated, authenticated, sessionExpired }
 
 /// Events the app reacts to without parsing HTTP: a forbidden response means "signed in, not allowed" (show an access screen,
@@ -82,20 +84,24 @@ class IdentitySession {
   }
 
   /// Authorization Code + PKCE (S256) in the system browser, with state and nonce validation.
-  Future<void> login() async {
+  Future<void> login() => _browserLogin(const {});
+
+  Uri _authorizationUrl(PkceSession p, Map<String, String> extra) => config.authorizationEndpoint.replace(queryParameters: {
+        'client_id': config.clientId,
+        'response_type': 'code',
+        'scope': config.scopes.join(' '),
+        'redirect_uri': config.redirectUri,
+        'state': p.state,
+        'nonce': p.nonce,
+        'code_challenge': p.challenge,
+        'code_challenge_method': 'S256',
+        if (_uiLocale case final locale?) 'ui_locales': locale,
+        ...extra,
+      });
+
+  Future<void> _browserLogin(Map<String, String> extra) async {
     final p = PkceSession();
-    final url = config.authorizationEndpoint.replace(queryParameters: {
-      'client_id': config.clientId,
-      'response_type': 'code',
-      'scope': config.scopes.join(' '),
-      'redirect_uri': config.redirectUri,
-      'state': p.state,
-      'nonce': p.nonce,
-      'code_challenge': p.challenge,
-      'code_challenge_method': 'S256',
-      if (_uiLocale case final locale?) 'ui_locales': locale,
-    });
-    final callback = await _browser.authorize(url, config.callbackScheme);
+    final callback = await _browser.authorize(_authorizationUrl(p, extra), config.callbackScheme);
     if (callback == null) throw LoginCancelledException();
     final q = callback.queryParameters;
     if (q['error'] != null) throw LoginFailedException('provider error: ${q['error']}');

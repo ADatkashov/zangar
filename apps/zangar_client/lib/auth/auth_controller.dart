@@ -123,7 +123,12 @@ class AuthController extends ChangeNotifier {
 
   /// Starts exactly one sign-in: wake Identity (bounded), open the system browser, exchange the code.
   /// Ignored while another attempt is running. No OTP is sent from here: the SMS is requested by the user on the Keycloak page.
-  Future<void> signIn() async {
+  Future<void> signIn() => _browserSignIn(session.login);
+
+  /// Signs in with a passkey alone (no SMS): the same guarded attempt, straight to the passkey in the system browser.
+  Future<void> signInWithPasskey() => _browserSignIn(session.loginWithPasskey);
+
+  Future<void> _browserSignIn(Future<void> Function() login) async {
     if (_busy) return;
     _busy = true;
     _waking = false;
@@ -147,7 +152,7 @@ class AuthController extends ChangeNotifier {
       _waking = false;
       _set(SignInPhase.inBrowser);
       // SDK: PKCE + state + nonce, system browser, callback validation, token exchange, secure storage write.
-      await session.login();
+      await login();
     } on WarmUpCancelledException {
       result = SignInPhase.cancelled;
     } on LoginCancelledException {

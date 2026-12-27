@@ -257,7 +257,7 @@ class _SignInScreenState extends State<SignInScreen> {
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: 16),
-      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signIn, icon: Icons.key_rounded, label: s['passkeySignIn'], height: 48),
+      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signInWithPasskey, icon: Icons.key_rounded, label: s['passkeySignIn'], height: 48),
       const SizedBox(height: 28),
       Container(
         key: const Key('safe-login-note'),

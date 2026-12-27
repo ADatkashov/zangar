@@ -7,6 +7,17 @@
 - Not done: nothing deployed; no DEV check or DEV screenshots; DEV has no curated Home content.
 - Next: PR green and merge → deploy Home Services DEV → APKs → `dev-app-login-capture` (client, control).
 
+## Passkeys for Client, Business and Pro, 2026-12-26
+- Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
+- Built: Keycloak `zangar-passkey-entry` step and `zangar-passkeys` endpoints (handoff, list, delete), realm flows `-v2`, Keycloak image 26.8.4, SDK methods, one-time offer after sign-in (once per account and device, also for an already signed-in user), Profile -> Security in all three apps, passkey sign-in button. Control unchanged.
+- Local evidence: `tests/e2e/passkey_app.js` and `passkey.js` pass on a real Keycloak with a virtual authenticator; Flutter tests Client 452, Business 279, Pro 360, Control 387, shared packages pass. Design: `design/verification/client/screen-39-passkeys/`, `design/verification/pro/screen-74-passkey/` (status not raised).
+- Merged as `9c9e97a` (#984). DEV only: Identity image `sha256:3eeb6667…ad61999` deployed (run 52029873126), realm applied (run 52030660685, 62 changes; check 52031267308 IN SYNC), Home Services `sha256:6f5fd65e…1d591af9ac1` deployed (run 52029891569, previous `sha256:380e28c8…279594`); Identity smoke 52031633068 and Home Services smoke 52031634961 passed.
+- DEV passkey check (virtual authenticator, includes the 5-minute stale session) passed: Client 52031644586, Business 52032555436, Pro 52032557074. It removes the passkeys of the fixture account it uses. Client APK signs in on the emulator (run 52033568672).
+- NOT verified: a physical Android/iOS device (real fingerprint / Face ID), the offer and Security screens on a device (the CI emulator has no screen lock, so no offer appears there).
+- Owner check: DEV APKs from main runs 52028766893 (Client), 52028766938 (Business), 52028766960 (Pro); DEV sends no SMS, sign in with a fixture number and the owner's test code.
+- Do not run `home-services-dev-device-login.yml` as it is: the repository is public and the script prints the code for `+77019990001`, which is now the constant DEV test code (not masked in that job). Fix before the next use.
+- Next: owner checks the fingerprint on a Samsung phone.
+
 ## Hardcode audit follow-up, 2026-12-26
 - Merged: #973 `11462ef` (OTP 5 per phone per hour, bounded DEV elevation, OTP SMS RU/KK/EN), #974 `cb8a70a` (Client city, push channel languages and `ui_locales`, Android release signing, iOS runner recovery). #975 carries versions, city time, DEV URLs in `.github/dev.env`, input limits, `prod` mock refusals and the emulator smoke retry.
 - Identity DEV deployed from `11462ef` (run 51941368740, previous digest `sha256:da5b0d1e…2715bf`); OTP limits restored to the base 5 per hour, drift check IN SYNC.
@@ -16,7 +27,7 @@
 - DEV E2E (APKs from `625201c`): Client city 51956125803, Pro sign-in 51957220142, Control sections 51959145896 and the Pro lifecycle 51986135290 passed. Client checkout placed orders Z-100085/Z-100088 (one row each in the DB), but the emulator died before the after-restart step, so that step is unverified. Business `verify_business` still loses the emulator after the today summary step (same before this work).
 - E2E script and fixture fixes: #976–#981.
 - Owner asked to merge all open PRs: Dependabot #961–#963, #965–#971 merged; #964 conflicted and was replaced by #982 (checkout v7.0.1). Nothing from these was deployed; action bumps in deploy, Terraform and image-publishing workflows were not all exercised.
-- Follow-up: Keycloak image is 26.8.2 (`platform/identity/keycloak/Dockerfile`) while the SMS SPI now compiles against 26.8.4, and its `build.gradle` says they must match; `micrometer-core` 1.18.1 (compile only) may be newer than what Keycloak ships. Align and test before the next Identity deployment.
+- Follow-up (done in #984, image and SPI both 26.8.4): Keycloak image was 26.8.2 (`platform/identity/keycloak/Dockerfile`) while the SMS SPI now compiles against 26.8.4, and its `build.gradle` says they must match; `micrometer-core` 1.18.1 (compile only) may be newer than what Keycloak ships. Align and test before the next Identity deployment.
 
 ## Hardcode audit, 2026-12-26
 - Report and open owner decisions: `docs/engineering/hardcode-audit/README.md`; rules and CI gate: `docs/engineering/HARDCODE.md` (`scripts/hardcode_quality.py`, no baseline).
