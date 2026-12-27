@@ -17,13 +17,19 @@ Status is by evidence only. Nothing here is Production Ready.
 | 2 | `packages/zangar_realtime` | lead session | implemented, unit and widget tests |
 | 3 | Client, Business, Pro, Control screens; one subagent per app directory | subagents | implemented, local analyze and tests |
 | 4 | Control Web BFF relay; CI path filters and package workflow | subagent + lead | implemented, BFF tests with a fake upstream |
-| 5 | DEV: migrate, deploy, smoke, cross-app checks; Android, iOS, Control Web | lead session | not started |
+| 5 | DEV: migrate, deploy, smoke, cross-app checks; Android, iOS, Control Web | lead session | partly done, see below |
 
-Not verified: any run against a deployed backend or Keycloak, physical devices, real GPS and permission dialogs.
+Stage 5 on DEV, 2026-12-27:
+- V83 migrated (run 52124529521); image `sha256:ec0bc242e8da77655ac5793ca982f662c8100ffccdb8dcd552f63d94078e85b2` deployed (run 52129441112). Rollback target before this work: `sha256:8d5a18f8…c868ac`; V83 only adds tables, functions and triggers.
+- Smoke 52132810495 passed with sockets for client, business, Control and Pro: signals and REST replay, en-route location (read by the client, ends on arrival), a second client received nothing, a Control operator without `ORDERS_READ` received no order.
+- Android emulator sign-in with APKs from `b72dca9`: Client 52133050978, Pro 52133056544, Control 52133059267 passed; Business 52133053766 signed in and captured Orders and Team, then the emulator crashed. The server counted a STOMP connection for each app (19 = 15 smoke sockets + 4).
+
+Not verified: a screen updating by itself while a second app changes the order, Control Web (the DEV BFF still runs the 2026-12-17 build), the Android location card and sharing control (no DEV order was on the way), physical devices, real GPS and permission dialogs. iOS is CI build and launch only.
 
 Known limits:
 - Master availability is not sent to clients, so booking slot pickers still rely on the server refusing a taken slot.
 - No signal for catalog, geography, marketing, settings, admin lists or evidence photo uploads; those screens reload as before.
+- `GET /api/v1/control/orders` (older than this work) needs only the `control` role, while order details, location and realtime need `ORDERS_READ`; an operator without it sees the list without live updates.
 - Control shows no call-request signal; the Android build of Control (direct socket, no BFF) is untested.
 - The apps pass no user id to the realtime host: switching user goes through sign-out, which drops the connection.
 
