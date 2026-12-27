@@ -157,8 +157,8 @@ class Crew:
 
     def operator_without_order_rights(self, booking_id):
         """A new operator has no ORDERS_READ: REST refuses the orders, so the socket must stay silent about them."""
-        status, _ = self.call("GET", "/api/v1/control/orders", self.tokens["control"])
-        assert status == 403, f"an operator without ORDERS_READ must not list orders {status}"
+        status, _ = self.call("GET", f"/api/v1/control/orders/{booking_id}/details", self.tokens["control"])
+        assert status == 403, f"an operator without ORDERS_READ must not open an order {status}"
         assert self.probes["control"].never_heard_of(booking_id), "Control without ORDERS_READ must not be told about an order"
 
     def support_opened(self):
