@@ -1,5 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
+import 'checkout_api.dart' show GeoCity;
+
 enum LocationStatus { ok, denied, deniedForever, serviceOff, unavailable }
 
 class LocationResult {
@@ -8,7 +10,18 @@ class LocationResult {
   final double? latitude;
   final double? longitude;
 
-  bool get hasValidPoint {
+  /// Never move the map to an invalid fix, even when the platform reported success.
+  String? problemIn(GeoCity? city) => switch (status) {
+        LocationStatus.denied => 'coLocDenied',
+        LocationStatus.deniedForever => 'coLocDeniedForever',
+        LocationStatus.serviceOff => 'coLocOff',
+        LocationStatus.unavailable => 'coLocUnavailable',
+        LocationStatus.ok when !_hasValidPoint => 'coLocUnavailable',
+        LocationStatus.ok when city != null && !city.contains(latitude!, longitude!) => 'coLocOutside',
+        LocationStatus.ok => null,
+      };
+
+  bool get _hasValidPoint {
     final lat = latitude, lon = longitude;
     return lat != null && lon != null && lat.isFinite && lon.isFinite && lat.abs() <= 90 && lon.abs() <= 180;
   }
@@ -17,6 +30,16 @@ class LocationResult {
 /// The phone's current position. The permission is asked only when the user taps "my location".
 abstract interface class LocationSource {
   Future<LocationResult> current();
+}
+
+extension CheckoutPosition on LocationSource {
+  Future<LocationResult> readSafely() async {
+    try {
+      return await current();
+    } on Object {
+      return const LocationResult(LocationStatus.unavailable);
+    }
+  }
 }
 
 class SystemLocationSource implements LocationSource {

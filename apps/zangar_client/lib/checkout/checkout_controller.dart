@@ -559,44 +559,22 @@ class CheckoutController extends ChangeNotifier {
     final addressVersion = _geoToken;
     locating = true;
     notifyListeners();
-    LocationResult r;
-    try {
-      r = await location.current();
-    } on Object {
-      r = const LocationResult(LocationStatus.unavailable);
-    } finally {
-      locating = false;
-    }
+    final r = await location.readSafely();
+    locating = false;
     if (_disposed) return null;
-    // Editing the address or moving the pin while GPS was pending takes precedence.
+    // A manual edit while GPS was pending takes precedence.
     if (addressVersion != _geoToken) {
       notifyListeners();
       return null;
     }
-    if (r.status == LocationStatus.ok && !r.hasValidPoint) {
-      r = const LocationResult(LocationStatus.unavailable);
+    final problem = r.problemIn(city);
+    if (problem != null) {
+      notice = problem;
+      notifyListeners();
+      return null;
     }
-    switch (r.status) {
-      case LocationStatus.ok:
-        final c = city;
-        if (c != null && !c.contains(r.latitude!, r.longitude!)) {
-          notice = 'coLocOutside';
-          notifyListeners();
-          return null;
-        }
-        mapMoved(r.latitude!, r.longitude!);
-        return r;
-      case LocationStatus.denied:
-        notice = 'coLocDenied';
-      case LocationStatus.deniedForever:
-        notice = 'coLocDeniedForever';
-      case LocationStatus.serviceOff:
-        notice = 'coLocOff';
-      case LocationStatus.unavailable:
-        notice = 'coLocUnavailable';
-    }
-    notifyListeners();
-    return null;
+    mapMoved(r.latitude!, r.longitude!);
+    return r;
   }
 
   /// Null when fine, otherwise the string key.
