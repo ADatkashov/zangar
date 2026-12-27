@@ -43,6 +43,7 @@ class RealtimeApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
     @Autowired JdbcClient jdbc;
     @Autowired TransactionTemplate tx;
     @LocalServerPort int port;
@@ -198,7 +199,10 @@ class RealtimeApiTest extends IntegrationBase {
         assertThat(mentions(replay(client, "client", "consumer", mine), order.id())).isTrue();
         assertThat(mentions(replay("c-other", "client", "consumer", theirs), order.id())).isFalse();
         assertThat(mentions(replay(done.business(), "business", "business", mine), order.id())).isTrue();
+        var resets = meters.counter("zangar.realtime.replay", "result", "reset");
+        double beforeReset = resets.count();
         assertThat(replay(client, "client", "consumer", "0.1").get("reset").asBoolean()).isTrue();
+        assertThat(resets.count()).isEqualTo(beforeReset + 1);
         mvc.perform(get("/api/v1/realtime/events").param("cursor", "junk").with(as(client, "client", "consumer"))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/realtime/events")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/control/realtime/events").with(as(client, "client", "consumer"))).andExpect(status().isForbidden());

@@ -46,3 +46,37 @@ for _ in range(45):
             raise
 else:
     raise RuntimeError("No trace returned by Tempo")
+
+# A unique, synthetic resource name isolates this test from Loki's own health logs.
+from urllib.parse import urlencode
+
+loki = endpoint("loki", 3100)
+log = {
+    "timeUnixNano": str(time.time_ns()),
+    "severityText": "INFO", "severityNumber": 9,
+    "traceId": trace, "spanId": span["spanId"],
+    "body": {"stringValue": marker},
+    "attributes": [{"key": "unsafe", "value": {"stringValue": marker}}],
+}
+logs = {"resourceLogs": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "synthetic"}}]},
+    "scopeLogs": [{"logRecords": [log]}],
+}]}
+with client.open(request.Request(
+        collector + "/v1/logs", json.dumps(logs).encode(),
+        {"Content-Type": "application/json"}), timeout=5) as response:
+    assert response.status == 200
+query = urlencode({"query": '{service_name="synthetic"}', "limit": 10})
+for _ in range(45):
+    time.sleep(2)
+    try:
+        with client.open(loki + "/loki/api/v1/query_range?" + query, timeout=5) as response:
+            data = response.read().decode()
+            assert marker not in data
+            if "application_event" in data and trace in data:
+                break
+    except error.HTTPError as exc:
+        if exc.code not in (500, 503):
+            raise
+else:
+    raise RuntimeError("No correlated, sanitized OTLP log in Loki")

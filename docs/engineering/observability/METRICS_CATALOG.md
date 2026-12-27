@@ -4,3 +4,5 @@
 - Realtime ADR-021: zangar_realtime_sessions по app, zangar_realtime_listener_up, zangar_realtime_listener_reconnects (БД), zangar_realtime_delivery_lag_seconds, zangar_realtime_rejected_total и zangar_realtime_errors_total.
 - Keycloak management /metrics: zangar_sms_events_total по provider/outcome, zangar_otp_requests_total по result. Проверить фактические имена JVM в Quarkus.
 - pg_up требует postgres_exporter. Метрики zangar_mobile_* и zangar_provider_* резервируют контракт для агрегаторов, источники пока отсутствуют. Не подставлять нули. Запрещены ID, телефоны, SQL, URL и свободный текст в labels.
+
+Дополнение ADR-021. zangar_realtime_authenticated_total{app}, zangar_realtime_replay_total{result=ok|reset}, zangar_realtime_replayed_events_sum, zangar_realtime_batch_size_max и zangar_realtime_location_lag_seconds_{sum,count}. Размер выборки не равен полной глубине очереди. В общей библиотеке клиента callback выдаёт только тип события и время. В Firebase использовать elapsed_ms для ready, timeout и replay, длительность самого trace события измеряет только запись.

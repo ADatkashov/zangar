@@ -69,12 +69,12 @@ Future<void> main() async {
     service = PushService(
       app: PushApp.control,
       enabled: true,
-      transport: FirebaseTransport(),
+      transport: FirebaseTransport(onFirebaseReady: diag.restore),
       api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
       storage: const SecurePushStorage(),
       locale: () => appLanguage(settings.locale?.languageCode),
     );
-    unawaited(service.start().then((_) => diag.restore()));
+    unawaited(service.start());
     settings.addListener(() => unawaited(service.languageChanged()));
     push = service;
     send = diag.instrument(session.send);

@@ -40,12 +40,12 @@ Future<void> main() async {
   push = PushService(
     app: PushApp.pro,
     enabled: true,
-    transport: FirebaseTransport(),
+    transport: FirebaseTransport(onFirebaseReady: diag.restore),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
-  unawaited(push.start().then((_) => diag.restore()));
+  unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
   final api = HttpJobsApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final realtime = proRealtime(session, AppConfig.homeServicesUrl);

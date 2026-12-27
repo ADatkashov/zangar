@@ -31,5 +31,9 @@ scrape_configs:
     file_sd_configs:
       - files: [targets/postgres-*.json]
   - job_name: control-bff
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/bff
     file_sd_configs:
       - files: [targets/bff-*.json]

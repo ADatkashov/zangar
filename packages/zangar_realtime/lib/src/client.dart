@@ -15,8 +15,12 @@ typedef RealtimeToken = Future<String> Function({bool forceRefresh});
 /// An authorized GET through the app's own session.
 typedef RealtimeGet = Future<http.Response> Function(Uri url);
 
+enum RealtimeEventKind { ready, reconnect, timeout, unauthorized, closed, replay, reset, poll }
+
+typedef RealtimeObserver = void Function(RealtimeEventKind kind, Duration elapsed);
+
 class RealtimeConfig {
-  const RealtimeConfig({required this.socketUrl, required this.replayUrl, this.token, this.get});
+  const RealtimeConfig({required this.socketUrl, required this.replayUrl, this.token, this.get, this.observer});
 
   /// `http(s)` becomes `ws(s)`, so an https service is always reached over TLS.
   factory RealtimeConfig.forService(
@@ -24,6 +28,7 @@ class RealtimeConfig {
     required String replayPath,
     RealtimeToken? token,
     RealtimeGet? get,
+    RealtimeObserver? observer,
   }) {
     final base = Uri.parse(serviceUrl);
     final secure = base.scheme == 'https' || base.scheme == 'wss';
@@ -32,6 +37,7 @@ class RealtimeConfig {
       replayUrl: base.replace(path: replayPath, query: null),
       token: token,
       get: get,
+      observer: observer,
     );
   }
 
@@ -41,6 +47,7 @@ class RealtimeConfig {
   /// Null where the server side of the app adds the token itself (Control Web).
   final RealtimeToken? token;
   final RealtimeGet? get;
+  final RealtimeObserver? observer;
 }
 
 /// Delays between attempts: 1 s doubling to a minute, spread so that many apps do not return in one instant.
@@ -168,7 +175,18 @@ class RealtimeClient {
     if (!_disposed) _connected.value = false;
   }
 
+  final _attemptTime = Stopwatch();
+
+  void _observe(RealtimeEventKind kind, [Duration elapsed = Duration.zero]) {
+    try {
+      config.observer?.call(kind, elapsed);
+    } catch (_) {
+      // Optional diagnostics must never change the reconnect or replay path.
+    }
+  }
+
   Future<void> _connect() async {
+    _attemptTime..reset()..start();
     _teardown();
     final generation = _generation;
     String? token;
@@ -183,7 +201,9 @@ class RealtimeClient {
     final socket = _socketFactory();
     _socket = socket;
     _watchdog = Timer(connectTimeout, () {
-      if (generation == _generation) _reconnectLater();
+      if (generation != _generation) return;
+      _observe(RealtimeEventKind.timeout, _attemptTime.elapsed);
+      _reconnectLater();
     });
     socket.open(
       url: config.socketUrl,
@@ -194,6 +214,7 @@ class RealtimeClient {
       },
       onClosed: (reason) {
         if (generation != _generation) return;
+        _observe(reason == 'unauthorized' ? RealtimeEventKind.unauthorized : RealtimeEventKind.closed);
         // The server refused the token: the next attempt asks for a new one.
         if (reason == 'unauthorized') unawaited(_forceToken());
         _reconnectLater();
@@ -212,6 +233,7 @@ class RealtimeClient {
   void _reconnectLater() {
     _teardown();
     if (!_started || _paused) return;
+    _observe(RealtimeEventKind.reconnect);
     _retry = Timer(_backoff.delay(_attempt++), () => unawaited(_connect()));
   }
 
@@ -231,6 +253,8 @@ class RealtimeClient {
   }
 
   void _onReady() {
+    _attemptTime.stop();
+    _observe(RealtimeEventKind.ready, _attemptTime.elapsed);
     _watchdog?.cancel();
     _attempt = 0;
     _connected.value = true;
@@ -257,12 +281,14 @@ class RealtimeClient {
     if (get != null) {
       try {
         final url = cursor == null ? config.replayUrl : config.replayUrl.replace(queryParameters: {'cursor': cursor});
+        final elapsed = Stopwatch()..start();
         final response = await asRealtimeRefresh(() => get(url));
         if (generation != _generation) return;
         if (response.statusCode == 200) {
           final page = jsonDecode(response.body) as Map<String, dynamic>;
           _cursor = page['cursor'] as String?;
           known = cursor != null && page['reset'] != true;
+          if (cursor != null) _observe(known ? RealtimeEventKind.replay : RealtimeEventKind.reset, elapsed.elapsed);
           if (known) {
             for (final raw in page['events'] as List<dynamic>) {
               final signal = RealtimeSignal.tryParse(raw);
@@ -329,7 +355,10 @@ class RealtimeClient {
     _poll?.cancel();
     if (pollInterval == Duration.zero) return;
     _poll = Timer.periodic(pollInterval, (_) {
-      if (!_connected.value) _emit(const RealtimeSignal.refresh('poll'));
+      if (!_connected.value) {
+        _observe(RealtimeEventKind.poll);
+        _emit(const RealtimeSignal.refresh('poll'));
+      }
     });
   }
 }

@@ -50,6 +50,8 @@ class Diagnostics {
   static const environment = String.fromEnvironment('ZANGAR_ENV', defaultValue: 'UNSET');
   bool _enabled = false;
   final _errors = StreamController<String>.broadcast();
+  final List<String> _recent = [];
+  List<String> get recentErrors => List.unmodifiable(_recent);
   Stream<String> get errors => _errors.stream;
 
   static Diagnostics? _installed;
@@ -61,13 +63,16 @@ class Diagnostics {
   bool _failed = false;
 
   Future<void> restore() async {
-    if (!{'DEV', 'STAGE', 'PROD'}.contains(environment)) return;
     if (!kIsWeb && Firebase.apps.isEmpty) return;
+    if (!{'DEV', 'STAGE', 'PROD'}.contains(environment)) {
+      await _safe(() => _activate(false));
+      return;
+    }
     try {
       final prior = !kIsWeb && await _store.read(key: _key) == 'yes';
       if (prior && _reviewed) {
         await _activate(true, restoring: true);
-      } else if (!kIsWeb && (prior || FirebaseCrashlytics.instance.isCrashlyticsCollectionEnabled)) {
+      } else if (!kIsWeb) {
         await _activate(false);
         await _store.delete(key: _key);
       }
@@ -121,7 +126,8 @@ class Diagnostics {
 
   Future<void> _activate(bool allowed, {bool restoring = false}) async {
     _enabled = false;
-    if (!{'DEV', 'STAGE', 'PROD'}.contains(environment)) return;
+    if (!allowed) _recent.clear();
+    if (allowed && !{'DEV', 'STAGE', 'PROD'}.contains(environment)) return;
     if (!kIsWeb) {
       if (Firebase.apps.isEmpty) return;
       final crash = FirebaseCrashlytics.instance;
@@ -143,6 +149,10 @@ class Diagnostics {
   void report(Object error, {StackTrace? stack, bool fatal = false}) {
     if (!_enabled) return;
     final code = failureCode(error);
+    if (kIsWeb) {
+      if (_recent.length == 32) _recent.removeAt(0);
+      _recent.add(code);
+    }
     _errors.add(code);
     if (!kIsWeb) {
       unawaited(_safe(() => FirebaseCrashlytics.instance.recordError(
@@ -170,7 +180,15 @@ class Diagnostics {
     });
     var outcome = 'ok';
     try {
-      return await action();
+      final result = await action();
+      if (result is http.Response) {
+        if (result.statusCode >= 500) {
+          outcome = 'server_error';
+        } else if (result.statusCode >= 400) {
+          outcome = 'client_error';
+        }
+      }
+      return result;
     } catch (error) {
       outcome = failureCode(error);
       rethrow;
@@ -183,12 +201,29 @@ class Diagnostics {
     }
   }
 
+  static void realtime(String kind, Duration elapsed) {
+    final diagnostics = _installed;
+    if (diagnostics == null || !diagnostics._enabled || kIsWeb) return;
+    const allowed = {'ready', 'reconnect', 'timeout', 'unauthorized', 'closed', 'replay', 'reset', 'poll'};
+    if (!allowed.contains(kind)) return;
+    unawaited(diagnostics._safe(() async {
+      final trace = FirebasePerformance.instance.newTrace('zangar_websocket');
+      trace.putAttribute('application', diagnostics.app.name);
+      trace.putAttribute('environment', environment);
+      trace.putAttribute('outcome', kind);
+      await trace.start();
+      if (elapsed > Duration.zero) trace.incrementMetric('elapsed_ms', elapsed.inMilliseconds);
+      await trace.stop();
+    }));
+  }
+
   Transport instrument(Transport send) => (build) => measure(Operation.rest, () {
     if (!_enabled) return send(build);
     final id = _hex(16);
+    final correlation = correlationId();
     return send(() {
       final request = build();
-      request.headers.putIfAbsent('X-Correlation-Id', correlationId);
+      request.headers.putIfAbsent('X-Correlation-Id', () => correlation);
       request.headers.putIfAbsent('traceparent', () => '00-$id-${_hex(8)}-00');
       return request;
     });

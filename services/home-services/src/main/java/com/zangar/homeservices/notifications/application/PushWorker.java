@@ -30,6 +30,8 @@ public final class PushWorker {
         this.outbox = outbox;
         this.provider = provider;
         this.metrics = metrics;
+        metrics.counter("notifications.worker.errors");
+        metrics.counter("notifications.backlog.errors");
         metrics.gauge("notifications.outbox.pending", this, w -> w.value(NotificationOutboxRepository.Backlog::pending));
         metrics.gauge("notifications.outbox.oldest.seconds", this, w -> w.value(NotificationOutboxRepository.Backlog::oldestSeconds));
         metrics.gauge("notifications.outbox.stuck", this, w -> w.value(NotificationOutboxRepository.Backlog::stuck));

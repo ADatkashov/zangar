@@ -49,12 +49,12 @@ Future<void> main() async {
   push = PushService(
     app: PushApp.client,
     enabled: true,
-    transport: FirebaseTransport(),
+    transport: FirebaseTransport(onFirebaseReady: diag.restore),
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
-  unawaited(push.start().then((_) => diag.restore()));
+  unawaited(push.start());
   settings.addListener(() => unawaited(push.languageChanged()));
   final addresses = AddressBook(store: store, remote: backend);
   final profile = UserProfile(remote: backend, account: HttpAccountApi.of(backend));

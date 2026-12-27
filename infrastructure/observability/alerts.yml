@@ -51,8 +51,8 @@ groups:
       summary: MobileCrashes on {{ $labels.job }}
       runbook: docs/engineering/observability/RUNBOOKS.md#mobilecrashes
   - alert: RealtimeDrop
-    expr: zangar_realtime_sessions < 0.5 * zangar_realtime_sessions offset 5m
-    for: 5m
+    expr: (zangar_realtime_sessions < 0.5 * zangar_realtime_sessions offset 5m) and (zangar_realtime_sessions offset 5m >= 20)
+    for: 2m
     labels:
       severity: warning
     annotations:
