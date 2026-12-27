@@ -5,6 +5,7 @@ export COMPOSE_PROJECT_NAME="obs-check-$$"
 export GRAFANA_PORT=0
 trap 'docker compose down -v' EXIT
 docker compose config -q
+python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus check rules
 docker compose run --rm --entrypoint promtool prometheus check config --syntax-only /etc/prometheus/prometheus.yml
 docker compose run --rm --entrypoint promtool -v "$PWD:/config:ro" -w /config prometheus test rules rules-test.yml
 docker compose run --rm collector validate --config=/etc/otelcol-contrib/config.yaml

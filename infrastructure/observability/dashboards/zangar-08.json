@@ -19,7 +19,7 @@
       },
       "targets": [
         {
-          "expr": "zangar_websocket_active",
+          "expr": "zangar_realtime_sessions",
           "refId": "A"
         }
       ],
@@ -33,14 +33,14 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Reconnects/s",
+      "title": "DB listener reconnects (5m)",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "targets": [
         {
-          "expr": "rate(zangar_websocket_reconnects_total[5m])",
+          "expr": "clamp_min(delta(zangar_realtime_listener_reconnects[5m]), 0)",
           "refId": "A"
         }
       ],
@@ -49,6 +49,90 @@
         "h": 8,
         "x": 12,
         "y": 0
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Listener health",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "expr": "zangar_realtime_listener_up",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Rejections/s",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "expr": "rate(zangar_realtime_rejected_total[5m])",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Errors/s",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "expr": "rate(zangar_realtime_errors_total[5m])",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Mean delivery lag (s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "expr": "rate(zangar_realtime_delivery_lag_seconds_sum[5m])/rate(zangar_realtime_delivery_lag_seconds_count[5m])",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
       }
     }
   ]

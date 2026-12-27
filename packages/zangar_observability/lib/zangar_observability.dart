@@ -25,6 +25,23 @@ String _hex(int bytes) {
   return List.generate(bytes, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
+String correlationId() {
+  final id = _hex(16);
+  final variant = (8 + Random.secure().nextInt(4)).toRadixString(16);
+  return '${id.substring(0, 8)}-${id.substring(8, 12)}-4${id.substring(13, 16)}-'
+      '$variant${id.substring(17, 20)}-${id.substring(20)}';
+}
+
+// Keep only package source coordinates. Never pass arbitrary exception text or URLs.
+StackTrace safeStack(StackTrace stack) {
+  final frame = RegExp(r'\((package:zangar[_a-z]+/[a-zA-Z0-9_/]+\.dart:\d+:\d+)\)$');
+  final locations = stack.toString().split('\n').take(64)
+      .map((line) => frame.firstMatch(line)?.group(1)).whereType<String>().toList();
+  return StackTrace.fromString([
+    for (int i = 0; i < locations.length; i++) '#$i      application (${locations[i]})',
+  ].join('\n'));
+}
+
 class Diagnostics {
   Diagnostics(this.app);
   final Application app;
@@ -36,13 +53,13 @@ class Diagnostics {
   void install() {
     final framework = FlutterError.onError;
     FlutterError.onError = (details) {
-      report(details.exception);
+      report(details.exception, stack: details.stack);
       framework?.call(details);
     };
     final dispatcher = PlatformDispatcher.instance;
     final previous = dispatcher.onError;
     dispatcher.onError = (error, stack) {
-      report(error, fatal: true);
+      report(error, fatal: true, stack: stack);
       return previous?.call(error, stack) ?? false;
     };
   }
@@ -67,13 +84,13 @@ class Diagnostics {
     _enabled = allowed;
   }
 
-  void report(Object error, {bool fatal = false}) {
+  void report(Object error, {StackTrace? stack, bool fatal = false}) {
     if (!_enabled) return;
     final code = failureCode(error);
     _errors.add(code);
     if (!kIsWeb) {
       unawaited(_safe(() => FirebaseCrashlytics.instance.recordError(
-        code, StackTrace.current, fatal: fatal, printDetails: false,
+        code, safeStack(stack ?? StackTrace.current), fatal: fatal, printDetails: false,
       )));
     }
   }
@@ -115,7 +132,7 @@ class Diagnostics {
     final id = _hex(16);
     return send(() {
       final request = build();
-      request.headers.putIfAbsent('X-Correlation-Id', () => id);
+      request.headers.putIfAbsent('X-Correlation-Id', correlationId);
       request.headers.putIfAbsent('traceparent', () => '00-$id-${_hex(8)}-00');
       return request;
     });
