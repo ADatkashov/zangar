@@ -3,8 +3,10 @@
 ## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
 - PR #999, branch `claude/magical-ritchie-yxrgb6`: backend (V83, `/ws`, replay, specialist location), `packages/zangar_realtime`, wiring of all four apps, Control BFF relay. See [plan](docs/engineering/realtime/PLAN.md), [runbook](docs/engineering/realtime/README.md), ADR-021.
 - Local evidence: Home Services 493 tests, package 12, Client 491, Business 288, Pro 384, Control 430, BFF 18; quality gates and `tests/` green. CI result: see the PR.
-- NOT deployed, NOT verified on DEV or devices. Not Production Ready.
-- Next: merge when required CI is green; DEV image, `home-services-db.yml` migrate (V83), deploy, smoke; redeploy the Control BFF (manual Render service; `CONTROL_WEB_ORIGIN` must be the exact browser origin); APK runs; cross-app order flow on DEV; screenshots of the new location card and sharing control.
+- Merged as `b72dca9` (#999); smoke and logging follow-ups #1002, #1003, #1004, #1006.
+- DEV: V83 migrated, Home Services deployed, realtime smoke 52132810495 passed; all four Android apps signed in and opened a socket. Runs, digests and limits: stage 5 in the plan.
+- Not Production Ready. Not verified: live refresh seen between two apps on screen, Control Web, location UI screenshots, physical devices and GPS.
+- Next: redeploy the Control BFF (Render `zangar-control-dev` deploys by hand from `deploy/control-dev`, last moved 2026-12-17; needs the owner's or the Control lane's go-ahead), then check Control Web; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
 
 ## Mobile device integration
 
