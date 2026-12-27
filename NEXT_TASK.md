@@ -602,3 +602,6 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Android picker recovery
 - Base 64b91fd includes #990. Added shared picker recovery and simulated process-loss tests. Validate actual Android lifecycle, lock and account changes separately. No release or deployment.
+
+## Observability integration
+Branch feat/observability rebased on 8613c4b. See docs/engineering/observability/IMPLEMENTATION_MATRIX.md and FINAL_AUDIT.md. a51247d integrates current realtime, local drills and correlation. Python 164 tests with 1 skip, 52 PromQL expressions validated. No deployment. Check PR CI first, rerun Docker verification and restore with more disk, then complete consent and privacy review before enabling telemetry.
