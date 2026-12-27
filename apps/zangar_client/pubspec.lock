@@ -1281,6 +1281,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_device:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_device"
+      relative: true
+    source: path
+    version: "0.1.0"
   zangar_identity:
     dependency: "direct main"
     description:

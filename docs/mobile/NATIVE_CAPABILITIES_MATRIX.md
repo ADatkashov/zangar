@@ -117,3 +117,12 @@ Use the [current roadmap](../roadmap/device-capabilities.md) for per-role scope 
 Evidence for this update — #988 merged 43b851a, #989 merged c3d4367.
 TESTED here refers to automated tests with platform doubles. See [per-app test runs and manual gates](../roadmap/device-capabilities.md).
 Control phone OTP applies to DEV mobile only. Production Control uses browser login with password and TOTP.
+
+### Android photo recovery and app lock
+
+| Scenario | Client | Business | Pro | Control |
+|---|---|---|---|---|
+| Local session unlock #990 | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED |
+| Android lost photo confirmation | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS | IN_PROGRESS |
+
+Real biometric enrollment changes and Android process death are unverified. See [roadmap](../roadmap/device-capabilities.md).

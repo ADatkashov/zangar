@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -45,7 +46,8 @@ abstract class MultiPhotoPicker implements PhotoPicker {
 
 /// Camera and gallery through the system pickers. Images are downscaled so a phone photo fits the 10 MiB limit.
 class SystemPhotoPicker implements MultiPhotoPicker {
-  final _picker = ImagePicker();
+  SystemPhotoPicker([String jobId = '']) : _picker = DevicePicker('job.$jobId');
+  final DevicePicker _picker;
 
   @override
   Future<PickedPhoto?> pick(PhotoSource source) async {

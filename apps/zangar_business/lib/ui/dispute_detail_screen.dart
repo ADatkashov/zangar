@@ -89,7 +89,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> {
   int _draftSeq = 0;
   String? _pendingId;
   String? _pendingSignature;
-  late final ServicePhotoPicker _picker = widget.photoPicker ?? SystemServicePhotoPicker();
+  late final ServicePhotoPicker _picker = widget.photoPicker ?? SystemServicePhotoPicker('dispute.${widget.disputeId}');
   late final ServicePhotoUploader _uploader = widget.photoUploader ?? HttpServicePhotoUploader();
 
   @override

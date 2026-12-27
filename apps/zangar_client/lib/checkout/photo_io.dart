@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -33,7 +34,8 @@ abstract interface class PhotoPicker {
 
 /// Camera and gallery through the system pickers. Photos are downscaled so a phone picture fits the limit.
 class SystemPhotoPicker implements PhotoPicker {
-  final _picker = ImagePicker();
+  SystemPhotoPicker([String offer = '']) : _picker = DevicePicker('checkout.$offer');
+  final DevicePicker _picker;
 
   @override
   Future<PickedPhoto?> pick(PhotoSource source) async {
@@ -91,4 +93,8 @@ class HttpPhotoUploader implements PhotoUploader {
       throw const PhotoUploadException(0);
     }
   }
+}
+
+extension CheckoutPickerScope on PhotoPicker {
+  PhotoPicker forOffer(String id) => this is SystemPhotoPicker ? SystemPhotoPicker(id) : this;
 }

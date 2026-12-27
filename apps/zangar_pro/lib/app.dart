@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'auth/keystore_store.dart';
+import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
@@ -145,6 +147,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final MapsLauncher _maps = widget.maps ??
       MapsLauncher(store: switch (_settings.store) { final store? => SecureNavigatorStore(store), null => null });
+  PhotoRecovery? _photoRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
 
@@ -157,6 +160,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
     WidgetsBinding.instance.addObserver(this);
     widget.push?.onOpen = _openFromPush;
     widget.auth.addListener(_onAuth);
@@ -165,6 +169,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _photoRecovery?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
     super.dispose();

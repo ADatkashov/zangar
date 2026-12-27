@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -219,7 +220,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
   });
 
   void _chooseLogo() => _run(() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+    final image = await DevicePicker('logo').pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (image == null) return;
     if (await image.length() > 5 * 1024 * 1024) {
       throw const OnboardingException('logo_too_large');

@@ -4,6 +4,8 @@ import 'applications/applications_api.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'auth/keystore_store.dart';
+import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
@@ -79,6 +81,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_onAuth);
     widget.push?.onOpen = _openFromPush;
@@ -87,6 +90,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _photoRecovery?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
     super.dispose();
@@ -97,6 +101,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && widget.auth.phase == ControlAuthPhase.signedIn) unawaited(widget.push?.resume());
   }
 
+  PhotoRecovery? _photoRecovery;
   final _navigator = GlobalKey<NavigatorState>();
 
   late final _router = DestinationRouter(disputes: widget.api, support: widget.support, orders: widget.orders, applications: widget.applications);

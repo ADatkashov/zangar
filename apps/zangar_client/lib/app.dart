@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'auth/keystore_store.dart';
+import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
@@ -122,6 +124,7 @@ class ZangarApp extends StatefulWidget {
 }
 
 class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
+  PhotoRecovery? _photoRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   late final AppSettings _settings = widget.settings ?? AppSettings();
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
@@ -148,6 +151,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _photoRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore());
     WidgetsBinding.instance.addObserver(this);
     final push = widget.push;
     if (push != null) {
@@ -188,6 +192,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _photoRecovery?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onAuth);
     _orders.dispose();
