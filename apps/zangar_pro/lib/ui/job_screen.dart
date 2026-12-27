@@ -45,7 +45,7 @@ class JobScreen extends StatefulWidget {
 
 class _JobScreenState extends State<JobScreen> {
   late Job _job = widget.job;
-  late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker();
+  late final PhotoPicker _picker = widget.picker ?? SystemPhotoPicker(_job.id);
   late final PhotoUploader _uploader = widget.uploader ?? HttpPhotoUploader();
   bool _busy = false;
   bool _justCompleted = false;

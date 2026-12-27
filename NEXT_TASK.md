@@ -580,3 +580,6 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 - Merged #985 945c3be, #988 43b851a, #989 c3d4367 after successful checks. No production changes. Physical devices unverified.
 - See docs/roadmap/device-capabilities.md for CI runs, skipped tests and P0 gates. Verify OS suggestions separately from simulated OTP input. Preserve Control production browser login. Confirm domain associations before HTTPS redirect rollout.
+
+## Android picker recovery
+- Base 64b91fd includes #990. Added shared picker recovery and simulated process-loss tests. Validate actual Android lifecycle, lock and account changes separately. No release or deployment.

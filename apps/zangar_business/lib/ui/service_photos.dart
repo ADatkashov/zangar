@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -56,7 +57,8 @@ abstract class ServicePhotoPicker {
 
 /// System gallery picker. Images are downscaled so a phone photo fits the limit.
 class SystemServicePhotoPicker implements ServicePhotoPicker {
-  final _picker = ImagePicker();
+  SystemServicePhotoPicker([String scope = 'new']) : _picker = DevicePicker('service.$scope');
+  final DevicePicker _picker;
 
   @override
   Future<PickedServicePhoto?> pick() async {
@@ -138,7 +140,7 @@ class ServicePhotosSection extends StatefulWidget {
 class _ServicePhotosSectionState extends State<ServicePhotosSection> {
   final _photos = <_SessionPhoto>[];
   late final ServicePhotoPicker _picker =
-      widget.picker ?? SystemServicePhotoPicker();
+      widget.picker ?? SystemServicePhotoPicker(widget.serviceId);
   late final ServicePhotoUploader _uploader =
       widget.uploader ?? HttpServicePhotoUploader();
   bool _busy = false;

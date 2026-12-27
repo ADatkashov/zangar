@@ -1,3 +1,4 @@
+import 'package:zangar_device/zangar_device.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -86,7 +87,7 @@ class BannerFormState extends State<BannerForm> {
     setState(() => _busy = true);
     try {
       final picked = await (widget.pickImage?.call() ??
-          ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false));
+          DevicePicker('banner.${banner.id}').pickImage(source: ImageSource.gallery, requestFullMetadata: false));
       if (picked == null || !mounted) return;
       const maxBytes = 2097152;
       final contentType = _mimeFor(picked);

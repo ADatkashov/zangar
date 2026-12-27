@@ -40,6 +40,8 @@ dependencies:
   http: ^1.7.0
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_device:
+    path: ../../packages/zangar_device
   zangar_design:
     path: ../../packages/zangar_design
   zangar_maps_launcher:
