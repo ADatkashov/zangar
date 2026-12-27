@@ -3,7 +3,9 @@
 ## Order chat client ↔ specialist, 2026-12-27
 - Branch `claude/magical-ritchie-yxrgb6`: V84, Home Services `orderchat`, `packages/zangar_chat` (Client, Pro), Control read-only view (`CHAT_REVIEW`, case and audit). See [plan and contract](docs/engineering/chat/ORDER_CHAT.md), ADR-022.
 - Local evidence and open checks: readiness table in the plan. Screenshots (test fixtures): `docs/client/chat/`.
-- Not Production Ready. Next: green CI, merge, V84 and Home Services deploy to DEV, two-device check by the owner.
+- Merged as `16b93d4e` (#1014). DEV: image `sha256:cb4c715fbc652d02c94bc559819295e16d20d88d76cd543558a41876815bfe68`, migrate run 52166447578 (V84), deploy 52166637235, smoke 52167211585, all green (the smoke does not exercise the chat).
+- DEV APKs from `16b93d4e` given to the owner: Client 52165770091, Business 52165769983, Pro 52165770047, Control 52165769993 (its emulator smoke failed when the emulator dropped; re-run once).
+- Not Production Ready. Next: owner's two-device check; Control Web on `deploy/control-dev` does not have the chat view yet (needs the owner's go-ahead).
 - Found, not changed: the Pro job screen cuts off «Открыть навигатор» and «Позвонить» at 400 dp.
 
 ## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
