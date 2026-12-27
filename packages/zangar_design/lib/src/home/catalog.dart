@@ -15,43 +15,47 @@ class ZSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: zHomeText(size: u(41), weight: FontWeight.w800, color: c.ink, height: 1.2),
-            ),
-          ),
-        ),
-        if (action != null)
-          InkWell(
-            key: actionKey,
-            onTap: onAction,
-            borderRadius: BorderRadius.circular(u(12)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: u(6), vertical: u(10)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      action!,
-                      style: zHomeText(size: u(37), weight: FontWeight.w700, color: c.accent),
-                    ),
-                    SizedBox(width: u(4)),
-                    Icon(Icons.chevron_right_rounded, size: u(40), color: c.accent),
-                  ],
-                ),
+    // With or without "All" the header is one height, so every block sits the same distance from its title.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: zHomeText(size: u(41), weight: FontWeight.w800, color: c.ink, height: 1.2),
               ),
             ),
           ),
-      ],
+          if (action != null)
+            InkWell(
+              key: actionKey,
+              onTap: onAction,
+              borderRadius: BorderRadius.circular(u(12)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: u(6), vertical: u(10)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        action!,
+                        style: zHomeText(size: u(37), weight: FontWeight.w700, color: c.accent),
+                      ),
+                      SizedBox(width: u(4)),
+                      Icon(Icons.chevron_right_rounded, size: u(40), color: c.accent),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

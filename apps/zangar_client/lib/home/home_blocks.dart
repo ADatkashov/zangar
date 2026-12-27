@@ -16,7 +16,7 @@ List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data)
   final u = context.hpx;
   List<Widget> framed(String title, Widget body, {VoidCallback? onAll}) => [
         ZSectionHeader(title: title, action: onAll == null ? null : s['homeAll'], actionKey: Key('all-${section.key}'), onAction: onAll),
-        SizedBox(height: u(onAll == null ? 16 : 6)),
+        SizedBox(height: u(6)),
         body,
         SizedBox(height: u(28)),
       ];
