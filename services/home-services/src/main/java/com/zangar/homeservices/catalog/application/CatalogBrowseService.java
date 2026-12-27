@@ -14,12 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CatalogBrowseService {
     private final CatalogBrowseRepository repo;
-    private final HomeService home;
+    private final ViewerCity viewerCity;
     private final CatalogImages images;
 
-    CatalogBrowseService(CatalogBrowseRepository repo, HomeService home, CatalogImages images) {
+    CatalogBrowseService(CatalogBrowseRepository repo, ViewerCity viewerCity, CatalogImages images) {
         this.repo = repo;
-        this.home = home;
+        this.viewerCity = viewerCity;
         this.images = images;
     }
 
@@ -30,7 +30,7 @@ public class CatalogBrowseService {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(subject) : city;
+        String citySlug = city == null ? viewerCity.slug(subject) : city;
         if (!repo.cityActive(citySlug)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         }
@@ -49,13 +49,13 @@ public class CatalogBrowseService {
         }
         String order = switch (sort) {
             case "popular" -> "o.featured DESC, demand DESC, o.created_at, o.id";
-            case "price_asc" -> "o.price_from, o.created_at, o.id";
-            case "price_desc" -> "o.price_from DESC, o.created_at, o.id";
+            case "price_asc" -> "offer_price(o.id, o.price_type, o.price_from), o.created_at, o.id";
+            case "price_desc" -> "offer_price(o.id, o.price_type, o.price_from) DESC, o.created_at, o.id";
             case "rating" -> "rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, o.created_at, o.id";
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid sort");
         };
         String me = subject;
-        String citySlug = city == null ? home.citySlug(me) : city;
+        String citySlug = city == null ? viewerCity.slug(me) : city;
         if (!repo.cityActive(citySlug)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         }
@@ -69,7 +69,7 @@ public class CatalogBrowseService {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(subject) : city;
+        String citySlug = city == null ? viewerCity.slug(subject) : city;
         if (!repo.cityActive(citySlug)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         }
@@ -82,7 +82,7 @@ public class CatalogBrowseService {
                 || (city != null && !city.matches("[a-z][a-z-]{1,39}"))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String citySlug = city == null ? home.citySlug(subject) : city;
+        String citySlug = city == null ? viewerCity.slug(subject) : city;
         if (!repo.cityActive(citySlug)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found");
         }

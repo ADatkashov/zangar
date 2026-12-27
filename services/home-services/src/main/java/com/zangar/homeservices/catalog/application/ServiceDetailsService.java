@@ -15,12 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ServiceDetailsService {
     private final ServiceDetailsRepository repo;
-    private final HomeService home;
+    private final ViewerCity viewerCity;
     private final CatalogImages images;
 
-    ServiceDetailsService(ServiceDetailsRepository repo, HomeService home, CatalogImages images) {
+    ServiceDetailsService(ServiceDetailsRepository repo, ViewerCity viewerCity, CatalogImages images) {
         this.repo = repo;
-        this.home = home;
+        this.viewerCity = viewerCity;
         this.images = images;
     }
 
@@ -30,7 +30,7 @@ public class ServiceDetailsService {
         if (city != null && !city.matches("[a-z][a-z-]{1,39}")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid city");
         }
-        String selected = city == null ? home.citySlug(me) : city;
+        String selected = city == null ? viewerCity.slug(me) : city;
         City selectedCity = repo.activeCity(selected, l)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "city_not_found", "City not found"));
         Offer o = repo.offer(id, me, l).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));

@@ -11,12 +11,13 @@ import 'home_models.dart';
 /// State of the Home screen. All data comes from the server; nothing is persisted on the phone (favourites live in PostgreSQL, so they
 /// survive a restart and follow the account). A favourite tap is shown at once and rolled back when the server refuses it.
 class HomeController extends ChangeNotifier {
-  HomeController(this._api, {this._guestCities, this._isGuest = _never});
+  HomeController(this._api, {this._guestCities, this._guestRecent, this._isGuest = _never});
 
   static bool _never() => false;
 
   final HomeApi _api;
   final GuestCityStore? _guestCities;
+  final GuestRecentStore? _guestRecent;
   final bool Function() _isGuest;
   CityOption? _chosen; // picked in this session and not yet echoed by the server
   bool _cityOfPreviousSession = false;
@@ -49,7 +50,7 @@ class HomeController extends ChangeNotifier {
   /// Loads (or reloads) in [lang]. A newer call wins over an older one still in flight.
   Future<void> load(String lang) async {
     final mine = ++_generation;
-    _touched.clear();
+    _touched.removeWhere((id) => !_inFlight.contains(id)); // a write still on its way stays the newest truth
     _lang = lang;
     _loading = true;
     _error = null;
@@ -61,7 +62,7 @@ class HomeController extends ChangeNotifier {
       _confirmed.removeWhere((k, _) => !_inFlight.contains(k)); // the server's fresh answer is the new baseline
       _chosen = null; // the answer names the city from here on
       _cityOfPreviousSession = false;
-      _data = _touched.isEmpty ? d : d.copyWith(popular: [for (final p in d.popular) _touched.contains(p.id) ? p.withFavorite(_latest[p.id] ?? p.favorite) : p]);
+      _data = d.withFavorites({for (final id in _touched) id: ?_latest[id]});
     } on Object catch (e) {
       if (mine != _generation) return;
       _error = e;
@@ -73,16 +74,24 @@ class HomeController extends ChangeNotifier {
     }
   }
 
+  List<String> get _recentOfGuest => _isGuest() ? _guestRecent?.guestRecent ?? const [] : const [];
+
   Future<HomeData> _fetch(String lang) async {
     final city = _guestCity;
     final api = _api;
-    if (city == null || api is! GuestHomeApi) return api.home(lang);
+    final recent = _recentOfGuest;
+    Future<HomeData> read(String? city) {
+      if (api is HomeBrowseApi && recent.isNotEmpty) return api.homeWithRecent(lang, city, recent);
+      return city != null && api is GuestHomeApi ? api.homeInCity(lang, city) : api.home(lang);
+    }
+
+    if (city == null) return read(null);
     try {
-      return await api.homeInCity(lang, city);
+      return await read(city);
     } on BookingApiException catch (e) {
       if (e.code != 'city_not_found') rethrow;
       await _guestCities!.setGuestCity(null);
-      return api.home(lang);
+      return read(null);
     }
   }
 
@@ -110,6 +119,46 @@ class HomeController extends ChangeNotifier {
     if (lang != null) unawaited(load(lang));
   }
 
+  HomeBrowseApi? get _browse => _api is HomeBrowseApi ? _api : null;
+
+  /// One block in full, for the "All" screen; null when this build's backend cannot page it.
+  Future<HomeSectionPage>? section(String key, {required String lang, required int page}) =>
+      _browse?.section(key, lang: lang, city: citySlug, page: page, recent: _recentOfGuest);
+
+  Future<HomeMasterProfile>? master(String id, {required String lang}) => _browse?.master(id, lang: lang, city: citySlug);
+
+  /// A service was opened: remembered for "recently viewed", on the phone for a guest. Never disturbs what the user is doing.
+  Future<void> viewed(String serviceId) async {
+    try {
+      if (_isGuest()) {
+        await _guestRecent?.addGuestRecent(serviceId);
+      } else {
+        await _browse?.recordView(serviceId);
+      }
+    } on Object {
+      // History is a convenience: a failure to record it is not worth an error message.
+    }
+  }
+
+  /// Marks or unmarks a master; shown at once and put back when the server refuses.
+  Future<bool> setMasterFavorite(String masterId, bool favorite) async {
+    final api = _browse;
+    if (api == null) return false;
+    final epoch = _epoch;
+    _data = _data?.withMasterFavorite(masterId, favorite);
+    notifyListeners();
+    try {
+      await api.setMasterFavorite(masterId, favorite);
+      return true;
+    } on Object {
+      if (epoch != _epoch) return false;
+      _data = _data?.withMasterFavorite(masterId, !favorite);
+      _favoriteFailed = true;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// One catalog service, for opening it from a card or a banner.
   Future<ServiceOffer> service(String id) => _api.service(id);
 
@@ -121,7 +170,7 @@ class HomeController extends ChangeNotifier {
     final d = _data;
     // A service that is not in the popular list (opened from the catalog or a banner) passes the value its screen shows.
     // The screen that passes [current] shows the freshest server value, so it wins over Home's possibly older cached copy.
-    final shown = current ?? d?.popular.where((p) => p.id == serviceId).firstOrNull?.favorite;
+    final shown = current ?? d?.favoriteOf(serviceId);
     if (shown == null) return;
     final wanted = !shown;
     // With no write in flight, what the screen shows is the best known server state: rebase on it (a stale baseline would make the
@@ -174,7 +223,7 @@ class HomeController extends ChangeNotifier {
 
   void _set(String id, bool favorite) {
     final d = _data;
-    if (d != null) _data = d.copyWith(popular: [for (final p in d.popular) p.id == id ? p.withFavorite(favorite) : p]);
+    if (d != null) _data = d.withFavorites({id: favorite});
     notifyListeners();
   }
 

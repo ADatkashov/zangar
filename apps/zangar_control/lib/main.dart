@@ -28,6 +28,7 @@ import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
+import 'home/home_api.dart';
 import 'orders/orders_api.dart';
 import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
@@ -100,6 +101,7 @@ Future<void> main() async {
       catalog: catalog,
       reviews: reviews,
       banners: banners,
+      home: HttpHomeManagementApi(baseUrl: baseUrl, send: send),
       accountSecurity: accountSecurity,
       access: access,
       ordersPage: HttpOrdersPageApi(baseUrl: baseUrl, send: send),

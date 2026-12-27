@@ -54,6 +54,9 @@ public class OfferCatalogRepository {
             + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id, archived_at, service_type, visit_fee, moderation_state, "
             + "coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = service_offer.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), image_key) AS cover_key";
 
+    /** What a customer pays: the price after a running special offer. The partner's own views keep the base price. */
+    private static final String CUSTOMER_COLUMNS = OFFER_COLUMNS.replace("price_from,", "offer_price(id, price_type, price_from) AS price_from,");
+
     public UUID createOffer(UUID partnerId, CreateOffer o, OfferHours hours, String moderation) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
@@ -104,12 +107,12 @@ public class OfferCatalogRepository {
     }
 
     public List<ServiceView> activeOffers(String city, UUID category) {
-        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
+        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
                 .param("c", city).param("cat", category).query(this::offerRow).list();
     }
 
     public Optional<ServiceView> activeOffer(UUID id) {
-        return jdbc.sql("SELECT " + OFFER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id").param("id", id)
+        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id").param("id", id)
                 .query(this::offerRow).optional();
     }
 

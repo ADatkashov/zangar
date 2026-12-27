@@ -36,6 +36,12 @@ abstract interface class GuestCityStore {
   Future<void> setGuestCity(String? slug);
 }
 
+/// The services a guest opened, newest first, kept only on the phone.
+abstract interface class GuestRecentStore {
+  List<String> get guestRecent;
+  Future<void> addGuestRecent(String serviceId);
+}
+
 /// A guest has no profile to write to: the list is the server's, the choice stays on the phone
 /// (the caller applies it through `HomeController.selectCity`).
 class GuestCitiesApi implements CitiesApi {

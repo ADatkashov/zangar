@@ -12,6 +12,7 @@ import 'package:zangar_push/zangar_push.dart';
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
 import 'catalog/catalog_api.dart';
+import 'home/home_api.dart';
 import 'orders/orders_api.dart';
 import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
@@ -32,7 +33,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.lock});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -42,6 +43,7 @@ class ControlApp extends StatefulWidget {
   final ApplicationsApi? applications;
   final ReviewsApi? reviews;
   final BannersApi? banners;
+  final HomeManagementApi? home;
   final AccountSecurityApi? accountSecurity;
 
   /// Biometric lock of the stored session (null on web and in tests: no lock).
@@ -173,7 +175,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
+          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),

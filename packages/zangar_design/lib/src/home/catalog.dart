@@ -24,7 +24,7 @@ class ZSectionHeader extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: zHomeText(size: u(36.5), weight: FontWeight.w800, color: c.ink, height: 1.2),
+              style: zHomeText(size: u(41), weight: FontWeight.w800, color: c.ink, height: 1.2),
             ),
           ),
         ),
@@ -42,7 +42,7 @@ class ZSectionHeader extends StatelessWidget {
                   children: [
                     Text(
                       action!,
-                      style: zHomeText(size: u(34), weight: FontWeight.w600, color: c.accent),
+                      style: zHomeText(size: u(37), weight: FontWeight.w700, color: c.accent),
                     ),
                     SizedBox(width: u(4)),
                     Icon(Icons.chevron_right_rounded, size: u(40), color: c.accent),
@@ -77,20 +77,20 @@ class ZCategoryTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(u(30)),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: u(161)),
+          constraints: BoxConstraints(minHeight: u(174)),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(u(16), u(19), u(16), u(18)),
+            padding: EdgeInsets.fromLTRB(u(10), u(16), u(10), u(14)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ZCategoryIcon(iconKey: iconKey, size: u(72)),
+                ZCategoryIcon(iconKey: iconKey, size: u(82)),
                 SizedBox(height: u(6)),
                 Text(
                   main,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: zHomeText(size: u(22), weight: FontWeight.w800, color: c.ink, height: 1.12),
+                  style: zHomeText(size: u(24), weight: FontWeight.w800, color: c.ink, height: 1.12),
                 ),
                 if (note != null)
                   FittedBox(
@@ -122,9 +122,13 @@ class ZPopularCard extends StatelessWidget {
     required this.onOpen,
     this.image,
     this.favoriteLabel = 'Favourite',
+    this.oldPrice,
   });
   final String title;
   final String price;
+
+  /// The price before a running offer, struck through next to [price].
+  final String? oldPrice;
   final bool favorite;
   final VoidCallback onFavorite;
   final VoidCallback onOpen;
@@ -141,7 +145,7 @@ class ZPopularCard extends StatelessWidget {
       color: c.card,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(u(36)),
+        borderRadius: BorderRadius.circular(u(24)),
         side: BorderSide(color: c.cardBorder, width: 1.2),
       ),
       child: InkWell(
@@ -150,7 +154,7 @@ class ZPopularCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AspectRatio(
-              aspectRatio: 405 / 187,
+              aspectRatio: 2,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -161,70 +165,40 @@ class ZPopularCard extends StatelessWidget {
                           child: Icon(Icons.home_repair_service_outlined, size: u(70), color: c.accent.withValues(alpha: 0.5)),
                         ),
                       ),
-                  Positioned(
-                    top: (u(16) - (u(54) < 48 ? (48 - u(54)) / 2 : 0)).clamp(0, double.infinity),
-                    right: (u(16) - (u(54) < 48 ? (48 - u(54)) / 2 : 0)).clamp(0, double.infinity),
-                    child: Semantics(
-                      button: true,
-                      toggled: favorite,
-                      label: favoriteLabel,
-                      child: GestureDetector(
-                        key: const Key('favorite-toggle'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onFavorite,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                          child: Center(
-                            child: Container(
-                              width: u(54),
-                              height: u(54),
-                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                              child: Icon(
-                                favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                size: u(34),
-                                color: favorite ? ZHomeColors.favorite : const Color(0xFF14123F),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  ZCardHeart(favorite: favorite, label: favoriteLabel, onTap: onFavorite),
                 ],
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(u(26), u(20), u(16), u(20)),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              padding: EdgeInsets.fromLTRB(u(26), u(18), u(16), u(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: zHomeText(size: u(26), weight: FontWeight.w800, color: c.ink, height: 1.2),
-                        ),
-                        SizedBox(height: u(8)),
-                        Text(
-                          price,
+                  // The title runs the full width of the card; the price shares its line with the open mark.
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink, height: 1.2),
+                  ),
+                  SizedBox(height: u(4)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(text: price),
+                            if (oldPrice != null) TextSpan(text: '  $oldPrice', style: zHomeText(size: u(22), color: c.hint).copyWith(decoration: TextDecoration.lineThrough)),
+                          ]),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: zHomeText(size: u(28), color: c.price, height: 1.2),
+                          style: zHomeText(size: u(31), weight: FontWeight.w600, color: c.price, height: 1.2),
                         ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: u(8)),
-                  Container(
-                    width: u(46),
-                    height: u(46),
-                    decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
-                    child: Icon(Icons.chevron_right_rounded, size: u(36), color: c.accent),
+                      ),
+                      SizedBox(width: u(8)),
+                      const ZCardChevron(),
+                    ],
                   ),
                 ],
               ),
@@ -232,6 +206,66 @@ class ZPopularCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The white round heart in the top-right corner of a card photo; keeps a 48 dp touch target.
+class ZCardHeart extends StatelessWidget {
+  const ZCardHeart({super.key, required this.favorite, required this.onTap, required this.label});
+  final bool favorite;
+  final VoidCallback onTap;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.hpx;
+    final inset = (u(16) - (u(54) < 48 ? (48 - u(54)) / 2 : 0)).clamp(0, double.infinity).toDouble();
+    return Positioned(
+      top: inset,
+      right: inset,
+      child: Semantics(
+        button: true,
+        toggled: favorite,
+        label: label,
+        child: GestureDetector(
+          key: const Key('favorite-toggle'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(
+              child: Container(
+                width: u(54),
+                height: u(54),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: Icon(
+                  favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  size: u(34),
+                  color: favorite ? ZHomeColors.favorite : const Color(0xFF14123F),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The lavender round "open" mark of a card.
+class ZCardChevron extends StatelessWidget {
+  const ZCardChevron({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ZHomeColors.of(context);
+    final u = context.hpx;
+    return Container(
+      width: u(52),
+      height: u(52),
+      decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+      child: Icon(Icons.chevron_right_rounded, size: u(40), color: c.accent),
     );
   }
 }

@@ -29,6 +29,12 @@ enum ControlSection {
     Icons.inventory_2_outlined,
     Icons.inventory_2,
   ),
+  homeScreen(
+    'tab-home-screen',
+    'tabHomeScreen',
+    Icons.dashboard_customize_outlined,
+    Icons.dashboard_customize,
+  ),
   finance(
     'tab-finance',
     'tabFinance',
@@ -86,7 +92,9 @@ enum ControlSection {
     required bool showAdmins,
   }) => switch (this) {
     ControlSection.orders => hasOrders,
-    ControlSection.clients || ControlSection.catalog => hasCatalog,
+    ControlSection.clients ||
+    ControlSection.catalog ||
+    ControlSection.homeScreen => hasCatalog,
     ControlSection.admins => showAdmins,
     _ => true,
   };

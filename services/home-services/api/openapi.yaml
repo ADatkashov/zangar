@@ -3143,13 +3143,174 @@ paths:
   /api/v1/me/home:
     get:
       operationId: getMyHome
-      summary: Client Home in one call - the user's city, unread notifications, active banners, home categories and popular services of that city. Public for guests - anonymous callers get the requested (or default) city with unread 0 and no favourite flags; a consumer token personalizes as before
+      summary: Client Home in one call - the blocks Control switched on for the city, in order, with their content (popular ranks by orders). Public for guests - anonymous callers get the requested (or default) city with unread 0 and no favourite flags; a consumer token personalizes as before
       parameters:
         - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
         - {name: city, in: query, required: false, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: recent, in: query, required: false, schema: {type: array, maxItems: 50, items: {type: string, format: uuid}}, description: A guest's recently viewed services, newest first. Ignored for a signed-in customer (the server keeps their history)}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Home'}}}}
         '400': {description: invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/home/sections/{key}:
+    get:
+      operationId: getMyHomeSection
+      summary: All services of one Home block, page by page (popular, seasonal, recommended, recent, new)
+      parameters:
+        - {name: key, in: path, required: true, schema: {type: string, enum: [popular, seasonal, recommended, recent, new]}}
+        - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: city, in: query, required: false, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+        - {name: recent, in: query, required: false, schema: {type: array, maxItems: 50, items: {type: string, format: uuid}}, description: A guest's recently viewed services, newest first. Ignored for a signed-in customer (the server keeps their history)}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 0, maximum: 500, default: 0}}
+        - {name: size, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 20, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeSectionPage'}}}}
+        '400': {description: validation_failed / invalid_language, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '404': {description: section_not_found / city_not_found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/catalog/masters/{id}:
+    get:
+      operationId: getCatalogMaster
+      summary: A master of the city with the services they perform. Public guest read
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: lang, in: query, required: false, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: city, in: query, required: false, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeMasterProfile'}}}}
+        '404': {description: master_not_found / city_not_found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/catalog/masters/{id}/favorite:
+    put:
+      operationId: markMyMaster
+      summary: "Marks a master; marked masters lead the Home masters block"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '204': {description: Saved}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: unmarkMyMaster
+      summary: "Removes the mark"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '204': {description: Saved}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/services/{serviceId}/view:
+    post:
+      operationId: recordMyServiceView
+      summary: Remembers that the customer opened a service (recently viewed, 50 newest kept)
+      parameters:
+        - {name: serviceId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Recorded}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/home/sections:
+    get:
+      operationId: getHomeLayout
+      summary: Home blocks of the common layout or of one city (CONTROL)
+      parameters:
+        - {name: city, in: query, required: false, schema: {type: string}, description: City slug; absent for the common layout}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeLayout'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    put:
+      operationId: saveHomeLayout
+      summary: Replaces the common layout or one city's layout; array order is display order (CONTROL, CATALOG_WRITE)
+      parameters:
+        - {name: city, in: query, required: false, schema: {type: string}, description: City slug; absent for the common layout}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/HomeLayoutInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeLayout'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: resetHomeLayout
+      summary: Removes a city's own layout (CONTROL, CATALOG_WRITE)
+      parameters:
+        - {name: city, in: query, required: true, schema: {type: string}, description: City slug; absent for the common layout}
+      responses:
+        '204': {description: Removed}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/home/collections:
+    get:
+      operationId: listHomeCollections
+      summary: Curated seasonal and recommended collections (CONTROL)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/HomeCollection'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createHomeCollection
+      summary: "Curated seasonal and recommended collections: create (CONTROL, CATALOG_WRITE)"
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/HomeCollectionInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/HomeCollection'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/control/home/collections/{id}:
+    put:
+      operationId: updateHomeCollection
+      summary: "Curated seasonal and recommended collections: change; switched off with active=false (CONTROL, CATALOG_WRITE)"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/HomeCollectionInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeCollection'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/control/home/offers:
+    get:
+      operationId: listHomeOffers
+      summary: Real time-limited price offers on fixed-price services (CONTROL)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/HomeOffer'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createHomeOffer
+      summary: "Real time-limited price offers on fixed-price services: create (CONTROL, CATALOG_WRITE)"
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/HomeOfferInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/HomeOffer'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/control/home/offers/{id}:
+    put:
+      operationId: updateHomeOffer
+      summary: "Real time-limited price offers on fixed-price services: change; switched off with active=false (CONTROL, CATALOG_WRITE)"
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/HomeOfferInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/HomeOffer'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
   /api/v1/me/security/sessions:
     get:
       operationId: listMySecuritySessions
@@ -5512,6 +5673,45 @@ components:
               id: {type: string, format: uuid}
               title: {type: string}
               icon: {type: [string, "null"]}
+        sections:
+          type: array
+          description: The blocks to show, in display order
+          items:
+            type: object
+            properties:
+              key: {type: string, enum: [banners, categories, popular, masters, seasonal, offers, recommended, recent, repeat, new]}
+              limit: {type: integer}
+              title: {type: [string, "null"], description: Overrides the app heading (curated collection name)}
+        masters: {type: array, items: {$ref: '#/components/schemas/HomeMaster'}}
+        seasonal: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+        recommended: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+        recentlyViewed: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+        newServices: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+        specialOffers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              serviceId: {type: string, format: uuid}
+              serviceTitle: {type: string}
+              percent: {type: integer}
+              subtitle: {type: [string, "null"]}
+              priceFrom: {type: integer}
+              originalPrice: {type: integer}
+              currency: {type: string}
+              imageUrl: {type: [string, "null"]}
+              endsAt: {type: string, format: date-time}
+        repeatOrders:
+          type: array
+          items:
+            type: object
+            properties:
+              orderId: {type: string, format: uuid}
+              serviceId: {type: string, format: uuid}
+              title: {type: string}
+              orderedAt: {type: string, format: date-time}
+              categoryIcon: {type: [string, "null"]}
         popular:
           type: array
           items:
@@ -5524,6 +5724,127 @@ components:
               currency: {type: string}
               imageUrl: {type: [string, "null"]}
               favorite: {type: boolean}
+              originalPrice: {type: [integer, "null"], description: Set while a special offer lowers priceFrom}
+    HomeCard:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        priceFrom: {type: integer}
+        priceType: {type: string, enum: [fixed, from, negotiable, after_diagnostics]}
+        currency: {type: string}
+        imageUrl: {type: [string, "null"]}
+        favorite: {type: boolean}
+        originalPrice: {type: [integer, "null"]}
+    HomeMaster:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        photoUrl: {type: [string, "null"]}
+        specialty: {type: [string, "null"]}
+        verified: {type: boolean}
+        rating: {type: [number, "null"]}
+        reviewCount: {type: integer}
+        favorite: {type: boolean}
+    HomeSectionPage:
+      type: object
+      properties:
+        section: {type: string}
+        title: {type: [string, "null"]}
+        items: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+    HomeMasterProfile:
+      type: object
+      properties:
+        master: {$ref: '#/components/schemas/HomeMaster'}
+        experienceYears: {type: [integer, "null"]}
+        partnerName: {type: string}
+        services: {type: array, items: {$ref: '#/components/schemas/HomeCard'}}
+    HomeSectionSetting:
+      type: object
+      required: [key, enabled, limit]
+      properties:
+        key: {type: string}
+        enabled: {type: boolean}
+        limit: {type: integer, minimum: 1, maximum: 20}
+        startsAt: {type: [string, "null"], format: date-time}
+        endsAt: {type: [string, "null"], format: date-time}
+    HomeLayoutInput:
+      type: object
+      required: [sections]
+      properties:
+        sections: {type: array, items: {$ref: '#/components/schemas/HomeSectionSetting'}}
+    HomeLayout:
+      type: object
+      properties:
+        city: {type: [string, "null"]}
+        overridden: {type: boolean}
+        sections: {type: array, items: {$ref: '#/components/schemas/HomeSectionSetting'}}
+    HomeCollectionInput:
+      type: object
+      required: [section, serviceIds]
+      properties:
+        section: {type: string, enum: [seasonal, recommended]}
+        city: {type: [string, "null"]}
+        titleRu: {type: [string, "null"]}
+        titleKk: {type: [string, "null"]}
+        titleEn: {type: [string, "null"]}
+        active: {type: boolean}
+        startsAt: {type: [string, "null"], format: date-time}
+        endsAt: {type: [string, "null"], format: date-time}
+        sortOrder: {type: integer}
+        serviceIds: {type: array, maxItems: 50, items: {type: string, format: uuid}}
+    HomeCollection:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        section: {type: string, enum: [seasonal, recommended]}
+        city: {type: [string, "null"]}
+        titleRu: {type: [string, "null"]}
+        titleKk: {type: [string, "null"]}
+        titleEn: {type: [string, "null"]}
+        active: {type: boolean}
+        startsAt: {type: [string, "null"], format: date-time}
+        endsAt: {type: [string, "null"], format: date-time}
+        sortOrder: {type: integer}
+        services: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, title: {type: string}, city: {type: string}, active: {type: boolean}}}}
+    HomeOfferInput:
+      type: object
+      required: [serviceId, percent, startsAt, endsAt, partnerAgreement]
+      properties:
+        serviceId: {type: string, format: uuid}
+        percent: {type: integer, minimum: 1, maximum: 90}
+        subtitleRu: {type: [string, "null"]}
+        subtitleKk: {type: [string, "null"]}
+        subtitleEn: {type: [string, "null"]}
+        active: {type: boolean}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        sortOrder: {type: integer}
+        partnerAgreement: {type: string, maxLength: 300, description: How the partner agreed to fund the discount}
+    HomeOffer:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        serviceId: {type: string, format: uuid}
+        percent: {type: integer, minimum: 1, maximum: 90}
+        subtitleRu: {type: [string, "null"]}
+        subtitleKk: {type: [string, "null"]}
+        subtitleEn: {type: [string, "null"]}
+        active: {type: boolean}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        sortOrder: {type: integer}
+        partnerAgreement: {type: string, maxLength: 300, description: How the partner agreed to fund the discount}
+        serviceTitle: {type: string}
+        city: {type: string}
+        basePrice: {type: integer}
+        discountedPrice: {type: integer}
+        currency: {type: string}
+        priceType: {type: string}
+        live: {type: boolean}
     NotificationFeed:
       type: object
       required: [unread, items]

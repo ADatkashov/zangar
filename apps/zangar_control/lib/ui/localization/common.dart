@@ -22,6 +22,7 @@ const commonRu = <String, String>{
   'blockedAnalytics': 'Аналитические агрегаты ещё не подключены к backend.',
   'blockedGeography':
       'Административный контур географии ещё не подключён к backend.',
+  'blockedHomeScreen': 'Управление главным экраном не подключено к backend.',
   'blockedAdmins': 'Недостаточно прав. Раздел доступен оператору с правом управления администраторами или просмотра журнала действий.',
   'accessHome': 'Вернуться на главную',
   'overviewUnavailable': 'Не удалось загрузить',
@@ -82,6 +83,7 @@ const commonKk = <String, String>{
   'blockedAnalytics': 'Аналитикалық агрегаттар backend-ке әлі қосылмаған.',
   'blockedGeography':
       'Географияның әкімшілік контуры backend-ке әлі қосылмаған.',
+  'blockedHomeScreen': 'Басты экранды басқару backend-ке қосылмаған.',
   'blockedAdmins': 'Құқық жеткіліксіз. Бөлім әкімшілерді басқару немесе әрекеттер журналын көру құқығы бар операторға қолжетімді.',
   'accessHome': 'Басты бетке',
   'overviewUnavailable': 'Жүктеу мүмкін болмады',
@@ -142,6 +144,7 @@ const commonEn = <String, String>{
   'blockedAnalytics':
       'Analytics aggregates are not connected to the backend yet.',
   'blockedGeography': 'The admin geography backend is not connected yet.',
+  'blockedHomeScreen': 'Home screen management is not connected to the backend.',
   'blockedAdmins': 'Not enough permissions. This section needs the right to manage administrators or to view the audit log.',
   'accessHome': 'Back to home',
   'overviewUnavailable': 'Could not load',
