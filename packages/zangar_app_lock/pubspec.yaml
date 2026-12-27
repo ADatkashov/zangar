@@ -1,0 +1,33 @@
+name: zangar_app_lock
+description: Local biometric unlock (fingerprint, Face ID) of a stored ZANGAR session, shared by the four apps. It never signs anyone in.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  local_auth: ^3.0.4
+  local_auth_android: ^2.0.4
+  local_auth_darwin: ^2.0.4
+  material_ui: ^1.1.0
+  zangar_design:
+    path: ../zangar_design
+  zangar_identity:
+    path: ../zangar_identity
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  cupertino_ui: ^1.1.8
+  http: ^1.6.0
+flutter:
+  uses-material-design: true
+  plugin:
+    platforms:
+      android:
+        package: kz.zangar.zangar_app_lock
+        pluginClass: ZangarAppLockPlugin
+      ios:
+        pluginClass: ZangarAppLockPlugin

@@ -40,6 +40,8 @@ dependencies:
   http: ^1.7.0
   web: ^1.1.2
   image_picker: ^1.2.2
+  zangar_app_lock:
+    path: ../../packages/zangar_app_lock
   zangar_design:
     path: ../../packages/zangar_design
   zangar_identity:

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
@@ -63,6 +64,7 @@ class ZangarApp extends StatefulWidget {
     this.mapBuilder,
     this.maps,
     this.passkeys,
+    this.lock,
   });
 
   final AuthController controller;
@@ -111,6 +113,9 @@ class ZangarApp extends StatefulWidget {
 
   /// Passkeys of the session. Default: the Identity SDK with the device's lock check; tests replace it.
   final Passkeys? passkeys;
+
+  /// Biometric lock of the stored session (null on web and in tests: no lock).
+  final AppLock? lock;
 
   @override
   State<ZangarApp> createState() => _ZangarAppState();
@@ -188,6 +193,12 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// «Sign in another way» on the lock: a full sign-out, then the sign-in screen rather than the guest shell.
+  Future<void> _signInAnotherWay() async {
+    await widget.controller.logout();
+    if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });
+  }
+
   /// The account's addresses are loaded from the server as soon as the user is signed in (also on a new device).
   void _onAuth() {
     final phase = widget.controller.phase;
@@ -205,7 +216,8 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _profile.load();
       _notifications.load();
       unawaited(widget.push?.signedIn());
-      unawaited(maybeOfferPasskey(_passkeys, _navigator));
+      // One offer at a time: the biometric lock first, then the passkey.
+      unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
       // Guest Mode starts here (sign-out or expiry): no personal data may survive into the guest shell.
       _home.clear(); // the next account must never see this account's favourites
@@ -236,7 +248,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         localeResolutionCallback: (l, supported) =>
             supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-        builder: (context, child) => PasskeyScope(passkeys: _passkeys, child: MapsScope(
+        builder: (context, child) => AppLockGate(lock: widget.lock, navigator: _navigator, signOut: _signInAnotherWay, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
           launcher: _maps,
           child: ShellScope(
           settings: _settings,
@@ -269,7 +281,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-        )),
+        ))),
         home: ListenableBuilder(
           listenable: widget.controller,
           // Guest Mode: no session lands on the shell (public browsing); sign-in is asked for only by

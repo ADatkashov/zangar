@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/testing.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -26,6 +28,19 @@ class _FakeBrowser implements AuthBrowser {
 }
 
 void registerWorkspaceCaptures() {
+  testWidgets('capture security with the biometric switch 73', skip: !shotsEnabled, (t) async {
+    final store = InMemoryStore();
+    final session = IdentitySession(config: IdentityConfig.forApp(IdentityApp.pro, issuer: 'https://idp.test/realms/zangar-dev'), store: store, browser: _NoBrowser());
+    final lock = AppLock(session: session, store: store, biometrics: FakeBiometrics());
+    await captureScreen(t, 'pro73-before', const ProfileSecurityScreen(), logical: const Size(512, 768), statusInset: 34);
+    await t.runAsync(() async {
+      await seedSession(store);
+      await seedAppLock(store);
+      await lock.start();
+    });
+    await captureScreen(t, 'pro73', AppLockScope(lock: lock, child: const ProfileSecurityScreen()), logical: const Size(512, 768), statusInset: 34);
+  });
+
   testWidgets('capture review and dispute details 62 65', skip: !shotsEnabled, (
     t,
   ) async {
@@ -739,4 +754,9 @@ void registerWorkspaceCaptures() {
       },
     );
   });
+}
+
+class _NoBrowser implements AuthBrowser {
+  @override
+  Future<Uri?> authorize(Uri url, String scheme) async => null;
 }

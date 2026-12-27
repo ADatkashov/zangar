@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_push/zangar_push.dart';
 
@@ -38,8 +39,12 @@ Future<void> main() async {
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: session.send);
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: session.send, companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
-  runApp(BusinessApp(auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
+  // Biometric lock (optional): while locked, the stored session is not used.
+  final lock = AppLock(session: session, store: store);
+  await lock.start();
+  runApp(BusinessApp(lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
+  await lock.whenUnlocked();
   await auth.bootstrap();
 }

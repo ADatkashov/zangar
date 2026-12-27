@@ -2,3 +2,4 @@
 "NSPhotoLibraryUsageDescription" = "Photo access is used to choose a picture for an order, service or profile.";
 "NSLocationWhenInUseUsageDescription" = "Your location is used to show where you are on the map and fill in the address.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Location is used only while you are using the app.";
+"NSFaceIDUsageDescription" = "Face ID unlocks the app the next time you open it.";

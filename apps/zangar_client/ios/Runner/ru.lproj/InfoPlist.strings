@@ -2,3 +2,4 @@
 "NSPhotoLibraryUsageDescription" = "Доступ к фото нужен, чтобы выбрать изображение для заявки, услуги или профиля.";
 "NSLocationWhenInUseUsageDescription" = "Геопозиция нужна, чтобы показать ваше место на карте и указать адрес.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Геопозиция используется только во время работы с приложением.";
+"NSFaceIDUsageDescription" = "Face ID нужен, чтобы открывать приложение без SMS-кода при следующем запуске.";

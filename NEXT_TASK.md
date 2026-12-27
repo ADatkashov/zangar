@@ -1,5 +1,12 @@
 # Next task
 
+## Biometric app lock for all four apps, 2026-12-27
+- Owner confirmed passkey works on a real Samsung. Passkey and Keycloak code, realm and image are unchanged.
+- New shared package `packages/zangar_app_lock` (local_auth plus a small native enrolment marker): one-time offer after sign-in, unlock on start and after 2 minutes in the background, on/off in Profile -> Security, RU/KK/EN, light/dark. Details and limits in its README.
+- Design: `design/verification/app-lock/`, `client/screen-38-security-biometrics/`, `pro/screen-73-security-biometrics/` (statuses not raised).
+- NOT verified: real fingerprint / Face ID on a device, any iOS run (CI only compiles), Android recents thumbnail is not hidden.
+- Next: owner checks the DEV APKs on the Samsung (turn on, restart, cancel, wrong finger, add a fingerprint, log out).
+
 ## Passkeys for Client, Business and Pro, 2026-12-26
 - Cause found: native SMS sign-in left no browser session and nothing started registration; Client also looked for credential type `webauthn` instead of `webauthn-passwordless`; "sign in with passkey" only opened the phone form.
 - Built: Keycloak `zangar-passkey-entry` step and `zangar-passkeys` endpoints (handoff, list, delete), realm flows `-v2`, Keycloak image 26.8.4, SDK methods, one-time offer after sign-in (once per account and device, also for an already signed-in user), Profile -> Security in all three apps, passkey sign-in button. Control unchanged.
@@ -9,7 +16,7 @@
 - NOT verified: a physical Android/iOS device (real fingerprint / Face ID), the offer and Security screens on a device (the CI emulator has no screen lock, so no offer appears there).
 - Owner check: DEV APKs from main runs 52028766893 (Client), 52028766938 (Business), 52028766960 (Pro); DEV sends no SMS, sign in with a fixture number and the owner's test code.
 - Do not run `home-services-dev-device-login.yml` as it is: the repository is public and the script prints the code for `+77019990001`, which is now the constant DEV test code (not masked in that job). Fix before the next use.
-- Next: owner checks the fingerprint on a Samsung phone.
+- Done 2026-12-27: the owner checked the passkey on a real Samsung.
 
 ## Hardcode audit follow-up, 2026-12-26
 - Merged: #973 `11462ef` (OTP 5 per phone per hour, bounded DEV elevation, OTP SMS RU/KK/EN), #974 `cb8a70a` (Client city, push channel languages and `ui_locales`, Android release signing, iOS runner recovery). #975 carries versions, city time, DEV URLs in `.github/dev.env`, input limits, `prod` mock refusals and the emulator smoke retry.
