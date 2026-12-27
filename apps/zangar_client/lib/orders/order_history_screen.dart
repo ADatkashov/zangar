@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../checkout/checkout_common.dart' show networkImage;
+import 'order_service_card.dart';
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/ref_colors.dart';
@@ -243,7 +243,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final terminal = o.tab != OrdersTab.active;
     return [
       SizedBox(height: u(20)),
-      _ServiceCard(order: o),
+      OrderServiceCard(order: o),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
@@ -298,41 +298,6 @@ class _Placeholder extends StatelessWidget {
           SizedBox(height: u(20)),
           Text(ctl.notFound ? s['orHNotFound'] : s['orHLoadFailed'], key: const Key('history-error'), textAlign: TextAlign.center, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink)),
           if (!ctl.notFound) ...[SizedBox(height: u(24)), GradientPill(key: const Key('history-retry'), label: s['retry'], compact: true, onPressed: ctl.load)],
-        ]),
-      ),
-    );
-  }
-}
-
-/// Compact header card (ref 11): service photo, title, category, order number and the status
-/// pill. Slot/address/price live on the orders list and in the contact sheet.
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.order});
-  final OrderCardData order;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final o = order;
-    final img = networkImage(o.imageUrl, cacheKey: 'order-${o.id}-${o.serviceId}');
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Container(
-        key: const Key('history-service-card'),
-        padding: EdgeInsets.all(u(26)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRRect(borderRadius: BorderRadius.circular(u(24)), child: SizedBox(width: u(150), height: u(130), child: ColoredBox(color: c.tile, child: img ?? Icon(Icons.home_repair_service_outlined, color: c.icon, size: u(52))))),
-          SizedBox(width: u(20)),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(29), weight: FontWeight.w800, color: c.ink, height: 1.2))), SizedBox(width: u(8)), Flexible(child: OrderStatusBadge(status: o.status))]),
-              if (o.category != null) Text(o.category!, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), color: c.accent)),
-              SizedBox(height: u(6)),
-              Text(s['orNumberShort'].replaceAll('{n}', o.orderNumber), key: const Key('history-number'), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink)),
-            ]),
-          ),
         ]),
       ),
     );
