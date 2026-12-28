@@ -1,0 +1,36 @@
+name: Beauty Identity Env
+# Manual, main only, DEV only. Sets the Keycloak role-assignment settings (KC_*) and the Control bootstrap on the Render service
+# zangar-dev-beauty, redeploys its CURRENT live image and smoke-checks. Secrets are read through the Render and Keycloak admin APIs
+# inside the runner, masked, and never printed, stored in GitHub or uploaded. Sources: infrastructure/scripts/beauty-identity-env.py.
+# Keycloak is only read. No other service is written or deployed.
+on:
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "copy ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS from Home Services DEV (fails if unset there), or skip it"
+        type: choice
+        options: [copy-from-home-services, skip]
+        default: copy-from-home-services
+permissions:
+  contents: read
+concurrency:
+  group: beauty-deploy-dev
+  cancel-in-progress: false
+jobs:
+  configure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: '3.12'}
+      - name: Configure and redeploy Beauty (values masked)
+        env:
+          BOOTSTRAP_MODE: ${{ inputs.bootstrap }}
+        run: python -u infrastructure/scripts/beauty-identity-env.py
+      - name: Smoke
+        run: infrastructure/scripts/beauty-smoke.sh "$PUBLIC_URL"
