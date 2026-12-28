@@ -1,0 +1,67 @@
+name: Feature Flags
+on:
+  push:
+    branches: [main]
+    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+  pull_request:
+    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feature-flags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: services/feature-flags
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Contract file is valid YAML
+        run: |
+          python3 -m pip install --quiet PyYAML==6.0.2
+          python3 -c "import yaml; d = yaml.safe_load(open('api/openapi.yaml')); assert d['openapi'].startswith('3.') and d['paths']"
+      - name: Unit, security and PostgreSQL integration tests
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar
+      - name: Publish test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob('build/test-results/test/*.xml'):
+              r = ET.parse(p).getroot()
+              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
+          print(f"### Feature Flags tests\n\ntests={t} failures={f} errors={e} skipped={s}")
+          PY
+      - run: docker build -t zangar-feature-flags:ci .
+      - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
+        run: |
+          set -eu
+          docker network create zflags
+          trap 'docker rm -f zflags-pg zflags-app >/dev/null 2>&1 || true; docker network rm zflags >/dev/null 2>&1 || true' EXIT
+          pw=$(openssl rand -hex 16); echo "::add-mask::$pw"
+          docker run -d --name zflags-pg --network zflags -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=flags postgres:16
+          for i in $(seq 1 30); do docker exec zflags-pg pg_isready -U postgres -d flags && break; sleep 1; done
+          sleep 2
+          url=jdbc:postgresql://zflags-pg:5432/flags
+          docker run --rm --network zflags -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$url" \
+            -e MIGRATION_USER=postgres -e MIGRATION_PASSWORD="$pw" zangar-feature-flags:ci
+          docker run -d --name zflags-app --network zflags -p 127.0.0.1::8080 -e DB_URL="$url" -e DB_USER=postgres \
+            -e DB_PASSWORD="$pw" -e OIDC_AUDIENCE=zangar-api -e OIDC_ISSUER=https://issuer.test -e OIDC_JWK_SET_URI=http://localhost:9/jwks zangar-feature-flags:ci
+          port=$(docker port zflags-app 8080/tcp | head -1 | cut -d: -f2)
+          curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/actuator/health/readiness"
+          curl --fail --max-time 5 "http://127.0.0.1:$port/actuator/health/liveness"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/feature-flags/beauty.partner_cabinet"); test "$code" = 401
+          docker stop -t 30 zflags-app
+          rc=$(docker inspect zflags-app --format '{{.State.ExitCode}}'); echo "exit code after SIGTERM: $rc"; test "$rc" = 0 -o "$rc" = 143
+      - name: Container vulnerability scan (Trivy, CRITICAL fixable)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 \
+            image --severity CRITICAL --ignore-unfixed --exit-code 1 zangar-feature-flags:ci

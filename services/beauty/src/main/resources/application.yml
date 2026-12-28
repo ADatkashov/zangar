@@ -40,6 +40,9 @@ zangar:
     client-secret: ${KC_ROLE_CLIENT_SECRET:}
     edge-secret: ${KC_EDGE_SECRET:}
     pro-role-id: ${KC_PRO_ROLE_ID:}
+  feature-flags:
+    # Feature-flags platform service (ADR-023). Empty URL fails closed: the partner cabinet stays disabled.
+    url: ${FEATURE_FLAGS_URL:}
   photos:
     provider: ${ZANGAR_PHOTOS_PROVIDER:none}
     s3:

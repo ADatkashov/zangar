@@ -1,5 +1,21 @@
 # Next task
 
+## Feature flags platform service (2026-12-28, branch `feat/feature-flags-platform`)
+
+`services/feature-flags` graduated from CI fixture to production platform service (ADR-023,
+owner agreement in chat; fulfils ADR-008 point 8): Spring own-pipeline service, own database
+`zangar_feature_flags`, fail-closed evaluation, Control list/toggle with append-only audit,
+signed-image pipeline (`feature-flags.yml`, `feature-flags-image.yml`).
+Beauty is the first declared consumer (`beauty.dependencies: [feature-flags]`): `/api/v1/partner/**`
+is gated on `beauty.partner_cabinet` (seeded true) via `FEATURE_FLAGS_URL`; unset URL or platform
+down fails closed with `403 feature_disabled`, control/public unaffected.
+Local evidence: feature-flags `./gradlew test` 21 tests green; Beauty full suite 128 tests green
+(gate stubbed on in tests). Not deployed: nothing migrated, provisioned or rolled out.
+Next action: after this PR merges, scoped Terraform plan for the `zangar_feature_flags` Neon
+database/roles and a free Render service (owner-approved apply), deploy the platform by digest,
+then set `FEATURE_FLAGS_URL` on Beauty and redeploy Beauty — in that order, or the cabinet stays
+disabled. Then verify signed-in: toggle `beauty.partner_cabinet` off/on from Control on DEV.
+
 ## Beauty multi-service (2026-12-28)
 
 PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; Beauty database applied (run 52284504609, owner permission); Render service not yet planned.
