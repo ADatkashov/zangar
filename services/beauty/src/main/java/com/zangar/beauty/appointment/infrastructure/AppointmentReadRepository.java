@@ -89,19 +89,6 @@ public class AppointmentReadRepository {
                 .list(), Languages.DEFAULT);
     }
 
-    public List<AppointmentView> controlAppointments(UUID partnerId, String status) {
-        return items.attach(jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM + """
-                        WHERE (CAST(:partner AS uuid) IS NULL OR a.partner_id = :partner)
-                          AND (CAST(:status AS text) IS NULL OR a.status = :status)
-                        ORDER BY a.slot_start DESC, a.id LIMIT :limit
-                        """)
-                .param("limit", ListLimits.MAX_ROWS)
-                .param("partner", partnerId)
-                .param("status", status)
-                .query((rs, i) -> AppointmentRows.map(rs, Languages.DEFAULT, false))
-                .list(), Languages.DEFAULT);
-    }
-
     public AppointmentView controlAppointment(UUID id) {
         return items.attach(jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM + "WHERE a.id = :id")
                 .param("id", id)

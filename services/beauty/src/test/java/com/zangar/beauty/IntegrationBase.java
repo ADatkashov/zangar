@@ -9,6 +9,7 @@ abstract class IntegrationBase {
     static { POSTGRES.start(); }
 
     static void props(DynamicPropertyRegistry r) {
+        r.add("zangar.control.bootstrap-super-admins", () -> "ctl-1");
         r.add("DB_URL", POSTGRES::getJdbcUrl);
         r.add("DB_USER", POSTGRES::getUsername);
         r.add("DB_PASSWORD", POSTGRES::getPassword);

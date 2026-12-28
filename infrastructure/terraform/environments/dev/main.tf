@@ -41,8 +41,8 @@ module "render" {
   health_check_path = "/actuator/health/readiness"
 
   registry_credential_id = var.registry_credential_id
-  # Non-secret values only. The database settings (DB_URL, DB_USER and the runtime password) are never in Terraform or its state: the Home
-  # Services DB workflow (mode rotate) writes them to the service through the Render API.
+  # Non-secret values only. The database settings (DB_URL, DB_USER and the runtime password) are never in Terraform or its state: the
+  # backend's own DB workflow (Home Services DB, Beauty DB; mode rotate) writes them to the service through the Render API.
   env_vars = {
     SERVICE_NAME         = each.key
     OIDC_ISSUER          = var.oidc_issuer

@@ -32,30 +32,30 @@ public class ProAppointmentService {
     }
 
     @Transactional
-    public AppointmentView accept(UUID specialistId, String subject, UUID id) {
+    public AppointmentView accept(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.PRO_ACCEPT, subject);
+        return transitions.apply(scope, current, AppointmentTransition.PRO_ACCEPT, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView decline(UUID specialistId, String subject, UUID id) {
+    public AppointmentView decline(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.PRO_DECLINE, subject);
+        return transitions.apply(scope, current, AppointmentTransition.PRO_DECLINE, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView start(UUID specialistId, String subject, UUID id) {
+    public AppointmentView start(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.PRO_START, subject);
+        return transitions.apply(scope, current, AppointmentTransition.PRO_START, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView complete(UUID specialistId, String subject, UUID id) {
+    public AppointmentView complete(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.PRO_COMPLETE, subject);
+        return transitions.apply(scope, current, AppointmentTransition.PRO_COMPLETE, subject, expectedVersion);
     }
 }

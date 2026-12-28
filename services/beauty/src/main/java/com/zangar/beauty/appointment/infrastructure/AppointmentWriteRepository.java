@@ -104,7 +104,8 @@ public class AppointmentWriteRepository {
 
     /** Returns the number of rows changed: zero when the scope or expected status no longer matches. */
     public int changeStatus(AppointmentScope scope, Collection<String> from, String to, UUID specialistId,
-                            boolean clearSpecialist, String consumerReason, boolean setConsumerReason, String actorRole) {
+                            boolean clearSpecialist, String consumerReason, boolean setConsumerReason, String actorRole,
+                            Integer expectedVersion) {
         Map<String, Object> params = new HashMap<>(scope.params());
         params.put("to", to);
         params.put("specialistId", specialistId);
@@ -112,6 +113,7 @@ public class AppointmentWriteRepository {
         params.put("consumerReason", consumerReason);
         params.put("setConsumerReason", setConsumerReason);
         params.put("actorRole", actorRole);
+        params.put("expected", expectedVersion);
         StringBuilder placeholders = new StringBuilder();
         int index = 0;
         for (String status : from) {
@@ -126,6 +128,7 @@ public class AppointmentWriteRepository {
                             consumer_cancel_reason = CASE WHEN :setConsumerReason THEN CAST(:consumerReason AS text) ELSE consumer_cancel_reason END,
                             cancelled_by_role = CASE WHEN :to IN ('cancelled','declined','no_show') THEN :actorRole ELSE cancelled_by_role END
                         WHERE %s AND status IN (%s)
+                          AND (CAST(:expected AS integer) IS NULL OR version = CAST(:expected AS integer))
                         """.formatted(scope.where(), placeholders));
         for (var e : params.entrySet()) statement = statement.param(e.getKey(), e.getValue());
         return statement.update();

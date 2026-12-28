@@ -37,6 +37,10 @@
         "zangar-control://logout"
       ]
     },
+    "zangar-beauty-roles": {
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    },
     "zangar-api-admin": {
       "redirectUris": [],
       "postLogoutRedirectUris": []

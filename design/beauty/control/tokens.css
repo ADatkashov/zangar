@@ -1,0 +1,16 @@
+/* Values from packages/zangar_design (ZangarColors, ZSpace, theme.dart) and apps/zangar_control (control_palette.dart, control_shell.dart). */
+@font-face{font-family:Manrope;src:url('../../../packages/zangar_design/fonts/Manrope-Variable.ttf');font-weight:200 800}
+@font-face{font-family:Inter;src:url('../../../packages/zangar_design/fonts/Inter-Variable.ttf');font-weight:100 900}
+:root{
+  --bg:#FAF7F2;--card:#FFFFFF;--ink:#1A1C1E;--muted:#6B7280;--outline:#DDD6CA;--skeleton:#EAE6DC;
+  --primary:#3730A3;--on-primary:#FFFFFF;--primary-c:#EEF0FF;--on-primary-c:#3730A3;--danger:#B91C1C;--on-danger:#FFFFFF;
+  --pending-fg:#92400E;--pending-bg:#FFFBEB;--confirmed-fg:#3730A3;--confirmed-bg:#EEF0FF;--success-fg:#065F46;--success-bg:#ECFDF5;--neutral-fg:#4B5563;--neutral-bg:#F3F4F6;
+  --violet:#7939E4;--violet-soft:#7939E41F;--green:#2FA46E;--amber:#F59E0B;--sidebar-top:#412778;--sidebar-bottom:#3A1660;
+  --xs:4px;--sm:8px;--md:16px;--lg:24px;--xl:32px;--radius:12px;--radius-l:16px;
+}
+:root[data-theme=dark]{
+  --bg:#0D0E13;--card:#171922;--ink:#E2E4F7;--muted:#A8AABC;--outline:#444756;--skeleton:#222533;
+  --primary:#B8C4FF;--on-primary:#2C3B7B;--primary-c:#334282;--on-primary-c:#C5CEFF;--danger:#EC7C8A;--on-danger:#490013;
+  --pending-fg:#FBBF24;--pending-bg:#3A2A08;--confirmed-fg:#C5CEFF;--confirmed-bg:#334282;--success-fg:#6EE7B7;--success-bg:#0B3B2C;--neutral-fg:#A8AABC;--neutral-bg:#222533;
+  --violet:#9D6BF0;--violet-soft:#9D6BF033;
+}

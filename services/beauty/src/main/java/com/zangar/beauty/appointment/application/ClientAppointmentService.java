@@ -53,7 +53,7 @@ public class ClientAppointmentService {
         } catch (DataIntegrityViolationException e) {
             Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
             if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
-            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+            throw e; // the error handler names the violated rule
         }
     }
 
@@ -65,6 +65,7 @@ public class ClientAppointmentService {
         slots.lockSalon(visit.partnerId());
         existing = reads.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
+        visit = slots.loadVisit(request.serviceIds()); // a service or salon may have been suspended before the lock
 
         slots.validateSlot(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(),
                 request.slotStart().toInstant(), null);
@@ -97,18 +98,18 @@ public class ClientAppointmentService {
     }
 
     @Transactional
-    public AppointmentView cancel(String consumer, UUID id, String reason) {
+    public AppointmentView cancel(String consumer, UUID id, String reason, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
         return transitions.apply(scope, current, AppointmentTransition.CONSUMER_CANCEL, AppointmentTransition.CONSUMER_CANCEL.to(),
-                consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true);
+                consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot) {
+    public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
-        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), null, Languages.DEFAULT, true);
+        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), null, Languages.DEFAULT, true, expectedVersion);
     }
 
     @Transactional

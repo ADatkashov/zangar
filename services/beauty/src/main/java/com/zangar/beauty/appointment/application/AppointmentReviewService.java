@@ -3,10 +3,15 @@ package com.zangar.beauty.appointment.application;
 import com.zangar.beauty.appointment.domain.ReviewInput;
 import com.zangar.beauty.appointment.domain.ReviewView;
 import com.zangar.beauty.appointment.infrastructure.ReviewRepository;
+import com.zangar.beauty.operators.application.ControlAuditLog;
 import com.zangar.beauty.web.ApiException;
+import com.zangar.beauty.web.PageQuery;
+import com.zangar.beauty.web.PageResult;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +21,10 @@ public class AppointmentReviewService {
     private final ReviewRepository reviews;
     private final ClientAppointmentService appointments;
 
-    AppointmentReviewService(ReviewRepository reviews, ClientAppointmentService appointments) {
+    private final ControlAuditLog audit;
+
+    AppointmentReviewService(ReviewRepository reviews, ClientAppointmentService appointments, ControlAuditLog audit) {
+        this.audit = audit;
         this.reviews = reviews;
         this.appointments = appointments;
     }
@@ -51,14 +59,18 @@ public class AppointmentReviewService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReviewView> controlReviews(Boolean published) {
-        return reviews.listAll(published);
+    public PageResult<ReviewView> controlReviews(Boolean published, String city, PageQuery page) {
+        return page.result(reviews.count(published, city), reviews.listAll(published, city, page.size(), page.offset()));
     }
 
+    /** Idempotent: an unchanged state writes no audit row. */
     @Transactional
-    public ReviewView setReviewPublished(UUID reviewId, boolean published) {
-        if (reviews.setPublished(reviewId, published) == 0) {
-            throw notFound();
+    public ReviewView setReviewPublished(Jwt actor, UUID reviewId, boolean published) {
+        boolean current = reviews.lockPublished(reviewId).orElseThrow(AppointmentReviewService::notFound);
+        if (current != published) {
+            reviews.setPublished(reviewId, published);
+            audit.record(actor, published ? "review.published" : "review.unpublished", "review", reviewId,
+                    Map.of("published", current), Map.of("published", published), null);
         }
         return reviews.findById(reviewId).orElseThrow(AppointmentReviewService::notFound);
     }

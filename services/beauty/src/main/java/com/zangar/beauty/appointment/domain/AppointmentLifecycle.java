@@ -16,6 +16,8 @@ public final class AppointmentLifecycle {
 
     private AppointmentLifecycle() {}
 
+    public static Set<String> statuses() { return STATUSES; }
+
     /** Optional status filter of the appointment lists. */
     public static String checkedStatus(String status) {
         if (status == null || status.isBlank()) return null;
@@ -42,6 +44,15 @@ public final class AppointmentLifecycle {
         if (!AppointmentTransition.BUSINESS_NO_SHOW.allows(status) || now.isBefore(slotStart)) {
             throw invalidState();
         }
+    }
+
+    /** A client that states the version it saw must not overwrite a later change. */
+    public static void requireVersion(int current, Integer expected) {
+        if (expected != null && expected != current) throw staleVersion();
+    }
+
+    public static ApiException staleVersion() {
+        return new ApiException(HttpStatus.CONFLICT, "stale_version", "The appointment has changed; reload it and try again");
     }
 
     public static ApiException invalidState() {

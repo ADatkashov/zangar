@@ -35,6 +35,29 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
     private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
     private static final Pattern ROLE_TOKEN = Pattern.compile("'([A-Za-z_]+)'");
 
+    private static final Pattern CONTROL_PERMISSION = Pattern.compile(
+            "^hasAuthority\\('ROLE_control'\\) and @operators\\.can\\(authentication, '([A-Z_]+)'\\)$");
+
+    private static boolean permissionExists(String name) {
+        return java.util.Arrays.stream(com.zangar.beauty.operators.domain.OperatorPermission.values())
+                .anyMatch(p -> p.name().equals(name));
+    }
+
+    /** Only the caller's own access may be read with the bare control role; everything else needs a permission. */
+    @Test
+    void controlOperationsRequireAnOperatorPermission() {
+        List<String> offenders = new ArrayList<>();
+        for (var entry : mapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            if (info.getPathPatternsCondition() == null) continue;
+            var paths = info.getPathPatternsCondition().getPatternValues();
+            if (paths.stream().noneMatch(p -> p.startsWith("/api/v1/control/")) || paths.contains("/api/v1/control/me")) continue;
+            PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(entry.getValue().getMethod(), PreAuthorize.class);
+            if (pre == null || !CONTROL_PERMISSION.matcher(pre.value()).matches()) offenders.add(paths.toString());
+        }
+        assertThat(offenders).isEmpty();
+    }
+
     @Test
     void everyApiOperationDeclaresAKnownRole() {
         List<String> offenders = new ArrayList<>();
@@ -59,6 +82,11 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                         || !info.getMethodsCondition().getMethods().equals(Set.of(RequestMethod.GET))) {
                     offenders.add(where + " is not a public read: " + rule);
                 }
+                continue;
+            }
+            Matcher control = CONTROL_PERMISSION.matcher(rule);
+            if (control.matches()) {
+                if (!permissionExists(control.group(1))) offenders.add(where + " names an unknown permission: " + rule);
                 continue;
             }
             Matcher single = AUTHORITY.matcher(rule);

@@ -28,7 +28,8 @@ public class SlotRepository {
                         FROM service_offer o
                         JOIN partner p ON p.id = o.partner_id
                         LEFT JOIN service_category c ON c.id = o.category_id
-                        WHERE o.id = :id AND o.active AND p.active AND (o.category_id IS NULL OR c.active)
+                        WHERE o.id = :id AND o.active AND p.active AND o.suspended_at IS NULL AND p.suspended_at IS NULL
+                          AND (o.category_id IS NULL OR c.active)
                         """)
                 .param("id", serviceId)
                 .query((rs, i) -> new ServiceContext(

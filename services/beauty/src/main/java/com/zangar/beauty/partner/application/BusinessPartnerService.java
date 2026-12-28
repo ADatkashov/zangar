@@ -1,9 +1,11 @@
 package com.zangar.beauty.partner.application;
 
+import com.zangar.beauty.partner.domain.PartnerRegistrationPolicy;
 import com.zangar.beauty.partner.domain.PartnerView;
 import com.zangar.beauty.partner.infrastructure.PartnerRepository;
 import com.zangar.beauty.security.TenantAccess;
 import com.zangar.beauty.web.ApiException;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,14 @@ public class BusinessPartnerService {
     public BusinessPartnerService(PartnerRepository partners, TenantAccess tenants) {
         this.partners = partners;
         this.tenants = tenants;
+    }
+
+    @Transactional
+    public PartnerView update(Jwt jwt, PartnerProfileWrite body) {
+        PartnerRegistrationPolicy.requireCompleteLocation(body.latitude(), body.longitude());
+        UUID id = tenants.partnerOf(jwt).id();
+        partners.updateProfile(id, body.name().strip(), body.addressText(), body.latitude(), body.longitude());
+        return me(jwt);
     }
 
     @Transactional(readOnly = true)

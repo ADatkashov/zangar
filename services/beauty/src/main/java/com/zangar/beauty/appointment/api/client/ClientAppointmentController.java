@@ -89,8 +89,9 @@ public class ClientAppointmentController {
     AppointmentView cancel(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @RequestBody(required = false) CancelRequest body) {
-        return appointments.cancel(jwt.getSubject(), id, body == null ? null : body.reason());
+        return appointments.cancel(jwt.getSubject(), id, body == null ? null : body.reason(), expectedVersion);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/confirm-completion")
@@ -121,7 +122,8 @@ public class ClientAppointmentController {
     AppointmentView reschedule(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @Valid @RequestBody RescheduleRequest body) {
-        return appointments.reschedule(jwt.getSubject(), id, body.slotStart());
+        return appointments.reschedule(jwt.getSubject(), id, body.slotStart(), expectedVersion);
     }
 }

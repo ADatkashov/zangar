@@ -77,6 +77,8 @@ resource "render_web_service" "this" {
     # env var VALUES are owned by the deploy/provision workflows (DB_PASSWORD is rotated straight into Render and must never be
     # reverted by `terraform apply`); only the NAMES and initial values come from here.
     ignore_changes = [runtime_source, env_vars]
+    # A running service is never removed by a plan: taking one down is a deliberate change of this module.
+    prevent_destroy = true
   }
 }
 

@@ -12,4 +12,5 @@ public record PartnerView(
         BigDecimal longitude,
         String logoUrl,
         String timezone,
-        boolean active) {}
+        boolean active,
+        boolean suspended) {}

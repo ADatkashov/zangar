@@ -77,15 +77,36 @@ public class ReviewRepository {
                 .list();
     }
 
-    public List<ReviewView> listAll(Boolean published) {
-        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + """
-                        WHERE CAST(:published AS boolean) IS NULL OR r.published = :published
-                        ORDER BY r.created_at DESC, r.id LIMIT :limit
-                        """)
-                .param("limit", ListLimits.MAX_ROWS)
+    private static final String CONTROL_WHERE = """
+            WHERE (CAST(:published AS boolean) IS NULL OR r.published = :published)
+              AND (CAST(:city AS text) IS NULL OR a.city = :city)
+            """;
+
+    public long count(Boolean published, String city) {
+        return jdbc.sql("SELECT count(*) " + ReviewRows.FROM + CONTROL_WHERE)
                 .param("published", published)
+                .param("city", city)
+                .query(Long.class)
+                .single();
+    }
+
+    public List<ReviewView> listAll(Boolean published, String city, int limit, long offset) {
+        return jdbc.sql("SELECT " + ReviewRows.COLUMNS + " " + ReviewRows.FROM + CONTROL_WHERE
+                        + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
+                .param("limit", limit)
+                .param("offset", offset)
+                .param("published", published)
+                .param("city", city)
                 .query((rs, i) -> ReviewRows.map(rs))
                 .list();
+    }
+
+    /** The current publication state, locked until the transaction ends. */
+    public Optional<Boolean> lockPublished(UUID reviewId) {
+        return jdbc.sql("SELECT published FROM review WHERE id = :id FOR UPDATE")
+                .param("id", reviewId)
+                .query(Boolean.class)
+                .optional();
     }
 
     public int setPublished(UUID reviewId, boolean published) {

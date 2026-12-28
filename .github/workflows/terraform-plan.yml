@@ -24,7 +24,7 @@ on:
         type: string
         default: sha-d87c8f95e2e7c392df1835bc3a6dcbf89e4d2b1e
       home_services_free:
-        description: "dev only: plan the FREE Render service for Home Services (applyable; scope-guarded to module.render[\"home-services\"]). Off = drift check of what already exists."
+        description: "dev only: plan the FREE Render service for Home Services (applyable; scope-guarded to module.render[\"home-services\"]). Off = an existing one is left as it is."
         required: false
         type: boolean
         default: false
@@ -33,6 +33,16 @@ on:
         required: false
         type: string
         default: bootstrap
+      beauty_free:
+        description: "dev only: plan the FREE Render service for Beauty (applyable; scope-guarded to module.render[\"beauty\"]). Off = an existing one is left as it is."
+        required: false
+        type: boolean
+        default: false
+      beauty_image_tag:
+        description: "dev only: initial image tag of the Beauty service, sha-<commit> from Beauty Image (required when creating it)"
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -99,24 +109,26 @@ jobs:
           V_CRED_INVALID: ${{ inputs.environment == 'identity-dev' && vars.IDENTITY_REGISTRY_CREDENTIAL_ID != '' && !startsWith(vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
           HS_FREE: ${{ inputs.environment == 'dev' && inputs.home_services_free }}
           HS_TAG: ${{ inputs.home_services_image_tag }}
+          BEAUTY_FREE: ${{ inputs.environment == 'dev' && inputs.beauty_free }}
+          BEAUTY_TAG: ${{ inputs.beauty_image_tag }}
           HS_CRED: ${{ startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID) || '' }}
           HS_CRED_INVALID: ${{ (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '') != '' && !startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
         run: |
           . "$GITHUB_WORKSPACE/.github/dev.env"
-          if [ "$HS_FREE" = true ]; then
-            if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
-              echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
-              exit 1
+          if [ "${{ inputs.environment }}" = dev ]; then
+            if [ "$HS_FREE" = true ] || [ "$BEAUTY_FREE" = true ]; then
+              if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
+                echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
+                exit 1
+              fi
+              [ -z "$HS_CRED" ] || export TF_VAR_registry_credential_id="$HS_CRED"
+              echo "FREE Render service plan (applyable). Home Services: $HS_FREE, Beauty: $BEAUTY_FREE. Registry credential: ${HS_CRED:+configured}" >> "$GITHUB_STEP_SUMMARY"
             fi
-            [[ "$HS_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
             export TF_VAR_oidc_issuer="$IDENTITY_ISSUER"
-            export TF_VAR_deployed_backends="{\"home-services\":{\"image_url\":\"ghcr.io/adatkashov/zangar-home-services\",\"image_tag\":\"$HS_TAG\"}}"
-            credential_status="not set"
-            if [ -n "$HS_CRED" ]; then
-              export TF_VAR_registry_credential_id="$HS_CRED"
-              credential_status="configured"
-            fi
-            echo "Home Services FREE Render service plan (applyable). Initial tag: $HS_TAG. Registry credential: $credential_status" >> "$GITHUB_STEP_SUMMARY"
+            # Services already in the state stay in the plan whatever the inputs say: an input that is off never proposes a destroy.
+            state=$(terraform state list)
+            TF_VAR_deployed_backends=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" backends <<< "$state")
+            export TF_VAR_deployed_backends
           fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
@@ -147,17 +159,19 @@ jobs:
           rm /tmp/plan-paid.json
           echo "render resources with a non-free plan: $paid; other render resource types: $other"
           test "$paid" = 0 && test "$other" = 0
-      - name: Scope guard (dev) - only Home Services Render and Beauty Neon resources may be created; nothing existing may change
+      - name: Scope guard (dev) - only Beauty Neon and enabled Render services may be created; nothing existing may change
         if: inputs.environment == 'dev'
         working-directory: infrastructure/terraform/environments/dev
+        env:
+          HS_FREE: ${{ inputs.home_services_free }}
+          BEAUTY_FREE: ${{ inputs.beauty_free }}
         run: |
           terraform show -json tfplan > /tmp/plan-scope.json
-          bad=$(jq -r '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])|select((((.address|startswith("module.render[\"home-services\"]."))or(.address|startswith("module.database[\"beauty\"]."))or(.address|startswith("module.neon_isolated[\"beauty\"]."))) |not) or (.change.actions!=["create"]))|.address]|join(",")' /tmp/plan-scope.json)
-          n=$(jq '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])]|length' /tmp/plan-scope.json)
+          rc=0; result=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" guard /tmp/plan-scope.json) || rc=$?
           rm /tmp/plan-scope.json
-          echo "changes in plan: $n; out-of-scope or non-create changes: ${bad:-none}"
-          echo "Scope guard: $n change(s); out-of-scope: ${bad:-none}" >> "$GITHUB_STEP_SUMMARY"
-          test -z "$bad"
+          echo "$result"
+          echo "Scope guard: $result" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: Refuse destructive plans
         working-directory: infrastructure/terraform/environments/${{ inputs.environment }}
         run: |

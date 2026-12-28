@@ -24,7 +24,7 @@ public class SalonRepository {
     /** Upper bound of one search before paging; a city has far fewer salons. */
     private static final int MAX_MATCHES = 1000;
 
-    private static final String BOOKABLE = "o.active AND (o.category_id IS NULL OR c.active)";
+    private static final String BOOKABLE = "o.active AND o.suspended_at IS NULL AND (o.category_id IS NULL OR c.active)";
 
     private static final String SEARCH = """
             WITH offers AS (
@@ -46,7 +46,7 @@ public class SalonRepository {
               FROM partner p
               JOIN offers ON offers.partner_id = p.id
               LEFT JOIN ratings ON ratings.partner_id = p.id
-              WHERE p.active AND p.city = :city
+              WHERE p.active AND p.suspended_at IS NULL AND p.city = :city
                 AND (:query = '' OR strpos(lower(p.name), lower(:query)) > 0
                   OR EXISTS (SELECT 1 FROM specialist s WHERE s.partner_id = p.id AND s.active AND NOT s.restricted
                              AND strpos(lower(s.name), lower(:query)) > 0)
@@ -77,7 +77,7 @@ public class SalonRepository {
               ARRAY(SELECT DISTINCT c.code FROM service_offer o JOIN service_category c ON c.id = o.category_id
                  WHERE o.partner_id = p.id AND %1$s ORDER BY c.code) AS category_codes
             FROM partner p
-            WHERE p.active AND p.id IN (:ids)
+            WHERE p.active AND p.suspended_at IS NULL AND p.id IN (:ids)
             """.formatted(BOOKABLE);
 
     private final JdbcClient jdbc;

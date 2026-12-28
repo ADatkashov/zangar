@@ -1,5 +1,12 @@
 # Next task
 
+## Beauty multi-service (2026-12-28)
+
+PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; **apply waits for the owner**.
+Next PR carries the Beauty DEV run path, backend stages 1-3 and the `pro` role grant, and `design/beauty/`.
+State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next code stage: workspace
+registry and Beauty screens in the four apps.
+
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
 Done on the branch, **not deployed, not screen-verified against the V2 reference**:
