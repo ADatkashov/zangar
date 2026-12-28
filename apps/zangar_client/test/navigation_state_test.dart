@@ -10,6 +10,7 @@ import 'navigation_test.dart' show systemBack;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'support.dart' show nativeSignIn;
+import 'support/shell_steps.dart';
 
 /// Navigation completion criteria of the Client app (docs/production/client/NAVIGATION_MAP.md): per-tab state, Back from
 /// nested screens, the unsaved-changes warning, post-auth resume and "no duplicate screens".
@@ -38,7 +39,7 @@ void main() {
       await signedIn(t, b, openServices: false, orders: orders, size: const Size(400, 800));
 
       // Catalog: choose a category, type a query, scroll the (long) result list.
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Услуга');
@@ -62,7 +63,7 @@ void main() {
       // Round trip through Profile and Home.
       await _tabTo(t, 'tab-profile');
       await _tabTo(t, 'tab-home');
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Услуга');
       expect(_offset(t, catalog), catalogOffset);
       expect(find.textContaining('Услуга ').evaluate().length, shownBefore);
@@ -75,14 +76,16 @@ void main() {
       expect(orders.lastTab, OrdersTab.completed);
     });
 
-    testWidgets('Back from the catalog returns to the tab it came from and the catalog keeps its query', (t) async {
+    testWidgets('Back from the catalog returns to the hub, then Home, and the catalog keeps its query', (t) async {
       await signedIn(t, FakeBackend(services: [for (var i = 0; i < 4; i++) _svc(i)]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Услуга 2');
       await pause(t);
       expect(await systemBack(t), isFalse);
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
+      expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Услуга 2');
     });
   });
@@ -91,7 +94,7 @@ void main() {
     testWidgets('catalog -> service details -> checkout -> address: Back x3 returns to the catalog with filter and query intact', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
@@ -116,13 +119,15 @@ void main() {
       expect(find.byKey(const Key('catalog')), findsOneWidget);
       expect((t.widget(find.byKey(const Key('catalog-search'))) as TextField).controller!.text, 'Электр');
       expect(find.byKey(const Key('service-el')), findsOneWidget);
-      expect(await systemBack(t), isFalse); // catalog tab -> Home tab, still not an exit
+      expect(await systemBack(t), isFalse); // catalog -> the Services hub
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
+      expect(await systemBack(t), isFalse); // Services -> Home, still not an exit
       expect(find.byKey(const Key('super-home')), findsOneWidget);
     });
 
     testWidgets('catalog -> favourites: Back returns to the catalog with its query', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
       await pause(t);
       await tapKey(t, 'catalog-favorites-open');
@@ -231,7 +236,7 @@ void main() {
 
     testWidgets('checkout draft: deliberately NOT guarded - Back inside the flow keeps the draft and shows no dialog', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
       await tapKey(t, 'service-el');
@@ -247,7 +252,7 @@ void main() {
   group('4. post-auth return resumes the protected action', () {
     testWidgets('guest favourite: sign-in is asked, and after sign-in the same catalog (query kept) is shown', (t) async {
       final h = await bootGuest(t);
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'Электр');
       await pause(t);
       await tapKey(t, 'catalog-favorite-el');
@@ -282,7 +287,7 @@ void main() {
     testWidgets('a repeated tap on the same entry opens one screen: one Back returns to the origin', (t) async {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false, orders: FakeOrdersApi([completedOrder('c1')]));
-      await _tabTo(t, 'tab-catalog');
+      await openCatalogTab(t);
       await t.tap(find.byKey(const Key('catalog-filter-k1')));
       await pause(t);
 

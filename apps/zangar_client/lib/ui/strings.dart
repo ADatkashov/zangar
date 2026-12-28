@@ -12,6 +12,7 @@ import '../orders/strings_orders.dart';
 import '../service_details/strings_details.dart';
 import '../shell/strings_home.dart';
 import '../shell/strings_shell.dart';
+import '../verticals/strings_verticals.dart';
 import 'strings_booking.dart';
 import 'strings_design.dart';
 
@@ -253,7 +254,7 @@ class Strings {
 
   String operator [](String key) {
     final l = _t.containsKey(lang) ? lang : 'ru';
-    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? _t['en']![key]!;
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? _t['en']![key]!;
   }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).

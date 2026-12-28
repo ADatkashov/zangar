@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colours of the Client Home screen (light follows the approved reference; dark keeps the same structure and brand).
+/// Colours of the Client screens, from the Client Design V2 tokens (design/home-services/client/v2/).
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
 @immutable
 class ZHomeColors {
@@ -31,45 +31,45 @@ class ZHomeColors {
   final List<Color> bannerGradient;
 
   static const light = ZHomeColors(
-    page: Color(0xFFFBFAFE),
-    ink: Color(0xFF0B0B1E),
-    hint: Color(0xFF3F3D5A),
-    accent: Color(0xFF4A22E0),
-    accentSoft: Color(0xFFEBE7FF),
-    tile: Color(0xFFF1EFFE),
-    field: Color(0xFFEFEDFB),
-    cardBorder: Color(0xFFE6E2F6),
+    page: Color(0xFFF8F7FC),
+    ink: Color(0xFF201C31),
+    hint: Color(0xFF625C72),
+    accent: Color(0xFF4C32BF),
+    accentSoft: Color(0xFFEFEDF9),
+    tile: Color(0xFFEFEDF9),
+    field: Color(0xFFEFEDF9),
+    cardBorder: Color(0xFFE7E4EE),
     card: Color(0xFFFFFFFF),
-    dotIdle: Color(0xFFDFDBFC),
-    dotActive: Color(0xFF3809E4),
-    price: Color(0xFF2D1DCC),
+    dotIdle: Color(0xFFDCD7EC),
+    dotActive: Color(0xFF4C32BF),
+    price: Color(0xFF4C32BF),
     navBar: Color(0xFFFFFFFF),
-    navIdle: Color(0xFF14142B),
-    badge: Color(0xFFF91222),
-    logoText: Color(0xFF1B1470),
-    icon: Color(0xFF3B21C9),
-    bannerGradient: [Color(0xFF1B0B7A), Color(0xFF2E1A94), Color(0xFF5A2FB0)],
+    navIdle: Color(0xFF625C72),
+    badge: Color(0xFFD92D4A),
+    logoText: Color(0xFF201C31),
+    icon: Color(0xFF4C32BF),
+    bannerGradient: [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
   );
 
   static const dark = ZHomeColors(
-    page: Color(0xFF0D0C17),
-    ink: Color(0xFFF2F1FF),
-    hint: Color(0xFFA9A7C9),
-    accent: Color(0xFF9B8CFF),
-    accentSoft: Color(0xFF2B2750),
-    tile: Color(0xFF1A1830),
-    field: Color(0xFF1B1A2E),
-    cardBorder: Color(0xFF2B2A45),
-    card: Color(0xFF15142A),
-    dotIdle: Color(0xFF3A3764),
-    dotActive: Color(0xFF9B8CFF),
-    price: Color(0xFFA99DFF),
-    navBar: Color(0xFF11101F),
-    navIdle: Color(0xFFD7D5F2),
-    badge: Color(0xFFFF4A58),
-    logoText: Color(0xFFE8E6FF),
-    icon: Color(0xFF9B8CFF),
-    bannerGradient: [Color(0xFF120A52), Color(0xFF241468), Color(0xFF3D2680)],
+    page: Color(0xFF171522),
+    ink: Color(0xFFF9F8FF),
+    hint: Color(0xFFB7B0C6),
+    accent: Color(0xFFB9A9FF),
+    accentSoft: Color(0xFF322947),
+    tile: Color(0xFF322947),
+    field: Color(0xFF211E30),
+    cardBorder: Color(0xFF383349),
+    card: Color(0xFF242133),
+    dotIdle: Color(0xFF383349),
+    dotActive: Color(0xFFB9A9FF),
+    price: Color(0xFFB9A9FF),
+    navBar: Color(0xFF242133),
+    navIdle: Color(0xFFB7B0C6),
+    badge: Color(0xFFFF5C73),
+    logoText: Color(0xFFF9F8FF),
+    icon: Color(0xFFB9A9FF),
+    bannerGradient: [Color(0xFF1D1248), Color(0xFF3D2A80), Color(0xFF503A99)],
   );
 
   static ZHomeColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;

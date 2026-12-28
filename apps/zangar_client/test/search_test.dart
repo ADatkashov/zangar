@@ -24,6 +24,7 @@ import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
 
 import 'denied_backend.dart';
+import 'support/shell_steps.dart';
 
 CatalogService service(String id) => CatalogService(id: id, title: 'Услуга $id', description: 'Описание', priceFromTenge: 5000, rating: 4.8, reviewCount: 3);
 
@@ -291,7 +292,7 @@ void main() {
 
     testWidgets('catalog search submit opens the full-screen search (honest not-connected state)', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: const Size(400, 1000));
-      await t.tap(find.byKey(const Key('tab-catalog')));
+      await openCatalogTab(t);
       await pause(t);
       await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
       await t.testTextInput.receiveAction(TextInputAction.search);

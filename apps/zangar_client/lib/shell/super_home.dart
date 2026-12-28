@@ -13,13 +13,21 @@ import '../home/home_models.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
 import '../ui/strings.dart';
+import '../verticals/pay_banner.dart';
+import '../verticals/vertical_cards.dart';
+import '../verticals/verticals_controller.dart';
+import 'active_order_card.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
+import 'quick_category_chips.dart';
 import 'scope.dart';
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
 class SuperHome extends StatefulWidget {
-  const SuperHome({super.key, required this.onOpenOrders, required this.onOpenCatalog, this.active = true});
+  const SuperHome({super.key, required this.onOpenOrders, required this.onOpenCatalog, required this.verticals, required this.onOpenVertical, this.active = true});
+
+  final VerticalsController verticals;
+  final ValueChanged<String> onOpenVertical;
 
   /// Kept for the shell contract (the Orders tab); Home itself no longer lists orders.
   final VoidCallback onOpenOrders;
@@ -126,10 +134,20 @@ class _SuperHomeState extends State<SuperHome> {
                       cityName: home.cityName ?? '',
                       unread: data?.unread ?? 0,
                       bellLabel: s['notifications'],
+                      note: s['homeNoCommission'],
+                      themeLabel: s['homeTheme'],
+                      onTheme: () => ShellScope.of(context).settings.setTheme(Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark),
                       onBell: _openNotifications,
                       onCity: () => openCityPicker(context),
                     ),
                     ZHomeSearchBar(hint: s['homeSearchHint'], filtersLabel: s['homeFilters'], onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
+                    SizedBox(height: u(28)),
+                    ActiveOrderCard(refresh: data),
+                    ZSectionHeader(title: home.cityName == null ? s['homeServicesTitle'] : s['homeServicesInCity'].replaceFirst('{city}', home.cityName!)),
+                    SizedBox(height: u(6)),
+                    VerticalCards(controller: widget.verticals, onOpen: widget.onOpenVertical),
+                    SizedBox(height: u(28)),
+                    PayAfterWorkBanner(onChoose: () => widget.onOpenVertical('home_services')),
                     SizedBox(height: u(34)),
                     ..._body(context, s, home, data, u),
                   ],
@@ -204,15 +222,13 @@ class _SuperHomeState extends State<SuperHome> {
     ];
   }
 
+  /// Design V2 "quick choice": the server's categories as one scrolling row of chips.
   List<Widget> _categories(Strings s, List<HomeCategory> categories, double Function(double) u) {
     if (categories.isEmpty) return const [];
     return [
       ZSectionHeader(title: s['homeCategories'], action: s['homeAll'], actionKey: const Key('all-categories'), onAction: () => widget.onOpenCatalog()),
       SizedBox(height: u(6)),
-      ZCardGrid(columns: 4, gap: 18, children: [
-        for (final k in categories)
-          ZCategoryTile(key: Key('category-tile-${k.id}'), iconKey: k.icon, title: k.title, onTap: () => widget.onOpenCatalog(category: k.id)),
-      ]),
+      QuickCategoryChips(categories: categories, onOpen: (id) => widget.onOpenCatalog(category: id)),
       SizedBox(height: u(34)),
     ];
   }

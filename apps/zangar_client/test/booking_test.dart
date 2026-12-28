@@ -27,6 +27,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import 'checkout_fakes.dart';
 import 'orders_fakes.dart';
 import 'support.dart';
+import 'support/shell_steps.dart';
 
 /// Test double for the (not yet existing) booking contract. It lives in tests only and is never wired into the app.
 class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetailsApi, CatalogRepository, CheckoutApi {
@@ -410,7 +411,7 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
 
 /// ZANGAR home -> the one catalog with a category chosen, so that the concrete services are listed.
 Future<void> openHomeServices(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('category-tile-k1')));
+  await tapOnHome(t, 'category-tile-k1');
   await pause(t);
 }
 
@@ -448,7 +449,7 @@ void main() {
     expect(find.byKey(const Key('home-error')), findsOneWidget);
     expect(find.text('Сервис пока не подключён'), findsOneWidget);
     expect(find.byKey(const Key('banner-cta')), findsNothing); // no invented banners, categories or prices
-    await t.tap(find.byKey(const Key('tab-catalog')));
+    await openCatalogTab(t);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('catalog-error')), findsOneWidget);
     expect(find.text('Не удалось загрузить услуги'), findsOneWidget);
@@ -545,7 +546,7 @@ void main() {
     await signedIn(t, b);
     final scaffold = t.widget<Scaffold>(find.byType(Scaffold).first);
     // The first Scaffold is the signed-in shell, which paints the dark Home page colour.
-    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF0D0C17));
+    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF171522));
     expect(Theme.of(t.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
     await t.ensureVisible(find.byKey(const Key('service-el')));
     await t.pumpAndSettle();

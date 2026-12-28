@@ -12,3 +12,13 @@ Rules that override the picture (AGENTS.md):
 - "Demo", "next stage" and "confirm as business" controls belong to the prototype, not to the app.
 - Future verticals (taxi, delivery, food, market) are a scalability concept and are not built.
 - "Online" presence, masked calls and a demo route on the map have no data source and are not shown.
+
+## Follow-up references (received 2026-12-28)
+
+- `zangar_checkout_and_tracking.html`: composition of order confirmation and of the order in progress.
+- `zangar_orders_review_hub.html`: composition of the Services hub, the unified Orders tab and the review screen.
+
+They take precedence over the V2 prototype for block order and composition on these five screens. Their colours are
+the previous `ZHomeColors` set, so the palette stays the V2 one. The rules above apply to them too: the drawn map,
+ETA and distance, "licensed master" tick, protected call, "from N ₸ · 40+ services" line and sample orders are
+demo content and appear only when the backend provides the data.

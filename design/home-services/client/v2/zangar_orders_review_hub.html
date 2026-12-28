@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZANGAR — Сервисы, Заказы и Отзыв</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .z-theme-light {
+      --z-page: #FBFAFE;
+      --z-ink: #0B0B1E;
+      --z-hint: #3F3D5A;
+      --z-accent: #4A22E0;
+      --z-accent-soft: #EBE7FF;
+      --z-tile: #F1EFFE;
+      --z-field: #EFEDFB;
+      --z-card: #FFFFFF;
+      --z-border: #E6E2F6;
+      --z-price: #2D1DCC;
+      --z-ok-bg: #E8F8EE;
+      --z-ok-ink: #15803D;
+      --z-blush: #F8EEF8;
+      --z-star: #FFB800;
+      --z-badge: #F91222;
+      --z-shadow: 0 10px 30px rgba(27, 20, 112, 0.08);
+    }
+    .z-theme-dark {
+      --z-page: #0D0C17;
+      --z-ink: #F2F1FF;
+      --z-hint: #A9A7C9;
+      --z-accent: #9B8CFF;
+      --z-accent-soft: #2B2750;
+      --z-tile: #1A1830;
+      --z-field: #1B1A2E;
+      --z-card: #15142A;
+      --z-border: #2B2A45;
+      --z-price: #A99DFF;
+      --z-ok-bg: #133124;
+      --z-ok-ink: #4ADE80;
+      --z-blush: #2A1D33;
+      --z-star: #FACC15;
+      --z-badge: #FF4A58;
+      --z-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+    }
+    .z-screen {
+      background: var(--z-page);
+      color: var(--z-ink);
+      border: 1px solid var(--z-border);
+      box-shadow: var(--z-shadow);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    .z-card {
+      background: var(--z-card);
+      border: 1px solid var(--z-border);
+    }
+    .z-btn-primary {
+      background: var(--z-accent);
+      color: #FFFFFF;
+    }
+    .z-theme-dark .z-btn-primary {
+      background: #6D55F5;
+      color: #FFFFFF;
+    }
+    .z-btn-primary:hover { filter: brightness(1.06); }
+    .z-btn-primary:active { transform: scale(0.985); }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+    .toast-enter { animation: toastIn 0.25s ease-out; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div id="root" class="max-w-6xl mx-auto space-y-5 z-theme-light">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight">ZANGAR — Завершающие экраны суперприложения</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Шаг 6–8: Единый каталог «Сервисы», общая вкладка «Заказы» (Дом + Красота) и «Оценка и отзыв»
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl border border-[var(--border)] bg-[var(--card)] p-1 text-xs">
+          <button data-mode="mvp" class="mode-btn px-2.5 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Сейчас · 2 сервиса</button>
+          <button data-mode="scale" class="mode-btn px-2.5 py-1.5 rounded-lg font-medium text-[var(--muted-foreground)]">Потом · 8+ сервисов</button>
+        </div>
+        <button id="themeToggle" class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:opacity-85 transition">
+          🌙 Тёмная тема
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Interactive Screens -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start justify-items-center">
+
+      <!-- SCREEN 1: SERVICES HUB -->
+      <section class="w-full max-w-[380px]">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2 flex items-center justify-between px-1">
+          <span>Вкладка «Сервисы»</span>
+          <span id="hubBadge" class="opacity-80">2 активных флага</span>
+        </div>
+        <div class="z-screen rounded-[24px] overflow-hidden flex flex-col">
+          <!-- Header -->
+          <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+            <div>
+              <div class="font-extrabold text-[20px] leading-tight" style="color: var(--z-ink);">Сервисы</div>
+              <div class="text-xs mt-0.5" style="color: var(--z-hint);">Алматы · всё в одном приложении</div>
+            </div>
+            <button aria-label="Поиск" class="w-9 h-9 rounded-full flex items-center justify-center" style="background: var(--z-tile); color: var(--z-accent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+            </button>
+          </div>
+
+          <div class="px-4 pb-4 space-y-4">
+            <!-- Dynamic Search -->
+            <div class="flex items-center gap-2 rounded-full px-3.5 py-2.5 text-xs" style="background: var(--z-field); color: var(--z-hint);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+              <span>Найти услугу, мастера или салон…</span>
+            </div>
+
+            <!-- Dynamic Launcher (MVP 2 cards vs Scaled 8+ grid) -->
+            <div id="launcherContainer" class="space-y-3"></div>
+
+            <!-- Unified Trust Banner -->
+            <div class="rounded-2xl p-3.5 flex items-center gap-3" style="background: linear-gradient(120deg, #1B0B7A, #4A22E0); color: #FFFFFF;">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(255,255,255,0.16);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold">Оплата напрямую · 0% комиссии</div>
+                <div class="text-xs opacity-85 mt-0.5 leading-snug">Один аккаунт для всех вертикалей ZANGAR</div>
+              </div>
+            </div>
+
+            <!-- Active Category Chips -->
+            <div class="space-y-2">
+              <div class="font-extrabold text-[14px]" style="color: var(--z-ink);">Популярные направления</div>
+              <div id="hubCategories" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Bar -->
+          <div class="grid grid-cols-4 border-t py-2.5 px-2 text-center text-xs" style="background: var(--z-card); border-color: var(--z-border);">
+            <div style="color: var(--z-hint);">Главная</div>
+            <div class="font-extrabold" style="color: var(--z-accent);">Сервисы</div>
+            <div style="color: var(--z-hint);">Заказы</div>
+            <div style="color: var(--z-hint);">Профиль</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: UNIFIED ORDERS -->
+      <section class="w-full max-w-[380px]">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2 flex items-center justify-between px-1">
+          <span>Вкладка «Заказы»</span>
+          <span class="opacity-80">Единая лента</span>
+        </div>
+        <div class="z-screen rounded-[24px] overflow-hidden flex flex-col">
+          <!-- Header -->
+          <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+            <div class="font-extrabold text-[20px]" style="color: var(--z-ink);">Мои заказы</div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--z-tile); color: var(--z-accent);">2 активных</span>
+          </div>
+
+          <!-- Primary Tabs -->
+          <div class="px-4 flex gap-4 border-b text-xs font-bold" style="border-color: var(--z-border);">
+            <button data-otab="active" class="otab-btn pb-2.5 border-b-2 transition" style="border-color: var(--z-accent); color: var(--z-accent);">Активные (2)</button>
+            <button data-otab="done" class="otab-btn pb-2.5 border-b-2 border-transparent transition" style="color: var(--z-hint);">Завершённые (2)</button>
+          </div>
+
+          <div class="p-4 space-y-3">
+            <!-- Vertical filter pills -->
+            <div class="flex flex-wrap gap-1.5">
+              <button data-vfilter="all" class="vf-btn text-xs px-3 py-1 rounded-full font-bold transition" style="background: var(--z-accent); color: #fff;">Все</button>
+              <button data-vfilter="home" class="vf-btn text-xs px-3 py-1 rounded-full font-semibold border transition" style="border-color: var(--z-border); color: var(--z-hint);">Дом и ремонт</button>
+              <button data-vfilter="beauty" class="vf-btn text-xs px-3 py-1 rounded-full font-semibold border transition" style="border-color: var(--z-border); color: var(--z-hint);">Красота</button>
+            </div>
+
+            <!-- Orders List -->
+            <div id="ordersList" class="space-y-3 min-h-[296px]"></div>
+          </div>
+
+          <!-- Bottom Bar -->
+          <div class="grid grid-cols-4 border-t py-2.5 px-2 text-center text-xs" style="background: var(--z-card); border-color: var(--z-border);">
+            <div style="color: var(--z-hint);">Главная</div>
+            <div style="color: var(--z-hint);">Сервисы</div>
+            <div class="font-extrabold" style="color: var(--z-accent);">Заказы</div>
+            <div style="color: var(--z-hint);">Профиль</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: REVIEW & SAVE MASTER -->
+      <section class="w-full max-w-[380px] md:col-span-2 xl:col-span-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2 flex items-center justify-between px-1">
+          <span>Оценка и отзыв</span>
+          <span class="opacity-80">Удержание + доверие</span>
+        </div>
+        <div class="z-screen rounded-[24px] overflow-hidden flex flex-col">
+          <!-- Header -->
+          <div class="flex items-center gap-3 px-4 pt-4 pb-3 border-b" style="border-color: var(--z-border);">
+            <button aria-label="Закрыть" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--z-tile); color: var(--z-ink);">✕</button>
+            <div class="font-extrabold text-[17px] flex-1 text-center pr-9" style="color: var(--z-ink);">Как всё прошло?</div>
+          </div>
+
+          <div class="p-4 space-y-4">
+            <!-- Completed order header -->
+            <div class="z-card rounded-2xl p-3 flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0" style="background: linear-gradient(135deg, #4A22E0, #7C5CFA); color: #fff;">ЕС</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1">
+                  <span class="font-extrabold text-[14px] truncate" style="color: var(--z-ink);">Ерлан Садыков</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#2563EB" class="shrink-0"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5l2.3 2.3 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="text-xs truncate" style="color: var(--z-hint);">Установка смесителя · 6 000 ₸</div>
+              </div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0" style="background: var(--z-ok-bg); color: var(--z-ok-ink);">Оплачен</span>
+            </div>
+
+            <!-- Stars -->
+            <div class="text-center space-y-1.5">
+              <div id="starRow" class="inline-flex items-center gap-2"></div>
+              <div id="starLabel" class="text-xs font-bold" style="color: var(--z-accent);">Отлично! Поставлено 5 из 5</div>
+            </div>
+
+            <!-- Quick compliment tags -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold" style="color: var(--z-hint);">Что особенно понравилось?</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button class="tag-btn text-xs px-3 py-1.5 rounded-full font-semibold border transition" style="background: var(--z-accent-soft); border-color: var(--z-accent); color: var(--z-accent);">Приехал вовремя</button>
+                <button class="tag-btn text-xs px-3 py-1.5 rounded-full font-semibold border transition" style="background: var(--z-accent-soft); border-color: var(--z-accent); color: var(--z-accent);">Честная цена</button>
+                <button class="tag-btn text-xs px-3 py-1.5 rounded-full font-semibold border transition" style="border-color: var(--z-border); color: var(--z-hint);">Чисто и аккуратно</button>
+                <button class="tag-btn text-xs px-3 py-1.5 rounded-full font-semibold border transition" style="border-color: var(--z-border); color: var(--z-hint);">Вежливое общение</button>
+              </div>
+            </div>
+
+            <!-- Comment + Photo -->
+            <div class="space-y-2">
+              <textarea id="reviewText" rows="2" placeholder="Короткий отзыв поможет другим жителям Алматы…" class="w-full rounded-xl p-3 text-xs outline-none border resize-none" style="background: var(--z-field); border-color: var(--z-border); color: var(--z-ink);">Всё поставил быстро и без лишних доплат, спасибо!</textarea>
+              <button id="addPhotoBtn" class="w-full py-2 rounded-xl border border-dashed text-xs font-semibold flex items-center justify-center gap-1.5 transition" style="border-color: var(--z-accent); color: var(--z-accent); background: var(--z-tile);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span id="addPhotoText">Добавить фото результата (до 5)</span>
+              </button>
+            </div>
+
+            <!-- Retention Toggle: Save Master to Favorites -->
+            <label class="z-card rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold" style="color: var(--z-ink);">Сохранить мастера в избранное</div>
+                <div class="text-xs mt-0.5" style="color: var(--z-hint);">Вызвать Ерлана снова в 1 тап</div>
+              </div>
+              <input id="saveFav" type="checkbox" checked class="w-4 h-4 accent-[#4A22E0] shrink-0" />
+            </label>
+
+            <!-- Submit CTA -->
+            <button id="submitReviewBtn" class="z-btn-primary w-full py-3 rounded-full text-sm font-extrabold transition">
+              Отправить отзыв
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Subtle note -->
+    <div class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Итог по архитектуре:</strong> переключи «Сейчас · 2 сервиса» → «Потом · 8+ сервисов» сверху — меняется только сетка вертикалей по backend-флагам, остальная навигация и заказы остаются едиными.</span>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full text-xs font-bold shadow-lg toast-enter z-50" style="background: #14123F; color: #FFFFFF;"></div>
+  </div>
+
+  <script>
+    const root = document.getElementById('root');
+    const toast = document.getElementById('toast');
+    let dark = false, hubMode = 'mvp', orderTab = 'active', vFilter = 'all', rating = 5, photosAdded = 0, toastTimer;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    // Theme
+    document.getElementById('themeToggle').addEventListener('click', (e) => {
+      dark = !dark;
+      root.classList.toggle('z-theme-dark', dark);
+      root.classList.toggle('z-theme-light', !dark);
+      e.currentTarget.textContent = dark ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+    });
+
+    // Hub mode (MVP 2 verticals vs 8+ future verticals)
+    const hubScaledItems = [
+      { label: 'Дом', sub: 'мастера', icon: 'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+      { label: 'Красота', sub: 'салоны', icon: 'M12 3l2.2 4.6L19 10l-4.8 2.4L12 17l-2.2-4.6L5 10l4.8-2.4z' },
+      { label: 'Авто', sub: 'сервис', icon: 'M5 17h14M6 13l2-5h8l2 5M7 17a1.5 1.5 0 1 0 0 .01M17 17a1.5 1.5 0 1 0 0 .01' },
+      { label: 'Такси', sub: 'по городу', icon: 'M7 16h10l1.5-5H5.5zM9 11l1.5-3h3L15 11' },
+      { label: 'Доставка', sub: 'курьер', icon: 'M3 7h12v10H3zM15 10h4l2 3v4h-6z' },
+      { label: 'Еда', sub: 'кафе', icon: 'M6 4v16M10 4v6a2 2 0 0 1-4 0M17 4v16M17 4c2 0 3 2 3 5s-1 4-3 4' },
+      { label: 'Маркет', sub: 'магазины', icon: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0' },
+      { label: 'Ещё', sub: 'все 13', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' },
+    ];
+
+    function renderHub() {
+      const box = document.getElementById('launcherContainer');
+      const badge = document.getElementById('hubBadge');
+      const cats = document.getElementById('hubCategories');
+
+      if (hubMode === 'mvp') {
+        badge.textContent = '2 активных флага';
+        box.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="rounded-2xl p-3.5 border flex items-center gap-3.5 cursor-pointer" style="background: var(--z-tile); border-color: var(--z-border);">
+              <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style="background: var(--z-card); color: var(--z-accent);">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-extrabold text-[16px]" style="color: var(--z-ink);">Дом и ремонт</div>
+                <div class="text-xs mt-0.5" style="color: var(--z-hint);">Сантехника, электрика, уборка, климат</div>
+                <div class="text-xs font-bold mt-1" style="color: var(--z-price);">от 3 000 ₸ · 40+ услуг</div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--z-accent);"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+            <div class="rounded-2xl p-3.5 border flex items-center gap-3.5 cursor-pointer" style="background: var(--z-blush); border-color: var(--z-border);">
+              <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style="background: var(--z-card); color: var(--z-accent);">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 4.6L19 10l-4.8 2.4L12 17l-2.2-4.6L5 10l4.8-2.4z"/></svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-extrabold text-[16px]" style="color: var(--z-ink);">Красота</div>
+                <div class="text-xs mt-0.5" style="color: var(--z-hint);">Волосы, ногти, барбер, брови, SPA</div>
+                <div class="text-xs font-bold mt-1" style="color: var(--z-price);">от 4 000 ₸ · слоты сегодня</div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--z-accent);"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+        `;
+        cats.innerHTML = ['Сантехника', 'Электрика', 'Маникюр', 'Барбер', 'Уборка', 'Кондиционеры', 'Укладка']
+          .map(t => `<span class="text-xs font-semibold px-3 py-1.5 rounded-full" style="background: var(--z-tile); color: var(--z-ink);">${t}</span>`).join('');
+      } else {
+        badge.textContent = '8+ флагов · тот же UI';
+        box.innerHTML = `
+          <div class="grid grid-cols-4 gap-2">
+            ${hubScaledItems.map(it => `
+              <div class="rounded-2xl py-2.5 px-1 text-center border flex flex-col items-center gap-1" style="background: var(--z-tile); border-color: var(--z-border);">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color: var(--z-accent);"><path d="${it.icon}"/></svg>
+                <div class="text-xs font-bold leading-tight" style="color: var(--z-ink);">${it.label}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        cats.innerHTML = ['Сантехника', 'Маникюр', 'Такси', 'Еда рядом', 'Шиномонтаж', 'Доставка']
+          .map(t => `<span class="text-xs font-semibold px-3 py-1.5 rounded-full" style="background: var(--z-tile); color: var(--z-ink);">${t}</span>`).join('');
+      }
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        hubMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = b === btn;
+          b.className = 'mode-btn px-2.5 py-1.5 rounded-lg ' + (active
+            ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'font-medium text-[var(--muted-foreground)]');
+        });
+        renderHub();
+      });
+    });
+
+    // Unified Orders
+    const orders = [
+      { id: '№1042', tab: 'active', vertical: 'home', vLabel: 'Дом и ремонт', title: 'Установка смесителя', sub: 'Ерлан Садыков · пр. Абая, 44', status: 'В пути · 12 мин', price: '6 000 ₸', cta: 'Открыть чат', live: true },
+      { id: '№B-308', tab: 'active', vertical: 'beauty', vLabel: 'Красота', title: 'Укладка волос', sub: 'Aura Beauty · сегодня, 17:30', status: 'Подтверждено', price: '6 000 ₸', cta: 'Маршрут', live: false },
+      { id: '№1019', tab: 'done', vertical: 'home', vLabel: 'Дом и ремонт', title: 'Замена розетки', sub: '20 дек · 2 шт.', status: 'Завершён', price: '6 000 ₸', cta: 'Повторить', live: false },
+      { id: '№B-291', tab: 'done', vertical: 'beauty', vLabel: 'Красота', title: 'Мужская стрижка', sub: 'Almaty Cut · 12 дек', status: 'Оценить', price: '4 500 ₸', cta: 'Оставить отзыв', live: false },
+    ];
+
+    function renderOrders() {
+      const list = document.getElementById('ordersList');
+      const items = orders.filter(o => o.tab === orderTab && (vFilter === 'all' || o.vertical === vFilter));
+      if (!items.length) {
+        list.innerHTML = `<div class="rounded-2xl p-6 text-center text-xs" style="background: var(--z-tile); color: var(--z-hint);">В этом фильтре пока нет заказов</div>`;
+        return;
+      }
+      list.innerHTML = items.map(o => `
+        <div class="z-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background: ${o.vertical === 'beauty' ? 'var(--z-blush)' : 'var(--z-tile)'}; color: var(--z-accent);">${o.vLabel}</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-full" style="background: ${o.live ? 'var(--z-ok-bg)' : 'var(--z-field)'}; color: ${o.live ? 'var(--z-ok-ink)' : 'var(--z-ink)'};">
+              ${o.live ? '<span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background: var(--z-ok-ink);"></span>' : ''}
+              ${o.status}
+            </span>
+          </div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-[15px] leading-snug" style="color: var(--z-ink);">${o.title}</div>
+              <div class="text-xs mt-0.5" style="color: var(--z-hint);">${o.id} · ${o.sub}</div>
+            </div>
+            <div class="font-extrabold text-[14px] shrink-0" style="color: var(--z-price);">${o.price}</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t text-xs" style="border-color: var(--z-border);">
+            <span style="color: var(--z-hint);">Оплата после работы</span>
+            <button onclick="showToast('Действие: ${o.cta} (${o.id})')" class="font-extrabold px-3 py-1 rounded-full" style="background: var(--z-tile); color: var(--z-accent);">${o.cta}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.otab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        orderTab = btn.dataset.otab;
+        document.querySelectorAll('.otab-btn').forEach(b => {
+          const active = b === btn;
+          b.style.borderColor = active ? 'var(--z-accent)' : 'transparent';
+          b.style.color = active ? 'var(--z-accent)' : 'var(--z-hint)';
+        });
+        renderOrders();
+      });
+    });
+    document.querySelectorAll('.vf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        vFilter = btn.dataset.vfilter;
+        document.querySelectorAll('.vf-btn').forEach(b => {
+          const active = b === btn;
+          b.style.background = active ? 'var(--z-accent)' : 'transparent';
+          b.style.borderColor = active ? 'var(--z-accent)' : 'var(--z-border)';
+          b.style.color = active ? '#fff' : 'var(--z-hint)';
+        });
+        renderOrders();
+      });
+    });
+
+    // Star Rating
+    const starTexts = ['', 'Плохо — напишите, что случилось', 'Ниже ожиданий', 'Нормально', 'Хорошо!', 'Отлично! Поставлено 5 из 5'];
+    function renderStars() {
+      const row = document.getElementById('starRow');
+      row.innerHTML = [1,2,3,4,5].map(n => `
+        <button data-star="${n}" aria-label="Оценка ${n}" class="transition hover:scale-110">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="${n <= rating ? 'var(--z-star)' : 'var(--z-field)'}" stroke="${n <= rating ? 'var(--z-star)' : 'var(--z-border)'}" stroke-width="1.5">
+            <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>
+          </svg>
+        </button>
+      `).join('');
+      document.getElementById('starLabel').textContent = starTexts[rating];
+      row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { rating = Number(b.dataset.star); renderStars(); }));
+    }
+
+    // Tags toggle
+    document.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const active = btn.dataset.active === '1';
+        btn.dataset.active = active ? '0' : '1';
+        if (!active) {
+          btn.style.background = 'var(--z-accent-soft)';
+          btn.style.borderColor = 'var(--z-accent)';
+          btn.style.color = 'var(--z-accent)';
+        } else {
+          btn.style.background = 'transparent';
+          btn.style.borderColor = 'var(--z-border)';
+          btn.style.color = 'var(--z-hint)';
+        }
+      });
+    });
+
+    // Photo attach sim
+    document.getElementById('addPhotoBtn').addEventListener('click', () => {
+      if (photosAdded >= 5) return showToast('Максимум 5 фото');
+      photosAdded++;
+      document.getElementById('addPhotoText').textContent = `Прикреплено фото: ${photosAdded} / 5 (нажмите ещё)`;
+      showToast('Фото добавлено к отзыву');
+    });
+
+    document.getElementById('submitReviewBtn').addEventListener('click', (e) => {
+      const fav = document.getElementById('saveFav').checked;
+      e.currentTarget.textContent = fav ? 'Спасибо! Мастер в избранном ✓' : 'Спасибо за отзыв! ✓';
+      e.currentTarget.disabled = true;
+      e.currentTarget.style.opacity = '0.8';
+      showToast(fav ? `Оценка ${rating}/5 отправлена · Ерлан сохранён` : `Оценка ${rating}/5 отправлена`);
+    });
+
+    renderHub();
+    renderOrders();
+    renderStars();
+  </script>
+</body>
+</html>

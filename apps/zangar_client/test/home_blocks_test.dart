@@ -68,7 +68,7 @@ HomeData _data(List<HomeSection>? sections) => HomeData(
 
 Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections}) async {
   final b = _Browse()..homeData = _data(sections);
-  await signedIn(t, b, openServices: false, size: const Size(400, 800));
+  await signedIn(t, b, openServices: false, size: const Size(400, 2400));
   await pause(t);
   return b;
 }
