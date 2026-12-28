@@ -1,7 +1,9 @@
 package com.zangar.beauty.partner.api.pro;
 
 import com.zangar.beauty.partner.application.AvailabilityWrite;
+import com.zangar.beauty.partner.application.InviteAccept;
 import com.zangar.beauty.partner.application.ProSpecialistService;
+import com.zangar.beauty.partner.application.SpecialistLinkService;
 import com.zangar.beauty.partner.domain.MeView;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -14,8 +16,17 @@ import org.springframework.web.bind.annotation.*;
 public class ProSpecialistController {
     private final ProSpecialistService specialists;
 
-    public ProSpecialistController(ProSpecialistService specialists) {
+    private final SpecialistLinkService links;
+
+    public ProSpecialistController(ProSpecialistService specialists, SpecialistLinkService links) {
         this.specialists = specialists;
+        this.links = links;
+    }
+
+    @PostMapping("/api/v1/pro/invite/accept")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    MeView acceptInvite(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody InviteAccept body) {
+        return links.accept(jwt, body);
     }
 
     @GetMapping("/api/v1/pro/me")

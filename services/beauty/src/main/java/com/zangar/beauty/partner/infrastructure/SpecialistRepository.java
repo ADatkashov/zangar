@@ -19,15 +19,24 @@ public class SpecialistRepository {
         this.storage = storage;
     }
 
+    /** An expired invite is shown as absent. */
+    private static final String VIEW = """
+            SELECT s.id, s.partner_id, s.name, s.photo_key, s.active, s.available, s.verified, s.restricted,
+                   s.subject IS NOT NULL AS linked, i.expires_at AS invite_expires_at
+            FROM specialist s
+            LEFT JOIN specialist_invite i ON i.specialist_id = s.id
+                AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > current_timestamp
+            """;
+
     public List<SpecialistView> listByPartner(UUID partnerId) {
-        return jdbc.sql("SELECT id, partner_id, name, photo_key, active, available, verified, restricted FROM specialist WHERE partner_id = :partner ORDER BY name, id")
+        return jdbc.sql(VIEW + " WHERE s.partner_id = :partner ORDER BY s.name, s.id")
                 .param("partner", partnerId)
                 .query((rs, i) -> map(rs))
                 .list();
     }
 
     public Optional<SpecialistView> findByPartner(UUID partnerId, UUID id) {
-        return jdbc.sql("SELECT id, partner_id, name, photo_key, active, available, verified, restricted FROM specialist WHERE id = :id AND partner_id = :partner")
+        return jdbc.sql(VIEW + " WHERE s.id = :id AND s.partner_id = :partner")
                 .param("id", id).param("partner", partnerId)
                 .query((rs, i) -> map(rs))
                 .optional();
@@ -82,6 +91,8 @@ public class SpecialistRepository {
                 rs.getBoolean("active"),
                 rs.getBoolean("available"),
                 rs.getBoolean("verified"),
-                rs.getBoolean("restricted"));
+                rs.getBoolean("restricted"),
+                rs.getBoolean("linked"),
+                rs.getObject("invite_expires_at", java.time.OffsetDateTime.class));
     }
 }

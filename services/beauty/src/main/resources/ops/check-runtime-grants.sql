@@ -90,6 +90,26 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on client v2 tables';
   END IF;
 
+  IF NOT has_table_privilege(app, 'specialist_invite', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'specialist_invite', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on specialist_invite';
+  END IF;
+
+  FOREACH target IN ARRAY ARRAY['specialist_account_event'::regclass, 'specialist_invite_failure'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT') OR
+       has_any_column_privilege(app, target, 'UPDATE') OR
+       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+
+  IF NOT has_sequence_privilege(app, 'specialist_account_event_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'specialist_account_event_id_seq', 'SELECT,UPDATE') OR
+     NOT has_sequence_privilege(app, 'specialist_invite_failure_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'specialist_invite_failure_id_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on specialist history sequences';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

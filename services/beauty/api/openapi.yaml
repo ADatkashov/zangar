@@ -88,6 +88,69 @@ paths:
       responses:
         "204":
           description: Availability updated
+  /api/v1/partner/specialists/{id}/invite:
+    post:
+      operationId: beautyPartnerSpecialistInvite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Single-use invite code and its expiry, returned only here; 409 already_linked or specialist_deactivated; 404 other salon
+    delete:
+      operationId: beautyPartnerSpecialistInviteRevoke
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Open invite revoked (idempotent); 404 other salon
+  /api/v1/partner/specialists/{id}/account:
+    delete:
+      operationId: beautyPartnerSpecialistUnlink
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Linked account removed (idempotent); 404 other salon
+  /api/v1/pro/invite/accept:
+    post:
+      operationId: beautyProInviteAccept
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  maxLength: 40
+      responses:
+        "200":
+          description: Linked specialist profile; 404 invite_invalid for any unusable code; 409 already_linked; 429 invite_rate_limited after 5 refusals in 15 minutes
   /api/v1/partner/schedule:
     get:
       operationId: beautyPartnerSchedule
