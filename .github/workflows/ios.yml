@@ -78,6 +78,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 35
     strategy:
+      # Stage PR builds in pairs to reduce simultaneous macOS runner requests.
+      max-parallel: ${{ github.event_name == 'pull_request' && 2 || 4 }}
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
