@@ -1,0 +1,173 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
+
+class MemoryStore implements WorkspaceStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+class FakeProbe implements MembershipProbe {
+  FakeProbe(this.result);
+  MembershipResult result;
+  @override
+  Future<MembershipResult> check() async => result;
+}
+
+const member = MembershipResult(Membership.member, name: 'Salon');
+
+WorkspaceModule module(WorkspaceDomain domain, MembershipProbe probe) =>
+    WorkspaceModule(domain: domain, probe: probe, builder: (context) => Scaffold(
+          body: Column(children: [
+            Text('open ${domain.id}'),
+            if (WorkspaceScope.switchable(context) != null)
+              TextButton(
+                key: const Key('switch'),
+                onPressed: () => showWorkspaceSwitcher(context, WorkspaceScope.switchable(context)!),
+                child: const Text('switch'),
+              ),
+          ]),
+        ));
+
+void main() {
+  final home = FakeProbe(member);
+  final beauty = FakeProbe(member);
+  final store = MemoryStore();
+
+  WorkspaceController controller() => WorkspaceController(modules: [
+        module(WorkspaceDomain.homeServices, home),
+        module(WorkspaceDomain.beauty, beauty),
+      ], store: store);
+
+  setUp(() {
+    store.values.clear();
+    home.result = member;
+    beauty.result = member;
+  });
+
+  Future<HttpMembershipProbe> probe(int status, Object body) async => HttpMembershipProbe(
+        url: Uri.parse('https://api.test/api/v1/partner/me'),
+        send: (_) async => http.Response(jsonEncode(body), status),
+      );
+
+  test('only a definite answer decides membership', () async {
+    Future<Membership> ask(int status, Object body) async => (await (await probe(status, body)).check()).membership;
+    expect(await ask(200, {'name': 'A'}), Membership.member);
+    expect(await ask(403, {'code': 'not_a_partner'}), Membership.notMember);
+    expect(await ask(403, {'code': 'not_a_specialist'}), Membership.notMember);
+    expect(await ask(403, {'code': 'forbidden'}), Membership.unknown);
+    expect(await ask(403, {'code': 'account_restricted'}), Membership.unknown);
+    expect(await ask(401, {}), Membership.unknown);
+    expect(await ask(503, {}), Membership.unknown);
+    final offline = HttpMembershipProbe(url: Uri.parse('https://api.test'), send: (_) => throw const FormatException());
+    expect((await offline.check()).membership, Membership.unknown);
+    final slow = HttpMembershipProbe(
+        url: Uri.parse('https://api.test'), send: (_) => Completer<http.Response>().future, timeout: Duration.zero);
+    expect((await slow.check()).membership, Membership.unknown);
+  });
+
+  test('one membership opens it without a switcher', () async {
+    home.result = MembershipResult.notMember;
+    final c = controller();
+    await c.load();
+    expect(c.status, WorkspaceStatus.ready);
+    expect(c.current.domain, WorkspaceDomain.beauty);
+    expect(c.canSwitch, isFalse);
+  });
+
+  test('two memberships allow a switch that is remembered', () async {
+    final c = controller();
+    await c.load();
+    expect(c.current.domain, WorkspaceDomain.homeServices);
+    expect(c.canSwitch, isTrue);
+    await c.select(WorkspaceDomain.beauty);
+    final next = controller();
+    await next.load();
+    expect(next.current.domain, WorkspaceDomain.beauty);
+  });
+
+  test('a network failure never removes a membership', () async {
+    final c = controller();
+    await c.load();
+    await c.select(WorkspaceDomain.beauty);
+    home.result = MembershipResult.unknown;
+    beauty.result = MembershipResult.unknown;
+    final offline = controller();
+    await offline.load();
+    expect(offline.current.domain, WorkspaceDomain.beauty);
+    expect(offline.canSwitch, isTrue);
+  });
+
+  test('a definite refusal drops the remembered domain', () async {
+    final c = controller();
+    await c.load();
+    await c.select(WorkspaceDomain.beauty);
+    beauty.result = MembershipResult.notMember;
+    final next = controller();
+    await next.load();
+    expect(next.current.domain, WorkspaceDomain.homeServices);
+    expect(next.canSwitch, isFalse);
+  });
+
+  test('nobody anywhere keeps the default domain for its onboarding', () async {
+    home.result = beauty.result = MembershipResult.notMember;
+    final c = controller();
+    await c.load();
+    expect(c.status, WorkspaceStatus.ready);
+    expect(c.current.domain, WorkspaceDomain.homeServices);
+  });
+
+  test('not in the default domain and no answer elsewhere asks to retry', () async {
+    home.result = MembershipResult.notMember;
+    beauty.result = MembershipResult.unknown;
+    final c = controller();
+    await c.load();
+    expect(c.status, WorkspaceStatus.unavailable);
+    beauty.result = member;
+    await c.refresh();
+    expect(c.current.domain, WorkspaceDomain.beauty);
+  });
+
+  test('an unanswered default domain stays open', () async {
+    home.result = MembershipResult.unknown;
+    beauty.result = MembershipResult.notMember;
+    final c = controller();
+    await c.load();
+    expect(c.current.domain, WorkspaceDomain.homeServices);
+    expect(c.canSwitch, isFalse);
+  });
+
+  test('a single configured domain is never probed and reset forgets the choice', () async {
+    final c = WorkspaceController(modules: [module(WorkspaceDomain.homeServices, FakeProbe(MembershipResult.notMember))], store: store);
+    await c.load();
+    expect(c.status, WorkspaceStatus.ready);
+    expect(store.values, isEmpty);
+    final two = controller();
+    await two.load();
+    await two.reset();
+    expect(store.values, isEmpty);
+    expect(two.canSwitch, isFalse);
+  });
+
+  testWidgets('the sheet switches the module', (t) async {
+    final c = controller();
+    await t.pumpWidget(MaterialApp(home: WorkspaceHost(controller: c, onSignOut: () {})));
+    await t.pumpAndSettle();
+    expect(find.text('open home_services'), findsOneWidget);
+    await t.tap(find.byKey(const Key('switch')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('workspace-beauty')));
+    await t.tap(find.byKey(const Key('workspace-apply')));
+    await t.pumpAndSettle();
+    expect(find.text('open beauty'), findsOneWidget);
+  });
+}

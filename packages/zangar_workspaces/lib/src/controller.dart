@@ -1,0 +1,183 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'domain.dart';
+import 'membership.dart';
+
+/// Where the choice is kept (the app passes its secure store).
+abstract interface class WorkspaceStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+enum WorkspaceStatus {
+  loading,
+  ready,
+
+  /// No confirmed membership and at least one domain did not answer: offer a retry instead of guessing.
+  unavailable,
+}
+
+class Workspace {
+  const Workspace(this.domain, this.name);
+  final WorkspaceDomain domain;
+  final String? name;
+}
+
+/// Which domain is open. The first module is the default one: it is opened when the user belongs to none of them
+/// (its own onboarding handles newcomers), exactly as an app with a single domain behaves.
+class WorkspaceController extends ChangeNotifier {
+  WorkspaceController({required this.modules, required this.store}) : assert(modules.isNotEmpty);
+
+  static const storeKey = 'zangar.workspace';
+
+  final List<WorkspaceModule> modules;
+  final WorkspaceStore store;
+
+  WorkspaceStatus _status = WorkspaceStatus.loading;
+  WorkspaceDomain? _selected;
+  Map<WorkspaceDomain, String?> _members = {};
+  int _generation = 0;
+  bool _disposed = false;
+
+  WorkspaceStatus get status => _status;
+
+  WorkspaceModule get current => modules.firstWhere((m) => m.domain == _selected, orElse: () => modules.first);
+
+  /// Domains the user belongs to (confirmed now, or confirmed before and not answering now), in module order.
+  List<Workspace> get workspaces => [
+        for (final m in modules)
+          if (_members.containsKey(m.domain)) Workspace(m.domain, _members[m.domain]),
+      ];
+
+  bool get canSwitch => _members.length > 1;
+
+  /// A remembered choice opens at once and the memberships are re-checked behind it; without one the answers are awaited.
+  Future<void> load() async {
+    final generation = ++_generation;
+    if (modules.length == 1) return _open(modules.first.domain, {});
+    final remembered = await _read();
+    if (generation != _generation) return;
+    if (remembered.choice != null && remembered.members.containsKey(remembered.choice)) {
+      _open(remembered.choice!, remembered.members);
+    } else {
+      _status = WorkspaceStatus.loading;
+      _notify();
+    }
+    await _check(generation, remembered);
+  }
+
+  /// Re-checks the memberships, e.g. after a membership signal or from the retry button.
+  Future<void> refresh() async {
+    if (modules.length == 1) return;
+    final generation = ++_generation;
+    if (_status == WorkspaceStatus.unavailable) {
+      _status = WorkspaceStatus.loading;
+      _notify();
+    }
+    final remembered = await _read();
+    if (generation != _generation) return;
+    await _check(generation, remembered);
+  }
+
+  Future<void> _check(int generation, ({WorkspaceDomain? choice, Map<WorkspaceDomain, String?> members}) remembered) async {
+    final results = await Future.wait([for (final m in modules) m.probe.check()]);
+    if (generation != _generation) return;
+    final members = <WorkspaceDomain, String?>{};
+    var unanswered = false;
+    for (var i = 0; i < modules.length; i++) {
+      final domain = modules[i].domain;
+      switch (results[i].membership) {
+        case Membership.member:
+          members[domain] = results[i].name ?? remembered.members[domain];
+        case Membership.unknown:
+          unanswered = true;
+          if (remembered.members.containsKey(domain)) members[domain] = remembered.members[domain];
+        case Membership.notMember:
+          break;
+      }
+    }
+    // The default domain may still be the user's when it did not answer; a definite "no" plus silence elsewhere may not.
+    if (members.isEmpty && unanswered && results.first.membership == Membership.notMember) {
+      _selected = null;
+      _members = {};
+      _status = WorkspaceStatus.unavailable;
+      _notify();
+      return;
+    }
+    final choice = _selected ?? remembered.choice;
+    final selected = members.containsKey(choice)
+        ? choice!
+        : results.first.membership == Membership.notMember && members.isNotEmpty
+            ? members.keys.first
+            : members.containsKey(modules.first.domain) || members.isEmpty
+                ? modules.first.domain
+                : members.keys.first;
+    _open(selected, members);
+    await _write(selected, members);
+  }
+
+  Future<void> select(WorkspaceDomain domain) async {
+    if (!_members.containsKey(domain) || domain == _selected) return;
+    _open(domain, _members);
+    await _write(domain, _members);
+  }
+
+  /// Sign-out: nothing of the previous account survives.
+  Future<void> reset() async {
+    _generation++;
+    _selected = null;
+    _members = {};
+    _status = WorkspaceStatus.loading;
+    _notify();
+    try {
+      await store.delete(storeKey);
+    } on Object {
+      // A choice that could not be erased is re-validated by the next probe.
+    }
+  }
+
+  void _open(WorkspaceDomain domain, Map<WorkspaceDomain, String?> members) {
+    _selected = domain;
+    _members = Map.of(members);
+    _status = WorkspaceStatus.ready;
+    _notify();
+  }
+
+  Future<({WorkspaceDomain? choice, Map<WorkspaceDomain, String?> members})> _read() async {
+    try {
+      final raw = jsonDecode(await store.read(storeKey) ?? '{}') as Map<String, Object?>;
+      final configured = {for (final m in modules) m.domain};
+      final members = <WorkspaceDomain, String?>{
+        for (final e in (raw['members'] as Map<String, Object?>? ?? const {}).entries)
+          if (configured.contains(WorkspaceDomain.of(e.key))) WorkspaceDomain.of(e.key)!: e.value as String?,
+      };
+      return (choice: WorkspaceDomain.of(raw['choice'] as String?), members: members);
+    } on Object {
+      return (choice: null, members: <WorkspaceDomain, String?>{});
+    }
+  }
+
+  Future<void> _write(WorkspaceDomain choice, Map<WorkspaceDomain, String?> members) async {
+    try {
+      await store.write(
+          storeKey, jsonEncode({'choice': choice.id, 'members': {for (final e in members.entries) e.key.id: e.value}}));
+    } on Object {
+      // Persisting is a convenience; the next launch probes again.
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++;
+    super.dispose();
+  }
+}
