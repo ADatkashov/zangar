@@ -47,7 +47,7 @@ abstract class BookingTestBase extends IntegrationBase {
     void cleanup() {
         for (String table : List.of("user_notification_state", "review", "completion_confirmation", "appointment_event",
                 "appointment_request", "specialist_time_off",
-                "specialist_invite_failure", "specialist_account_event", "specialist_invite", "service_offer_image", "service_offer", "partner_schedule",
+                "specialist_invite_failure", "pro_role_grant", "specialist_account_event", "specialist_invite", "service_offer_image", "service_offer", "partner_schedule",
                 "specialist", "partner_member", "partner")) {
             jdbc.sql("DELETE FROM " + table).update();
         }

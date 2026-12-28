@@ -85,11 +85,24 @@ class SpecialistInviteApiTest extends BookingTestBase {
     }
 
     @Test
-    void onlyProAccountsRedeem() throws Exception {
-        mvc.perform(post("/api/v1/pro/invite/accept").with(as("c-1", "consumer"))
+    void onlySignedInPeopleRedeem() throws Exception {
+        mvc.perform(post("/api/v1/pro/invite/accept").with(as("b-1", "business"))
                 .contentType("application/json").content("{\"code\":\"x\"}")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/pro/invite/accept").contentType("application/json").content("{\"code\":\"x\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void withoutAnIdentityProviderTheRoleIsHonestlyPending() throws Exception {
+        Salon salon = salon("Pending");
+        String code = code(salon, specialist(salon, "Aida"));
+        mvc.perform(post("/api/v1/pro/invite/accept").with(as("c-1", "consumer"))
+                        .contentType("application/json").content("{\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.proRole").value("pending"));
+        assertThat(jdbc.sql("SELECT attempts FROM pro_role_grant WHERE subject = 'c-1' AND status = 'pending'")
+                .query(Integer.class).single()).isZero();
+        // Linked is not authorised: Pro stays closed until the token carries the role.
+        mvc.perform(get("/api/v1/pro/me").with(as("c-1", "consumer"))).andExpect(status().isForbidden());
     }
 
     @Test

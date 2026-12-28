@@ -427,7 +427,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProProfile'
+                $ref: '#/components/schemas/InviteAcceptance'
         default:
           description: Error
           content:
@@ -1259,6 +1259,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+      security:
+      - bearerAuth: []
       parameters:
       - name: id
         in: path
@@ -1273,8 +1275,6 @@ paths:
           type: integer
           format: int32
         description: Appointment version the client saw; 409 stale_version if it has changed since
-      security:
-      - bearerAuth: []
   /api/v1/pro/appointments/{id}/start:
     post:
       operationId: beautyProAppointmentStart
@@ -3715,6 +3715,51 @@ components:
           type: boolean
         restricted:
           type: boolean
+    InviteAcceptance:
+      type: object
+      required:
+      - id
+      - name
+      - photoUrl
+      - partnerId
+      - partnerName
+      - city
+      - active
+      - available
+      - verified
+      - restricted
+      - proRole
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type:
+          - string
+          - 'null'
+        partnerId:
+          type: string
+          format: uuid
+        partnerName:
+          type: string
+        city:
+          type: string
+        active:
+          type: boolean
+        available:
+          type: boolean
+        verified:
+          type: boolean
+        restricted:
+          type: boolean
+        proRole:
+          type: string
+          enum:
+          - granted
+          - pending
+          - not_requested
     Invite:
       type: object
       required:

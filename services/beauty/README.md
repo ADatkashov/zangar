@@ -7,7 +7,7 @@ Independent Spring Boot business backend for the Beauty product.
 - Runtime never migrates the database
 - JWT is validated locally against OIDC issuer/JWKS
 - OpenAPI contract: `api/openapi.yaml`
-- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation)
+- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation, `V12` `pro` role requests)
 
 ## Run tests
 
@@ -33,11 +33,27 @@ Implemented: seeded Beauty categories, authenticated catalog reads, Control part
 
 ## Specialist accounts and salon editing
 
-- `POST /api/v1/partner/specialists/{id}/invite` returns a single-use code once (80 random bits, 72 h, stored as SHA-256; a new code replaces the old one). The salon hands it to the person; `POST /api/v1/pro/invite/accept` `{code}` links the signed-in `pro` account. Every unusable code answers `404 invite_invalid`; five refusals per account in 15 minutes give `429`. `DELETE .../invite` revokes, `DELETE .../account` unlinks. History is append-only.
+- `POST /api/v1/partner/specialists/{id}/invite` returns a single-use code once (80 random bits, 72 h, stored as SHA-256; a new code replaces the old one). The salon hands it to the person; `POST /api/v1/pro/invite/accept` `{code}` links the signed-in account (`consumer` or `pro`) and answers with `proRole`. Every unusable code answers `404 invite_invalid`; five refusals per account in 15 minutes give `429`. `DELETE .../invite` revokes, `DELETE .../account` unlinks. History is append-only.
 - The code proves the link, not the `pro` realm role: the account must already hold it (Identity provisions Pro accounts). Phone matching (as in Home Services) is not used because the phone claim is not in access tokens and Beauty has no Identity admin client.
 - `PUT /api/v1/partner/me` edits name, address and location (not city or timezone); `PUT /api/v1/partner/specialists/{id}` renames, deactivates or reactivates.
 - Time off and deactivation are refused with `409 has_active_bookings` while a live booking needs the specialist.
 - Appointment status changes accept an optional `?expectedVersion=`; a stale value gives `409 stale_version`.
+
+## The `pro` role after an invite
+
+The code proves the link; the `pro` realm role opens the Pro app. When the accepting token lacks it, a fresh redemption stores a request (`pro_role_grant`) and assigns the role through Keycloak. `proRole` is `granted` (obtain a new token), `pending` (retried every 30 s with exponential backoff up to 1 h, and on a repeated accept) or `not_requested`. Only `pro` is ever assigned and nothing is ever removed: unlinking or deactivating a specialist keeps the role, while the Pro API stays closed because it needs a linked, active specialist. A request is cancelled if the account is unlinked first and waits while the salon or specialist is suspended. Replaying an old code does not restore a role an operator removed.
+
+Disabled unless all of these are set (then requests stay `pending`):
+
+| variable | value |
+|---|---|
+| `KC_BASE_URL`, `KC_REALM` | Keycloak base URL and realm (DEV: `zangar-dev`) |
+| `KC_ROLE_CLIENT_ID` | `zangar-beauty-roles` |
+| `KC_ROLE_CLIENT_SECRET` | secret store only |
+| `KC_PRO_ROLE_ID` | id of the realm role `pro` (the client cannot read it) |
+| `KC_EDGE_SECRET` | needed where the admin plane is guarded (DEV) |
+
+The client and its least-privilege permissions are declared in `platform/identity` (see its README for provisioning).
 
 ## Control: operators, audit, moderation
 

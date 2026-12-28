@@ -95,6 +95,11 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on specialist_invite';
   END IF;
 
+  IF NOT has_table_privilege(app, 'pro_role_grant', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'pro_role_grant', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on pro_role_grant';
+  END IF;
+
   FOREACH target IN ARRAY ARRAY['specialist_account_event'::regclass, 'specialist_invite_failure'] LOOP
     IF NOT has_table_privilege(app, target, 'SELECT,INSERT') OR
        has_any_column_privilege(app, target, 'UPDATE') OR

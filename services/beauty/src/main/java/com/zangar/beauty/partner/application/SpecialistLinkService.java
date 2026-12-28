@@ -1,7 +1,9 @@
 package com.zangar.beauty.partner.application;
 
+import com.zangar.beauty.partner.domain.InviteAcceptance;
 import com.zangar.beauty.partner.domain.InviteCode;
 import com.zangar.beauty.partner.domain.MeView;
+import com.zangar.beauty.partner.domain.ProRoleStatus;
 import com.zangar.beauty.partner.infrastructure.SpecialistAccountRepository;
 import com.zangar.beauty.partner.infrastructure.SpecialistAccountRepository.Account;
 import com.zangar.beauty.partner.infrastructure.SpecialistAccountRepository.Invite;
@@ -28,25 +30,35 @@ public class SpecialistLinkService {
 
     private final SpecialistAccountRepository accounts;
     private final SpecialistRepository specialists;
+    private final ProRoleService proRoles;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     SpecialistLinkService(SpecialistAccountRepository accounts, SpecialistRepository specialists,
-                          PlatformTransactionManager txManager, Clock clock) {
+                          PlatformTransactionManager txManager, Clock clock, ProRoleService proRoles) {
+        this.proRoles = proRoles;
         this.accounts = accounts;
         this.specialists = specialists;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
     }
 
-    public MeView accept(Jwt jwt, InviteAccept body) {
+    /**
+     * @param holdsProRole the caller's token already carries {@code pro}; otherwise a fresh redemption requests it.
+     *                     A repeated redemption only retries a request still pending, so a role taken away later is
+     *                     not restored by replaying an old code.
+     */
+    public InviteAcceptance accept(Jwt jwt, InviteAccept body, boolean holdsProRole) {
         String subject = jwt.getSubject();
         // The refusal is thrown outside the transaction: the recorded failure must survive it.
-        return tx.execute(status -> redeem(subject, InviteCode.hash(body.code())))
+        MeView me = tx.execute(status -> redeem(subject, InviteCode.hash(body.code()), holdsProRole))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "invite_invalid", "The invite code is not valid"));
+        if (holdsProRole) return InviteAcceptance.of(me, ProRoleStatus.GRANTED);
+        proRoles.attempt(subject);
+        return InviteAcceptance.of(me, proRoles.status(subject));
     }
 
-    private Optional<MeView> redeem(String subject, String codeHash) {
+    private Optional<MeView> redeem(String subject, String codeHash, boolean holdsProRole) {
         accounts.lockAttempts(subject);
         Instant now = clock.instant();
         if (accounts.failuresSince(subject, now.minus(FAILURE_WINDOW)) >= MAX_FAILURES) {
@@ -67,6 +79,7 @@ public class SpecialistLinkService {
         accounts.setSubject(target.id(), subject);
         accounts.markAccepted(invite.id(), subject, now);
         accounts.addEvent(target.id(), target.partnerId(), "pro", subject, "linked", invite.id());
+        if (!holdsProRole) proRoles.request(subject, target.id(), target.partnerId());
         return specialists.findProfile(target.id());
     }
 

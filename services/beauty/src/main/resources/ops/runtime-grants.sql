@@ -4,6 +4,7 @@ GRANT USAGE ON SCHEMA public TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON partner, partner_member, specialist, service_offer TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON specialist_invite TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON pro_role_grant TO :runtime_role;
 GRANT SELECT, INSERT ON specialist_account_event, specialist_invite_failure TO :runtime_role;
 GRANT USAGE ON SEQUENCE specialist_account_event_id_seq, specialist_invite_failure_id_seq TO :runtime_role;
 GRANT SELECT ON service_category TO :runtime_role;
