@@ -1,9 +1,11 @@
 package com.zangar.beauty;
 
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.PostgreSQLContainer;
 
-/** Shared PostgreSQL container for integration tests. */
+/** Shared PostgreSQL container for integration tests. Imports the enabled-by-default flag stub (ADR-023). */
+@Import(TestFeatureFlags.class)
 abstract class IntegrationBase {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
     static { POSTGRES.start(); }

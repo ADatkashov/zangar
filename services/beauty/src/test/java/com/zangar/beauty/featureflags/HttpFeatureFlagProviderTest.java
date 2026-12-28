@@ -1,0 +1,76 @@
+package com.zangar.beauty.featureflags;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+import com.zangar.beauty.featureflags.infrastructure.HttpFeatureFlagProvider;
+
+/** The HTTP provider fails closed on every doubt: blank URL, HTTP errors, unreachable platform, bad payloads. */
+class HttpFeatureFlagProviderTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private HttpServer server(int status, String body, AtomicReference<String> seenAuthorization) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v1/feature-flags/beauty.partner_cabinet", exchange -> {
+            if (seenAuthorization != null) {
+                seenAuthorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            }
+            byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, payload.length);
+            exchange.getResponseBody().write(payload);
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
+    private String url(HttpServer server) {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    @Test
+    void enabledTruePassesThroughWithForwardedBearer() throws Exception {
+        AtomicReference<String> auth = new AtomicReference<>();
+        HttpServer server = server(200, "{\"key\":\"beauty.partner_cabinet\",\"enabled\":true}", auth);
+        try {
+            var provider = new HttpFeatureFlagProvider(url(server), JSON);
+            assertThat(provider.isEnabled("beauty.partner_cabinet", "Bearer abc")).isTrue();
+            assertThat(auth.get()).isEqualTo("Bearer abc");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void enabledFalseStaysFalse() throws Exception {
+        HttpServer server = server(200, "{\"key\":\"beauty.partner_cabinet\",\"enabled\":false}", null);
+        try {
+            var provider = new HttpFeatureFlagProvider(url(server), JSON);
+            assertThat(provider.isEnabled("beauty.partner_cabinet", "Bearer abc")).isFalse();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void httpErrorMalformedAndUnreachableAreDisabled() throws Exception {
+        HttpServer broken = server(500, "{\"code\":\"internal_error\"}", null);
+        HttpServer garbage = server(200, "not-json", null);
+        try {
+            assertThat(new HttpFeatureFlagProvider(url(broken), JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+            assertThat(new HttpFeatureFlagProvider(url(garbage), JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+        } finally {
+            broken.stop(0);
+            garbage.stop(0);
+        }
+        assertThat(new HttpFeatureFlagProvider("http://127.0.0.1:1", JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+        assertThat(new HttpFeatureFlagProvider("", JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+        assertThat(new HttpFeatureFlagProvider(null, JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+    }
+}

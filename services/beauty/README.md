@@ -21,6 +21,8 @@ Docker/Testcontainers and a real PostgreSQL 16 are used by integration tests.
 
 Supply DB and OIDC values through environment variables declared in `application.yml` and `application-migrate.yml`. Never commit secrets.
 
+The partner cabinet API (`/api/v1/partner/**`) is gated by the platform flag `beauty.partner_cabinet` (ADR-023): set `FEATURE_FLAGS_URL` to the feature-flags service base URL. An unset URL or an unreachable flag service fails closed — partner endpoints answer `403 feature_disabled` while control and public surfaces keep working.
+
 Implemented: seeded Beauty categories, authenticated catalog reads, Control partner creation, tenant-scoped salon services/specialists/weekly schedule, Pro me/availability, duration/buffer-aware slots, idempotent Consumer appointments, Business confirm/decline/assign/cancel/start/complete/no-show/reschedule, Pro accept/decline/start/complete, specialist time-off, appointment events, database exclusion constraints against overlapping specialist/consumer intervals, idempotent completion confirmation, moderated Consumer reviews (published-only moderation reads for Partner/Pro/Control), the Control appointment registry without consumer identity, derived Consumer/Business/Pro notification feeds with per-subject monotonic read markers, and private S3-compatible catalog media (presigned reserve→PUT→confirm for service galleries, specialist photos and partner logos; honest 503 when storage is not configured).
 
 ## Client V2 contract
