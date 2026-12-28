@@ -6,9 +6,16 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'invite_card.dart';
 import 'salon.dart';
-import 'team_tab.dart';
 import 'text_prompt.dart';
 import 'time_off_screen.dart';
+
+(String, String) specialistStatus(Specialist m) => !m.active
+    ? ('deactivated', 'none')
+    : m.invited
+        ? ('invited', 'pending')
+        : m.available
+            ? ('available', 'succeeded')
+            : ('unavailable', 'none');
 
 /// One specialist: availability, account invite, time off, name and activation.
 class SpecialistScreen extends StatefulWidget {

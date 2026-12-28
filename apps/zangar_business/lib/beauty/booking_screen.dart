@@ -8,7 +8,6 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_actions.dart';
 import 'booking_payment.dart';
-import 'booking_row.dart';
 import 'salon.dart';
 
 /// One booking: summary, specialist, services, payment, review and the actions its status allows.

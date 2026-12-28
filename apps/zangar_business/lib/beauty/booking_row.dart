@@ -8,8 +8,6 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_screen.dart';
 
-String visitPrice(BeautyStrings s, bool from, int tenge) => from ? '${s['from']} ${money(tenge)}' : money(tenge);
-
 /// Time, service, master, status and price of one booking; opens it and reloads the list afterwards.
 class BookingRow extends StatelessWidget {
   const BookingRow({super.key, required this.api, required this.visit, required this.reload, this.showDate = false});

@@ -37,7 +37,7 @@ class BeautyHomeTab extends StatelessWidget {
           void open(Widget screen) =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) => reload());
           return Column(children: [
-            BeautyPageHeader(title: salon.name, subtitle: '${cityName(salon.city)} · ${day(context, now)}'),
+            BeautyPageHeader(title: salon.name, subtitle: '${cityName(s, salon.city)} · ${day(context, now)}'),
             Expanded(
               child: BeautyList(children: [
                 if (salon.suspended) BeautyNote(s['suspended'], warning: true, icon: Icons.block),

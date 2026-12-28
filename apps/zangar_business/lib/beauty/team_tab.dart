@@ -8,14 +8,6 @@ import 'salon.dart';
 import 'specialist_screen.dart';
 import 'text_prompt.dart';
 
-(String, String) specialistStatus(Specialist m) => !m.active
-    ? ('deactivated', 'none')
-    : m.invited
-        ? ('invited', 'pending')
-        : m.available
-            ? ('available', 'succeeded')
-            : ('unavailable', 'none');
-
 class TeamTab extends StatefulWidget {
   const TeamTab({super.key, required this.api});
   final BeautyApi api;

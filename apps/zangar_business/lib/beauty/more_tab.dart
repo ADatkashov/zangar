@@ -66,7 +66,7 @@ class _SalonCardState extends State<_SalonCard> {
             BeautyRow(
               icon: Icons.storefront_outlined,
               title: salon.name,
-              subtitle: 'Beauty · ${cityName(salon.city)}',
+              subtitle: 'Beauty · ${cityName(BeautyStrings.of(context), salon.city)}',
               trailing: workspaces == null
                   ? null
                   : TextButton(

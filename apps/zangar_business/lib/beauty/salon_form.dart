@@ -51,7 +51,7 @@ class _SalonFormState extends State<SalonForm> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 10),
-            InputDecorator(decoration: InputDecoration(labelText: s['city']), child: Text(cityName(widget.salon.city))),
+            InputDecorator(decoration: InputDecoration(labelText: s['city']), child: Text(cityName(s, widget.salon.city))),
             const SizedBox(height: 10),
             TextField(
               key: const Key('salon-address'),

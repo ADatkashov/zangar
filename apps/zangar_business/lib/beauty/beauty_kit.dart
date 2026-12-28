@@ -352,4 +352,6 @@ String day(BuildContext context, DateTime d) => MaterialLocalizations.of(context
 String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 /// City codes of the server in words (unknown codes are shown as sent).
-String cityName(String code) => const {'almaty': 'Алматы', 'astana': 'Астана', 'shymkent': 'Шымкент'}[code] ?? code;
+String cityName(BeautyStrings s, String code) => BeautyStrings.table.containsKey('city_$code') ? s['city_$code'] : code;
+
+String visitPrice(BeautyStrings s, bool from, int tenge) => from ? '${s['from']} ${money(tenge)}' : money(tenge);
