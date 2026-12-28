@@ -9,12 +9,10 @@ Audit of `claude/sharp-clarke-k89wl2`, 2026-12-28 (code reading; nothing was run
 - Apps: only Client scaffolding (`lib/verticals/`, Home Services the only openable vertical). Business, Pro, Control: nothing.
 - No app has a Beauty URL. Beauty OpenAPI has no response schemas.
 
-## Blockers found
+## Blockers found by the audit
 
-- Nothing writes `specialist.subject`: a Pro account cannot be linked to a Beauty specialist without SQL.
-- Beauty Control endpoints check only the `control` role: no operator permissions (ADR-016) and no audit of writes.
-- Home Services client blocks and account deletion do not reach Beauty.
-- Time off does not check existing bookings.
+Resolved (not yet merged): specialist account linking, time-off conflicts, Control permissions and audit, response schemas.
+Still open: Home Services client blocks and account deletion do not reach Beauty.
 
 ## Work order (each item is one mergeable stage; Beauty stays off)
 
@@ -34,11 +32,27 @@ Audit of `claude/sharp-clarke-k89wl2`, 2026-12-28 (code reading; nothing was run
 | 11 | Events (outbox/inbox), realtime (ADR-021), chat (ADR-022), Beauty push registration | all |
 | 12 | Client CRM, analytics and finance, metrics and alerts | Business, Control |
 
+## Backend gaps the references require (`design/beauty/*/README.md`)
+
+| # | Stage |
+|---|---|
+| 13 | Booking: date-range and specialist filters, admin and walk-in booking, history, available specialists, late mark, add-on approval, final price over "from" |
+| 14 | Catalog: add-ons, specialist-service price and duration, categories management, guest slots, next free slot in lists |
+| 15 | Salon: description, phone, payment requisites, booking and cancellation rules, special-date hours; specialist profile, portfolio, ratings |
+| 16 | Client CRM (needs the privacy decision below), finance, analytics combined and per domain |
+| 17 | Chat, visit reminders, support, complaints and disputes, restrictions, domain settings |
+
+## Open owner decision
+
+Beauty appointment views carry no client name or phone. Proposal: the salon sees the name and a masked phone for its own
+bookings only; Pro keeps "salon client"; the client is told at booking. Not implemented until decided.
+
+Cancellation windows, no-show limits, notification matrix and restriction measures on the references are placeholders.
+
 ## Decisions
 
 - Domains plug in as feature modules behind a registry, not as `if beauty` checks.
-- There are no Beauty references for Business, Pro or Control. As the owner's specification allows, concepts follow the
-  existing design system and are documented here when built.
+- References for all four apps are in `design/beauty/`; they follow the existing design system.
 - Draft PR #1011 (observability) changes the same app entry points and Beauty config; merge conflicts are resolved against
   whichever lands first.
 - Over-limit files may not grow: extract from `control_shell.dart` before adding sections.
