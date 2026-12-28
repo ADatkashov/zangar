@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "orders",
+    "users": 100,
+    "journeys": 100,
+    "failures": 6,
+    "p95ms": 8435.157912
+  },
+  {
+    "mode": "catalog",
+    "users": 100,
+    "journeys": 300,
+    "failures": 120,
+    "p95ms": 812.796488
+  },
+  {
+    "mode": "reconnect",
+    "users": 100,
+    "journeys": 300,
+    "failures": 0,
+    "p95ms": 653.22794
+  },
+  {
+    "maxActive": 5,
+    "maxPending": 94
+  },
+  {
+    "mode": "recovery",
+    "users": 100,
+    "journeys": 3000,
+    "failures": 2820,
+    "p95ms": 930.7036499999995
+  }
+]

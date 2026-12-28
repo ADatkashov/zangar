@@ -1,9 +1,54 @@
-# Load evidence
-TESTED harness only. Node 24.22.3, `node scripts/reliability/load.mjs smoke` ran 4 concurrent clients × 3 rounds against an in-process synthetic HTTP server. 12 requests, 0 failures, p95 67.42 ms including cold client setup. No capacity conclusion.
+# Проверка нагрузки
 
-Run Node 22+ in an isolated network namespace without external routes, proxies or provider credentials. Bind disposable Home to loopback 8080 with fake delivery and local Postgres/Identity. Node uses built-in fetch and WebSocket with no new dependencies. Run `ISOLATED_LAB=yes node scripts/reliability/load.mjs catalog 100` and capture aggregate stdout. Increase to 500, 1000 and 5000 only after verifying generator CPU, sockets, Hikari pending connections, error rate and pending outbox age. Stop on saturation.
-- orders requires FIXTURES pointing outside Git to a temporary JSON array, one entry per user with local consumer/business/pro tokens, unique key, booking (CreateBooking body), specialistId and nonoverlapping slots. Tests bearer authorization, create, confirm, assign, accept without retries. Never reuse a database between trials.
-- reconnect opens three waves of raw WebSocket handshakes. STOMP authorization and replay from #999 still require a dedicated authenticated lab scenario.
-- recovery runs 30 catalog waves. Stop and restart only the disposable backend between waves. Preserve failed rounds and compare time to first consistently successful wave.
+Только одноразовые локальные данные. Node 24.22.3, Home Services Java 21 с -Xmx512m, Hikari 5, PostgreSQL 17 Alpine, два CPU по cgroup, 8 GiB памяти на всё окружение, включая генератор. Отключены Push и внешние провайдеры. Токены подписаны одноразовым тестовым издателем, Keycloak и OTP не нагружались. Это проверка одновременного старта запросов с одного хоста, без пользовательских пауз. Число клиентов нельзя переносить на рабочую среду.
 
-BLOCKED for service measurements, OTP login, push drain, pool sizing and failover evidence pending seeded offline lab. No DEV or PROD traffic.
+## Воспроизведение
+
+На выделенном хосте с Docker, JDK 21, Python 3, OpenSSL и Node 22+ выполнить из корня:
+
+```sh
+services/home-services/gradlew -p services/home-services bootJar
+ISOLATED_LAB=yes bash scripts/reliability/lab.sh
+```
+
+Сценарий использует loopback, временную БД с Flyway и тестовый JWKS. Ограничить исходящий трафик лаборатории, не подставлять рабочие секреты. Файлы токенов временные, приватные журналы остаются на тестовом хосте для анализа. Каталог содержит предложения 100 синтетических партнёров. Для ступеней 500, 1000 и 5000 повторяются 100 учётных записей. На первой ступени с ошибками рост параллелизма прекращается. Метрики пула опрашиваются раз в секунду, пропущенные выборки могут скрывать пики. Итоговую задержку успешных запросов смотреть отдельно от времени неуспешных. Таймаут запроса 5 секунд, при перегрузке event loop срабатывает позже.
+
+## Исходные результаты
+
+1a46b60, 27 декабря. Из 100 цепочек чтение каталога → список → создание → подтверждение → назначение → принятие прошли 94. p95 всех попыток 8435 мс. Код причины не сохранялся. Гостевой каталог 180/300, Upgrade 300/300. Пул достигал 5 активных и 94 ожидающих. Во время перезапуска прошли 180/3000 гостевых запросов. Лимит гостя 180 запросов в минуту на IP мешает оценке восстановления.
+
+ec3c1a3, 28 декабря, отдельная база, без объединения чтений. p95 ниже относится только к успешным попыткам.
+
+|Сценарий|Успехи|p95 мс|Ошибки|
+|---|---:|---:|---|
+|Заказ с предварительным чтением каталога, 100|0/100|—|100 таймаутов до записи|
+|Гостевой каталог, 100|69/300|5790|181 таймаут, 49 HTTP 429, 1 HTTP 500|
+|Каталог с авторизацией, 100|300/300|3608|0|
+|Каталог с авторизацией, 500|491/1500|6307|966 таймаутов, 43 HTTP 500|
+|WebSocket Upgrade, 100|300/300|1659|Без проверки подписки|
+|Перезапуск, 100|100/3000|1552|2900 ошибок соединения|
+|После readiness, 100|37/300|5232|263 таймаута. На той же машине уже работал Gradle|
+
+Наблюдались до 189 ожидающих при 5 активных соединениях. Журнал показал CannotGetJdbcConnectionException в OfferCatalogRepository.activeOffers с причиной SQLTransientConnectionException. Подтверждена конкуренция за пул. Не все таймауты можно однозначно отнести к БД. Полученный результат зависит от прогрева JVM, конкуренции за CPU, объёма ответа и скорости генератора.
+
+Сравнить планы запроса offer_price и время сериализации, замерить на отдельном генераторе. Повышать пул только в пределах бюджета соединений всех реплик с резервом под LISTEN, миграции и администрирование. Повторы записи при таймаутах не добавлены. Не проверены высокая нагрузка на реальную авторизацию, drain Push Outbox и внешние SMS.
+
+## Повтор после объединения чтений, 28 декабря
+
+Стенд пересоздан. Пять соединений Hikari, тот же лимит 512 MiB на Java heap. Теперь заказы читают список заказов и переходят к созданию напрямую, без предшествующего GET каталога. Эти цифры по заказам нельзя сравнивать напрямую с первой цепочкой. Сценарий каталога остался прежним. Показатели зависят от текущей нагрузки общей машины. Сравнение двух прогонов не изолирует эффект оптимизации.
+
+|Сценарий|Успехи|p95 успешных, мс|Ошибки|
+|---|---:|---:|---|
+|Заказы, 100|28/100|10480|10 HTTP 500 на списке, 37 HTTP 500 и 25 таймаутов при создании|
+|Гостевой каталог, 100|180/300|1410|120 HTTP 429|
+|Авторизованный каталог, 100|300/300|1094|0|
+|Авторизованный каталог, 500|1500/1500|4775|0|
+|Авторизованный каталог, 1000|2212/3000|5425|788 таймаутов. До 5000 не повышали|
+|WebSocket Upgrade, 100|300/300|494|0|
+|STOMP CONNECT, SUBSCRIBE, ready и REST replay, 100|300/300|2007|0. Это проверка курсора, без сверки полноты доставки под нагрузкой|
+
+Восемь выборок пула при работе с заказами показали максимум 5 активных и 85 ожидающих. В журнале встречались CannotCreateTransactionException и CannotGetJdbcConnectionException. После прогона для них введён ответ 503 без подсказки повторить запись. Это уточняет причину отказа, не устраняя дефицит соединений. При таймауте нельзя считать заказ отсутствующим. Проверить состояние через чтение перед любыми действиями. Отдельно измерить ожидание блокировок, длительность транзакций создания, загрузку CPU и частоту таймаутов в прогретом сервисе. До повторной проверки целевого SLO не увеличивать параллелизм.
+
+В results/ хранятся агрегаты. Поле p95ms включает ошибки, successP95ms учитывает только успешные цепочки. Время измеряет генератор с учётом его собственного планировщика, а не серверный таймер Micrometer.
+
+При плановом рестарте 2800 из 3000 запросов завершились транспортной ошибкой. После readiness в первой волне было 77 таймаутов из 100, следующие две волны прошли 200/200. Проверка стенда завершилась с кодом 1. Успешный health check сам по себе не подтверждает готовность принять пик нагрузки. Следующий эксперимент — прогрев и ступенчатое возвращение трафика с контролем p95. Повторить на выделенных ресурсах без фоновых сборок.
