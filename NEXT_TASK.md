@@ -7,15 +7,15 @@ Done on the branch, **not deployed, not screen-verified against the V2 reference
 - Client: V2 palette, tabs Home/Services/Orders/Profile, Services hub, server-driven verticals (Home Services only), Home blocks.
 - Home Services: V85 verticals + public/control API, favourites `lang` fix, order card payment state and unread count, public published reviews.
 - Beauty: capacity/double-booking fix, multi-service visit, public salons and reviews, favourites, direct payment (V8).
-- Terraform: `zangar_beauty` database + migrator role in the existing DEV Neon project; plan scope guard widened to it.
+- Terraform: `zangar_beauty` database in its own Free Neon project (database per domain); plan scope guard widened to it.
+- Multi-service plan: `docs/production/beauty/`.
 
 Local evidence: client analyze clean, 495 passed / 32 skipped (catalog, orders, checkout goldens regenerated for the new palette);
 zangar_design 71 passed; Home Services 505 and Beauty 86 tests, 0 failures (reported by the agents that wrote them); layering,
 hardcode, architecture and complexity gates exit 0.
 
-Next: after merge run `terraform-plan` (environment `dev`, `home_services_free=true`), check it only creates the two Beauty
-resources, then `terraform-apply`. Verify `beauty_migrator` cannot read Home Services data (Neon roles are `neon_superuser`
-members) and revoke if it can. Before deploying Home Services: migrate V85 and re-run `runtime-grants.sql`. Beauty has no
+Next: after merge run `terraform-plan` (environment `dev`, `home_services_free=true`), check it only creates the three Beauty
+resources (project, role, database), then `terraform-apply`. Before deploying Home Services: migrate V85 and re-run `runtime-grants.sql`. Beauty has no
 Render service or deploy workflow yet. Client: Beauty screens, unified orders, checkout/tracking/review per the follow-up
 references, captures against V2.
 
