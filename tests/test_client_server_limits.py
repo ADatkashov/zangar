@@ -17,10 +17,10 @@ LITERAL = re.compile(
     r"c == _cities \? null : )(\d[\d* ]*)")
 
 
-def field(path, name):
+def field(path, name, root=JAVA):
     """The @Size/@Max bound of `Record.component`."""
     record, component = name.split(".")
-    source = (JAVA / path).read_text()
+    source = (root / path).read_text()
     start = re.search(rf"record {record}\(", source).end()
     depth, angle, last, parts = 1, 0, start, []
     for i in range(start, len(source)):
@@ -46,6 +46,17 @@ def java(path, pattern):
     for factor in match.group(1).split("*"):
         value *= int(factor.strip().replace("_", ""))
     return value
+
+
+BEAUTY = ROOT / "services/beauty/src/main/java/com/zangar/beauty"
+
+
+def beauty(path, name):
+    return lambda: field(path, name, BEAUTY)
+
+
+BEAUTY_SERVICE = "catalog/domain/ServiceWrite.java"
+BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
 
 
 def at_most(rule):
@@ -97,6 +108,18 @@ master_name = F(OFFER, "CreateOffer.masterName")
 page_limit = J("booking/application/control/ControlBookingService.java", r"limit > (\d+)")
 
 APPS = {
+    "apps/zangar_business/lib/beauty/booking_payment.dart": [
+        beauty("payment/api/business/BusinessPaymentController.java", "RejectWrite.reason")],
+    "apps/zangar_business/lib/beauty/salon_form.dart": [
+        beauty(BEAUTY_PARTNER, "PartnerProfileWrite.name"), beauty(BEAUTY_PARTNER, "PartnerProfileWrite.addressText")],
+    "apps/zangar_business/lib/beauty/service_form.dart": [
+        beauty(BEAUTY_SERVICE, "ServiceWrite.priceFromTenge"), beauty(BEAUTY_SERVICE, "ServiceWrite.durationMinutes"),
+        beauty(BEAUTY_SERVICE, "ServiceWrite.bufferMinutes"), beauty(BEAUTY_SERVICE, "ServiceWrite.titleRu"),
+        beauty(BEAUTY_SERVICE, "ServiceWrite.descriptionRu"), beauty(BEAUTY_SERVICE, "ServiceWrite.titleKk"),
+        beauty(BEAUTY_SERVICE, "ServiceWrite.titleEn"), beauty(BEAUTY_SERVICE, "ServiceWrite.descriptionKk"),
+        beauty(BEAUTY_SERVICE, "ServiceWrite.descriptionEn")],
+    "apps/zangar_business/lib/beauty/time_off_sheet.dart": [
+        beauty("appointment/api/business/BusinessAppointmentController.java", "TimeOffWrite.reason")],
     "apps/zangar_business/lib/onboarding/onboarding_fields.dart": [
         F(ONBOARDING, "Representative.firstName"), F(ONBOARDING, "Representative.lastName"),
         F(ONBOARDING, "Representative.patronymic"), F(ONBOARDING, "Representative.email"),

@@ -8,6 +8,7 @@ import 'package:zangar_push/zangar_push.dart';
 import 'access/partner_access.dart';
 import 'app.dart';
 import 'auth/keystore_store.dart';
+import 'beauty/beauty_workspace.dart';
 import 'auth/biz_auth.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
@@ -43,7 +44,10 @@ Future<void> main() async {
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
-  runApp(BusinessApp(realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
+  final beauty = AppConfig.beautyUrl.isEmpty
+      ? null
+      : BeautyWorkspace.http(beautyUrl: AppConfig.beautyUrl, homeServicesUrl: AppConfig.homeServicesUrl, send: session.send, store: store, onboarding: onboarding);
+  runApp(BusinessApp(beauty: beauty, realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: session.send)));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await lock.whenUnlocked();
