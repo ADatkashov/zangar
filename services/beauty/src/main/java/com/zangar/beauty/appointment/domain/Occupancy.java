@@ -35,6 +35,23 @@ public record Occupancy(List<UUID> masters, Map<UUID, List<Interval>> busy, List
         return place(open, 0, taken, new int[] {SEARCH_LIMIT});
     }
 
+    /**
+     * Whether a master can be taken out for this time: every "any master" visit it touches must still get another
+     * master. The master's own visits are not judged here.
+     */
+    public boolean canBlock(Interval block, UUID specialistId) {
+        List<Interval> open = touching(block);
+        if (open.isEmpty() || !masters.contains(specialistId)) return true;
+        List<List<Interval>> taken = new ArrayList<>();
+        for (UUID master : masters) {
+            List<Interval> own = new ArrayList<>(busy.getOrDefault(master, List.of()));
+            if (master.equals(specialistId)) own.add(block);
+            taken.add(own);
+        }
+        open.sort(Comparator.comparing(Interval::start).thenComparing(Interval::end));
+        return place(open, 0, taken, new int[] {SEARCH_LIMIT});
+    }
+
     /** The "any master" visits connected to the new one by a chain of overlaps; others are unaffected. */
     private List<Interval> touching(Interval visit) {
         List<Interval> rest = new ArrayList<>(unassigned);
