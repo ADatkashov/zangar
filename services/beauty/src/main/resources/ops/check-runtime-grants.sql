@@ -74,6 +74,22 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on service_offer_image';
   END IF;
 
+  IF NOT has_table_privilege(app, 'appointment_item', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'appointment_item', 'UPDATE') OR
+     has_table_privilege(app, 'appointment_item', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'consumer_favorite_salon', 'SELECT,INSERT,DELETE') OR
+     has_any_column_privilege(app, 'consumer_favorite_salon', 'UPDATE') OR
+     has_table_privilege(app, 'consumer_favorite_salon', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'appointment_payment', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'appointment_payment', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'appointment_payment_event', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'appointment_payment_event', 'UPDATE') OR
+     has_table_privilege(app, 'appointment_payment_event', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_sequence_privilege(app, 'appointment_payment_event_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'appointment_payment_event_id_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on client v2 tables';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

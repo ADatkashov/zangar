@@ -40,6 +40,7 @@ public class BusinessAppointmentService {
 
     @Transactional
     public AppointmentView confirm(UUID partnerId, String subject, UUID id, UUID specialistId) {
+        slots.lockSalon(partnerId);
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         if (!AppointmentTransition.BUSINESS_CONFIRM.allows(current.status())) throw AppointmentLifecycle.invalidState();
@@ -55,6 +56,7 @@ public class BusinessAppointmentService {
 
     @Transactional
     public AppointmentView assign(UUID partnerId, String subject, UUID id, UUID specialistId) {
+        slots.lockSalon(partnerId);
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
         if (!AppointmentTransition.BUSINESS_ASSIGN.allows(current.status())) throw AppointmentLifecycle.invalidState();
@@ -103,8 +105,7 @@ public class BusinessAppointmentService {
     public AppointmentView reschedule(UUID partnerId, String subject, UUID id, OffsetDateTime newSlot, UUID specialistId) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
-        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), finalSpecialist, Languages.DEFAULT, false);
+        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), specialistId, Languages.DEFAULT, false);
     }
 
     private void requireSpecialistFree(UUID partnerId, UUID specialistId, AppointmentView current) {

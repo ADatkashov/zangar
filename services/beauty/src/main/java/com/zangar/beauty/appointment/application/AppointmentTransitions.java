@@ -1,15 +1,16 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.domain.AppointmentItem;
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
-import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -32,17 +33,22 @@ class AppointmentTransitions {
 
     AppointmentView reschedule(
             AppointmentScope scope, AppointmentView current, String actorRole, String actorSubject,
-            Instant newSlot, UUID finalSpecialist, String language, boolean includeReason) {
-        AppointmentLifecycle.requireReschedulable(current.status());
-        ServiceContext service = slots.loadBookableService(current.serviceId());
+            Instant newSlot, UUID requestedSpecialist, String language, boolean includeReason) {
+        slots.lockSalon(current.partnerId());
+        // Read again under the lock: an assignment or another reschedule may have finished meanwhile.
+        AppointmentView locked = reads.requiredScoped(scope, language, includeReason);
+        UUID finalSpecialist = requestedSpecialist != null ? requestedSpecialist : locked.specialistId();
+        AppointmentLifecycle.requireReschedulable(locked.status());
+        ZoneId zone = slots.loadVisit(locked.items().stream().map(AppointmentItem::serviceId).toList()).zone();
+        int occupied = locked.durationMinutes() + locked.bufferMinutes();
+        slots.validateSlot(locked.partnerId(), zone, occupied, finalSpecialist, newSlot, locked.id());
+        String to = AppointmentLifecycle.statusAfterReschedule(locked.status());
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);
-        slots.validateSlot(service, finalSpecialist, requested, current.id());
-        String to = AppointmentLifecycle.statusAfterReschedule(current.status());
-        OffsetDateTime slotEnd = requested.plusMinutes(current.durationMinutes() + current.bufferMinutes());
-        if (writes.reschedule(scope, requested, slotEnd, finalSpecialist, current.status(), to) == 0) {
+        if (writes.reschedule(scope, requested, requested.plusMinutes(occupied), finalSpecialist, locked.version(),
+                locked.status(), to) == 0) {
             throw AppointmentLifecycle.invalidState();
         }
-        writes.addEvent(current.id(), actorRole, actorSubject, "reschedule", current.status(), to, requested.toString());
+        writes.addEvent(locked.id(), actorRole, actorSubject, "reschedule", locked.status(), to, requested.toString());
         return reads.requiredScoped(scope, language, includeReason);
     }
 

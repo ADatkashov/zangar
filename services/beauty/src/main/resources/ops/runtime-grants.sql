@@ -15,3 +15,8 @@ GRANT SELECT, INSERT, UPDATE ON service_offer_image TO :runtime_role;
 REVOKE ALL ON flyway_schema_history FROM :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON notification_device, notification_outbox TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON notification_preference TO :runtime_role;
+GRANT SELECT, INSERT ON appointment_item TO :runtime_role;
+GRANT SELECT, INSERT, DELETE ON consumer_favorite_salon TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON appointment_payment TO :runtime_role;
+GRANT SELECT, INSERT ON appointment_payment_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE appointment_payment_event_id_seq TO :runtime_role;
