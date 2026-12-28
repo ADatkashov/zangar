@@ -31,9 +31,10 @@ Local checks by the authors: Beauty 123 tests, 0 failures; 179 repository tests.
 Still needed: `KC_*` and `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` on the Beauty service (until then `pro` stays pending
 and every Control call except `/me` is 403).
 
-## Business app (not merged yet)
+## Business app (merged in PR #1018, dde04d9; not device/DEV-verified)
 
-`packages/zangar_workspaces` and the first Beauty screens in Business, fake backend in tests only; captures in
+`packages/zangar_workspaces` and the first Beauty screens in Business on the real Beauty API, fake backend in tests
+only; captures in
 `docs/evidence/beauty/business/`. Missing: calendar views, admin booking, blocks and breaks, specialist schedule,
 notifications, chat; no APK or DEV check yet.
 

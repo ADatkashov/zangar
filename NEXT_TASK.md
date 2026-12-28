@@ -3,9 +3,18 @@
 ## Beauty multi-service (2026-12-28)
 
 PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; Beauty database applied (run 52284504609, owner permission); Render service not yet planned.
-Next PR carries the Beauty DEV run path, backend stages 1-3 and the `pro` role grant, and `design/beauty/`.
-State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next code stage: workspace
-registry and Beauty screens in the four apps.
+PR #1017 merged (31b943b9): Beauty DEV run path, backend stages 1-3, the `pro` role grant, and `design/beauty/` references.
+Beauty is running on DEV (`zangar-dev-beauty`, see PROGRESS); still needed there: `KC_*` and
+`ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` on the service (until then `pro` stays pending and Control calls except
+`/me` are 403).
+PR #1018 merged (dde04d9, squash of a7756bf7): `packages/zangar_workspaces` and the Business Beauty salon cabinet on
+real Beauty API data. All 27 checks green on the merged head, including required foundation-gate, registry, impact,
+gitleaks and ci-gate (Architecture run 52287254633 attempt 2; iOS run 52287254670 succeeded on attempt 4 after the
+business job was cancelled three times without acquiring a macOS runner). Not device-verified and not signed-in
+DEV-verified yet.
+State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next action: take the
+Business APK built from main dde04d9 and run the signed-in DEV capture of the Beauty cabinet, workspace switcher
+included; then the missing Business calendar views, admin booking, blocks/breaks and specialist schedule.
 
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
