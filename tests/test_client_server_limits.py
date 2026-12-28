@@ -145,6 +145,7 @@ APPS = {
         F("payments/api/client/ClientPaymentMethodController.java", "CreateMethodInput.brand"), ui(4)],
     "apps/zangar_client/lib/payments/payment_returns.dart": [payment_reason],
     "apps/zangar_client/lib/search/search_screen.dart": [catalog_query],
+    "apps/zangar_client/lib/shell/active_order_card.dart": [ui(1)],  # Home shows one active order
     "apps/zangar_client/lib/shell/address_book.dart": [J("addresses/application/AddressService.java", r"MAX_PER_USER = (\d+)")],
     "apps/zangar_client/lib/shell/addresses_screen.dart": [
         F("addresses/application/AddressModels.java", "AddressInput.street"),
