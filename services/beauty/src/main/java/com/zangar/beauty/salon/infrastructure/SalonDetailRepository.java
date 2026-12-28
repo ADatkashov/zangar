@@ -29,7 +29,7 @@ public class SalonDetailRepository {
 
     /** Time zone of an active salon; empty when the salon is not public. */
     public Optional<String> timezone(UUID partnerId) {
-        return jdbc.sql("SELECT timezone FROM partner WHERE id = :id AND active")
+        return jdbc.sql("SELECT timezone FROM partner WHERE id = :id AND active AND suspended_at IS NULL")
                 .param("id", partnerId)
                 .query(String.class)
                 .optional();
@@ -48,7 +48,7 @@ public class SalonDetailRepository {
                         SELECT g.image_key FROM service_offer_image g
                         JOIN service_offer o ON o.id = g.offer_id
                         LEFT JOIN service_category c ON c.id = o.category_id
-                        WHERE o.partner_id = :partner AND g.available AND o.active AND (o.category_id IS NULL OR c.active)
+                        WHERE o.partner_id = :partner AND g.available AND o.active AND o.suspended_at IS NULL AND (o.category_id IS NULL OR c.active)
                         ORDER BY o.created_at, g.sort_order, g.id LIMIT :limit
                         """)
                 .param("partner", partnerId)
@@ -68,7 +68,7 @@ public class SalonDetailRepository {
                                (SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
                                 ORDER BY g.sort_order, g.id LIMIT 1) AS image_key
                         FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
-                        WHERE o.partner_id = :partner AND o.active AND (o.category_id IS NULL OR c.active)
+                        WHERE o.partner_id = :partner AND o.active AND o.suspended_at IS NULL AND (o.category_id IS NULL OR c.active)
                         ORDER BY c.sort_order NULLS LAST, o.title_ru, o.id
                         """)
                 .param("partner", partnerId)

@@ -110,6 +110,16 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on specialist history sequences';
   END IF;
 
+  IF NOT has_table_privilege(app, 'control_operator', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'control_operator', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'control_audit_log', 'SELECT,INSERT') OR
+     has_any_column_privilege(app, 'control_audit_log', 'UPDATE') OR
+     has_table_privilege(app, 'control_audit_log', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_sequence_privilege(app, 'control_audit_log_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'control_audit_log_id_seq', 'SELECT,UPDATE') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on control tables';
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';

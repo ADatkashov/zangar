@@ -7,7 +7,7 @@ Independent Spring Boot business backend for the Beauty product.
 - Runtime never migrates the database
 - JWT is validated locally against OIDC issuer/JWKS
 - OpenAPI contract: `api/openapi.yaml`
-- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history)
+- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation)
 
 ## Run tests
 
@@ -38,6 +38,13 @@ Implemented: seeded Beauty categories, authenticated catalog reads, Control part
 - `PUT /api/v1/partner/me` edits name, address and location (not city or timezone); `PUT /api/v1/partner/specialists/{id}` renames, deactivates or reactivates.
 - Time off and deactivation are refused with `409 has_active_bookings` while a live booking needs the specialist.
 - Appointment status changes accept an optional `?expectedVersion=`; a stale value gives `409 stale_version`.
+
+## Control: operators, audit, moderation
+
+- ADR-016 in Beauty's own database. Every `/api/v1/control/*` call needs the realm role `control`, the audience `zangar-control-api` and, except `GET /control/me`, an operator permission. `super_admin` has all; `catalog`: `CATALOG_WRITE` (register salons, moderate) and `ORDERS_READ`; `analyst`: `ANALYTICS_READ` (dashboard) and `ORDERS_READ`; `support`, `finance`: `ORDERS_READ`.
+- **Bootstrap:** no operator is seeded, so by default every Control call except `/me` answers 403. Set `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (comma-separated Keycloak `sub` values; deployment configuration, never Git) on the service; those subjects then assign others through `/control/admins`. Home Services assignments are not read.
+- Every Control write is recorded in `control_audit_log` (append-only) in the same transaction; `GET /control/audit-log`.
+- **Moderation:** `POST /control/{partners|specialists|services}/{id}/suspend` (reason required) and `/restore`. A suspended salon or service leaves every public and catalog read and takes no new booking or reschedule; a suspended specialist is `restricted` (ADR-011: no bookings, Pro API answers `account_restricted`). Existing bookings stay visible and the salon can still manage them.
 
 ## Not implemented
 

@@ -23,3 +23,6 @@ GRANT SELECT, INSERT, DELETE ON consumer_favorite_salon TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON appointment_payment TO :runtime_role;
 GRANT SELECT, INSERT ON appointment_payment_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE appointment_payment_event_id_seq TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
+GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
+GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;

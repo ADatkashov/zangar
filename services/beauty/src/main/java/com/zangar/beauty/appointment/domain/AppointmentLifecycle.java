@@ -16,6 +16,8 @@ public final class AppointmentLifecycle {
 
     private AppointmentLifecycle() {}
 
+    public static Set<String> statuses() { return STATUSES; }
+
     /** Optional status filter of the appointment lists. */
     public static String checkedStatus(String status) {
         if (status == null || status.isBlank()) return null;

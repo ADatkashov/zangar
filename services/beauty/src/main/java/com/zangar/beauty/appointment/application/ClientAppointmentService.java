@@ -65,6 +65,7 @@ public class ClientAppointmentService {
         slots.lockSalon(visit.partnerId());
         existing = reads.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
+        visit = slots.loadVisit(request.serviceIds()); // a service or salon may have been suspended before the lock
 
         slots.validateSlot(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(),
                 request.slotStart().toInstant(), null);

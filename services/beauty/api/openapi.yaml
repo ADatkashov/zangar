@@ -1139,6 +1139,125 @@ paths:
           description: appointment_not_found
         "409":
           description: invalid_state
+  /api/v1/control/me:
+    get:
+      operationId: beautyControlMe
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/admins:
+    get:
+      operationId: beautyControlAdmins
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+    post:
+      operationId: beautyControlAdminInvite
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/admins/{subject}/role:
+    put:
+      operationId: beautyControlAdminRole
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/admins/{subject}/deactivate:
+    post:
+      operationId: beautyControlAdminDeactivate
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/admins/{subject}/activate:
+    post:
+      operationId: beautyControlAdminActivate
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/audit-log:
+    get:
+      operationId: beautyControlAuditLog
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/partners/{id}:
+    get:
+      operationId: beautyControlPartner
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/summary:
+    get:
+      operationId: beautyControlSummary
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/partners/{id}/suspend:
+    post:
+      operationId: beautyControlPartnerSuspend
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/partners/{id}/restore:
+    post:
+      operationId: beautyControlPartnerRestore
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/specialists/{id}/suspend:
+    post:
+      operationId: beautyControlSpecialistSuspend
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/specialists/{id}/restore:
+    post:
+      operationId: beautyControlSpecialistRestore
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/services/{id}/suspend:
+    post:
+      operationId: beautyControlServiceSuspend
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
+  /api/v1/control/services/{id}/restore:
+    post:
+      operationId: beautyControlServiceRestore
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Control operation
 components:
   securitySchemes:
     bearerAuth:

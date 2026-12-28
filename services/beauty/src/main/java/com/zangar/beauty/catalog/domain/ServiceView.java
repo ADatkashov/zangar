@@ -21,4 +21,5 @@ public record ServiceView(
         String currency,
         int durationMinutes,
         int bufferMinutes,
-        boolean active) {}
+        boolean active,
+        boolean suspended) {}
