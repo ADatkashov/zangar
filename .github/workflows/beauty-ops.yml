@@ -1,0 +1,20 @@
+name: Beauty Ops
+# No cloud calls: replays the order of the Beauty DB workflow on a throwaway PostgreSQL 16 with the real service image.
+on:
+  push:
+    branches: [main]
+    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/resources/**', '.github/workflows/beauty-ops.yml']
+  pull_request:
+    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/resources/**', '.github/workflows/beauty-ops.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  db-privileges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t zangar-beauty:ops services/beauty
+      - name: Runtime role is least-privilege
+        run: infrastructure/scripts/beauty-ci-db-privileges.sh zangar-beauty:ops
