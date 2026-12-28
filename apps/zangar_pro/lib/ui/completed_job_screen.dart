@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_chat.dart';
 import 'job_payment_card.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
@@ -240,14 +241,14 @@ class _CompletedJobScreenState extends State<CompletedJobScreen> {
               ),
             ),
           ),
-          // Below the two actions of ref 55, which keeps its composition; right after completion
-          // the client has not confirmed yet, so nothing here needs the specialist.
+          // Below the two actions of ref 55, which keeps its composition: nothing here needs the specialist yet.
           const SizedBox(height: ZSpace.md),
           JobPaymentCard(
             api: widget.api,
             job: job,
             onLoaded: (p) => setState(() => _serverTotal = p.amountTenge),
           ),
+          JobChatEntry(api: widget.api, job: job),
         ],
       ),
     );

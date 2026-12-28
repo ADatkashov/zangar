@@ -1,16 +1,26 @@
 # Next task
 
+## Order chat client ↔ specialist, 2026-12-27
+- Branch `claude/magical-ritchie-yxrgb6`: V84, Home Services `orderchat`, `packages/zangar_chat` (Client, Pro), Control read-only view (`CHAT_REVIEW`, case and audit). See [plan and contract](docs/engineering/chat/ORDER_CHAT.md), ADR-022.
+- Local evidence and open checks: readiness table in the plan. Screenshots (test fixtures): `docs/client/chat/`.
+- Merged as `16b93d4e` (#1014). DEV: image `sha256:cb4c715fbc652d02c94bc559819295e16d20d88d76cd543558a41876815bfe68`, migrate run 52166447578 (V84), deploy 52166637235, smoke 52167211585, all green (the smoke does not exercise the chat).
+- DEV APKs from `16b93d4e` given to the owner: Client 52165770091, Business 52165769983, Pro 52165770047, Control 52165769993 (its emulator smoke failed when the emulator dropped; re-run once).
+- Not Production Ready. Next: owner's two-device check; Control Web on `deploy/control-dev` does not have the chat view yet (needs the owner's go-ahead).
+- Found, not changed: the Pro job screen cuts off «Открыть навигатор» and «Позвонить» at 400 dp.
+
 ## Realtime (WebSocket/STOMP) for Home Services, 2026-12-27
 - PR #999, branch `claude/magical-ritchie-yxrgb6`: backend (V83, `/ws`, replay, specialist location), `packages/zangar_realtime`, wiring of all four apps, Control BFF relay. See [plan](docs/engineering/realtime/PLAN.md), [runbook](docs/engineering/realtime/README.md), ADR-021.
 - Local evidence: Home Services 493 tests, package 12, Client 491, Business 288, Pro 384, Control 430, BFF 18; quality gates and `tests/` green. CI result: see the PR.
 - Merged as `b72dca9` (#999); smoke and logging follow-ups #1002, #1003, #1004, #1006.
 - DEV: V83 migrated, Home Services deployed, realtime smoke 52132810495 passed; all four Android apps signed in and opened a socket. Runs, digests and limits: stage 5 in the plan.
 - Not Production Ready. Not verified: live refresh seen between two apps on screen, Control Web, location UI screenshots, physical devices and GPS.
-- Next: redeploy the Control BFF (Render `zangar-control-dev` deploys by hand from `deploy/control-dev`, last moved 2026-12-17; needs the owner's or the Control lane's go-ahead), then check Control Web; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
+- Control Web redeployed with the owner's go-ahead: main merged into `deploy/control-dev` (`053558a6`, same tree as main `669f2bbe`), Render deploy `dep-dcokagrtqb8s7383qiig` live. Checked: page 200, sign-in redirects to Identity, `/ws` and `/control/session` 401 without a session. Signed-in web not checked.
+- DEV APKs from main `8613c4b` given to the owner for a phone check: Client 52139936443, Business 52139936360, Pro 52139936514, Control 52139936352.
+- Next: owner's phone results; drive one order through the Pro app (`verify_pro_lifecycle`) with the Client open and capture the location card.
 
 ## Mobile device integration
 
-Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 40 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. Repeat verify_device after merging the Android inbox fix.
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 45 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. #1001 merged as 8613c4b. Repeat verify_device on these APKs and run client_tour=recovery on the synthetic Client account after the capture workflow lands.
 
 See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
 

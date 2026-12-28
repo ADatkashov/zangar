@@ -33,6 +33,7 @@ import 'job_action_bar.dart';
 import 'job_payment_card.dart';
 import 'estimate_detail_live.dart';
 import 'job_call_dialog.dart';
+import 'job_chat.dart';
 import 'job_gone_view.dart';
 import 'job_snapshot.dart';
 import 'location_sharing_card.dart';
@@ -449,6 +450,7 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
+          JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),

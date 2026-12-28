@@ -36,6 +36,8 @@ dependencies:
     path: ../../packages/zangar_app_lock
   zangar_calendar:
     path: ../../packages/zangar_calendar
+  zangar_chat:
+    path: ../../packages/zangar_chat
   zangar_device:
     path: ../../packages/zangar_device
   zangar_design:

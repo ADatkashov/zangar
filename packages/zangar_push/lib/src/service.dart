@@ -48,6 +48,10 @@ class PushService {
 
   /// A message arrived in the foreground: refresh the notification feed and the unread count from the server.
   void Function(PushMessage message)? onForeground;
+
+  /// Returns true when a foreground notification would only repeat what is already on the screen (the chat of that
+  /// order). The system notification is not shown then; [onForeground] still runs.
+  bool Function(PushMessage message)? suppressForeground;
   final bool enabled;
   final Duration revokeTimeout;
 
@@ -255,7 +259,7 @@ class PushService {
 
   void _foreground(PushMessage m) {
     if (!_signedIn || !_shown.add(m.eventId)) return;
-    unawaited(transport.showForeground(m).catchError((Object _) {}));
+    if (!(suppressForeground?.call(m) ?? false)) unawaited(transport.showForeground(m).catchError((Object _) {}));
     onForeground?.call(m);
   }
 

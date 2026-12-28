@@ -7,6 +7,7 @@ import 'package:zangar_control/order_actions/order_actions_api.dart';
 import 'package:zangar_control/support/support_sla_api.dart';
 import 'package:zangar_control/ui/order_action_dialogs.dart';
 import 'package:zangar_control/ui/order_actions_bar.dart';
+import 'package:zangar_control/order_actions/order_chat_api.dart';
 import 'package:zangar_control/ui/order_communications_tab.dart';
 import 'package:zangar_control/ui/support_queue_screen.dart';
 import 'package:zangar_control/ui/support_triage.dart';
@@ -323,4 +324,35 @@ void main() {
       expect(find.byKey(const Key('comm-forbidden')), findsOneWidget);
     },
   );
+
+  testWidgets('private chat: only with CHAT_REVIEW, fetched on request, says why when there is no case', (t) async {
+    final api = FakeChat();
+    await pump(t, OrderCommunicationsTab(orderId: 'o1', api: api), acc: access({Perm.ordersRead}));
+    expect(find.byKey(const Key('order-chat-review')), findsNothing);
+    await pump(t, OrderCommunicationsTab(orderId: 'o1', api: api), acc: access({Perm.ordersRead, Perm.chatReview}));
+    expect(api.reads, 0, reason: 'every read is audited: nothing is fetched by opening the tab');
+    api.noCase = true;
+    await t.tap(find.byKey(const Key('chat-review-open')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('chat-review-error')), findsOneWidget);
+    api.noCase = false;
+    await t.tap(find.byKey(const Key('chat-review-open')));
+    await t.pumpAndSettle();
+    expect(find.text('Подъезд 2'), findsOneWidget);
+  });
+}
+
+class FakeChat extends FakeActions implements OrderChatReviewApi {
+  int reads = 0;
+  bool noCase = false;
+
+  @override
+  Future<OrderChatPage> chat(String orderId, {int? before}) async {
+    reads++;
+    if (noCase) throw const ControlApiException(403, 'no_case');
+    return (
+      messages: [(seq: 1, fromClient: true, body: 'Подъезд 2', at: DateTime.utc(2026, 1, 1))],
+      hasMore: false,
+    );
+  }
 }

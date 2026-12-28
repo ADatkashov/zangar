@@ -16,6 +16,7 @@ import 'auth/auth_controller.dart';
 import 'auth/keystore_store.dart';
 import 'auth/web_auth_browser.dart';
 import 'config.dart';
+import 'orders/chat_services.dart';
 import 'realtime/realtime_client.dart';
 import 'shell/address_book.dart';
 import 'shell/app_settings.dart';
@@ -66,7 +67,8 @@ Future<void> main() async {
   final lock = AppLock(session: session, store: store);
   await lock.start();
   final realtime = createRealtimeClient(serviceUrl: AppConfig.homeServicesUrl, session: session, lock: lock);
-  runApp(ZangarApp(lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support, realtime: realtime));
+  final chat = clientChatServices(serviceUrl: AppConfig.homeServicesUrl, session: session, store: store);
+  runApp(ZangarApp(chat: chat, lock: lock, maps: maps, controller: controller, catalog: backend, api: backend, settings: settings, addresses: addresses, profile: profile, notifications: notifications, push: push, support: support, realtime: realtime));
   await lock.whenUnlocked();
   await diag.measure(obs.Operation.auth, () => controller.bootstrap()); // restores the Keystore session without network
 }
