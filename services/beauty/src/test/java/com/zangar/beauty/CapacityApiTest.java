@@ -103,7 +103,7 @@ class CapacityApiTest extends BookingTestBase {
         String second = book("consumer-1", cut, null, slot("12:00"));
         mvc.perform(post("/api/v1/consumer/appointments/" + second + "/reschedule").with(as("consumer-1", "consumer"))
                         .contentType("application/json").content("{\"slotStart\":\"" + slot("10:00") + "\"}"))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("slot_taken"));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("consumer_time_conflict"));
     }
 
     @Test

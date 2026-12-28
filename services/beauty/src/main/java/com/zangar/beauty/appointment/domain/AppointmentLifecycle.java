@@ -44,6 +44,15 @@ public final class AppointmentLifecycle {
         }
     }
 
+    /** A client that states the version it saw must not overwrite a later change. */
+    public static void requireVersion(int current, Integer expected) {
+        if (expected != null && expected != current) throw staleVersion();
+    }
+
+    public static ApiException staleVersion() {
+        return new ApiException(HttpStatus.CONFLICT, "stale_version", "The appointment has changed; reload it and try again");
+    }
+
     public static ApiException invalidState() {
         return new ApiException(HttpStatus.CONFLICT, "invalid_state", "Appointment cannot perform this action in its current status");
     }

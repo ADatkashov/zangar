@@ -341,6 +341,13 @@ paths:
   /api/v1/consumer/appointments/{id}/cancel:
     post:
       operationId: beautyConsumerAppointmentCancel
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -349,6 +356,13 @@ paths:
   /api/v1/consumer/appointments/{id}/reschedule:
     post:
       operationId: beautyConsumerAppointmentReschedule
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -375,6 +389,13 @@ paths:
   /api/v1/partner/appointments/{id}/confirm:
     post:
       operationId: beautyPartnerAppointmentConfirm
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -383,6 +404,13 @@ paths:
   /api/v1/partner/appointments/{id}/decline:
     post:
       operationId: beautyPartnerAppointmentDecline
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -391,6 +419,13 @@ paths:
   /api/v1/partner/appointments/{id}/assign:
     post:
       operationId: beautyPartnerAppointmentAssign
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -399,6 +434,13 @@ paths:
   /api/v1/partner/appointments/{id}/cancel:
     post:
       operationId: beautyPartnerAppointmentCancel
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -407,6 +449,13 @@ paths:
   /api/v1/partner/appointments/{id}/start:
     post:
       operationId: beautyPartnerAppointmentStart
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -415,6 +464,13 @@ paths:
   /api/v1/partner/appointments/{id}/complete:
     post:
       operationId: beautyPartnerAppointmentComplete
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -423,6 +479,13 @@ paths:
   /api/v1/partner/appointments/{id}/no-show:
     post:
       operationId: beautyPartnerAppointmentNoShow
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -431,6 +494,13 @@ paths:
   /api/v1/partner/appointments/{id}/reschedule:
     post:
       operationId: beautyPartnerAppointmentReschedule
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -457,6 +527,13 @@ paths:
   /api/v1/pro/appointments/{id}/accept:
     post:
       operationId: beautyProAppointmentAccept
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -465,12 +542,26 @@ paths:
   /api/v1/pro/appointments/{id}/decline:
     post:
       operationId: beautyProAppointmentDecline
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       responses:
         "200":
           description: Appointment returned to confirmed
   /api/v1/pro/appointments/{id}/start:
     post:
       operationId: beautyProAppointmentStart
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:
@@ -479,6 +570,13 @@ paths:
   /api/v1/pro/appointments/{id}/complete:
     post:
       operationId: beautyProAppointmentComplete
+      parameters:
+        - name: expectedVersion
+          in: query
+          required: false
+          description: Appointment version the client saw; 409 stale_version if it has changed since
+          schema:
+            type: integer
       security:
         - bearerAuth: []
       responses:

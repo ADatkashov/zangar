@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -47,25 +48,29 @@ public class ProAppointmentController {
 
     @PostMapping("/api/v1/pro/appointments/{id}/accept")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    AppointmentView accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.accept(tenants.specialistOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.accept(tenants.specialistOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/pro/appointments/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    AppointmentView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.decline(tenants.specialistOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.decline(tenants.specialistOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/pro/appointments/{id}/start")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    AppointmentView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.start(tenants.specialistOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.start(tenants.specialistOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/pro/appointments/{id}/complete")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    AppointmentView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.complete(tenants.specialistOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.complete(tenants.specialistOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 }

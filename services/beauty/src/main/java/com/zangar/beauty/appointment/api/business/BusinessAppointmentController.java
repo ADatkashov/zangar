@@ -81,15 +81,17 @@ public class BusinessAppointmentController {
     AppointmentView confirm(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @RequestBody(required = false) ConfirmRequest body) {
         TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
-        return appointments.confirm(partner.id(), jwt.getSubject(), id, body == null ? null : body.specialistId());
+        return appointments.confirm(partner.id(), jwt.getSubject(), id, body == null ? null : body.specialistId(), expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/decline")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    AppointmentView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.decline(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView decline(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.decline(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/assign")
@@ -97,32 +99,37 @@ public class BusinessAppointmentController {
     AppointmentView assign(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @Valid @RequestBody AssignRequest body) {
-        return appointments.assign(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.specialistId());
+        return appointments.assign(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.specialistId(), expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/cancel")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    AppointmentView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.cancel(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.cancel(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/start")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    AppointmentView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.start(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.start(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/complete")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    AppointmentView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.complete(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.complete(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/no-show")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    AppointmentView noShow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return appointments.noShow(tenants.partnerOf(jwt).id(), jwt.getSubject(), id);
+    AppointmentView noShow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion) {
+        return appointments.noShow(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/reschedule")
@@ -130,8 +137,9 @@ public class BusinessAppointmentController {
     AppointmentView reschedule(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @Valid @RequestBody RescheduleRequest body) {
-        return appointments.reschedule(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.slotStart(), body.specialistId());
+        return appointments.reschedule(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.slotStart(), body.specialistId(), expectedVersion);
     }
 
     @PostMapping("/api/v1/partner/specialists/{specialistId}/time-off")

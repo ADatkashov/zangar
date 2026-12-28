@@ -8,6 +8,7 @@ import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
+import com.zangar.beauty.web.ApiException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -33,10 +34,11 @@ class AppointmentTransitions {
 
     AppointmentView reschedule(
             AppointmentScope scope, AppointmentView current, String actorRole, String actorSubject,
-            Instant newSlot, UUID requestedSpecialist, String language, boolean includeReason) {
+            Instant newSlot, UUID requestedSpecialist, String language, boolean includeReason, Integer expectedVersion) {
         slots.lockSalon(current.partnerId());
         // Read again under the lock: an assignment or another reschedule may have finished meanwhile.
         AppointmentView locked = reads.requiredScoped(scope, language, includeReason);
+        AppointmentLifecycle.requireVersion(locked.version(), expectedVersion);
         UUID finalSpecialist = requestedSpecialist != null ? requestedSpecialist : locked.specialistId();
         AppointmentLifecycle.requireReschedulable(locked.status());
         ZoneId zone = slots.loadVisit(locked.items().stream().map(AppointmentItem::serviceId).toList()).zone();
@@ -46,29 +48,37 @@ class AppointmentTransitions {
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);
         if (writes.reschedule(scope, requested, requested.plusMinutes(occupied), finalSpecialist, locked.version(),
                 locked.status(), to) == 0) {
-            throw AppointmentLifecycle.invalidState();
+            throw lost(expectedVersion);
         }
         writes.addEvent(locked.id(), actorRole, actorSubject, "reschedule", locked.status(), to, requested.toString());
         return reads.requiredScoped(scope, language, includeReason);
     }
 
     /** A plain business or specialist action: no specialist change, no consumer reason. */
-    AppointmentView apply(AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String actorSubject) {
-        return apply(scope, current, transition, transition.to(), actorSubject, null, null, false, Languages.DEFAULT, false);
+    AppointmentView apply(AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String actorSubject,
+                          Integer expectedVersion) {
+        return apply(scope, current, transition, transition.to(), actorSubject, null, null, false, Languages.DEFAULT, false,
+                expectedVersion);
     }
 
     AppointmentView apply(
             AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String to,
             String actorSubject, UUID specialistId, String consumerReason, boolean setConsumerReason,
-            String language, boolean includeReason) {
+            String language, boolean includeReason, Integer expectedVersion) {
+        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
         if (!transition.allows(current.status())) throw AppointmentLifecycle.invalidState();
         String actorRole = transition.actorRole();
         if (writes.changeStatus(scope, transition.from(), to, specialistId, transition.clearsSpecialist(),
-                consumerReason, setConsumerReason, actorRole) == 0) {
-            throw AppointmentLifecycle.invalidState();
+                consumerReason, setConsumerReason, actorRole, expectedVersion) == 0) {
+            throw lost(expectedVersion);
         }
         writes.addEvent(current.id(), actorRole, actorSubject, transition.action(), current.status(), to,
                 setConsumerReason ? consumerReason : null);
         return reads.requiredScoped(scope, language, includeReason);
+    }
+
+    /** A guarded update matched nothing because another change won the race. */
+    private static ApiException lost(Integer expectedVersion) {
+        return expectedVersion == null ? AppointmentLifecycle.invalidState() : AppointmentLifecycle.staleVersion();
     }
 }
