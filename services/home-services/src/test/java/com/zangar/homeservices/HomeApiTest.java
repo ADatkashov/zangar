@@ -167,6 +167,11 @@ class HomeApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(consumerIn(city), "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as("biz-" + BookingApiTest.uid(), "business"))).andExpect(status().isForbidden());
+        // the documented lang query parameter localizes the list
+        jdbc.sql("UPDATE service_offer SET title_kk = 'Қазақша атау' WHERE id = CAST(:id AS uuid)").param("id", newer).update();
+        var kk = mvc.perform(get("/api/v1/me/favorites").param("lang", "kk").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(kk).contains("Қазақша атау");
         // a deactivated favourite drops out of the list instead of opening a 404 details screen
         jdbc.sql("UPDATE service_offer SET active = false WHERE id = CAST(:id AS uuid)").param("id", older).update();
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())

@@ -28,8 +28,8 @@ class FavoriteController {
     @GetMapping("/me/favorites")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<ServiceItem> favorites(@AuthenticationPrincipal Jwt jwt,
-                                                         @RequestParam(defaultValue = "ru") String langParam) {
-        return favorites.favorites(jwt.getSubject(), langParam);
+                                                         @RequestParam(defaultValue = "ru") String lang) {
+        return favorites.favorites(jwt.getSubject(), lang);
     }
 
     /** Idempotent: marking an already favourite service again is a no-op. Only active services can be added. */

@@ -135,7 +135,8 @@ public class ClientOrderService {
                 cancelled ? OrdersRepository.iso(r.cancelledAt()) : null, "cancelled".equals(r.status()) ? r.cancelReason() : null,
                 r.specialistName() == null ? null : PublicName.of(r.specialistName()),
                 r.reviewRating() == null ? null : new ReviewBrief(r.reviewRating(), Boolean.TRUE.equals(r.reviewPublished())), stages(r.status()),
-                "pending".equals(r.status()) ? OrdersRepository.iso(r.decisionDeadline()) : null, r.autoDeclined());
+                "pending".equals(r.status()) ? OrdersRepository.iso(r.decisionDeadline()) : null, r.autoDeclined(),
+                r.paymentState(), r.unreadChatMessages());
     }
 
     // ---- detail -------------------------------------------------------------------------------------------------------

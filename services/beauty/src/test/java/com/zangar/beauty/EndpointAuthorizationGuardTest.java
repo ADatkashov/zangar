@@ -15,6 +15,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -51,6 +52,15 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
                 continue;
             }
             String rule = pre.value().strip();
+            boolean publicPath = info.getPathPatternsCondition().getPatternValues().stream().allMatch(p -> p.startsWith("/api/v1/public/"));
+            if (publicPath || "permitAll()".equals(rule)) {
+                // Anonymous access exists only as reads under /api/v1/public/.
+                if (!publicPath || !"permitAll()".equals(rule)
+                        || !info.getMethodsCondition().getMethods().equals(Set.of(RequestMethod.GET))) {
+                    offenders.add(where + " is not a public read: " + rule);
+                }
+                continue;
+            }
             Matcher single = AUTHORITY.matcher(rule);
             Matcher any = ANY_AUTHORITY.matcher(rule);
             boolean ok;

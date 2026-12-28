@@ -143,3 +143,6 @@ GRANT SELECT, INSERT, UPDATE ON order_chat_receipt TO :runtime_role;
 GRANT USAGE ON SEQUENCE order_chat_message_seq_seq TO :runtime_role;
 -- Specialist location on the way (V83): the latest point only, removed when the trip ends or sharing stops.
 GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_location TO :runtime_role;
+-- Verticals of the super app: Control edits the seeded rows (no new codes, no deletes) and replaces their city list.
+GRANT SELECT, UPDATE ON vertical TO :runtime_role;
+GRANT SELECT, INSERT, DELETE ON vertical_city TO :runtime_role;

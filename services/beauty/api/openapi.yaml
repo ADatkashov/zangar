@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Beauty API
-  version: 0.6.0
-  description: Independent Beauty catalog and tenant foundation.
+  version: 0.7.0
+  description: Independent Beauty catalog, salons, booking and direct payment. /api/v1/public reads need no account.
 servers:
   - url: /
 paths:
@@ -139,6 +139,34 @@ paths:
       operationId: beautyCatalogSlots
       security:
         - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          description: Salon-local date
+          schema:
+            type: string
+        - name: specialistId
+          in: query
+          required: false
+          description: Chosen master; omit for any master
+          schema:
+            type: string
+        - name: serviceIds
+          in: query
+          required: false
+          description: All services of the visit including the one in the path; up to 10
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
       responses:
         "200":
           description: Duration-aware slots for one date
@@ -154,9 +182,36 @@ paths:
       operationId: beautyConsumerAppointmentCreate
       security:
         - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: 8..64 characters
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotStart]
+              properties:
+                serviceId: {type: string, format: uuid, description: One service; send this or serviceIds}
+                serviceIds: {type: array, maxItems: 10, items: {type: string, format: uuid}}
+                specialistId: {type: string, format: uuid}
+                slotStart: {type: string, format: date-time}
       responses:
         "201":
-          description: Created appointment
+          description: "Created appointment. Appointment responses also carry addressText, latitude, longitude, items[{serviceId, title, priceType, priceFromTenge, durationMinutes, bufferMinutes}], paymentStatus, paymentMethod and reviewed; price and duration are server sums"
+        "400":
+          description: validation_failed or idempotency_key_required
+        "404":
+          description: service_not_found
+        "409":
+          description: slot_taken or specialist_not_available
+        "422":
+          description: invalid_slot, services_from_different_salons, visit_too_long or idempotency_key_reused
   /api/v1/consumer/appointments/{id}:
     get:
       operationId: beautyConsumerAppointment
@@ -556,6 +611,320 @@ paths:
       responses:
         "204":
           description: Partner logo confirmed
+  /api/v1/public/categories:
+    get:
+      operationId: beautyPublicCategories
+      security: []
+      parameters:
+        - name: lang
+          in: query
+          required: false
+          description: ru (default), kk or en
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active categories {id, code, title, sortOrder}
+  /api/v1/public/salons:
+    get:
+      operationId: beautyPublicSalons
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: false
+          description: City slug, default almaty
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: Category
+          schema:
+            type: string
+        - name: query
+          in: query
+          required: false
+          description: Salon, master or service text, up to 120 characters
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: rating (default), name or distance (needs lat and lon)
+          schema:
+            type: string
+        - name: lat
+          in: query
+          required: false
+          description: Latitude
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: false
+          description: Longitude
+          schema:
+            type: number
+        - name: availableToday
+          in: query
+          required: false
+          description: Only salons with a free slot today
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page
+          schema:
+            type: integer
+        - name: size
+          in: query
+          required: false
+          description: Page size, 1..50, default 20
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "{city, total, hasNext, items[{id, name, city, addressText, latitude, longitude, logoUrl, photoUrl, ratingAverage, ratingCount, minPriceTenge, categoryCodes, distanceMeters}]}; unknown values are null"
+        "400":
+          description: validation_failed
+  /api/v1/public/salons/{id}:
+    get:
+      operationId: beautyPublicSalon
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+        - name: lang
+          in: query
+          required: false
+          description: ru (default), kk or en
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{salon (list item), timezone, workingHours[{weekday, startTime, endTime}], gallery[url], services[{id, categoryId, categoryCode, title, description, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes, imageUrl}], specialists[{id, name, photoUrl}]}"
+        "404":
+          description: salon_not_found
+  /api/v1/public/salons/{id}/reviews:
+    get:
+      operationId: beautyPublicSalonReviews
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+        - name: lang
+          in: query
+          required: false
+          description: ru (default), kk or en
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page
+          schema:
+            type: integer
+        - name: size
+          in: query
+          required: false
+          description: Page size, 1..50, default 20
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "{ratingAverage, total, hasNext, items[{id, rating, punctual, quality, tidy, comment, serviceTitle, specialistName, createdOn}]}; published reviews only, no author"
+        "404":
+          description: salon_not_found
+  /api/v1/consumer/favorites/salons:
+    get:
+      operationId: beautyConsumerFavoriteSalons
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Own favorite salons as salon list items, newest first
+  /api/v1/consumer/favorites/salons/{id}:
+    put:
+      operationId: beautyConsumerFavoriteSalonAdd
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Saved (idempotent)
+        "404":
+          description: salon_not_found
+    delete:
+      operationId: beautyConsumerFavoriteSalonRemove
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed (idempotent)
+  /api/v1/consumer/appointments/{id}/payment:
+    get:
+      operationId: beautyConsumerPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{appointmentId, status (not_selected, created, processing, succeeded, disputed), method, amountTenge, commissionTenge (0), currency, priceType, claimedAt, confirmedAt, rejectedAt, rejectionReason, history[{action, actorRole, method, amountTenge, reason, at}]}"
+        "404":
+          description: appointment_not_found
+    put:
+      operationId: beautyConsumerPaymentMethod
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: {type: string, enum: [cash, transfer, partner_qr]}
+      responses:
+        "200":
+          description: "{appointmentId, status (not_selected, created, processing, succeeded, disputed), method, amountTenge, commissionTenge (0), currency, priceType, claimedAt, confirmedAt, rejectedAt, rejectionReason, history[{action, actorRole, method, amountTenge, reason, at}]}"
+        "400":
+          description: payment_method_unavailable
+        "404":
+          description: appointment_not_found
+        "409":
+          description: invalid_state
+  /api/v1/consumer/appointments/{id}/payment/claim:
+    post:
+      operationId: beautyConsumerPaymentClaim
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claimed (processing); a claim is not a payment
+        "404":
+          description: appointment_not_found
+        "409":
+          description: invalid_state or payment_method_required
+  /api/v1/partner/appointments/{id}/payment:
+    get:
+      operationId: beautyPartnerPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{appointmentId, status (not_selected, created, processing, succeeded, disputed), method, amountTenge, commissionTenge (0), currency, priceType, claimedAt, confirmedAt, rejectedAt, rejectionReason, history[{action, actorRole, method, amountTenge, reason, at}]}"
+        "404":
+          description: appointment_not_found
+  /api/v1/partner/appointments/{id}/payment/confirm:
+    post:
+      operationId: beautyPartnerPaymentConfirm
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountTenge]
+              properties:
+                amountTenge: {type: integer, minimum: 0}
+                method: {type: string, enum: [cash, transfer, partner_qr]}
+      responses:
+        "200":
+          description: Confirmed by the salon (succeeded)
+        "403":
+          description: self_confirmation
+        "404":
+          description: appointment_not_found
+        "409":
+          description: amount_mismatch or invalid_state
+  /api/v1/partner/appointments/{id}/payment/reject:
+    post:
+      operationId: beautyPartnerPaymentReject
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, maxLength: 300}
+      responses:
+        "200":
+          description: Rejected claim (disputed)
+        "404":
+          description: appointment_not_found
+        "409":
+          description: invalid_state
 components:
   securitySchemes:
     bearerAuth:

@@ -3,9 +3,9 @@ package com.zangar.beauty.appointment.infrastructure;
 import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.domain.SpecialistCandidate;
 import com.zangar.beauty.appointment.domain.WorkingWindow;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,8 +14,6 @@ import org.springframework.stereotype.Repository;
 /** Reads behind slot availability. */
 @Repository
 public class SlotRepository {
-    private static final String LIVE_STATUSES = "'pending','confirmed','assigned','accepted','in_progress'";
-
     private final JdbcClient jdbc;
 
     SlotRepository(JdbcClient jdbc) {
@@ -52,19 +50,12 @@ public class SlotRepository {
 
     public Optional<SpecialistCandidate> findSpecialist(UUID partnerId, UUID specialistId) {
         return jdbc.sql(
-                        "SELECT id, name, active, available FROM specialist WHERE id = :id AND partner_id = :partner")
+                        "SELECT id, name, active, available AND NOT restricted AS available FROM specialist WHERE id = :id AND partner_id = :partner")
                 .param("id", specialistId)
                 .param("partner", partnerId)
                 .query((rs, i) -> new SpecialistCandidate(
                         rs.getObject("id", UUID.class), rs.getString("name"), rs.getBoolean("active"), rs.getBoolean("available")))
                 .optional();
-    }
-
-    public List<UUID> availableSpecialistIds(UUID partnerId) {
-        return jdbc.sql("SELECT id FROM specialist WHERE partner_id = :partner AND active AND available ORDER BY name, id")
-                .param("partner", partnerId)
-                .query(UUID.class)
-                .list();
     }
 
     public Optional<WorkingWindow> window(UUID partnerId, int weekday) {
@@ -75,48 +66,26 @@ public class SlotRepository {
                 .optional();
     }
 
-    public long overlappingAppointments(UUID partnerId, Instant start, Instant end, UUID excludeAppointmentId) {
-        return jdbc.sql("""
-                        SELECT count(*) FROM appointment_request
-                        WHERE partner_id = :partner AND status IN (%s)
-                          AND (CAST(:exclude AS uuid) IS NULL OR id <> :exclude)
-                          AND slot_start < :end AND :start < slot_end
-                        """.formatted(LIVE_STATUSES))
-                .param("partner", partnerId)
-                .param("exclude", excludeAppointmentId)
-                .param("start", start.atOffset(ZoneOffset.UTC))
-                .param("end", end.atOffset(ZoneOffset.UTC))
-                .query(Long.class)
-                .single();
+    /** Weekly working windows by ISO weekday of several salons. */
+    public Map<UUID, Map<Integer, WorkingWindow>> weeks(List<UUID> partnerIds) {
+        Map<UUID, Map<Integer, WorkingWindow>> weeks = new HashMap<>();
+        jdbc.sql("SELECT partner_id, weekday, start_time, end_time FROM partner_schedule WHERE partner_id IN (:partners)")
+                .param("partners", partnerIds)
+                .query((rs, i) -> weeks.computeIfAbsent(rs.getObject("partner_id", UUID.class), id -> new HashMap<>())
+                        .put(rs.getInt("weekday"), new WorkingWindow(
+                                rs.getTime("start_time").toLocalTime(), rs.getTime("end_time").toLocalTime())))
+                .list();
+        return weeks;
     }
 
-    public boolean specialistBusy(UUID specialistId, Instant start, Instant end, UUID excludeAppointmentId) {
-        return jdbc.sql("""
-                        SELECT EXISTS (
-                          SELECT 1 FROM appointment_request
-                          WHERE specialist_id = :specialist
-                            AND (CAST(:exclude AS uuid) IS NULL OR id <> :exclude)
-                            AND status IN (%s)
-                            AND slot_start < :end AND :start < slot_end)
-                        """.formatted(LIVE_STATUSES))
-                .param("specialist", specialistId)
-                .param("exclude", excludeAppointmentId)
-                .param("start", start.atOffset(ZoneOffset.UTC))
-                .param("end", end.atOffset(ZoneOffset.UTC))
-                .query(Boolean.class)
-                .single();
-    }
-
-    public boolean timeOffOverlaps(UUID specialistId, Instant start, Instant end) {
-        return jdbc.sql("""
-                        SELECT EXISTS (
-                          SELECT 1 FROM specialist_time_off
-                          WHERE specialist_id = :specialist AND starts_at < :end AND :start < ends_at)
-                        """)
-                .param("specialist", specialistId)
-                .param("start", start.atOffset(ZoneOffset.UTC))
-                .param("end", end.atOffset(ZoneOffset.UTC))
-                .query(Boolean.class)
+    /**
+     * Serialises every change of a salon's capacity until the transaction ends. "Any master" visits have no
+     * master row that an exclusion constraint could protect, so check and write must not interleave.
+     */
+    public void lockSalon(UUID partnerId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "beauty.salon." + partnerId)
+                .query((rs, i) -> 0)
                 .single();
     }
 }

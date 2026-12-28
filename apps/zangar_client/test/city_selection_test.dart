@@ -10,6 +10,7 @@ import 'package:zangar_client/shell/app_settings.dart';
 
 import 'booking_test.dart' show pause;
 import 'support.dart';
+import 'support/shell_steps.dart';
 
 const _names = {'almaty': 'Алматы', 'astana': 'Астана'};
 
@@ -97,7 +98,7 @@ Future<void> _pickAstana(WidgetTester t) async {
   await _tap(t, find.byKey(const Key('city-continue')));
 }
 
-Future<void> _openCatalog(WidgetTester t) => _tap(t, find.byKey(const Key('tab-catalog')));
+Future<void> _openCatalog(WidgetTester t) => openCatalogTab(t);
 
 void main() {
   testWidgets('a guest can choose a city; it survives a restart and every catalog request uses it', (t) async {

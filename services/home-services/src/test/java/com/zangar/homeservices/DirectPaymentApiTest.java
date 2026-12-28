@@ -41,6 +41,11 @@ class DirectPaymentApiTest extends IntegrationBase {
         return text.isEmpty() ? null : BookingApiTest.JSON.readTree(text);
     }
 
+    private String cardPaymentState(JobFlow.Job j) throws Exception {
+        JsonNode state = send(get("/api/v1/me/orders/" + j.id()).with(client(j)), 200).get("card").get("paymentState");
+        return state.isNull() ? null : state.asString();
+    }
+
     private static RequestPostProcessor client(JobFlow.Job j) { return BookingApiTest.as(j.client(), "consumer"); }
 
     private static RequestPostProcessor business(String subject) { return BookingApiTest.as(subject, "business"); }
@@ -130,6 +135,8 @@ class DirectPaymentApiTest extends IntegrationBase {
         send(get("/api/v1/partner/payment-settings").with(business(staff)), 403);
         assertThat(send(get("/api/v1/partner/payment-settings").with(business(manager)), 200).get("canEdit").asBoolean()).isFalse();
 
+        assertThat(cardPaymentState(j)).isNull();
+
         // Client chooses, changes the method and says they paid. The order is not paid.
         JsonNode intent = send(choose(j, "cash"), 201);
         String id = intent.get("id").asString();
@@ -144,6 +151,7 @@ class DirectPaymentApiTest extends IntegrationBase {
             assertThat(send(post("/api/v1/me/payments/" + id + "/claim").with(client(j)), 200).get("status").asString())
                     .isEqualTo("processing");
         }
+        assertThat(cardPaymentState(j)).isEqualTo("processing");
         send(post("/api/v1/me/payments/" + id + "/cancel").with(client(j)), 409);
         send(json(post("/api/v1/me/payments/" + id + "/confirm"), "{}").with(client(j)), 409);
 
@@ -174,6 +182,7 @@ class DirectPaymentApiTest extends IntegrationBase {
             assertThat(paid.get("payment").get("status").asString()).isEqualTo("succeeded");
             assertThat(paid.get("payment").get("confirmedByRole").asString()).isEqualTo("specialist");
         }
+        assertThat(cardPaymentState(j)).isEqualTo("succeeded");
         send(choose(j, "cash"), 409);
         send(json(post(order + "/reject"), "{\"reason\":\"Поздно\"}").with(business(j.business())), 409);
 

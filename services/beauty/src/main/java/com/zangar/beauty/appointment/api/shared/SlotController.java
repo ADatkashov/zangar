@@ -3,6 +3,7 @@ package com.zangar.beauty.appointment.api.shared;
 import static com.zangar.beauty.security.PlatformRoles.ANY_ROLE;
 
 import com.zangar.beauty.appointment.application.SlotsService;
+import com.zangar.beauty.appointment.domain.SlotSelection;
 import com.zangar.beauty.appointment.domain.SlotView;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,7 +28,8 @@ public class SlotController {
     List<SlotView> slots(
             @PathVariable UUID id,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) UUID specialistId) {
-        return slots.slots(id, specialistId, date);
+            @RequestParam(required = false) UUID specialistId,
+            @RequestParam(required = false) List<UUID> serviceIds) {
+        return slots.slots(SlotSelection.of(id, serviceIds), specialistId, date);
     }
 }

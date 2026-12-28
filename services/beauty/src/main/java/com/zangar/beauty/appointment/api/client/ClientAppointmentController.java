@@ -39,7 +39,8 @@ public class ClientAppointmentController {
     }
 
     public record CreateRequest(
-            @NotNull UUID serviceId,
+            UUID serviceId,
+            @Size(max = CreateAppointment.MAX_SERVICES) List<UUID> serviceIds,
             UUID specialistId,
             @NotNull OffsetDateTime slotStart) {}
 
@@ -61,7 +62,7 @@ public class ClientAppointmentController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CreateRequest body) {
         var created = appointments.create(jwt.getSubject(), key,
-                new CreateAppointment(body.serviceId(), body.specialistId(), body.slotStart()));
+                CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 

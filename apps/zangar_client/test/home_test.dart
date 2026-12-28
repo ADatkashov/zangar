@@ -14,6 +14,7 @@ import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
+import 'support/shell_steps.dart';
 
 const _water = ServiceOffer(id: 'faucet', title: 'Установка смесителя', summary: 's', priceFromTenge: 6000, masterName: 'м');
 const _light = ServiceOffer(id: 'light', title: 'Монтаж освещения', summary: 's', priceFromTenge: 5000, masterName: 'м');
@@ -45,7 +46,7 @@ HomeData _data({List<HomeBanner>? banners, int unread = 0, List<PopularService>?
           ],
     );
 
-Future<FakeBackend> _open(WidgetTester t, {HomeData? data, Size size = const Size(400, 800), double textScale = 1}) async {
+Future<FakeBackend> _open(WidgetTester t, {HomeData? data, Size size = const Size(400, 2400), double textScale = 1}) async {
   final b = FakeBackend(services: [_water, _light, electrician])..homeData = data ?? _data();
   await signedIn(t, b, openServices: false, size: size, textScale: textScale);
   await pause(t);
@@ -64,8 +65,7 @@ void main() {
     for (final title in ['Сантехника', 'Электрика', 'Ремонт', 'Уборка', 'Сборка мебели', 'Мелкий ремонт', 'Другие услуги']) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.text('Климат'), findsOneWidget); // "(кондиционеры)" is the smaller second line
-    expect(find.text('(кондиционеры)'), findsOneWidget);
+    expect(find.textContaining('Климат'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Установка смесителя'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     for (final k in ['tab-home', 'tab-catalog', 'tab-requests', 'tab-profile']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
-    expect(find.text('Услуги'), findsOneWidget);
+    expect(find.text('Сервисы'), findsOneWidget);
   });
 
   testWidgets('no unread dot when the server counts no unread notifications', (t) async {
@@ -125,7 +125,7 @@ void main() {
     expect(find.byKey(const Key('catalog')), findsOneWidget);
     await t.tap(find.byKey(const Key('catalog-back')));
     await pause(t);
-    await t.tap(find.byKey(const Key('all-categories')));
+    await tapOnHome(t, 'all-categories');
     await pause(t);
     expect(find.byKey(const Key('catalog')), findsOneWidget);
     await t.tap(find.byKey(const Key('catalog-back')));

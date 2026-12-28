@@ -35,7 +35,8 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             "/api/v1/me/catalog/categories", "/api/v1/me/catalog/services", "/api/v1/me/catalog/services/{id}",
             "/api/v1/me/catalog/masters", "/api/v1/me/catalog/companies",
             "/api/v1/me/geo/city", "/api/v1/me/geo/cities", "/api/v1/me/geo/search", "/api/v1/me/geo/reverse",
-            "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories");
+            "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories", "/api/v1/verticals",
+            "/api/v1/me/catalog/services/{id}/reviews", "/api/v1/me/catalog/masters/{id}/reviews");
     // ADR-016: Control endpoints may narrow the realm role with an operator permission (default deny, evaluated server-side).
     private static final Pattern CONTROL_PERMISSION = Pattern.compile("^hasAuthority\\('ROLE_control'\\) and @operators\\.can\\(authentication, '[A-Z_]+'\\)$");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");

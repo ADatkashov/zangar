@@ -1,5 +1,6 @@
-# DEV environment. One Neon project (shared physical compute, explicit shared failure domain),
-# one logical database + migration owner per backend, one Render service per deployed backend.
+# DEV environment. Database per domain: one logical database + migration owner per backend, one Render service per deployed backend.
+# Backends in var.isolated_backends get their own Neon project (own compute, restore window, monitoring and roles); the others share
+# the `zangar-dev` project (explicit shared failure domain).
 # TEST/PROD are separate directories with separate state; not created yet.
 
 provider "neon" {}   # NEON_API_KEY from environment
@@ -13,11 +14,19 @@ module "neon" {
   store_password = "yes"
 }
 
+module "neon_isolated" {
+  source         = "../../modules/neon-project"
+  for_each       = var.isolated_backends
+  name           = "zangar-${each.key}-dev"
+  region_id      = var.neon_region
+  store_password = "yes"
+}
+
 module "database" {
   source     = "../../modules/neon-database"
   for_each   = toset(var.backends)
-  project_id = module.neon.project_id
-  branch_id  = module.neon.default_branch_id
+  project_id = contains(var.isolated_backends, each.key) ? module.neon_isolated[each.key].project_id : module.neon.project_id
+  branch_id  = contains(var.isolated_backends, each.key) ? module.neon_isolated[each.key].default_branch_id : module.neon.default_branch_id
   service    = each.key
 }
 
