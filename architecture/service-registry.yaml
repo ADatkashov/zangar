@@ -8,9 +8,11 @@ services:
   # Independent Identity Platform (Keycloak). Own pipeline, own Neon project, own Terraform state. ADR-007.
   # Consumers validate JWTs locally (issuer + JWKS); no runtime dependency is declared, see ADR-007.
   identity: {kind: platform, database: keycloak, dependencies: [], implementation: platform, scope: platform}
-  # CI fixtures only; never production dependencies.
+  # CI fixture only; never a production dependency.
   geography: {implementation: pilot, kind: platform, database: zangar_geography, dependencies: [], scope: fixture}
-  feature-flags: {implementation: pilot, kind: platform, database: zangar_feature_flags, dependencies: [], scope: fixture}
+  # Graduated production platform service (ADR-023, owner agreement 2026-12-28, fulfils ADR-008 point 8).
+  # Own pipeline (feature-flags.yml); Beauty is the first declared consumer. Not deployed yet.
+  feature-flags: {implementation: own-pipeline, kind: platform, database: zangar_feature_flags, dependencies: [], scope: platform}
   taxi: {kind: business, database: zangar_taxi, dependencies: [], implementation: planned}
   delivery: {kind: business, database: zangar_delivery, dependencies: [], implementation: planned}
   food: {kind: business, database: zangar_food, dependencies: [], implementation: planned}
@@ -19,7 +21,7 @@ services:
   # Resource server only: no runtime dependency on identity. Not deployed yet.
   home-services: {kind: business, database: zangar_home_services, dependencies: [], implementation: own-pipeline}
   # Spring service from templates/spring-service with its own workflow (beauty.yml). Not deployed yet.
-  beauty: {kind: business, database: zangar_beauty, dependencies: [], implementation: own-pipeline}
+  beauty: {kind: business, database: zangar_beauty, dependencies: [feature-flags], implementation: own-pipeline}
   education: {kind: business, database: zangar_education, dependencies: [], implementation: planned}
   auto: {kind: business, database: zangar_auto, dependencies: [], implementation: planned}
   health: {kind: business, database: zangar_health, dependencies: [], implementation: planned}
