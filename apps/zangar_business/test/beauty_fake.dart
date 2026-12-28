@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:zangar_business/beauty/beauty_api.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+/// The Beauty service as the app sees it: canned JSON per path, and a log of what was sent.
+class FakeBeauty {
+  FakeBeauty({this.empty = false});
+
+  bool empty;
+
+  /// "METHOD /path" to the refusal the server answers with.
+  final refusals = <String, (int, String)>{};
+  bool offline = false;
+  final log = <String>[];
+  final bodies = <String, Object?>{};
+
+  String appointmentStatus = 'pending';
+  String paymentStatus = 'processing';
+
+  late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
+
+  static String at(int days, int hour, [int minute = 0]) {
+    final d = CityTime.now().add(Duration(days: days));
+    return CityTime.toWire(DateTime(d.year, d.month, d.day, hour, minute));
+  }
+
+  Map<String, Object?> visit(String id, String status, int days, int hour, String title, String? master, int price,
+          {String payment = 'not_selected', String? method}) =>
+      {
+        'id': id,
+        'appointmentNumber': 'B-10$id',
+        'status': status,
+        'serviceId': 's1',
+        'serviceTitle': title,
+        'specialistId': master == null ? null : 'm1',
+        'specialistName': master,
+        'priceType': 'from',
+        'priceFromTenge': price,
+        'durationMinutes': 90,
+        'slotStart': at(days, hour),
+        'slotEnd': at(days, hour + 1, 30),
+        'version': 3,
+        'paymentStatus': payment,
+        'paymentMethod': method,
+        'reviewed': status == 'completed',
+        'items': [
+          {'serviceId': 's1', 'title': title, 'priceType': 'from', 'priceFromTenge': price, 'durationMinutes': 90, 'bufferMinutes': 15},
+        ],
+      };
+
+  List<Object> get appointments => empty
+      ? []
+      : [
+          visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+          visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
+          visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
+          visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
+        ];
+
+  static const _service = {
+    'id': 's1', 'title': 'Стрижка и укладка', 'description': 'Мытьё, стрижка, укладка', 'categoryId': 'c1',
+    'priceType': 'from', 'priceFromTenge': 9000, 'durationMinutes': 90, 'bufferMinutes': 15, 'active': true, 'suspended': false,
+  };
+
+  Object? _answer(String method, String path, Map<String, String> query) {
+    final list = empty;
+    if (path == '/partner/me') {
+      return {'id': 'p1', 'name': 'Салон «Лаванда»', 'city': 'almaty', 'addressText': 'пр. Абая, 10', 'latitude': 43.2, 'longitude': 76.9, 'suspended': false};
+    }
+    if (path == '/partner/schedule') {
+      return [for (var d = 1; d <= 6; d++) {'weekday': d, 'startTime': '10:00:00', 'endTime': '20:00:00'}];
+    }
+    if (path == '/partner/appointments') return appointments;
+    if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
+      return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
+    }
+    if (path.endsWith('/review')) {
+      return {'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Уход за лицом', 'published': true, 'createdAt': at(0, 9)};
+    }
+    if (path.startsWith('/partner/appointments/')) {
+      final id = path.split('/')[3];
+      return appointments.cast<Map<String, Object?>>().firstWhere((a) => a['id'] == id);
+    }
+    if (path == '/partner/services' && method == 'GET') {
+      return list ? [] : [_service, {..._service, 'id': 's2', 'title': 'Маникюр с покрытием', 'priceType': 'fixed', 'priceFromTenge': 7000, 'active': false}];
+    }
+    if (path == '/catalog/categories') return [{'id': 'c1', 'title': 'Волосы'}];
+    if (path.endsWith('/slots')) {
+      return [
+        {'start': at(0, 12), 'available': true},
+        {'start': at(0, 16), 'available': true},
+        {'start': at(0, 17), 'available': false},
+      ];
+    }
+    if (path.startsWith('/catalog/services/')) {
+      return {..._service, if (query['lang'] == 'kk') 'title': 'Шаш қию'};
+    }
+    if (path == '/partner/specialists') {
+      if (method == 'POST') return _specialist('m9', 'Новый мастер');
+      return list
+          ? []
+          : [
+              _specialist('m1', 'Айгерим С.', linked: true),
+              _specialist('m2', 'Дана К.', invited: true),
+              _specialist('m3', 'Мадина О.', available: false),
+            ];
+    }
+    if (path.endsWith('/invite') && method == 'POST') return {'code': 'ZB-4821-KM', 'expiresAt': at(2, 18)};
+    if (path.endsWith('/time-off') && method == 'GET') {
+      return list ? [] : [{'id': 't1', 'startsAt': at(3, 9), 'endsAt': at(4, 20), 'reason': 'Отпуск'}];
+    }
+    if (path == '/partner/reviews') {
+      return list
+          ? []
+          : [{'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Стрижка', 'specialistName': 'Айгерим С.', 'published': true, 'createdAt': at(-2, 12)}];
+    }
+    return null;
+  }
+
+  Map<String, Object?> _specialist(String id, String name, {bool linked = false, bool invited = false, bool available = true}) => {
+        'id': id,
+        'name': name,
+        'active': true,
+        'available': available,
+        'linked': linked,
+        'inviteExpiresAt': invited ? at(2, 18) : null,
+        'restricted': false,
+      };
+
+  Future<http.Response> send(http.BaseRequest Function() build) async {
+    final request = build() as http.Request;
+    final path = request.url.path.replaceFirst('/api/v1', '');
+    final key = '${request.method} $path';
+    log.add(request.url.query.isEmpty ? key : '$key?${request.url.query}');
+    if (request.body.isNotEmpty) bodies[key] = jsonDecode(request.body);
+    if (offline) throw http.ClientException('offline');
+    final refusal = refusals[key];
+    if (refusal != null) return http.Response(jsonEncode({'code': refusal.$2}), refusal.$1);
+    final answer = _answer(request.method, path, request.url.queryParameters);
+    return http.Response.bytes(utf8.encode(answer == null ? '{}' : jsonEncode(answer)), 200);
+  }
+}

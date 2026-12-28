@@ -6,7 +6,8 @@ Merged in PR #1016 (main e032122), not deployed: Beauty capacity fix, multi-serv
 favourites, direct payment; Client V2 batch 1.
 
 Terraform plan run 52282015885 on e032122: 3 to add (Beauty Neon project, migrator role, database), 0 to change, 0 to
-destroy. **Not applied**: apply needs the owner's permission.
+destroy. Applied with the owner's permission (apply run 52284504609 of
+plan 52284318562 on 31b943b): Neon project `green-night-86966406` with database `zangar_beauty` and role `beauty_migrator`.
 
 Next PR, not merged, not deployed:
 
@@ -18,13 +19,23 @@ Next PR, not merged, not deployed:
 
 Local checks by the authors: Beauty 123 tests, 0 failures; 179 repository tests.
 
-## Before Beauty can run on DEV
+## Beauty on DEV, 2026-12-28 (owner permission)
 
-1. Terraform apply (owner permission), with `beauty_free=true` for the Render service.
-2. `Beauty DB` rotate, then `Beauty Deploy`.
-3. Identity Realm Apply (enables fine-grained admin permissions on `zangar-dev`, creates `zangar-beauty-roles`).
-4. On the Beauty service: `KC_BASE_URL`, `KC_REALM`, `KC_ROLE_CLIENT_ID`, `KC_ROLE_CLIENT_SECRET`, `KC_PRO_ROLE_ID`,
-   `KC_EDGE_SECRET`, `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (without it every Control call except `/me` is 403).
+- Free Render service `zangar-dev-beauty` (apply run 52285563842), https://zangar-dev-beauty.onrender.com
+- Schema migrated, runtime role `beauty_app` rotated and checked (Beauty DB run 52285710892).
+- Image `sha256:75dc4b5fad87bd0db522d83662c6db74c2e8f4d01ec0f0d9c6e40103d1976de1` deployed (run 52286085377).
+- Probes: health 200, public categories 200, `/partner/me` without a token 401.
+- Identity Realm Apply (run 52286901903): created `zangar-beauty-roles` and its two map-role permissions.
+- No salon, specialist or booking exists yet; no signed-in flow was verified.
+
+Still needed: `KC_*` and `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` on the Beauty service (until then `pro` stays pending
+and every Control call except `/me` is 403).
+
+## Business app (not merged yet)
+
+`packages/zangar_workspaces` and the first Beauty screens in Business, fake backend in tests only; captures in
+`docs/evidence/beauty/business/`. Missing: calendar views, admin booking, blocks and breaks, specialist schedule,
+notifications, chat; no APK or DEV check yet.
 
 ## Security finding, not changed
 

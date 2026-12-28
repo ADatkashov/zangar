@@ -2,7 +2,7 @@
 
 ## Beauty multi-service (2026-12-28)
 
-PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; **apply waits for the owner**.
+PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; Beauty database applied (run 52284504609, owner permission); Render service not yet planned.
 Next PR carries the Beauty DEV run path, backend stages 1-3 and the `pro` role grant, and `design/beauty/`.
 State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next code stage: workspace
 registry and Beauty screens in the four apps.

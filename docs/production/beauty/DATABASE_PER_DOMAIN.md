@@ -6,7 +6,7 @@ Extends ADR-002. No cross-database query, foreign key or shared role. Domains ta
 |---|---|---|
 | `keycloak` | Neon project `zangar-identity-dev` | exists |
 | `zangar_home_services` | Neon project `zangar-dev` | exists, untouched |
-| `zangar_beauty` | own Neon project `zangar-beauty-dev` (Free) | in Terraform, not applied |
+| `zangar_beauty` | own Neon project `zangar-beauty-dev` (Free) | created 2026-12-28; no schema yet |
 | `zangar_platform` | own project when the platform service exists | not created |
 
 ## Beauty against the requirement

@@ -1235,6 +1235,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_workspaces:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_workspaces"
+      relative: true
+    source: path
+    version: "0.1.0"
 sdks:
   dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.50.0"

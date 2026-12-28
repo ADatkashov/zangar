@@ -10,9 +10,12 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_realtime/zangar_realtime.dart' show RealtimeClient;
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import 'access/partner_access.dart';
 import 'auth/biz_auth.dart';
+import 'beauty/beauty_shell.dart';
+import 'beauty/beauty_workspace.dart';
 import 'onboarding/onboarding_api.dart';
 import 'onboarding/onboarding_flow.dart';
 import 'orders/orders_api.dart';
@@ -119,11 +122,14 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime, this.beauty});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
   final OnboardingApi? onboarding;
+
+  /// The Beauty workspace; null without a Beauty URL, and then the app is the Home Services app only.
+  final BeautyWorkspace? beauty;
 
   /// Reads `GET /partner/access` after sign-in so screens hide actions the role lacks (null in tests: everything stays visible).
   final PartnerAccessApi? access;
@@ -157,6 +163,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   BizAuthPhase? _phase;
+  WorkspaceController? _workspaces;
   PartnerPermissions _permissions = PartnerPermissions.open;
 
   late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
@@ -182,6 +189,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
+    _workspaces?.dispose();
     super.dispose();
   }
 
@@ -201,8 +209,24 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       _permissions = PartnerPermissions.open;
+      unawaited(_workspaces?.reset());
     }
     _phase = phase;
+  }
+
+  /// With a Beauty URL the signed-in home is one of the two domains; without one it stays [homeServices] alone.
+  Widget _signedIn(WidgetBuilder homeServices) {
+    final beauty = widget.beauty;
+    if (beauty == null) return Builder(builder: homeServices);
+    final controller = _workspaces ??= WorkspaceController(store: beauty.store, modules: [
+      WorkspaceModule(domain: WorkspaceDomain.homeServices, probe: beauty.homeServicesProbe, builder: homeServices),
+      WorkspaceModule(
+        domain: WorkspaceDomain.beauty,
+        probe: beauty.probe,
+        builder: (_) => BeautyShell(api: beauty.api, settings: _settings, onSignOut: widget.auth.signOut),
+      ),
+    ]);
+    return WorkspaceHost(controller: controller, onSignOut: widget.auth.signOut, loading: (_) => const SplashScreen());
   }
 
   Future<void> _loadAccess() async {
@@ -248,7 +272,10 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       theme: businessLightTheme(),
       darkTheme: businessDarkTheme(),
       themeMode: _settings.themeMode,
-      builder: (context, child) => BusinessRealtime(client: widget.realtime, auth: auth, onMembership: _loadAccess, child: AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))))))),
+      builder: (context, child) => BusinessRealtime(client: widget.realtime, auth: auth, onMembership: () async {
+        unawaited(_workspaces?.refresh());
+        await _loadAccess();
+      }, child: AppLockGate(lock: widget.lock, navigator: _navigator, signOut: auth.signOut, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(launcher: _maps, child: PartnerAccessScope(permissions: _permissions, child: OrdersScope(api: widget.api, child: withEmployeeProfile(ZIosAdaptations(child: child ?? const SizedBox.shrink())))))))),
       locale: _settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -258,9 +285,9 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
         listenable: auth,
         builder: (context, _) => switch (auth.phase) {
           BizAuthPhase.restoring => const SplashScreen(),
-          BizAuthPhase.signedIn => onboarding == null
+          BizAuthPhase.signedIn => _signedIn((context) => onboarding == null
               ? cabinet(context)
-              : OnboardingFlow(api: onboarding, onSignOut: auth.signOut, cabinet: cabinet),
+              : OnboardingFlow(api: onboarding, onSignOut: auth.signOut, cabinet: cabinet)),
           _ => SignInScreen(auth: auth, settings: _settings),
         },
       ),

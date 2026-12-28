@@ -1,0 +1,19 @@
+name: zangar_workspaces
+description: Business domains of the ZANGAR Business and Pro apps - membership probe, persisted choice and the switcher shown only to users with more than one domain.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  material_ui: ^1.14.0
+  zangar_design:
+    path: ../zangar_design
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

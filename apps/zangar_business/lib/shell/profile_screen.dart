@@ -9,6 +9,8 @@ import '../ui/biz_colors.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
+import 'company_status_pill.dart';
+import 'workspace_switch_button.dart';
 import 'ref_card.dart';
 import 'schedule_format.dart';
 import 'security_screen.dart';
@@ -179,6 +181,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
                   const SizedBox(height: ZSpace.lg),
                   const NavigatorCard(accent: BizColors.brand),
                   const SizedBox(height: ZSpace.lg),
+                  const WorkspaceSwitchButton(),
                   FilledButton(
                     key: const Key('sign-out'),
                     onPressed: widget.onSignOut,
@@ -342,7 +345,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
                           ),
                         if (hasStatus) ...[
                           const SizedBox(height: ZSpace.xs),
-                          _statusPill(s, profile.status),
+                          CompanyStatusPill(status: profile.status),
                         ],
                       ],
                     ),
@@ -389,42 +392,6 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
             ),
           ),
       ],
-    );
-  }
-
-  Widget _statusPill(Strings s, String status) {
-    final active = status == 'ACTIVE';
-    return Container(
-      key: const Key('company-status'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: active ? BizColors.successSurface : ZangarColors.of(context).skeleton,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            active ? Icons.check_circle : Icons.info_outline,
-            size: 13,
-            color: active ? BizColors.success : ZangarColors.of(context).muted,
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              active ? s['companyStatusActive'] : status,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: active ? BizColors.success : ZangarColors.of(context).muted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
