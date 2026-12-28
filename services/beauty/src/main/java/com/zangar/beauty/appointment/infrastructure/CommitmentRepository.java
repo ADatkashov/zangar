@@ -15,7 +15,7 @@ public class CommitmentRepository {
         this.jdbc = jdbc;
     }
 
-    /** A live visit of the specialist overlaps [from, to), or is being served right now. */
+    /** A live visit of the specialist overlaps [from, to). */
     public boolean hasLiveVisit(UUID partnerId, UUID specialistId, Instant from, Instant to) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM appointment_request

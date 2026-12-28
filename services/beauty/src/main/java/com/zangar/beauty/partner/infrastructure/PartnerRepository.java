@@ -63,6 +63,20 @@ public class PartnerRepository {
                 .update();
     }
 
+    public void updateProfile(UUID id, String name, String addressText, BigDecimal latitude, BigDecimal longitude) {
+        jdbc.sql("""
+                        UPDATE partner SET name = :name, address_text = :address, latitude = :latitude,
+                            longitude = :longitude, updated_at = current_timestamp
+                        WHERE id = :id
+                        """)
+                .param("name", name)
+                .param("address", blankToNull(addressText))
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("id", id)
+                .update();
+    }
+
     public void addMember(String subject, UUID partnerId) {
         jdbc.sql("INSERT INTO partner_member (subject, partner_id) VALUES (:subject, :partner)")
                 .param("subject", subject)

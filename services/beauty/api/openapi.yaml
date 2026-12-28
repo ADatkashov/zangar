@@ -40,6 +40,31 @@ paths:
       responses:
         "200":
           description: Current salon tenant
+    put:
+      operationId: beautyPartnerProfileUpdate
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                addressText:
+                  type: string
+                  maxLength: 240
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+      responses:
+        "200":
+          description: Updated salon; city and timezone are not editable; latitude and longitude go together
   /api/v1/partner/services:
     get:
       operationId: beautyPartnerServices
@@ -80,6 +105,34 @@ paths:
       responses:
         "201":
           description: Created specialist
+  /api/v1/partner/specialists/{id}:
+    put:
+      operationId: beautyPartnerSpecialistUpdate
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, active]
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                active:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated specialist; 409 has_active_bookings when deactivation would break a booking; 404 other salon
   /api/v1/partner/specialists/{id}/availability:
     put:
       operationId: beautyPartnerSpecialistAvailability

@@ -47,6 +47,14 @@ public class SpecialistRepository {
                 .param("id", id).param("partner", partnerId).param("name", name).update();
     }
 
+    public void update(UUID partnerId, UUID id, String name, boolean active) {
+        jdbc.sql("""
+                        UPDATE specialist SET name = :name, active = :active, updated_at = current_timestamp
+                        WHERE id = :id AND partner_id = :partner
+                        """)
+                .param("name", name).param("active", active).param("id", id).param("partner", partnerId).update();
+    }
+
     /** Company-side availability change, scoped to the owning partner; returns rows changed. */
     public int setAvailability(UUID partnerId, UUID id, boolean available) {
         return jdbc.sql("UPDATE specialist SET available = :available, updated_at = current_timestamp WHERE id = :id AND partner_id = :partner")
