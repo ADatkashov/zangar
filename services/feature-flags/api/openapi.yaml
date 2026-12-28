@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: Feature Flags API
+  version: 1.0.0
+  description: >-
+    Backend-controlled feature flags (ADR-023). Evaluation is fail closed: an unknown key is disabled.
+    Control list/toggle require the control role and the zangar-control-api audience; every toggle is audited.
+paths:
+  /api/v1/feature-flags/{key}:
+    get:
+      operationId: evaluateFeatureFlag
+      summary: Evaluate one flag (any authenticated platform token; unknown key is disabled)
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Flag state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagState'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/control/feature-flags:
+    get:
+      operationId: listFeatureFlags
+      summary: List all flags (role control AND audience zangar-control-api)
+      responses:
+        '200':
+          description: All flags ordered by key
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlagView'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/control/feature-flags/{key}:
+    put:
+      operationId: setFeatureFlag
+      summary: Enable or disable a flag; audited in the same transaction (role control AND audience zangar-control-api)
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagWrite'
+      responses:
+        '200':
+          description: Updated flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagView'
+        '400':
+          description: Invalid flag key or body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    FlagState:
+      type: object
+      properties:
+        key:
+          type: string
+        enabled:
+          type: boolean
+    FlagView:
+      type: object
+      properties:
+        key:
+          type: string
+        enabled:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    FlagWrite:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlationId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+security:
+  - bearerAuth: []
