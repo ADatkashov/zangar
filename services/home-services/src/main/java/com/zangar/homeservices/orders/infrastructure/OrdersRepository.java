@@ -38,7 +38,7 @@ public class OrdersRepository {
                int approvedCount, OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
                int version, UUID specialistId, String specialistName, Integer reviewRating, Boolean reviewPublished, String note, boolean urgent,
                boolean materialsNeeded, String entrance, String floor, String addressComment, OffsetDateTime sortKey,
-               OffsetDateTime decisionDeadline, boolean autoDeclined) {}
+               OffsetDateTime decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages) {}
 
     private static String select(String l) {
         return """
@@ -56,7 +56,12 @@ public class OrdersRepository {
                        b.version, b.specialist_id, sp.name AS specialist_name, r.rating, r.published,
                        b.note, b.urgent, b.materials_needed, b.entrance, b.floor, b.address_comment, b.created_at AS sort_key,
                        b.decision_deadline_at,
-                       EXISTS (SELECT 1 FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'auto_decline') AS auto_declined
+                       EXISTS (SELECT 1 FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'auto_decline') AS auto_declined,
+                       (SELECT pi.status FROM payment_intent pi WHERE pi.order_id = b.id AND pi.mode = 'direct'
+                        ORDER BY (pi.confirmed_at IS NOT NULL OR pi.status = 'succeeded') DESC, pi.created_at DESC LIMIT 1) AS payment_state,
+                       (SELECT count(*) FROM order_chat_message m WHERE m.booking_id = b.id AND m.author_role = 'specialist'
+                        AND m.seq > coalesce((SELECT rc.read_seq FROM order_chat_receipt rc
+                                              WHERE rc.booking_id = b.id AND rc.subject = b.consumer_subject), 0)) AS unread_chat
                 FROM booking_request b
                 JOIN service_offer o ON o.id = b.offer_id
                 LEFT JOIN service_category c ON c.id = o.category_id
@@ -74,7 +79,8 @@ public class OrdersRepository {
                 rs.getObject("specialist_id", UUID.class), rs.getString("specialist_name"), (Integer) rs.getObject("rating"),
                 (Boolean) rs.getObject("published"), rs.getString("note"), rs.getBoolean("urgent"), rs.getBoolean("materials_needed"),
                 rs.getString("entrance"), rs.getString("floor"), rs.getString("address_comment"), rs.getObject("sort_key", OffsetDateTime.class),
-                rs.getObject("decision_deadline_at", OffsetDateTime.class), rs.getBoolean("auto_declined"));
+                rs.getObject("decision_deadline_at", OffsetDateTime.class), rs.getBoolean("auto_declined"),
+                rs.getString("payment_state"), rs.getInt("unread_chat"));
     }
 
     /** Escapes LIKE wildcards of a user's search text. */

@@ -2,7 +2,10 @@ package com.zangar.beauty.partner.api.business;
 
 import com.zangar.beauty.partner.application.AvailabilityWrite;
 import com.zangar.beauty.partner.application.BusinessSpecialistService;
+import com.zangar.beauty.partner.application.SpecialistInviteService;
+import com.zangar.beauty.partner.application.SpecialistUpdate;
 import com.zangar.beauty.partner.application.SpecialistWrite;
+import com.zangar.beauty.partner.domain.InviteView;
 import com.zangar.beauty.partner.domain.SpecialistView;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,9 +20,31 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class BusinessSpecialistController {
     private final BusinessSpecialistService specialists;
+    private final SpecialistInviteService invites;
 
-    public BusinessSpecialistController(BusinessSpecialistService specialists) {
+    public BusinessSpecialistController(BusinessSpecialistService specialists, SpecialistInviteService invites) {
         this.specialists = specialists;
+        this.invites = invites;
+    }
+
+    @PostMapping("/api/v1/partner/specialists/{id}/invite")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<InviteView> invite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(invites.invite(jwt, id));
+    }
+
+    @DeleteMapping("/api/v1/partner/specialists/{id}/invite")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<Void> revokeInvite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        invites.revoke(jwt, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/api/v1/partner/specialists/{id}/account")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    ResponseEntity<Void> unlinkAccount(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        invites.unlink(jwt, id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/v1/partner/specialists")
@@ -32,6 +57,13 @@ public class BusinessSpecialistController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     ResponseEntity<SpecialistView> createSpecialist(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SpecialistWrite body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(specialists.create(jwt, body));
+    }
+
+    @PutMapping("/api/v1/partner/specialists/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    SpecialistView updateSpecialist(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody SpecialistUpdate body) {
+        return specialists.update(jwt, id, body);
     }
 
     @PutMapping("/api/v1/partner/specialists/{id}/availability")

@@ -49,7 +49,7 @@ Future<FakeBackend> _open(WidgetTester t, {ServiceDetails? details, Size size = 
   final b = FakeBackend(services: [_faucet])..detailsOverride = details ?? _details();
   await signedIn(t, b, openServices: false, size: size, textScale: textScale);
   await pause(t);
-  await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+  await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
   await t.ensureVisible(find.text('Установка смесителя'));
   await t.pump();
   await t.tap(find.text('Установка смесителя'));
@@ -160,7 +160,7 @@ void main() {
     final b = FakeBackend(services: [_faucet])..detailsError = const BookingApiException(503, 'http_503');
     await signedIn(t, b, openServices: false);
     await pause(t);
-    await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.text('Установка смесителя'));
     await t.pump();
     await t.tap(find.text('Установка смесителя'));
@@ -178,7 +178,7 @@ void main() {
     final b = FakeBackend(services: [_faucet])..detailsError = const BookingApiException(404, 'service_not_found');
     await signedIn(t, b, openServices: false);
     await pause(t);
-    await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.text('Установка смесителя'));
     await t.pump();
     await t.tap(find.text('Установка смесителя'));

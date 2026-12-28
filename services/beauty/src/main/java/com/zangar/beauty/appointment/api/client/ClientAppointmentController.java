@@ -39,7 +39,8 @@ public class ClientAppointmentController {
     }
 
     public record CreateRequest(
-            @NotNull UUID serviceId,
+            UUID serviceId,
+            @Size(max = CreateAppointment.MAX_SERVICES) List<UUID> serviceIds,
             UUID specialistId,
             @NotNull OffsetDateTime slotStart) {}
 
@@ -61,7 +62,7 @@ public class ClientAppointmentController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CreateRequest body) {
         var created = appointments.create(jwt.getSubject(), key,
-                new CreateAppointment(body.serviceId(), body.specialistId(), body.slotStart()));
+                CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -88,8 +89,9 @@ public class ClientAppointmentController {
     AppointmentView cancel(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @RequestBody(required = false) CancelRequest body) {
-        return appointments.cancel(jwt.getSubject(), id, body == null ? null : body.reason());
+        return appointments.cancel(jwt.getSubject(), id, body == null ? null : body.reason(), expectedVersion);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/confirm-completion")
@@ -120,7 +122,8 @@ public class ClientAppointmentController {
     AppointmentView reschedule(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
+            @RequestParam(required = false) Integer expectedVersion,
             @Valid @RequestBody RescheduleRequest body) {
-        return appointments.reschedule(jwt.getSubject(), id, body.slotStart());
+        return appointments.reschedule(jwt.getSubject(), id, body.slotStart(), expectedVersion);
     }
 }

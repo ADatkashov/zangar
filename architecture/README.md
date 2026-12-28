@@ -10,10 +10,14 @@ Demonstrate two independently deployable services, isolated databases, compatibl
 
 ## Service template pilot
 
-`services/geography` and `services/feature-flags` are bootstrap services for
-F05. Each directory contains a standalone Java 21 build and container recipe.
+`services/geography` is a bootstrap service for
+F05. Its directory contains a standalone Java 21 build and container recipe.
 The pilot exercises packaging, HTTP startup and independent CI selection.
 Product APIs, persistence and deployments are later foundation work.
+
+`services/feature-flags` graduated from this pilot to a production platform
+service (ADR-023): a Spring Boot own-pipeline service with its own database,
+contract and workflows, no longer built by the pilot `build.sh` path.
 
 From the repository root, build and check either service:
 

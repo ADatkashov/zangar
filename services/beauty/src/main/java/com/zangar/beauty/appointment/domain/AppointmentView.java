@@ -1,6 +1,8 @@
 package com.zangar.beauty.appointment.domain;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record AppointmentView(
@@ -25,4 +27,19 @@ public record AppointmentView(
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
         OffsetDateTime completionConfirmedAt,
-        String consumerCancelReason) {}
+        String consumerCancelReason,
+        String addressText,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        String paymentStatus,
+        String paymentMethod,
+        boolean reviewed,
+        List<AppointmentItem> items) {
+
+    public AppointmentView withItems(List<AppointmentItem> added) {
+        return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
+                specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
+                slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
+                addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added);
+    }
+}

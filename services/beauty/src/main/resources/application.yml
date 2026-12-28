@@ -27,6 +27,22 @@ zangar:
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  control:
+    # ADR-016: comma-separated Keycloak subjects that are always super_admin (first access and recovery path).
+    # Deployment configuration only, never data. Empty by default: then no token has any Control permission.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
+  identity-roles:
+    # Assigns the realm role `pro` after an invite is redeemed. Disabled (requests stay pending) unless all are set;
+    # the secret comes only from the secret store. The edge secret is needed where the admin plane is guarded.
+    base-url: ${KC_BASE_URL:}
+    realm: ${KC_REALM:}
+    client-id: ${KC_ROLE_CLIENT_ID:}
+    client-secret: ${KC_ROLE_CLIENT_SECRET:}
+    edge-secret: ${KC_EDGE_SECRET:}
+    pro-role-id: ${KC_PRO_ROLE_ID:}
+  feature-flags:
+    # Feature-flags platform service (ADR-023). Empty URL fails closed: the partner cabinet stays disabled.
+    url: ${FEATURE_FLAGS_URL:}
   photos:
     provider: ${ZANGAR_PHOTOS_PROVIDER:none}
     s3:

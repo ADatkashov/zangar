@@ -27,6 +27,7 @@ env:
   BUILD_NUMBER_OFFSET: '100'
   ZANGAR_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
   ZANGAR_HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+  ZANGAR_BEAUTY_URL: ${{ vars.BEAUTY_URL || '' }}
 jobs:
   gate:
     name: Green main gate
@@ -152,7 +153,7 @@ jobs:
         run: |
           # <offset + run number>.<attempt>: grows with every new run and every re-run.
           number="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER)).$GITHUB_RUN_ATTEMPT"
-          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+          flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
           echo "Built \`${{ matrix.app }}\` build $number from ${{ needs.gate.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
       # The signed IPA is deliberately not uploaded as an artifact (public repository).
       - name: Upload matching dSYMs to Crashlytics

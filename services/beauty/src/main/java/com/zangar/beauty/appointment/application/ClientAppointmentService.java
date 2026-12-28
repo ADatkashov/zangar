@@ -4,7 +4,7 @@ import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.domain.CreateAppointment;
-import com.zangar.beauty.appointment.domain.ServiceContext;
+import com.zangar.beauty.appointment.domain.Visit;
 import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
@@ -52,27 +52,35 @@ public class ClientAppointmentService {
             return tx.execute(status -> createIn(consumer, key, request));
         } catch (DataIntegrityViolationException e) {
             Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
-            if (existing.isPresent()) return replayOf(existing.get(), request);
-            throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+            if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
+            throw e; // the error handler names the violated rule
         }
     }
 
     private AppointmentView createIn(String consumer, String key, CreateAppointment request) {
         Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
-        if (existing.isPresent()) return replayOf(existing.get(), request);
+        if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
 
-        ServiceContext service = slots.loadBookableService(request.serviceId());
-        slots.validateSlot(service, request.specialistId(), request.slotStart(), null);
+        Visit visit = slots.loadVisit(request.serviceIds());
+        slots.lockSalon(visit.partnerId());
+        existing = reads.byIdempotency(consumer, key);
+        if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
+        visit = slots.loadVisit(request.serviceIds()); // a service or salon may have been suspended before the lock
+
+        slots.validateSlot(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(),
+                request.slotStart().toInstant(), null);
         UUID id = UUID.randomUUID();
-        writes.insertPending(id, consumer, key, request, service);
+        writes.insertPending(id, consumer, key, request, visit);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);
         return reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true);
     }
 
-    private AppointmentView replayOf(AppointmentView existing, CreateAppointment request) {
-        boolean same = existing.serviceId().equals(request.serviceId())
-                && Objects.equals(existing.specialistId(), request.specialistId())
-                && existing.slotStart().toInstant().equals(request.slotStart().toInstant());
+    private AppointmentView replayOf(String consumer, String key, AppointmentView existing, CreateAppointment request) {
+        boolean same = reads.fingerprint(consumer, key)
+                .map(request.fingerprint()::equals)
+                .orElseGet(() -> request.serviceIds().equals(List.of(existing.serviceId()))
+                        && Objects.equals(existing.specialistId(), request.specialistId())
+                        && existing.slotStart().toInstant().equals(request.slotStart().toInstant()));
         if (!same) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "idempotency_key_reused", "The Idempotency-Key was used for a different request");
         }
@@ -90,18 +98,18 @@ public class ClientAppointmentService {
     }
 
     @Transactional
-    public AppointmentView cancel(String consumer, UUID id, String reason) {
+    public AppointmentView cancel(String consumer, UUID id, String reason, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
         return transitions.apply(scope, current, AppointmentTransition.CONSUMER_CANCEL, AppointmentTransition.CONSUMER_CANCEL.to(),
-                consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true);
+                consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot) {
+    public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
-        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), current.specialistId(), Languages.DEFAULT, true);
+        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), null, Languages.DEFAULT, true, expectedVersion);
     }
 
     @Transactional

@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -47,6 +48,7 @@ public class SecurityConfig {
                 a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
                 a.requestMatchers("/actuator/**").denyAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
+                a.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
                 a.requestMatchers("/api/v1/control/**")
                     .access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
                 .anyRequest().authenticated();

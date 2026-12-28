@@ -11,6 +11,8 @@ on:
       - '!apps/*/test/**'
       - 'packages/**'
       - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
+      - 'packages/zangar_workspaces/**'
       - '.github/workflows/ios.yml'
       - '.github/actions/ios-flutter-setup/**'
       - 'scripts/ios/**'
@@ -24,6 +26,8 @@ on:
       - '!apps/*/test/**'
       - 'packages/**'
       - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
+      - 'packages/zangar_workspaces/**'
       - '.github/workflows/ios.yml'
       - '.github/actions/ios-flutter-setup/**'
       - 'scripts/ios/**'
@@ -39,6 +43,7 @@ env:
   FLUTTER_VERSION: '3.50.1'
   ZANGAR_ISSUER: ${{ vars.IDENTITY_ISSUER || 'https://zangar-identity-dev.onrender.com/realms/zangar-dev' }}
   ZANGAR_HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL || 'https://zangar-dev-home-services.onrender.com' }}
+  ZANGAR_BEAUTY_URL: ${{ vars.BEAUTY_URL || '' }}
 jobs:
   plan:
     name: Affected apps
@@ -87,12 +92,12 @@ jobs:
         env:
           APP: ${{ matrix.app }}
         run: |
-          flutter build ios --release --no-codesign --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+          flutter build ios --release --no-codesign --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
           built=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)
           test "$built" = "kz.zangar.$APP.dev" || { echo "::error::unexpected bundle id $built"; exit 1; }
       - name: Simulator build
         working-directory: apps/zangar_${{ matrix.app }}
-        run: flutter build ios --simulator --debug --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL"
+        run: flutter build ios --simulator --debug --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
       - name: Install, launch (light and dark), screenshot
         run: bash scripts/ios/sim_smoke.sh apps/zangar_${{ matrix.app }}/build/ios/iphonesimulator/Runner.app shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -6,6 +6,7 @@ import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/shell/scope.dart';
 
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
+import 'support/shell_steps.dart';
 
 /// A 360x800 dp phone at 100/150/200% system text in RU, KK and EN: no framework exception on the main purchase path
 /// (home -> catalog -> service -> checkout details -> address -> confirmation) and every primary CTA can be scrolled on screen.
@@ -95,6 +96,7 @@ void main() {
         _clean(t, 'home scrolled $w');
         await t.drag(find.byKey(const Key('super-home')), const Offset(0, 4000));
         await t.pumpAndSettle();
+        await showOnHome(t, 'category-tile-k1');
         await _cta(t, 'category-tile-k1', 'home $w');
         _clean(t, 'catalog $w');
 

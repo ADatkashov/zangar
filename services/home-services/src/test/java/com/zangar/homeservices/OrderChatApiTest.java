@@ -92,6 +92,21 @@ class OrderChatApiTest extends IntegrationBase {
         assertThat(chat(pro(job), specialist(job)).get("readUpTo").asLong()).isEqualTo(last);
     }
 
+    @Test void theOrderListCountsUnreadSpecialistMessages() throws Exception {
+        JobFlow.Job job = job(12);
+        assertThat(unreadOnCard(job)).isZero();
+        assertThat(send(client(job), consumer(job), UUID.randomUUID(), "мой вопрос")).isEqualTo(201);
+        assertThat(send(pro(job), specialist(job), UUID.randomUUID(), "раз")).isEqualTo(201);
+        assertThat(send(pro(job), specialist(job), UUID.randomUUID(), "два")).isEqualTo(201);
+        assertThat(unreadOnCard(job)).isEqualTo(2);
+        assertThat(read(client(job), consumer(job), chat(client(job), consumer(job)).get("messages").get(1).get("seq").asLong())).isEqualTo(204);
+        assertThat(unreadOnCard(job)).isEqualTo(1);
+    }
+
+    private int unreadOnCard(JobFlow.Job job) throws Exception {
+        return chat("/api/v1/me/orders", consumer(job)).get("items").get(0).get("unreadChatMessages").asInt();
+    }
+
     @Test void onlyTheOrdersOwnPartiesGetIn() throws Exception {
         JobFlow.Job job = job(4), other = job(5);
         assertThat(send(client(job), consumer(job), UUID.randomUUID(), "привет")).isEqualTo(201);

@@ -17,10 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class SpecialistTimeOffService {
     private final TimeOffRepository timeOffs;
     private final TenantAccess tenants;
+    private final SpecialistCommitments commitments;
 
-    SpecialistTimeOffService(TimeOffRepository timeOffs, TenantAccess tenants) {
+    SpecialistTimeOffService(TimeOffRepository timeOffs, TenantAccess tenants, SpecialistCommitments commitments) {
         this.timeOffs = timeOffs;
         this.tenants = tenants;
+        this.commitments = commitments;
     }
 
     @Transactional
@@ -29,6 +31,7 @@ public class SpecialistTimeOffService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_time_off", "End must be after start");
         }
         requireSpecialist(partnerId, specialistId);
+        commitments.requireFree(partnerId, specialistId, startsAt.toInstant(), endsAt.toInstant());
         UUID id = UUID.randomUUID();
         timeOffs.insert(id, specialistId, partnerId, startsAt, endsAt, Inputs.blankToNull(reason));
         return timeOffs.find(partnerId, specialistId, id).orElseThrow(SpecialistTimeOffService::timeOffNotFound);

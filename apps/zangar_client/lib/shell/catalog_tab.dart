@@ -172,7 +172,7 @@ class _CatalogTabState extends State<CatalogTab> {
                       SizedBox(width: u(4)),
                       Expanded(
                         child: Text(
-                          s['tabCatalog'],
+                          s['verticalHome'],
                           style: zHomeText(
                             size: u(33),
                             weight: FontWeight.w800,

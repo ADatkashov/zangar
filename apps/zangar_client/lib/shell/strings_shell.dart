@@ -9,7 +9,7 @@ const shellStrings = <String, Map<String, String>>{
     'catalogInCategory': 'Услуги в категории «{category}»',
     'catalogFound': 'Найдено',
     'catalogClear': 'Очистить поиск',
-    'tabCatalog': 'Услуги',
+    'tabCatalog': 'Сервисы',
     'greeting': 'Добро пожаловать',
     'superTagline': 'Сервисы города в одном приложении',
     'open': 'Открыть',

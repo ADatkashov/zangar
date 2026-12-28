@@ -1,0 +1,4 @@
+/* Values from design/home-services/client/v2/ZANGAR_Client_Design_V2.html ("Design V2 refined tokens"). */
+@font-face{font-family:Inter;src:url('../../../packages/zangar_design/fonts/Inter-Variable.ttf');font-weight:100 900}
+:root{--bg:#f8f7fc;--card:#fff;--ink:#201c31;--muted:#6f697f;--line:#e7e4ee;--soft:#efedf9;--accent:#4c32bf;--green:#177954;--hero:#34217f;--primary:#452db6;--danger:#b42334;--warn-fg:#8a4a0b;--warn-bg:#fff4e0;--star:#f3ad28}
+:root[data-theme=dark]{--bg:#171522;--card:#242133;--ink:#f9f8ff;--muted:#b7b0c6;--line:#383349;--soft:#322947;--accent:#b9a9ff;--green:#74d8ad;--danger:#ff98a5;--warn-fg:#ffcf87;--warn-bg:#3a2a12}

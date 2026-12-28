@@ -1,0 +1,95 @@
+import 'package:zangar_design/zangar_design.dart' show CityTime;
+
+class VisitItem {
+  const VisitItem(this.serviceId, this.title, this.priceFrom, this.price, this.minutes, this.buffer);
+  final String serviceId;
+  final String title;
+  final bool priceFrom;
+  final int price;
+  final int minutes;
+  final int buffer;
+
+  static VisitItem fromJson(Map<String, dynamic> j) => VisitItem(j['serviceId'] as String, j['title'] as String,
+      j['priceType'] == 'from', j['priceFromTenge'] as int, j['durationMinutes'] as int, j['bufferMinutes'] as int);
+}
+
+/// A salon appointment. It carries no client identity (an open privacy decision).
+class Appointment {
+  const Appointment({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.serviceId,
+    required this.title,
+    required this.specialistId,
+    required this.specialistName,
+    required this.priceFrom,
+    required this.price,
+    required this.minutes,
+    required this.start,
+    required this.end,
+    required this.version,
+    required this.cancelReason,
+    required this.paymentStatus,
+    required this.paymentMethod,
+    required this.reviewed,
+    required this.items,
+  });
+
+  final String id;
+  final String number;
+  final String status;
+  final String serviceId;
+  final String title;
+  final String? specialistId;
+  final String? specialistName;
+  final bool priceFrom;
+  final int price;
+  final int minutes;
+
+  /// City wall clock of the visit.
+  final DateTime start;
+  final DateTime end;
+  final int version;
+  final String? cancelReason;
+  final String paymentStatus;
+  final String? paymentMethod;
+  final bool reviewed;
+  final List<VisitItem> items;
+
+  String get fullTitle => items.length > 1 ? items.map((i) => i.title).join(' + ') : title;
+
+  static const closed = {'completed', 'cancelled', 'declined', 'no_show'};
+
+  static Appointment fromJson(Map<String, dynamic> j) => Appointment(
+        id: j['id'] as String,
+        number: j['appointmentNumber'] as String,
+        status: j['status'] as String,
+        serviceId: j['serviceId'] as String,
+        title: j['serviceTitle'] as String,
+        specialistId: j['specialistId'] as String?,
+        specialistName: j['specialistName'] as String?,
+        priceFrom: j['priceType'] == 'from',
+        price: j['priceFromTenge'] as int,
+        minutes: j['durationMinutes'] as int,
+        start: CityTime.parse(j['slotStart'] as String),
+        end: CityTime.parse(j['slotEnd'] as String),
+        version: j['version'] as int,
+        cancelReason: j['consumerCancelReason'] as String?,
+        paymentStatus: j['paymentStatus'] as String? ?? 'not_selected',
+        paymentMethod: j['paymentMethod'] as String?,
+        reviewed: j['reviewed'] == true,
+        items: [for (final i in j['items'] as List? ?? const []) VisitItem.fromJson(i as Map<String, dynamic>)],
+      );
+}
+
+class Payment {
+  const Payment(this.status, this.method, this.amount, this.rejectionReason);
+  final String status;
+  final String? method;
+  final int amount;
+  final String? rejectionReason;
+
+  static Payment fromJson(Map<String, dynamic> j) => Payment(
+      j['status'] as String, j['method'] as String?, j['amountTenge'] as int, j['rejectionReason'] as String?);
+}

@@ -14,6 +14,7 @@ import 'package:zangar_client/service_details/strings_details.dart';
 import 'package:zangar_client/shell/strings_shell.dart';
 import 'package:zangar_client/ui/strings_booking.dart';
 import 'package:zangar_client/ui/strings_design.dart';
+import 'package:zangar_client/verticals/strings_verticals.dart';
 
 typedef Table = Map<String, Map<String, String>>;
 
@@ -33,6 +34,7 @@ const _publicTables = <String, Table>{
   'lib/shell/strings_shell.dart': shellStrings,
   'lib/ui/strings_booking.dart': bookingStrings,
   'lib/ui/strings_design.dart': designStrings,
+  'lib/verticals/strings_verticals.dart': verticalStrings,
 };
 
 const _langs = ['ru', 'kk', 'en'];

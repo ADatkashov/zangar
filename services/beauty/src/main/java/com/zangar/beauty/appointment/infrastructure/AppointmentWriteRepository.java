@@ -2,6 +2,7 @@ package com.zangar.beauty.appointment.infrastructure;
 
 import com.zangar.beauty.appointment.domain.CreateAppointment;
 import com.zangar.beauty.appointment.domain.ServiceContext;
+import com.zangar.beauty.appointment.domain.Visit;
 import com.zangar.beauty.web.Inputs;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -21,53 +22,81 @@ public class AppointmentWriteRepository {
         this.jdbc = jdbc;
     }
 
-    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, ServiceContext service) {
+    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit) {
+        ServiceContext primary = visit.primary();
         jdbc.sql("""
                         INSERT INTO appointment_request (
                             id, service_id, partner_id, specialist_id, consumer_subject,
                             service_title_ru, service_title_kk, service_title_en, partner_name, city,
                             price_type, price_from_tenge, currency, duration_minutes, buffer_minutes,
-                            slot_start, slot_end, status, idempotency_key)
+                            slot_start, slot_end, status, idempotency_key, request_fingerprint)
                         VALUES (:id, :service, :partner, :specialist, :consumer,
                             :titleRu, :titleKk, :titleEn, :partnerName, :city,
                             :priceType, :price, :currency, :duration, :buffer,
-                            :slot, :slotEnd, 'pending', :key)
+                            :slot, :slotEnd, 'pending', :key, :fingerprint)
                         """)
                 .param("id", id)
-                .param("service", service.id())
-                .param("partner", service.partnerId())
+                .param("service", primary.id())
+                .param("partner", primary.partnerId())
                 .param("specialist", request.specialistId())
                 .param("consumer", consumer)
-                .param("titleRu", service.titleRu())
-                .param("titleKk", Inputs.blankToNull(service.titleKk()))
-                .param("titleEn", Inputs.blankToNull(service.titleEn()))
-                .param("partnerName", service.partnerName())
-                .param("city", service.city())
-                .param("priceType", service.priceType())
-                .param("price", service.priceFromTenge())
-                .param("currency", service.currency())
-                .param("duration", service.durationMinutes())
-                .param("buffer", service.bufferMinutes())
+                .param("titleRu", visit.title(ServiceContext::titleRu))
+                .param("titleKk", visit.title(ServiceContext::titleKk))
+                .param("titleEn", visit.title(ServiceContext::titleEn))
+                .param("partnerName", primary.partnerName())
+                .param("city", primary.city())
+                .param("priceType", visit.priceType())
+                .param("price", visit.priceFromTenge())
+                .param("currency", primary.currency())
+                .param("duration", visit.durationMinutes())
+                .param("buffer", visit.bufferMinutes())
                 .param("slot", request.slotStart().withOffsetSameInstant(ZoneOffset.UTC))
-                .param("slotEnd", request.slotStart().plusMinutes(service.occupiedMinutes()).withOffsetSameInstant(ZoneOffset.UTC))
+                .param("slotEnd", request.slotStart().plusMinutes(visit.occupiedMinutes()).withOffsetSameInstant(ZoneOffset.UTC))
                 .param("key", key)
+                .param("fingerprint", request.fingerprint())
                 .update();
+        insertItems(id, visit);
+    }
+
+    private void insertItems(UUID appointmentId, Visit visit) {
+        int position = 0;
+        for (ServiceContext item : visit.services()) {
+            jdbc.sql("""
+                            INSERT INTO appointment_item (appointment_id, position, service_id, partner_id,
+                                title_ru, title_kk, title_en, price_type, price_from_tenge, duration_minutes, buffer_minutes)
+                            VALUES (:appointment, :position, :service, :partner,
+                                :titleRu, :titleKk, :titleEn, :priceType, :price, :duration, :buffer)
+                            """)
+                    .param("appointment", appointmentId)
+                    .param("position", position++)
+                    .param("service", item.id())
+                    .param("partner", item.partnerId())
+                    .param("titleRu", item.titleRu())
+                    .param("titleKk", Inputs.blankToNull(item.titleKk()))
+                    .param("titleEn", Inputs.blankToNull(item.titleEn()))
+                    .param("priceType", item.priceType())
+                    .param("price", item.priceFromTenge())
+                    .param("duration", item.durationMinutes())
+                    .param("buffer", item.bufferMinutes())
+                    .update();
+        }
     }
 
     /** Returns the number of rows changed: zero when the scope or expected status no longer matches. */
     public int reschedule(AppointmentScope scope, OffsetDateTime requested, OffsetDateTime slotEnd,
-                          UUID finalSpecialist, String from, String to) {
+                          UUID finalSpecialist, int version, String from, String to) {
         Map<String, Object> params = new HashMap<>(scope.params());
         params.put("slot", requested);
         params.put("slotEnd", slotEnd);
         params.put("specialist", finalSpecialist);
         params.put("from0", from);
+        params.put("version", version);
         params.put("to", to);
         var statement = jdbc.sql("""
                         UPDATE appointment_request AS a
                         SET slot_start = :slot, slot_end = :slotEnd, specialist_id = CAST(:specialist AS uuid),
                             status = :to, version = version + 1, updated_at = current_timestamp
-                        WHERE %s AND status IN (:from0)
+                        WHERE %s AND status IN (:from0) AND version = :version
                         """.formatted(scope.where()));
         for (var e : params.entrySet()) statement = statement.param(e.getKey(), e.getValue());
         return statement.update();
@@ -75,7 +104,8 @@ public class AppointmentWriteRepository {
 
     /** Returns the number of rows changed: zero when the scope or expected status no longer matches. */
     public int changeStatus(AppointmentScope scope, Collection<String> from, String to, UUID specialistId,
-                            boolean clearSpecialist, String consumerReason, boolean setConsumerReason, String actorRole) {
+                            boolean clearSpecialist, String consumerReason, boolean setConsumerReason, String actorRole,
+                            Integer expectedVersion) {
         Map<String, Object> params = new HashMap<>(scope.params());
         params.put("to", to);
         params.put("specialistId", specialistId);
@@ -83,6 +113,7 @@ public class AppointmentWriteRepository {
         params.put("consumerReason", consumerReason);
         params.put("setConsumerReason", setConsumerReason);
         params.put("actorRole", actorRole);
+        params.put("expected", expectedVersion);
         StringBuilder placeholders = new StringBuilder();
         int index = 0;
         for (String status : from) {
@@ -97,6 +128,7 @@ public class AppointmentWriteRepository {
                             consumer_cancel_reason = CASE WHEN :setConsumerReason THEN CAST(:consumerReason AS text) ELSE consumer_cancel_reason END,
                             cancelled_by_role = CASE WHEN :to IN ('cancelled','declined','no_show') THEN :actorRole ELSE cancelled_by_role END
                         WHERE %s AND status IN (%s)
+                          AND (CAST(:expected AS integer) IS NULL OR version = CAST(:expected AS integer))
                         """.formatted(scope.where(), placeholders));
         for (var e : params.entrySet()) statement = statement.param(e.getKey(), e.getValue());
         return statement.update();

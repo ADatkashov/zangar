@@ -7,7 +7,7 @@ Independent Spring Boot business backend for the Beauty product.
 - Runtime never migrates the database
 - JWT is validated locally against OIDC issuer/JWKS
 - OpenAPI contract: `api/openapi.yaml`
-- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media)
+- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation, `V12` `pro` role requests)
 
 ## Run tests
 
@@ -21,7 +21,51 @@ Docker/Testcontainers and a real PostgreSQL 16 are used by integration tests.
 
 Supply DB and OIDC values through environment variables declared in `application.yml` and `application-migrate.yml`. Never commit secrets.
 
+The partner cabinet API (`/api/v1/partner/**`) is gated by the platform flag `beauty.partner_cabinet` (ADR-023): set `FEATURE_FLAGS_URL` to the feature-flags service base URL. An unset URL or an unreachable flag service fails closed — partner endpoints answer `403 feature_disabled` while control and public surfaces keep working.
+
 Implemented: seeded Beauty categories, authenticated catalog reads, Control partner creation, tenant-scoped salon services/specialists/weekly schedule, Pro me/availability, duration/buffer-aware slots, idempotent Consumer appointments, Business confirm/decline/assign/cancel/start/complete/no-show/reschedule, Pro accept/decline/start/complete, specialist time-off, appointment events, database exclusion constraints against overlapping specialist/consumer intervals, idempotent completion confirmation, moderated Consumer reviews (published-only moderation reads for Partner/Pro/Control), the Control appointment registry without consumer identity, derived Consumer/Business/Pro notification feeds with per-subject monotonic read markers, and private S3-compatible catalog media (presigned reserve→PUT→confirm for service galleries, specialist photos and partner logos; honest 503 when storage is not configured).
 
-Not implemented yet: business onboarding, disputes/support threads, payments, and all Beauty UI.
-Payment boundary — no checkout is enabled. Before adding it, implement ADR 013 in Beauty-owned tables and API. Price includes approved additions and discounts. Charge that price once, snapshot partner terms at intent creation, and reverse both shares on retained gross. Never read Home Services financial tables.
+## Client V2 contract
+
+- **Guests** (no token, GET only): `/api/v1/public/categories`, `/salons`, `/salons/{id}`, `/salons/{id}/reviews`. Only active salons; the list needs at least one bookable service. Unknown values are `null`; ratings count published reviews only; reviews carry no author. Salon description and phone are not stored, so they are not returned.
+- **Favorites**: `GET /api/v1/consumer/favorites/salons`, `PUT`/`DELETE .../{id}`, idempotent.
+- **Booking**: `serviceId` or `serviceIds` (1..10 services of one salon, at most 480 minutes of work). Price, duration and buffers are summed by the server and every item is snapshotted. No service-to-specialist relation exists: every bookable master of the salon can take every service.
+- **Capacity**: writers hold a per-salon advisory transaction lock. A visit is accepted only if it and every overlapping "any master" visit can each get one master for the whole time; exclusion constraints still protect each master and consumer.
+- **Direct payment** (rules of ADR 019, commission 0): consumer `GET`/`PUT /api/v1/consumer/appointments/{id}/payment` (`cash`, `transfer`, `partner_qr`) and `POST .../payment/claim` after the visit; only the own salon calls `GET /api/v1/partner/appointments/{id}/payment`, `POST .../confirm`, `POST .../reject` (disputed). History is append-only and a confirmed payment is final. No PSP, no money moves through ZANGAR.
+
+## Specialist accounts and salon editing
+
+- `POST /api/v1/partner/specialists/{id}/invite` returns a single-use code once (80 random bits, 72 h, stored as SHA-256; a new code replaces the old one). The salon hands it to the person; `POST /api/v1/pro/invite/accept` `{code}` links the signed-in account (`consumer` or `pro`) and answers with `proRole`. Every unusable code answers `404 invite_invalid`; five refusals per account in 15 minutes give `429`. `DELETE .../invite` revokes, `DELETE .../account` unlinks. History is append-only.
+- The code proves the link, not the `pro` realm role: the account must already hold it (Identity provisions Pro accounts). Phone matching (as in Home Services) is not used because the phone claim is not in access tokens and Beauty has no Identity admin client.
+- `PUT /api/v1/partner/me` edits name, address and location (not city or timezone); `PUT /api/v1/partner/specialists/{id}` renames, deactivates or reactivates.
+- Time off and deactivation are refused with `409 has_active_bookings` while a live booking needs the specialist.
+- Appointment status changes accept an optional `?expectedVersion=`; a stale value gives `409 stale_version`.
+
+## The `pro` role after an invite
+
+The code proves the link; the `pro` realm role opens the Pro app. When the accepting token lacks it, a fresh redemption stores a request (`pro_role_grant`) and assigns the role through Keycloak. `proRole` is `granted` (obtain a new token), `pending` (retried every 30 s with exponential backoff up to 1 h, and on a repeated accept) or `not_requested`. Only `pro` is ever assigned and nothing is ever removed: unlinking or deactivating a specialist keeps the role, while the Pro API stays closed because it needs a linked, active specialist. A request is cancelled if the account is unlinked first and waits while the salon or specialist is suspended. Replaying an old code does not restore a role an operator removed.
+
+Disabled unless all of these are set (then requests stay `pending`):
+
+| variable | value |
+|---|---|
+| `KC_BASE_URL`, `KC_REALM` | Keycloak base URL and realm (DEV: `zangar-dev`) |
+| `KC_ROLE_CLIENT_ID` | `zangar-beauty-roles` |
+| `KC_ROLE_CLIENT_SECRET` | secret store only |
+| `KC_PRO_ROLE_ID` | id of the realm role `pro` (the client cannot read it) |
+| `KC_EDGE_SECRET` | needed where the admin plane is guarded (DEV) |
+
+The client and its least-privilege permissions are declared in `platform/identity` (see its README for provisioning).
+
+## Control: operators, audit, moderation
+
+- ADR-016 in Beauty's own database. Every `/api/v1/control/*` call needs the realm role `control`, the audience `zangar-control-api` and, except `GET /control/me`, an operator permission. `super_admin` has all; `catalog`: `CATALOG_WRITE` (register salons, moderate) and `ORDERS_READ`; `analyst`: `ANALYTICS_READ` (dashboard) and `ORDERS_READ`; `support`, `finance`: `ORDERS_READ`.
+- **Bootstrap:** no operator is seeded, so by default every Control call except `/me` answers 403. Set `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (comma-separated Keycloak `sub` values; deployment configuration, never Git) on the service; those subjects then assign others through `/control/admins`. Home Services assignments are not read.
+- Every Control write is recorded in `control_audit_log` (append-only) in the same transaction; `GET /control/audit-log`.
+- **Moderation:** `POST /control/{partners|specialists|services}/{id}/suspend` (reason required) and `/restore`. A suspended salon or service leaves every public and catalog read and takes no new booking or reschedule; a suspended specialist is `restricted` (ADR-011: no bookings, Pro API answers `account_restricted`). Existing bookings stay visible and the salon can still manage them.
+
+## Not implemented
+
+Business onboarding, disputes and support threads, chat, Beauty UI, online (PSP) payment, returns of direct payments, a final price above the booked one for `from` services, payment notifications, salon payment requisites (QR or transfer details).
+
+ADR 013 applies when online checkout is added: implement it in Beauty-owned tables and API. Never read Home Services financial tables.

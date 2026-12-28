@@ -1,0 +1,28 @@
+{
+  "clientId": "zangar-beauty-roles",
+  "name": "ZANGAR Beauty role assignment",
+  "description": "Service account of the Beauty backend: may only map or unmap the pro realm role (fine-grained admin permissions, no realm-management roles). No user flows, no redirects, no API audience.",
+  "enabled": true,
+  "publicClient": false,
+  "standardFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "implicitFlowEnabled": false,
+  "serviceAccountsEnabled": true,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "rootUrl": "",
+  "frontchannelLogout": false,
+  "attributes": {
+    "zangar.service-account.grantable-realm-roles": "pro"
+  },
+  "defaultClientScopes": [
+    "basic",
+    "kc-admin-api"
+  ],
+  "optionalClientScopes": [],
+  "protocolMappers": [],
+  "x-zangar": {
+    "scopeRoles": []
+  }
+}

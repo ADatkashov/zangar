@@ -39,9 +39,11 @@ public class BusinessAppointmentService {
     }
 
     @Transactional
-    public AppointmentView confirm(UUID partnerId, String subject, UUID id, UUID specialistId) {
+    public AppointmentView confirm(UUID partnerId, String subject, UUID id, UUID specialistId, Integer expectedVersion) {
+        slots.lockSalon(partnerId);
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
         if (!AppointmentTransition.BUSINESS_CONFIRM.allows(current.status())) throw AppointmentLifecycle.invalidState();
         UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
         String to = AppointmentTransition.BUSINESS_CONFIRM.to();
@@ -50,61 +52,63 @@ public class BusinessAppointmentService {
             to = AppointmentTransition.BUSINESS_ASSIGN.to();
         }
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_CONFIRM, to, subject,
-                finalSpecialist, null, false, Languages.DEFAULT, false);
+                finalSpecialist, null, false, Languages.DEFAULT, false, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView assign(UUID partnerId, String subject, UUID id, UUID specialistId) {
+    public AppointmentView assign(UUID partnerId, String subject, UUID id, UUID specialistId, Integer expectedVersion) {
+        slots.lockSalon(partnerId);
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
         if (!AppointmentTransition.BUSINESS_ASSIGN.allows(current.status())) throw AppointmentLifecycle.invalidState();
         requireSpecialistFree(partnerId, specialistId, current);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_ASSIGN, AppointmentTransition.BUSINESS_ASSIGN.to(),
-                subject, specialistId, null, false, Languages.DEFAULT, false);
+                subject, specialistId, null, false, Languages.DEFAULT, false, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView decline(UUID partnerId, String subject, UUID id) {
+    public AppointmentView decline(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_DECLINE, subject);
+        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_DECLINE, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView cancel(UUID partnerId, String subject, UUID id) {
+    public AppointmentView cancel(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_CANCEL, subject);
+        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_CANCEL, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView start(UUID partnerId, String subject, UUID id) {
+    public AppointmentView start(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_START, subject);
+        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_START, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView complete(UUID partnerId, String subject, UUID id) {
+    public AppointmentView complete(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_COMPLETE, subject);
+        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_COMPLETE, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView noShow(UUID partnerId, String subject, UUID id) {
+    public AppointmentView noShow(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
         AppointmentLifecycle.requireNoShowAllowed(current.status(), current.slotStart().toInstant(), clock.instant());
-        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_NO_SHOW, subject);
+        return transitions.apply(scope, current, AppointmentTransition.BUSINESS_NO_SHOW, subject, expectedVersion);
     }
 
     @Transactional
-    public AppointmentView reschedule(UUID partnerId, String subject, UUID id, OffsetDateTime newSlot, UUID specialistId) {
+    public AppointmentView reschedule(UUID partnerId, String subject, UUID id, OffsetDateTime newSlot, UUID specialistId, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
-        UUID finalSpecialist = specialistId != null ? specialistId : current.specialistId();
-        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), finalSpecialist, Languages.DEFAULT, false);
+        return transitions.reschedule(scope, current, "business", subject, newSlot.toInstant(), specialistId, Languages.DEFAULT, false, expectedVersion);
     }
 
     private void requireSpecialistFree(UUID partnerId, UUID specialistId, AppointmentView current) {

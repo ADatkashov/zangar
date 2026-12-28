@@ -17,6 +17,7 @@ class ServiceViewRows {
             o.category_id, c.code AS category_code,
             o.title_ru, o.title_kk, o.title_en, o.description_ru, o.description_kk, o.description_en,
             o.price_type, o.price_from_tenge, o.currency, o.duration_minutes, o.buffer_minutes, o.active,
+            o.suspended_at IS NOT NULL AS suspended,
             (SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o.id AND g.available
              ORDER BY g.sort_order, g.id LIMIT 1) AS image_key
             """;
@@ -46,6 +47,7 @@ class ServiceViewRows {
                 rs.getString("currency").trim(),
                 rs.getInt("duration_minutes"),
                 rs.getInt("buffer_minutes"),
-                rs.getBoolean("active"));
+                rs.getBoolean("active"),
+                rs.getBoolean("suspended"));
     }
 }

@@ -50,6 +50,7 @@ import 'support_test.dart' show FakeSupport;
 import 'threads_test.dart' show FakeThreadsApi;
 
 import '../../../packages/zangar_app_lock/test/support/fakes.dart';
+import 'support/shell_steps.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -97,7 +98,7 @@ void main() {
     phoneChrome(t);
     await pause(t);
     await shotOf(t, key, '01-home');
-    await t.tap(find.byKey(const Key('tab-catalog')));
+    await openCatalogTab(t);
     await pause(t);
     await shotOf(t, key, '02-catalog');
     await t.tap(find.byKey(const Key('tab-requests')));

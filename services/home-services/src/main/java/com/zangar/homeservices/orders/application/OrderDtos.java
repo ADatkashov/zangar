@@ -24,13 +24,14 @@ public final class OrderDtos {
     /**
      * An order as the list shows it. {@code tab} is the list it belongs to (active, completed, cancelled). {@code finalPrice} is whole
      * tenge: the approved estimates, or the fixed price of the service; null while there is no actual cost. {@code cancelReason} is the
-     * customer's own reason, never anybody else's.
+     * customer's own reason, never anybody else's. {@code paymentState} is the status of the order's direct payment, null when there is none;
+     * {@code unreadChatMessages} counts the specialists' chat messages after the customer's read marker.
      */
     public record OrderCard(UUID id, String orderNumber, String status, String tab, UUID serviceId, String serviceTitle, String category,
                             String imageUrl, String slot, String slotEnd, String street, String apartment, String priceType,
                             Integer priceFrom, String currency, Integer finalPrice, String createdAt, String completedAt,
                             String cancelledAt, String cancelReason, String masterName, ReviewBrief review, List<Stage> stages,
-                            String decisionDeadline, boolean autoDeclined) {}
+                            String decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages) {}
 
     public record OrderCounts(int active, int completed, int cancelled) {}
 

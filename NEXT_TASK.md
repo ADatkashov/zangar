@@ -1,5 +1,56 @@
 # Next task
 
+## Feature flags platform service (2026-12-28, branch `feat/feature-flags-platform`)
+
+`services/feature-flags` graduated from CI fixture to production platform service (ADR-023,
+owner agreement in chat; fulfils ADR-008 point 8): Spring own-pipeline service, own database
+`zangar_feature_flags`, fail-closed evaluation, Control list/toggle with append-only audit,
+signed-image pipeline (`feature-flags.yml`, `feature-flags-image.yml`).
+Beauty is the first declared consumer (`beauty.dependencies: [feature-flags]`): `/api/v1/partner/**`
+is gated on `beauty.partner_cabinet` (seeded true) via `FEATURE_FLAGS_URL`; unset URL or platform
+down fails closed with `403 feature_disabled`, control/public unaffected.
+Local evidence: feature-flags `./gradlew test` 21 tests green; Beauty full suite 128 tests green
+(gate stubbed on in tests). Not deployed: nothing migrated, provisioned or rolled out.
+Next action: after this PR merges, scoped Terraform plan for the `zangar_feature_flags` Neon
+database/roles and a free Render service (owner-approved apply), deploy the platform by digest,
+then set `FEATURE_FLAGS_URL` on Beauty and redeploy Beauty — in that order, or the cabinet stays
+disabled. Then verify signed-in: toggle `beauty.partner_cabinet` off/on from Control on DEV.
+
+## Beauty multi-service (2026-12-28)
+
+PR #1016 merged (e032122). DEV Terraform plan run 52282015885: 3 to add, 0 change, 0 destroy; Beauty database applied (run 52284504609, owner permission); Render service not yet planned.
+PR #1017 merged (31b943b9): Beauty DEV run path, backend stages 1-3, the `pro` role grant, and `design/beauty/` references.
+Beauty is running on DEV (`zangar-dev-beauty`, see PROGRESS); still needed there: `KC_*` and
+`ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` on the service (until then `pro` stays pending and Control calls except
+`/me` are 403).
+PR #1018 merged (dde04d9, squash of a7756bf7): `packages/zangar_workspaces` and the Business Beauty salon cabinet on
+real Beauty API data. All 27 checks green on the merged head, including required foundation-gate, registry, impact,
+gitleaks and ci-gate (Architecture run 52287254633 attempt 2; iOS run 52287254670 succeeded on attempt 4 after the
+business job was cancelled three times without acquiring a macOS runner). Not device-verified and not signed-in
+DEV-verified yet.
+State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_PLAN.md`. Next action: take the
+Business APK built from main dde04d9 and run the signed-in DEV capture of the Beauty cabinet, workspace switcher
+included; then the missing Business calendar views, admin booking, blocks/breaks and specialist schedule.
+
+## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
+
+Done on the branch, **not deployed, not screen-verified against the V2 reference**:
+- References in `design/home-services/client/v2/`; plan and gaps in `docs/production/client/v2/`.
+- Client: V2 palette, tabs Home/Services/Orders/Profile, Services hub, server-driven verticals (Home Services only), Home blocks.
+- Home Services: V85 verticals + public/control API, favourites `lang` fix, order card payment state and unread count, public published reviews.
+- Beauty: capacity/double-booking fix, multi-service visit, public salons and reviews, favourites, direct payment (V8).
+- Terraform: `zangar_beauty` database in its own Free Neon project (database per domain); plan scope guard widened to it.
+- Multi-service plan: `docs/production/beauty/`.
+
+Local evidence: client analyze clean, 495 passed / 32 skipped (catalog, orders, checkout goldens regenerated for the new palette);
+zangar_design 71 passed; Home Services 505 and Beauty 86 tests, 0 failures (reported by the agents that wrote them); layering,
+hardcode, architecture and complexity gates exit 0.
+
+Next: after merge run `terraform-plan` (environment `dev`, `home_services_free=true`), check it only creates the three Beauty
+resources (project, role, database), then `terraform-apply`. Before deploying Home Services: migrate V85 and re-run `runtime-grants.sql`. Beauty has no
+Render service or deploy workflow yet. Client: Beauty screens, unified orders, checkout/tracking/review per the follow-up
+references, captures against V2.
+
 ## Order chat client ↔ specialist, 2026-12-27
 - Branch `claude/magical-ritchie-yxrgb6`: V84, Home Services `orderchat`, `packages/zangar_chat` (Client, Pro), Control read-only view (`CHAT_REVIEW`, case and audit). See [plan and contract](docs/engineering/chat/ORDER_CHAT.md), ADR-022.
 - Local evidence and open checks: readiness table in the plan. Screenshots (test fixtures): `docs/client/chat/`.

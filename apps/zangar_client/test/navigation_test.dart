@@ -5,6 +5,7 @@ import 'package:zangar_client/auth/auth_controller.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'guest_test.dart' show bootGuest;
+import 'support/shell_steps.dart';
 
 /// System Back (Android button / gesture, iOS swipe-back both arrive as `popRoute`). Returns true when the app
 /// would have been closed (`SystemNavigator.pop`) — i.e. the back press was NOT consumed inside the app.
@@ -40,15 +41,15 @@ void main() {
       expect(find.byKey(const Key('super-home')), findsOneWidget);
     });
 
-    testWidgets('Catalog opened from Orders returns to Orders, then Home', (t) async {
+    testWidgets('Catalog opened through Services returns to the hub, then Home', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await t.tap(find.byKey(const Key('tab-requests')));
       await pause(t);
-      await t.tap(find.byKey(const Key('tab-catalog')));
+      await openCatalogTab(t);
       await pause(t);
       expect(find.byKey(const Key('catalog')), findsOneWidget);
       expect(await systemBack(t), isFalse);
-      expect(find.byKey(const Key('orders-title')), findsOneWidget);
+      expect(find.byKey(const Key('services-hub')), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
     });

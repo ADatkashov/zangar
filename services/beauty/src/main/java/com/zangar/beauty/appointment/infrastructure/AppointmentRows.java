@@ -5,6 +5,7 @@ import com.zangar.beauty.catalog.domain.Languages;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /** Projection and row mapping of appointments. */
@@ -17,11 +18,15 @@ final class AppointmentRows {
             a.partner_id, a.partner_name, a.city, a.specialist_id, sp.name AS specialist_name,
             a.price_type, a.price_from_tenge, a.currency, a.duration_minutes, a.buffer_minutes,
             a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, cc.confirmed_at AS completion_confirmed_at,
-            a.consumer_cancel_reason
+            a.consumer_cancel_reason, pt.address_text, pt.latitude, pt.longitude,
+            pay.status AS payment_status, pay.method AS payment_method,
+            EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed
             """;
 
     static final String FROM = """
             FROM appointment_request a
+            JOIN partner pt ON pt.id = a.partner_id
+            LEFT JOIN appointment_payment pay ON pay.appointment_id = a.id
             LEFT JOIN specialist sp ON sp.id = a.specialist_id
             LEFT JOIN completion_confirmation cc ON cc.appointment_id = a.id
             """;
@@ -49,6 +54,13 @@ final class AppointmentRows {
                 rs.getObject("created_at", OffsetDateTime.class),
                 rs.getObject("updated_at", OffsetDateTime.class),
                 rs.getObject("completion_confirmed_at", OffsetDateTime.class),
-                includeConsumerCancelReason ? rs.getString("consumer_cancel_reason") : null);
+                includeConsumerCancelReason ? rs.getString("consumer_cancel_reason") : null,
+                rs.getString("address_text"),
+                rs.getBigDecimal("latitude"),
+                rs.getBigDecimal("longitude"),
+                rs.getString("payment_status") == null ? "not_selected" : rs.getString("payment_status"),
+                rs.getString("payment_method"),
+                rs.getBoolean("reviewed"),
+                List.of());
     }
 }

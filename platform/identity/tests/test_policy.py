@@ -36,7 +36,7 @@ class PolicyTest(unittest.TestCase):
     def test_direct_grants_and_implicit_rejected(self):
         for key in ("directAccessGrantsEnabled", "implicitFlowEnabled", "serviceAccountsEnabled"):
             c = copy.deepcopy(self.clients)
-            c[1][key] = True
+            next(x for x in c if x["clientId"] == "zangar-business")[key] = True
             self.bad("dev", clients=c)
 
     def test_native_phone_sign_in_scope_and_role_gate(self):
@@ -156,6 +156,30 @@ class PolicyTest(unittest.TestCase):
         c = copy.deepcopy(self.clients)
         c[3]["fullScopeAllowed"] = True
         self.bad("dev", clients=c)
+
+    def test_role_granting_service_client_stays_minimal(self):
+        def mutated(change):
+            clients = copy.deepcopy(self.clients)
+            change(next(c for c in clients if c["clientId"] == "zangar-beauty-roles"))
+            return clients
+
+        for change in (
+            lambda c: c.update(publicClient=True),
+            lambda c: c.update(standardFlowEnabled=True),
+            lambda c: c.update(fullScopeAllowed=True),
+            lambda c: c.update(redirectUris=["https://example.test/cb"]),
+            lambda c: c.update(defaultClientScopes=["basic", "roles", "kc-admin-api"]),
+            lambda c: c["attributes"].update({"zangar.service-account.grantable-realm-roles": "pro,control"}),
+            lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users"}),
+        ):
+            self.bad("dev", clients=mutated(change))
+        clients = copy.deepcopy(self.clients)
+        next(c for c in clients if c["clientId"] == "zangar-api-admin")["attributes"][
+            "zangar.service-account.grantable-realm-roles"] = "pro"
+        self.bad("dev", clients=clients)
+        realm = copy.deepcopy(self.realm)
+        del realm["adminPermissionsEnabled"]
+        self.bad("dev", realm=realm)
 
     def test_session_policy_differs_per_application(self):
         # Browser clients only: the service-account client (zangar-api-admin) has no user session policy.

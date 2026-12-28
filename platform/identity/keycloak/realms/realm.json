@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "adminPermissionsEnabled": true,
   "registrationAllowed": false,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": false,
