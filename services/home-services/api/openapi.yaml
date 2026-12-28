@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Home Services API
-  version: 1.99.0
+  version: 1.100.0
   description: |
     Booking requests for home services. Auth: OIDC access token (RS256) from the ZANGAR Keycloak, audience `zangar-api`,
     roles `consumer` / `business` / `pro` / `control` from the `roles` claim. A breaking change is a new path version (`/api/v2`).
@@ -5276,6 +5276,66 @@ paths:
       summary: "What people recorded and what still waits for them; not a bank statement (FINANCE_READ)"
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReconciliation'}}}}
+  /api/v1/verticals:
+    get:
+      operationId: listVerticals
+      summary: The directions of the super app enabled in a city, in configured order. Public guest read
+      security: []
+      parameters:
+        - {name: city, in: query, required: true, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}}
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Verticals'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verticals:
+    get:
+      operationId: controlListVerticals
+      summary: Every vertical with its settings (Control)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerticalSettingsList'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verticals/{code}:
+    put:
+      operationId: controlUpdateVertical
+      summary: Replaces the settings of one vertical; audited. Needs the catalog permission
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VerticalInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerticalSettings'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {description: vertical_not_found / city_not_found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /api/v1/me/catalog/services/{id}/reviews:
+    get:
+      operationId: listServiceReviews
+      summary: Published reviews of completed orders of an active service, newest first. Public guest read
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, maximum: 1000, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PublicReviewPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /api/v1/me/catalog/masters/{id}/reviews:
+    get:
+      operationId: listMasterReviews
+      summary: Published reviews of completed orders done by a master, newest first. Public guest read
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, maximum: 1000, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PublicReviewPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -5288,6 +5348,66 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    Verticals:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [code, title, subtitle, icon]
+            properties:
+              code: {type: string, description: "home_services or beauty"}
+              title: {type: string}
+              subtitle: {type: string}
+              icon: {type: string}
+    VerticalInput:
+      type: object
+      required: [enabled, sortOrder, cities, titleRu, titleKk, titleEn, subtitleRu, subtitleKk, subtitleEn, icon]
+      properties:
+        enabled: {type: boolean}
+        sortOrder: {type: integer, minimum: 0, maximum: 1000}
+        cities: {type: array, maxItems: 100, items: {type: string}, description: "Empty means every city"}
+        titleRu: {type: string, maxLength: 60}
+        titleKk: {type: string, maxLength: 60}
+        titleEn: {type: string, maxLength: 60}
+        subtitleRu: {type: string, maxLength: 120}
+        subtitleKk: {type: string, maxLength: 120}
+        subtitleEn: {type: string, maxLength: 120}
+        icon: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+    VerticalSettings:
+      allOf:
+        - {$ref: '#/components/schemas/VerticalInput'}
+        - type: object
+          required: [code, updatedAt]
+          properties:
+            code: {type: string}
+            updatedAt: {type: string, format: date-time}
+    VerticalSettingsList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/VerticalSettings'}}
+    PublicReviewPage:
+      type: object
+      required: [total, items, hasMore]
+      properties:
+        total: {type: integer, format: int64}
+        hasMore: {type: boolean}
+        items:
+          type: array
+          items:
+            type: object
+            required: [rating, punctual, quality, tidy, createdAt]
+            properties:
+              rating: {type: integer, minimum: 1, maximum: 5}
+              comment: {type: [string, "null"]}
+              punctual: {type: boolean}
+              quality: {type: boolean}
+              tidy: {type: boolean}
+              authorInitial: {type: [string, "null"], description: "First letter of the author's profile name; nothing else about the author is returned"}
+              createdAt: {type: string, format: date-time}
     OrderChatMessage:
       type: object
       required: [id, clientMessageId, seq, authorRole, body, createdAt]
@@ -7387,6 +7507,8 @@ components:
         stages: {type: array, items: {$ref: '#/components/schemas/OrderStage'}, description: "Empty for cancelled and declined orders."}
         decisionDeadline: {type: [string, "null"], format: date-time, description: "Server decision deadline while pending (creation + 30 minutes); null otherwise"}
         autoDeclined: {type: boolean, description: "True when the system auto-declined this order past its decision deadline"}
+        paymentState: {type: [string, "null"], description: "Status of the order's direct payment (created, processing, succeeded, ...); null when there is none"}
+        unreadChatMessages: {type: integer, minimum: 0, description: "Specialists' chat messages after the customer's read marker"}
     OrderCounts:
       type: object
       required: [active, completed, cancelled]
