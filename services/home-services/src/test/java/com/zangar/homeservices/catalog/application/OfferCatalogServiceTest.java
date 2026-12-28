@@ -47,6 +47,21 @@ class OfferCatalogServiceTest {
         }
     }
 
+    @Test void timedOutLeaderReleasesKeyWithoutRetrying() {
+        when(repo.activeOffers("almaty", null))
+                .thenThrow(new org.springframework.dao.QueryTimeoutException("private-driver-message"))
+                .thenReturn(List.of());
+        assertThatThrownBy(() -> service.services("almaty", null))
+                .isInstanceOfSatisfying(com.zangar.homeservices.web.ApiException.class, failure -> {
+                    assertThat(failure.status()).isEqualTo(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(failure.code()).isEqualTo("catalog_busy");
+                    assertThat(failure.getMessage()).doesNotContain("private-driver-message");
+                });
+        verify(repo, times(1)).activeOffers("almaty", null);
+        assertThat(service.services("almaty", null)).isEmpty();
+        verify(repo, times(2)).activeOffers("almaty", null);
+    }
+
     @Test void failuresDoNotPoisonTheNextRead() {
         when(repo.activeOffers("almaty", null)).thenThrow(new IllegalStateException()).thenReturn(List.of());
         assertThatThrownBy(() -> service.services("almaty", null)).isInstanceOf(IllegalStateException.class);

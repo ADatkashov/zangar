@@ -620,3 +620,4 @@ Follow-up #1011: synthetic PostgreSQL restore passed locally and on Actions 5214
 
 ## PR #1011 · reliability follow-up
 Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listings, removes raw exception logging and maps database acquisition failures to 503. Two local catalog tests passed before adding the 503 mapping. Python tests passed with one skip. Three lab trials are in docs/engineering/observability/results. The last run failed under saturation and during cold recovery. Recheck CI, including iOS runner allocation, before review. Do not release. Investigate booking pool waits and cold readiness next. No production change.
+Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.

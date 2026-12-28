@@ -50,6 +50,7 @@ public class OfferCatalogService {
             // Do not cancel the query for other callers or issue a second read during saturation.
             throw unavailable();
         } catch (ExecutionException failure) {
+            if (failure.getCause() instanceof org.springframework.dao.QueryTimeoutException) throw unavailable();
             if (failure.getCause() instanceof RuntimeException runtime) throw runtime;
             if (failure.getCause() instanceof Error error) throw error;
             throw unavailable();
