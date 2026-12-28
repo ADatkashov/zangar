@@ -7,6 +7,11 @@ variable "backends" {
   type        = list(string)
   default     = ["home-services", "beauty"]
 }
+variable "isolated_backends" {
+  description = "Backends whose database lives in a Neon project of its own (Free plan projects, no extra cost)."
+  type        = set(string)
+  default     = ["beauty"]
+}
 variable "deployed_backends" {
   description = "Backends to host on Render, keyed by name."
   type        = map(object({ image_url = string, image_tag = optional(string, "bootstrap") }))

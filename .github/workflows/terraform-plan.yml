@@ -147,12 +147,12 @@ jobs:
           rm /tmp/plan-paid.json
           echo "render resources with a non-free plan: $paid; other render resource types: $other"
           test "$paid" = 0 && test "$other" = 0
-      - name: Scope guard (dev) - only Home Services Render and Beauty database resources may be created; nothing existing may change
+      - name: Scope guard (dev) - only Home Services Render and Beauty Neon resources may be created; nothing existing may change
         if: inputs.environment == 'dev'
         working-directory: infrastructure/terraform/environments/dev
         run: |
           terraform show -json tfplan > /tmp/plan-scope.json
-          bad=$(jq -r '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])|select((((.address|startswith("module.render[\"home-services\"]."))or(.address|startswith("module.database[\"beauty\"]."))) |not) or (.change.actions!=["create"]))|.address]|join(",")' /tmp/plan-scope.json)
+          bad=$(jq -r '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])|select((((.address|startswith("module.render[\"home-services\"]."))or(.address|startswith("module.database[\"beauty\"]."))or(.address|startswith("module.neon_isolated[\"beauty\"]."))) |not) or (.change.actions!=["create"]))|.address]|join(",")' /tmp/plan-scope.json)
           n=$(jq '[.resource_changes[]?|select(.change.actions!=["no-op"] and .change.actions!=["read"])]|length' /tmp/plan-scope.json)
           rm /tmp/plan-scope.json
           echo "changes in plan: $n; out-of-scope or non-create changes: ${bad:-none}"

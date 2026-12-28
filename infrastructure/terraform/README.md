@@ -5,7 +5,8 @@ Status: IMPLEMENTED and VALIDATED in CI (`terraform validate`, no cloud calls). 
 Providers (pinned, lock file committed): `kislerdm/neon 0.18.0`, `render-oss/render 1.9.1`. Resource types used were taken from the providers' schemas (`terraform providers schema`), not assumed: `neon_project`, `neon_role`, `neon_database`, `render_web_service`.
 
 ## Layout
-- `modules/neon-project` – project with protected lifecycle. One shared project per environment (shared failure domain, no extra paid projects).
+- `modules/neon-project` – project with protected lifecycle. A shared `zangar-<env>` project, plus one Free project per backend listed in
+  `isolated_backends` (Beauty): own compute, restore window, monitoring and no cross-domain role access.
 - `modules/neon-database` – per backend: logical database + migration owner role. `prevent_destroy` on database.
 - `modules/render-service` – one independent Render web service per backend (image-based).
 - `environments/dev` – DEV only. TEST/PROD get separate directories and state; not created.
