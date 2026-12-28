@@ -15,5 +15,5 @@ for(const [form,opt] of Object.entries(sizes)){const p=await b.newPage(opt);fs.m
     await p.screenshot({path:path.join(__dirname,'png',form,`${id}-${theme}.png`)});}
   await p.close();}
 await b.close();
-execFileSync('python3',['-I','-c',"import sys,pathlib\nfrom PIL import Image\nfor f in pathlib.Path(sys.argv[1]).rglob('*.png'):\n    Image.open(f).convert('RGB').quantize(192,dither=Image.Dither.NONE).save(f,optimize=True)",path.join(__dirname,'png')]);
+execFileSync('python3',['-I','-c',"import sys,pathlib\nfrom PIL import Image\nfor f in pathlib.Path(sys.argv[1]).rglob('*.png'):\n    Image.open(f).convert('RGB').quantize(256,method=Image.Quantize.MAXCOVERAGE,dither=Image.Dither.NONE).save(f,optimize=True)",path.join(__dirname,'png')]);
 console.log(problems.join('\n')||'no layout problems');})();

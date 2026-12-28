@@ -179,11 +179,12 @@ add('state-error','Состояние: ошибка',{nav:'orders',dom:2,m:'За
 add('state-offline','Состояние: нет сети',{nav:'home',dom:0},()=>head('Обзор платформы','Сводные показатели по всем направлениям')+stateBox('wifi','Нет подключения к интернету','Проверьте соединение. Данные загрузятся после повторной попытки.',btn('Повторить')));
 add('state-partial','Состояние: одно направление недоступно',{nav:'home',dom:0},()=>head('Обзор платформы','Сводные показатели по всем направлениям',period)+note('Beauty временно недоступен: итоги показаны только по Home Services.','warn')+`<div class="grid g4">${kpi('Заказы','435','только Home Services','receipt')}${kpi('Клиенты','2 904','только Home Services','people')}${kpi('Партнёры','68','только Home Services','building')}${kpi('Требуют внимания','3','только Home Services','alert')}</div><div class="grid g21">${card('Динамика заказов',bars('hs',week.map(d=>[d[0],d[2]])))}${card('Beauty','<p class="muted">Нет данных. Значения не заменяются нулями.</p><div style="margin-top:12px">'+btn('Повторить','o sm')+'</div>')}</div>`);
 
+const nbsp=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())n.nodeValue=n.nodeValue.replace(/(\d) (?=\d{3}(?!\d)|₸)/g,'$1\u00a0')};
 const q=new URLSearchParams(location.search);
 const theme=q.get('theme')||'light';document.documentElement.dataset.theme=theme;
 const id=q.get('screen');
 document.getElementById('root').innerHTML=S[id]?shell(S[id].cfg,S[id].body(),theme==='dark'):
  `<div style="height:100vh;overflow:auto;padding:24px"><h1>ZANGAR Control — Beauty</h1>${Object.entries(S).map(([k,v])=>`<p style="padding:4px 0">${v.title}: <a href="?screen=${k}" style="color:var(--primary)">light</a> · <a href="?screen=${k}&theme=dark" style="color:var(--primary)">dark</a></p>`).join('')}</div>`;
-document.querySelectorAll('.content').forEach(c=>c.innerHTML=c.innerHTML.replace(/(\d) (?=\d{3}(?!\d)|₸)/g,'$1\u00a0'));
+document.querySelectorAll('.content').forEach(nbsp);
 document.querySelectorAll('.tabs').forEach(t=>{const o=t.querySelector('.on');if(o)t.scrollLeft=Math.max(0,o.offsetLeft-t.offsetLeft-t.clientWidth+o.offsetWidth+40)});
 window.SCREENS=Object.entries(S).map(([k,v])=>[k,v.title]);
