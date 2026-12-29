@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'localization/applications.dart';
+import 'localization/beauty.dart';
 import 'localization/directory.dart';
 import 'localization/catalog.dart';
 import 'localization/finance.dart';
@@ -43,6 +44,7 @@ class Strings {
       ...supportRu,
       ...accountRu,
       ...commonRu,
+      ...beautyRu,
     },
     'kk': {
       ...applicationsKk,
@@ -56,6 +58,7 @@ class Strings {
       ...supportKk,
       ...accountKk,
       ...commonKk,
+      ...beautyKk,
     },
     'en': {
       ...applicationsEn,
@@ -69,6 +72,7 @@ class Strings {
       ...supportEn,
       ...accountEn,
       ...commonEn,
+      ...beautyEn,
     },
   };
 }

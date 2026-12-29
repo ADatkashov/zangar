@@ -24,8 +24,14 @@ class ControlGateway {
     /** Stays below the Control app's cold-start deadline, so the browser still gets this gateway's answer. */
     private static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(90);
     private static final int MAX_BODY_BYTES = 1_048_576;
+    /** Beauty has the same `/api/v1/control/**` paths as Home Services, so its requests carry this prefix here. */
+    private static final String BEAUTY = "/beauty";
+    private static final String HOME_PATHS = "/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)";
+    private static final String BEAUTY_PATHS = "/beauty/api/v1/(control/[a-zA-Z0-9_/-]+|catalog/categories)";
 
     private final String backend;
+    /** Null when no Beauty service is configured: its paths then answer 404. */
+    private final String beautyBackend;
     private final ControlAccess access;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -36,8 +42,10 @@ class ControlGateway {
         return decoder;
     }
 
-    ControlGateway(@Value("${control.backend}") String backend, JwtDecoder decoder) {
+    ControlGateway(@Value("${control.backend}") String backend,
+            @Value("${control.beauty-backend:}") String beautyBackend, JwtDecoder decoder) {
         this.backend = ControlWeb.https(backend, true);
+        this.beautyBackend = beautyBackend.isBlank() ? null : ControlWeb.https(beautyBackend, true);
         this.access = new ControlAccess(decoder);
     }
 
@@ -53,9 +61,27 @@ class ControlGateway {
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
         if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
         String path = request.getRequestURI();
-        if (!path.matches("/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)")) {
-            return ResponseEntity.badRequest().build();
-        }
+        if (!path.matches(HOME_PATHS)) return ResponseEntity.badRequest().build();
+        return relay(request, authorized, backend, path);
+    }
+
+    /** Same session, CSRF protection and token checks as above, with a second upstream. */
+    @RequestMapping(value = {"/beauty/api/v1/control/**", "/beauty/api/v1/catalog/categories"},
+            method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
+    ResponseEntity<byte[]> forwardBeauty(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (beautyBackend == null) return ResponseEntity.notFound().build();
+        String path = request.getRequestURI();
+        if (!path.matches(BEAUTY_PATHS)) return ResponseEntity.badRequest().build();
+        ResponseEntity<byte[]> answer = relay(request, authorized, beautyBackend, path.substring(BEAUTY.length()));
+        // A 401 would make the browser drop the whole console session; Beauty refusing the token is its own failure.
+        if (answer.getStatusCode().value() == 401) return ResponseEntity.status(502).build();
+        return answer;
+    }
+
+    private ResponseEntity<byte[]> relay(HttpServletRequest request, OAuth2AuthorizedClient authorized,
+            String upstreamOrigin, String path) {
         String query = request.getQueryString();
         try {
             byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
@@ -64,7 +90,7 @@ class ControlGateway {
                     || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType())))) {
                 return ResponseEntity.status(415).build();
             }
-            var builder = HttpRequest.newBuilder(URI.create(backend + path + (query == null ? "" : "?" + query)))
+            var builder = HttpRequest.newBuilder(URI.create(upstreamOrigin + path + (query == null ? "" : "?" + query)))
                     .timeout(UPSTREAM_TIMEOUT).header("Accept", "application/json")
                     .header("Authorization", "Bearer " + authorized.getAccessToken().getTokenValue());
             if (body.length > 0) builder.header("Content-Type", "application/json");

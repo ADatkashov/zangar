@@ -19,8 +19,11 @@ import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:zangar_beauty_api/zangar_beauty_api.dart' show BeautyControlApi;
 
 import 'app.dart';
+import 'beauty/beauty_domain.dart';
+import 'beauty/isolated_send.dart';
 import 'auth/web_session.dart';
 import 'auth/navigation_stub.dart' if (dart.library.js_interop) 'auth/navigation_web.dart';
 import 'auth/control_auth.dart';
@@ -51,12 +54,15 @@ Future<void> main() async {
   PushService? push; // Android only: the web console has no FCM registration
   MapsLauncher? maps; // web console: web maps only, nothing to remember
   RealtimeToken? realtimeToken; // web console: the BFF holds the token
+  BeautyControlApi? beauty; // null: this build has no Beauty direction
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
     settings = AppSettings();
     send = diag.instrument(web.send);
     baseUrl = Uri.base.origin;
+    // The BFF answers 404 here when it has no Beauty upstream; the direction then stays hidden.
+    beauty = BeautyControlApi(baseUrl: '$baseUrl/beauty', send: send);
   } else {
     final store = KeystoreStore();
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
@@ -80,6 +86,9 @@ Future<void> main() async {
     send = diag.instrument(session.send);
     realtimeToken = session.accessToken;
     baseUrl = AppConfig.homeServicesUrl;
+    if (AppConfig.beautyUrl.isNotEmpty) {
+      beauty = BeautyControlApi(baseUrl: AppConfig.beautyUrl, send: diag.instrument(isolatedSend(session.accessToken)));
+    }
     // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
     lock = AppLock(session: session, store: store);
     await lock.start();
@@ -99,6 +108,10 @@ Future<void> main() async {
   );
   runApp(
     ControlApp(
+      domains: [
+        if (beauty != null)
+          BeautyDomain(beauty, cities: (lang) async => [for (final c in await catalog.cities(lang)) (c.slug, c.name)]),
+      ],
       applications: applications,
       auth: auth,
       api: api,

@@ -16,4 +16,8 @@ class AppConfig {
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.control, issuer: issuer);
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
+
+  /// Beauty service origin of the phone build; empty (the default) means no Beauty direction. The web console does
+  /// not use it: its BFF holds the upstream address.
+  static const beautyUrl = String.fromEnvironment('ZANGAR_BEAUTY_URL');
 }

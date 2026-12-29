@@ -26,6 +26,7 @@ import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
+import 'shell/control_domain.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
 import 'shell/control_backends.dart';
@@ -38,7 +39,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const []});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -71,6 +72,9 @@ class ControlApp extends StatefulWidget {
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
+
+  /// Business directions besides Home Services; each loads after sign-in and forgets on sign-out.
+  final List<ControlDomain> domains;
 
   /// Live updates; null in tests: screens then refresh only on the operator's request.
   final RealtimeClient? realtime;
@@ -155,12 +159,18 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
       unawaited(widget.access?.load());
+      for (final domain in widget.domains) {
+        unawaited(domain.load());
+      }
       unawaited(maybeOfferAppLock(widget.lock, _navigator));
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
     } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       widget.access?.reset();
+      for (final domain in widget.domains) {
+        domain.reset();
+      }
     }
     _phase = phase;
   }
@@ -195,7 +205,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
+          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),

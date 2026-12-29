@@ -11,6 +11,9 @@ class ControlWebSession {
     }
   }
 
+  /// What the BFF forwards: Home Services as is, other services under their own prefix.
+  static const _gatewayPrefixes = ['/api/v1/', '/beauty/api/v1/'];
+
   final Uri origin;
   final void Function(String) navigate;
   final http.Client _http;
@@ -38,7 +41,7 @@ class ControlWebSession {
   Future<http.Response> send(http.BaseRequest Function() build) async {
     final request = build();
     final csrf = _csrf;
-    if (csrf == null || request.url.origin != origin.origin || !request.url.path.startsWith('/api/v1/')) {
+    if (csrf == null || request.url.origin != origin.origin || !_gatewayPrefixes.any(request.url.path.startsWith)) {
       throw StateError('Invalid Control request');
     }
     request.headers['X-CSRF-TOKEN'] = csrf;
