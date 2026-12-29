@@ -492,6 +492,17 @@ tables:
       partition_key: created_at (monthly RANGE)
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_competitor:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_consent:
       domain: platform
       module: com.zangar.homeservices.marketing
@@ -584,6 +595,50 @@ tables:
       partition_key: none
       dependencies: [mkt_promo_code, mkt_promo_redemption]
       migration: stay
+    mkt_market_observation:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city, mkt_competitor]
+      migration: move-to-platform
+    mkt_partner_contact_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
+    mkt_partner_lead:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: move-to-platform
+    mkt_partner_stage_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
     mkt_promo_code:
       domain: home_services
       module: com.zangar.homeservices.marketing

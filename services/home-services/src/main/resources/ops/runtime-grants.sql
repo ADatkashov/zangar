@@ -152,3 +152,8 @@ GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_rol
 GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;
 -- Optional realtime_event retention (OFF by default in the application).
 GRANT EXECUTE ON FUNCTION partition_drop_expired(text, integer) TO :runtime_role;
+-- Partner CRM and market intelligence (V95): leads and catalogue rows are updated (erasure anonymises, archive hides),
+-- stage and contact history are append-only; nothing is deleted.
+GRANT SELECT, INSERT, UPDATE ON mkt_partner_lead, mkt_competitor, mkt_market_observation TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_partner_stage_event_id_seq, mkt_partner_contact_event_id_seq TO :runtime_role;

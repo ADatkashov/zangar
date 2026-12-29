@@ -173,6 +173,9 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/consent/stats
                     GET /marketing/segments
                     GET /marketing/segments/{id}/estimate
+                    GET /marketing/market/competitors
+                    GET /marketing/market/observations
+                    GET /marketing/market/report
                     """},
             {"MARKETING_WRITE", """
                     POST /marketing/ai/approvals
@@ -197,11 +200,27 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/segments
                     POST /marketing/segments/preview
                     POST /marketing/segments/{id}/deactivate
+                    POST /marketing/market/competitors
+                    PUT /marketing/market/competitors/{id}
+                    POST /marketing/market/observations
+                    PUT /marketing/market/observations/{id}
+                    POST /marketing/market/observations/{id}/archive
                     """},
             {"MARKETING_APPROVE", """
                     POST /marketing/ai/approvals/{id}/decision
                     POST /marketing/campaigns/{id}/approve
                     POST /marketing/campaigns/{id}/reject
+                    """},
+            {"PARTNER_LEADS", """
+                    GET /marketing/partner-leads
+                    POST /marketing/partner-leads
+                    GET /marketing/partner-leads/funnel
+                    GET /marketing/partner-leads/{id}
+                    PUT /marketing/partner-leads/{id}
+                    POST /marketing/partner-leads/{id}/stage
+                    POST /marketing/partner-leads/{id}/contacts
+                    PUT /marketing/partner-leads/{id}/links
+                    POST /marketing/partner-leads/{id}/erase
                     """},
             {"DISPUTES_RESOLVE", """
                     POST /dispute-cases/{id}/decision
@@ -323,7 +342,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
             "GET /analytics/reports/export", "?type=orders&from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z",
             "GET /geo/coverage", "?city=almaty",
             "DELETE /home/sections", "?city=almaty",
-            "GET /finance/export", "?kind=payments");
+            "GET /finance/export", "?kind=payments",
+            "GET /marketing/market/report", "?from=2026-01-01&to=2026-02-01");
     /** Bodies that pass bean validation, for the same reason. */
     private static final Map<String, String> BODIES = bodies();
 
@@ -379,6 +399,15 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/referrals/{id}/revoke", "{\"reason\":\"matrix check\"}");
         b.put("POST /marketing/segments", "{\"name\":\"matrix\",\"rule\":{}}");
         b.put("POST /marketing/segments/preview", "{\"rule\":{}}");
+        b.put("POST /marketing/partner-leads", "{\"type\":\"company\",\"direction\":\"beauty\",\"city\":\"nowhere\",\"source\":\"other\",\"contactName\":\"M\",\"consentNote\":\"matrix\"}");
+        b.put("PUT /marketing/partner-leads/{id}", "{\"type\":\"company\",\"direction\":\"beauty\",\"city\":\"nowhere\",\"source\":\"other\",\"contactName\":\"M\",\"consentNote\":\"matrix\"}");
+        b.put("POST /marketing/partner-leads/{id}/stage", "{\"stage\":\"CONTACTED\"}");
+        b.put("POST /marketing/partner-leads/{id}/contacts", "{\"channel\":\"phone\",\"outcome\":\"reached\"}");
+        b.put("PUT /marketing/partner-leads/{id}/links", "{}");
+        b.put("POST /marketing/market/competitors", "{\"name\":\"matrix\"}");
+        b.put("PUT /marketing/market/competitors/{id}", "{\"name\":\"matrix\"}");
+        b.put("POST /marketing/market/observations", "{\"category\":\"market_fact\",\"kind\":\"confirmed_fact\",\"title\":\"t\",\"body\":\"b\"}");
+        b.put("PUT /marketing/market/observations/{id}", "{\"category\":\"market_fact\",\"kind\":\"confirmed_fact\",\"title\":\"t\",\"body\":\"b\"}");
         b.put("POST /business-applications/{id}/decision", "{\"action\":\"START\",\"submissionId\":\"00000000-0000-4000-8000-000000000001\"}");
         b.put("POST /admins", "{\"subject\":\"matrix-invitee\",\"displayName\":\"M\",\"role\":\"analyst\"}");
         b.put("PUT /admins/{subject}/role", "{\"role\":\"analyst\"}");

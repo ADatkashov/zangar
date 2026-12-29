@@ -195,6 +195,14 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['mkt_partner_lead','mkt_competitor','mkt_market_observation','mkt_partner_stage_event','mkt_partner_contact_event']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target::text NOT IN ('mkt_partner_stage_event','mkt_partner_contact_event'))
+       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected partner CRM privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR
