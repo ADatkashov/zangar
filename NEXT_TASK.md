@@ -7,8 +7,10 @@
 `sha256:96ae50e8bb4f625951728e2c7a93ba00f9c603c8fb78c906022d7e5e06c3fec1`.
 Done: Feature Flags DB migrate (run 52577852010) and deploy (run 52578113638); both direction keys read `true` anonymously.
 Neon restore branches: `pre-v20-v22-restore-point-2026-12-29` (Beauty), `pre-v88-v89-restore-point-2026-12-29` (Home
-Services). Not done: Beauty DB migrate (V20-V22) and deploy; Home Services DB migrate (V88, V89) and deploy, in that order,
-as agreed with the database stream (`out_of_order=false`; do not blindly rerun a failed V88).
+Services). Done after them: Beauty DB migrate (run 52580378537: V15, V20, V21, V22) and deploy; Home Services DB migrate
+(run 52580381879: V85, V86, V88, V89) and deploy (run 52580834890). The Beauty deploy (run 52580830327) went live but its
+smoke got 403 on `/api/v1/public/categories`; a few minutes later the whole smoke passed. Likely cause, not confirmed: no
+cached flag right after start, so the fail-closed gate closed Beauty until feature-flags answered. Fix before PROD.
 Blocker: `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is not set on Home Services DEV, so nobody can change feature flags.
 Client app: PR #1036.
 
