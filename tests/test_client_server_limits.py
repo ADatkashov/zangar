@@ -120,6 +120,9 @@ APPS = {
         beauty(BEAUTY_SERVICE, "ServiceWrite.descriptionEn")],
     "apps/zangar_business/lib/beauty/time_off_sheet.dart": [
         beauty("appointment/api/business/BusinessAppointmentController.java", "TimeOffWrite.reason")],
+    "apps/zangar_business/lib/beauty/walk_in_screen.dart": [
+        beauty("appointment/api/business/WalkInController.java", "WalkInWrite.clientName"),
+        beauty("appointment/api/business/WalkInController.java", "WalkInWrite.clientPhone")],
     "apps/zangar_business/lib/onboarding/onboarding_fields.dart": [
         F(ONBOARDING, "Representative.firstName"), F(ONBOARDING, "Representative.lastName"),
         F(ONBOARDING, "Representative.patronymic"), F(ONBOARDING, "Representative.email"),

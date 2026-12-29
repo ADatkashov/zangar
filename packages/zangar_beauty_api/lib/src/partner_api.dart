@@ -31,13 +31,13 @@ class BeautyApi {
 
   /// Rows a list endpoint without paging returns at most: it keeps the oldest ones.
   static const listCap = 200;
-  static const _maxPages = 50;
+  static const _pageGuard = 50;
 
   /// Appointments of the salon between [from] and [to] (city dates), page after page. A server without ranges or pages
   /// ignores the parameters and repeats its one list; the answer is then marked truncated when that list is full.
   Future<AppointmentList> appointmentList({DateTime? from, DateTime? to}) async {
     final items = <String, Appointment>{};
-    for (var page = 0; page < _maxPages; page++) {
+    for (var page = 0; page < _pageGuard; page++) {
       final rows = await _t.list('/partner/appointments', Appointment.fromJson, query: {
         'from': from == null ? null : _date(from),
         'to': to == null ? null : _date(to),
