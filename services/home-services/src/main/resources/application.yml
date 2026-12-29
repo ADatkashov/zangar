@@ -66,6 +66,8 @@ zangar:
     # Browser origins allowed on the handshake; native apps send none and Control Web goes through its own server.
     allowed-origins: ${ZANGAR_REALTIME_ALLOWED_ORIGINS:}
     max-sessions: ${ZANGAR_REALTIME_MAX_SESSIONS:500}
+    # Sockets that have not signed in yet share this much smaller bound.
+    max-unauthenticated-sessions: ${ZANGAR_REALTIME_MAX_UNAUTHENTICATED_SESSIONS:50}
     poll-interval: ${ZANGAR_REALTIME_POLL_INTERVAL:PT10S}
   account-deletion:
     # Due requests are executed only when switched on (retention is an owner decision). Grace period before execution.

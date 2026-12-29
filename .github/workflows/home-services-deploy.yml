@@ -34,12 +34,13 @@ jobs:
     env:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       DIGEST: ${{ inputs.digest }}
+      SCHEMA_COMPATIBILITY: ${{ inputs.schema_compatibility }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate inputs
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
-          if [ "${{ inputs.mode }}" = rollback ] && [ "${{ inputs.schema_compatibility }}" != confirmed-schema-compatible ]; then
+          if [ "${{ inputs.mode }}" = rollback ] && [ "$SCHEMA_COMPATIBILITY" != confirmed-schema-compatible ]; then
             echo "::error::rollback refused: confirm schema compatibility first"; exit 1; fi
           [ -n "$RENDER_API_KEY" ] || { echo "::error::missing RENDER_API_KEY"; exit 1; }
       - name: Discover the Render service (must exist, must be free)
@@ -345,7 +346,7 @@ jobs:
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           cosign verify "${IMAGE}@${DIGEST}" \
-            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/home-services-image\.yml@" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/home-services-image\.yml@refs/(heads/main|tags/home-services-v[0-9.]+)$" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
           rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
           [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }

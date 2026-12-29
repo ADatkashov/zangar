@@ -4,6 +4,8 @@ import com.zangar.homeservices.catalog.application.CatalogImages;
 import com.zangar.homeservices.catalog.application.ImageUploads.*;
 import com.zangar.homeservices.catalog.application.PartnerContent.*;
 import com.zangar.homeservices.catalog.infrastructure.OfferContentRepository;
+import com.zangar.homeservices.partners.application.PartnerAccess;
+import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
@@ -18,13 +20,17 @@ public class PartnerContentService {
     private final OfferContentRepository repo;
     private final CatalogImages images;
 
-    PartnerContentService(OfferContentRepository repo, CatalogImages images) {
+    private final PartnerAccess partners;
+
+    PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners) {
+        this.partners = partners;
         this.repo = repo;
         this.images = images;
     }
 
-    private UUID partnerOf(String subject) {
-        return repo.partnerOf(subject).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
+    /** ADR 015: every content write, including the upload reservation, needs the same right as editing the offer. */
+    private UUID writerOf(String subject) {
+        return partners.require(subject, Permission.OFFERS_WRITE);
     }
 
     private void ownOffer(UUID partner, UUID offer) {
@@ -38,42 +44,42 @@ public class PartnerContentService {
     }
 
     public ImageUpload coverUpload(String subject, UUID id, ImageSpec spec) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         return images.prepare("catalog/services/" + id, spec);
     }
 
     @Transactional
     public void confirmCover(String subject, UUID id, ImageSpec spec) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         repo.setCover(id, images.confirm("catalog/services/" + id, spec));
     }
 
     public ImageUpload galleryUpload(String subject, UUID id, ImageSpec spec) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         return images.prepare("catalog/services/" + id + "/gallery", spec);
     }
 
     public List<GalleryView> gallery(String subject, UUID id) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(partners.require(subject, Permission.OFFERS_READ), id);
         return repo.gallery(id, images::url);
     }
 
     @Transactional
     public void hideImage(String subject, UUID id, UUID imageId) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         if (repo.hideImage(id, imageId) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "gallery_image_not_found", "Gallery image not found");
     }
 
     @Transactional
     public void confirmImage(String subject, UUID id, ImageSpec spec) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         String key = images.confirm("catalog/services/" + id + "/gallery", spec);
         repo.addImage(id, key, spec.revision());
     }
 
     @Transactional
     public void setContent(String subject, UUID id, Content body) {
-        ownOffer(partnerOf(subject), id);
+        ownOffer(writerOf(subject), id);
         repo.setContent(id, blankToNull(body.titleKk()), blankToNull(body.titleEn()), blankToNull(body.summaryKk()), blankToNull(body.summaryEn()),
                 body.priceType(), body.warrantyMonths());
         List<UUID> existing = repo.activeWorkIds(id);
@@ -92,7 +98,7 @@ public class PartnerContentService {
 
     @Transactional
     public void link(String subject, UUID id, UUID specialistId) {
-        UUID partner = partnerOf(subject);
+        UUID partner = writerOf(subject);
         ownOffer(partner, id);
         ownSpecialist(partner, specialistId);
         repo.linkSpecialist(id, specialistId);
@@ -100,7 +106,7 @@ public class PartnerContentService {
 
     @Transactional
     public void unlink(String subject, UUID id, UUID specialistId) {
-        UUID partner = partnerOf(subject);
+        UUID partner = writerOf(subject);
         ownOffer(partner, id);
         ownSpecialist(partner, specialistId);
         repo.unlinkSpecialist(id, specialistId);
@@ -108,19 +114,19 @@ public class PartnerContentService {
 
     @Transactional
     public void setProfile(String subject, UUID id, Profile body) {
-        ownSpecialist(partnerOf(subject), id);
+        ownSpecialist(writerOf(subject), id);
         repo.setSpecialistProfile(id, body.specialtyRu().strip(), blankToNull(body.specialtyKk()), blankToNull(body.specialtyEn()),
                 body.experienceYears());
     }
 
     public ImageUpload photoUpload(String subject, UUID id, ImageSpec spec) {
-        ownSpecialist(partnerOf(subject), id);
+        ownSpecialist(writerOf(subject), id);
         return images.prepare("catalog/specialists/" + id, spec);
     }
 
     @Transactional
     public void confirmPhoto(String subject, UUID id, ImageSpec spec) {
-        ownSpecialist(partnerOf(subject), id);
+        ownSpecialist(writerOf(subject), id);
         repo.setSpecialistPhoto(id, images.confirm("catalog/specialists/" + id, spec));
     }
 }

@@ -76,3 +76,44 @@ updates:
         update-types: [version-update:semver-major]
     open-pull-requests-limit: 2
     labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /services/feature-flags
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /platform/db-routing
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /templates/spring-service
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /packages/zangar_identity
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: pub
+    directory: /packages/zangar_push
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/feature-flags
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /apps/zangar_control
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]

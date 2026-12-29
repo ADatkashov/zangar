@@ -255,6 +255,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {
       // Guest Mode starts here (sign-out or expiry): no personal data may survive into the guest shell.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       _home.clear(); // the next account must never see this account's favourites
       _orders.clear(); // nor this account's orders
       _profile.clear();

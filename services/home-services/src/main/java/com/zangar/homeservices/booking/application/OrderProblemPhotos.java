@@ -5,7 +5,6 @@ import com.zangar.homeservices.booking.infrastructure.BookingRepository;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository.ProblemPhoto;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
-import com.zangar.homeservices.partners.application.PartnerAccess;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.web.ApiException;
@@ -22,15 +21,15 @@ import org.springframework.stereotype.Service;
 public class OrderProblemPhotos {
     private final BookingRepository repo;
     private final CheckoutRepository checkout;
-    private final PartnerAccess partners;
+    private final BookingAccess access;
     private final SpecialistAccess specialists;
     private final PhotoStorage storage;
 
-    OrderProblemPhotos(BookingRepository repo, CheckoutRepository checkout, PartnerAccess partners, SpecialistAccess specialists,
+    OrderProblemPhotos(BookingRepository repo, CheckoutRepository checkout, BookingAccess access, SpecialistAccess specialists,
                        PhotoStorage storage) {
         this.repo = repo;
         this.checkout = checkout;
-        this.partners = partners;
+        this.access = access;
         this.specialists = specialists;
         this.storage = storage;
     }
@@ -52,10 +51,8 @@ public class OrderProblemPhotos {
 
     private void consumerOrder(String consumer, UUID id) { repo.consumerBooking(consumer, id).orElseThrow(OrderProblemPhotos::orderNotFound); }
 
-    private void partnerOrder(String subject, UUID id) {
-        UUID partner = partners.linkedPartner(subject);
-        repo.partnerBooking(partner, id).orElseThrow(OrderProblemPhotos::orderNotFound);
-    }
+    /** ADR 015: STAFF sees only the orders assigned to their linked specialist, like every other booking read. */
+    private void partnerOrder(String subject, UUID id) { access.readableBooking(subject, id); }
 
     private void proOrder(String subject, UUID id) {
         UUID sp = specialists.linkedSpecialist(subject);
