@@ -21,6 +21,7 @@ import '../flags/platform_flags.dart';
 import 'control_domain.dart';
 import 'control_section.dart';
 import 'control_sidebar.dart';
+import 'shell_layout.dart';
 import 'header_brand.dart';
 import 'home_services_router.dart';
 import '../ui/control_palette.dart';
@@ -191,18 +192,10 @@ class _ControlShellState extends State<ControlShell> {
           Expanded(
             child: _section == ControlSection.overview ? const HeaderBrand() : Text(
               _title(s),
+              key: const Key('shell-title'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              // Screens that draw their own page heading get the section as
-              // a quiet breadcrumb (as in the references) instead of a second
-              // big title.
-              style: !_covered && _section.hasOwnHeading
-                  ? Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: ZangarColors.of(context).muted,
-                      )
-                  : Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           IconButton(
@@ -297,7 +290,7 @@ class _ControlShellState extends State<ControlShell> {
                             ),
                           ),
                         ),
-                      Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => _body(s, ControlSection.values[i]))),
+                      Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))),
                     ],
                   ),
                 ),

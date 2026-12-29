@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'control_palette.dart';
 
 export 'control_palette.dart' show controlViolet;
 
@@ -13,7 +12,7 @@ class TabItem {
   final bool alert;
 }
 
-/// Reference tab row (ref-062/121/142): violet underline on the selected tab and a count badge. Scrolls when narrow.
+/// The segment chips of Control Design V2: pills, the selected one filled, with an optional count. Scrolls when narrow.
 class UnderlineTabs extends StatelessWidget {
   const UnderlineTabs({super.key, required this.items, required this.selected, required this.onSelect, this.keyPrefix = 'tab-'});
   final List<TabItem> items;
@@ -24,22 +23,20 @@ class UnderlineTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: z.outline))),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [for (final item in items) _tab(context, item, z)],
-        ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (final item in items) _tab(context, item, z)],
       ),
     );
   }
 
   Widget _tab(BuildContext context, TabItem item, ZangarColors z) {
     final active = item.id == selected;
-    final color = active ? controlViolet : z.muted;
-    final badge = item.alert ? z.danger : controlViolet;
+    final scheme = Theme.of(context).colorScheme;
+    final color = active ? scheme.onPrimary : (item.alert ? z.danger : z.ink);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700);
     return Semantics(
       button: true,
       selected: active,
@@ -47,35 +44,28 @@ class UnderlineTabs extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         key: Key('$keyPrefix${item.id}'),
+        borderRadius: BorderRadius.circular(999),
         onTap: () => onSelect(item.id),
-        child: Container(
+        child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: active ? controlViolet : Colors.transparent, width: 2)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                item.label,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color, fontWeight: active ? FontWeight.w700 : FontWeight.w500),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              margin: const EdgeInsets.only(right: ZSpace.sm),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: active ? scheme.primary : Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: active ? scheme.primary : z.outline),
               ),
-              if (item.count != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: active || item.alert ? badge.withValues(alpha: 0.14) : z.muted.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${item.count}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: item.alert ? z.danger : color, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(item.label, style: style),
+                  if (item.count != null) ...[const SizedBox(width: 6), Text('${item.count}', style: style)],
+                ],
+              ),
+            ),
           ),
         ),
       ),

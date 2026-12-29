@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-/// KPI tile (disputes list ref 181, Business list). Fills its parent's width; the parent decides the grid.
+/// The metric card of Control Design V2: muted label with a small icon over the value. Fills its parent's width; the parent decides the grid.
 class KpiTile extends StatelessWidget {
   const KpiTile({
     super.key,
@@ -24,36 +24,25 @@ class KpiTile extends StatelessWidget {
         container: true,
         label: '$label: $value',
         excludeSemantics: true,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 21, color: tint),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
                     label,
                     style: t.bodySmall?.copyWith(color: z.muted),
                     // One line in the large-text strip: a second line would push the list off a short screen.
                     maxLines: MediaQuery.textScalerOf(context).scale(16) > 22 ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  Text(
-                    value,
-                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
+                ),
+                Icon(icon, size: 16, color: tint),
+              ],
             ),
+            Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ],
         ),
       ),

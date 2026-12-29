@@ -84,8 +84,6 @@ enum ControlSection {
 
   static const primaryMobile = [overview, business, orders, disputesSupport];
 
-  bool get hasOwnHeading => this != overview && this != orders;
-
   /// Menu visibility only. Each screen still enforces its own access policy.
   bool isVisible({
     required bool hasOrders,
