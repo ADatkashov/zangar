@@ -32,9 +32,10 @@ class RoutingConfiguration {
                                 @Value("${zangar.routing.snapshot-file}") String snapshotFile,
                                 @Value("${zangar.routing.signing-key}") String signingKey,
                                 @Value("${zangar.routing.refresh}") Duration refresh,
-                                @Value("${zangar.routing.max-staleness}") Duration maxStaleness) {
+                                @Value("${zangar.routing.max-staleness}") Duration maxStaleness,
+                                @Value("${zangar.routing.shard:}") String shard) {
         var settings = new DomainRouting.Settings(DOMAIN, snapshotFile.isBlank() ? null : Path.of(snapshotFile),
-                signingKey, refresh, maxStaleness, ShardPools.Settings.defaults());
+                signingKey, refresh, maxStaleness, ShardPools.Settings.defaults(), shard);
         return DomainRouting.open(settings, reference -> {
             String value = reference.startsWith("env:") ? environment.getProperty(reference.substring(4)) : null;
             if (value == null || value.isEmpty()) {

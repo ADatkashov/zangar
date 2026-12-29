@@ -48,7 +48,7 @@ public class RealtimeEventRepository {
     }
 
     public int purgeOlderThan(Duration age) {
-        return jdbc.sql("DELETE FROM realtime_event WHERE created_at < clock_timestamp() - make_interval(secs => :seconds)")
+        return jdbc.sql("DELETE FROM realtime_event WHERE created_at < clock_timestamp() - make_interval(secs => :seconds) AND city_open(city_id)")
                 .param("seconds", (double) age.toSeconds()).update();
     }
 

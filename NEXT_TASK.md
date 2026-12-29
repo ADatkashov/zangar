@@ -1,5 +1,14 @@
 # Next task
 
+## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V92 and Beauty V17 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
+`CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
+deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
+`docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: request routing across two shards, global/reference data on
+the second shard, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
+copies.
+
 ## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
 
 Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails

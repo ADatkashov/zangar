@@ -25,6 +25,12 @@ public final class ShardFence {
         }
     }
 
+    /** Marks a city that another shard owns, unless this shard already knows it. */
+    public static void disown(DataSource shard, String domain, UUID cityId) {
+        new JdbcTemplate(shard).update("INSERT INTO route_fence (domain_code, city_id, routing_version, state) "
+                + "VALUES (?, ?, 0, 'MOVED') ON CONFLICT DO NOTHING", domain, cityId);
+    }
+
     /** Closes a destination that will not take ownership; keeps whatever version the row has. */
     public static void abandon(DataSource shard, String domain, UUID cityId, long version) {
         JdbcTemplate jdbc = new JdbcTemplate(shard);

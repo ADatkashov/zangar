@@ -40,7 +40,7 @@ public final class PushWorker {
                 reminders();
                 db.sql("""
                     UPDATE notification_outbox SET status='dead', updated_at=now()
-                    WHERE status IN ('queued','sending') AND due_at<=now()
+                    WHERE status IN ('queued','sending') AND due_at<=now() AND city_open(city_id)
                     AND (attempts>=:maxAttempts OR created_at<now()-:ttlHours*interval '1 hour')
                     """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS).update();
                 for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
@@ -61,12 +61,12 @@ public final class PushWorker {
             INSERT INTO notification_outbox(event_key,action,appointment_id,device_id,subject,app)
             SELECT 'reminder:'||a.id||':'||extract(epoch from a.slot_start), 'reminder', a.id, d.id, d.subject, d.app
             FROM appointment_request a JOIN notification_device d ON d.subject=a.consumer_subject AND d.app='client'
-            WHERE a.status IN ('confirmed','assigned','accepted') AND a.slot_start BETWEEN now() AND now()+interval '1 hour'
+            WHERE city_open(a.city_id) AND a.status IN ('confirmed','assigned','accepted') AND a.slot_start BETWEEN now() AND now()+interval '1 hour'
             UNION ALL
             SELECT 'work:'||a.id||':'||extract(epoch from a.slot_start), 'work_due', a.id, d.id, d.subject, d.app
             FROM appointment_request a JOIN specialist s ON s.id=a.specialist_id AND s.active AND NOT s.restricted
             JOIN notification_device d ON d.subject=s.subject AND d.app='pro'
-            WHERE a.status IN ('assigned','accepted') AND a.slot_start BETWEEN now() AND now()+interval '1 hour'
+            WHERE city_open(a.city_id) AND a.status IN ('assigned','accepted') AND a.slot_start BETWEEN now() AND now()+interval '1 hour'
             ON CONFLICT DO NOTHING
             """).update();
     }
@@ -115,7 +115,7 @@ public final class PushWorker {
             UPDATE notification_outbox SET status='sending', attempts=attempts+1,
               due_at=now()+interval '5 minutes', updated_at=now()
             WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
-              AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
+              AND city_open(city_id) AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
               ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING id,attempts""").param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
                 .query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);

@@ -33,10 +33,19 @@ import org.springframework.jdbc.datasource.AbstractDataSource;
  * Routing of one domain service with exactly one shard. The whole service works on the shard named by the signed
  * snapshot file; city-bound writes additionally pass that city's route and the shard's fence. There is no fallback:
  * an invalid or expired snapshot, or a database that is not this domain's shard, yields no connection.
+ *
+ * <p>After a city has moved to a second shard the snapshot lists two. A service then has to name its shard
+ * ({@code pinnedShard}); it serves the cities routed there and rejects the others. Choosing a shard per request is
+ * not implemented.
  */
 public final class DomainRouting implements AutoCloseable {
     public record Settings(String domain, Path snapshotFile, String signingKey, Duration refresh,
-                           Duration maxStaleness, ShardPools.Settings pools) { }
+                           Duration maxStaleness, ShardPools.Settings pools, String pinnedShard) {
+        public Settings(String domain, Path snapshotFile, String signingKey, Duration refresh,
+                        Duration maxStaleness, ShardPools.Settings pools) {
+            this(domain, snapshotFile, signingKey, refresh, maxStaleness, pools, null);
+        }
+    }
 
     private final String domain;
     private final SecretResolver secrets;
@@ -45,7 +54,6 @@ public final class DomainRouting implements AutoCloseable {
     private final ShardPools pools;
     private final DataSource dataSource = new ShardDataSource();
     private final JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-    private final RegistrySnapshot.Route probe;
     /** The JDBC URL whose database has proved to be this domain's shard. */
     private volatile String verified;
 
@@ -56,12 +64,8 @@ public final class DomainRouting implements AutoCloseable {
         this.domain = settings.domain();
         this.secrets = secrets;
         SingleShardSource source = new SingleShardSource(SnapshotRegistrySource.file(settings.snapshotFile(),
-                new SnapshotCodec(settings.signingKey())), domain, clock);
-        RegistrySnapshot first = source.load();
-        if (first.routes().isEmpty()) {
-            throw new RoutingException("registry snapshot has no route of domain " + domain);
-        }
-        this.probe = first.routes().getFirst();
+                new SnapshotCodec(settings.signingKey())), domain, settings.pinnedShard(), clock);
+        source.load();
         this.registry = new CachedRegistry(source, settings.refresh(), settings.maxStaleness(), clock);
         this.router = new ShardRouter(registry);
         this.pools = new ShardPools(secrets, settings.pools(), clock);
@@ -120,7 +124,7 @@ public final class DomainRouting implements AutoCloseable {
 
     /** The only shard of the domain. State is judged per city, except that an unreadable shard serves nothing. */
     private RegistrySnapshot.PhysicalShard shard() {
-        RegistrySnapshot.PhysicalShard shard = registry.lookup(domain, probe.cityId()).shard();
+        RegistrySnapshot.PhysicalShard shard = registry.lookup(domain, SingleShardSource.OWN_SHARD).shard();
         if (!shard.state().readable()) {
             throw new RoutingException.NotAvailable("shard " + shard.code() + " is " + shard.state());
         }

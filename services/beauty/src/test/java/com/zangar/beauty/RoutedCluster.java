@@ -16,7 +16,7 @@ import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
-
+import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
@@ -47,19 +47,47 @@ final class RoutedCluster {
     RoutedCluster(String... cities) {
         try {
             snapshot = Files.createTempDirectory("routing").resolve("snapshot.json");
-            Flyway.configure().dataSource(owner).locations("classpath:db/migration")
-                    .load().migrate();
-            ShardInfrastructure.install(owner, "beauty");
+            prepare(owner);
             register();
             for (String city : cities) {
                 assign(city);
             }
-            grantRuntimeRole();
+            grantRuntimeRole(owner);
             export(Instant.now().plus(Duration.ofHours(1)));
         } catch (IOException | SQLException e) {
             throw new IllegalStateException(e);
         }
     }
+
+    private static void prepare(DataSource shard) {
+        Flyway.configure().dataSource(shard).locations("classpath:db/migration")
+                .configuration(Map.of("flyway.postgresql.transactional.lock", "false"))
+                .load().migrate();
+        ShardInfrastructure.install(shard, "beauty");
+    }
+
+    /** A second beauty shard on its own server, prepared like the first and registered with one logical shard. */
+    SecondShard addSecondShard() {
+        PostgreSQLContainer server = start();
+        DataSource second = dataSource(server);
+        prepare(second);
+        try {
+            grantRuntimeRole(second);
+        } catch (IOException | SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        JdbcTemplate registry = new JdbcTemplate(platform);
+        UUID physical = UUID.randomUUID();
+        UUID logical = UUID.randomUUID();
+        registry.update("INSERT INTO physical_shard (id, domain_database_id, domain_code, code, jdbc_url,"
+                + " username_secret_ref, password_secret_ref) SELECT ?, id, 'beauty', 'beauty-2', ?,"
+                + " 'env:TEST_SHARD_USER', 'env:TEST_SHARD_PASSWORD' FROM domain_database WHERE domain_code = 'beauty'",
+                physical, server.getJdbcUrl().split("\\?")[0]);
+        registry.update("INSERT INTO logical_shard VALUES (?, 'beauty', 'beauty-2-l1', ?)", logical, physical);
+        return new SecondShard(server, second, logical);
+    }
+
+    record SecondShard(PostgreSQLContainer server, DataSource owner, UUID logicalShard) { }
 
     private static PostgreSQLContainer start() {
         PostgreSQLContainer server = new PostgreSQLContainer("postgres:17");
@@ -97,10 +125,10 @@ final class RoutedCluster {
         admin.assignRoute("beauty", CityIds.of(slug), logicalShard);
     }
 
-    private void grantRuntimeRole() throws IOException, SQLException {
+    private static void grantRuntimeRole(DataSource shard) throws IOException, SQLException {
         String grants = Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql"))
                 .replace(":runtime_role", RUNTIME_USER);
-        try (var connection = owner.getConnection(); var statement = connection.createStatement()) {
+        try (var connection = shard.getConnection(); var statement = connection.createStatement()) {
             statement.execute("CREATE ROLE " + RUNTIME_USER + " LOGIN NOINHERIT PASSWORD '" + RUNTIME_PASSWORD + "'");
             statement.execute(grants);
         }

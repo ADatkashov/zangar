@@ -27,4 +27,8 @@ PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстанов�
 независимых PostgreSQL 17 (`RoutingEnabledTest` в обоих сервисах, `DomainRoutingTest` в библиотеке). Нигде не включён.
 Подробности: [SHARD_ROUTING.md](SHARD_ROUTING.md).
 
+Этап 7 (перенос города на второй шард и обратно): локально, миграции Home Services V92 и Beauty V17, проверено на
+независимых PostgreSQL 17 (`CityMoveTest` в обоих сервисах). Не развёрнуто. Маршрутизации запросов между двумя
+шардами нет, поэтому боевой перенос невозможен. Подробности: [CITY_MOVE_RUNBOOK.md](CITY_MOVE_RUNBOOK.md).
+
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.
