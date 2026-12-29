@@ -33,8 +33,7 @@ class ControlGateway {
     /** Null when no Beauty service is configured: its paths then answer 404. */
     private final String beautyBackend;
     private final ControlAccess access;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient client;
 
     @Bean static JwtDecoder controlDecoder(@Value("${control.issuer}") String issuer) {
         var decoder = NimbusJwtDecoder.withJwkSetUri(ControlWeb.https(issuer, false) + "/protocol/openid-connect/certs").build();
@@ -42,8 +41,14 @@ class ControlGateway {
         return decoder;
     }
 
-    ControlGateway(@Value("${control.backend}") String backend,
+    /** A bean only so that tests can see what goes upstream. Redirects are never followed with the operator's token. */
+    @Bean static HttpClient controlUpstream() {
+        return HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
+    }
+
+    ControlGateway(HttpClient client, @Value("${control.backend}") String backend,
             @Value("${control.beauty-backend:}") String beautyBackend, JwtDecoder decoder) {
+        this.client = client;
         this.backend = ControlWeb.https(backend, true);
         this.beautyBackend = beautyBackend.isBlank() ? null : ControlWeb.https(beautyBackend, true);
         this.access = new ControlAccess(decoder);
