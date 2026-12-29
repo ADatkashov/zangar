@@ -27,39 +27,25 @@ import 'ui/job_chat_route.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/pro_live_host.dart';
-import 'ui/pro_palette.dart';
 
-/// Pro accent from the owner's design references: emerald `#047857` instead of the shared
-/// design-system indigo primary (same app-local pattern as Business). Only this app recolors;
-/// shared tokens and the other apps keep their themes. Pairs are AA: `#047857` on white is
-/// ~5.2:1; the dark primary is a light emerald on the dark ground.
-ZangarColors _proColors(
-  ZangarColors base, {
-  required Color primary,
-  required Color onPrimary,
-  required Color primaryContainer,
-  required Color onPrimaryContainer,
-  Color? background,
-}) => ZangarColors(
-  background: background ?? base.background,
-  card: base.card,
-  ink: base.ink,
-  muted: base.muted,
-  outline: base.outline,
+/// Design V2 colours of Pro over the shared tokens (same app-local pattern as Business): only this app is recoloured.
+ZangarColors _proColors(ZHomeColors v, ZangarColors base, {required Color onPrimary}) => ZangarColors(
+  background: v.page,
+  card: v.card,
+  ink: v.ink,
+  muted: v.hint,
+  outline: v.cardBorder,
   skeleton: base.skeleton,
-  primary: primary,
+  primary: v.accent,
   onPrimary: onPrimary,
-  primaryContainer: primaryContainer,
-  onPrimaryContainer: onPrimaryContainer,
+  primaryContainer: v.accentSoft,
+  onPrimaryContainer: v.accent,
   danger: base.danger,
   onDanger: base.onDanger,
   pending: base.pending,
-  confirmed: ZStatusColors(
-    fg: onPrimaryContainer == primary ? primary : onPrimaryContainer,
-    bg: primaryContainer,
-  ),
+  confirmed: ZStatusColors(fg: v.accent, bg: v.accentSoft),
   success: base.success,
-  neutral: base.neutral,
+  neutral: ZStatusColors(fg: v.hint, bg: v.accentSoft),
 );
 
 ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
@@ -94,31 +80,13 @@ ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
   ),
 );
 
-/// Light theme for ZANGAR Pro: shared layout/typography, emerald accent (#047857 on #FAF7F2 ground).
-ThemeData proLightTheme() => _proTheme(
-  zangarLightTheme(),
-  _proColors(
-    ZangarColors.light,
-    primary: ProPalette.emerald,
-    onPrimary: const Color(0xFFFFFFFF),
-    primaryContainer: const Color(0xFFD1FAE5),
-    onPrimaryContainer: ProPalette.emeraldDeep,
-    // warm pink-cream ground sampled from the references (#FDF5F2 / #FEF5F0)
-    background: const Color(0xFFFDF6F2),
-  ),
-);
+/// Light theme for ZANGAR Pro.
+ThemeData proLightTheme() =>
+    _proTheme(zangarLightTheme(), _proColors(ZHomeColors.light, ZangarColors.light, onPrimary: ZHomeColors.light.card));
 
-/// Dark theme for ZANGAR Pro: light emerald primary on the shared dark ground.
-ThemeData proDarkTheme() => _proTheme(
-  zangarDarkTheme(),
-  _proColors(
-    ZangarColors.dark,
-    primary: ProPalette.emeraldMint,
-    onPrimary: const Color(0xFF022C22),
-    primaryContainer: const Color(0xFF064E3B),
-    onPrimaryContainer: const Color(0xFFA7F3D0),
-  ),
-);
+/// Dark theme for ZANGAR Pro.
+ThemeData proDarkTheme() =>
+    _proTheme(zangarDarkTheme(), _proColors(ZHomeColors.dark, ZangarColors.dark, onPrimary: ZHomeColors.dark.page));
 
 class ProApp extends StatefulWidget {
   const ProApp({

@@ -378,7 +378,7 @@ class _FreshCard extends StatelessWidget {
                       onPressed: onTap,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(40),
-                        backgroundColor: ProPalette.emerald,
+                        backgroundColor: ProPalette.accent,
                         foregroundColor: Colors.white,
                         shape: btnShape,
                         textStyle: btnText,
@@ -420,8 +420,8 @@ class _ActiveCard extends StatelessWidget {
       _ => (s['jobOpen'], Icons.chevron_right, false),
     };
     final btnBg = tonal
-        ? (dark ? ProPalette.tileDark : const Color(0xFFCFF0DC))
-        : ProPalette.emerald;
+        ? (dark ? ProPalette.tileDark : const Color(0xFFE6E2F7))
+        : ProPalette.accent;
     final btnFg = tonal ? z.primary : Colors.white;
     return Container(
       decoration: _cardDeco(context),

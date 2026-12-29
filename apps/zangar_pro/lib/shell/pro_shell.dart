@@ -1,4 +1,5 @@
 import '../ui/notifications_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -6,14 +7,18 @@ import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
 import '../ui/pro_chrome.dart';
+import '../ui/income_screen.dart';
 import '../ui/jobs_screen.dart';
+
+import 'package:zangar_design/zangar_design.dart';
+
 import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'profile_screen.dart';
 
-/// Signed-in shell: Главная / Заказы / Расписание / Профиль (exactly four tabs).
+/// Signed-in shell (Design V2): Главная / Заказы / Календарь / Доход / Профиль.
 /// Notifications live behind the bell in the header. Only the selected tab is built, so every
 /// switch reloads from the server (a job finished in "Заказы" must show up everywhere fresh).
 class ProShell extends StatefulWidget {
@@ -71,9 +76,9 @@ class _ProShellState extends State<ProShell> {
           load: widget.api.notifications,
           api: widget.api,
           markRead: () async {
-              await widget.api.markNotificationsRead();
-              if (mounted) setState(() => _unread = 0);
-            },
+            await widget.api.markNotificationsRead();
+            if (mounted) setState(() => _unread = 0);
+          },
         ),
       ),
     );
@@ -93,9 +98,7 @@ class _ProShellState extends State<ProShell> {
     final s = Strings.of(context);
     final body = switch (_tab) {
       0 => DashboardScreen(
-        key: _dashEpoch == 0
-            ? const Key('tab-body-home')
-            : Key('tab-body-home-$_dashEpoch'),
+        key: _dashEpoch == 0 ? const Key('tab-body-home') : Key('tab-body-home-$_dashEpoch'),
         api: widget.api,
         openJobs: () => _select(1),
         autoRefreshInterval: widget.autoRefreshInterval,
@@ -119,6 +122,7 @@ class _ProShellState extends State<ProShell> {
         key: const PageStorageKey<String>('tab-schedule-scroll'),
         child: ScheduleScreen(key: const Key('tab-body-schedule'), api: widget.api, initialMode: _scheduleMode),
       ),
+      3 => IncomeScreen(key: const Key('tab-body-income'), api: widget.api),
       _ => KeyedSubtree(
         key: const PageStorageKey<String>('tab-profile-scroll'),
         child: ProfileScreen(
@@ -168,72 +172,63 @@ class _ProShellState extends State<ProShell> {
           appBar: _accountPage
               ? null
               : AppBar(
-            // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
-            toolbarHeight: 58,
-            titleSpacing: 16,
-            title: const ProBrandRow(),
-            actions: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    key: const Key('open-notifications'),
-                    tooltip: s['notificationsTitle'],
-                    onPressed: _openNotifications,
-                    iconSize: 30,
-                    icon: const Icon(Icons.notifications_none_outlined),
-                  ),
-                  if (_unread > 0)
-                    const Positioned(
-                      top: 8,
-                      right: 9,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: ProPalette.badgeRed,
-                          shape: BoxShape.circle,
+                  // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
+                  toolbarHeight: 58,
+                  titleSpacing: 16,
+                  title: const ProBrandRow(),
+                  actions: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          key: const Key('open-notifications'),
+                          tooltip: s['notificationsTitle'],
+                          onPressed: _openNotifications,
+                          iconSize: 30,
+                          icon: const Icon(Icons.notifications_none_outlined),
                         ),
-                        child: SizedBox(width: 11, height: 11),
-                      ),
+                        if (_unread > 0)
+                          const Positioned(
+                            top: 8,
+                            right: 9,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: ProPalette.badgeRed, shape: BoxShape.circle),
+                              child: SizedBox(width: 11, height: 11),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
           // Empty unless the account also has the Beauty domain.
-          body: Column(children: [if (!_accountPage) const ProDomainSwitch(), Expanded(child: body)]),
-          bottomNavigationBar: _accountPage ? const _DomainFooter() : ProBottomNav(
-            selected: _tab,
-            onSelected: _select,
-            items: [
-              ProNavItem(
-                itemKey: const Key('tab-home'),
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_rounded,
-                label: s['tabHome'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-orders'),
-                icon: Icons.assignment_outlined,
-                selectedIcon: Icons.assignment,
-                label: s['tabOrders'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-schedule'),
-                icon: Icons.calendar_month_outlined,
-                selectedIcon: Icons.calendar_month,
-                label: s['tabSchedule'],
-              ),
-              ProNavItem(
-                itemKey: const Key('tab-profile'),
-                icon: Icons.person_outline,
-                selectedIcon: Icons.person,
-                label: s['tabProfile'],
-              ),
+          body: Column(
+            children: [
+              if (!_accountPage) const ProDomainSwitch(),
+              Expanded(child: body),
             ],
           ),
+          bottomNavigationBar: _accountPage ? const _DomainFooter() : _nav(s),
         ),
       ),
+    );
+  }
+
+  Widget _nav(Strings s) {
+    final items = [
+      ('tab-home', Icons.home_outlined, Icons.home_rounded, 'tabHome'),
+      ('tab-orders', Icons.assignment_outlined, Icons.assignment, 'tabOrders'),
+      ('tab-schedule', Icons.calendar_month_outlined, Icons.calendar_month, 'tabCalendar'),
+      ('tab-income', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, 'tabIncome'),
+      ('tab-profile', Icons.person_outline, Icons.person, 'tabProfile'),
+    ];
+    return ZHomeNavBar(
+      index: _tab,
+      onSelected: _select,
+      items: [
+        for (final (key, icon, active, label) in items)
+          ZHomeNavItem(key: Key(key), icon: icon, activeIcon: active, label: s[label]),
+      ],
     );
   }
 }

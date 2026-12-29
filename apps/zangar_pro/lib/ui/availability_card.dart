@@ -82,14 +82,14 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
               end: Alignment.bottomRight,
               colors: _available
                   ? const [
-                      Color(0xFF08805A),
-                      Color(0xFF0A8160),
-                      Color(0xFF087552),
+                      Color(0xFF115B46),
+                      Color(0xFF167550),
+                      Color(0xFF177A55),
                     ]
                   : const [
-                      Color(0xFF64748B),
-                      Color(0xFF475569),
-                      Color(0xFF334155),
+                      Color(0xFF291962),
+                      Color(0xFF5639B2),
+                      Color(0xFF7251D1),
                     ],
             ),
           ),
@@ -111,8 +111,8 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                         height: 8,
                         decoration: BoxDecoration(
                           color: _available
-                              ? ProPalette.emeraldBright
-                              : const Color(0xFF64748B),
+                              ? ProPalette.accentBright
+                              : const Color(0xFF291962),
                           shape: BoxShape.circle,
                         ),
                       ),

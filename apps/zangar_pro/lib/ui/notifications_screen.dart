@@ -182,7 +182,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                       visualDensity: VisualDensity.compact,
                       labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      selectedColor: ProPalette.emerald,
+                      selectedColor: ProPalette.accent,
                       backgroundColor: z.card,
                       side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
                       shape: const StadiumBorder(),
@@ -283,7 +283,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               width: 46,
               height: 46,
               decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? ProPalette.tileDark : ProPalette.tileMint),
-              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: ProPalette.emerald, size: 24),
+              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: ProPalette.accent, size: 24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -327,7 +327,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               children: [
                 Text(hhmmOf(n.at), style: TextStyle(fontSize: 13.5, color: z.muted)),
                 const SizedBox(height: 8),
-                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: ProPalette.emerald, shape: BoxShape.circle)),
+                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: ProPalette.accent, shape: BoxShape.circle)),
               ],
             ),
           ],

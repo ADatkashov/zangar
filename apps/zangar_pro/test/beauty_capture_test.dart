@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/beauty/shell.dart';
@@ -26,15 +23,6 @@ const _screens = <String, List<String>>{
   'schedule': ['beauty-tab-profile', 'beauty-schedule'],
 };
 
-/// The bundled V2 fonts are registered under the package's family names.
-Future<void> _packageFonts() async {
-  final dir = Platform.environment['ZANGAR_DESIGN_FONTS'];
-  for (final family in ['Manrope', 'Inter']) {
-    final bytes = File('$dir/$family-Variable.ttf').readAsBytesSync();
-    await (FontLoader('packages/zangar_design/$family')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
-  }
-}
-
 Future<void> _settle(WidgetTester t, List<String> taps) async {
   await t.pumpAndSettle();
   await t.tap(find.byKey(const Key('domain-beauty')));
@@ -52,7 +40,6 @@ void main() {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     for (final entry in _screens.entries) {
       testWidgets('capture ${entry.key} ${mode.name}', (t) async {
-        await _packageFonts();
         final beauty = FakeBeauty(withClient: true).workspace(homeServices: Membership.member);
         final workspaces = ProWorkspaces(
           beauty: beauty,

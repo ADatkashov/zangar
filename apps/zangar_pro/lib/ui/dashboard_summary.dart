@@ -169,8 +169,8 @@ class DashboardSummaryTile extends StatelessWidget {
                   height: 31,
                   decoration: BoxDecoration(
                     color: dark
-                        ? const Color(0xFF1F5B3F)
-                        : const Color(0xFFC6EFD2),
+                        ? const Color(0xFF322947)
+                        : const Color(0xFFE6E2F7),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon, color: z.primary, size: 20),

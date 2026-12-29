@@ -5,7 +5,7 @@ import '../ui/pro_palette.dart';
 const _bandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [ProPalette.emeraldMid, ProPalette.emerald, ProPalette.emeraldDeep],
+  colors: [ProPalette.accentMid, ProPalette.accent, ProPalette.accentDeep],
 );
 
 /// Profile sub-screen chrome of the owner references (66-75): emerald band with a back arrow and a
@@ -39,7 +39,7 @@ class ProfileGreenScaffold extends StatelessWidget {
     final fg = light ? z.ink : Colors.white;
     final subtitle = this.subtitle;
     return Scaffold(
-      backgroundColor: light ? surface : ProPalette.emeraldDeep,
+      backgroundColor: light ? surface : ProPalette.accentDeep,
       body: Column(
         children: [
           _statusBar(

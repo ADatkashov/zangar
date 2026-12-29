@@ -26,8 +26,8 @@ class AvailabilityHero extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? const [Color(0xFF173A30), Color(0xFF122A24)]
-              : const [ProPalette.tileMint, Color(0xFFCDEEDC)],
+              ? const [Color(0xFF322947), Color(0xFF242133)]
+              : const [ProPalette.tileMint, Color(0xFFE6E2F7)],
         ),
       ),
       child: MediaQuery.withClampedTextScaling(
@@ -152,7 +152,7 @@ class AvailabilitySwitch extends StatelessWidget {
       value: on,
       onChanged: onChanged,
       thumbColor: const WidgetStatePropertyAll(Colors.white),
-      trackColor: WidgetStatePropertyAll(on ? ProPalette.emerald : Colors.black26),
+      trackColor: WidgetStatePropertyAll(on ? ProPalette.accent : Colors.black26),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),

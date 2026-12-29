@@ -35,7 +35,7 @@ class _AvailabilityHeroState extends State<AvailabilityHero> {
     final soft = Colors.white.withValues(alpha: .76);
     return BeautyHero(
       colors: on
-          ? const [ProPalette.emeraldDeep, ProPalette.emerald, ProPalette.emeraldMid]
+          ? const [ProPalette.onlineDeep, ProPalette.online, ProPalette.onlineLight]
           : ZHomeColors.light.bannerGradient,
       child: MergeSemantics(
         child: Column(
@@ -52,7 +52,7 @@ class _AvailabilityHeroState extends State<AvailabilityHero> {
                   key: const Key('beauty-availability'),
                   // The reference's light mint track on the gradient, in both themes.
                   activeTrackColor: ZHomeColors.light.card.withValues(alpha: .85),
-                  activeThumbColor: ProPalette.emerald,
+                  activeThumbColor: ProPalette.online,
                   value: on,
                   onChanged: _pending == null ? _set : null,
                 ),

@@ -92,13 +92,6 @@ Future<void> _pump(WidgetTester t, Widget home, {bool dark = false}) async {
 
 void main() {
   group('contrast (WCAG AA 4.5:1 body text)', () {
-    // Token pairs below 4.5:1 that live in packages/zangar_design (read-only);
-    // recorded as findings, not fixed here.
-    const packageFindings = {
-      'light muted on primaryContainer',
-      'dark muted on primaryContainer',
-      'dark danger on primaryContainer',
-    };
     for (final dark in [false, true]) {
       final theme = dark ? proDarkTheme() : proLightTheme();
       final z = theme.extension<ZangarColors>()!;
@@ -119,11 +112,7 @@ void main() {
           final name = '$mode ${f.key} on ${s.key}';
           test(name, () {
             final r = contrast(f.value, s.value);
-            if (packageFindings.contains(name)) {
-              expect(r, lessThan(4.5), reason: 'finding resolved? update doc');
-            } else {
-              expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
-            }
+            expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
           });
         }
       }
@@ -518,7 +507,8 @@ void main() {
       for (final (key, label, selected) in [
         ('tab-home', 'Home', true),
         ('tab-orders', 'Orders', false),
-        ('tab-schedule', 'Schedule', false),
+        ('tab-schedule', 'Calendar', false),
+        ('tab-income', 'Income', false),
         ('tab-profile', 'Profile', false),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));

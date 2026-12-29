@@ -70,7 +70,7 @@ class ProfileMenuRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 28),
           child: Row(
             children: [
-              Icon(icon, color: ProPalette.emerald, size: 22),
+              Icon(icon, color: ProPalette.accent, size: 22),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

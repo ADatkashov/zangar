@@ -27,7 +27,7 @@ class ProfileHeaderBand extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [ProPalette.emeraldMid, ProPalette.emerald, ProPalette.emeraldDeep],
+          colors: [ProPalette.accentMid, ProPalette.accent, ProPalette.accentDeep],
         ),
       ),
       child: SafeArea(
@@ -147,7 +147,7 @@ class ProfileHeaderBand extends StatelessWidget {
                                         softWrap: false,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: ProPalette.emerald,
+                                          color: ProPalette.accent,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -174,7 +174,7 @@ class ProfileHeaderBand extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: ProPalette.emeraldMint,
+                              color: ProPalette.accentDark,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Row(

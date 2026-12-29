@@ -137,7 +137,7 @@ class JobStatusBanner extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: dark
                               ? ProPalette.tileDark
-                              : const Color(0xFFCFEBDD),
+                              : const Color(0xFFE6E2F7),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
