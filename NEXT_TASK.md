@@ -1,5 +1,14 @@
 # Next task
 
+## Integration package, PR #1032 (2026-12-29)
+
+Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
+Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job did not exit (schedulers).
+Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
+Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
+migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V16-V19.
+
 ## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
 
 Feature-flags V2 seeds `beauty.enabled` and `home_services.enabled` (on); both are evaluated anonymously; Home Services
