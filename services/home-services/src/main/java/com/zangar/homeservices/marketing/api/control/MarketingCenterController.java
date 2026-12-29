@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class MarketingCenterController {
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     private final MarketingDashboardService dashboard;
     private final MarketingListingService listing;
@@ -32,14 +32,14 @@ class MarketingCenterController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     Dashboard dashboard(@RequestParam(required = false) OffsetDateTime from,
                                                   @RequestParam(required = false) OffsetDateTime to) {
         return dashboard.dashboard(from, to);
     }
 
     @GetMapping("/promos/page")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     Page<PromoRow> promos(
             @RequestParam(required = false) String status, @RequestParam(required = false) String kind, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,
@@ -50,7 +50,7 @@ class MarketingCenterController {
     }
 
     @GetMapping("/campaigns/page")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     CampaignPage campaigns(
             @RequestParam(required = false) String status, @RequestParam(required = false) String channel,
             @RequestParam(required = false) String objective, @RequestParam(required = false) String q,
@@ -62,7 +62,7 @@ class MarketingCenterController {
     }
 
     @GetMapping("/mailings")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     MailingPage mailings(
             @RequestParam(required = false) String channel, @RequestParam(required = false) String status, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,

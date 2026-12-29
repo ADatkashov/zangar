@@ -30,6 +30,20 @@ ADR-007 keeps platform roles in Keycloak (`consumer`, `business`, `pro`, `contro
 6. **Audit log** `control_audit_log` (V63): append-only (trigger rejects UPDATE/DELETE/TRUNCATE; the runtime role has only SELECT/INSERT). Columns: actor subject and role, `action` (`operator.invited|role_changed|deactivated|activated`, `client.viewed|orders_viewed|addresses_viewed|feedback_viewed|blocked|unblocked`), target type/id, `before_state`/`after_state` jsonb limited to changed non-personal fields (role, active, blocked), optional reason (<= 500 chars), timestamp. **No IP address, no JWT, no request body, no phone/address.** Written in the caller's transaction, so an action and its audit row commit or fail together. Read: `GET /api/v1/control/audit-log` (AUDIT_READ, super_admin) with filters actor, action, target type/id, from/to and pagination (limit <= 100, newest first). The older `control_configuration_event` table (catalog/banner changes) is left untouched; unifying it is a later step.
 7. **Sessions and security events (slots 106, 108): honest absence.** Operator sessions and sign-in/security events live in Keycloak. Reading them needs the admin plane, which ADR-007 forbids for new work, and the service has no data of its own. The API therefore exposes none, the screens must show "not available from this service" and never invented data. Activity of an administrator inside Control is available through the audit-log actor filter. Revisit only with a read-only admin-plane decision recorded in its own ADR.
 
+## Amendment 2026-12-29: marketing roles (V92)
+The marketing platform (ADR-014) has its own permissions instead of borrowing CATALOG_WRITE and ORDERS_READ:
+
+| Permission | super_admin | catalog | finance | support, analyst | marketing_admin | marketing_manager | marketing_analyst |
+|---|---|---|---|---|---|---|---|
+| MARKETING_READ | yes | yes | yes | yes | yes | yes | yes |
+| MARKETING_WRITE | yes | yes | - | - | yes | yes | - |
+| MARKETING_APPROVE | yes | yes | - | - | yes | - | - |
+| MARKETING_BUDGET (limits) | yes | - | yes | - | yes | - | - |
+| MARKETING_SPEND_CONFIRM (owner confirmation of spend) | yes | - | - | - | - | - | - |
+| PARTNER_LEADS | yes | - | - | - | yes | yes | - |
+
+Existing roles keep the marketing access they had. The three new roles see no orders, clients or finance.
+
 ## Rollout
 PR 1 (this ADR, V63, core guard, `GET /control/me`), PR 2 (admins + audit endpoints), PR 3 (clients, ADR-017, V64). Existing Home Services Control endpoints were moved to `@operators.can(...)` on 2026-12-29 with allowed/denied tests. Follow-up: extend the Flutter shell to hide sections and actions from `GET /control/me`.
 

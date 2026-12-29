@@ -1746,7 +1746,7 @@ paths:
                 required: [subject, role, bootstrap, permissions]
                 properties:
                   subject: {type: string}
-                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
+                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
                   bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
                   permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, FINANCE_WRITE, CATALOG_WRITE, ANALYTICS_READ, CHAT_REVIEW]}}
         '401': {description: Unauthenticated}
@@ -1757,7 +1757,7 @@ paths:
       summary: Control - the operator list as CSV (permission ADMINS_MANAGE, super_admin only), at most 5000 rows, audited
       description: Requires control role and zangar-control-api audience. Same filters as the list; spreadsheet-formula safe.
       parameters:
-        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst]}}
+        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}}
         - {name: active, in: query, schema: {type: boolean}}
         - {name: q, in: query, schema: {type: string, maxLength: 128}}
       responses:
@@ -1770,7 +1770,7 @@ paths:
       summary: Control - operators with fine-grained roles (permission ADMINS_MANAGE, super_admin only)
       description: Requires control role and zangar-control-api audience. bootstrapSubjects are deployment-configured super admins that exist without a row and cannot be edited here.
       parameters:
-        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst]}}
+        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}}
         - {name: active, in: query, schema: {type: boolean}}
         - {name: q, in: query, description: Literal substring of subject or display name, schema: {type: string, maxLength: 128}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
@@ -5615,7 +5615,7 @@ components:
       properties:
         subject: {type: string}
         displayName: {type: string}
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
         active: {type: boolean}
         invitedBy: {type: string}
         createdAt: {type: string, format: date-time}
@@ -5634,12 +5634,12 @@ components:
       properties:
         subject: {type: string, maxLength: 128}
         displayName: {type: string, maxLength: 80}
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
     ControlChangeOperatorRole:
       type: object
       required: [role]
       properties:
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
         reason: {type: string, maxLength: 500}
     ControlOperatorReason:
       type: object

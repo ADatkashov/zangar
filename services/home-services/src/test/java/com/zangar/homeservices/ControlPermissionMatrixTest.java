@@ -83,32 +83,6 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /booking-requests/{id}/estimates
                     GET /booking-requests/{id}/photos
                     GET /booking-requests/{id}/photos/{photoId}/view
-                    GET /marketing/ai/approvals
-                    GET /marketing/ai/approvals/{id}
-                    GET /marketing/ai/settings
-                    GET /marketing/ai/usage
-                    GET /marketing/attribution/summary
-                    GET /marketing/campaigns
-                    GET /marketing/campaigns/{id}
-                    GET /marketing/campaigns/{id}/history
-                    GET /marketing/experiments
-                    GET /marketing/experiments/{id}/results
-                    GET /marketing/dashboard
-                    GET /marketing/promos/page
-                    GET /marketing/campaigns/page
-                    GET /marketing/mailings
-                    GET /marketing/overview
-                    GET /marketing/flags
-                    GET /marketing/events/catalog
-                    GET /marketing/promos
-                    GET /marketing/promos/{id}
-                    GET /marketing/promos/{id}/redemptions
-                    GET /marketing/campaigns/{id}/push/report
-                    GET /marketing/referral/program
-                    GET /marketing/referrals
-                    GET /marketing/consent/stats
-                    GET /marketing/segments
-                    GET /marketing/segments/{id}/estimate
                     GET /notifications
                     POST /notifications/read
                     POST /notifications/{id}/read
@@ -167,15 +141,46 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     PUT /home/collections/{id}
                     POST /home/offers
                     PUT /home/offers/{id}
+                    PUT /specialists/{id}/services/{offerId}
+                    PUT /specialists/{id}/profile
+                    PUT /specialists/{id}/active
+                    PUT /verticals/{code}
+                    """},
+            {"MARKETING_READ", """
+                    GET /marketing/ai/approvals
+                    GET /marketing/ai/approvals/{id}
+                    GET /marketing/ai/settings
+                    GET /marketing/ai/usage
+                    GET /marketing/attribution/summary
+                    GET /marketing/campaigns
+                    GET /marketing/campaigns/{id}
+                    GET /marketing/campaigns/{id}/history
+                    GET /marketing/experiments
+                    GET /marketing/experiments/{id}/results
+                    GET /marketing/dashboard
+                    GET /marketing/promos/page
+                    GET /marketing/campaigns/page
+                    GET /marketing/mailings
+                    GET /marketing/overview
+                    GET /marketing/flags
+                    GET /marketing/events/catalog
+                    GET /marketing/promos
+                    GET /marketing/promos/{id}
+                    GET /marketing/promos/{id}/redemptions
+                    GET /marketing/campaigns/{id}/push/report
+                    GET /marketing/referral/program
+                    GET /marketing/referrals
+                    GET /marketing/consent/stats
+                    GET /marketing/segments
+                    GET /marketing/segments/{id}/estimate
+                    """},
+            {"MARKETING_WRITE", """
                     POST /marketing/ai/approvals
-                    POST /marketing/ai/approvals/{id}/decision
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan
                     POST /marketing/campaigns
                     PUT /marketing/campaigns/{id}
                     POST /marketing/campaigns/{id}/submit
-                    POST /marketing/campaigns/{id}/approve
-                    POST /marketing/campaigns/{id}/reject
                     POST /marketing/campaigns/{id}/duplicate
                     POST /marketing/campaigns/{id}/actions/{action}
                     POST /marketing/experiments
@@ -192,10 +197,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/segments
                     POST /marketing/segments/preview
                     POST /marketing/segments/{id}/deactivate
-                    PUT /specialists/{id}/services/{offerId}
-                    PUT /specialists/{id}/profile
-                    PUT /specialists/{id}/active
-                    PUT /verticals/{code}
+                    """},
+            {"MARKETING_APPROVE", """
+                    POST /marketing/ai/approvals/{id}/decision
+                    POST /marketing/campaigns/{id}/approve
+                    POST /marketing/campaigns/{id}/reject
                     """},
             {"DISPUTES_RESOLVE", """
                     POST /dispute-cases/{id}/decision

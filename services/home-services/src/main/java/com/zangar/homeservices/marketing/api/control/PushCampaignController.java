@@ -17,8 +17,8 @@ import com.zangar.homeservices.marketing.application.control.CampaignAdminServic
 /** Control triggers and reads marketing push sends. Idempotent: repeating a dispatch only reaches people not handled yet. */
 @RestController
 class PushCampaignController {
-    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     private final CampaignAdminService campaigns;
     private final MarketingPushService push;
@@ -29,14 +29,14 @@ class PushCampaignController {
     }
 
     @PostMapping("/api/v1/control/marketing/campaigns/{id}/push/dispatch")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     DispatchResult dispatch(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                             @RequestParam(defaultValue = "200") int batch) {
         return campaigns.dispatchPush(actor, id, batch);
     }
 
     @GetMapping("/api/v1/control/marketing/campaigns/{id}/push/report")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     Report report(@PathVariable UUID id) {
         return push.report(id);
     }
