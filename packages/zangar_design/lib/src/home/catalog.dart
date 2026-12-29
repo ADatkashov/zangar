@@ -37,7 +37,7 @@ class ZSectionHeader extends StatelessWidget {
               onTap: onAction,
               borderRadius: BorderRadius.circular(u(12)),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: u(6), vertical: u(10)),
                   child: Row(

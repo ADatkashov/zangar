@@ -23,7 +23,6 @@ import 'ui/job_chat_route.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/pro_live_host.dart';
-import 'ui/pro_palette.dart';
 
 /// Pro accent from the owner's design references: emerald `#047857` instead of the shared
 /// design-system indigo primary (same app-local pattern as Business). Only this app recolors;
@@ -90,17 +89,18 @@ ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
   ),
 );
 
-/// Light theme for ZANGAR Pro: shared layout/typography, emerald accent (#047857 on #FAF7F2 ground).
+/// Light theme for ZANGAR Pro: shared layout/typography, emerald accent. Values: theme `pro` in
+/// packages/zangar_design/tokens/tokens.json.
 ThemeData proLightTheme() => _proTheme(
   zangarLightTheme(),
   _proColors(
     ZangarColors.light,
-    primary: ProPalette.emerald,
-    onPrimary: const Color(0xFFFFFFFF),
-    primaryContainer: const Color(0xFFD1FAE5),
-    onPrimaryContainer: ProPalette.emeraldDeep,
+    primary: ZTokenProLight.primary,
+    onPrimary: ZTokenProLight.onPrimary,
+    primaryContainer: ZTokenProLight.primaryContainer,
+    onPrimaryContainer: ZTokenProLight.onPrimaryContainer,
     // warm pink-cream ground sampled from the references (#FDF5F2 / #FEF5F0)
-    background: const Color(0xFFFDF6F2),
+    background: ZTokenProLight.background,
   ),
 );
 
@@ -109,10 +109,10 @@ ThemeData proDarkTheme() => _proTheme(
   zangarDarkTheme(),
   _proColors(
     ZangarColors.dark,
-    primary: ProPalette.emeraldMint,
-    onPrimary: const Color(0xFF022C22),
-    primaryContainer: const Color(0xFF064E3B),
-    onPrimaryContainer: const Color(0xFFA7F3D0),
+    primary: ZTokenProDark.primary,
+    onPrimary: ZTokenProDark.onPrimary,
+    primaryContainer: ZTokenProDark.primaryContainer,
+    onPrimaryContainer: ZTokenProDark.onPrimaryContainer,
   ),
 );
 
