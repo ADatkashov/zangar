@@ -51,7 +51,7 @@ jobs:
           docker network create zhs
           trap 'docker rm -f zhs-pg zhs-app >/dev/null 2>&1 || true; docker network rm zhs >/dev/null 2>&1 || true' EXIT
           pw=$(openssl rand -hex 16); echo "::add-mask::$pw"
-          docker run -d --name zhs-pg --network zhs -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:16
+          docker run -d --name zhs-pg --network zhs -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=hs postgres:17
           for i in $(seq 1 30); do docker exec zhs-pg pg_isready -U postgres -d hs && break; sleep 1; done
           sleep 2
           url=jdbc:postgresql://zhs-pg:5432/hs

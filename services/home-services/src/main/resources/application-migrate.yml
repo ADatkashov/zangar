@@ -14,6 +14,8 @@ spring:
     user: ${MIGRATION_USER}
     password: ${MIGRATION_PASSWORD}
 zangar:
+  partitions:
+    enabled: false
   booking:
     # One-shot job: no scheduler thread may keep this JVM alive after migrating.
     deadline-sweeper-enabled: false

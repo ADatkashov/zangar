@@ -1,0 +1,1746 @@
+# Ownership of every table of every service (ADR-024). Source of truth for scripts/db_inventory.py.
+# target_database / placement / shard_key / partition_key describe the TARGET, not the deployed state.
+# placement: global = one copy (platform_db or the domain's unsharded part); shard-local = lives in the shard of its city_id;
+#            reference-replicated = one owner writes, every shard or consuming domain holds a read-only copy.
+# partition_key: as implemented (home-services V86, beauty V13); none = not partitioned.
+# dependencies: parent tables of the current foreign keys (self references omitted).
+# migration: stay | add-city-key | replicate-reference | move-to-platform | split | retire.
+# Partition children and *_default partitions are not listed.
+version: 1
+routing_key: [business_domain, city_id]
+databases:
+  platform_db:
+    physical: platform_db (not created yet)
+  home_db:
+    physical: zangar_home_services
+  beauty_db:
+    physical: zangar_beauty
+  keycloak:
+    physical: keycloak
+    managed_by: Keycloak only
+services:
+  home-services:
+    database: zangar_home_services
+  beauty:
+    database: zangar_beauty
+  feature-flags:
+    database: zangar_feature_flags
+tables:
+  home-services:
+    account_deletion_request:
+      domain: platform
+      module: com.zangar.homeservices.account
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: 'account module erases rows in many home tables: becomes a platform-driven event with per-domain acknowledgements'
+    analytics_report_template:
+      domain: home_services
+      module: com.zangar.homeservices.analytics
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    booking_call_session:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: booking_call_session.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request, partner]
+      migration: add-city-key
+    booking_control_note:
+      domain: home_services
+      module: com.zangar.homeservices.orders
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: booking_control_note.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    booking_event:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      also_written_by: [payments, support]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: booking_event.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: created_at (monthly RANGE)
+      dependencies: [booking_request]
+      migration: add-city-key
+      note: 'partitioned by V86 (primary key id, created_at): notification_seen.event_id is now guarded by triggers instead of a foreign key; notification_cursor also stores booking_event.id'
+    booking_photo:
+      domain: home_services
+      module: com.zangar.homeservices.jobs
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: booking_photo.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request, specialist]
+      migration: add-city-key
+    booking_request:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [partner, service_offer, specialist]
+      migration: add-city-key
+    business_application:
+      domain: platform
+      module: com.zangar.homeservices.onboarding
+      also_written_by: [partners]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city, partner]
+      migration: split
+      mixed: 'platform company registration (legal_form, registration_number, official_name) mixed with domain onboarding (sector, partner_id). Transition: platform_db creates company + application and publishes CompanyApproved; home_db creates its local partner from the event; partner_id FK becomes a plain company id'
+    business_application_event:
+      domain: platform
+      module: com.zangar.homeservices.onboarding
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [business_application]
+      migration: move-to-platform
+    city:
+      domain: platform
+      module: com.zangar.homeservices.geo
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: 'no city_id and no country/region tables today: platform_db adds city.id (stable) and keeps slug as alias'
+    commission_rule:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [partner, service_category]
+      migration: replicate-reference
+    completion_confirmation:
+      domain: home_services
+      module: com.zangar.homeservices.orders
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: completion_confirmation.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    control_audit_log:
+      domain: home_services
+      module: com.zangar.homeservices.operators
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: created_at (monthly RANGE)
+      dependencies: []
+      migration: stay
+    control_client_block:
+      domain: home_services
+      module: com.zangar.homeservices.clients
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    control_configuration_event:
+      domain: home_services
+      module: com.zangar.homeservices.web
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    control_dispute_decision:
+      domain: home_services
+      module: com.zangar.homeservices.disputes
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: control_dispute_decision.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [dispute]
+      migration: add-city-key
+    control_operator:
+      domain: platform
+      module: com.zangar.homeservices.operators
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: 'duplicated in beauty: merge by subject into one platform operator registry with per-domain role'
+    control_order_action:
+      domain: home_services
+      module: com.zangar.homeservices.orders
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: control_order_action.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    control_order_policy:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: replicate-reference
+    control_support_note:
+      domain: home_services
+      module: com.zangar.homeservices.support
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [support_request]
+      migration: stay
+    dispute:
+      domain: home_services
+      module: com.zangar.homeservices.disputes
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: dispute.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    dispute_message:
+      domain: home_services
+      module: com.zangar.homeservices.disputes
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: dispute_message.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [dispute]
+      migration: add-city-key
+    estimate:
+      domain: home_services
+      module: com.zangar.homeservices.jobs
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: estimate.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request, specialist]
+      migration: add-city-key
+    estimate_line:
+      domain: home_services
+      module: com.zangar.homeservices.jobs
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: estimate_line.estimate_id -> estimate.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [estimate]
+      migration: add-city-key
+    geo_district:
+      domain: home_services
+      module: com.zangar.homeservices.geo
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: geo_district.city_slug
+      partition_key: none
+      dependencies: [city]
+      migration: add-city-key
+    geo_zone:
+      domain: home_services
+      module: com.zangar.homeservices.geo
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: geo_zone.city_slug
+      partition_key: none
+      dependencies: [city]
+      migration: add-city-key
+    geo_zone_category:
+      domain: home_services
+      module: com.zangar.homeservices.geo
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: geo_zone_category.zone_id -> geo_zone.city_slug
+      partition_key: none
+      dependencies: [geo_zone, service_category]
+      migration: add-city-key
+    geo_zone_district:
+      domain: home_services
+      module: com.zangar.homeservices.geo
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: geo_zone_district.zone_id -> geo_zone.city_slug
+      partition_key: none
+      dependencies: [geo_district, geo_zone]
+      migration: add-city-key
+    home_banner:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: replicate-reference
+    home_collection:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: replicate-reference
+    home_collection_item:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: home_collection_item.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [home_collection, service_offer]
+      migration: add-city-key
+    home_section:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: replicate-reference
+    home_special_offer:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: home_special_offer.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    mkt_ai_approval:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_ai_run]
+      migration: stay
+    mkt_ai_run:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_ai_setting:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_ai_usage:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_ai_run]
+      migration: stay
+    mkt_attribution_touch:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_campaign:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: stay
+    mkt_campaign_event:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: created_at (monthly RANGE)
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_consent:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_consent_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_delivery_pref:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_event:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+      note: global dedupe uniqueness; not partitioned (ADR-024)
+    mkt_experiment:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_experiment_assignment:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_experiment]
+      migration: stay
+    mkt_feature_flag:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: local marketing toggle, not a copy of feature-flags; do not move to platform_db
+    mkt_ledger_entry:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_promo_code, mkt_promo_redemption]
+      migration: stay
+    mkt_promo_code:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign, partner]
+      migration: stay
+    mkt_promo_redemption:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [booking_request, mkt_promo_code]
+      migration: stay
+      note: global promo budgets and limits; order_id references a shard order
+    mkt_push_send:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_referral:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_referral_code:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_referral_program:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_referral_reward:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_promo_code, mkt_referral]
+      migration: stay
+    mkt_segment:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    notification_cursor:
+      domain: home_services
+      module: com.zangar.homeservices.notifications
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: 'none: per-user cursor over booking_event.id'
+      partition_key: none
+      dependencies: []
+      migration: add-city-key
+      note: 'one cursor per shard: city_id must join the primary key'
+    notification_device:
+      domain: platform
+      module: com.zangar.homeservices.notifications
+      also_written_by: [account, marketing]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: 'duplicated in beauty (same app installation). Domain outbox and push triggers join it: domains need a device projection'
+    notification_outbox:
+      domain: home_services
+      module: com.zangar.homeservices.notifications
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [notification_device]
+      migration: add-city-key
+    notification_preference:
+      domain: platform
+      module: com.zangar.homeservices.notifications
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: duplicated in beauty
+    notification_seen:
+      domain: home_services
+      module: com.zangar.homeservices.notifications
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: notification_seen.event_id -> booking_event.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: []
+      migration: add-city-key
+      note: event_id -> booking_event.id is enforced by triggers since V86, not by a foreign key
+    offer_addon:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: offer_addon.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    offer_specialist:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      also_written_by: [specialists]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: offer_specialist.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer, specialist]
+      migration: add-city-key
+    offer_view_daily:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: offer_view_daily.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    offer_work:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: offer_work.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    order_chat_message:
+      domain: home_services
+      module: com.zangar.homeservices.orderchat
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: order_chat_message.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request, specialist]
+      migration: add-city-key
+    order_chat_receipt:
+      domain: home_services
+      module: com.zangar.homeservices.orderchat
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: order_chat_receipt.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    order_draft:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: order_draft.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    order_photo:
+      domain: home_services
+      module: com.zangar.homeservices.booking
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: 'order_photo.booking_id -> booking_request; NULL until the order is created: city must be given at upload'
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    order_stage:
+      domain: home_services
+      module: com.zangar.homeservices.jobs
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: order_stage.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    order_work_note:
+      domain: home_services
+      module: com.zangar.homeservices.jobs
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: order_work_note.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    partner:
+      domain: home_services
+      module: com.zangar.homeservices.partners
+      also_written_by: [onboarding]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: split
+      mixed: 'company identity (name, trade_name, address, phone, whatsapp) mixed with Home Services profile (description, city). Transition: platform_db.company owns identity, the same UUID stays as partner.id; home partner keeps domain fields and a read-only copy of names, updated by events'
+    partner_member:
+      domain: home_services
+      module: com.zangar.homeservices.partners
+      also_written_by: [onboarding]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [partner, partner_member_invite, specialist]
+      migration: split
+      mixed: 'global membership (subject, partner_id) mixed with domain role and specialist_id. Transition: platform_db owns membership; home_db keeps the domain role projection; specialist_id stays domain data'
+    partner_member_audit:
+      domain: home_services
+      module: com.zangar.homeservices.partners
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: stay
+    partner_member_invite:
+      domain: home_services
+      module: com.zangar.homeservices.partners
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: replicate-reference
+    partner_payment_method:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: replicate-reference
+    partner_schedule:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: replicate-reference
+    payment_collector:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_collector.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+    payment_event:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_event.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [payment_intent]
+      migration: add-city-key
+      note: unique provider_event_id is per shard only; not partitioned (ADR-024)
+    payment_intent:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_intent.order_id -> booking_request
+      partition_key: none
+      dependencies: [booking_request, commission_rule]
+      migration: add-city-key
+    payment_method:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: per-consumer saved card, owned by Home payments until a payment_db is justified
+    payment_receipt:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_receipt.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [payment_intent]
+      migration: add-city-key
+      note: 'PK (provider, kind, operation_ref) stays unique per shard only: a webhook needs routing to one owner shard'
+    payment_return:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_return.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [dispute, payment_intent]
+      migration: add-city-key
+    payment_settings_audit:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: stay
+    payment_settlement:
+      domain: home_services
+      module: com.zangar.homeservices.payments
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: payment_settlement.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [partner, payment_intent]
+      migration: add-city-key
+    platform_maintenance:
+      domain: platform
+      module: com.zangar.homeservices.settings
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    realtime_event:
+      domain: home_services
+      module: com.zangar.homeservices.realtime
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: realtime_event.booking_id -> booking_request; NULL for non-order topics (route by partner/subject)
+      partition_key: created_at (monthly RANGE)
+      dependencies: []
+      migration: add-city-key
+      note: V86 adds optional retention (dropping whole months), off by default
+    review:
+      domain: home_services
+      module: com.zangar.homeservices.reviews
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: review.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request]
+      migration: add-city-key
+    review_complaint:
+      domain: home_services
+      module: com.zangar.homeservices.reviews
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: review_complaint.review_id -> review.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [partner, review]
+      migration: add-city-key
+    review_moderation_event:
+      domain: home_services
+      module: com.zangar.homeservices.reviews
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: review_moderation_event.review_id -> review.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [review]
+      migration: add-city-key
+    review_photo:
+      domain: home_services
+      module: com.zangar.homeservices.reviews
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: 'review_photo.review_id -> review; NULL while uploading: city must be given at upload'
+      partition_key: none
+      dependencies: [review]
+      migration: add-city-key
+    review_reply:
+      domain: home_services
+      module: com.zangar.homeservices.reviews
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city
+      partition_key: none
+      dependencies: [review]
+      migration: add-city-key
+    service_category:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: replicate-reference
+    service_metadata:
+      domain: home_services
+      module: com.zangar.homeservices.shared
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: retire
+      note: template table, no reader or writer
+    service_offer:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: service_offer.city (text slug)
+      partition_key: none
+      dependencies: [partner, service_category]
+      migration: add-city-key
+    service_offer_attribute:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: service_offer_attribute.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    service_offer_image:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: service_offer_image.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    specialist:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      also_written_by: [catalog]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist.partner_id -> partner.city (nullable, single owner shard)
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+      note: UNIQUE(subject) and the live-slot index hold per shard only; a subject directory is required
+    specialist_connection_request:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_connection_request.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+    specialist_document:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_document.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+      note: read only by the application; no writer in code
+    specialist_location:
+      domain: home_services
+      module: com.zangar.homeservices.tracking
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_location.booking_id -> booking_request.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [booking_request, specialist]
+      migration: add-city-key
+    specialist_schedule:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_schedule.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+    support_message:
+      domain: home_services
+      module: com.zangar.homeservices.support
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [support_request]
+      migration: stay
+    support_request:
+      domain: home_services
+      module: com.zangar.homeservices.support
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [booking_request]
+      migration: stay
+      note: 'booking_id is optional, so a ticket has no city: stays in the domain global part; order context by id + city_id'
+    support_sla_policy:
+      domain: home_services
+      module: com.zangar.homeservices.support
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    thread_photo:
+      domain: home_services
+      module: com.zangar.homeservices.disputes
+      also_written_by: [support]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [dispute, dispute_message, support_message]
+      migration: split
+      mixed: 'attachments of both disputes (shard-local) and support tickets (global). Transition: split into dispute_photo (shard-local) and support_photo (global)'
+    user_address:
+      domain: platform
+      module: com.zangar.homeservices.addresses
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    user_avatar:
+      domain: platform
+      module: com.zangar.homeservices.profile
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    user_favorite:
+      domain: home_services
+      module: com.zangar.homeservices.catalog
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: user_favorite.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    user_favorite_master:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: user_favorite_master.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+    user_notification_state:
+      domain: home_services
+      module: com.zangar.homeservices.notifications
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: retire
+      note: no Java reader or writer (superseded by notification_cursor)
+    user_profile:
+      domain: platform
+      module: com.zangar.homeservices.profile
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: move-to-platform
+      note: 'joined by booking, orders, clients, marketing, reviews and catalog queries: needs a per-domain projection or snapshot'
+    user_service_view:
+      domain: home_services
+      module: com.zangar.homeservices.home
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: user_service_view.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    vertical:
+      domain: platform
+      module: com.zangar.homeservices.verticals
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    vertical_city:
+      domain: platform
+      module: com.zangar.homeservices.verticals
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: [city, vertical]
+      migration: move-to-platform
+  beauty:
+    appointment_event:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: appointment_event.appointment_id -> appointment_request.city
+      partition_key: created_at (monthly RANGE)
+      dependencies: [appointment_request]
+      migration: add-city-key
+    appointment_item:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: appointment_item.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request, service_offer]
+      migration: add-city-key
+    appointment_payment:
+      domain: beauty
+      module: com.zangar.beauty.payment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: appointment_payment.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request]
+      migration: add-city-key
+    appointment_payment_event:
+      domain: beauty
+      module: com.zangar.beauty.payment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: appointment_payment_event.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_payment]
+      migration: add-city-key
+    appointment_request:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: appointment_request.city (text slug snapshot of salon city)
+      partition_key: none
+      dependencies: [partner, service_offer, specialist]
+      migration: add-city-key
+      note: specialist EXCLUDE is safe (one salon, one city); consumer overlap EXCLUDE holds per shard only
+    completion_confirmation:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: completion_confirmation.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request]
+      migration: add-city-key
+    consumer_favorite_salon:
+      domain: beauty
+      module: com.zangar.beauty.salon
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: consumer_favorite_salon.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+    control_audit_log:
+      domain: beauty
+      module: com.zangar.beauty.operators
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: created_at (monthly RANGE)
+      dependencies: []
+      migration: stay
+    control_operator:
+      domain: platform
+      module: com.zangar.beauty.operators
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: 'duplicated in home-services: one platform operator registry'
+    notification_device:
+      domain: platform
+      module: com.zangar.beauty.notifications
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: duplicated in home-services
+    notification_outbox:
+      domain: beauty
+      module: com.zangar.beauty.notifications
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: notification_outbox.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request, notification_device]
+      migration: add-city-key
+    notification_preference:
+      domain: platform
+      module: com.zangar.beauty.notifications
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+      note: duplicated in home-services
+    partner:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      also_written_by: [oversight]
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: partner.city
+      partition_key: none
+      dependencies: []
+      migration: split
+      mixed: 'salon = company identity + Beauty branch (address, coordinates, timezone, suspension). Transition: platform_db.company owns identity; partner stays as the city-bound branch with the same UUID'
+    partner_member:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: partner_member.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: split
+      mixed: 'global membership mixed with domain access. Transition: platform_db owns membership and subject -> city directory; beauty keeps the local projection next to the salon'
+    partner_schedule:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: partner_schedule.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+    pro_role_grant:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: pro_role_grant.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+    review:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: review.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request]
+      migration: add-city-key
+    service_category:
+      domain: beauty
+      module: com.zangar.beauty.catalog
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: reference-replicated
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: replicate-reference
+    service_metadata:
+      domain: beauty
+      module: com.zangar.beauty.config
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: retire
+      note: template table, no reader or writer
+    service_offer:
+      domain: beauty
+      module: com.zangar.beauty.catalog
+      also_written_by: [oversight]
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: service_offer.city (must equal salon city)
+      partition_key: none
+      dependencies: [partner, service_category]
+      migration: add-city-key
+    service_offer_image:
+      domain: beauty
+      module: com.zangar.beauty.catalog
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: service_offer_image.offer_id -> service_offer.city
+      partition_key: none
+      dependencies: [service_offer]
+      migration: add-city-key
+    specialist:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      also_written_by: [oversight]
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+      note: UNIQUE(subject) holds per shard only; a subject directory is required
+    specialist_account_event:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_account_event.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+    specialist_invite:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_invite.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
+    specialist_invite_failure:
+      domain: beauty
+      module: com.zangar.beauty.partner
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    specialist_time_off:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_time_off.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+    user_notification_state:
+      domain: beauty
+      module: com.zangar.beauty.notifications
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: 'none: per-user cursor over appointment_event.id'
+      partition_key: none
+      dependencies: []
+      migration: add-city-key
+      note: 'one cursor per shard: city_id must join the primary key'
+  feature-flags:
+    feature_flag:
+      domain: feature_flags
+      module: com.zangar.featureflags.flags
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    feature_flag_audit:
+      domain: feature_flags
+      module: com.zangar.featureflags.flags
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
