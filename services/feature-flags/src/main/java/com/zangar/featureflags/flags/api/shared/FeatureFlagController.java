@@ -15,9 +15,12 @@ public class FeatureFlagController {
         this.flags = flags;
     }
 
-    /** Evaluation for any authenticated platform token. Unknown keys are disabled (fail closed). */
+    /**
+     * Evaluation for any authenticated platform token; the direction switches of {@code PublicFlags} also without
+     * one. Unknown keys are disabled (fail closed).
+     */
     @GetMapping("/api/v1/feature-flags/{key}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() or T(com.zangar.featureflags.flags.domain.PublicFlags).contains(#key)")
     FlagState evaluate(@PathVariable String key) {
         return flags.evaluate(key);
     }
