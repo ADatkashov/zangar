@@ -21,6 +21,7 @@ class FakeBeauty {
 
   /// The server sends the client's name and masked phone (only some deployments do).
   bool withClient = false;
+  String? contactSource;
   int unread = 2;
 
   late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
@@ -59,7 +60,7 @@ class FakeBeauty {
       : [
           {
             ...visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
-            if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34'},
+            if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
           visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
@@ -102,12 +103,29 @@ class FakeBeauty {
     if (path == '/partner/schedule') {
       return [for (var d = 1; d <= 6; d++) {'weekday': d, 'startTime': '10:00:00', 'endTime': '20:00:00'}];
     }
+    if (path == '/partner/appointments' && method == 'POST') return appointments.first;
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
       return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
     }
     if (path.endsWith('/review')) {
       return {'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Уход за лицом', 'published': true, 'createdAt': at(0, 9)};
+    }
+    if (path.endsWith('/reschedule-slots')) {
+      return [{'start': at(0, 12), 'available': true}, {'start': at(0, 16), 'available': true}, {'start': at(0, 17), 'available': false}];
+    }
+    if (path == '/partner/reports/finance') {
+      return {
+        'from': '2026-01-01', 'to': '2026-01-31', 'currency': 'KZT', 'appointmentsTotal': 4, 'appointmentsByStatus': {'completed': 1},
+        'completedVisits': list ? 0 : 1, 'completedValueTenge': list ? 0 : 12000, 'receivedPayments': list || paymentStatus != 'succeeded' ? 0 : 1,
+        'receivedTenge': list || paymentStatus != 'succeeded' ? 0 : 12000, 'unpaidVisits': 0, 'unpaidValueTenge': 0, 'uniqueClients': list ? 0 : 3,
+        'returningClients': list ? 0 : 1, 'days': [], 'specialists': [], 'services': [],
+      };
+    }
+    if (path.endsWith('/schedule') && path.startsWith('/partner/specialists/')) {
+      return method == 'GET'
+          ? {'days': [], 'breaks': [{'weekday': 1, 'startTime': '13:00:00', 'endTime': '14:00:00'}], 'timeOff': []}
+          : null;
     }
     if (path.startsWith('/partner/appointments/')) {
       final id = path.split('/')[3];

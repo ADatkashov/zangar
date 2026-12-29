@@ -36,7 +36,15 @@ class Appointment {
     required this.items,
     this.clientName,
     this.clientPhoneMasked,
+    this.clientContactSource,
+    this.source,
   });
+
+  /// `account` (the client's own) or `salon` (typed by the salon, not verified).
+  final String? clientContactSource;
+
+  /// `app` or `salon` (entered by the salon).
+  final String? source;
 
   final String? clientName;
   final String? clientPhoneMasked;
@@ -87,6 +95,8 @@ class Appointment {
         items: [for (final i in j['items'] as List? ?? const []) VisitItem.fromJson(i as Map<String, dynamic>)],
         clientName: j['clientName'] as String?,
         clientPhoneMasked: j['clientPhoneMasked'] as String?,
+        clientContactSource: j['clientContactSource'] as String?,
+        source: j['source'] as String?,
       );
 }
 

@@ -10,7 +10,9 @@ import 'package:zangar_business/beauty/beauty_workspace.dart';
 import 'package:zangar_business/beauty/booking_screen.dart';
 import 'package:zangar_business/beauty/media/beauty_media.dart';
 import 'package:zangar_business/beauty/media/gallery_screen.dart';
+import 'package:zangar_business/beauty/money/finance_screen.dart';
 import 'package:zangar_business/beauty/money/money_model.dart';
+import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/ui/service_photos.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -116,6 +118,57 @@ void main() {
     expect(find.text('Алия Т.'), findsOneWidget);
     expect(find.text('+7 7** *** 12 34'), findsOneWidget);
     expect(find.text('Ход работы'), findsOneWidget);
+  });
+
+  testWidgets('a walk-in visit is sent with the chosen service, start, name and an idempotency key', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, _shell(f));
+    await _tap(t, 'beauty-tab-calendar');
+    await _tap(t, 'add-visit');
+    expect(t.widget<FilledButton>(find.byKey(const Key('visit-save'))).onPressed, isNull);
+    await _tap(t, 'visit-service-s1');
+    await _tap(t, 'slot-16:00');
+    await t.enterText(find.byKey(const Key('visit-name')), 'Алия');
+    await t.pumpAndSettle();
+    await _tap(t, 'visit-save');
+    final body = f.bodies['POST /partner/appointments'] as Map;
+    expect(body['serviceIds'], ['s1']);
+    expect(body['clientName'], 'Алия');
+    expect(body['clientPhone'], isNull);
+    expect(body['slotStart'], contains('T16:00'));
+    expect(find.byKey(const Key('visit-save')), findsNothing);
+  });
+
+  testWidgets('a specialist keeps own breaks and hours; a conflict is explained', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, SpecialistScheduleScreen(api: f.api, specialist: (await f.api.specialists()).first));
+    await _tap(t, 'own-day-2');
+    await _tap(t, 'add-break-2');
+    f.refusals['PUT /partner/specialists/m1/schedule'] = (409, 'schedule_conflicts_bookings');
+    await _tap(t, 'master-schedule-save');
+    expect(find.textContaining('сначала перенесите'), findsOneWidget);
+    final body = f.bodies['PUT /partner/specialists/m1/schedule'] as Map;
+    expect(body['days'], [{'weekday': 2, 'startTime': '10:00', 'endTime': '19:00'}]);
+    expect(body['breaks'], hasLength(2));
+  });
+
+  testWidgets('finance shows the server totals and works without the report', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, FinanceScreen(api: f.api));
+    expect(find.text('Не оплачено'), findsOneWidget);
+    f.refusals['GET /partner/reports/finance'] = (404, 'not_found');
+    await _pump(t, FinanceScreen(key: UniqueKey(), api: f.api));
+    expect(find.byKey(const Key('paid-total')), findsOneWidget);
+    expect(find.text('Не оплачено'), findsNothing);
+  });
+
+  testWidgets('a salon-typed contact is marked as not verified', (t) async {
+    final f = FakeBeauty()..withClient = true;
+    await _pump(t, BookingScreen(api: f.api, id: '1'));
+    expect(find.byKey(const Key('client-unverified')), findsNothing);
+    f.contactSource = 'salon';
+    await _pump(t, BookingScreen(key: UniqueKey(), api: f.api, id: '1'));
+    expect(find.byKey(const Key('client-unverified')), findsOneWidget);
   });
 
   testWidgets('bookings: search, status chips and the master filter', (t) async {

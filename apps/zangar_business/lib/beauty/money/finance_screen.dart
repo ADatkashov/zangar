@@ -22,10 +22,10 @@ class FinanceScreen extends StatelessWidget {
       api: api,
       title: s['finance'],
       periods: const [Period.today, Period.week, Period.month, Period.custom],
-      builder: (context, stats, reload) => [
+      builder: (context, stats, report, reload) => [
         BeautyHero(gradient: moneyHeroGradient, children: [
           Text(s['confirmedPayments'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
-          Text(money(stats.paid), key: const Key('paid-total'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          Text(money(report?.received ?? stats.paid), key: const Key('paid-total'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           Text(s['directPayment'], style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .75))),
         ]),
         SectionTitle(s['overview']),
@@ -34,6 +34,11 @@ class FinanceScreen extends StatelessWidget {
           Metric(label: s['awaitingCheck'], value: money(stats.toCheck), icon: Icons.schedule),
         ]),
         Metric(label: s['averageCheck'], value: money(stats.average), icon: Icons.sell_outlined),
+        if (report != null)
+          MetricRow([
+            Metric(label: s['completedValue'], value: money(report.completedValue), note: '${s['records']}: ${report.completedVisits}'),
+            Metric(label: s['unpaid'], value: money(report.unpaidValue), note: '${s['records']}: ${report.unpaidVisits}'),
+          ]),
         if (stats.byMethod.isNotEmpty)
           BeautyCard(
             child: Column(children: [

@@ -5,3 +5,4 @@ export 'src/appointment.dart';
 export 'src/core.dart';
 export 'src/partner_api.dart';
 export 'src/salon.dart';
+export 'src/reports.dart';

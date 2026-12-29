@@ -16,7 +16,8 @@ class PeriodPage extends StatefulWidget {
   final List<Period> periods;
   final Period initial;
   final List<Widget>? actions;
-  final List<Widget> Function(BuildContext context, MoneyStats stats, Future<void> Function() reload) builder;
+  /// [report] is the server's totals of the period, null on a server without reports.
+  final List<Widget> Function(BuildContext context, MoneyStats stats, FinanceReport? report, Future<void> Function() reload) builder;
 
   @override
   State<PeriodPage> createState() => _PeriodPageState();
@@ -48,14 +49,17 @@ class _PeriodPageState extends State<PeriodPage> {
         selected: widget.periods.indexOf(_period),
         onSelected: _select,
       ),
-      body: BeautyLoad<AppointmentList>(
+      body: BeautyLoad<(AppointmentList, FinanceReport?)>(
         key: ValueKey('${range.start}-${range.end}'),
-        load: () => widget.api.appointmentList(from: range.start, to: range.end),
-        builder: (context, all, reload) => BeautyList(children: [
-          if (all.truncated) BeautyNote(s['truncated'], warning: true),
+        load: () async => (
+          await widget.api.appointmentList(from: range.start, to: range.end),
+          await widget.api.financeReport(range.start, range.end),
+        ),
+        builder: (context, data, reload) => BeautyList(children: [
+          if (data.$1.truncated) BeautyNote(s['truncated'], warning: true),
           Text('${day(context, range.start)} – ${day(context, range.end)}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-          ...widget.builder(context, MoneyStats(all.items, range), reload),
+          ...widget.builder(context, MoneyStats(data.$1.items, range), data.$2, reload),
         ]),
       ),
     );

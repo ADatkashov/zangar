@@ -61,4 +61,28 @@ void main() {
     final list = await api((_) => [for (var i = 0; i < 200; i++) row(i)], seen).appointmentList();
     expect((list.items.length, list.truncated, seen.length), (200, true, 2));
   });
+
+  test('a salon visit is sent once per key; reschedule slots fall back to the public read', () async {
+    final seen = <String>[];
+    String? key;
+    final api = BeautyApi(
+      baseUrl: 'https://beauty.test',
+      send: (build) async {
+        final request = build() as http.Request;
+        seen.add('${request.method} ${request.url.path}');
+        key ??= request.headers['Idempotency-Key'];
+        if (request.method == 'POST') return http.Response(jsonEncode(row(1)), 201);
+        if (request.url.path.endsWith('reschedule-slots')) return http.Response('{"code":"not_found"}', 404);
+        return http.Response('[{"start":"2026-12-30T10:00:00+05:00","available":true}]', 200);
+      },
+    );
+    final visit = await api.createVisit(key: 'abcdefgh', serviceIds: ['s'], slot: DateTime(2026, 12, 30, 10), clientName: 'A');
+    expect(key, 'abcdefgh');
+    expect((await api.freeSlots(visit, DateTime(2026, 12, 30))), hasLength(1));
+    expect(seen, [
+      'POST /api/v1/partner/appointments',
+      'GET /api/v1/partner/appointments/1/reschedule-slots',
+      'GET /api/v1/catalog/services/s/slots',
+    ]);
+  });
 }

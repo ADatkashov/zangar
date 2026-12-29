@@ -8,6 +8,7 @@ import 'invite_card.dart';
 import 'media/beauty_media.dart';
 import 'money/money_model.dart';
 import 'reviews_screen.dart';
+import 'specialist_schedule_screen.dart';
 import 'text_prompt.dart';
 import 'time_off_screen.dart';
 
@@ -88,6 +89,14 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
             if (!truncated)
               MetricRow([Metric(value: '${week.bookings}', label: s['weekBookings']), Metric(value: '${week.noShows}', label: s['noShows'])]),
             BeautyRows(children: [
+              BeautyRow(
+                key: const Key('master-schedule'),
+                icon: Icons.schedule,
+                title: s['masterSchedule'],
+                subtitle: s['masterScheduleSub'],
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: m))),
+              ),
               BeautyRow(
                 key: const Key('time-off'),
                 icon: Icons.wb_sunny_outlined,

@@ -9,6 +9,8 @@ import 'package:zangar_business/beauty/salon_screen.dart';
 import 'package:zangar_business/beauty/services_screen.dart';
 import 'package:zangar_business/beauty/specialist_screen.dart';
 import 'package:zangar_business/beauty/time_off_screen.dart';
+import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
+import 'package:zangar_business/beauty/walk_in_screen.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
@@ -70,6 +72,8 @@ void main() {
     'notifications': (shell, ['beauty-tab-more', 'more-notifications']),
     'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
     'more': (shell, ['beauty-tab-more']),
+    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),
+    'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),
     'reviews': ((f) => ReviewsScreen(api: f.api), []),

@@ -138,6 +138,7 @@ class _Person extends StatelessWidget {
                   : (visit.specialistId == null ? s['anyMaster'] : s['master']),
               style: muted),
           if (visit.clientPhoneMasked != null) Text(visit.clientPhoneMasked!, style: muted),
+          if (visit.clientContactSource == 'salon') Text(s['unverified'], key: const Key('client-unverified'), style: muted),
         ]),
       ),
     ]);

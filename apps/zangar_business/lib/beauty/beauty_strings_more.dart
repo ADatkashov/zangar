@@ -137,3 +137,27 @@ const beautyStringsV2 = <String, List<String>>{
   'avgRating': ['Средняя оценка', 'Орташа баға', 'Average rating'],
   'completedCount': ['Завершено', 'Аяқталды', 'Completed'],
 };
+
+/// Visits entered by the salon, specialist hours and server reports.
+const beautyStringsBackend = <String, List<String>>{
+  'addVisit': ['Добавить запись', 'Жазба қосу', 'Add a visit'],
+  'clientName': ['Имя клиента', 'Клиенттің аты', 'Client name'],
+  'clientPhone': ['Телефон (необязательно)', 'Телефон (міндетті емес)', 'Phone (optional)'],
+  'unverified': ['Внесено салоном, не подтверждено', 'Салон енгізген, расталмаған', 'Entered by the salon, not verified'],
+  'masterSchedule': ['График и перерывы', 'Кесте және үзілістер', 'Hours and breaks'],
+  'masterScheduleSub': ['Собственные часы мастера', 'Шебердің өз уақыты', 'The specialist\'s own hours'],
+  'ownHoursNote': [
+    'Если ни один день не включён, мастер работает по часам салона.',
+    'Бірде-бір күн қосылмаса, шебер салон уақытымен жұмыс істейді.',
+    'With no day switched on, the specialist follows the salon hours.',
+  ],
+  'remove': ['Убрать', 'Алып тастау', 'Remove'],
+  'completedValue': ['Выполнено на сумму', 'Орындалған сома', 'Completed value'],
+  'unpaid': ['Не оплачено', 'Төленбеген', 'Unpaid'],
+  'uniqueClients': ['Клиентов', 'Клиенттер', 'Clients'],
+  'returningClients': ['Повторные', 'Қайта келгендер', 'Returning'],
+  'e_too_early': ['Действие пока недоступно: время визита ещё не наступило.', 'Әрекет әлі қолжетімсіз: сапар уақыты келген жоқ.', 'Too early: the visit has not started yet.'],
+  'e_schedule_conflicts_bookings': ['В это время есть записи: сначала перенесите их.', 'Бұл уақытта жазбалар бар: алдымен оларды ауыстырыңыз.', 'There are bookings then: move them first.'],
+  'e_feature_disabled': ['Функция временно отключена.', 'Функция уақытша өшірулі.', 'This feature is switched off for now.'],
+  'e_rate_limited': ['Слишком много запросов. Повторите позже.', 'Сұраныс тым көп. Кейінірек қайталаңыз.', 'Too many requests. Try again later.'],
+};

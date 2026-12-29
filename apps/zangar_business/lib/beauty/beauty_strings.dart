@@ -21,6 +21,7 @@ class BeautyStrings {
   static const table = <String, List<String>>{
     ...beautyStringsMore,
     ...beautyStringsV2,
+    ...beautyStringsBackend,
     'navHome': ['Главная', 'Басты', 'Home'],
     'navBookings': ['Записи', 'Жазбалар', 'Bookings'],
     'navTeam': ['Команда', 'Команда', 'Team'],

@@ -23,7 +23,7 @@ class AnalyticsScreen extends StatelessWidget {
       api: api,
       title: s['analytics'],
       periods: const [Period.week, Period.month, Period.quarter, Period.custom],
-      builder: (context, stats, _) {
+      builder: (context, stats, report, _) {
         if (stats.total == 0) return [SizedBox(height: 240, child: ZEmptyState(title: s['noData']))];
         final masters = stats.masters.values.toList()..sort((a, b) => b.paid.compareTo(a.paid));
         final services = stats.services.values.toList()..sort((a, b) => b.bookings.compareTo(a.bookings));
@@ -57,6 +57,11 @@ class AnalyticsScreen extends StatelessWidget {
             Metric(label: s['cancellations'], value: '${stats.percent(stats.cancelled)}%'),
             Metric(label: s['noShows'], value: '${stats.percent(stats.noShows)}%'),
           ]),
+          if (report != null)
+            MetricRow([
+              Metric(label: s['uniqueClients'], value: '${report.uniqueClients}', icon: Icons.groups_outlined),
+              Metric(label: s['returningClients'], value: '${report.returningClients}', icon: Icons.replay),
+            ]),
           if (stats.paid > 0) ...[SectionTitle(s['trend']), PaymentBars(stats)],
           if (services.isNotEmpty) totals(s['popular'], services.take(5).toList(), Icons.content_cut),
           if (masters.isNotEmpty) totals(s['masters'], masters, null),

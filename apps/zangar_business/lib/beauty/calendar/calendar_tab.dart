@@ -6,6 +6,7 @@ import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import '../booking_screen.dart';
 import '../time_off_sheet.dart';
+import '../walk_in_screen.dart';
 import 'agenda.dart';
 import 'calendar_model.dart';
 import 'day_grid.dart';
@@ -69,6 +70,12 @@ class _CalendarTabState extends State<CalendarTab> {
       showDragHandle: true,
       builder: (_) => TimeOffSheet(api: widget.api, specialistId: _master, masters: masters, day: _day),
     );
+    if ((added ?? false) && mounted) setState(() => _revision++);
+  }
+
+  Future<void> _addVisit() async {
+    final added = await Navigator.of(context)
+        .push(MaterialPageRoute<bool>(builder: (_) => WalkInScreen(api: widget.api, day: _day)));
     if ((added ?? false) && mounted) setState(() => _revision++);
   }
 
@@ -149,9 +156,13 @@ class _CalendarTabState extends State<CalendarTab> {
       SectionTitle('${s['dayBookings']} ${material.formatShortMonthDay(_day)}'),
       if (data.hours.every((h) => h.weekday != _day.weekday)) Text(s['dayOff'], style: t.bodySmall?.copyWith(color: z.muted)),
     ];
-    final blockButton = data.masters.isEmpty
-        ? null
-        : FilledButton.tonalIcon(key: const Key('block-time'), onPressed: _block, icon: const Icon(Icons.block), label: Text(s['addBreak']));
+    final blockButton = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FilledButton.icon(key: const Key('add-visit'), onPressed: _addVisit, icon: const Icon(Icons.add), label: Text(s['addVisit'])),
+      if (data.masters.isNotEmpty) ...[
+        const SizedBox(height: ZSpace.sm),
+        FilledButton.tonalIcon(key: const Key('block-time'), onPressed: _block, icon: const Icon(Icons.block), label: Text(s['addBreak'])),
+      ],
+    ]);
 
     if (_view == CalendarView.masters) {
       final known = {for (final m in data.masters) m.id};
@@ -171,7 +182,7 @@ class _CalendarTabState extends State<CalendarTab> {
             now: CityTime.now(),
             open: (v) => _open(v.id),
           ),
-        if (blockButton != null) Padding(padding: const EdgeInsets.all(ZSpace.md), child: blockButton),
+        Padding(padding: const EdgeInsets.all(ZSpace.md), child: blockButton),
       ]);
     }
     return BeautyList(children: [
@@ -181,7 +192,7 @@ class _CalendarTabState extends State<CalendarTab> {
         away: [for (final m in shown) for (final off in awayOf(m.id)) (m.name, off)],
         open: (v) => _open(v.id),
       ),
-      ?blockButton,
+      blockButton,
     ]);
   }
 }

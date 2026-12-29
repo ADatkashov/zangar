@@ -24,7 +24,8 @@ class BeautyTransport {
   final BeautySend send;
   final Duration timeout;
 
-  Future<Object?> call(String method, String path, {Object? body, Map<String, Object?> query = const {}}) async {
+  Future<Object?> call(String method, String path,
+      {Object? body, Map<String, Object?> query = const {}, Map<String, String> headers = const {}}) async {
     final params = <String, Object>{
       for (final e in query.entries)
         if (e.value != null) e.key: e.value is List ? [for (final v in e.value! as List) '$v'] : '${e.value}',
@@ -34,6 +35,7 @@ class BeautyTransport {
     try {
       response = await send(() {
         final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
+        request.headers.addAll(headers);
         if (body != null) {
           request.headers['Content-Type'] = 'application/json';
           request.body = jsonEncode(body);
@@ -54,8 +56,9 @@ class BeautyTransport {
     throw BeautyException(code ?? 'http_${response.statusCode}');
   }
 
-  Future<Map<String, dynamic>> object(String method, String path, {Object? body, Map<String, Object?> query = const {}}) async {
-    final result = await call(method, path, body: body, query: query);
+  Future<Map<String, dynamic>> object(String method, String path,
+      {Object? body, Map<String, Object?> query = const {}, Map<String, String> headers = const {}}) async {
+    final result = await call(method, path, body: body, query: query, headers: headers);
     if (result is Map<String, dynamic>) return result;
     throw const BeautyException('invalid_response');
   }

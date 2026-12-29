@@ -2,6 +2,7 @@ import 'package:zangar_design/zangar_design.dart' show CityTime;
 
 import 'appointment.dart';
 import 'core.dart';
+import 'reports.dart';
 import 'salon.dart';
 
 /// The salon side of the Beauty service (`/api/v1/partner/*` and the catalog reads it needs).
@@ -73,14 +74,56 @@ class BeautyApi {
       'POST', '/partner/appointments/${a.id}/reschedule',
       body: {'slotStart': CityTime.toWire(slot), 'specialistId': specialistId}, query: {'expectedVersion': a.version}));
 
+  /// Free starts of a visit of [serviceIds] on [date].
+  Future<List<DateTime>> slotsFor(List<String> serviceIds, DateTime date, {String? specialistId}) async =>
+      _free(await _t.list('/catalog/services/${serviceIds.first}/slots', (j) => j, query: {
+        'date': _date(date),
+        'specialistId': specialistId,
+        'serviceIds': serviceIds.length > 1 ? serviceIds : null,
+      }));
+
+  static List<DateTime> _free(List<Map<String, dynamic>> slots) =>
+      [for (final slot in slots) if (slot['available'] == true) CityTime.parse(slot['start'] as String)];
+
+  /// Starts a visit can move to. The salon's own read ignores the visit's current time; an older server
+  /// lacks it, so the public slots answer instead.
   Future<List<DateTime>> freeSlots(Appointment a, DateTime date, {String? specialistId}) async {
-    final ids = [for (final item in a.items) item.serviceId];
-    final slots = await _t.list('/catalog/services/${ids.isEmpty ? a.serviceId : ids.first}/slots', (j) => j, query: {
-      'date': _date(date),
-      'specialistId': specialistId,
-      'serviceIds': ids.length > 1 ? ids : null,
-    });
-    return [for (final slot in slots) if (slot['available'] == true) CityTime.parse(slot['start'] as String)];
+    try {
+      return _free(await _t.list('/partner/appointments/${a.id}/reschedule-slots', (j) => j,
+          query: {'date': _date(date), 'specialistId': specialistId}));
+    } on BeautyException catch (e) {
+      if (e.code != 'not_found') rethrow;
+      final ids = [for (final item in a.items) item.serviceId];
+      return slotsFor(ids.isEmpty ? [a.serviceId] : ids, date, specialistId: specialistId);
+    }
+  }
+
+  /// A visit the salon enters itself (walk-in or phone). [key] makes a retry create nothing twice.
+  Future<Appointment> createVisit({
+    required String key,
+    required List<String> serviceIds,
+    required DateTime slot,
+    required String clientName,
+    String? clientPhone,
+    String? specialistId,
+  }) async =>
+      Appointment.fromJson(await _t.object('POST', '/partner/appointments', headers: {'Idempotency-Key': key}, body: {
+        'serviceIds': serviceIds,
+        'specialistId': specialistId,
+        'slotStart': CityTime.toWire(slot),
+        'clientName': clientName,
+        'clientPhone': clientPhone,
+      }));
+
+  /// The period totals of the server; null when this server has no reports.
+  Future<FinanceReport?> financeReport(DateTime from, DateTime to) async {
+    try {
+      return FinanceReport.fromJson(
+          await _t.object('GET', '/partner/reports/finance', query: {'from': _date(from), 'to': _date(to)}));
+    } on BeautyException catch (e) {
+      if (e.code != 'not_found') rethrow;
+      return null;
+    }
   }
 
   Future<Payment> payment(String appointmentId) async =>
@@ -124,6 +167,13 @@ class BeautyApi {
   Future<void> revokeInvite(String id) => _t.call('DELETE', '/partner/specialists/$id/invite');
 
   Future<void> unlinkAccount(String id) => _t.call('DELETE', '/partner/specialists/$id/account');
+
+  Future<SpecialistSchedule> specialistSchedule(String id) async =>
+      SpecialistSchedule.fromJson(await _t.object('GET', '/partner/specialists/$id/schedule'));
+
+  Future<void> saveSpecialistSchedule(String id, SpecialistSchedule week) => _t.call(
+      'PUT', '/partner/specialists/$id/schedule',
+      body: {'days': [for (final d in week.days) d.toJson()], 'breaks': [for (final d in week.breaks) d.toJson()]});
 
   Future<List<TimeOff>> timeOffs(String specialistId) => _t.list('/partner/specialists/$specialistId/time-off', TimeOff.fromJson);
 

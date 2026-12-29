@@ -76,9 +76,13 @@ void main() {
     await t.tap(find.byKey(const Key('theme-dark')));
     await t.pumpAndSettle();
     expect(Theme.of(t.element(find.byKey(const Key('profile')))).brightness, Brightness.dark);
+    await t.scrollUntilVisible(find.byKey(const Key('set-lang-en')), 200, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('set-lang-en')));
     await t.pumpAndSettle();
     expect(find.text('Company account'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('set-lang-kk')), 200, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('set-lang-kk')));
     await t.pumpAndSettle();
     expect(find.text('Компания аккаунты'), findsOneWidget);
