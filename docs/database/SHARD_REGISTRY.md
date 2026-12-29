@@ -1,14 +1,31 @@
 # Реестр шардов (platform database)
 
-Миграции: `platform/db-routing/src/main/resources/db/migration/platform`. Библиотека не создаёт базы и не
-провиженит инфраструктуру (это Terraform, отдельное согласование).
+Миграции: `platform/db-routing/src/main/resources/zangar-routing/db/migration/platform` (`V1` схема, `V3` защиты и
+аудит). Каталог вне `db/migration`, чтобы сервис, подключающий библиотеку, не применил их к своей базе. Библиотека не
+создаёт базы и не провиженит инфраструктуру (это Terraform, отдельное согласование).
+
+## Владелец
+`services/feature-flags`: единственный сервис, подключённый к `platform_db` (ADR-024). Отдельный сервис означал бы
+второго владельца той же базы, ещё один Render-сервис и pipeline.
+- Миграция: одна задача `SPRING_PROFILES_ACTIVE=migrate` применяет флаги (`flyway_schema_history`), затем реестр через
+  `MigrationOrchestrator` (`flyway_history_platform`). Другие способы применять схему к `platform_db` не использовать.
+- Runtime-роль только читает реестр. Изменения делает роль миграций (инструменты оркестрации, SQL).
+- Чтение в Control: `GET /api/v1/control/shard-registry`, `.../changes` и `.../migrations` (без журнала шагов) требуют роль `control`, аудиторию
+  `zangar-control-api` и `sub` из `ZANGAR_REGISTRY_READERS` (по умолчанию пусто: не читает никто). URL баз и ссылки на
+  секреты не отдаются.
+- Раздел Control «Инфраструктура БД» только читает эти три адреса. Веб-консоль ходит через BFF
+  (`ZANGAR_FLAGS_URL`, по умолчанию пусто: выключено), Android-сборка берёт одноимённый `--dart-define`.
+  Нигде не настроено и не развёрнуто.
+- Снимок для домена: разовая задача `SPRING_PROFILES_ACTIVE=registry-export` (`REGISTRY_DOMAIN`,
+  `REGISTRY_SIGNING_KEY`, `REGISTRY_SNAPSHOT_FILE`, учётные данные runtime-роли) пишет подписанный файл, который читает
+  `SnapshotRegistrySource.file`. HTTP-доставки нет: способ аутентификации сервисов не решён.
 
 ## Таблицы
 - `country`, `region`, `city` (стабильный UUID и уникальный slug). Значения заносятся только данными.
 - `business_domain`, `domain_database`, `physical_shard`, `logical_shard`.
 - `domain_city_route`, `routing_history`.
 - `shard_migration`, `shard_migration_event`.
-- `shard_health`, `database_health`, `registry_version`.
+- `shard_health`, `database_health`, `registry_version`, `registry_audit`.
 
 ## Гарантии на уровне БД
 - Первичный ключ `(domain_code, city_id)`: ровно один текущий маршрут.
@@ -17,6 +34,10 @@
 - Составные внешние ключи не дают направить город одного домена в шард другого.
 - Логический шард нельзя перенацелить на другой физический: только миграцией города.
 - `jdbc_url` без учётных данных; в реестре только ссылки `env:ИМЯ`.
+- `city.id` обязан быть UUID v3 строки `zangar:city:<slug>` (`city_id_of`, в Java `CityIds.of`), как в V89 и V15.
+- Изменения стран, регионов, городов, доменов, баз, шардов, маршрутов и миграций пишутся триггерами в
+  `registry_audit`; аудит и история только добавляются, `TRUNCATE` запрещён. Владелец таблиц и суперпользователь
+  технически могут отключить триггеры.
 
 ## Состояния (шард и маршрут; действует более строгое)
 | Состояние | Чтение | Запись | Примечание |
@@ -33,7 +54,7 @@
 отклоняется, а не расходится. Операцию нужно повторить. Прямой SQL по `domain_city_route` обходит fence и
 приведёт к отказам записи.
 
-Регистрация доменов, шардов и городов пока выполняется SQL-данными; отдельного API нет.
+Регистрация доменов, шардов и городов пока выполняется SQL-данными ролью миграций; отдельного API нет, реестр пуст.
 `RouteAdmin.recordShardHealth` записывает результат проверки; периодического опрашивающего процесса нет,
 `database_health` пока не заполняется кодом.
 

@@ -83,6 +83,10 @@ public class OfferCatalogRepository {
                         rs.getInt(5), rs.getBoolean(6))).list();
     }
 
+    public boolean cityActive(String slug) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM city WHERE slug = :c AND active)").param("c", slug).query(Boolean.class).single();
+    }
+
     public boolean categoryActive(UUID id) {
         return jdbc.sql("SELECT count(*) FROM service_category WHERE id = :id AND active").param("id", id).query(Long.class).single() > 0;
     }

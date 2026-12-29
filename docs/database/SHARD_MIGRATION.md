@@ -3,11 +3,12 @@
 ## Схемы: `MigrationOrchestrator`
 | Цель | Локации | История |
 |---|---|---|
-| platform | `db/migration/platform` | `flyway_history_platform` |
-| шард домена | `db/migration/shared-infrastructure`, затем локация домена | `flyway_history_shared`, `flyway_history_<domain>` |
+| platform | `zangar-routing/db/migration/platform` | `flyway_history_platform` |
+| шард домена | `zangar-routing/db/migration/shared-infrastructure`, затем локация домена | `flyway_history_shared`, `flyway_history_<domain>` |
 
 - Номера версий не должны повторяться между локациями внутри одного каталога `db/migration` (это проверяет
-  `scripts/architecture_quality.py`), даже при раздельных историях: platform — `V1`, shared — `V2`.
+  `scripts/architecture_quality.py`), даже при раздельных историях: platform — `V1` и `V3`, shared — `V2`. Для `platform_db` оркестратор запускает только миграционная задача
+  `services/feature-flags`.
 - Локации доменов задаёт конфигурация (`home`, `beauty`). Шард помечается владельцем в `zr_database_identity`;
   локация другого домена к нему не применяется. Одна база не может быть объявлена для двух доменов.
 - `dryRun`: проверка владения, validate, список pending. Это не пробное выполнение SQL.

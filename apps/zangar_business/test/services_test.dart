@@ -505,7 +505,7 @@ void main() {
       );
     }
 
-    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
+    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: () async => 'almaty');
     final l = await api.list();
     expect(l.single.active, isFalse);
     const input = OfferInput(
@@ -530,24 +530,34 @@ void main() {
     expect(seen[4], 'POST /api/v1/partner/services/o1/deactivate ');
   });
 
-  test('a new service is listed in the company city, else the launch city', () async {
+  test('a new service is listed in the company city or the picked one, never in an assumed one', () async {
     final sent = <String>[];
     Future<http.Response> send(http.BaseRequest Function() build) async {
-      sent.add((build() as http.Request).body);
-      return http.Response('{"code":"invalid"}', 400);
+      final r = build() as http.Request;
+      sent.add('${r.method} ${r.url.path}?${r.url.query} ${r.body}');
+      if (r.method == 'GET') {
+        return http.Response.bytes(utf8.encode('[{"slug":"astana","name":"Астана"}]'), 200, headers: {'content-type': 'application/json'});
+      }
+      return http.Response('{"code":"invalid_city"}', 422);
     }
 
     const input = OfferInput(title: 'x', summary: 'x', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '13:00', slotMinutes: 60);
-    for (final resolve in <Future<String?> Function()>[
-      () async => 'astana',
-      () async => null,
-      () async => throw Exception('offline'),
-    ]) {
+    for (final resolve in <Future<String?> Function()?>[null, () async => null, () async => ' ', () async => throw Exception('offline')]) {
       final api = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: resolve);
-      await expectLater(api.create(input), throwsA(isA<ServicesApiException>()));
+      expect(await api.listingCity(), isNull);
+      await expectLater(api.create(input), throwsA(isA<ServicesApiException>().having((e) => e.cityRequired, 'cityRequired', isTrue)));
     }
-    expect(sent[0], contains('"city":"astana"'));
-    expect(sent[1], contains('"city":"almaty"'));
-    expect(sent[2], contains('"city":"almaty"'));
+    expect(sent, isEmpty); // without a city nothing is sent
+
+    final company = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: () async => 'astana');
+    await expectLater(company.create(input), throwsA(isA<ServicesApiException>().having((e) => e.invalidCity, 'invalidCity', isTrue)));
+    expect(sent.single, contains('"city":"astana"'));
+
+    final picked = HttpServicesApi(baseUrl: 'https://x.test', send: send);
+    await expectLater(picked.create(const OfferInput(title: 'x', summary: 'x', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '13:00', slotMinutes: 60, city: 'shymkent')), throwsA(isA<ServicesApiException>()));
+    expect(sent.last, contains('"city":"shymkent"'));
+
+    expect((await picked.cities('kk')).single.name, 'Астана');
+    expect(sent.last, startsWith('GET /api/v1/me/geo/cities?lang=kk'));
   });
 }

@@ -1,1 +1,3 @@
 rootProject.name = 'feature-flags-service'
+// ADR-024: this service owns platform_db; the registry schema and snapshot format live in the routing library.
+includeBuild '../../platform/db-routing'
