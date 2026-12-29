@@ -1,5 +1,7 @@
 # Beauty: анализ интеграции (2026-12-29, `main` `7ebecaf`)
 
+**Решение владельца 2026-12-29:** первый PROD-релиз включает Home Services и Beauty одновременно, обе P0 (`MASTER_STRATEGY.md`). Где план называет возможности Beauty необязательными для пилота, это решение важнее.
+
 Начинать с [CURRENT_STATE_AUDIT.md](CURRENT_STATE_AUDIT.md), затем [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 | Документ | Содержание |

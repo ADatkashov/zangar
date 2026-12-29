@@ -9,7 +9,7 @@ Four apps: ZANGAR (consumer), ZANGAR Business, ZANGAR Pro, ZANGAR Control; share
 Shared platform capabilities are not automatically microservices: established OIDC, payment provider integration, notifications, organizations, geography reference module, feature flags, object storage, audit, observability, PostgreSQL search initially. Reviews and promotions domain-owned; loyalty later. No universal order, booking or catalog across businesses. No premature Kubernetes, service mesh, sharding, own bank or payment processing. Geography and feature-flags pilots are CI fixtures, not approved production deployments.
 ## Delivery and launch
 Monorepo, independent builds and deployments, affected-component CI including contract consumers, required gates, nightly/manual full regression. Immutable artifacts, independent rollback, real-device acceptance. Do not create empty production services merely to satisfy target topology.
-Develop sequentially, keep unreleased products disabled by backend flags; commercial activation separately decided. Validate demand and partner supply during development. First commercial pilot candidates Home Services, Beauty, Auto, B2B Delivery; no winner approved yet. No simultaneous commercial launch. Market rankings and profitability remain hypotheses requiring evidence.
+Develop sequentially, keep unreleased products disabled by backend flags; commercial activation separately decided. Validate demand and partner supply during development. The first Production release launches Home Services and Beauty together (owner decision 2026-12-29, below); other verticals do not launch simultaneously with them. Market rankings and profitability remain hypotheses requiring evidence.
 Roadmap: Foundation; Services and Auto; Mobility and Logistics; Food and Commerce; Entertainment; Education and Health. Order is a planning baseline, not a market forecast. Fintech, commercial Maps, AI and B2B SaaS future only.
 ## Governance
 This strategy and Constitution govern all sessions. Older proposed architecture documents are subordinate where inconsistent; reconcile them explicitly before implementing. Changes to approved strategic boundaries require owner approval. Routine development and main pushes remain authorized subject to actual permissions and gates. No destructive production operations or paid commitments without separate approval.
@@ -22,3 +22,11 @@ Render for backend hosting and Neon for PostgreSQL are the initial target provid
 Spring Boot 4.x / Spring Framework 7.x on Java 21 is the backend baseline (ADR-004). Terraform state: ADR-005. OIDC: Keycloak primary, ZITADEL fallback (ADR-006).
 
 Partner-funded monetization follows ADR 013 across all verticals. Default commission is zero.
+
+## Decision 2026-12-29 (owner): first Production release
+The first Production release of ZANGAR contains two full business directions at once: Home Services and Beauty. This replaces the earlier "no simultaneous commercial launch" line.
+- Both are priority P0. Beauty is not a secondary or experimental direction.
+- Beauty is completed in all four apps and its backend.
+- Each direction deploys, scales and rolls back independently, and each has its own feature flag to switch it on or off.
+- Both become available to users together, only after every mandatory Production Readiness check has passed (`docs/beauty/PRODUCTION_READINESS.md`, gates G2 and G3).
+- Unchanged: separate services and databases, no unapproved paid resources, PROD operations need separate permission.

@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
-import 'beauty_api.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'hours_form.dart';
-import 'salon.dart';
 
 class HoursScreen extends StatelessWidget {
   const HoursScreen({super.key, required this.api});
