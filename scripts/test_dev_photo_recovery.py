@@ -32,16 +32,26 @@ class RecoveryTest(unittest.TestCase):
         helper, tour = Mock(), Mock()
         helper.adb.return_value = RUNNING
         with patch.object(photo, "_pick", return_value="123"), self.assertRaisesRegex(RuntimeError, "no new"):
-            photo._recover(helper, CLIENT, tour)
+            photo._recover(helper, CLIENT, tour, b"before", False)
         tour.open.assert_not_called()
 
     def test_prompt_is_cancelled_without_confirmation(self):
         helper, tour = Mock(), Mock()
         helper.adb.return_value = RUNNING
         helper.containing.return_value = None
-        with patch.object(photo, "_pick", return_value="456"):
-            photo._recover(helper, CLIENT, tour)
+        with patch.object(photo, "_pick", return_value="456"), patch.object(photo, "_avatar", return_value=b"before"):
+            photo._recover(helper, CLIENT, tour, b"before", False)
         self.assertEqual(tour.open.call_args_list, [
             call("Изменить фото"), call("Выбрать из галереи"), call("Изменить фото"),
         ])
         self.assertEqual(tour.back.call_count, 2)
+
+    def test_existing_avatar_is_preserved_on_cancel(self):
+        helper, tour = Mock(), Mock()
+        helper.adb.return_value = RUNNING
+        with patch.object(photo, "_pick", return_value="456"), patch.object(photo, "_avatar", return_value=b"before"):
+            photo._recover(helper, CLIENT, tour, b"before", True)
+        self.assertNotIn(call("Удалить фото"), tour.open.call_args_list)
+        with patch.object(photo, "_pick", return_value="456"), patch.object(photo, "_avatar", return_value=b"changed"):
+            with self.assertRaisesRegex(RuntimeError, "appearance changed"):
+                photo._recover(helper, CLIENT, tour, b"before", True)

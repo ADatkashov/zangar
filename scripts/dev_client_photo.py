@@ -2,7 +2,9 @@
 
 Unlike dev_client_tour this writes to the synthetic account, and puts it back. [h] is the capture script module.
 """
+import re
 import struct
+from io import BytesIO
 import tempfile
 import time
 import zlib
@@ -77,7 +79,20 @@ def _pick(h, interrupt=None):
     raise RuntimeError("the system picker showed no picture")
 
 
-def _recover(h, package, tour):
+def _avatar(h, package):
+    """Use only the profile avatar bounds. Never store pixels outside the guarded DEV tour."""
+    from PIL import Image
+
+    node = h.wait_for(package, lambda tree: h.containing(tree, "Изменить фото"), "profile avatar")
+    bounds = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+    if len(bounds) != 4 or bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+        raise RuntimeError("missing avatar bounds")
+    time.sleep(2)
+    with Image.open(BytesIO(h.screenshot())) as screen:
+        return screen.crop(bounds).convert("RGB").resize((32, 32)).tobytes()
+
+
+def _recover(h, package, tour, before, had_avatar):
     old = _pick(h, interrupt=package)
     h.wait_for(package, lambda tree: h.signed_in(tree, "client"), "restored Client after photo selection", 100)
     current = _pid(h, package)
@@ -88,11 +103,12 @@ def _recover(h, package, tour):
     tour.open("Выбрать из галереи")
     tour.expect("Прикрепить ранее выбранные фото здесь?", "photo-recovery-confirmation")
     tour.back()
-    h.wait_for(package, lambda tree: h.containing(tree, "Изменить фото"), "avatar after cancel")
+    if _avatar(h, package) != before:
+        raise RuntimeError("avatar appearance changed after cancellation")
     tour.open("Изменить фото")
     tour.expect("Выбрать из галереи", "photo-recovery-cancelled")
-    if h.containing(h.nodes(package), "Удалить фото") is not None:
-        raise RuntimeError("unexpected avatar after cancellation")
+    if (h.containing(h.nodes(package), "Удалить фото") is not None) != had_avatar:
+        raise RuntimeError("avatar state changed after cancellation")
     tour.back()
     print("Verified Client process death, recovery prompt and cancellation", flush=True)
 
@@ -106,13 +122,15 @@ def run(h, package, output, recovery=False):
     tour = Tour(h, package, output)
     try:
         tour.tab("Профиль")
+        before = _avatar(h, package) if recovery else None
         tour.open("Изменить фото")
         tour.expect("Выбрать из галереи", "photo-choices")
-        if h.containing(h.nodes(package), "Удалить фото") is not None:
+        had_avatar = h.containing(h.nodes(package), "Удалить фото") is not None
+        if had_avatar and not recovery:
             raise RuntimeError("fixture already has an avatar")
         tour.open("Выбрать из галереи")
         if recovery:
-            return _recover(h, package, tour)
+            return _recover(h, package, tour, before, had_avatar)
         _pick(h)
         # The remove choice exists only once the server has the photo: that is the proof of the upload.
         time.sleep(15)

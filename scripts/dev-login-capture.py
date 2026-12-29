@@ -770,7 +770,7 @@ def verify_device_entry(role, package, output):
     def inbox(tree):
         return labelled(tree, titles) is not None and not signed_in(tree, role) and editable(tree) is None
 
-    for phase in ("warm", "cold"):
+    for phase in ("cold", "warm"):
         if phase == "cold":
             adb("shell", "am", "force-stop", package)
         adb("shell", "am", "start", "-W", "-a", f"{package}.OPEN_INBOX", "-n", f"{package}/.MainActivity")
