@@ -27,7 +27,7 @@ Implemented: seeded Beauty categories, authenticated catalog reads, Control part
 
 ## Client V2 contract
 
-- **Guests** (no token, GET only): `/api/v1/public/categories`, `/salons`, `/salons/{id}`, `/salons/{id}/reviews`. Only active salons; the list needs at least one bookable service. Unknown values are `null`; ratings count published reviews only; reviews carry no author. Salon description and phone are not stored, so they are not returned.
+- **Guests** (no token, GET only): `/api/v1/public/status`, `/categories`, `/salons`, `/salons/{id}`, `/salons/{id}/reviews`, `/salons/{id}/slots`, `/next-slot`, `/specialists`. Only active salons; the list needs at least one bookable service. Unknown values are `null`; ratings count published reviews only; reviews carry no author. Salon description and phone are not stored, so they are not returned.
 - **Favorites**: `GET /api/v1/consumer/favorites/salons`, `PUT`/`DELETE .../{id}`, idempotent.
 - **Booking**: `serviceId` or `serviceIds` (1..10 services of one salon, at most 480 minutes of work). Price, duration and buffers are summed by the server and every item is snapshotted. No service-to-specialist relation exists: every bookable master of the salon can take every service.
 - **Capacity**: writers hold a per-salon advisory transaction lock. A visit is accepted only if it and every overlapping "any master" visit can each get one master for the whole time; exclusion constraints still protect each master and consumer.
@@ -63,6 +63,13 @@ The client and its least-privilege permissions are declared in `platform/identit
 - **Bootstrap:** no operator is seeded, so by default every Control call except `/me` answers 403. Set `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (comma-separated Keycloak `sub` values; deployment configuration, never Git) on the service; those subjects then assign others through `/control/admins`. Home Services assignments are not read.
 - Every Control write is recorded in `control_audit_log` (append-only) in the same transaction; `GET /control/audit-log`.
 - **Moderation:** `POST /control/{partners|specialists|services}/{id}/suspend` (reason required) and `/restore`. A suspended salon or service leaves every public and catalog read and takes no new booking or reschedule; a suspended specialist is `restricted` (ADR-011: no bookings, Pro API answers `account_restricted`). Existing bookings stay visible and the salon can still manage them.
+
+## Booking rules, lists, reports and operations
+
+- Lead time, cancellation window, early start, request expiry, booking limit, rate limits, the `beauty.enabled` switch and metrics: `../../docs/beauty/RUNBOOKS.md`.
+- Appointment lists take `from`, `to` (salon-local dates), `page`, `size` (max 200) and answer `X-Has-Next`. Without `from`, page 0 holds the newest visits.
+- `GET /api/v1/partner/reports/finance`, `GET /api/v1/control/analytics`: figures from bookings and confirmed direct payments, no client identity.
+- `GET /api/v1/{consumer|partner|pro}/realtime/events`: cursor replay of appointment changes.
 
 ## Not implemented
 

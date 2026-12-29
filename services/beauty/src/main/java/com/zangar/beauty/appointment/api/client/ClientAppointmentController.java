@@ -1,5 +1,12 @@
 package com.zangar.beauty.appointment.api.client;
 
+import com.zangar.beauty.appointment.application.RescheduleSlotsService;
+import com.zangar.beauty.appointment.domain.CancellationPolicy;
+import com.zangar.beauty.appointment.domain.SlotView;
+import com.zangar.beauty.appointment.domain.ListWindow;
+import com.zangar.beauty.appointment.api.shared.ListResponses;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ClientAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -32,8 +39,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClientAppointmentController {
     private final ClientAppointmentService appointments;
     private final AppointmentReviewService reviews;
+    private final RescheduleSlotsService rescheduling;
 
-    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews) {
+    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews,
+                                       RescheduleSlotsService rescheduling) {
+        this.rescheduling = rescheduling;
         this.appointments = appointments;
         this.reviews = reviews;
     }
@@ -68,11 +78,16 @@ public class ClientAppointmentController {
 
     @GetMapping("/api/v1/consumer/appointments")
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    List<AppointmentView> list(
+    ResponseEntity<List<AppointmentView>> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = Languages.DEFAULT) String lang,
-            @RequestParam(required = false) String status) {
-        return appointments.appointments(jwt.getSubject(), Languages.language(lang), status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "200") int size) {
+        return ListResponses.of(appointments.appointments(jwt.getSubject(), Languages.language(lang), status,
+                new ListWindow(from, to, page, size)));
     }
 
     @GetMapping("/api/v1/consumer/appointments/{id}")
@@ -82,6 +97,21 @@ public class ClientAppointmentController {
             @PathVariable UUID id,
             @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return appointments.appointment(jwt.getSubject(), id, Languages.language(lang));
+    }
+
+    @GetMapping("/api/v1/consumer/appointments/{id}/cancellation-policy")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    CancellationPolicy cancellationPolicy(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.cancellationPolicy(jwt.getSubject(), id);
+    }
+
+    @GetMapping("/api/v1/consumer/appointments/{id}/reschedule-slots")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<SlotView> rescheduleSlots(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return rescheduling.consumerSlots(jwt.getSubject(), id, date);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/cancel")

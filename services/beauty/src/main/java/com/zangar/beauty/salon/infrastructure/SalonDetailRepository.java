@@ -1,5 +1,8 @@
 package com.zangar.beauty.salon.infrastructure;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
 import static com.zangar.beauty.catalog.domain.Languages.localized;
 
 import com.zangar.beauty.media.domain.PhotoStorage;
@@ -96,6 +99,24 @@ public class SalonDetailRepository {
                 .query((rs, i) -> new SalonDetail.Master(rs.getObject("id", UUID.class), rs.getString("name"),
                         storage.viewUrlOrNull(rs.getString("photo_key"))))
                 .list();
+    }
+
+    public record MasterRating(BigDecimal average, int count) {}
+
+    /** Published ratings per master; masters without one are absent. */
+    public Map<UUID, MasterRating> masterRatings(UUID partnerId) {
+        Map<UUID, MasterRating> ratings = new HashMap<>();
+        jdbc.sql("""
+                        SELECT a.specialist_id, round(avg(r.rating), 2) AS average, count(*) AS total
+                        FROM review r JOIN appointment_request a ON a.id = r.appointment_id
+                        WHERE a.partner_id = :partner AND r.published AND a.specialist_id IS NOT NULL
+                        GROUP BY a.specialist_id
+                        """)
+                .param("partner", partnerId)
+                .query((rs, i) -> ratings.put(rs.getObject("specialist_id", UUID.class),
+                        new MasterRating(rs.getBigDecimal("average"), rs.getInt("total"))))
+                .list();
+        return ratings;
     }
 
     public List<PublicReview> reviews(UUID partnerId, String language, ZoneId zone, int limit, long offset) {

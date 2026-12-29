@@ -1,5 +1,11 @@
 package com.zangar.beauty.featureflags.infrastructure;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -28,7 +34,28 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
     private final ObjectMapper mapper;
     private final HttpClient client;
 
-    public HttpFeatureFlagProvider(@Value("${zangar.feature-flags.url:}") String baseUrl, ObjectMapper mapper) {
+    /** Flags are global; a successful answer is reused for this long. */
+    private final Duration cacheTtl;
+    /** How long a guest request (no token to forward) may rely on the last answer seen. */
+    private final Duration guestMaxAge;
+    private final Clock clock;
+    private final Map<String, Answer> answers = new ConcurrentHashMap<>();
+
+    private record Answer(boolean enabled, Instant at) {}
+
+    /** Default cache settings. */
+    public HttpFeatureFlagProvider(String baseUrl, ObjectMapper mapper) {
+        this(baseUrl, Duration.ofSeconds(5), Duration.ofMinutes(5), Clock.systemUTC(), mapper);
+    }
+
+    @Autowired
+    public HttpFeatureFlagProvider(@Value("${zangar.feature-flags.url:}") String baseUrl,
+                                   @Value("${zangar.feature-flags.cache-ttl:PT5S}") Duration cacheTtl,
+                                   @Value("${zangar.feature-flags.guest-max-age:PT5M}") Duration guestMaxAge,
+                                   Clock clock, ObjectMapper mapper) {
+        this.cacheTtl = cacheTtl;
+        this.guestMaxAge = guestMaxAge;
+        this.clock = clock;
         this.baseUrl = baseUrl == null ? "" : baseUrl.replaceAll("/+$", "");
         this.mapper = mapper;
         this.client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
@@ -39,6 +66,22 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
         if (baseUrl.isBlank()) {
             return false;
         }
+        boolean guest = bearerToken == null || bearerToken.isBlank();
+        Answer last = answers.get(key);
+        Instant now = clock.instant();
+        if (last != null && now.isBefore(last.at().plus(cacheTtl))) {
+            return last.enabled();
+        }
+        Optional<Boolean> fresh = ask(key, bearerToken);
+        if (fresh.isPresent()) {
+            answers.put(key, new Answer(fresh.get(), now));
+            return fresh.get();
+        }
+        return guest && last != null && now.isBefore(last.at().plus(guestMaxAge)) && last.enabled();
+    }
+
+    /** Empty when the platform service gave no usable answer. */
+    private Optional<Boolean> ask(String key, String bearerToken) {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/api/v1/feature-flags/" + key))
@@ -54,17 +97,17 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
             HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 log.warn("feature flag evaluation unavailable key={} status={}", key, response.statusCode());
-                return false;
+                return Optional.empty();
             }
             JsonNode body = mapper.readTree(response.body());
-            return body.hasNonNull("enabled") && body.get("enabled").asBoolean(false);
+            return Optional.of(body.hasNonNull("enabled") && body.get("enabled").asBoolean(false));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("feature flag evaluation interrupted key={}", key);
-            return false;
+            return Optional.empty();
         } catch (Exception e) {
             log.warn("feature flag evaluation unavailable key={} error={}", key, e.getClass().getSimpleName());
-            return false;
+            return Optional.empty();
         }
     }
 }
