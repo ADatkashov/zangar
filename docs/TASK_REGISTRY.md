@@ -47,6 +47,21 @@ Single list of the engineering-plan items with their current status and evidence
 | Task registry | **Done** | This file. |
 | Final DEV APKs (`ZANGAR-{Client,Business,Pro,Control}-DEV.apk`, one SHA, SHA-256, emulator smoke) | **Not started** | Needs green app builds on one `main` SHA; currently blocked by Maven 429 and emulator instability. |
 
+## Beauty schema change requests (to agree with the database stream, ADR-024)
+
+Beauty migrations are added only after the database stream agrees (owner, 2026-12-29). The Beauty stream writes nothing
+into `platform/db-routing`, ADR-024, partitioning or existing migrations. Requested on 2026-12-29, additive only,
+`beauty_db`, numbers from V14 (V13 is taken), not yet written:
+
+| Need | Planned objects | Status |
+|---|---|---|
+| Specialist schedule, breaks, blocked intervals | new tables keyed by `specialist_id`, shard-local like `partner_schedule` | requested |
+| Admin and walk-in booking | `appointment`: nullable consumer subject or a source column, client label | requested |
+| Price list and add-ons per specialist | `specialist_service` (specialist, service, price, duration) | requested |
+| Complaints and disputes on visits | new shard-local tables with their ownership rows | requested |
+
+Each new table gets its row in `architecture/database/table-ownership.yaml` and grants in `ops/*.sql`.
+
 ## Rules that still hold
 
 KUNDE is never modified. Product AI is out of scope. Consumer OTP is 6 digits from Keycloak. No secrets in Git, no unapproved paid resources, no bypass of branch protection.
