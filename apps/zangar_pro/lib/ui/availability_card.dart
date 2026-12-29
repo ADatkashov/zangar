@@ -14,7 +14,11 @@ class AvailabilityCard extends StatefulWidget {
     required this.initialAvailable,
     required this.onChanged,
     this.onOpenSettings,
+    this.caption,
   });
+
+  /// Who and where, under the state line.
+  final Widget? caption;
   final VoidCallback? onOpenSettings;
   final JobsApi api;
   final bool initialAvailable;
@@ -57,164 +61,105 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
         _available = !value;
         _busy = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s['availabilityFailed'])));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['availabilityFailed'])));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    // Reference 10: one big status card — emerald gradient while available for new jobs,
-    // muted slate on a break. White text throughout; the switch stays a real Switch.
+    const white = Colors.white;
+    final soft = TextStyle(fontSize: 12.5, height: 1.3, color: white.withValues(alpha: 0.95));
+    final toggle = Semantics(
+      label: s['availableForOrders'],
+      child: Switch(
+        key: const Key('availability-switch'),
+        value: _available,
+        onChanged: _busy ? null : _toggle,
+        thumbColor: const WidgetStatePropertyAll(white),
+        trackColor: WidgetStatePropertyAll(_available ? ProPalette.switchTrack : white.withValues(alpha: 0.35)),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+    );
     return ClipRRect(
       key: const Key('availability-card'),
-      borderRadius: BorderRadius.circular(24),
-      child: CustomPaint(
-        painter: _WavePainter(_available),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 85),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: _available
-                  ? const [
-                      Color(0xFF115B46),
-                      Color(0xFF167550),
-                      Color(0xFF177A55),
-                    ]
-                  : const [
-                      Color(0xFF291962),
-                      Color(0xFF5639B2),
-                      Color(0xFF7251D1),
-                    ],
-            ),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.bottomRight,
+            colors: _available
+                ? const [Color(0xFF115B46), Color(0xFF167550), Color(0xFF177A55)]
+                : const [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
           ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _available
-                              ? ProPalette.accentBright
-                              : const Color(0xFF291962),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -48,
+              bottom: -95,
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(width: 28, color: white.withValues(alpha: 0.07)),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: InkWell(
-                    key: const Key('availability-open'),
-                    onTap: widget.onOpenSettings,
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _available ? s['availableForOrders'] : s['takeBreak'],
-                        style: t.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 17.5,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _available ? s['availableOn'] : s['availableOff'],
-                        style: t.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          fontSize: 13.5,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // the reference switch is ~74x44dp: the Material 52x32 control scaled 1.4 (layout box kept)
-                SizedBox(
-                  width: 76,
-                  height: 46,
-                  child: Center(
-                    child: Transform.scale(
-                      scale: 1.4,
-                      child: Semantics(
-                        label: s['availableForOrders'],
-                        child: Switch(
-                        key: const Key('availability-switch'),
-                        value: _available,
-                        onChanged: _busy ? null : _toggle,
-                        thumbColor: const WidgetStatePropertyAll(Colors.white),
-                        trackColor: WidgetStatePropertyAll(
-                          _available
-                              ? ProPalette.switchTrack
-                              : Colors.white.withValues(alpha: 0.35),
-                        ),
-                        trackOutlineColor: const WidgetStatePropertyAll(
-                          Colors.transparent,
-                        ),
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 14, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const ExcludeSemantics(child: Icon(Icons.person_outline, color: white, size: 24)),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            s[_available ? 'onTheLine' : 'takeBreak'],
+                            style: const TextStyle(color: white, fontSize: 14.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        toggle,
+                      ],
+                    ),
+                    InkWell(
+                      key: const Key('availability-open'),
+                      onTap: widget.onOpenSettings,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s[_available ? 'readyToWork' : 'availableForOrders'],
+                            style: const TextStyle(
+                              fontFamily: 'Manrope',
+                              color: white,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(s[_available ? 'availableOn' : 'availableOff'], style: soft),
+                          if (widget.caption != null) ...[
+                            const SizedBox(height: 6),
+                            DefaultTextStyle.merge(style: soft, child: widget.caption!),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
-
-/// Soft diagonal highlight bands of the reference card (lower right).
-class _WavePainter extends CustomPainter {
-  _WavePainter(this.on);
-  final bool on;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = Colors.white.withValues(alpha: on ? 0.13 : 0.06);
-    final w = size.width;
-    final h = size.height;
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.55, h)
-        ..cubicTo(w * 0.7, h * 0.55, w * 0.85, h * 0.7, w, h * 0.35)
-        ..lineTo(w, h)
-        ..close(),
-      p,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.78, h)
-        ..cubicTo(w * 0.86, h * 0.75, w * 0.93, h * 0.85, w, h * 0.62)
-        ..lineTo(w, h)
-        ..close(),
-      p,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) => old.on != on;
 }

@@ -127,6 +127,7 @@ class V2Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     header: true,
     child: Text(
       text,

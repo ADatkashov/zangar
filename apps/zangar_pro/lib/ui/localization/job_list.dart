@@ -42,7 +42,6 @@ const jobListRu = <String, String>{
   'tabSchedule': 'Расписание',
   'sCancelled': 'Отменён',
   'inWorkCount': 'В работе',
-  'nextJob': 'Ближайший заказ',
   'newJobBanner': 'Новый заказ',
   'newJobBannerBody':
       'Вам назначен новый заказ. Проверьте детали и примите его.',
@@ -122,7 +121,6 @@ const jobListKk = <String, String>{
   'tabSchedule': 'Кесте',
   'sCancelled': 'Бас тартылды',
   'inWorkCount': 'Жұмыста',
-  'nextJob': 'Ең жақын тапсырыс',
   'newJobBanner': 'Жаңа тапсырыс',
   'newJobBannerBody':
       'Сізге жаңа тапсырыс тағайындалды. Мәліметін тексеріп, қабылдаңыз.',
@@ -201,7 +199,6 @@ const jobListEn = <String, String>{
   'tabSchedule': 'Schedule',
   'sCancelled': 'Cancelled',
   'inWorkCount': 'In progress',
-  'nextJob': 'Next job',
   'newJobBanner': 'New job',
   'newJobBannerBody':
       'A new job was assigned to you. Check the details and accept it.',

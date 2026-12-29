@@ -49,7 +49,7 @@ void main() {
     expect(_total(t), ProKit.money(8000));
     expect(find.byKey(const Key('income-done')), findsOneWidget);
     expect(find.byKey(const Key('income-ahead')), findsNothing);
-    expect(api.paymentReads, 1, reason: 'only the completed order is asked for its payment');
+    expect(api.paymentReads, 2, reason: 'only the completed order is asked: once by the home tab, once by income');
   });
 
   testWidgets('an unconfirmed payment is not income', (t) async {

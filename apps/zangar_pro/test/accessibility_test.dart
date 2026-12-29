@@ -495,8 +495,8 @@ void main() {
       final h = t.ensureSemantics();
       await _pump(t, shell(tripApi()));
       expect(
-        t.getSemantics(find.text('My jobs today')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'My jobs today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Today')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
       final sw = t.getSemantics(find.byKey(const Key('availability-switch')));
       expect(sw.label, 'Available for new jobs');
