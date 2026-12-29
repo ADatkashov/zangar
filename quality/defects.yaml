@@ -1,0 +1,111 @@
+# Open-defect register read by the release gate. An empty list means nothing was registered here,
+# not that the product has no defects. Every entry has all of these keys:
+#   - id: QA-0001
+#     severity: P0            # P0 | P1 | P2 | P3; an open P0 blocks the release
+#     application: client     # or business, pro, control, backend
+#     service: beauty
+#     module: booking
+#     environment: dev
+#     commit: <sha where observed>
+#     steps: how to reproduce
+#     expected: expected behaviour
+#     actual: observed behaviour
+#     test: test id that reproduces it, or ""
+#     owner: who is responsible (may be empty only while NEW)
+#     status: NEW             # NEW TRIAGED IN_PROGRESS FIXED RETEST_REQUIRED VERIFIED REOPENED BLOCKED
+defects:
+- id: QA-0001
+  severity: P1
+  application: client
+  service: beauty
+  module: feature-flags
+  environment: dev
+  commit: 1cf3d8f5
+  steps: Leave zangar-dev-feature-flags idle until it sleeps, then GET /api/v1/public/categories on zangar-dev-beauty
+    without a token. Seen in Beauty Deploy run 52580830327 and reproduced by hand the same day.
+  expected: Beauty catalogue answers 200 while beauty.enabled is on
+  actual: 403 feature_disabled "Beauty is disabled"; 200 once the flag service is awake. Beauty waits 3 s and treats
+    no answer as off.
+  test: ''
+  owner: beauty
+  status: NEW
+- id: QA-0002
+  severity: P2
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client with 9 live bookings sends 5 parallel bookings to 5 other salons.
+  expected: One 201, four 409 booking_limit_reached
+  actual: 3 to 5 succeeded (12 to 14 live bookings); the salon lock does not span salons.
+  test: BookingConcurrencyApiTest
+  owner: quality
+  status: FIXED
+- id: QA-0003
+  severity: P3
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: Salon confirms while the client cancels the same pending visit.
+  expected: History records confirmed>cancelled
+  actual: History recorded pending>cancelled; the cancel window also used the stale status.
+  test: BookingConcurrencyApiTest
+  owner: quality
+  status: FIXED
+- id: QA-0004
+  severity: P3
+  application: client
+  service: beauty
+  module: appointment
+  environment: local
+  commit: 1cf3d8f5
+  steps: With a cancel window configured, the client reschedules while the salon confirms inside the window. Found
+    by reading the code, not reproduced.
+  expected: The window applies to the confirmed status
+  actual: The window is checked against the status read before the salon lock.
+  test: ''
+  owner: beauty
+  status: NEW
+- id: QA-0005
+  severity: P3
+  application: backend
+  service: design
+  module: references
+  environment: ci
+  commit: 1cf3d8f5
+  steps: python -m unittest discover -s scripts -p test_design_compare.py
+  expected: test_inventory passes
+  actual: 49 client JPEG references, the test expects at least 51. No PR workflow runs it.
+  test: scripts/test_design_compare.py::test_inventory
+  owner: design
+  status: NEW
+- id: QA-0006
+  severity: P2
+  application: control
+  service: control-app
+  module: emulator-smoke
+  environment: ci
+  commit: 1cf3d8f5
+  steps: Control app workflow on main 1cf3d8f5, job "Emulator smoke".
+  expected: Install, launch and screenshots succeed
+  actual: 'Emulator disconnected (adb: device offline, then not found). Infrastructure failure; main stays red for
+    this workflow until re-run.'
+  test: ''
+  owner: control
+  status: NEW
+- id: QA-0007
+  severity: P2
+  application: backend
+  service: home-services
+  module: api-contract
+  environment: ci
+  commit: 1cf3d8f5
+  steps: python scripts/api_contract.py --base 1cf3d8f5 --head 1cf3d8f5
+  expected: Contract has no structural errors
+  actual: Duplicate EstimateLine schema, undeclared path parameters, duplicate operationIds.
+  test: tests/test_api_contract.py
+  owner: quality
+  status: FIXED
