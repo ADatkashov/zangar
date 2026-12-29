@@ -38,7 +38,10 @@ Analysis only, no code, schema or deployment change: `docs/beauty/` (start at it
 (service, database, DEV, Business cabinet). Found: runtime role cannot write appointment events (fix is in PR #1021);
 deploying a main Beauty image before feature-flags closes the salon cabinet; partner/pro lists cap at the oldest 200;
 account deletion and client blocks ignore Beauty. Checks: Beauty 133 tests, 0 failures on a copy; Flutter not run.
-Next action: stage P0.1 in `docs/beauty/IMPLEMENTATION_PLAN.md`; owner decisions O1-O6 are listed there.
+P0.1 done (2026-12-29): #1023 (`fdde937`) grants USAGE on `appointment_event_id_seq`; Beauty 134 tests, 0 failures.
+DEV grants applied and checked by Beauty DB run 52485955820 (mode=migrate, deployed digest `75dc4b5f…`, no new
+migration, no deploy). A booking on DEV itself is not verified: there is no salon yet (stage P0.3).
+Next action: stage P0.2 in `docs/beauty/IMPLEMENTATION_PLAN.md` (needs owner decision O1); O1-O6 are listed there.
 
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
