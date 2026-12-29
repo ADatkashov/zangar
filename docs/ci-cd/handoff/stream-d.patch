@@ -1,0 +1,1587 @@
+From 18847654f5457aaf9b956fcd6d3f0a3a61cba10b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 19:17:46 +0000
+Subject: [PATCH] ci: derive the dependency graph, fix missed path filters,
+ cancel superseded PR runs
+
+- scripts/ci/graph.py derives what each path-filtered workflow reads; tests fail on an uncovered input
+- package, Beauty Ops, Home Services, identity and image filters now cover their real dependencies
+- Markdown under services, the template and platform/identity no longer starts builds
+- superseded PR runs are cancelled; main, tag and manual runs are never cancelled or replaced
+- Terraform provider cache; identity image PR build reuses the Keycloak layer cache
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kye4p8NKkwvrHNJgHryqZD
+---
+ .github/workflows/app-lock-package.yml      |  13 +-
+ .github/workflows/beauty-api-package.yml    |   9 +-
+ .github/workflows/beauty-image.yml          |   9 +-
+ .github/workflows/beauty-ops.yml            |   8 +-
+ .github/workflows/beauty.yml                |   8 +-
+ .github/workflows/business-design.yml       |   4 +
+ .github/workflows/chat-package.yml          |   3 +-
+ .github/workflows/control-web-identity.yml  |  11 +-
+ .github/workflows/database-isolation.yml    |   4 +
+ .github/workflows/db-routing.yml            |   4 +
+ .github/workflows/design-package.yml        |   3 +-
+ .github/workflows/feature-flags-image.yml   |   9 +-
+ .github/workflows/feature-flags.yml         |   8 +-
+ .github/workflows/home-services-image.yml   |   9 +-
+ .github/workflows/home-services.yml         |   8 +-
+ .github/workflows/identity-extended.yml     |  12 +-
+ .github/workflows/identity-image.yml        |  11 +-
+ .github/workflows/identity-spike.yml        |   4 +
+ .github/workflows/identity.yml              |  25 +-
+ .github/workflows/maps-launcher-package.yml |   9 +-
+ .github/workflows/observability.yml         |   4 +
+ .github/workflows/phone-signin-package.yml  |  13 +-
+ .github/workflows/push-package.yml          |   3 +-
+ .github/workflows/realtime-package.yml      |   3 +-
+ .github/workflows/template.yml              |   8 +-
+ .github/workflows/terraform.yml             |  12 +
+ .github/workflows/workspaces-package.yml    |   9 +-
+ docs/ci-cd/CACHE_STRATEGY.md                |  32 ++
+ docs/ci-cd/DEPENDENCY_GRAPH.md              |  85 ++++
+ docs/ci-cd/SMART_CI.md                      |  72 +++
+ scripts/ci/graph.py                         | 496 ++++++++++++++++++++
+ tests/test_ci_graph.py                      | 151 ++++++
+ 32 files changed, 1015 insertions(+), 44 deletions(-)
+ create mode 100644 docs/ci-cd/CACHE_STRATEGY.md
+ create mode 100644 docs/ci-cd/DEPENDENCY_GRAPH.md
+ create mode 100644 docs/ci-cd/SMART_CI.md
+ create mode 100644 scripts/ci/graph.py
+ create mode 100644 tests/test_ci_graph.py
+
+diff --git a/.github/workflows/app-lock-package.yml b/.github/workflows/app-lock-package.yml
+index 36cdac65..2ef4f1ce 100644
+--- a/.github/workflows/app-lock-package.yml
++++ b/.github/workflows/app-lock-package.yml
+@@ -5,17 +5,28 @@ on:
+   pull_request:
+     paths:
+       - 'packages/zangar_app_lock/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
++      - 'packages/zangar_identity/lib/**'
++      - 'packages/zangar_identity/pubspec.yaml'
+       - '.github/workflows/app-lock-package.yml'
+   push:
+     branches: [main]
+     paths:
+       - 'packages/zangar_app_lock/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
++      - 'packages/zangar_identity/lib/**'
++      - 'packages/zangar_identity/pubspec.yaml'
+       - '.github/workflows/app-lock-package.yml'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: app-lock-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/beauty-api-package.yml b/.github/workflows/beauty-api-package.yml
+index aa6a6ac4..7cd53bce 100644
+--- a/.github/workflows/beauty-api-package.yml
++++ b/.github/workflows/beauty-api-package.yml
+@@ -5,17 +5,24 @@ on:
+   pull_request:
+     paths:
+       - 'packages/zangar_beauty_api/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/beauty-api-package.yml'
+   push:
+     branches: [main]
+     paths:
+       - 'packages/zangar_beauty_api/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/beauty-api-package.yml'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: beauty-api-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/beauty-image.yml b/.github/workflows/beauty-image.yml
+index 913c5968..80fb12d8 100644
+--- a/.github/workflows/beauty-image.yml
++++ b/.github/workflows/beauty-image.yml
+@@ -4,17 +4,18 @@ name: Beauty Image
+ # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
+ on:
+   pull_request:
+-    paths: ['services/beauty/**', '.github/workflows/beauty-image.yml']
++    paths: ['services/beauty/**', '!services/beauty/**/*.md', '.github/workflows/beauty-image.yml']
+   push:
+     branches: [main]
+-    paths: ['services/beauty/**', '.github/workflows/beauty-image.yml']
++    paths: ['services/beauty/**', '!services/beauty/**/*.md', '.github/workflows/beauty-image.yml']
+     tags: ['beauty-v[0-9]+.[0-9]+.[0-9]+']
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: beauty-image-${{ github.ref }}
+-  cancel-in-progress: false
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   IMAGE: ghcr.io/adatkashov/zangar-beauty
+ jobs:
+diff --git a/.github/workflows/beauty-ops.yml b/.github/workflows/beauty-ops.yml
+index 3301e8b0..b2e5d8ca 100644
+--- a/.github/workflows/beauty-ops.yml
++++ b/.github/workflows/beauty-ops.yml
+@@ -3,12 +3,16 @@ name: Beauty Ops
+ on:
+   push:
+     branches: [main]
+-    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/resources/**', '.github/workflows/beauty-ops.yml']
++    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml']
+   pull_request:
+-    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/resources/**', '.github/workflows/beauty-ops.yml']
++    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml']
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   db-privileges:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/beauty.yml b/.github/workflows/beauty.yml
+index e7dd310d..de676dcd 100644
+--- a/.github/workflows/beauty.yml
++++ b/.github/workflows/beauty.yml
+@@ -2,12 +2,16 @@ name: Beauty
+ on:
+   push:
+     branches: [main]
+-    paths: ['services/beauty/**', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/beauty/**', '!services/beauty/**/*.md', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**']
+   pull_request:
+-    paths: ['services/beauty/**', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/beauty/**', '!services/beauty/**/*.md', '.github/workflows/beauty.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**']
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   beauty:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/business-design.yml b/.github/workflows/business-design.yml
+index 07290a9b..3bea53ca 100644
+--- a/.github/workflows/business-design.yml
++++ b/.github/workflows/business-design.yml
+@@ -12,6 +12,10 @@ on:
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   render:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/chat-package.yml b/.github/workflows/chat-package.yml
+index ec9657e5..204f5a69 100644
+--- a/.github/workflows/chat-package.yml
++++ b/.github/workflows/chat-package.yml
+@@ -19,7 +19,8 @@ on:
+ permissions:
+   contents: read
+ concurrency:
+-  group: chat-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/control-web-identity.yml b/.github/workflows/control-web-identity.yml
+index 70a8bcbc..a221628f 100644
+--- a/.github/workflows/control-web-identity.yml
++++ b/.github/workflows/control-web-identity.yml
+@@ -3,10 +3,17 @@ on:
+   workflow_dispatch:
+   pull_request:
+     paths:
+-      - scripts/control/**
+-      - .github/workflows/control-web-identity.yml
++      - 'scripts/control/**'
++      - '.github/workflows/control-web-identity.yml'
++      - 'platform/identity/scripts/kc_realm.py'
++      - 'platform/identity/scripts/render_env.py'
++      - 'platform/identity/keycloak/realms/**'
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   policy:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/database-isolation.yml b/.github/workflows/database-isolation.yml
+index 31e460d9..b8efbd53 100644
+--- a/.github/workflows/database-isolation.yml
++++ b/.github/workflows/database-isolation.yml
+@@ -8,6 +8,10 @@ on:
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   isolation:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/db-routing.yml b/.github/workflows/db-routing.yml
+index 6b8ae408..8b4c0bb9 100644
+--- a/.github/workflows/db-routing.yml
++++ b/.github/workflows/db-routing.yml
+@@ -8,6 +8,10 @@ on:
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   db-routing:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/design-package.yml b/.github/workflows/design-package.yml
+index 3cc01ece..ce400b4d 100644
+--- a/.github/workflows/design-package.yml
++++ b/.github/workflows/design-package.yml
+@@ -15,7 +15,8 @@ on:
+ permissions:
+   contents: read
+ concurrency:
+-  group: design-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/feature-flags-image.yml b/.github/workflows/feature-flags-image.yml
+index ad129e4a..d9c42b30 100644
+--- a/.github/workflows/feature-flags-image.yml
++++ b/.github/workflows/feature-flags-image.yml
+@@ -4,17 +4,18 @@ name: Feature Flags Image
+ # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
+ on:
+   pull_request:
+-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags-image.yml']
++    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags-image.yml']
+   push:
+     branches: [main]
+-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags-image.yml']
++    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags-image.yml']
+     tags: ['feature-flags-v[0-9]+.[0-9]+.[0-9]+']
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: feature-flags-image-${{ github.ref }}
+-  cancel-in-progress: false
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   IMAGE: ghcr.io/adatkashov/zangar-feature-flags
+ jobs:
+diff --git a/.github/workflows/feature-flags.yml b/.github/workflows/feature-flags.yml
+index 0f14fd1d..3f347dfc 100644
+--- a/.github/workflows/feature-flags.yml
++++ b/.github/workflows/feature-flags.yml
+@@ -2,12 +2,16 @@ name: Feature Flags
+ on:
+   push:
+     branches: [main]
+-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+   pull_request:
+-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   feature-flags:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/home-services-image.yml b/.github/workflows/home-services-image.yml
+index 2946e9e1..e72d09a7 100644
+--- a/.github/workflows/home-services-image.yml
++++ b/.github/workflows/home-services-image.yml
+@@ -4,17 +4,18 @@ name: Home Services Image
+ # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
+ on:
+   pull_request:
+-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
++    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
+   push:
+     branches: [main]
+-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
++    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
+     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: home-services-image-${{ github.ref }}
+-  cancel-in-progress: false
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   IMAGE: ghcr.io/adatkashov/zangar-home-services
+ jobs:
+diff --git a/.github/workflows/home-services.yml b/.github/workflows/home-services.yml
+index 0b47306e..7d8eadfb 100644
+--- a/.github/workflows/home-services.yml
++++ b/.github/workflows/home-services.yml
+@@ -2,12 +2,16 @@ name: Home Services
+ on:
+   push:
+     branches: [main]
+-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
+   pull_request:
+-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
++    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   home-services:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/identity-extended.yml b/.github/workflows/identity-extended.yml
+index 8cc18b34..d9e4c71b 100644
+--- a/.github/workflows/identity-extended.yml
++++ b/.github/workflows/identity-extended.yml
+@@ -19,14 +19,22 @@ on:
+       - 'platform/identity/tests/test_free_tier.py'
+       - 'platform/identity/tests/test_admin_guard.py'
+       - 'platform/identity/sms-otp/**'
+-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+       - '.github/workflows/identity-extended.yml'
+       - 'scripts/ci/retry_infra.py'
+       - '.github/actions/identity-stack/**'
++      - 'templates/spring-service/build.gradle'
++      - 'templates/spring-service/settings.gradle'
++      - 'templates/spring-service/gradlew'
++      - 'templates/spring-service/gradle/**'
++      - 'templates/spring-service/src/main/**'
++      - 'platform/identity/scripts/local-up.sh'
++      - 'platform/identity/tests/kc.py'
++      - 'platform/identity/.dockerignore'
+ permissions:
+   contents: read
+ concurrency:
+-  group: identity-extended-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   browser-e2e:
+diff --git a/.github/workflows/identity-image.yml b/.github/workflows/identity-image.yml
+index 4b7ef2aa..43fda3e3 100644
+--- a/.github/workflows/identity-image.yml
++++ b/.github/workflows/identity-image.yml
+@@ -4,17 +4,18 @@ name: Identity Image
+ # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
+ on:
+   pull_request:
+-    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
++    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml', 'platform/identity/.dockerignore']
+   push:
+     branches: [main]
+-    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml']
++    paths: ['platform/identity/keycloak/**', 'platform/identity/sms-otp/**', '.github/workflows/identity-image.yml', 'platform/identity/.dockerignore']
+     tags: ['identity-v[0-9]+.[0-9]+.[0-9]+']
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: identity-image-${{ github.ref }}
+-  cancel-in-progress: false
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   IMAGE: ghcr.io/adatkashov/zangar-identity
+ jobs:
+@@ -36,6 +37,8 @@ jobs:
+           file: platform/identity/keycloak/Dockerfile
+           load: true
+           tags: zangar-identity:scan
++          # Read-only reuse of the layers identity.yml exports. The publish job below never reads a cache.
++          cache-from: type=gha,scope=identity-keycloak
+           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
+           outputs: type=docker,rewrite-timestamp=true
+           labels: |
+diff --git a/.github/workflows/identity-spike.yml b/.github/workflows/identity-spike.yml
+index 4be5aa21..24606596 100644
+--- a/.github/workflows/identity-spike.yml
++++ b/.github/workflows/identity-spike.yml
+@@ -5,6 +5,10 @@ on:
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   keycloak:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/identity.yml b/.github/workflows/identity.yml
+index 82399fa8..460a3ac6 100644
+--- a/.github/workflows/identity.yml
++++ b/.github/workflows/identity.yml
+@@ -6,31 +6,46 @@ on:
+   pull_request:
+     paths:
+       - 'platform/identity/**'
++      - '!platform/identity/**/*.md'
++      - '!platform/identity/docs/**'
++      - 'platform/identity/contract/**'
+       - 'packages/zangar_identity/**'
+-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+-      - 'templates/spring-service/src/test/java/com/zangar/reference/security/**'
+       - '.github/workflows/identity.yml'
+       - '.github/workflows/identity-dev-otp-limits.yml'
+       - 'scripts/ci/retry_infra.py'
+       - '.github/actions/identity-stack/**'
++      - 'templates/spring-service/build.gradle'
++      - 'templates/spring-service/settings.gradle'
++      - 'templates/spring-service/gradlew'
++      - 'templates/spring-service/gradle/**'
++      - 'templates/spring-service/src/test/**'
++      - 'templates/spring-service/src/main/**'
+   push:
+     branches: [main]
+     paths:
+       - 'platform/identity/**'
++      - '!platform/identity/**/*.md'
++      - '!platform/identity/docs/**'
++      - 'platform/identity/contract/**'
+       - 'packages/zangar_identity/**'
+-      - 'templates/spring-service/src/main/java/com/zangar/reference/security/**'
+       - '.github/workflows/identity.yml'
+       - '.github/workflows/identity-dev-otp-limits.yml'
+       - 'scripts/ci/retry_infra.py'
+       - '.github/actions/identity-stack/**'
++      - 'templates/spring-service/build.gradle'
++      - 'templates/spring-service/settings.gradle'
++      - 'templates/spring-service/gradlew'
++      - 'templates/spring-service/gradle/**'
++      - 'templates/spring-service/src/test/**'
++      - 'templates/spring-service/src/main/**'
+   schedule:
+     - cron: '17 3 * * *'   # nightly regression against the pinned Keycloak image
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  # Cancel superseded PR runs only. Runs on main are NEVER cancelled (they were: consecutive merges cancelled each other).
+-  group: identity-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   policy:
+diff --git a/.github/workflows/maps-launcher-package.yml b/.github/workflows/maps-launcher-package.yml
+index 837734ca..329988d7 100644
+--- a/.github/workflows/maps-launcher-package.yml
++++ b/.github/workflows/maps-launcher-package.yml
+@@ -5,17 +5,24 @@ on:
+   pull_request:
+     paths:
+       - 'packages/zangar_maps_launcher/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/maps-launcher-package.yml'
+   push:
+     branches: [main]
+     paths:
+       - 'packages/zangar_maps_launcher/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/maps-launcher-package.yml'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: maps-launcher-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/observability.yml b/.github/workflows/observability.yml
+index 04f65714..3983e7a8 100644
+--- a/.github/workflows/observability.yml
++++ b/.github/workflows/observability.yml
+@@ -4,6 +4,10 @@ on:
+     paths: ['infrastructure/observability/**', 'scripts/reliability/**', '.github/workflows/observability.yml']
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   local:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/phone-signin-package.yml b/.github/workflows/phone-signin-package.yml
+index 2f80e6fa..5a8bd6b1 100644
+--- a/.github/workflows/phone-signin-package.yml
++++ b/.github/workflows/phone-signin-package.yml
+@@ -5,17 +5,28 @@ on:
+   pull_request:
+     paths:
+       - 'packages/zangar_phone_signin/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
++      - 'packages/zangar_identity/lib/**'
++      - 'packages/zangar_identity/pubspec.yaml'
+       - '.github/workflows/phone-signin-package.yml'
+   push:
+     branches: [main]
+     paths:
+       - 'packages/zangar_phone_signin/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
++      - 'packages/zangar_identity/lib/**'
++      - 'packages/zangar_identity/pubspec.yaml'
+       - '.github/workflows/phone-signin-package.yml'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: phone-signin-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/push-package.yml b/.github/workflows/push-package.yml
+index ab994970..498cc1cd 100644
+--- a/.github/workflows/push-package.yml
++++ b/.github/workflows/push-package.yml
+@@ -15,7 +15,8 @@ on:
+ permissions:
+   contents: read
+ concurrency:
+-  group: push-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/realtime-package.yml b/.github/workflows/realtime-package.yml
+index 97832dd3..15faee2a 100644
+--- a/.github/workflows/realtime-package.yml
++++ b/.github/workflows/realtime-package.yml
+@@ -15,7 +15,8 @@ on:
+ permissions:
+   contents: read
+ concurrency:
+-  group: realtime-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/.github/workflows/template.yml b/.github/workflows/template.yml
+index d454e5da..21a7d24d 100644
+--- a/.github/workflows/template.yml
++++ b/.github/workflows/template.yml
+@@ -2,12 +2,16 @@ name: Spring Template
+ on:
+   push:
+     branches: [main]
+-    paths: ['templates/spring-service/**', '.github/workflows/template.yml']
++    paths: ['templates/spring-service/**', '!templates/spring-service/**/*.md', '.github/workflows/template.yml']
+   pull_request:
+-    paths: ['templates/spring-service/**', '.github/workflows/template.yml']
++    paths: ['templates/spring-service/**', '!templates/spring-service/**/*.md', '.github/workflows/template.yml']
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   template:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/terraform.yml b/.github/workflows/terraform.yml
+index d5b93e7f..5e7df9d2 100644
+--- a/.github/workflows/terraform.yml
++++ b/.github/workflows/terraform.yml
+@@ -8,6 +8,10 @@ on:
+   workflow_dispatch:
+ permissions:
+   contents: read
++concurrency:
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ jobs:
+   validate:
+     runs-on: ubuntu-latest
+@@ -17,10 +21,18 @@ jobs:
+       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+         with:
+           terraform_version: 1.17.2
++      # Providers only (public binaries, verified against the committed lock files); no state, no credentials.
++      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
++        with:
++          path: ~/.terraform.d/plugin-cache
++          key: terraform-providers-${{ runner.os }}-1.17.2-${{ hashFiles('infrastructure/terraform/environments/*/.terraform.lock.hcl') }}
+       - name: fmt
+         run: terraform fmt -check -recursive infrastructure/terraform
+       - name: init and validate (no backend, no credentials)
++        env:
++          TF_PLUGIN_CACHE_DIR: /home/runner/.terraform.d/plugin-cache
+         run: |
++          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+           for env in dev identity-dev; do
+             (cd infrastructure/terraform/environments/$env
+              for i in 1 2 3; do terraform init -backend=false -input=false -lockfile=readonly && break || { echo "init attempt $i failed (provider download from github.com is occasionally flaky)"; [ $i = 3 ] && exit 1; sleep 10; }; done
+diff --git a/.github/workflows/workspaces-package.yml b/.github/workflows/workspaces-package.yml
+index 0f9c88d6..71de6f18 100644
+--- a/.github/workflows/workspaces-package.yml
++++ b/.github/workflows/workspaces-package.yml
+@@ -5,17 +5,24 @@ on:
+   pull_request:
+     paths:
+       - 'packages/zangar_workspaces/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/workspaces-package.yml'
+   push:
+     branches: [main]
+     paths:
+       - 'packages/zangar_workspaces/**'
++      - 'packages/zangar_design/lib/**'
++      - 'packages/zangar_design/fonts/**'
++      - 'packages/zangar_design/pubspec.yaml'
+       - '.github/workflows/workspaces-package.yml'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+-  group: workspaces-package-${{ github.ref }}
++  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
++  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ env:
+   FLUTTER_VERSION: '3.50.1'
+diff --git a/docs/ci-cd/CACHE_STRATEGY.md b/docs/ci-cd/CACHE_STRATEGY.md
+new file mode 100644
+index 00000000..9613d856
+--- /dev/null
++++ b/docs/ci-cd/CACHE_STRATEGY.md
+@@ -0,0 +1,32 @@
++# CI cache strategy
++
++GitHub Actions cache only (10 GB per repository, no paid storage). Caches written by a pull request are visible
++to that pull request only; caches written on `main` are readable by pull requests.
++
++| Cache | Where | Key | Notes |
++|---|---|---|---|
++| Flutter SDK and pub | `subosito/flutter-action` `cache: true` in app and package pipelines | Flutter version, `pubspec.lock` hash | |
++| Gradle | `gradle/actions/setup-gradle` (services, template, db-routing); `setup-java` `cache: gradle` (identity) | build files and wrapper | |
++| iOS Swift Package Manager, CocoaPods | `.github/actions/ios-flutter-setup` | app `pubspec.lock` | iOS stream |
++| Keycloak image layers | `identity-stack` action, `type=gha,scope=identity-keycloak` | layer content | `identity-image.yml` PR build reads it and never writes |
++| Terraform providers | `terraform.yml` | OS, Terraform version, lock files | `init -lockfile=readonly` still verifies checksums |
++| Trivy database | `identity.yml` | rolling | download is rate limited |
++
++## Rules
++
++- **Publish jobs read no build cache.** Signed images are built from source; a test enforces it.
++- No secrets, state files or credentials in any cached path.
++- Keys include the lock file or tool version, so a changed dependency set cannot reuse a stale entry silently.
++
++## Deliberately not cached
++
++- Service image layers: the Dockerfiles download dependencies in the same layer that compiles `src`, so a layer
++  cache would miss on most relevant changes. The measured PR build is about 70 s (Home Services image), and
++  `mode=max` exports would compete with Flutter and Gradle caches for the 10 GB quota.
++- Trivy database outside Identity: the scan step takes 12 to 36 s.
++
++## Known duplication, not changed
++
++`home-services.yml` and `home-services-image.yml` both build and scan the image on the same commit (about 36 s
++and 70 s). Removing either changes what the required gate proves. Image workflows also rebuild in `publish`
++instead of promoting the scanned image; fixing that belongs to the image publish integrity work.
+diff --git a/docs/ci-cd/DEPENDENCY_GRAPH.md b/docs/ci-cd/DEPENDENCY_GRAPH.md
+new file mode 100644
+index 00000000..891cb1d2
+--- /dev/null
++++ b/docs/ci-cd/DEPENDENCY_GRAPH.md
+@@ -0,0 +1,85 @@
++# CI dependency graph
++
++Generated by `python scripts/ci/graph.py doc --write docs/ci-cd/DEPENDENCY_GRAPH.md`. Do not edit by hand.
++
++## Flutter path dependencies (transitive)
++
++| Component | Depends on |
++|---|---|
++| apps/zangar_business | zangar_app_lock, zangar_beauty_api, zangar_design, zangar_device, zangar_identity, zangar_maps_launcher, zangar_observability, zangar_phone_signin, zangar_push, zangar_realtime, zangar_workspaces |
++| apps/zangar_client | zangar_app_lock, zangar_calendar, zangar_chat, zangar_design, zangar_device, zangar_identity, zangar_maps_launcher, zangar_observability, zangar_phone_signin, zangar_push, zangar_realtime |
++| apps/zangar_control | zangar_app_lock, zangar_beauty_api, zangar_design, zangar_device, zangar_identity, zangar_maps_launcher, zangar_observability, zangar_phone_signin, zangar_push, zangar_realtime |
++| apps/zangar_pro | zangar_app_lock, zangar_beauty_api, zangar_calendar, zangar_chat, zangar_design, zangar_device, zangar_identity, zangar_maps_launcher, zangar_observability, zangar_phone_signin, zangar_push, zangar_realtime, zangar_workspaces |
++| packages/zangar_app_lock | zangar_design, zangar_identity |
++| packages/zangar_beauty_api | zangar_design |
++| packages/zangar_calendar | zangar_design |
++| packages/zangar_chat | zangar_design, zangar_realtime |
++| packages/zangar_design | - |
++| packages/zangar_device | zangar_app_lock, zangar_design, zangar_identity |
++| packages/zangar_identity | - |
++| packages/zangar_maps_launcher | zangar_design |
++| packages/zangar_observability | - |
++| packages/zangar_phone_signin | zangar_design, zangar_identity |
++| packages/zangar_push | - |
++| packages/zangar_realtime | - |
++| packages/zangar_workspaces | zangar_design |
++
++## Declared service dependencies (service-registry.yaml)
++
++| Service | Depends on |
++|---|---|
++| beauty | feature-flags |
++| home-services | feature-flags |
++
++## Workflow inputs
++
++Components each path-filtered workflow really reads. `extra` counts tracked files the filter matches
++but the analysis does not see as an input (possible over-breadth; not proof by itself).
++
++| Workflow | Inputs | Missing | Extra |
++|---|---|---|---|
++| app-lock-package.yml | packages/zangar_app_lock, packages/zangar_design, packages/zangar_identity | 0 | 10 |
++| beauty-api-package.yml | packages/zangar_beauty_api, packages/zangar_design | 0 | 0 |
++| beauty-image.yml | services/beauty | 0 | 54 |
++| beauty-ops.yml | infrastructure/scripts, services/beauty | 0 | 3 |
++| beauty.yml | scripts/ci, services/beauty, services/feature-flags | 0 | 1 |
++| business-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 100 |
++| business-design.yml | apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces | 0 | 0 |
++| chat-package.yml | packages/zangar_chat, packages/zangar_design, packages/zangar_realtime | 0 | 21 |
++| client-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_client, packages/zangar_app_lock, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/home-services | 0 | 117 |
++| control-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_control, docs/control, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/feature-flags, services/home-services | 5 | 98 |
++| control-web-identity.yml | platform/identity, scripts/control | 0 | 0 |
++| database-dr.yml | infrastructure/database-dr, services/beauty, services/feature-flags, services/home-services | 0 | 3 |
++| database-isolation.yml | infrastructure/local | 0 | 3 |
++| db-routing.yml | platform/db-routing, scripts/ci | 0 | 1 |
++| design-package.yml | packages/zangar_design | 0 | 1 |
++| feature-flags-image.yml | services/feature-flags | 0 | 8 |
++| feature-flags.yml | scripts/ci, services/feature-flags | 0 | 1 |
++| home-services-image.yml | services/home-services | 0 | 182 |
++| home-services.yml | apps/zangar_business, docs/database, platform/identity, scripts/ci, services/feature-flags, services/home-services | 0 | 1 |
++| identity-extended.yml | .github/actions, platform/identity, scripts/ci, templates/spring-service | 0 | 0 |
++| identity-image.yml | platform/identity | 0 | 9 |
++| identity-spike.yml | spikes/identity, templates/spring-service | 0 | 1 |
++| identity.yml | .github/actions, packages/zangar_identity, platform/identity, scripts/ci, templates/spring-service | 0 | 12 |
++| ios.yml | .github/actions, apps/zangar_business, apps/zangar_client, apps/zangar_control, apps/zangar_pro, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/check_google_services.py, scripts/ios, services/beauty, services/feature-flags, services/home-services | 1 | 101 |
++| maps-launcher-package.yml | packages/zangar_design, packages/zangar_maps_launcher | 0 | 1 |
++| observability.yml | infrastructure/observability, scripts/reliability | 0 | 4 |
++| phone-signin-package.yml | packages/zangar_design, packages/zangar_identity, packages/zangar_phone_signin | 0 | 0 |
++| pro-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_pro, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 109 |
++| push-package.yml | packages/zangar_push | 0 | 0 |
++| realtime-package.yml | packages/zangar_realtime | 0 | 0 |
++| template.yml | templates/spring-service | 0 | 1 |
++| terraform.yml | infrastructure/terraform | 0 | 1 |
++| workspaces-package.yml | packages/zangar_design, packages/zangar_workspaces | 0 | 0 |
++
++## Uncovered inputs
++
++- control-app.yml: `docs/control/captures/ctrl-access-denied-light.png`, `services/feature-flags/api/openapi.yaml`, `services/home-services/gradle/wrapper/gradle-wrapper.jar`, `services/home-services/gradle/wrapper/gradle-wrapper.properties`, `services/home-services/gradlew`
++- ios.yml: `services/feature-flags/api/openapi.yaml`
++
++## Exemptions
++
++- business-design.yml `*`: renders review screenshots only; business-app.yml runs the same tests
++- home-services.yml `apps/zangar_business/assets/welcome_briefcase.png`: read only by the dispatch-only DEV onboarding capture
++- home-services.yml `platform/identity/scripts/render_env.py`: run only by the dispatch-only DEV fixture scripts; their offline tests replace the call
++- identity-spike.yml `templates/spring-service/*`: historic spike; the template is verified by template.yml and identity-extended.yml
+diff --git a/docs/ci-cd/SMART_CI.md b/docs/ci-cd/SMART_CI.md
+new file mode 100644
+index 00000000..30975bf9
+--- /dev/null
++++ b/docs/ci-cd/SMART_CI.md
+@@ -0,0 +1,72 @@
++# Smart CI: what runs for a change
++
++## Mechanism
++
++GitHub path filters decide which workflows start, and the required gate (`scripts/required_ci_workflows.py`)
++reads the same filters to decide which must pass. There is no second selector, so "smart" means the filters
++are correct. `scripts/ci/graph.py` derives what each path-filtered workflow really reads, and
++`tests/test_ci_graph.py` fails when a filter misses something.
++
++Derived from: the workflow's commands and `working-directory`, composite actions, called scripts and their
++imports, Dockerfile `COPY` sources, compose build contexts and mounts, pubspec path dependencies (transitive),
++relative `../` references (Gradle, Dart tests, Java tests), OpenAPI contracts of the backends an app is built
++against, and `architecture/service-registry.yaml` for service pipelines. See [DEPENDENCY_GRAPH.md](DEPENDENCY_GRAPH.md).
++
++Limits: the analysis is static and heuristic. A path built at run time is invisible unless listed in
++`graph.DECLARED`; a passing test means no *derived* dependency is missed, not that none exists. Entries in
++`graph.EXEMPT` are deliberate and carry a reason.
++
++## Commands
++
++```
++python scripts/ci/graph.py check            # inputs not covered by their filter
++python scripts/ci/graph.py impact PATH...   # affected workflows; unknown paths select every PR workflow
++python scripts/ci/graph.py doc --write docs/ci-cd/DEPENDENCY_GRAPH.md
++```
++
++`impact` is an advisory tool with a safe fallback. It does not drive the gate. A new top-level component that no
++filter mentions starts only the unfiltered workflows (Architecture Gate, Secret scan) until a filter is added.
++
++## Concurrency
++
++Path-filtered pipelines of backends, packages, images, identity and Terraform use one rule: a newer run of the
++same PR cancels the older one; every other run (main, tag, schedule, manual) has its own group, so it is never
++cancelled and never replaced while queued (GitHub drops an older *pending* run of a shared group even with
++`cancel-in-progress: false`). Deploy and provisioning workflows keep their serialised groups.
++
++Measured 2026-12-08 to 2026-12-29 (run history), PR runs that kept running after a newer commit on the same
++branch had started a new run, in workflows changed here:
++
++| Workflow | Runs affected | Overlap minutes |
++|---|---|---|
++| home-services | 56 | 167 |
++| home-services-image | 48 | 57 |
++| business-design | 7 | 14 |
++| beauty, identity-image, beauty-ops, feature-flags(-image) | 16 | about 18 |
++
++The minutes are an upper bound of what cancellation saves. No push and pull_request runs of the same commit
++were duplicated: push triggers are limited to `main`.
++
++## Fan-out changes made
++
++Filters that missed real inputs: package pipelines now run for their transitive dependencies; Beauty Ops for
++the whole image build; Home Services for `docs/database/PARTITIONING.md` (read by a test); Home Services and
++Beauty for the Feature Flags contract (declared dependency); Identity and Identity Extended for the Spring
++template they compile; image and Control Web Identity filters for files they copy or import.
++
++Narrowed: Markdown under a service, the template or `platform/identity` (except `contract/`) no longer starts
++builds. Identity, security and contract changes still fan out (asserted in `tests/test_ci_graph.py`).
++
++Replayed over the 53 first-parent changes on main in that window, the added runs are: app-lock +4, maps-launcher,
++phone-signin, beauty-api and workspaces +3 each, control-web-identity +2, home-services +1.
++
++## Open items (owned by other streams)
++
++- `control-app.yml` misses `services/home-services/gradlew` and `gradle/wrapper/**` (the web job builds with
++  them), `services/feature-flags/api/openapi.yaml`, and `docs/control/captures/ctrl-access-denied-light.png`.
++- `ios.yml` lists two contracts but not the Feature Flags one, which Control consumes.
++- App and iOS filters are broader than needed: `packages/*/test/**` (keep `zangar_app_lock` and `zangar_chat`
++  `test/support/**` for the app pipelines), `apps/<app>/ios/**` in the Android app pipelines, and Markdown in
++  `apps/` and `packages/` starting app builds.
++
++Known coverage limit: `zangar_calendar` and `zangar_device` have no tests and no package pipeline.
+diff --git a/scripts/ci/graph.py b/scripts/ci/graph.py
+new file mode 100644
+index 00000000..dafbba76
+--- /dev/null
++++ b/scripts/ci/graph.py
+@@ -0,0 +1,496 @@
++#!/usr/bin/env python3
++"""Machine-derived CI dependency graph.
++
++The required-CI gate trusts each workflow's `on.pull_request.paths`. This module derives, from the
++repository itself, what every path-filtered workflow really reads (commands, composite actions, called
++scripts, Dockerfile COPY, pubspec path dependencies, relative references, contract consumers, the
++service registry) so tests can fail when a filter misses a dependency. The analysis is static and
++heuristic: inputs that only exist at run time must be listed in DECLARED.
++
++    python scripts/ci/graph.py check                 # print missing inputs
++    python scripts/ci/graph.py impact PATH...        # affected workflows, safe fallback for unknown paths
++    python scripts/ci/graph.py doc [--write FILE]    # docs/ci-cd/DEPENDENCY_GRAPH.md
++"""
++import argparse
++import fnmatch
++import functools
++import json
++import posixpath
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++import yaml
++
++ROOT = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(ROOT))
++from scripts.required_ci_workflows import load_workflows, path_matches, pull_request_filter, required_workflows  # noqa: E402
++
++APPS = ("client", "business", "pro", "control")
++PLATFORM_DIRS = ("android", "ios", "web", "linux", "macos", "windows")
++CONTRACT_ENV = {"ZANGAR_HOME_SERVICES_URL": "home-services", "ZANGAR_BEAUTY_URL": "beauty",
++                "ZANGAR_FLAGS_URL": "feature-flags"}
++# Inputs a static scan cannot see (paths assembled at run time). Key: the file that reads them.
++DECLARED = {
++    "infrastructure/database-dr/drill.py": (
++        "services/*/src/main/resources/db/migration/*", "services/*/src/main/resources/ops/*",
++        "services/*/ops/check-runtime-grants.sql"),
++    "platform/identity/scripts/kc_realm.py": ("platform/identity/keycloak/realms/*",),
++}
++# (workflow, path glob) deliberately not covered by the filter. Every entry needs a reason.
++EXEMPT = {
++    ("business-design.yml", "*"): "renders review screenshots only; business-app.yml runs the same tests",
++    ("identity-spike.yml", "templates/spring-service/*"):
++        "historic spike; the template is verified by template.yml and identity-extended.yml",
++    ("home-services.yml", "platform/identity/scripts/render_env.py"):
++        "run only by the dispatch-only DEV fixture scripts; their offline tests replace the call",
++    ("home-services.yml", "apps/zangar_business/assets/welcome_briefcase.png"):
++        "read only by the dispatch-only DEV onboarding capture",
++}
++SCANNABLE = (".dart", ".kts", ".gradle", ".java", ".py", ".sh", ".yml", ".yaml", ".js", ".mjs")
++RELATIVE = re.compile(r"""['"]((?:\.\./)+[^'"*{}]*)['"]""")
++TOKEN = re.compile(r"[\w.$~{}/-]+")
++
++
++class Repo:
++    def __init__(self, root=ROOT):
++        self.root = Path(root)
++        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True).stdout
++        self.files = {p for p in out.decode("utf-8", "surrogateescape").split("\0") if p}
++        self.dirs = {"/".join(p.split("/")[:i]) for p in self.files for i in range(1, p.count("/") + 1)}
++
++    def read(self, path):
++        try:
++            return (self.root / path).read_text(encoding="utf-8")
++        except (OSError, UnicodeDecodeError):
++            return ""
++
++    @functools.lru_cache(maxsize=None)
++    def under(self, directory):
++        if not directory:
++            return tuple(sorted(self.files))
++        return tuple(sorted(f for f in self.files if f.startswith(directory + "/")))
++
++    def pubspec_deps(self, package):
++        """Direct path dependencies of a pubspec directory (dependencies, dev and overrides)."""
++        spec = yaml.safe_load(self.read(f"{package}/pubspec.yaml")) or {}
++        found = []
++        for section in ("dependencies", "dev_dependencies", "dependency_overrides"):
++            for value in (spec.get(section) or {}).values():
++                if isinstance(value, dict) and "path" in value and "git" not in value:
++                    target = posixpath.normpath(posixpath.join(package, value["path"]))
++                    if f"{target}/pubspec.yaml" in self.files:
++                        found.append(target)
++        return found
++
++    def transitive_deps(self, package):
++        seen, todo = [], [package]
++        while todo:
++            for dep in self.pubspec_deps(todo.pop()):
++                if dep != package and dep not in seen:
++                    seen.append(dep)
++                    todo.append(dep)
++        return sorted(seen)
++
++    def package_of(self, path):
++        parts = path.split("/")
++        for depth in range(len(parts), 0, -1):
++            candidate = "/".join(parts[:depth])
++            if f"{candidate}/pubspec.yaml" in self.files or f"{candidate}/settings.gradle" in self.files:
++                return candidate
++        return "/".join(parts[:-1])
++
++
++def dockerfile_inputs(repo, context, dockerfile=None):
++    """Files a `docker build` of this context reads: the Dockerfile, .dockerignore and COPY/ADD sources."""
++    dockerfile = dockerfile or posixpath.join(context, "Dockerfile")
++    found = {f for f in (dockerfile, posixpath.join(context, ".dockerignore")) if f in repo.files}
++    text = re.sub(r"\\\n", " ", repo.read(dockerfile))
++    skips_tests = "-x test" in text  # test sources are copied but never compiled
++    for line in text.splitlines():
++        words = line.split()
++        if not words or words[0].upper() not in ("COPY", "ADD") or any(w.startswith("--from=") for w in words):
++            continue
++        for source in [w for w in words[1:] if not w.startswith("--")][:-1]:
++            target = posixpath.normpath(posixpath.join(context, source))
++            if target == context:
++                found.update(repo.under(context))
++            elif target in repo.files:
++                found.add(target)
++            else:
++                # Optional stages (spi-prebuilt) copy git-ignored build output: nothing tracked, nothing added.
++                found.update(repo.under(target))
++                found.update(f for f in repo.files if "*" in source and fnmatch.fnmatch(f, target))
++    if skips_tests:
++        found = {f for f in found if not f.startswith(posixpath.join(context, "src/test/"))}
++    return found
++
++
++class Collector:
++    def __init__(self, repo):
++        self.repo = repo
++        self.inputs = {}  # path -> why
++        self.seen = set()
++
++    def add(self, path, why, flavors=frozenset()):
++        if path not in self.repo.files:
++            return
++        self.inputs.setdefault(path, why)
++        if path in self.seen:
++            return
++        self.seen.add(path)
++        for pattern in DECLARED.get(path, ()):
++            for match in self.repo.files:
++                if fnmatch.fnmatch(match, pattern):
++                    self.add(match, f"declared input of {path}")
++        if path.endswith(SCANNABLE) and not path.startswith(".github/workflows/"):
++            self.scan(path, flavors)
++
++    def add_dir(self, directory, why, flavors, dependency=False):
++        repo = self.repo
++        is_pub = f"{directory}/pubspec.yaml" in repo.files
++        gradle = f"{directory}/settings.gradle" in repo.files
++        for path in repo.under(directory):
++            parts = path[len(directory) + 1:].split("/")
++            # Dockerfiles are inputs only of a `docker build`, which is analysed separately.
++            if path.endswith(".md") or parts[-1] in ("LICENSE", "Dockerfile", ".dockerignore", "gradlew.bat"):
++                continue
++            if len(parts) > 1 and parts[0] == "docs":
++                continue
++            # A dependency is compiled with the consumer's lock file and analysis options, not its own.
++            if dependency and parts in (["pubspec.lock"], ["analysis_options.yaml"]):
++                continue
++            if is_pub and len(parts) > 1:
++                if parts[0] in PLATFORM_DIRS and parts[0] not in flavors:
++                    continue
++                if parts[0] in ("test", "integration_test", "example") and (dependency or "test" not in flavors):
++                    continue
++            if gradle and parts[:2] == ["src", "test"] and "test" not in flavors:
++                continue
++            self.add(path, why, flavors)
++        if is_pub:
++            for dep in repo.transitive_deps(directory):
++                key = ("pub", dep, frozenset(flavors))
++                if key not in self.seen:
++                    self.seen.add(key)
++                    self.add_dir(dep, f"pubspec dependency of {directory}", flavors, dependency=True)
++
++    def relative(self, path, text, flavors):
++        """`../` references to files outside the referring component (tests, Gradle, Java, compose)."""
++        component = self.repo.package_of(path)
++        for ref in RELATIVE.findall(text):
++            if "$" in ref:
++                ref = ref.split("$")[0].rsplit("/", 1)[0]
++            # Relative to the file, or to any directory between it and its component (tool working directories).
++            bases = [posixpath.dirname(path)]
++            while bases[-1] != component and bases[-1].startswith(component + "/"):
++                bases.append(posixpath.dirname(bases[-1]))
++            for base in [*bases, component]:
++                target = posixpath.normpath(posixpath.join(base, ref))
++                if target in self.repo.files:
++                    self.add(target, f"referenced by {path}", flavors)
++                elif (target in self.repo.dirs and component != target
++                      and not component.startswith(target + "/") and not target.startswith(component + "/")):
++                    for child in self.repo.under(target):
++                        self.add(child, f"referenced by {path}", flavors)
++
++    def scan(self, path, flavors):
++        repo, text = self.repo, self.repo.read(path)
++        here = posixpath.dirname(path)
++        if not path.endswith((".js", ".mjs")):  # JS `../` literals here are output directories
++            self.relative(path, text, flavors)
++        if path.endswith((".yml", ".yaml")):
++            for context, dockerfile in re.findall(r"context:\s*([^,}\s]+)[,\s]+dockerfile:\s*([^,}\s]+)", text):
++                context = posixpath.normpath(posixpath.join(here, context))
++                for found in dockerfile_inputs(repo, context, posixpath.join(context, dockerfile)):
++                    self.add(found, f"docker build in {path}", flavors)
++            for mount in re.findall(r"(?:-\s*|\[\"?)(\./[\w./-]+):", text):
++                target = posixpath.normpath(posixpath.join(here, mount))
++                for found in (target,) if target in repo.files else repo.under(target):
++                    self.add(found, f"mounted by {path}", flavors)
++            return
++        if not path.endswith((".py", ".sh", ".js", ".mjs")):
++            return
++        text = re.sub(r"""\$\(dirname ["']?\$0["']?\)|\$\{?(?:here|HERE)\}?""", here or ".", text)
++        bases = [here, ""]
++        moved = re.search(r"""cd ["']?([\w./-]+?/\.\.(?:/\.\.)*)["']?(?:\s|$)""", text)
++        if moved:
++            bases.insert(0, posixpath.normpath(moved.group(1)))
++        for token in TOKEN.findall(text):
++            if "/" not in token and not token.endswith((".py", ".sh", ".sql", ".env", ".yml", ".yaml")):
++                continue
++            for base in bases:
++                target = posixpath.normpath(posixpath.join(base, token))
++                if target in repo.files and not target.endswith(".md"):
++                    self.add(target, f"used by {path}", flavors)
++                    break
++        if path.endswith(".py"):
++            dirs = [here] + [d for d in re.findall(r"""["']([\w./-]+/[\w./-]+)["']""", text) if d in repo.dirs]
++            for names in re.findall(r"^\s*(?:from|import)\s+([\w., ]+)", text, re.M):
++                for name in re.split(r"[,\s]+", names.split(" import")[0]):
++                    for directory in dirs:
++                        self.add(posixpath.join(directory, f"{name}.py"), f"imported by {path}", flavors)
++        elif path.endswith((".js", ".mjs")):
++            for ref in re.findall(r"""(?:from|require\()\s*["'](\./[\w./-]+)["']""", text):
++                self.add(posixpath.normpath(posixpath.join(here, ref)), f"imported by {path}", flavors)
++
++
++def flavors_of(run_text):
++    flavors = set()
++    for flavor, pattern in (("test", r"flutter (?:test|analyze)"), ("android", r"flutter build apk|gradlew[^\n]*:app:"),
++                            ("ios", r"flutter build ios"), ("web", r"flutter build web|--platform chrome")):
++        if re.search(pattern, run_text):
++            flavors.add(flavor)
++    return frozenset(flavors)
++
++
++def expand_matrix(job, text):
++    matrix = (job.get("strategy") or {}).get("matrix") or {}
++    results = [text]
++    for key in set(re.findall(r"\$\{\{\s*matrix\.(\w+)\s*\}\}", text)):
++        values = matrix.get(key) if isinstance(matrix, dict) else None
++        if not isinstance(values, list):
++            values = APPS if key == "app" else []
++        results = [re.sub(r"\$\{\{\s*matrix\.%s\s*\}\}" % key, str(v), r) for r in results for v in values]
++    return results
++
++
++def join_path(cwd, value):
++    value = re.sub(r"\$\{?\{?\s*(?:GITHUB_WORKSPACE|github\.workspace)\s*\}?\}?/?", "\0", value)
++    if value.startswith("\0"):
++        cwd, value = "", value[1:] or "."
++    target = posixpath.normpath(posixpath.join(cwd, value))
++    return "" if target == "." else target
++
++
++BUILD_TOOLS = ("flutter", "dart", "npm")
++
++
++def run_in(collector, words, cwd, flavors, why):
++    """Commands whose input is the whole directory they run in (build tools), or named modules (unittest)."""
++    repo = collector.repo
++    command = next((w for w in words if "=" not in w), "")
++    gradle = next((w for w in words if posixpath.basename(w) == "gradlew"), None)
++    if gradle:
++        project = join_path(cwd, words[words.index("-p") + 1]) if "-p" in words else cwd
++        text = " ".join(words)
++        if "-x test" not in text and re.search(r"(?<![\w-])(test|build|check)(?![\w-])", text):
++            flavors = flavors | {"test"}
++        if project:
++            collector.add_dir(project, why, flavors)
++    elif command in BUILD_TOOLS and cwd:
++        collector.add_dir(cwd, why, flavors)
++    if "unittest" in words and "discover" not in words:
++        for module in words[words.index("unittest") + 1:]:
++            collector.add(join_path(cwd, module.replace(".", "/") + ".py"), why, flavors | {"test"})
++    for word in words:
++        if word.endswith((".py", ".sh", ".js", ".mjs", ".yml", ".yaml")):
++            collector.add(join_path(cwd, word), why, flavors)
++
++
++def scan_commands(collector, script, cwd, flavors, why):
++    repo = collector.repo
++    script = re.sub(r"\\\n", " ", script)
++    script = "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
++    for segment in re.split(r"\n|&&|;|\|", script):
++        words = [w.strip("\"'()") for w in segment.split()]
++        if not words:
++            continue
++        if words[0] == "cd" and len(words) > 1:
++            moved = join_path(cwd, words[1])
++            if moved in repo.dirs or moved == "":
++                cwd = moved
++            continue
++        if "docker" in words and "build" in words and words[words.index("build") - 1] == "docker":
++            context = join_path(cwd, words[-1])
++            named = [words[i + 1] for i, w in enumerate(words[:-1]) if w == "-f"]
++            for found in dockerfile_inputs(repo, context, join_path(cwd, named[0]) if named else None):
++                collector.add(found, why, flavors)
++            continue
++        run_in(collector, words, cwd, flavors, why)
++        for index, word in enumerate(words):
++            candidate = word.split("=", 1)[-1].split(":")[0]
++            after_s = index and words[index - 1] == "-s"
++            if "/" not in candidate and not after_s:
++                continue
++            for target in (join_path(cwd, candidate), join_path("", candidate)):
++                if target in repo.files and not target.endswith(".md"):
++                    collector.add(target, why, flavors)
++                elif target in repo.dirs and posixpath.basename(candidate) not in ("", ".", ".."):
++                    collector.add_dir(target, why, flavors | {"test"} if after_s else flavors)
++                else:
++                    continue
++                if posixpath.basename(target) == "gradlew":
++                    for wrapper in repo.under(posixpath.join(posixpath.dirname(target), "gradle/wrapper")):
++                        collector.add(wrapper, why, flavors)
++                break
++
++
++def scan_steps(collector, job, steps, default_cwd, flavors, why):
++    repo = collector.repo
++    for step in steps:
++        uses, with_ = step.get("uses", ""), step.get("with") or {}
++        if uses.startswith("./"):
++            action = posixpath.normpath(uses)
++            for path in repo.under(action):
++                collector.add(path, why)
++            spec = yaml.safe_load(repo.read(f"{action}/action.yml")) or {}
++            for app in expand_matrix(job, str(with_.get("app", ""))):
++                inner = [json.loads(json.dumps(s).replace("${{ inputs.app }}", app))
++                         for s in spec.get("runs", {}).get("steps", [])]
++                scan_steps(collector, job, inner, "", flavors, f"composite action {action}")
++        elif uses.startswith("docker/build-push-action"):
++            context = join_path("", str(with_.get("context", ".")))
++            dockerfile = with_.get("file")
++            for found in dockerfile_inputs(repo, context, dockerfile and join_path("", dockerfile)):
++                collector.add(found, why, flavors)
++        if "script" in with_:
++            scan_commands(collector, str(with_["script"]), "", flavors, why)
++        if "run" in step:
++            for cwd in expand_matrix(job, step.get("working-directory") or default_cwd):
++                cwd = join_path("", cwd) if cwd else ""
++                for run in expand_matrix(job, step["run"]):
++                    scan_commands(collector, run, cwd, flavors, why)
++
++
++def workflow_inputs(repo, name, workflow):
++    """{tracked path: reason} read by the workflow `name`."""
++    collector = Collector(repo)
++    collector.add(f".github/workflows/{name}", "the workflow itself")
++    top = ((workflow.get("defaults") or {}).get("run") or {}).get("working-directory", "")
++    for job_name, job in workflow["jobs"].items():
++        if re.search(r"event_name\s*(==\s*'workflow_dispatch'|!=\s*'pull_request')", str(job.get("if", ""))):
++            continue  # never runs for a pull request
++        steps = job.get("steps") or []
++        flavors = flavors_of("\n".join(str(s.get("run", "")) for s in steps))
++        cwd = ((job.get("defaults") or {}).get("run") or {}).get("working-directory", top)
++        scan_steps(collector, job, steps, cwd, flavors, f"job {job_name}")
++    add_contracts(collector)
++    return collector.inputs
++
++
++def add_contracts(collector):
++    """API contracts: apps that are built consume the OpenAPI of each backend they are configured for;
++    a service consumes the contract of every service it declares in the registry."""
++    repo = collector.repo
++    sources = list(collector.inputs)
++    built_apps = {p.split("/")[1] for p in sources if re.match(r"apps/[^/]+/(android|ios|web)/", p)}
++    if built_apps:
++        for path in sources:
++            if re.match(r"(apps|packages)/[^/]+/lib/.*\.dart$", path):
++                for variable in re.findall(r"fromEnvironment\(\s*'(ZANGAR_\w+_URL)'", repo.read(path)):
++                    if variable in CONTRACT_ENV:
++                        collector.add(f"services/{CONTRACT_ENV[variable]}/api/openapi.yaml",
++                                      f"contract consumed by {path}")
++    registry = yaml.safe_load(repo.read("architecture/service-registry.yaml"))["services"]
++    name = collector.inputs and next(iter(collector.inputs))
++    for service, spec in registry.items():
++        # only the service's own test pipeline (the workflow named after it)
++        if name == f".github/workflows/{service}.yml":
++            for dependency in spec.get("dependencies", []):
++                for path in repo.under(f"services/{dependency}/api"):
++                    collector.add(path, f"registry: {service} depends on {dependency}")
++
++
++def filtered_workflows(workflows):
++    return {name: wf for name, wf in workflows.items()
++            if (pull_request_filter(wf) or {}).get("paths")}
++
++
++def exempt(name, path):
++    return any(name == workflow and fnmatch.fnmatch(path, pattern) for workflow, pattern in EXEMPT)
++
++
++def missing_inputs(repo, workflows):
++    """{workflow: {path: reason}}: real inputs that the PR path filter does not match."""
++    result = {}
++    for name, workflow in sorted(filtered_workflows(workflows).items()):
++        patterns = pull_request_filter(workflow)["paths"]
++        gaps = {p: why for p, why in workflow_inputs(repo, name, workflow).items()
++                if not path_matches(p, patterns) and not exempt(name, p)}
++        if gaps:
++            result[name] = gaps
++    return result
++
++
++def impact(repo, workflows, changed):
++    """Workflows affected by `changed`. A path nothing knows about selects every PR workflow."""
++    pr = [n for n, wf in workflows.items() if pull_request_filter(wf) is not None]
++    known = set()
++    for name, workflow in filtered_workflows(workflows).items():
++        known.update(workflow_inputs(repo, name, workflow))
++    patterns = [pattern for wf in filtered_workflows(workflows).values()
++                for pattern in pull_request_filter(wf)["paths"] if not pattern.startswith("!")]
++    unknown = [p for p in changed if not (p.endswith(".md") or p.startswith(("docs/", "design/"))
++                                          or p in known or path_matches(p, patterns))]
++    if unknown or not changed:
++        return {"full": True, "unknown": unknown, "workflows": sorted(pr)}
++    return {"full": False, "unknown": [], "workflows": sorted(set(required_workflows(workflows, changed))
++                                                             | {"architecture.yml"})}
++
++
++def component(path):
++    parts = path.split("/")
++    if parts[0] in ("apps", "packages", "services", "platform", "templates", "infrastructure", "spikes"):
++        return "/".join(parts[:2])
++    if parts[0] in ("scripts", ".github", "docs"):
++        return "/".join(parts[:2]) if len(parts) > 2 else path
++    return parts[0]
++
++
++def render(repo, workflows):
++    lines = ["# CI dependency graph", "",
++             "Generated by `python scripts/ci/graph.py doc --write docs/ci-cd/DEPENDENCY_GRAPH.md`. Do not edit by hand.",
++             "", "## Flutter path dependencies (transitive)", "", "| Component | Depends on |", "|---|---|"]
++    for package in sorted(p.rsplit("/", 1)[0] for p in repo.files if re.match(r"(apps|packages)/[^/]+/pubspec\.yaml$", p)):
++        deps = ", ".join(d.split("/")[1] for d in repo.transitive_deps(package)) or "-"
++        lines.append(f"| {package} | {deps} |")
++    registry = yaml.safe_load(repo.read("architecture/service-registry.yaml"))["services"]
++    lines += ["", "## Declared service dependencies (service-registry.yaml)", "", "| Service | Depends on |", "|---|---|"]
++    lines += [f"| {s} | {', '.join(spec['dependencies'])} |" for s, spec in sorted(registry.items()) if spec.get("dependencies")]
++    lines += ["", "## Workflow inputs", "",
++              "Components each path-filtered workflow really reads. `extra` counts tracked files the filter matches",
++              "but the analysis does not see as an input (possible over-breadth; not proof by itself).", "",
++              "| Workflow | Inputs | Missing | Extra |", "|---|---|---|---|"]
++    gaps = missing_inputs(repo, workflows)
++    for name, workflow in sorted(filtered_workflows(workflows).items()):
++        inputs = workflow_inputs(repo, name, workflow)
++        patterns = pull_request_filter(workflow)["paths"]
++        extra = sum(1 for f in repo.files if f not in inputs and path_matches(f, patterns))
++        parts = ", ".join(sorted({component(p) for p in inputs if not p.startswith(".github/workflows/")}))
++        lines.append(f"| {name} | {parts or '-'} | {len(gaps.get(name, {}))} | {extra} |")
++    lines += ["", "## Uncovered inputs", ""]
++    for name, paths in gaps.items():
++        lines.append(f"- {name}: " + ", ".join(f"`{p}`" for p in sorted(paths)))
++    if not gaps:
++        lines.append("None.")
++    lines += ["", "## Exemptions", ""]
++    lines += [f"- {w} `{p}`: {why}" for (w, p), why in sorted(EXEMPT.items())]
++    return "\n".join(lines) + "\n"
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    parser.add_argument("command", choices=("check", "impact", "doc"))
++    parser.add_argument("paths", nargs="*")
++    parser.add_argument("--write")
++    args = parser.parse_args(argv)
++    repo, workflows = Repo(), load_workflows(ROOT / ".github/workflows")
++    if args.command == "impact":
++        print(json.dumps(impact(repo, workflows, args.paths), indent=2))
++    elif args.command == "doc":
++        text = render(repo, workflows)
++        Path(args.write).write_text(text) if args.write else print(text, end="")
++    else:
++        gaps = missing_inputs(repo, workflows)
++        for name, paths in gaps.items():
++            print(name)
++            for path, why in sorted(paths.items()):
++                print(f"  {path}  ({why})")
++        return 1 if gaps else 0
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_ci_graph.py b/tests/test_ci_graph.py
+new file mode 100644
+index 00000000..61b334cc
+--- /dev/null
++++ b/tests/test_ci_graph.py
+@@ -0,0 +1,151 @@
++"""The required CI gate trusts workflow path filters; these tests prove them against the derived dependency graph."""
++import fnmatch
++import unittest
++from pathlib import Path
++
++from scripts.ci import graph
++from scripts.required_ci_workflows import load_workflows, path_matches, pull_request_filter, required_workflows
++
++# Real gaps in workflows owned by other CI streams (app and iOS pipelines). Each entry is a fix that is still owed;
++# delete it when the filter covers the path (test_known_gaps_are_still_gaps fails until then).
++KNOWN_GAPS = {
++    "control-app.yml": {
++        "services/home-services/gradlew",  # the web job builds the BFF with this wrapper
++        "services/home-services/gradle/wrapper/*",
++        "services/feature-flags/api/openapi.yaml",  # lib/config.dart consumes feature flags
++        "docs/control/captures/ctrl-access-denied-light.png",  # golden read by access_golden_test.dart
++    },
++    "ios.yml": {"services/feature-flags/api/openapi.yaml"},
++}
++REPO = graph.Repo()
++WORKFLOWS = load_workflows()
++GAPS = graph.missing_inputs(REPO, WORKFLOWS)
++INPUTS = {name: graph.workflow_inputs(REPO, name, wf) for name, wf in graph.filtered_workflows(WORKFLOWS).items()}
++
++
++def known(name, path):
++    return any(fnmatch.fnmatch(path, pattern) for pattern in KNOWN_GAPS.get(name, ()))
++
++
++def required(*paths):
++    return set(required_workflows(WORKFLOWS, list(paths)))
++
++
++class PathFilterCompletenessTest(unittest.TestCase):
++    def test_every_filter_covers_what_its_workflow_reads(self):
++        missing = {f"{n}: {p} ({why})" for n, gaps in GAPS.items() for p, why in gaps.items() if not known(n, p)}
++        self.assertEqual(set(), missing, "add the path to the workflow filter (python scripts/ci/graph.py check)")
++
++    def test_known_gaps_are_still_gaps(self):
++        stale = {(n, pattern) for n, patterns in KNOWN_GAPS.items() for pattern in patterns
++                 if not any(fnmatch.fnmatch(p, pattern) for p in GAPS.get(n, {}))}
++        self.assertEqual(set(), stale, "fixed: remove from KNOWN_GAPS")
++
++    def test_push_and_pull_request_filters_agree(self):
++        different = []
++        for name, workflow in graph.filtered_workflows(WORKFLOWS).items():
++            push = (workflow.get(True, workflow.get("on")) or {}).get("push")
++            if push and push.get("paths") != pull_request_filter(workflow)["paths"]:
++                different.append(name)
++        self.assertEqual([], different)
++
++
++class GraphDerivationTest(unittest.TestCase):
++    """The analysis itself must keep seeing the edges it exists for."""
++
++    def assert_reads(self, workflow, *paths):
++        for path in paths:
++            self.assertIn(path, INPUTS[workflow], f"{workflow} no longer derives {path}")
++
++    def test_transitive_pubspec_dependencies(self):
++        self.assertIn("packages/zangar_identity", REPO.transitive_deps("apps/zangar_client"))
++        self.assertIn("packages/zangar_realtime", REPO.transitive_deps("packages/zangar_chat"))
++        self.assert_reads("app-lock-package.yml", "packages/zangar_design/pubspec.yaml",
++                          "packages/zangar_identity/pubspec.yaml")
++
++    def test_gradle_and_relative_references(self):
++        self.assert_reads("client-app.yml", "scripts/android/release-signing.gradle", "scripts/emulator-smoke.sh",
++                          ".github/dev.env", "packages/zangar_chat/test/support/fake_chat_api.dart")
++        self.assert_reads("home-services.yml", "docs/database/PARTITIONING.md")
++
++    def test_dockerfile_copy_and_composite_actions(self):
++        self.assert_reads("identity-image.yml", "platform/identity/keycloak/Dockerfile",
++                          "platform/identity/.dockerignore")
++        self.assertNotIn("platform/identity/keycloak/realms/realm.json", INPUTS["identity-image.yml"])
++        self.assert_reads("identity-extended.yml", "platform/identity/scripts/local-up.sh",
++                          "platform/identity/local/compose.yml", "templates/spring-service/build.gradle")
++
++    def test_contracts_and_declared_inputs(self):
++        self.assert_reads("business-app.yml", "services/beauty/api/openapi.yaml",
++                          "services/home-services/api/openapi.yaml")
++        self.assert_reads("control-web-identity.yml", "platform/identity/keycloak/realms/realm.json")
++        self.assert_reads("database-dr.yml", "services/beauty/src/main/resources/ops/runtime-grants.sql")
++
++    def test_declared_and_exempt_entries_point_at_real_files(self):
++        for path in graph.DECLARED:
++            self.assertIn(path, REPO.files)
++        for (workflow, pattern), reason in graph.EXEMPT.items():
++            self.assertIn(workflow, WORKFLOWS)
++            self.assertTrue(reason)
++            self.assertTrue(any(fnmatch.fnmatch(f, pattern) for f in REPO.files), pattern)
++
++
++class SmartSelectionTest(unittest.TestCase):
++    APPS = {"client-app.yml", "business-app.yml", "pro-app.yml", "control-app.yml"}
++
++    def test_docs_only_changes_start_no_app_or_native_build(self):
++        # Markdown inside apps/ still starts that app's Android pipeline (app workflows belong to another stream).
++        native = self.APPS | {"ios.yml", "identity-image.yml", "home-services-image.yml", "beauty-image.yml"}
++        for path in ("README.md", "docs/ci-cd/SMART_CI.md", "services/home-services/README.md",
++                     "services/beauty/README.md", "platform/identity/docs/runbooks.md"):
++            self.assertFalse(required(path) & native, path)
++        self.assertNotIn("ios.yml", required("apps/zangar_client/README.md"))
++
++    def test_identity_and_security_changes_fan_out(self):
++        self.assertIn("identity.yml", required("platform/identity/contract/token-contract.md"))
++        self.assertTrue({"identity.yml", "identity-extended.yml", "template.yml"} <= required(
++            "templates/spring-service/src/main/java/com/zangar/reference/security/JwtValidation.java"))
++        self.assertTrue({"identity.yml", "identity-image.yml", "identity-extended.yml"} <= required(
++            "platform/identity/sms-otp/build.gradle"))
++        self.assertTrue({"client-app.yml", "business-app.yml", "pro-app.yml", "control-app.yml", "identity.yml",
++                         "ios.yml", "app-lock-package.yml", "phone-signin-package.yml"}
++                        <= required("packages/zangar_identity/lib/zangar_identity.dart"))
++
++    def test_impact_falls_back_to_everything_for_unknown_paths(self):
++        result = graph.impact(REPO, WORKFLOWS, ["brand-new-component/main.rs"])
++        self.assertTrue(result["full"])
++        self.assertEqual(sorted(n for n, wf in WORKFLOWS.items() if pull_request_filter(wf) is not None),
++                         result["workflows"])
++        self.assertTrue(graph.impact(REPO, WORKFLOWS, [])["full"])
++
++    def test_impact_of_a_known_change_is_selective(self):
++        result = graph.impact(REPO, WORKFLOWS, ["services/beauty/src/main/resources/application.yml"])
++        self.assertFalse(result["full"])
++        self.assertIn("beauty.yml", result["workflows"])
++        self.assertNotIn("home-services.yml", result["workflows"])
++
++
++class ConcurrencyAndCacheTest(unittest.TestCase):
++    APP_PIPELINES = {"client-app.yml", "business-app.yml", "pro-app.yml", "control-app.yml", "ios.yml"}
++    # Cancel by ref: a newer drill on the same ref supersedes the older one (owned by the database workstream).
++    OTHER_OWNERS = APP_PIPELINES | {"architecture.yml", "secret-scan.yml", "database-dr.yml"}
++
++    def test_superseded_pr_runs_are_cancelled_and_other_runs_never_are(self):
++        for name, workflow in WORKFLOWS.items():
++            if pull_request_filter(workflow) is None or name in self.OTHER_OWNERS or "paths" not in (
++                    pull_request_filter(workflow) or {}):
++                continue
++            concurrency = workflow.get("concurrency") or {}
++            self.assertIn("github.run_id", concurrency.get("group", ""), name)
++            self.assertEqual("${{ github.event_name == 'pull_request' }}", concurrency.get("cancel-in-progress"), name)
++
++    def test_publish_jobs_read_no_build_cache(self):
++        for path in Path(".github/workflows").glob("*-image.yml"):
++            publish = WORKFLOWS[path.name]["jobs"]["publish"]
++            for step in publish["steps"]:
++                self.assertFalse({"cache-from", "cache-to"} & set(step.get("with") or {}), path.name)
++                self.assertNotIn("actions/cache", step.get("uses", ""), path.name)
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.43.0
+

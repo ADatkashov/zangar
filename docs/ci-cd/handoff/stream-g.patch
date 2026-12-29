@@ -1,0 +1,1748 @@
+From b203c86cdca8dca1cdd63fe97c80208fce7a9b4c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 19:19:29 +0000
+Subject: [PATCH 1/2] feat(ci): PR/release status report, ephemeral runner
+ templates and GitLab readiness
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kye4p8NKkwvrHNJgHryqZD
+---
+ docs/ci-cd/GITLAB_MIGRATION.md                |  82 ++++
+ docs/ci-cd/PR_MANAGEMENT.md                   |  63 +++
+ docs/ci-cd/RUNBOOK.md                         |  66 ++++
+ docs/ci-cd/RUNNER_ARCHITECTURE.md             |  78 ++++
+ .../gitlab/entrypoints/android-dev-apk.sh     |  16 +
+ .../gitlab/entrypoints/flutter-component.sh   |  10 +
+ .../gitlab/entrypoints/repo-checks.sh         |  14 +
+ .../gitlab/entrypoints/secret-scan.sh         |  13 +
+ .../gitlab/entrypoints/service-component.sh   |  13 +
+ infrastructure/gitlab/example.gitlab-ci.yml   |  99 +++++
+ .../gitlab/runner-config.example.toml         |  18 +
+ infrastructure/runners/Dockerfile             |  47 +++
+ infrastructure/runners/README.md              |  10 +
+ infrastructure/runners/compose.kvm.yaml       |   5 +
+ infrastructure/runners/compose.yaml           |  37 ++
+ infrastructure/runners/entrypoint.sh          |  29 ++
+ infrastructure/runners/healthcheck.sh         |   3 +
+ infrastructure/runners/job-started.sh         |  12 +
+ infrastructure/runners/run-ephemeral.sh       |  19 +
+ scripts/ci/pr_status.py                       | 365 ++++++++++++++++++
+ tests/test_ci_gitlab.py                       |  83 ++++
+ tests/test_ci_pr_status.py                    | 202 ++++++++++
+ tests/test_ci_runners.py                      | 117 ++++++
+ 23 files changed, 1401 insertions(+)
+ create mode 100644 docs/ci-cd/GITLAB_MIGRATION.md
+ create mode 100644 docs/ci-cd/PR_MANAGEMENT.md
+ create mode 100644 docs/ci-cd/RUNBOOK.md
+ create mode 100644 docs/ci-cd/RUNNER_ARCHITECTURE.md
+ create mode 100755 infrastructure/gitlab/entrypoints/android-dev-apk.sh
+ create mode 100755 infrastructure/gitlab/entrypoints/flutter-component.sh
+ create mode 100755 infrastructure/gitlab/entrypoints/repo-checks.sh
+ create mode 100755 infrastructure/gitlab/entrypoints/secret-scan.sh
+ create mode 100755 infrastructure/gitlab/entrypoints/service-component.sh
+ create mode 100644 infrastructure/gitlab/example.gitlab-ci.yml
+ create mode 100644 infrastructure/gitlab/runner-config.example.toml
+ create mode 100644 infrastructure/runners/Dockerfile
+ create mode 100644 infrastructure/runners/README.md
+ create mode 100644 infrastructure/runners/compose.kvm.yaml
+ create mode 100644 infrastructure/runners/compose.yaml
+ create mode 100755 infrastructure/runners/entrypoint.sh
+ create mode 100755 infrastructure/runners/healthcheck.sh
+ create mode 100755 infrastructure/runners/job-started.sh
+ create mode 100755 infrastructure/runners/run-ephemeral.sh
+ create mode 100644 scripts/ci/pr_status.py
+ create mode 100644 tests/test_ci_gitlab.py
+ create mode 100644 tests/test_ci_pr_status.py
+ create mode 100644 tests/test_ci_runners.py
+
+diff --git a/docs/ci-cd/GITLAB_MIGRATION.md b/docs/ci-cd/GITLAB_MIGRATION.md
+new file mode 100644
+index 00000000..4c7c51e0
+--- /dev/null
++++ b/docs/ci-cd/GITLAB_MIGRATION.md
+@@ -0,0 +1,82 @@
++# Migration to self-managed GitLab CI/CD
++
++Status: readiness only. Nothing is switched, mirrored or provisioned. GitHub stays the source of truth.
++A self-managed GitLab needs servers (and macOS builders): paid resources, owner approval and Terraform first.
++Statements about GitLab tiers below must be re-checked against the version actually installed.
++
++## Concepts
++
++| GitHub Actions | GitLab CI/CD | Note |
++|---|---|---|
++| Workflow files | One `.gitlab-ci.yml` with `include:` per component | Components or child pipelines when large |
++| `on: push` / `pull_request` | `workflow:rules` on `$CI_PIPELINE_SOURCE`, branch | Fork MRs stay outside the parent project's runners and variables |
++| `paths` filters | `rules:changes` | True on schedules and manual pipelines; include the CI files in every list |
++| `workflow_dispatch` + inputs | Manual pipeline with `spec:inputs` or variables, `when: manual` | Confirmation text becomes a checked input |
++| `schedule` | Pipeline schedules | Configured in the project, not in YAML |
++| `workflow_run` chaining | Stages and `needs` in one pipeline, or `trigger:` | TestFlight DEV becomes a downstream stage |
++| `concurrency` + cancel | `interruptible`, `auto_cancel`, `resource_group` | `resource_group` for deploy and release locks |
++| `jobs.needs`, `if` | `needs`, `rules` | |
++| Static matrix | `parallel:matrix` | |
++| `fromJSON` dynamic matrix | Generated child pipeline, or one job per component with `rules:changes` | Prefer the latter |
++| Job outputs, `GITHUB_ENV` | `artifacts:reports:dotenv` | |
++| `GITHUB_STEP_SUMMARY`, annotations | Job log, JUnit reports | No full equivalent |
++| `runs-on` | Runner `tags` | |
++| `timeout-minutes` | `timeout` | |
++| `permissions`, `GITHUB_TOKEN` | `CI_JOB_TOKEN` with an allowlist; project access token where needed | |
++| `secrets`, `vars` | Masked, protected, environment-scoped and file variables | Never print; re-enter values, do not export them |
++| Environments, required reviewers | Environments; protected environments and deployment approvals (Premium) | On Free: protected branch plus manual job |
++| Cloud OIDC | `id_tokens` | |
++| `actions/cache` | `cache` keyed by lock files | Separate cache for protected branches |
++| Upload/download artifact | `artifacts` and `needs`, `expire_in` | |
++| Composite actions, reusable workflows | `extends`, `!reference`, `include`, CI components | |
++| Marketplace actions | Pinned images or scripts | Flutter, Java, Gradle, emulator, cosign, Terraform |
++| Service containers | `services` | Testcontainers needs DinD (privileged) or a dedicated runner |
++| Required checks, ruleset | Protected branch + "Pipelines must succeed" + resolved threads | Merge trains need Premium |
++| `ci-gate` (`required_ci_workflows.py`) | Not needed: one pipeline per MR; final `ci-gate` job | |
++| Build attestations, cosign keyless | Signed artifacts metadata; cosign with a managed key or own Sigstore | Public Sigstore does not trust a private GitLab issuer by default |
++| GHCR | GitLab container registry | Render registry credentials change with it |
++| Dependabot | Renovate or GitLab dependency scanning | |
++| `gh api` in scripts | GitLab REST API | Rewrite `green_main.py`, `runner_recovery.py`, `pr_status.py` |
++| `continue-on-error` | `allow_failure` | Allowed only where GitHub already has it for information |
++
++## Workflow families
++
++| Family | GitHub workflows | GitLab form | Phase |
++|---|---|---|---|
++| Fast gates | `architecture`, `secret-scan` | `validate` stage (`repo-checks.sh`, `secret-scan.sh`) | 2 |
++| Apps | `client-app`, `business-app`, `pro-app`, `control-app`, `business-design` | `flutter-component.sh`, `android-dev-apk.sh`, KVM runner for the emulator | 2 |
++| Shared packages | `*-package` | `flutter-component.sh` per package | 2 |
++| Services and databases | `home-services`, `beauty`, `beauty-ops`, `feature-flags`, `template`, `service-package`, `db-routing`, `database-*`, `observability` | `service-component.sh` plus DB `services` | 2 |
++| Identity | `identity`, `identity-extended`, `identity-spike`, `control-web-identity` | Jobs with `services` or DinD; schedule | 2 |
++| Images | `*-image`, `identity-image-audit` | Build, scan, sign, push by digest; publish on protected branch only | 3 |
++| iOS | `ios`, `ios-runner-recovery`, `ios-testflight-*` | macOS runner (own Macs); until then stays on GitHub | 4 |
++| Terraform | `terraform`, `terraform-plan`, `terraform-apply` | Validate in MR; plan and manual apply on protected environment; state stays where it is | 3 |
++| Release | `android-release` | Manual job, protected variables, `resource_group` | 4 |
++| DEV operations and deploys | `*-deploy`, `*-db*`, `*-smoke`, `home-services-dev-*`, `identity-*` (provision, apply, secrets, limits, cleanup, DR), `beauty-identity-env`, `dev-*-capture` | Manual jobs on protected `dev` environment | 4 |
++
++## Portable pieces
++
++- `infrastructure/gitlab/entrypoints/`: the commands, callable from either system. Not yet called by GitHub
++  workflows; adopting them there (each workflow owner's change) removes the duplication and the drift risk.
++- `infrastructure/gitlab/example.gitlab-ci.yml`: inactive example covering one component per family.
++- `scripts/`: quality gates, affected-component selection and release checks are plain Python.
++
++## Phases without downtime
++
++| Phase | Do | Exit criterion | Rollback |
++|---|---|---|---|
++| 0 Prepare | Approve cost; Terraform for GitLab and runners; backups with a tested restore; SSO; pin images by digest | Restore drill passed | Remove the resources |
++| 1 Mirror | One-way push from GitHub to GitLab (pull mirroring needs Premium) | Branches and tags match for a week | Stop the push |
++| 2 Shadow CI | Non-blocking pipelines on the mirror, no secrets with write access | Same verdict as GitHub per SHA on 30 consecutive main commits, every failure difference explained | Disable pipelines |
++| 3 Parity | Images and Terraform plan in GitLab; publishing and apply remain on GitHub only | Digest-verified images, identical plans | Disable jobs |
++| 4 Cutover | Freeze merges briefly; flip the mirror; move issues and open PRs; move deploy and release authority one environment at a time | Green pipeline and one DEV deploy and rollback from GitLab | Flip the mirror back; GitHub workflows are still present |
++| 5 Retire | Disable GitHub workflows, then delete later | A full release cycle without fallback | Re-enable |
++
++Rules: exactly one system holds deploy and signing credentials for an environment at any moment; secrets are
++rotated at cutover rather than copied; parity is per component, listed from `.github/workflows` at that time.
++
++## Verified
++
++2026-12-29: the example passes GitLab's published CI JSON schema and `gitlab-ci-local --list`. Run locally:
++`repo-checks.sh`, `secret-scan.sh`, `service-component.sh geography`. Not run: the Flutter, APK and Gradle
++entrypoints, and any pipeline on a GitLab server (no server exists; no server-side CI lint).
+diff --git a/docs/ci-cd/PR_MANAGEMENT.md b/docs/ci-cd/PR_MANAGEMENT.md
+new file mode 100644
+index 00000000..f2658ce7
+--- /dev/null
++++ b/docs/ci-cd/PR_MANAGEMENT.md
+@@ -0,0 +1,63 @@
++# Pull request management and release readiness
++
++## Report
++
++```
++python3 scripts/ci/pr_status.py --repo ADatkashov/zangar            # markdown
++python3 scripts/ci/pr_status.py --repo ADatkashov/zangar --json
++python3 scripts/ci/pr_status.py --repo ADatkashov/zangar --require-release-ready   # exit 1 = do not release
++```
++
++It only reads (GitHub GET requests; local `git fetch` of PR heads and unreferenced simulation commits). It never
++merges, pushes or comments. It reports, per open PR: commits behind main, conflicts with main, checks that are
++failing, pending, missing on the current head or belonging to another SHA, unresolved review threads, draft and
++fork state; and across PRs: shared files, textual conflicts after a simulated squash of one into main, stacked
++dependencies and a suggested merge order. Data it cannot read (for example the review-thread endpoint, which exists
++only in Claude Code sessions) makes the PR "not ready", never "ready".
++
++Limits: conflicts are textual. Semantic collisions (two Flyway migrations with one version, two changes to one
++contract) show only as shared files, or in CI after the branch is updated. The order is a suggestion.
++
++## Merge queue
++
++Not available here. GitHub offers merge queues to organization-owned repositories (public ones, or private ones on
++Enterprise Cloud); this repository is public but owned by a user account. The script reads the owner type on every
++run, so the answer changes if the repository moves to an organization. Before enabling a queue then, the required
++workflows must also handle the `merge_group` event (today `ci-gate` runs on `pull_request` only).
++
++## Serialized merging (the alternative)
++
++One merger at a time, one PR at a time:
++
++1. Run the report. Take the first PR of the suggested order that is not a draft.
++2. If it is behind main, its owner merges main into the branch (no force push, no rewrite) and resolves conflicts.
++3. Wait for every required check on the new head. Green on an older head does not count.
++4. Require zero unresolved review threads.
++5. Squash-merge pinned to the judged head, so a late push cannot slip in:
++   `gh api -X PUT repos/ADatkashov/zangar/pulls/N/merge -f merge_method=squash -f sha=HEAD_SHA`
++6. Wait until main's workflows for the merge commit are green. If red, follow "Red main" in RUNBOOK.md; merge
++   nothing else first.
++7. Run the report again: the order changes after every merge.
++
++`NEXT_TASK.md` is appended to by every workstream and causes most conflicts. Keep the handoff edit small and add
++it last, just before the final CI run.
++
++## Enforcement gap (found 2026-12-29)
++
++`.github/rulesets/main.json` declares the required checks, but the GitHub API reports no active ruleset or branch
++protection on `main`. Until the owner imports it (Settings, Rules, Rulesets, New ruleset, Import), nothing but the
++procedure above stops a red merge or a direct push. Note that the ruleset requires pull requests, which also ends
++the direct-push authorization of AGENTS.md; that is an owner decision.
++
++## Release readiness (APK rule)
++
++APKs are handed out only when all of these hold for one exact main commit:
++
++1. No open pull requests (drafts included).
++2. Every push workflow of that commit succeeded (`architecture` and `secret-scan` must have run; path-filtered
++   ones must be green if they ran). The judgement is `scripts/ios/green_main.py`, evaluated without waiting.
++3. All four DEV APKs come from a successful run of their app workflow at that commit, artifact not expired. App
++   workflows are path-filtered, so dispatch the missing ones on main (`workflow_dispatch`); an APK from an older
++   commit does not count.
++
++This is for DEV APKs. Store bundles remain the manual `android-release.yml`, which has its own gate.
+diff --git a/docs/ci-cd/RUNBOOK.md b/docs/ci-cd/RUNBOOK.md
+new file mode 100644
+index 00000000..679472bd
+--- /dev/null
++++ b/docs/ci-cd/RUNBOOK.md
+@@ -0,0 +1,66 @@
++# CI/CD runbook
++
++General rule: find the first failing step and read its log. Never skip, delete or weaken a required check, never
++add `continue-on-error` to get green, never cancel another workstream's runs without agreement.
++
++## Rerun rules
++
++| Cause | Action |
++|---|---|
++| Runner lost, "not acquired", registry or download 429/5xx, DNS or TLS reset | Re-run failed jobs, at most twice |
++| Compilation, test, lint, gate or scan finding | Do not re-run. Fix, push |
++| Same infrastructure error a third time | Stop; record the evidence; treat as an outage or a defect in the step |
++| Test that passed on re-run | It is flaky: record it and fix it; the green re-run does not close it |
++
++Commands wrapped in `scripts/ci/retry_infra.py` already retry infrastructure errors and fail at once on
++functional ones. Re-run: `gh run rerun RUN_ID --failed`. A re-run uses the same commit and workflow file, so a
++fix needs a new commit.
++
++## Stuck or red `ci-gate`
++
++1. The job log prints the required workflows and each state (`missing`, `pending`, `failed`).
++2. `failed`: fix that workflow, not the gate. If it was an infrastructure failure, re-run it, wait for success,
++   then re-run the `ci-gate` job: the gate does not re-judge by itself once it has finished.
++3. `missing`: the workflow's `pull_request.paths` matched but no run exists. Check that the workflow file parses
++   and that the PR has no merge conflict (GitHub starts no `pull_request` runs for a conflicted PR). Then close
++   and reopen the PR, or push a commit.
++4. `pending` past the deadline (40 minutes of waiting): usually queued macOS jobs. When they finish, re-run `ci-gate`.
++
++## Red main
++
++1. Freeze merges. Identify the first red commit and workflow.
++2. Infrastructure cause: re-run failed jobs (rules above).
++3. Otherwise revert that commit through a PR (`git revert`, never a force push), or push a small forward fix if it
++   is obvious and faster. The author of the change owns the follow-up.
++4. Nothing is released while `pr_status.py --require-release-ready` fails.
++
++## Hosted runner not acquired
++
++The job ends with no steps and the annotation "was not acquired by Runner of type hosted". For `ios.yml` on main,
++`ios-runner-recovery.yml` re-runs it automatically (at most 3 attempts) and then re-opens the TestFlight DEV gate.
++Elsewhere re-run failed jobs by hand. This is GitHub capacity: check githubstatus.com; do not move jobs to
++self-hosted runners because of it (RUNNER_ARCHITECTURE.md).
++
++## Secret finding
++
++1. Treat the value as compromised the moment it was pushed to this public repository, even on a branch.
++2. Rotate or revoke it at the issuer first. Ask the owner when the secret is theirs (signing keys, provider keys).
++3. Remove it from the tree. History rewriting needs the owner's decision and does not replace rotation.
++4. Read redacted output only; never paste the value into logs, issues or chat.
++5. A real false positive: a narrow entry in `.gitleaks.toml` with the reason. No path-wide or rule-wide ignores.
++
++## Migration version collision
++
++Two branches add the same Flyway version: `scripts/architecture_quality.py` fails with "Duplicate Flyway version"
++once both are in one tree, which can be only after the first one merges.
++
++1. The migration already on main keeps its number. Never edit or renumber an applied migration.
++2. The later PR renumbers its own, unapplied file to the next free version after updating from main.
++3. If the later file was already applied to DEV from a branch, do not repair history by hand: involve the
++   database workstream.
++
++## Self-hosted runner problems
++
++No workflow targets self-hosted runners today. If one is registered later: a job refused with "this runner
++refuses the job" is the hook working (RUNNER_ARCHITECTURE.md). Unhealthy or suspicious container: stop it, remove
++it with its volume, remove the runner in repository settings, rotate anything it could read.
+diff --git a/docs/ci-cd/RUNNER_ARCHITECTURE.md b/docs/ci-cd/RUNNER_ARCHITECTURE.md
+new file mode 100644
+index 00000000..073528fd
+--- /dev/null
++++ b/docs/ci-cd/RUNNER_ARCHITECTURE.md
+@@ -0,0 +1,78 @@
++# Runner architecture
++
++## Today
++
++All jobs run on GitHub-hosted runners (`ubuntu-latest`, `macos-26`). Standard hosted runners are free for public
++repositories. Nothing in this document is provisioned; any machine or cluster is a paid resource that needs the
++owner's approval, and cloud infrastructure must be Terraform-managed (architecture/standards/infrastructure-standard.md).
++
++## Trust boundary
++
++This repository is public. **Code from forks or pull requests never runs on a self-hosted runner.**
++
++| Code | Where it may run |
++|---|---|
++| Pull requests (any author, forks included) | GitHub-hosted only |
++| Push, manual and scheduled runs of `main` | Hosted; self-hosted if it is ever introduced |
++| Signing, publishing, deploying | Hosted today; if self-hosted, separate runners from ordinary builds |
++
++Controls, in order of strength:
++
++1. No workflow uses a self-hosted label; `tests/test_ci_runners.py` fails a change that introduces one. Changing
++   that test is a security review point.
++2. Repository settings (owner): require approval for workflows from all outside collaborators. A fork PR can edit
++   workflow files, including `runs-on`, so registering any runner on a public repository exposes it to such a PR
++   once approved. Prefer registering runners to a private repository or an organization runner group restricted to
++   selected workflows on `main`.
++3. `infrastructure/runners/job-started.sh` fails every job that is not push, dispatch or schedule of this
++   repository's `main`. Defence in depth, not permission to relax 1 and 2.
++
++## Linux and Android image (`infrastructure/runners/`)
++
++- Pinned Ubuntu 24.04 digest, runner tarball and Android command-line tools verified by SHA-256.
++- One job per container: `--ephemeral` or a just-in-time config; `run-ephemeral.sh` uses `run --rm`, so the
++  container and its anonymous work volume are destroyed. Nothing persists between jobs, caches included.
++- Non-root, all capabilities dropped, `no-new-privileges`, read-only root filesystem, no Docker socket, no host
++  mounts, no published ports, CPU, memory and process limits, health check on the runner process.
++- Credential: a mounted file, never an image layer, compose file or environment variable. Prefer a just-in-time
++  config (`POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig`, field `encoded_jit_config`): it serves
++  one job. A registration token expires after one hour but can register more runners within it. Jobs run as the
++  same user as the runner and can read the credential, one more reason only trusted code runs here. The script
++  deletes the file afterwards. Keep any long-lived token that mints these off the runner host.
++- `--disableupdate` (token mode) and pinning mean GitHub eventually refuses an old runner: bump the version and
++  checksums with Dependabot-like regularity (at least monthly).
++
++What does **not** work on this image, by design:
++
++- `sudo` steps (the KVM udev step of the emulator jobs, ad hoc `apt-get`): adapt the workflow before moving it.
++- Docker: Testcontainers tests, image builds and container smoke tests. Keep them hosted, or give them a separate
++  disposable VM with rootless Docker. Never mount the host socket.
++- Android emulator: add `compose.kvm.yaml` on a bare-metal or nested-virtualization Linux host with `/dev/kvm`.
++  Without KVM, x86_64 emulators are unusably slow.
++- Outbound network is not filtered by these files; restrict egress on the host network.
++
++## macOS
++
++No containers for Xcode. Use one disposable VM per job (Apple Virtualization framework, for example Tart) from a
++golden image with pinned Xcode, registered ephemeral; Apple's licence limits VMs to two per physical Mac. A
++persistent Mac is acceptable only for trusted `main` jobs with a fresh user or cleaned workspace and a temporary
++keychain per job. Signing keys never live in the image. Requires owned or rented Macs (paid).
++
++## Kubernetes
++
++For more than a few concurrent jobs: actions-runner-controller with ephemeral runner scale sets (one pod per job),
++the same image, non-root security context, no privileged pods, no hostPath, requests and limits, a network policy
++for egress, and the registration secret only in the controller's namespace. KVM needs dedicated nodes with a
++device plugin. Keep signing runners in a separate scale set and namespace.
++
++## GitLab Runner
++
++Same tiers: shared, untagged, unprotected runners for merge requests; a protected, tagged runner for protected
++branches that alone sees protected variables. Docker or Kubernetes executor with `privileged = false`
++(`infrastructure/gitlab/runner-config.example.toml`). Forked merge requests must not run in the parent project.
++
++## Verified
++
++2026-12-29, locally: both image targets build; runner 2.339.1 starts from the compose file as uid 1001 with a
++read-only root and zero capabilities; a 0600 credential is delivered and then deleted; the hook refuses a pull
++request ref. Not verified: registration against GitHub, a real job, the emulator with KVM, arm64.
+diff --git a/infrastructure/gitlab/entrypoints/android-dev-apk.sh b/infrastructure/gitlab/entrypoints/android-dev-apk.sh
+new file mode 100755
+index 00000000..097d92d2
+--- /dev/null
++++ b/infrastructure/gitlab/entrypoints/android-dev-apk.sh
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++# DEV APK of one app (debug-signed, sideload only), with checksum. Usage: android-dev-apk.sh client
++# Repository-level IDENTITY_ISSUER / HOME_SERVICES_URL override .github/dev.env, as on GitHub.
++set -euo pipefail
++cd "$(dirname "$0")/../../.."
++app=${1:?client|business|pro|control}
++case "$app" in client|business|pro|control) ;; *) echo "unknown app: $app" >&2; exit 2 ;; esac
++endpoints=$(bash .github/dev-endpoints.sh)
++while IFS='=' read -r key value; do export "$key=$value"; done <<< "$endpoints"
++cd "apps/zangar_$app"
++flutter pub get
++python3 ../../scripts/ci/retry_infra.py --attempts 3 --delay 15 -- flutter build apk --release \
++  --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" \
++  --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL"
++cd build/app/outputs/flutter-apk
++sha256sum app-release.apk | tee app-release.apk.sha256
+diff --git a/infrastructure/gitlab/entrypoints/flutter-component.sh b/infrastructure/gitlab/entrypoints/flutter-component.sh
+new file mode 100755
+index 00000000..c70622cc
+--- /dev/null
++++ b/infrastructure/gitlab/entrypoints/flutter-component.sh
+@@ -0,0 +1,10 @@
++#!/usr/bin/env bash
++# Analyze and test one Flutter app or package. Usage: flutter-component.sh apps/zangar_client
++set -euo pipefail
++cd "$(dirname "$0")/../../.."
++dir=${1:?apps/<app> or packages/<package>}
++[[ "$dir" =~ ^(apps|packages)/[a-z_]+$ ]] && [ -f "$dir/pubspec.yaml" ] || { echo "not a Flutter component: $dir" >&2; exit 2; }
++cd "$dir"
++flutter pub get
++flutter analyze --fatal-infos
++flutter test --reporter expanded
+diff --git a/infrastructure/gitlab/entrypoints/repo-checks.sh b/infrastructure/gitlab/entrypoints/repo-checks.sh
+new file mode 100755
+index 00000000..ff3a8213
+--- /dev/null
++++ b/infrastructure/gitlab/entrypoints/repo-checks.sh
+@@ -0,0 +1,14 @@
++#!/usr/bin/env bash
++# Repository-wide fast checks (architecture.yml: registry + impact). Usage: repo-checks.sh [BASE_SHA]
++# Needs python3 with PyYAML, tree-sitter, tree-sitter-java and tree-sitter-dart, and full git history.
++set -euo pipefail
++cd "$(dirname "$0")/../../.."
++base=${1:-}
++# A branch's first pipeline reports an all-zero "before" SHA; compare with main instead of skipping.
++[[ "$base" =~ ^0*$ ]] && base=$(git merge-base origin/main HEAD)
++python3 -m unittest discover -s tests
++python3 scripts/validate_registry.py
++python3 scripts/hardcode_quality.py
++python3 scripts/architecture_quality.py --base "$base"
++python3 scripts/layering_quality.py
++python3 -m scripts.complexity_quality --base "$base"
+diff --git a/infrastructure/gitlab/entrypoints/secret-scan.sh b/infrastructure/gitlab/entrypoints/secret-scan.sh
+new file mode 100755
+index 00000000..8a91870b
+--- /dev/null
++++ b/infrastructure/gitlab/entrypoints/secret-scan.sh
+@@ -0,0 +1,13 @@
++#!/usr/bin/env bash
++# Full-history gitleaks, same pinned binary as .github/workflows/secret-scan.yml (a test keeps them equal).
++set -euo pipefail
++cd "$(dirname "$0")/../../.."
++version=8.21.2
++sha=5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba
++dir=$(mktemp -d)
++trap 'rm -rf "$dir"' EXIT
++curl -fsSL --retry 3 --retry-all-errors -o "$dir/gitleaks.tar.gz" \
++  "https://github.com/gitleaks/gitleaks/releases/download/v$version/gitleaks_${version}_linux_x64.tar.gz"
++echo "$sha  $dir/gitleaks.tar.gz" | sha256sum -c -
++tar xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
++"$dir/gitleaks" detect --source . --redact --no-banner
+diff --git a/infrastructure/gitlab/entrypoints/service-component.sh b/infrastructure/gitlab/entrypoints/service-component.sh
+new file mode 100755
+index 00000000..d2acd142
+--- /dev/null
++++ b/infrastructure/gitlab/entrypoints/service-component.sh
+@@ -0,0 +1,13 @@
++#!/usr/bin/env bash
++# Test and package one backend service. Usage: service-component.sh home-services
++# Gradle services start PostgreSQL containers in their tests, so the job needs a container engine.
++set -euo pipefail
++cd "$(dirname "$0")/../../.."
++name=${1:?service name}
++[[ "$name" =~ ^[a-z-]+$ ]] && [ -d "services/$name" ] || { echo "unknown service: $name" >&2; exit 2; }
++if [ -x "services/$name/gradlew" ]; then
++  (cd "services/$name" && python3 ../../scripts/ci/retry_infra.py --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar)
++else
++  sh "services/$name/build.sh"
++  python3 scripts/smoke_service.py "$name" "services/$name/build/service.jar"
++fi
+diff --git a/infrastructure/gitlab/example.gitlab-ci.yml b/infrastructure/gitlab/example.gitlab-ci.yml
+new file mode 100644
+index 00000000..c9d26528
+--- /dev/null
++++ b/infrastructure/gitlab/example.gitlab-ci.yml
+@@ -0,0 +1,99 @@
++# EXAMPLE, not active: GitLab only reads .gitlab-ci.yml at the repository root (or the configured path).
++# Mapping and rollout phases: docs/ci-cd/GITLAB_MIGRATION.md. It covers one component of each family; before it
++# can gate merges, every component of the GitHub workflows needs its job (see the parity rules in that document).
++workflow:
++  auto_cancel:
++    on_new_commit: interruptible
++  rules:
++    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
++    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
++
++stages: [validate, component, build, gate]
++
++default:
++  interruptible: true
++  timeout: 20 minutes
++  # Only runner-side failures are retried; a failing script is never retried.
++  retry:
++    max: 2
++    when: [runner_system_failure, stuck_or_timeout_failure]
++  tags: [zangar-linux]
++
++variables:
++  GIT_DEPTH: "0"
++  # Pin these images by digest before the first real run (docs/ci-cd/GITLAB_MIGRATION.md).
++  PYTHON_IMAGE: python:3.12
++  FLUTTER_IMAGE: ghcr.io/cirruslabs/flutter:3.50.1
++  JDK_IMAGE: eclipse-temurin:21-jdk
++
++repo-checks:
++  stage: validate
++  image: $PYTHON_IMAGE
++  script:
++    - pip install PyYAML==6.0.2 tree-sitter==0.27.0 tree-sitter-java==0.23.5 tree-sitter-dart==0.1.0
++    - infrastructure/gitlab/entrypoints/repo-checks.sh "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}"
++
++secret-scan:
++  stage: validate
++  image: $PYTHON_IMAGE
++  script:
++    - infrastructure/gitlab/entrypoints/secret-scan.sh
++
++.flutter:
++  stage: component
++  image: $FLUTTER_IMAGE
++  cache:
++    key:
++      files: [$COMPONENT/pubspec.lock]
++      prefix: flutter
++    paths: [.pub-cache]
++  variables:
++    PUB_CACHE: $CI_PROJECT_DIR/.pub-cache
++  script:
++    - infrastructure/gitlab/entrypoints/flutter-component.sh "$COMPONENT"
++
++client-app:
++  extends: .flutter
++  variables:
++    COMPONENT: apps/zangar_client
++  rules:
++    - &client-changes
++      changes:
++        - apps/zangar_client/**/*
++        - packages/**/*
++        - services/home-services/api/openapi.yaml
++        - infrastructure/gitlab/**/*
++        - .gitlab-ci.yml
++
++client-dev-apk:
++  stage: build
++  image: $FLUTTER_IMAGE
++  needs: [client-app]
++  script:
++    - infrastructure/gitlab/entrypoints/android-dev-apk.sh client
++  artifacts:
++    paths:
++      - apps/zangar_client/build/app/outputs/flutter-apk/app-release.apk*
++    expire_in: 30 days
++    access: developer
++  rules:
++    - *client-changes
++
++geography:
++  stage: component
++  image: $JDK_IMAGE
++  before_script:
++    - apt-get update && apt-get install -y --no-install-recommends python3
++  script:
++    - infrastructure/gitlab/entrypoints/service-component.sh geography
++  rules:
++    - changes: [services/geography/**/*, infrastructure/gitlab/**/*, .gitlab-ci.yml]
++
++# The one job a merge requires. GitLab fails a pipeline when any non-allow_failure job fails, and "Pipelines must
++# succeed" gates the merge; this job adds an explicit, stable final check that never runs after a failure.
++ci-gate:
++  stage: gate
++  image: $PYTHON_IMAGE
++  interruptible: false
++  script:
++    - echo "all selected jobs of this pipeline succeeded"
+diff --git a/infrastructure/gitlab/runner-config.example.toml b/infrastructure/gitlab/runner-config.example.toml
+new file mode 100644
+index 00000000..e9d5b52a
+--- /dev/null
++++ b/infrastructure/gitlab/runner-config.example.toml
+@@ -0,0 +1,18 @@
++# GitLab Runner for trusted pipelines. Register with a runner authentication token; never commit the result.
++concurrent = 2
++
++[[runners]]
++  name = "zangar-linux"
++  url = "https://gitlab.example.invalid"
++  token = "SET-ON-THE-HOST-ONLY"
++  executor = "docker"
++  # Tags, "protected" and "run untagged: no" are set on the runner in GitLab, not here.
++  [runners.docker]
++    image = "ubuntu:24.04"
++    privileged = false
++    cap_drop = ["ALL"]
++    security_opt = ["no-new-privileges:true"]
++    volumes = ["/cache"]
++    pull_policy = ["always"]
++    cpus = "4"
++    memory = "8g"
+diff --git a/infrastructure/runners/Dockerfile b/infrastructure/runners/Dockerfile
+new file mode 100644
+index 00000000..10d183c4
+--- /dev/null
++++ b/infrastructure/runners/Dockerfile
+@@ -0,0 +1,47 @@
++# Ephemeral self-hosted GitHub Actions runner for TRUSTED jobs only (read docs/ci-cd/RUNNER_ARCHITECTURE.md first).
++# Nothing here is provisioned or registered by this repository.
++#   docker build -f infrastructure/runners/Dockerfile --target linux   -t zangar-runner:linux   infrastructure/runners
++#   docker build -f infrastructure/runners/Dockerfile --target android -t zangar-runner:android infrastructure/runners
++# Bump RUNNER_VERSION together with both checksums (`sha256sum` of the release tarballs).
++FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS linux
++ARG TARGETARCH=amd64
++ARG RUNNER_VERSION=2.339.1
++ARG RUNNER_SHA256_X64=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
++ARG RUNNER_SHA256_ARM64=e281e58381a03c67a5f4387b0323ac57c879e24872a46e14570b1ef0690f49d0
++ENV DEBIAN_FRONTEND=noninteractive
++RUN set -eu; \
++    apt-get update; \
++    apt-get install -y --no-install-recommends ca-certificates curl git jq unzip xz-utils zip procps python3 python3-venv; \
++    case "$TARGETARCH" in amd64) arch=x64; sha="$RUNNER_SHA256_X64" ;; arm64) arch=arm64; sha="$RUNNER_SHA256_ARM64" ;; *) exit 1 ;; esac; \
++    curl -fsSL --retry 3 -o /tmp/runner.tgz "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-${arch}-${RUNNER_VERSION}.tar.gz"; \
++    echo "${sha}  /tmp/runner.tgz" | sha256sum -c -; \
++    mkdir -p /opt/actions-runner; tar -xzf /tmp/runner.tgz -C /opt/actions-runner; rm /tmp/runner.tgz; \
++    /opt/actions-runner/bin/installdependencies.sh; \
++    rm -rf /var/lib/apt/lists/*; \
++    useradd --create-home --uid 1001 --shell /bin/bash runner; \
++    install -d -o runner -g runner /runner
++COPY --chmod=0755 entrypoint.sh job-started.sh healthcheck.sh /usr/local/bin/
++# The hook runs before the first step of every job and fails untrusted ones.
++ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/bin/job-started.sh \
++    HOME=/runner/home \
++    RUNNER_TOOL_CACHE=/runner/_tool
++USER runner
++WORKDIR /runner
++HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["/usr/local/bin/healthcheck.sh"]
++ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
++
++FROM linux AS android
++ARG CMDLINE_TOOLS=17093898
++ARG CMDLINE_TOOLS_SHA256=c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3
++USER root
++ENV ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk
++RUN set -eu; \
++    apt-get update; \
++    apt-get install -y --no-install-recommends openjdk-21-jdk-headless libgl1 libpulse0; \
++    curl -fsSL --retry 3 -o /tmp/clt.zip "https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS}_latest.zip"; \
++    echo "${CMDLINE_TOOLS_SHA256}  /tmp/clt.zip" | sha256sum -c -; \
++    mkdir -p "$ANDROID_HOME/cmdline-tools"; unzip -q /tmp/clt.zip -d "$ANDROID_HOME/cmdline-tools"; \
++    mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"; rm /tmp/clt.zip; \
++    chown -R runner:runner "$ANDROID_HOME"; \
++    rm -rf /var/lib/apt/lists/*
++USER runner
+diff --git a/infrastructure/runners/README.md b/infrastructure/runners/README.md
+new file mode 100644
+index 00000000..f68f3729
+--- /dev/null
++++ b/infrastructure/runners/README.md
+@@ -0,0 +1,10 @@
++# Self-hosted runners (templates, nothing provisioned)
++
++Read `docs/ci-cd/RUNNER_ARCHITECTURE.md` before using any file here. In short: this repository is public, so
++untrusted (fork or pull request) code never runs on these runners, and no workflow targets them today.
++
++```
++export RUNNER_REPOSITORY=OWNER/REPO
++umask 077; printf %s "$JIT_CONFIG" > "$HOME/runner.cred"   # just-in-time config, single use
++infrastructure/runners/run-ephemeral.sh linux "$HOME/runner.cred"
++```
+diff --git a/infrastructure/runners/compose.kvm.yaml b/infrastructure/runners/compose.kvm.yaml
+new file mode 100644
+index 00000000..e040f483
+--- /dev/null
++++ b/infrastructure/runners/compose.kvm.yaml
+@@ -0,0 +1,5 @@
++# Android emulator: adds the KVM device only. Needs a Linux host with /dev/kvm; KVM_GID=$(stat -c %g /dev/kvm).
++services:
++  android:
++    devices: ['/dev/kvm:/dev/kvm']
++    group_add: ['${KVM_GID:?run: export KVM_GID=$(stat -c %g /dev/kvm)}']
+diff --git a/infrastructure/runners/compose.yaml b/infrastructure/runners/compose.yaml
+new file mode 100644
+index 00000000..247eadeb
+--- /dev/null
++++ b/infrastructure/runners/compose.yaml
+@@ -0,0 +1,37 @@
++# One-shot runners: start with run-ephemeral.sh (`docker compose run --rm`), which removes the container and its
++# anonymous volume, so no workspace, cache or credential survives a job. No ports, no host mounts, no Docker socket.
++x-runner: &runner
++  environment:
++    RUNNER_REPOSITORY: ${RUNNER_REPOSITORY:?set OWNER/REPO}
++    RUNNER_CREDENTIAL_KIND: ${RUNNER_CREDENTIAL_KIND:-jit}
++    RUNNER_LABELS: ${RUNNER_LABELS:-zangar-trusted}
++  secrets: [runner_credential]
++  init: true
++  read_only: true
++  volumes: [/runner]
++  tmpfs: ['/tmp:exec,mode=1777']
++  cap_drop: [ALL]
++  security_opt: ['no-new-privileges:true']
++  pids_limit: 4096
++  restart: 'no'
++  logging:
++    driver: json-file
++    options: {max-size: 20m, max-file: '3'}
++
++services:
++  linux:
++    <<: *runner
++    build: {context: ., target: linux}
++    image: zangar-runner:linux
++    cpus: 4
++    mem_limit: 8g
++  android:
++    <<: *runner
++    build: {context: ., target: android}
++    image: zangar-runner:android
++    cpus: 4
++    mem_limit: 14g
++
++secrets:
++  runner_credential:
++    file: ${RUNNER_CREDENTIAL_FILE:?path to the credential file, outside the repository}
+diff --git a/infrastructure/runners/entrypoint.sh b/infrastructure/runners/entrypoint.sh
+new file mode 100755
+index 00000000..35879d0d
+--- /dev/null
++++ b/infrastructure/runners/entrypoint.sh
+@@ -0,0 +1,29 @@
++#!/usr/bin/env bash
++# One container, one job. The single credential is read from a mounted file, never from the image or the environment.
++#   /run/secrets/runner_credential   a just-in-time config (RUNNER_CREDENTIAL_KIND=jit, preferred, single use)
++#                                    or a registration token (RUNNER_CREDENTIAL_KIND=token, expires in one hour)
++set -euo pipefail
++die() { echo "entrypoint: $*" >&2; exit 1; }
++
++dist=${RUNNER_DIST:-/opt/actions-runner}
++work=${RUNNER_DIR:-/runner}
++file=${RUNNER_CREDENTIAL_FILE:-/run/secrets/runner_credential}
++
++[ "$(id -u)" -ne 0 ] || die "refusing to run as root"
++[ ! -S "${RUNNER_DOCKER_SOCKET:-/var/run/docker.sock}" ] || die "refusing to run with the host Docker socket mounted"
++[[ "${RUNNER_REPOSITORY:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "RUNNER_REPOSITORY must be OWNER/REPO"
++[ -s "$file" ] || die "credential file is missing or empty"
++[ -z "$(ls -A "$work" 2>/dev/null)" ] || die "$work is not empty: start a new container for every job"
++
++mkdir -p "$work/home" "$work/_work"
++cp -a "$dist/." "$work/"
++cd "$work"
++case "${RUNNER_CREDENTIAL_KIND:-jit}" in
++  jit) exec ./run.sh --jitconfig "$(cat "$file")" ;;
++  token)
++    ./config.sh --unattended --ephemeral --disableupdate \
++      --url "https://github.com/$RUNNER_REPOSITORY" --token "$(cat "$file")" \
++      --name "${RUNNER_NAME:-zangar-$(hostname)}" --labels "${RUNNER_LABELS:-zangar-trusted}" --work "$work/_work"
++    exec ./run.sh ;;
++  *) die "RUNNER_CREDENTIAL_KIND must be jit or token" ;;
++esac
+diff --git a/infrastructure/runners/healthcheck.sh b/infrastructure/runners/healthcheck.sh
+new file mode 100755
+index 00000000..9a49394d
+--- /dev/null
++++ b/infrastructure/runners/healthcheck.sh
+@@ -0,0 +1,3 @@
++#!/bin/sh
++# Healthy while the runner listener (idle) or a job worker is alive.
++pgrep -f 'Runner\.(Listener|Worker)' >/dev/null
+diff --git a/infrastructure/runners/job-started.sh b/infrastructure/runners/job-started.sh
+new file mode 100755
+index 00000000..1f47c365
+--- /dev/null
++++ b/infrastructure/runners/job-started.sh
+@@ -0,0 +1,12 @@
++#!/usr/bin/env bash
++# ACTIONS_RUNNER_HOOK_JOB_STARTED: allow-list of what may execute here. A non-zero exit fails the job before any step.
++# Second line of defence only; the first is that no workflow of this public repository targets self-hosted runners.
++set -euo pipefail
++deny() { echo "::error::this runner refuses the job: $*"; exit 1; }
++[ -n "${RUNNER_REPOSITORY:-}" ] || deny "RUNNER_REPOSITORY is not set"
++[ "${GITHUB_REPOSITORY:-}" = "$RUNNER_REPOSITORY" ] || deny "repository ${GITHUB_REPOSITORY:-unknown}"
++[ "${GITHUB_REF:-}" = refs/heads/main ] || deny "ref ${GITHUB_REF:-unknown} is not main"
++case "${GITHUB_EVENT_NAME:-}" in
++  push|workflow_dispatch|schedule) ;;
++  *) deny "event ${GITHUB_EVENT_NAME:-unknown} (pull requests and their follow-ups carry untrusted code)" ;;
++esac
+diff --git a/infrastructure/runners/run-ephemeral.sh b/infrastructure/runners/run-ephemeral.sh
+new file mode 100755
+index 00000000..eea09c23
+--- /dev/null
++++ b/infrastructure/runners/run-ephemeral.sh
+@@ -0,0 +1,19 @@
++#!/usr/bin/env bash
++# Runs exactly one job, then destroys the container. Usage: run-ephemeral.sh linux|android /path/to/credential
++# The credential file is deleted afterwards: obtain a new one for the next job (never store a long-lived token here).
++set -euo pipefail
++here=$(cd "$(dirname "$0")" && pwd)
++service=${1:?linux or android}
++credential=$(realpath -e "${2:?credential file}")
++: "${RUNNER_REPOSITORY:?OWNER/REPO}"
++case "$service" in linux|android) ;; *) echo "unknown service $service" >&2; exit 2 ;; esac
++case "$credential" in "$(realpath "$here/../..")"/*) echo "keep the credential outside the repository" >&2; exit 2 ;; esac
++files=(-f "$here/compose.yaml")
++[ "$service" = android ] && [ -e /dev/kvm ] && files+=(-f "$here/compose.kvm.yaml") && export KVM_GID="${KVM_GID:-$(stat -c %g /dev/kvm)}"
++# Compose mounts the file with its host owner and mode, and the container user is a different uid: hand it a
++# world-readable copy inside a private (0700) directory, and remove both copies when the job ends.
++private=$(mktemp -d)
++trap 'rm -rf "$private" "$credential"' EXIT
++install -m 0444 "$credential" "$private/runner_credential"
++export RUNNER_CREDENTIAL_FILE="$private/runner_credential"
++docker compose "${files[@]}" run --rm -T "$service"
+diff --git a/scripts/ci/pr_status.py b/scripts/ci/pr_status.py
+new file mode 100644
+index 00000000..ee172c5d
+--- /dev/null
++++ b/scripts/ci/pr_status.py
+@@ -0,0 +1,365 @@
++#!/usr/bin/env python3
++"""Read-only report on every open PR, and release readiness. Never merges, pushes or comments.
++
++  python3 scripts/ci/pr_status.py --repo OWNER/REPO [--json] [--require-release-ready] [--no-fetch]
++
++Needs `gh` (REST only; GET requests only) and git >= 2.38 (`merge-tree --write-tree`). The only local writes are
++fetched objects and unreferenced simulation commits, which `git gc` removes. Anything that cannot be read is
++reported as unknown and counts against readiness (fail closed). Procedure: docs/ci-cd/PR_MANAGEMENT.md.
++"""
++import argparse
++import itertools
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
++from scripts import required_ci_workflows as required_ci  # noqa: E402
++from scripts.ios import green_main  # noqa: E402
++
++APPS = ("client", "business", "pro", "control")
++PASSING = {"success", "skipped", "neutral"}
++RULESET = Path(__file__).resolve().parents[2] / ".github/rulesets/main.json"
++# Every workstream appends to these; a conflict only here is a text merge, not a design conflict.
++HANDOFF_FILES = {"NEXT_TASK.md"}
++
++
++class Unknown(Exception):
++    """GitHub could not answer; never treat this as good news."""
++
++
++def gh_get(path, key=None):
++    """GET one REST path, all pages. `key` selects the list inside an object response."""
++    cmd = ["gh", "api", "-X", "GET", path, "--paginate", "--slurp"]
++    done = subprocess.run(cmd, capture_output=True, text=True)
++    if done.returncode:
++        raise Unknown(f"{path}: {(done.stderr or done.stdout).strip()[:200]}")
++    pages = json.loads(done.stdout or "[]")
++    if key:
++        return [item for page in pages for item in page.get(key, [])]
++    if pages and isinstance(pages[0], list):
++        return [item for page in pages for item in page]
++    return pages[0] if pages else []
++
++
++class Git:
++    def __init__(self, directory="."):
++        self.directory = str(directory)
++
++    def run(self, *args, check=True, env=None):
++        done = subprocess.run(["git", "-C", self.directory, *args], capture_output=True, text=True, env=env)
++        if check and done.returncode:
++            raise Unknown(f"git {' '.join(args)}: {done.stderr.strip()[:200]}")
++        return done
++
++    def merge(self, base, head):
++        """-> (tree, conflicted files). Touches neither the index nor the work tree."""
++        done = self.run("merge-tree", "--write-tree", "--name-only", "--no-messages", base, head, check=False)
++        if done.returncode not in (0, 1):
++            raise Unknown(f"git merge-tree {base} {head}: {done.stderr.strip()[:200]}")
++        lines = done.stdout.splitlines()
++        return lines[0], sorted(set(filter(None, lines[1:])))
++
++    def squash(self, base, tree):
++        """An unreferenced commit standing for main after a squash merge."""
++        env = {**os.environ, "GIT_AUTHOR_NAME": "simulation", "GIT_AUTHOR_EMAIL": "simulation@invalid",
++               "GIT_COMMITTER_NAME": "simulation", "GIT_COMMITTER_EMAIL": "simulation@invalid"}
++        return self.run("commit-tree", tree, "-p", base, "-m", "merge simulation", env=env).stdout.strip()
++
++    def behind(self, head, main):
++        return int(self.run("rev-list", "--count", f"{head}..{main}").stdout)
++
++    def files(self, main, head):
++        out = self.run("diff", "--name-only", "--no-renames", "-z", f"{main}...{head}").stdout
++        return sorted(filter(None, out.split("\0")))
++
++    def contains(self, head, other):
++        return self.run("merge-base", "--is-ancestor", other, head, check=False).returncode == 0
++
++    def fetch(self, numbers):
++        self.run("fetch", "--quiet", "--no-tags", "origin", "main", *[f"pull/{n}/head" for n in numbers])
++
++
++def latest_checks(runs):
++    """One result per (check suite, name): a re-run replaces the earlier attempt, other workflows do not."""
++    latest = {}
++    for run in runs:
++        key = ((run.get("check_suite") or {}).get("id"), run["name"])
++        if key not in latest or run["id"] > latest[key]["id"]:
++            latest[key] = run
++    return list(latest.values())
++
++
++def judge_checks(runs, head_sha, required):
++    runs = latest_checks(runs)
++    current = [r for r in runs if r["head_sha"] == head_sha]
++    names = {r["name"] for r in current}
++    return {
++        "stale": sorted({r["name"] for r in runs if r["head_sha"] != head_sha}),
++        "failing": sorted({r["name"] for r in current if r["status"] == "completed" and r["conclusion"] not in PASSING}),
++        "pending": sorted({r["name"] for r in current if r["status"] != "completed"}),
++        "missing_required": sorted(set(required) - names),
++    }
++
++
++def required_checks(path=RULESET):
++    try:
++        rules = json.loads(Path(path).read_text())["rules"]
++        found = [c["context"] for r in rules if r["type"] == "required_status_checks"
++                 for c in r["parameters"]["required_status_checks"]]
++    except (OSError, KeyError, ValueError) as error:
++        raise Unknown(f"cannot read required checks from {path}: {error}") from error
++    if not found:
++        raise Unknown(f"{path} declares no required checks")
++    return found
++
++
++def dependencies(git, prs):
++    """{number: [numbers that must merge first]}: stacked base branch, or a head that contains another head."""
++    found = {}
++    for pr in prs:
++        found[pr["number"]] = sorted(
++            other["number"] for other in prs if other is not pr and
++            (pr["base"]["ref"] == other["head"]["ref"] or git.contains(pr["head"]["sha"], other["head"]["sha"])))
++    return found
++
++
++def pairwise(git, main, entries):
++    """Shared files and textual conflicts between every pair, each as if the first had squash-merged."""
++    pairs = []
++    for a, b in itertools.combinations(entries, 2):
++        shared = sorted(set(a["files"]) & set(b["files"]))
++        conflicts = []
++        if not a["conflicts"] and not b["conflicts"]:
++            tree, _ = git.merge(main, a["head"])
++            _, conflicts = git.merge(git.squash(main, tree), b["head"])
++        if shared or conflicts:
++            pairs.append({"prs": [a["number"], b["number"]], "files": shared, "conflicts": conflicts})
++    return pairs
++
++
++def merge_order(git, main, entries, pairs):
++    """Greedy simulation. Ready PRs first, then those colliding with fewest others, then smallest. A PR whose only
++    conflicts are handoff files is placed after the clean ones and marked. Returns (order, blocked, notes)."""
++    collisions = {e["number"]: sum(bool(set(p["conflicts"]) - HANDOFF_FILES)
++                                   for p in pairs if e["number"] in p["prs"]) for e in entries}
++    waiting = sorted(entries, key=lambda e: (e["draft"], not e["ready"], collisions[e["number"]],
++                                             len(e["files"]), e["number"]))
++    order, merged, tip, notes = [], set(), main, {}
++    while waiting:
++        for allowed, entry in itertools.product((set(), HANDOFF_FILES), waiting):
++            if set(entry["depends_on"]) - merged:
++                continue
++            tree, conflicts = git.merge(tip, entry["head"])
++            if set(conflicts) - allowed:
++                continue
++            if conflicts:
++                notes[entry["number"]] = f"update from main and resolve {', '.join(conflicts)} first"
++            tip = git.squash(tip, tree)
++            order.append(entry["number"])
++            merged.add(entry["number"])
++            waiting.remove(entry)
++            break
++        else:
++            break
++    blocked = {}
++    for entry in waiting:
++        unmet = sorted(set(entry["depends_on"]) - merged)
++        conflicts = git.merge(tip, entry["head"])[1]
++        blocked[entry["number"]] = (f"waits for {unmet}" if unmet else
++                                    f"needs conflict resolution: {', '.join(conflicts[:5])}")
++    return order, blocked, notes
++
++
++def pr_entry(git, get, repo, pr, main, required):
++    number, head = pr["number"], pr["head"]["sha"]
++    entry = {"number": number, "title": pr["title"], "draft": pr["draft"], "head": head, "errors": [],
++             "fork": (pr["head"].get("repo") or {}).get("full_name") != repo,
++             "behind": git.behind(head, main), "files": git.files(main, head),
++             "conflicts": git.merge(main, head)[1], "unresolved_threads": None,
++             "stale": [], "failing": [], "pending": [], "missing_required": list(required)}
++    try:
++        entry.update(judge_checks(get(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check_runs"),
++                                  head, required))
++    except Unknown as error:
++        entry["errors"].append(str(error))
++    try:
++        threads = get(f"repos/{repo}/pulls/{number}/ccr/review_threads")
++        entry["unresolved_threads"] = sorted({t["path"] for t in threads if not t["resolved"]})
++        entry["unresolved_count"] = sum(not t["resolved"] for t in threads)
++    except Unknown as error:
++        entry["errors"].append(str(error))
++    entry["ready"] = not any(entry.get(key) for key in (
++        "draft", "fork", "conflicts", "behind", "errors", "stale", "failing", "pending", "missing_required",
++        "unresolved_count"))
++    return entry
++
++
++def merge_queue(get, repo):
++    """GitHub offers merge queues only to organization-owned repositories (public, or private on Enterprise Cloud)."""
++    info = get(f"repos/{repo}")
++    owner = info["owner"]["type"]
++    if owner != "Organization":
++        return {"available": False, "reason": f"owner type is {owner}; merge queue needs an organization-owned repository"}
++    if info["private"]:
++        return {"available": None, "reason": "private organization repository: available only on Enterprise Cloud"}
++    return {"available": True, "reason": "public organization repository"}
++
++
++def enforced_checks(get, repo):
++    rules = get(f"repos/{repo}/rules/branches/main")
++    return sorted(c["context"] for r in rules if r["type"] == "required_status_checks"
++                  for c in r["parameters"]["required_status_checks"])
++
++
++def main_is_green(get, repo, sha, workflows):
++    """green_main's judgement of one commit, evaluated once. architecture and secret scan must have run; every
++    other push workflow must have succeeded if it ran."""
++    required = ["architecture.yml", "secret-scan.yml"]
++    optional = []
++    for name, workflow in sorted(workflows.items()):
++        on = workflow.get(True, workflow.get("on"))
++        if name not in required and isinstance(on, dict) and "push" in on:
++            optional.append(name)
++
++    def fetch(_repo, workflow, at=None):
++        return get(f"repos/{repo}/actions/workflows/{workflow}/runs?event=push&branch=main&per_page=30"
++                   f"&head_sha={at}", "workflow_runs")
++
++    ok, states = green_main.wait(repo, sha, required, optional, [], timeout=0, grace=0, fetch=fetch)
++    return ok, {name: state for name, state in states.items() if state != "success"}
++
++
++def apks_at(get, repo, sha):
++    """The owner's rule: each app's DEV APK is built from exactly this main commit."""
++    result = {}
++    for app in APPS:
++        runs = get(f"repos/{repo}/actions/workflows/{app}-app.yml/runs?branch=main&head_sha={sha}&per_page=30",
++                   "workflow_runs")
++        runs = [r for r in runs if r["head_sha"] == sha and r["event"] in ("push", "workflow_dispatch")]
++        good = [r for r in runs if r["status"] == "completed" and r["conclusion"] == "success"]
++        if not good:
++            result[app] = f"no successful run at this commit ({green_main.state(runs)})"
++            continue
++        run = max(good, key=lambda r: r["run_number"])
++        name = f"zangar-{app}-dev-apk"
++        artifacts = get(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100", "artifacts")
++        usable = any(a["name"] == name and not a["expired"] for a in artifacts)
++        result[app] = f"ok run {run['id']}" if usable else f"run {run['id']} has no unexpired {name}"
++    return result
++
++
++def readiness(get, repo, sha, open_count, workflows):
++    report = {"sha": sha, "open_prs": open_count, "blockers": []}
++    if open_count:
++        report["blockers"].append(f"{open_count} open PR(s)")
++    try:
++        green, report["not_green"] = main_is_green(get, repo, sha, workflows)
++        if not green:
++            report["blockers"].append("main is not green at this commit")
++    except Unknown as error:
++        report["blockers"].append(f"main status unknown: {error}")
++    try:
++        report["apks"] = apks_at(get, repo, sha)
++        missing = [app for app, state in report["apks"].items() if not state.startswith("ok ")]
++        if missing:
++            report["blockers"].append(f"APKs not built from this commit: {', '.join(missing)}")
++    except Unknown as error:
++        report["blockers"].append(f"APKs unknown: {error}")
++    report["ready"] = not report["blockers"]
++    return report
++
++
++def collect(repo, git, get=gh_get, fetch=True, workflows=None):
++    prs = get(f"repos/{repo}/pulls?state=open&per_page=100")
++    if fetch:
++        git.fetch([p["number"] for p in prs])
++    main = get(f"repos/{repo}/commits/main")["sha"]
++    required = required_checks()
++    entries = [pr_entry(git, get, repo, pr, main, required) for pr in sorted(prs, key=lambda p: p["number"])]
++    depends = dependencies(git, prs)
++    for entry in entries:
++        entry["depends_on"] = depends[entry["number"]]
++    pairs = pairwise(git, main, entries)
++    order, blocked, notes = merge_order(git, main, entries, pairs)
++    report = {"repo": repo, "main": main, "required_checks": required, "prs": entries, "pairs": pairs,
++              "merge_order": order, "blocked": blocked, "merge_notes": notes,
++              "release": readiness(get, repo, main, len(prs),
++                                   required_ci.load_workflows() if workflows is None else workflows)}
++    for key, probe in (("merge_queue", merge_queue), ("enforced_checks", enforced_checks)):
++        try:
++            report[key] = probe(get, repo)
++        except Unknown as error:
++            report[key] = {"available": None, "reason": str(error)} if key == "merge_queue" else None
++    return report
++
++
++def render(report):
++    out = [f"# PR status: {report['repo']} (main {report['main'][:8]})", ""]
++    queue = report["merge_queue"]
++    state = {True: "available", False: "not available", None: "unknown"}[queue["available"]]
++    out.append(f"Merge queue: {state} ({queue['reason']}).")
++    enforced = report["enforced_checks"]
++    if enforced is None:
++        out.append("Branch rules on main: unknown.")
++    else:
++        unenforced = sorted(set(report["required_checks"]) - set(enforced))
++        if unenforced:
++            out.append(f"WARNING: GitHub does not enforce these required checks on main: {', '.join(unenforced)}. "
++                       "Only the merge procedure protects main.")
++    for pr in report["prs"]:
++        flags = [f"behind main by {pr['behind']}"] if pr["behind"] else ["up to date"]
++        flags += ["draft"] if pr["draft"] else []
++        flags += ["FORK (never run on self-hosted runners)"] if pr["fork"] else []
++        out += ["", f"## #{pr['number']} {pr['title']}",
++                f"head {pr['head'][:8]}; {'; '.join(flags)}; {len(pr['files'])} files; "
++                f"{'READY' if pr['ready'] else 'not ready'}"]
++        for key, label in (("conflicts", "conflicts with main"), ("failing", "failing"), ("pending", "pending"),
++                           ("missing_required", "required check missing on head"), ("stale", "checks from another SHA"),
++                           ("errors", "unknown")):
++            if pr[key]:
++                out.append(f"- {label}: {', '.join(pr[key][:8])}{' ...' if len(pr[key]) > 8 else ''}")
++        if pr["unresolved_threads"]:
++            out.append(f"- {pr['unresolved_count']} unresolved review thread(s): {', '.join(pr['unresolved_threads'])}")
++        if pr["depends_on"]:
++            out.append(f"- depends on: {pr['depends_on']}")
++    out += ["", "## Pairwise overlaps"]
++    for pair in report["pairs"]:
++        a, b = pair["prs"]
++        text = f"- #{a} / #{b}: {len(pair['files'])} shared file(s)"
++        if pair["conflicts"]:
++            text += f"; CONFLICT: {', '.join(pair['conflicts'][:6])}{' ...' if len(pair['conflicts']) > 6 else ''}"
++        out.append(text)
++    out += ["" if report["pairs"] else "none", "## Suggested merge order (simulated squash merges)",
++            " -> ".join(f"#{n}" for n in report["merge_order"]) or "none"]
++    out += [f"- #{n}: {reason}" for n, reason in sorted([*report["merge_notes"].items(), *report["blocked"].items()])]
++    release = report["release"]
++    out += ["", "## Release readiness (APK rule)", f"{'READY' if release['ready'] else 'NOT READY'} at {release['sha']}"]
++    out += [f"- {b}" for b in release["blockers"]]
++    out += [f"- {name}: {state}" for name, state in release.get("not_green", {}).items()]
++    out += [f"- apk {app}: {state}" for app, state in release.get("apks", {}).items()]
++    return "\n".join(out) + "\n"
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"), required=False)
++    parser.add_argument("--json", action="store_true")
++    parser.add_argument("--no-fetch", action="store_true", help="PR heads are already in the local object store")
++    parser.add_argument("--require-release-ready", action="store_true", help="exit 1 unless a release is allowed")
++    args = parser.parse_args(argv)
++    if not args.repo:
++        parser.error("--repo is required")
++    try:
++        report = collect(args.repo, Git(), fetch=not args.no_fetch)
++    except Unknown as error:
++        print(f"::error::{error}", file=sys.stderr)
++        return 2
++    print(json.dumps(report, indent=2) if args.json else render(report), end="")
++    return 1 if args.require_release_ready and not report["release"]["ready"] else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_ci_gitlab.py b/tests/test_ci_gitlab.py
+new file mode 100644
+index 00000000..69af7b12
+--- /dev/null
++++ b/tests/test_ci_gitlab.py
+@@ -0,0 +1,83 @@
++"""The GitLab example must stay inactive, self-consistent and in step with the GitHub workflows."""
++import os
++import re
++import subprocess
++import unittest
++from pathlib import Path
++
++import yaml
++
++ROOT = Path("infrastructure/gitlab")
++TEMPLATE = ROOT / "example.gitlab-ci.yml"
++RESERVED = {"workflow", "stages", "default", "variables", "include"}
++
++
++def read(path):
++    return Path(path).read_text()
++
++
++class TemplateTest(unittest.TestCase):
++    def setUp(self):
++        self.config = yaml.safe_load(read(TEMPLATE))
++        self.jobs = {k: v for k, v in self.config.items() if k not in RESERVED and not k.startswith(".")}
++
++    def test_nothing_is_switched_on(self):
++        self.assertFalse(Path(".gitlab-ci.yml").exists())
++
++    def test_jobs_stages_needs_and_extends_are_consistent(self):
++        stages = self.config["stages"]
++        self.assertEqual("gate", stages[-1])
++        for name, job in self.jobs.items():
++            merged = {**self.config.get(job.get("extends"), {}), **job}
++            self.assertIn(merged["stage"], stages, name)
++            self.assertTrue(merged["script"], name)
++            for need in merged.get("needs", []):
++                self.assertIn(need, self.jobs, name)
++
++    def test_gate_cannot_be_bypassed_and_failures_are_not_hidden(self):
++        gate = self.jobs["ci-gate"]
++        self.assertEqual("gate", gate["stage"])
++        for key in ("allow_failure", "rules", "needs", "when"):
++            self.assertNotIn(key, gate)
++        self.assertFalse(any("allow_failure" in job for job in self.jobs.values()))
++        self.assertNotIn("script_failure", self.config["default"]["retry"]["when"])
++
++    def test_every_referenced_entrypoint_exists_and_is_executable(self):
++        referenced = set(re.findall(r"infrastructure/gitlab/entrypoints/[\w-]+\.sh", read(TEMPLATE)))
++        self.assertEqual({str(p) for p in (ROOT / "entrypoints").glob("*.sh")}, referenced)
++        for path in referenced:
++            self.assertTrue(os.access(path, os.X_OK), path)
++            subprocess.run(["bash", "-n", path], check=True)
++
++    def test_components_exist(self):
++        for name, job in self.jobs.items():
++            component = job.get("variables", {}).get("COMPONENT")
++            if component:
++                self.assertTrue(Path(component, "pubspec.yaml").is_file(), name)
++
++
++class ParityTest(unittest.TestCase):
++    def test_gitleaks_pin_matches_the_github_workflow(self):
++        workflow, script = read(".github/workflows/secret-scan.yml"), read(ROOT / "entrypoints/secret-scan.sh")
++        version = re.search(r"download/v([\d.]+)/", workflow).group(1)
++        sha = re.search(r'echo "([0-9a-f]{64})  gitleaks', workflow).group(1)
++        self.assertIn(f"version={version}\n", script)
++        self.assertIn(f"sha={sha}\n", script)
++
++    def test_tool_versions_match_the_github_workflows(self):
++        template = read(TEMPLATE)
++        flutter = re.search(r"FLUTTER_VERSION: '([\d.]+)'", read(".github/workflows/client-app.yml")).group(1)
++        self.assertIn(f"flutter:{flutter}", template)
++        for package in re.findall(r"(?:PyYAML|tree-sitter[\w-]*)==[\d.]+",
++                                  read(".github/workflows/architecture.yml")):
++            self.assertIn(package, template)
++
++    def test_entrypoints_reject_unknown_components(self):
++        for script, argument in (("flutter-component.sh", "../etc"), ("service-component.sh", "nope"),
++                                 ("android-dev-apk.sh", "nope")):
++            done = subprocess.run([str(ROOT / "entrypoints" / script), argument], capture_output=True, text=True)
++            self.assertEqual(2, done.returncode, script)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_ci_pr_status.py b/tests/test_ci_pr_status.py
+new file mode 100644
+index 00000000..3a9f9650
+--- /dev/null
++++ b/tests/test_ci_pr_status.py
+@@ -0,0 +1,202 @@
++"""PR report and release readiness: real git merges in a temporary repository, fake GitHub. No network."""
++import os
++import re
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++from scripts.ci import pr_status as ps
++
++REPO = "owner/repo"
++ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
++       "GIT_AUTHOR_EMAIL": "t@invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@invalid"}
++
++
++class Repo:
++    """main has a.txt and NEXT_TASK.md; branches are created from any ref."""
++
++    def __init__(self, directory):
++        self.path = Path(directory)
++        self.git("init", "-q", "-b", "main")
++        self.commit({"a.txt": "base\n", "NEXT_TASK.md": "base\n"})
++
++    def git(self, *args):
++        return subprocess.run(["git", "-C", str(self.path), *args], capture_output=True, text=True,
++                              check=True).stdout.strip()
++
++    def commit(self, files):
++        for name, text in files.items():
++            (self.path / name).write_text(text)
++        self.git("add", "-A")
++        self.git("commit", "-qm", "change")
++        return self.git("rev-parse", "HEAD")
++
++    def branch(self, name, files, start="main"):
++        self.git("checkout", "-qb", name, start)
++        sha = self.commit(files)
++        self.git("checkout", "-q", "main")
++        return sha
++
++
++def pr(number, sha, ref, base="main", draft=False, fork=False):
++    return {"number": number, "title": f"PR {number}", "draft": draft, "base": {"ref": base},
++            "head": {"sha": sha, "ref": ref, "repo": {"full_name": "evil/fork" if fork else REPO}}}
++
++
++def check(name, sha, conclusion="success", status="completed", ident=1, suite=1):
++    return {"name": name, "head_sha": sha, "status": status, "conclusion": conclusion, "id": ident,
++            "check_suite": {"id": suite}}
++
++
++class GitHub:
++    def __init__(self, main, prs, checks=None, threads=None, owner="User", app_conclusion="success",
++                 artifacts=True, push_conclusion="success"):
++        self.main, self.prs, self.checks, self.threads = main, prs, checks or {}, threads or {}
++        self.owner, self.app_conclusion = owner, app_conclusion
++        self.artifacts, self.push_conclusion = artifacts, push_conclusion
++        self.paths = []
++
++    def __call__(self, path, key=None):
++        self.paths.append(path)
++        route = path.split("?")[0].removeprefix(f"repos/{REPO}").strip("/")
++        if route == "":
++            return {"owner": {"type": self.owner}, "private": False}
++        if route == "pulls":
++            return self.prs
++        if route == "commits/main":
++            return {"sha": self.main}
++        if route.endswith("/check-runs"):
++            return self.checks.get(route.split("/")[1], [])
++        if route.endswith("/review_threads"):
++            answer = self.threads.get(int(route.split("/")[1]), [])
++            if isinstance(answer, Exception):
++                raise answer
++            return answer
++        if route == "rules/branches/main":
++            return []
++        if route.endswith("/artifacts"):
++            app = {"1": "client", "2": "business", "3": "pro", "4": "control"}[route.split("/")[2]]
++            return [{"name": f"zangar-{app}-dev-apk", "expired": not self.artifacts}]
++        if route.endswith("/runs"):
++            workflow = route.split("/")[2]
++            apps = [f"{a}-app.yml" for a in ps.APPS]
++            conclusion = self.app_conclusion if workflow in apps else self.push_conclusion
++            run_id = apps.index(workflow) + 1 if workflow in apps else 9
++            return [{"id": run_id, "head_sha": self.main, "event": "push", "status": "completed",
++                     "conclusion": conclusion, "run_number": 1, "run_attempt": 1, "created_at": "2026-01-01"}]
++        raise AssertionError(path)
++
++
++WORKFLOWS = {"architecture.yml": {True: {"push": None}}, "secret-scan.yml": {True: {"push": None}},
++             "other.yml": {True: {"push": None}}, "manual.yml": {True: {"workflow_dispatch": None}}}
++
++
++class PrStatusTest(unittest.TestCase):
++    def setUp(self):
++        patcher = mock.patch.dict(os.environ, ENV)
++        patcher.start()
++        self.addCleanup(patcher.stop)
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.repo = Repo(directory.name)
++        self.git = ps.Git(directory.name)
++        self.required = ps.required_checks()
++
++    def green(self, sha):
++        return [check(name, sha, ident=i) for i, name in enumerate(self.required, 1)]
++
++    def collect(self, hub):
++        return ps.collect(REPO, self.git, get=hub, fetch=False, workflows=WORKFLOWS)
++
++    def test_required_checks_come_from_the_ruleset(self):
++        self.assertIn("ci-gate", self.required)
++        with self.assertRaises(ps.Unknown):
++            ps.required_checks("does-not-exist.json")
++
++    def test_conflicts_overlaps_order_and_handoff_only_conflicts(self):
++        one = self.repo.branch("one", {"a.txt": "one\n", "NEXT_TASK.md": "one\n"})
++        two = self.repo.branch("two", {"b.txt": "two\n", "NEXT_TASK.md": "two\n"})
++        three = self.repo.branch("three", {"a.txt": "three\n"})
++        hub = GitHub(self.repo.git("rev-parse", "main"), [pr(1, one, "one"), pr(2, two, "two"), pr(3, three, "three")],
++                     checks={s: self.green(s) for s in (one, two, three)})
++        report = self.collect(hub)
++        pairs = {tuple(p["prs"]): p["conflicts"] for p in report["pairs"]}
++        self.assertEqual({(1, 2): ["NEXT_TASK.md"], (1, 3): ["a.txt"]}, pairs)
++        self.assertEqual([2, 3, 1], sorted(report["merge_order"] + list(report["blocked"]), key=[2, 3, 1].index))
++        self.assertIn(1, report["blocked"])  # a real conflict is never ordered past
++        self.assertEqual([2, 3], report["merge_order"])
++        self.assertTrue(all(e["ready"] for e in report["prs"]))
++        self.assertIn("does not enforce", ps.render(report))
++
++    def test_handoff_only_conflict_is_ordered_with_a_note(self):
++        one = self.repo.branch("one", {"NEXT_TASK.md": "one\n"})
++        two = self.repo.branch("two", {"NEXT_TASK.md": "two\n"})
++        report = self.collect(GitHub(self.repo.git("rev-parse", "main"), [pr(1, one, "one"), pr(2, two, "two")]))
++        self.assertEqual([1, 2], report["merge_order"])
++        self.assertIn("NEXT_TASK.md", report["merge_notes"][2])
++
++    def test_stacked_pr_merges_after_its_base(self):
++        base = self.repo.branch("base", {"b.txt": "1\n"})
++        top = self.repo.branch("top", {"c.txt": "2\n"}, start="base")
++        hub = GitHub(self.repo.git("rev-parse", "main"), [pr(1, top, "top", base="base"), pr(2, base, "base")])
++        report = self.collect(hub)
++        self.assertEqual([2, 1], report["merge_order"])
++        self.assertEqual([2], report["prs"][0]["depends_on"])
++
++    def test_readiness_fails_on_behind_stale_failing_threads_fork_and_unreadable_threads(self):
++        head = self.repo.branch("one", {"b.txt": "1\n"})
++        self.repo.commit({"c.txt": "newer main\n"})
++        main = self.repo.git("rev-parse", "main")
++        runs = self.green(head) + [check("unit", head, "cancelled", ident=20),
++                                   check("old", "0" * 40, ident=21), check("slow", head, None, "queued", ident=22)]
++        threads = {1: [{"resolved": False, "path": "b.txt"}, {"resolved": True, "path": "x"}],
++                   2: ps.Unknown("no thread endpoint")}
++        other = self.repo.branch("two", {"d.txt": "1\n"})
++        report = self.collect(GitHub(main, [pr(1, head, "one"), pr(2, other, "two", fork=True)],
++                                     checks={head: runs, other: self.green(other)}, threads=threads))
++        first, second = report["prs"]
++        self.assertEqual((1, ["unit"], ["old"], ["slow"], 1),
++                         (first["behind"], first["failing"], first["stale"], first["pending"],
++                          first["unresolved_count"]))
++        self.assertFalse(first["ready"])
++        self.assertFalse(second["ready"])
++        self.assertTrue(second["fork"])
++        self.assertTrue(second["errors"])
++
++    def test_rerun_replaces_an_attempt_but_not_another_workflows_same_name(self):
++        runs = [check("DEV APK", "s", "failure", ident=1, suite=1), check("DEV APK", "s", ident=2, suite=1),
++                check("DEV APK", "s", "failure", ident=3, suite=2)]
++        self.assertEqual(["DEV APK"], ps.judge_checks(runs, "s", [])["failing"])
++        self.assertEqual([], ps.judge_checks(runs[:2], "s", [])["failing"])
++
++    def test_release_requires_zero_prs_green_main_and_apks_of_that_commit(self):
++        sha = self.repo.git("rev-parse", "main")
++        ready = ps.readiness(GitHub(sha, []), REPO, sha, 0, WORKFLOWS)
++        self.assertTrue(ready["ready"], ready)
++        self.assertFalse(ps.readiness(GitHub(sha, []), REPO, sha, 1, WORKFLOWS)["ready"])
++        red = ps.readiness(GitHub(sha, [], push_conclusion="failure"), REPO, sha, 0, WORKFLOWS)
++        self.assertIn("main is not green at this commit", red["blockers"])
++        for hub in (GitHub(sha, [], artifacts=False), GitHub(sha, [], app_conclusion="failure")):
++            self.assertFalse(ps.readiness(hub, REPO, sha, 0, WORKFLOWS)["ready"])
++
++    def test_apks_of_an_older_commit_do_not_count(self):
++        sha = self.repo.git("rev-parse", "main")
++        report = ps.readiness(GitHub("f" * 40, []), REPO, sha, 0, WORKFLOWS)
++        self.assertFalse(report["ready"])
++
++    def test_merge_queue_depends_on_an_organization_owner(self):
++        self.assertFalse(ps.merge_queue(GitHub("x", [], owner="User"), REPO)["available"])
++        self.assertTrue(ps.merge_queue(GitHub("x", [], owner="Organization"), REPO)["available"])
++
++    def test_github_is_only_read_and_git_never_writes_a_ref(self):
++        source = Path(ps.__file__).read_text()
++        self.assertEqual(1, source.count('"gh"'))
++        self.assertIn('["gh", "api", "-X", "GET"', source)
++        used = set(re.findall(r'(?:self|git)\.run\("([\w-]+)"', source))
++        self.assertLessEqual(used, {"merge-tree", "commit-tree", "rev-list", "diff", "merge-base", "fetch"})
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_ci_runners.py b/tests/test_ci_runners.py
+new file mode 100644
+index 00000000..6d0fdaf9
+--- /dev/null
++++ b/tests/test_ci_runners.py
+@@ -0,0 +1,117 @@
++"""Self-hosted runner templates: the untrusted-code boundary and hardening. No Docker needed."""
++import os
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++
++import yaml
++
++RUNNERS = Path("infrastructure/runners")
++
++
++def run(script, env, path_extra=None):
++    base = {"PATH": os.environ["PATH"]}
++    if path_extra:
++        base["PATH"] = f"{path_extra}{os.pathsep}{base['PATH']}"
++    return subprocess.run(["bash", str(RUNNERS / script)], env={**base, **env}, capture_output=True, text=True)
++
++
++class UntrustedCodeBoundaryTest(unittest.TestCase):
++    def test_no_workflow_of_this_public_repository_targets_a_self_hosted_runner(self):
++        hosted = ("ubuntu-", "macos-", "windows-")
++        for path in Path(".github/workflows").glob("*.yml"):
++            for name, job in yaml.safe_load(path.read_text())["jobs"].items():
++                if "uses" in job:
++                    continue
++                self.assertTrue(isinstance(job["runs-on"], str) and job["runs-on"].startswith(hosted),
++                                f"{path}:{name} runs on {job['runs-on']!r}; see docs/ci-cd/RUNNER_ARCHITECTURE.md")
++
++    def hook(self, event, ref="refs/heads/main", repository="o/r"):
++        return run("job-started.sh", {"RUNNER_REPOSITORY": "o/r", "GITHUB_REPOSITORY": repository,
++                                      "GITHUB_REF": ref, "GITHUB_EVENT_NAME": event}).returncode
++
++    def test_job_hook_allows_only_trusted_main(self):
++        for event in ("push", "workflow_dispatch", "schedule"):
++            self.assertEqual(0, self.hook(event))
++        for event in ("pull_request", "pull_request_target", "workflow_run", "issue_comment", ""):
++            self.assertEqual(1, self.hook(event), event)
++        self.assertEqual(1, self.hook("push", ref="refs/pull/7/merge"))
++        self.assertEqual(1, self.hook("push", repository="someone/fork"))
++        self.assertEqual(1, run("job-started.sh", {"GITHUB_EVENT_NAME": "push"}).returncode)
++
++
++class EntrypointTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.root = Path(directory.name)
++        for sub in ("bin", "dist", "work"):
++            (self.root / sub).mkdir()
++        self.executable("bin/id", "echo 1001")
++        self.executable("dist/run.sh", 'echo "run $*"')
++        self.executable("dist/config.sh", 'echo "config $*"')
++        (self.root / "cred").write_text("one-time-value")
++
++    def executable(self, name, body):
++        path = self.root / name
++        path.write_text(f"#!/bin/sh\n{body}\n")
++        path.chmod(0o755)
++
++    def start(self, **env):
++        values = {"RUNNER_REPOSITORY": "o/r", "RUNNER_DIST": str(self.root / "dist"),
++                  "RUNNER_DIR": str(self.root / "work"), "RUNNER_CREDENTIAL_FILE": str(self.root / "cred"),
++                  "RUNNER_DOCKER_SOCKET": str(self.root / "no.sock"), **env}
++        return run("entrypoint.sh", values, path_extra=self.root / "bin")
++
++    def test_jit_config_runs_one_job(self):
++        done = self.start()
++        self.assertEqual(0, done.returncode, done.stderr)
++        self.assertEqual("run --jitconfig one-time-value\n", done.stdout)
++
++    def test_registration_token_registers_an_ephemeral_runner(self):
++        done = self.start(RUNNER_CREDENTIAL_KIND="token")
++        self.assertEqual(0, done.returncode, done.stderr)
++        self.assertIn("--ephemeral", done.stdout)
++
++    def test_refuses_reuse_root_bad_repository_and_missing_credential(self):
++        self.assertEqual(0, self.start().returncode)
++        self.assertIn("not empty", self.start().stderr)
++        self.assertIn("OWNER/REPO", self.start(RUNNER_REPOSITORY="x").stderr)
++        self.assertIn("missing", self.start(RUNNER_CREDENTIAL_FILE=str(self.root / "none")).stderr)
++        self.executable("bin/id", "echo 0")
++        self.assertIn("root", self.start().stderr)
++
++
++class HardeningTest(unittest.TestCase):
++    def test_compose_has_no_privileges_socket_or_host_mounts(self):
++        compose = yaml.safe_load((RUNNERS / "compose.yaml").read_text())
++        for name, service in compose["services"].items():
++            self.assertEqual(["ALL"], service["cap_drop"], name)
++            self.assertIn("no-new-privileges:true", service["security_opt"])
++            self.assertTrue(service["read_only"])
++            self.assertEqual("no", service["restart"])
++            self.assertEqual(["/runner"], service["volumes"])  # anonymous: removed with the container
++            for key in ("privileged", "network_mode", "devices", "ports", "pid"):
++                self.assertNotIn(key, service)
++            for limit in ("cpus", "mem_limit", "pids_limit"):
++                self.assertIn(limit, service)
++        self.assertNotIn("docker.sock", (RUNNERS / "compose.yaml").read_text())
++
++    def test_image_is_pinned_verified_non_root_with_hook_and_healthcheck(self):
++        text = (RUNNERS / "Dockerfile").read_text()
++        self.assertRegex(text, r"FROM ubuntu:24\.04@sha256:[0-9a-f]{64}")
++        for name in ("RUNNER_SHA256_X64", "RUNNER_SHA256_ARM64", "CMDLINE_TOOLS_SHA256"):
++            self.assertRegex(text, rf"ARG {name}=[0-9a-f]{{64}}\n")
++        self.assertEqual(text.count("sha256sum -c -"), 2)
++        self.assertIn("ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/bin/job-started.sh", text)
++        self.assertIn("HEALTHCHECK", text)
++        self.assertEqual("USER runner", [line for line in text.splitlines() if line.startswith("USER ")][-1])
++
++    def test_scripts_parse(self):
++        for script in RUNNERS.glob("*.sh"):
++            subprocess.run(["bash", "-n", str(script)], check=True)
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.43.0
+
+
+From e8f9b436dcee3e0d27774048cff67adbc932a010 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 19:19:56 +0000
+Subject: [PATCH 2/2] fix(ci): count commit statuses in the PR report; runbook
+ for the event-driven gate
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kye4p8NKkwvrHNJgHryqZD
+---
+ docs/ci-cd/GITLAB_MIGRATION.md |  4 ++--
+ docs/ci-cd/PR_MANAGEMENT.md    |  2 +-
+ docs/ci-cd/RUNBOOK.md          | 17 ++++++++++-------
+ scripts/ci/pr_status.py        | 17 +++++++++++++++--
+ tests/test_ci_pr_status.py     | 13 +++++++++++++
+ 5 files changed, 41 insertions(+), 12 deletions(-)
+
+diff --git a/docs/ci-cd/GITLAB_MIGRATION.md b/docs/ci-cd/GITLAB_MIGRATION.md
+index 4c7c51e0..89fed38a 100644
+--- a/docs/ci-cd/GITLAB_MIGRATION.md
++++ b/docs/ci-cd/GITLAB_MIGRATION.md
+@@ -32,7 +32,7 @@ Statements about GitLab tiers below must be re-checked against the version actua
+ | Marketplace actions | Pinned images or scripts | Flutter, Java, Gradle, emulator, cosign, Terraform |
+ | Service containers | `services` | Testcontainers needs DinD (privileged) or a dedicated runner |
+ | Required checks, ruleset | Protected branch + "Pipelines must succeed" + resolved threads | Merge trains need Premium |
+-| `ci-gate` (`required_ci_workflows.py`) | Not needed: one pipeline per MR; final `ci-gate` job | |
++| `ci-gate` commit status (`required_ci_workflows.py`) | Not needed: one pipeline per MR; final `ci-gate` job | |
+ | Build attestations, cosign keyless | Signed artifacts metadata; cosign with a managed key or own Sigstore | Public Sigstore does not trust a private GitLab issuer by default |
+ | GHCR | GitLab container registry | Render registry credentials change with it |
+ | Dependabot | Renovate or GitLab dependency scanning | |
+@@ -43,7 +43,7 @@ Statements about GitLab tiers below must be re-checked against the version actua
+ 
+ | Family | GitHub workflows | GitLab form | Phase |
+ |---|---|---|---|
+-| Fast gates | `architecture`, `secret-scan` | `validate` stage (`repo-checks.sh`, `secret-scan.sh`) | 2 |
++| Fast gates | `architecture`, `secret-scan`, `ci-gate` | `validate` stage (`repo-checks.sh`, `secret-scan.sh`) | 2 |
+ | Apps | `client-app`, `business-app`, `pro-app`, `control-app`, `business-design` | `flutter-component.sh`, `android-dev-apk.sh`, KVM runner for the emulator | 2 |
+ | Shared packages | `*-package` | `flutter-component.sh` per package | 2 |
+ | Services and databases | `home-services`, `beauty`, `beauty-ops`, `feature-flags`, `template`, `service-package`, `db-routing`, `database-*`, `observability` | `service-component.sh` plus DB `services` | 2 |
+diff --git a/docs/ci-cd/PR_MANAGEMENT.md b/docs/ci-cd/PR_MANAGEMENT.md
+index f2658ce7..11e49f48 100644
+--- a/docs/ci-cd/PR_MANAGEMENT.md
++++ b/docs/ci-cd/PR_MANAGEMENT.md
+@@ -23,7 +23,7 @@ contract) show only as shared files, or in CI after the branch is updated. The o
+ Not available here. GitHub offers merge queues to organization-owned repositories (public ones, or private ones on
+ Enterprise Cloud); this repository is public but owned by a user account. The script reads the owner type on every
+ run, so the answer changes if the repository moves to an organization. Before enabling a queue then, the required
+-workflows must also handle the `merge_group` event (today `ci-gate` runs on `pull_request` only).
++workflows and `ci-gate` must also handle the `merge_group` event (no workflow does today).
+ 
+ ## Serialized merging (the alternative)
+ 
+diff --git a/docs/ci-cd/RUNBOOK.md b/docs/ci-cd/RUNBOOK.md
+index 679472bd..5ee0e016 100644
+--- a/docs/ci-cd/RUNBOOK.md
++++ b/docs/ci-cd/RUNBOOK.md
+@@ -18,13 +18,16 @@ fix needs a new commit.
+ 
+ ## Stuck or red `ci-gate`
+ 
+-1. The job log prints the required workflows and each state (`missing`, `pending`, `failed`).
+-2. `failed`: fix that workflow, not the gate. If it was an infrastructure failure, re-run it, wait for success,
+-   then re-run the `ci-gate` job: the gate does not re-judge by itself once it has finished.
+-3. `missing`: the workflow's `pull_request.paths` matched but no run exists. Check that the workflow file parses
+-   and that the PR has no merge conflict (GitHub starts no `pull_request` runs for a conflicted PR). Then close
+-   and reopen the PR, or push a commit.
+-4. `pending` past the deadline (40 minutes of waiting): usually queued macOS jobs. When they finish, re-run `ci-gate`.
++With `ci-gate.yml` (PR #1038; a commit status, judged by code from the default branch):
++
++1. Open the status link and read which workflows are failing or missing.
++2. `failure` is a code result: fix it. `error` is infrastructure, cancellation or timeout: re-run that workflow;
++   the gate re-judges by itself on completion, and a 15 minute sweep covers a lost event.
++3. A workflow stays missing: check that its file parses and the PR has no merge conflict (GitHub starts no
++   `pull_request` runs for a conflicted PR), then push a commit.
++
++On commits made before that change, `ci-gate` is a job in `architecture.yml` that polls once for 40 minutes: after
++re-running the failed workflow, wait for success and then re-run the `ci-gate` job.
+ 
+ ## Red main
+ 
+diff --git a/scripts/ci/pr_status.py b/scripts/ci/pr_status.py
+index ee172c5d..b21ee325 100644
+--- a/scripts/ci/pr_status.py
++++ b/scripts/ci/pr_status.py
+@@ -104,6 +104,18 @@ def judge_checks(runs, head_sha, required):
+     }
+ 
+ 
++def with_statuses(runs, statuses, sha):
++    """Commit statuses count like checks, and replace a check run of the same name (`ci-gate` moved from a job to
++    a status). The API lists statuses newest first."""
++    newest = {}
++    for status in statuses:
++        newest.setdefault(status["context"], status)
++    converted = [{"name": name, "head_sha": sha, "id": s["id"], "check_suite": {"id": "status"},
++                  "status": "queued" if s["state"] == "pending" else "completed",
++                  "conclusion": None if s["state"] == "pending" else s["state"]} for name, s in newest.items()]
++    return [r for r in runs if r["name"] not in newest] + converted
++
++
+ def required_checks(path=RULESET):
+     try:
+         rules = json.loads(Path(path).read_text())["rules"]
+@@ -181,8 +193,9 @@ def pr_entry(git, get, repo, pr, main, required):
+              "conflicts": git.merge(main, head)[1], "unresolved_threads": None,
+              "stale": [], "failing": [], "pending": [], "missing_required": list(required)}
+     try:
+-        entry.update(judge_checks(get(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check_runs"),
+-                                  head, required))
++        runs = get(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check_runs")
++        statuses = get(f"repos/{repo}/commits/{head}/statuses?per_page=100")
++        entry.update(judge_checks(with_statuses(runs, statuses, head), head, required))
+     except Unknown as error:
+         entry["errors"].append(str(error))
+     try:
+diff --git a/tests/test_ci_pr_status.py b/tests/test_ci_pr_status.py
+index 3a9f9650..3dc4f318 100644
+--- a/tests/test_ci_pr_status.py
++++ b/tests/test_ci_pr_status.py
+@@ -67,6 +67,8 @@ class GitHub:
+             return self.prs
+         if route == "commits/main":
+             return {"sha": self.main}
++        if route.endswith("/statuses"):
++            return []
+         if route.endswith("/check-runs"):
+             return self.checks.get(route.split("/")[1], [])
+         if route.endswith("/review_threads"):
+@@ -171,6 +173,17 @@ class PrStatusTest(unittest.TestCase):
+         self.assertEqual(["DEV APK"], ps.judge_checks(runs, "s", [])["failing"])
+         self.assertEqual([], ps.judge_checks(runs[:2], "s", [])["failing"])
+ 
++    def test_commit_status_counts_and_supersedes_a_check_run_of_the_same_name(self):
++        legacy = [check("ci-gate", "s", "failure")]
++        newest_first = [{"id": 2, "context": "ci-gate", "state": "success"},
++                        {"id": 1, "context": "ci-gate", "state": "failure"}]
++        judged = ps.judge_checks(ps.with_statuses(legacy, newest_first, "s"), "s", ["ci-gate"])
++        self.assertEqual(([], [], []), (judged["failing"], judged["pending"], judged["missing_required"]))
++        waiting = ps.with_statuses([], [{"id": 3, "context": "ci-gate", "state": "pending"}], "s")
++        self.assertEqual(["ci-gate"], ps.judge_checks(waiting, "s", [])["pending"])
++        errored = ps.with_statuses([], [{"id": 4, "context": "ci-gate", "state": "error"}], "s")
++        self.assertEqual(["ci-gate"], ps.judge_checks(errored, "s", [])["failing"])
++
+     def test_release_requires_zero_prs_green_main_and_apks_of_that_commit(self):
+         sha = self.repo.git("rev-parse", "main")
+         ready = ps.readiness(GitHub(sha, []), REPO, sha, 0, WORKFLOWS)
+-- 
+2.43.0
+

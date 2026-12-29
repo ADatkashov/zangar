@@ -1,0 +1,1027 @@
+From 37c4cb24e37e599daf00712cecc3dd8cecd99ce5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 19:19:06 +0000
+Subject: [PATCH] ci(security): scope secret scan per event, add workflow
+ policy and release manifest
+
+Pull requests scanned every fetched ref with their own allowlist, so one finding on one
+branch failed unrelated PRs. Scan base..head plus the tree on PRs, main history on push and
+all refs daily. Merge resolutions are now scanned and scan errors fail closed.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kye4p8NKkwvrHNJgHryqZD
+---
+ .github/workflows/control-web-identity.yml |   1 +
+ .github/workflows/secret-scan.yml          |  29 +++-
+ docs/ci-cd/SECURITY_MODEL.md               |  57 +++++++
+ scripts/ci/artifacts.py                    | 172 ++++++++++++++++++++
+ scripts/ci/secret_scan.py                  | 131 +++++++++++++++
+ scripts/ci/workflow_policy.py              | 179 +++++++++++++++++++++
+ tests/test_ci_artifacts.py                 | 106 ++++++++++++
+ tests/test_ci_gitleaks.py                  | 144 +++++++++++++++++
+ tests/test_ci_policy.py                    |  99 ++++++++++++
+ 9 files changed, 913 insertions(+), 5 deletions(-)
+ create mode 100644 docs/ci-cd/SECURITY_MODEL.md
+ create mode 100644 scripts/ci/artifacts.py
+ create mode 100644 scripts/ci/secret_scan.py
+ create mode 100644 scripts/ci/workflow_policy.py
+ create mode 100644 tests/test_ci_artifacts.py
+ create mode 100644 tests/test_ci_gitleaks.py
+ create mode 100644 tests/test_ci_policy.py
+
+diff --git a/.github/workflows/control-web-identity.yml b/.github/workflows/control-web-identity.yml
+index 70a8bcbc..c66778f1 100644
+--- a/.github/workflows/control-web-identity.yml
++++ b/.github/workflows/control-web-identity.yml
+@@ -10,6 +10,7 @@ permissions:
+ jobs:
+   policy:
+     runs-on: ubuntu-latest
++    timeout-minutes: 10
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+diff --git a/.github/workflows/secret-scan.yml b/.github/workflows/secret-scan.yml
+index 8ba07450..71cf19aa 100644
+--- a/.github/workflows/secret-scan.yml
++++ b/.github/workflows/secret-scan.yml
+@@ -1,22 +1,41 @@
+ name: Secret Scan
++# Scope per event (scripts/ci/secret_scan.py): a pull request scans only what it introduces, a push to main
++# scans main, and the daily or manual run audits every branch, tag and pull request head.
+ on:
+   push:
+     branches: [main]
+   pull_request:
++  schedule:
++    - cron: '41 3 * * *'
+   workflow_dispatch:
+ permissions:
+   contents: read
+ jobs:
+   gitleaks:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 10
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           fetch-depth: 0
++      - name: Install gitleaks
++        run: |
++          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
++          echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
++          tar xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
++      - name: Prove the scan still blocks a planted secret
++        run: GITLEAKS_BIN="$RUNNER_TEMP/gitleaks" python3 -m unittest -v tests/test_ci_gitleaks.py
+       - name: gitleaks
++        env:
++          EVENT: ${{ github.event_name }}
++          PR_BASE: ${{ github.event.pull_request.base.sha }}
++          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+         run: |
+-          curl -fsSL --retry 3 --retry-all-errors -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+-          echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  gitleaks.tar.gz" | sha256sum -c -
+-          tar xzf gitleaks.tar.gz gitleaks
+-          ./gitleaks detect --source . --redact --no-banner
++          set -euo pipefail
++          case "$EVENT" in
++            pull_request) args=(--mode pr --base "$PR_BASE" --head "$PR_HEAD") ;;
++            push) args=(--mode main --head "$GITHUB_SHA") ;;
++            *) git fetch --quiet origin '+refs/pull/*/head:refs/remotes/pull/*'
++               args=(--mode audit) ;;
++          esac
++          python3 scripts/ci/secret_scan.py --gitleaks "$RUNNER_TEMP/gitleaks" "${args[@]}"
+diff --git a/docs/ci-cd/SECURITY_MODEL.md b/docs/ci-cd/SECURITY_MODEL.md
+new file mode 100644
+index 00000000..fd776605
+--- /dev/null
++++ b/docs/ci-cd/SECURITY_MODEL.md
+@@ -0,0 +1,57 @@
++# CI/CD security model
++
++## Secret scanning (`.github/workflows/secret-scan.yml`, check name `gitleaks`)
++
++| Event | Scope |
++|---|---|
++| pull request | commits in `base..head`, plus the files at `head` |
++| push to main | history reachable from the commit, plus its files |
++| daily schedule and manual run | every branch, tag and pull request head |
++
++Logic: `scripts/ci/secret_scan.py` (standard library; GitLab passes `--base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
++--head "$CI_COMMIT_SHA"`). It fails closed on a shallow clone, an unknown range or any gitleaks error: gitleaks itself
++exits 0 when `git log` fails. Merge commits are compared with the automatic merge, so a secret typed into a conflict
++resolution is found. Binary files are not read. Planted-secret tests run in the same job before the scan.
++
++Before 2026-12-29 every pull request scanned all fetched branches with its own allowlist, so one finding on one branch
++blocked unrelated pull requests. Such a finding now blocks its own pull request and the daily audit. A branch without a
++pull request is checked by the audit, not by someone else's pull request: treat a red audit as an incident.
++
++On a finding: rotate the credential first, then remove it. A false positive goes to `.gitleaksignore` (one fingerprint,
++with a reason) in the pull request that introduces it. A pull request can also change the scanner configuration, so
++review changes to `.gitleaks.toml`, `.gitleaksignore` and `gitleaks:allow` comments as security changes.
++
++## Workflow policy (`scripts/ci/workflow_policy.py`)
++
++Runs with the repository tests in the Architecture Gate. SHA-pinned actions, explicit permissions, no workflow-wide
++write scope, no outsider or dispatcher text expanded inside scripts, no privileged checkout of a change, no repository
++secrets in jobs that run pull request code, a timeout on every job, no `continue-on-error` in pull request workflows.
++Temporary exceptions are listed in `KNOWN` with a reason; delete an entry once its violation is fixed.
++
++## Release artifacts (`scripts/ci/artifacts.py`)
++
++`create` writes `release-manifest.json` (component, version, environment, commit, build time, run id, size and SHA-256
++per file) and refuses a commit other than the checked out one. `verify` refuses changed or missing files, unexpected
++commit, component or environment, and manifests from different commits. The manifest is not a signature.
++
++```sh
++python3 scripts/ci/artifacts.py create --component client --version "$VERSION" --environment dev \
++  -o out/release-manifest.json out/app-release.apk
++python3 scripts/ci/artifacts.py verify out/release-manifest.json --commit "$EXPECTED_SHA" --environment dev --exact
++```
++
++The workflows do not call it yet.
++
++## Images
++
++`*-image.yml`: pull requests build and scan without publish rights; main and release tags publish by digest with SBOM,
++BuildKit provenance, keyless cosign signature and GitHub attestation. `id-token: write` exists only in the publish job.
++
++Open gaps (not fixed):
++
++- The scanned image is a separate build from the published one.
++- Trivy is referenced by mutable tag, and only fixable CRITICAL findings block images.
++- Signature verification in the image workflows accepts any ref of the image workflow; attestation and SBOM are not verified.
++- The secret-like environment check passes if `docker run` itself fails.
++- Java services use `eclipse-temurin` base images without a digest.
++- Deployment credentials (Render, Neon, Terraform Cloud) are long-lived repository or environment secrets.
+diff --git a/scripts/ci/artifacts.py b/scripts/ci/artifacts.py
+new file mode 100644
+index 00000000..02e48a9a
+--- /dev/null
++++ b/scripts/ci/artifacts.py
+@@ -0,0 +1,172 @@
++#!/usr/bin/env python3
++"""Release manifest: what was built, from which commit and run, and the SHA-256 of every file.
++
++  artifacts.py create --component client --version 1.4.0 --environment dev -o out/release-manifest.json out/app.apk
++  artifacts.py verify out/release-manifest.json --commit "$SHA" --environment dev
++
++`create` labels files only with the commit that is actually checked out. `verify` refuses a changed, missing or
++truncated file, a manifest for another commit/component/environment, and a set of manifests built from different
++commits. A manifest proves consistency, not authorship: sign or attest it where authorship matters.
++Standard library only; commit and run id come from GitHub (GITHUB_*) or GitLab (CI_*) variables.
++"""
++import argparse
++import datetime
++import hashlib
++import json
++import os
++import re
++import subprocess
++import sys
++from pathlib import Path, PurePosixPath
++
++SCHEMA = 1
++ENVIRONMENTS = ("dev", "stage", "prod")
++SHA = re.compile(r"[0-9a-f]{40}\Z")
++NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\Z")
++FIELDS = ("schema", "component", "version", "environment", "commit", "built_at", "run_id", "files")
++
++
++class ArtifactError(Exception):
++    pass
++
++
++def digest(path):
++    hasher = hashlib.sha256()
++    with open(path, "rb") as stream:
++        for block in iter(lambda: stream.read(1 << 20), b""):
++            hasher.update(block)
++    return hasher.hexdigest()
++
++
++def checked_out_commit(directory):
++    result = subprocess.run(["git", "-C", str(directory), "rev-parse", "HEAD"], capture_output=True, text=True)
++    return result.stdout.strip() if result.returncode == 0 else None
++
++
++def resolve_commit(explicit, env, source):
++    head = checked_out_commit(source)
++    commit = explicit or head or env.get("GITHUB_SHA") or env.get("CI_COMMIT_SHA")
++    if not commit or not SHA.match(commit):
++        raise ArtifactError(f"a full commit SHA is required, got {commit!r}")
++    if head and commit != head:
++        raise ArtifactError(f"commit {commit} is not the checked out source {head}")
++    return commit
++
++
++def timestamp(env):
++    epoch = env.get("SOURCE_DATE_EPOCH")
++    moment = (datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc) if epoch
++              else datetime.datetime.now(datetime.timezone.utc))
++    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def create(output, files, component, version, environment, commit=None, run_id=None, source=".", env=None):
++    env = os.environ if env is None else env
++    output = Path(output).resolve()
++    run_id = run_id or env.get("GITHUB_RUN_ID") or env.get("CI_PIPELINE_ID")
++    for label, value in (("component", component), ("version", version), ("run id", run_id)):
++        if not value or not NAME.match(value):
++            raise ArtifactError(f"invalid or missing {label}: {value!r}")
++    if environment not in ENVIRONMENTS:
++        raise ArtifactError(f"environment must be one of {', '.join(ENVIRONMENTS)}")
++    entries = {}
++    for name in files:
++        path = Path(name)
++        if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
++            raise ArtifactError(f"not a non-empty regular file: {name}")
++        try:
++            relative = path.resolve().relative_to(output.parent).as_posix()
++        except ValueError:
++            raise ArtifactError(f"{name} is outside the manifest directory {output.parent}") from None
++        if relative == output.name or relative in entries:
++            raise ArtifactError(f"listed twice or is the manifest itself: {name}")
++        entries[relative] = {"path": relative, "size": path.stat().st_size, "sha256": digest(path)}
++    if not entries:
++        raise ArtifactError("no artifact files")
++    manifest = {"schema": SCHEMA, "component": component, "version": version, "environment": environment,
++                "commit": resolve_commit(commit, env, source), "built_at": timestamp(env), "run_id": run_id,
++                "files": [entries[key] for key in sorted(entries)]}
++    output.write_text(json.dumps(manifest, indent=2) + "\n")
++    return manifest
++
++
++def load(path):
++    try:
++        manifest = json.loads(Path(path).read_text())
++    except (OSError, ValueError) as error:
++        raise ArtifactError(f"{path}: unreadable manifest ({error})") from None
++    if not isinstance(manifest, dict) or any(field not in manifest for field in FIELDS) or manifest["schema"] != SCHEMA:
++        raise ArtifactError(f"{path}: not a release manifest of schema {SCHEMA}")
++    if not SHA.match(str(manifest["commit"])) or not manifest["files"]:
++        raise ArtifactError(f"{path}: manifest has no commit SHA or no files")
++    return manifest
++
++
++def verify(paths, commit=None, component=None, environment=None, version=None, exact=False):
++    manifests = [(Path(p), load(p)) for p in paths]
++    if not manifests:
++        raise ArtifactError("no manifests")
++    commits = {m["commit"] for _, m in manifests}
++    if len(commits) > 1:
++        raise ArtifactError(f"mixed commits in one release: {', '.join(sorted(commits))}")
++    listed = {p.resolve() for p, _ in manifests}
++    for path, manifest in manifests:
++        for field, expected in (("commit", commit), ("component", component),
++                                ("environment", environment), ("version", version)):
++            if expected is not None and manifest[field] != expected:
++                raise ArtifactError(f"{path}: {field} is {manifest[field]!r}, expected {expected!r}")
++        for entry in manifest["files"]:
++            relative = PurePosixPath(str(entry.get("path", "")))
++            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
++                raise ArtifactError(f"{path}: unsafe file path {entry.get('path')!r}")
++            target = path.parent / relative
++            if target.is_symlink() or not target.is_file():
++                raise ArtifactError(f"{path}: missing file {relative}")
++            if target.stat().st_size != entry.get("size") or digest(target) != entry.get("sha256"):
++                raise ArtifactError(f"{path}: corrupted or replaced file {relative}")
++            listed.add(target.resolve())
++    if exact:
++        for directory in {p.parent for p, _ in manifests}:
++            extra = [str(f) for f in directory.rglob("*") if f.is_file() and f.resolve() not in listed]
++            if extra:
++                raise ArtifactError(f"files not listed in any manifest: {', '.join(sorted(extra))}")
++    return [m for _, m in manifests]
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    commands = parser.add_subparsers(dest="command", required=True)
++    make = commands.add_parser("create")
++    make.add_argument("files", nargs="+")
++    make.add_argument("-o", "--output", default="release-manifest.json")
++    make.add_argument("--component", required=True)
++    make.add_argument("--version", required=True)
++    make.add_argument("--environment", required=True, choices=ENVIRONMENTS)
++    make.add_argument("--commit")
++    make.add_argument("--run-id")
++    make.add_argument("--source", default=".", help="checkout the files were built from")
++    check = commands.add_parser("verify")
++    check.add_argument("manifests", nargs="+")
++    check.add_argument("--commit")
++    check.add_argument("--component")
++    check.add_argument("--environment", choices=ENVIRONMENTS)
++    check.add_argument("--version")
++    check.add_argument("--exact", action="store_true", help="refuse files that no manifest lists")
++    args = parser.parse_args(argv)
++    try:
++        if args.command == "create":
++            manifest = create(args.output, args.files, args.component, args.version, args.environment,
++                              args.commit, args.run_id, args.source)
++            print(f"{args.output}: {manifest['component']} {manifest['version']} @ {manifest['commit']}, "
++                  f"{len(manifest['files'])} file(s)")
++        else:
++            manifests = verify(args.manifests, args.commit, args.component, args.environment, args.version, args.exact)
++            print(f"verified {len(manifests)} manifest(s) at {manifests[0]['commit']}")
++    except (ArtifactError, OSError, ValueError) as error:
++        print(f"::error::artifact {args.command} failed: {error}", file=sys.stderr)
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/ci/secret_scan.py b/scripts/ci/secret_scan.py
+new file mode 100644
+index 00000000..e3eaeb3c
+--- /dev/null
++++ b/scripts/ci/secret_scan.py
+@@ -0,0 +1,131 @@
++#!/usr/bin/env python3
++"""Run gitleaks over exactly the scope of the current CI event, failing closed.
++
++pr     the commits the change introduces (base..head) plus the tree at head
++main   the whole history reachable from the commit, plus its tree
++audit  every fetched ref, plus the tree at head
++
++A finding on an unrelated branch therefore cannot block a pull request, while the audit still covers it.
++gitleaks exits 0 when `git log` fails, so the range is verified first and any scan error is a failure.
++Merge commits are diffed against the automatic merge, so a secret typed into a conflict resolution is seen.
++Works with any CI: pass --mode/--base/--head explicitly (GitLab: CI_MERGE_REQUEST_DIFF_BASE_SHA, CI_COMMIT_SHA).
++"""
++import argparse
++import json
++import os
++import re
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++SHA = re.compile(r"[0-9a-f]{40}\Z")
++ANSI = re.compile(r"\x1b\[[0-9;]*m")
++LEAKS = 42  # distinct from gitleaks' own failure codes
++# No rename limit: its stderr warning makes gitleaks abandon the scan.
++GIT_CONFIG = {"GIT_CONFIG_COUNT": "2",
++              "GIT_CONFIG_KEY_0": "diff.renameLimit", "GIT_CONFIG_VALUE_0": "0",
++              "GIT_CONFIG_KEY_1": "merge.renameLimit", "GIT_CONFIG_VALUE_1": "0"}
++
++
++class ScanError(Exception):
++    pass
++
++
++def git(repo, *args, env=None):
++    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
++                            env={**os.environ, **(env or {})})
++    if result.returncode:
++        raise ScanError(f"git {args[0]} failed: {result.stderr.strip()}")
++    return result.stdout.strip()
++
++
++def commit(repo, sha, name):
++    """A full SHA of a commit that exists here; anything else cannot define a range."""
++    if not sha or not SHA.match(sha) or set(sha) == {"0"}:
++        raise ScanError(f"{name} commit is missing or not a full SHA: {sha!r}")
++    git(repo, "cat-file", "-e", f"{sha}^{{commit}}")
++    return sha
++
++
++def log_opts(repo, mode, base, head):
++    if git(repo, "rev-parse", "--is-shallow-repository") != "false":
++        raise ScanError("shallow clone: fetch the full history (fetch-depth: 0 / GIT_DEPTH: 0)")
++    options = "--full-history --diff-merges=remerge"
++    if mode == "audit":
++        return f"{options} --all"
++    head = commit(repo, head, "head")
++    if mode == "main":
++        return f"{options} {head}"
++    base = commit(repo, base, "base")
++    git(repo, "merge-base", base, head)  # unrelated histories mean the range is wrong
++    return f"{options} {base}..{head}"
++
++
++def materialize(repo, head, target):
++    """The exact files of `head`; unlike `git archive` this cannot be narrowed by export-ignore."""
++    env = {"GIT_INDEX_FILE": str(target.parent / "index")}
++    git(repo, "read-tree", head, env=env)
++    git(repo, "checkout-index", "--all", "--force", f"--prefix={target}/", env=env)
++    # Drop binaries (git's own NUL heuristic): the history scan never reads them, and scanning images takes minutes.
++    for path in target.rglob("*"):
++        if path.is_file() and not path.is_symlink():
++            with path.open("rb") as stream:
++                binary = b"\0" in stream.read(8000)
++            if binary:
++                path.unlink()
++
++
++def run_gitleaks(binary, cwd, report, args):
++    command = [binary, "detect", "--source", ".", "--redact", "--no-banner", "--no-color",
++               "--exit-code", str(LEAKS), "--report-format", "json", "--report-path", str(report), *args]
++    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, env={**os.environ, **GIT_CONFIG})
++    output = ANSI.sub("", result.stdout + result.stderr)
++    print(output, end="", flush=True)
++    if re.search(r"\bERR\b|\bFTL\b|failed to scan", output) or result.returncode not in (0, LEAKS):
++        raise ScanError(f"gitleaks did not complete the scan (exit {result.returncode})")
++    findings = json.loads(report.read_text() or "[]") or []
++    if bool(findings) != (result.returncode == LEAKS):
++        raise ScanError("gitleaks exit code and report disagree")
++    return findings
++
++
++def scan(repo, binary, mode, base=None, head=None):
++    repo = Path(repo).resolve()
++    binary = str(Path(binary).resolve()) if os.sep in binary else binary
++    head = head or git(repo, "rev-parse", "HEAD")
++    options = log_opts(repo, mode, base, head)
++    config = repo / ".gitleaks.toml"
++    extra = ["--config", str(config)] if config.is_file() else []
++    with tempfile.TemporaryDirectory() as tmp:
++        tmp = Path(tmp)
++        history = run_gitleaks(binary, repo, tmp / "history.json", [f"--log-opts={options}", *extra])
++        tree = tmp / "tree"
++        tree.mkdir()
++        materialize(repo, commit(repo, head, "head"), tree)
++        # Scanned from inside the tree so that paths stay repository-relative for the allowlist and .gitleaksignore.
++        files = run_gitleaks(binary, tree, tmp / "tree.json", ["--no-git", *extra])
++    return history + files
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("--mode", required=True, choices=["pr", "main", "audit"])
++    parser.add_argument("--base", help="base commit SHA (pr)")
++    parser.add_argument("--head", help="head commit SHA (default: HEAD)")
++    parser.add_argument("--repo", default=".")
++    parser.add_argument("--gitleaks", default="gitleaks")
++    args = parser.parse_args(argv)
++    try:
++        findings = scan(args.repo, args.gitleaks, args.mode, args.base, args.head)
++    except (ScanError, OSError, ValueError) as error:
++        print(f"::error::secret scan could not run: {error}", file=sys.stderr)
++        return 2
++    for f in findings:  # never the matched text: CI logs of a public repository are public
++        print(f"leak: rule={f['RuleID']} file={f['File']} line={f['StartLine']} commit={f.get('Commit') or '(tree)'}")
++    print(f"secret scan ({args.mode}): {len(findings)} finding(s)")
++    return 1 if findings else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/ci/workflow_policy.py b/scripts/ci/workflow_policy.py
+new file mode 100644
+index 00000000..24321832
+--- /dev/null
++++ b/scripts/ci/workflow_policy.py
+@@ -0,0 +1,179 @@
++#!/usr/bin/env python3
++"""Security policy for GitHub workflows and composite actions.
++
++Rules
++  pinned        third-party actions and reusable workflows use a commit SHA, docker:// references a digest
++  permissions   permissions are declared, never write-all, and no write scope reaches a whole workflow
++  injection     text an outsider or dispatcher controls is never expanded by ${{ }} inside a script
++  target        no pull_request_target / workflow_run job that checks out the triggering change
++  pr-secrets    jobs that run pull request code get no repository secrets
++  timeout       every job that occupies a runner has timeout-minutes
++  soft-fail     no continue-on-error in a workflow that gates pull requests
++
++Exceptions live in KNOWN with the owner who must remove them; a new violation always fails.
++"""
++import argparse
++import re
++import sys
++from pathlib import Path
++
++import yaml
++
++# (file, rule, text contained in the message) -> why it is tolerated for now
++W = ".github/workflows/"
++KNOWN = {
++    (W + "client-app.yml", "soft-fail", "Regenerate stale goldens (temporary)"): "Android stream: temporary step",
++    (W + "home-services.yml", "soft-fail", "Render Free fit measurement"): "informational measurement, not a gate",
++    (W + "identity.yml", "timeout", "job gate"): "backend workflow stream: add timeout-minutes",
++    (W + "home-services-deploy.yml", "injection", "inputs.schema_compatibility"): "fixed by PR #1035",
++    (W + "identity-deploy.yml", "injection", "inputs.schema_compatibility"): "fixed by PR #1035",
++    (W + "identity-image-audit.yml", "injection", "inputs.digest"): "fixed by PR #1035",
++    (W + "identity-realm-apply.yml", "injection", "inputs.reset_confirm"): "fixed by PR #1035",
++}
++
++EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.S)
++UNTRUSTED = re.compile(
++    r"github\.(?:head_ref|ref_name|event\.(?:inputs|client_payload|issue|comment|review|discussion|head_commit|commits|pages)\b|"
++    r"event\.pull_request\.(?:title|body|head\.ref|head\.label|head\.repo)|"
++    r"event\.workflow_run\.(?:head_branch|head_commit|display_title))")
++SECRET = re.compile(r"secrets(?:\.(?!GITHUB_TOKEN\b)\w+|\[)")
++PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
++DIGEST = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
++CHANGE_REF = re.compile(r"github\.head_ref|github\.event\.(?:pull_request\.head|workflow_run\.head)")
++NOT_ON_PR = re.compile(r"github\.event_name\s*(?:!=\s*'pull_request'|==\s*'(?!pull_request)\w+')")
++
++
++def triggers(workflow):
++    on = workflow.get(True, workflow.get("on")) or {}  # YAML 1.1 parses `on:` as True
++    if isinstance(on, str):
++        return {on: {}}
++    if isinstance(on, list):
++        return {name: {} for name in on}
++    return {name: value or {} for name, value in on.items()}
++
++
++def strings(node):
++    if isinstance(node, str):
++        yield node
++    elif isinstance(node, dict):
++        for value in node.values():
++            yield from strings(value)
++    elif isinstance(node, list):
++        for value in node:
++            yield from strings(value)
++
++
++def pinned(reference):
++    return reference.startswith("./") or bool(DIGEST.match(reference) if reference.startswith("docker://")
++                                              else PINNED.match(reference))
++
++
++def injections(steps, free_inputs):
++    names = "|".join(re.escape(name) for name in free_inputs)
++    free = re.compile(rf"\binputs\.(?:{names})(?![\w-])") if names else None
++    for step in steps:
++        for script in (step.get("run"), (step.get("with") or {}).get("script")):
++            for expression in EXPRESSION.findall(script) if isinstance(script, str) else []:
++                if UNTRUSTED.search(expression) or (free and free.search(expression)):
++                    yield expression.strip()
++
++
++def check_action(document):
++    """Composite action: every input is free text chosen by the caller."""
++    steps = (document.get("runs") or {}).get("steps") or []
++    for step in steps:
++        if "uses" in step and not pinned(step["uses"]):
++            yield "pinned", step["uses"]
++    for expression in injections(steps, list(document.get("inputs") or {})):
++        yield "injection", expression
++
++
++def write_scopes(permissions):
++    if isinstance(permissions, dict):
++        return sorted(k for k, v in permissions.items() if v == "write")
++    return []
++
++
++def check_workflow(document):
++    on = triggers(document)
++    jobs = document.get("jobs") or {}
++    on_pr = bool({"pull_request", "pull_request_target"} & set(on))
++    free = [name for event in ("workflow_dispatch", "workflow_call") if event in on
++            for name, spec in ((on[event] or {}).get("inputs") or {}).items()
++            if (spec or {}).get("type", "string") == "string"]
++    top = document.get("permissions")
++    if top == "write-all":
++        yield "permissions", "write-all"
++    for scope in write_scopes(top):
++        yield "permissions", f"workflow-wide {scope}: write; grant it on the job that needs it"
++    workflow_env = list(strings(document.get("env")))
++    for name, job in jobs.items():
++        permissions = job.get("permissions", top)
++        if permissions is None:
++            yield "permissions", f"job {name} has no explicit permissions"
++        elif permissions == "write-all":
++            yield "permissions", f"job {name}: write-all"
++        if "uses" in job:
++            if not pinned(job["uses"]):
++                yield "pinned", job["uses"]
++        elif "timeout-minutes" not in job:
++            yield "timeout", f"job {name}"
++        steps = job.get("steps") or []
++        for step in steps:
++            if "uses" in step and not pinned(step["uses"]):
++                yield "pinned", step["uses"]
++        for expression in injections(steps, free):
++            yield "injection", f"job {name}: {expression}"
++
++        runs_change = on_pr and not NOT_ON_PR.search(str(job.get("if", "")))
++        if runs_change:
++            if job.get("secrets") == "inherit" or any(
++                    SECRET.search(e) for text in [*strings(job), *workflow_env] for e in EXPRESSION.findall(text)):
++                yield "pr-secrets", f"job {name}"
++            if "pull_request" in on:
++                for scope in write_scopes(permissions):
++                    if scope != "security-events":
++                        yield "pr-secrets", f"job {name} holds {scope}: write while running pull request code"
++        if {"pull_request_target", "workflow_run"} & set(on):
++            for step in steps:
++                if str(step.get("uses", "")).startswith("actions/checkout@") and CHANGE_REF.search(
++                        str((step.get("with") or {}).get("ref", "")) + str((step.get("with") or {}).get("repository", ""))):
++                    yield "target", f"job {name} checks out the triggering change with privileged context"
++        if on_pr:
++            if "continue-on-error" in job and job["continue-on-error"] is not False:
++                yield "soft-fail", f"job {name}"
++            for step in steps:
++                if "continue-on-error" in step and step["continue-on-error"] is not False:
++                    yield "soft-fail", f"job {name}: {step.get('name') or step.get('id') or step.get('uses') or 'run step'}"
++    if "pull_request_target" in on:
++        yield "target", "pull_request_target trigger"
++
++
++def check(root="."):
++    """-> (violations, tolerated) as (relative file, rule, message)."""
++    root = Path(root)
++    violations, tolerated = [], []
++    files = [(p, check_workflow) for p in sorted((root / ".github/workflows").glob("*.y*ml"))]
++    files += [(p, check_action) for p in sorted((root / ".github/actions").glob("*/action.y*ml"))]
++    for path, checker in files:
++        relative = path.relative_to(root).as_posix()
++        for rule, message in checker(yaml.safe_load(path.read_text()) or {}):
++            known = any(relative == f and rule == r and text in message for f, r, text in KNOWN)
++            (tolerated if known else violations).append((relative, rule, message))
++    return violations, tolerated
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("--root", default=".")
++    violations, tolerated = check(parser.parse_args(argv).root)
++    for file, rule, message in tolerated:
++        print(f"::warning file={file}::known {rule} violation: {message}")
++    for file, rule, message in violations:
++        print(f"::error file={file}::{rule}: {message}")
++    print(f"workflow policy: {len(violations)} violation(s), {len(tolerated)} known")
++    return 1 if violations else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_ci_artifacts.py b/tests/test_ci_artifacts.py
+new file mode 100644
+index 00000000..2064548f
+--- /dev/null
++++ b/tests/test_ci_artifacts.py
+@@ -0,0 +1,106 @@
++import importlib.util
++import json
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++SCRIPT = ROOT / "scripts/ci/artifacts.py"
++spec = importlib.util.spec_from_file_location("artifacts", SCRIPT)
++artifacts = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(artifacts)
++
++COMMIT = "1" * 40
++
++
++class ArtifactTest(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.dir = Path(tmp.name)  # not a git checkout, as in a download job
++        self.apk = self.dir / "app.apk"
++        self.apk.write_bytes(b"apk bytes")
++        self.manifest = self.dir / "release-manifest.json"
++
++    def create(self, output=None, files=None, commit=COMMIT, environment="dev", env=None, source=None):
++        return artifacts.create(output or self.manifest, files or [self.apk], "client", "1.0.0+7", environment,
++                                commit, None, source or self.dir,
++                                {"GITHUB_RUN_ID": "42", "SOURCE_DATE_EPOCH": "0"} if env is None else env)
++
++    def refused(self, text, call, *args, **kwargs):
++        with self.assertRaisesRegex(artifacts.ArtifactError, text):
++            call(*args, **kwargs)
++
++    def test_round_trip(self):
++        manifest = self.create()
++        self.assertEqual(("client", COMMIT, "42", "1970-01-01T00:00:00Z"),
++                         (manifest["component"], manifest["commit"], manifest["run_id"], manifest["built_at"]))
++        artifacts.verify([self.manifest], commit=COMMIT, component="client", environment="dev", exact=True)
++
++    def test_gitlab_variables(self):
++        manifest = self.create(commit=None, env={"CI_COMMIT_SHA": COMMIT, "CI_PIPELINE_ID": "9"})
++        self.assertEqual((COMMIT, "9"), (manifest["commit"], manifest["run_id"]))
++
++    def test_corrupted_truncated_or_missing_files_are_refused(self):
++        self.create()
++        for content in (b"apk bytez", b"apk"):
++            self.apk.write_bytes(content)
++            self.refused("corrupted", artifacts.verify, [self.manifest])
++        self.apk.unlink()
++        self.refused("missing", artifacts.verify, [self.manifest])
++
++    def test_mixed_commits_and_wrong_expectations_are_refused(self):
++        self.create()
++        other = self.dir / "other.json"
++        ipa = self.dir / "app.ipa"
++        ipa.write_bytes(b"ipa")
++        self.create(output=other, files=[ipa], commit="2" * 40)
++        self.refused("mixed commits", artifacts.verify, [self.manifest, other])
++        self.refused("expected", artifacts.verify, [self.manifest], commit="2" * 40)
++        self.refused("expected", artifacts.verify, [self.manifest], environment="prod")
++
++    def test_commit_must_be_the_checked_out_source(self):
++        def git(*args):
++            return subprocess.run(["git", "-C", str(self.dir), "-c", "user.email=t@example.com", "-c", "user.name=t",
++                                   "-c", "commit.gpgsign=false", *args], check=True, capture_output=True, text=True).stdout.strip()
++        git("init", "-q")
++        git("commit", "-q", "--allow-empty", "-m", "a")
++        self.refused("not the checked out source", self.create)
++        self.assertEqual(git("rev-parse", "HEAD"), self.create(commit=None)["commit"])
++
++    def test_bad_input_is_refused(self):
++        empty = self.dir / "empty"
++        empty.touch()
++        self.refused("non-empty", self.create, files=[empty])
++        self.refused("outside", self.create, output=self.dir / "sub" / "m.json")
++        self.refused("twice", self.create, files=[self.apk, self.apk])
++        self.refused("SHA", self.create, commit="abc123")
++        self.refused("run id", self.create, env={})
++        self.refused("environment", self.create, environment="qa")
++
++    def test_tampered_manifest_paths_and_unlisted_files_are_refused(self):
++        self.create()
++        (self.dir / "extra.bin").write_bytes(b"x")
++        self.refused("not listed", artifacts.verify, [self.manifest], exact=True)
++        data = json.loads(self.manifest.read_text())
++        data["files"][0]["path"] = "../app.apk"
++        self.manifest.write_text(json.dumps(data))
++        self.refused("unsafe", artifacts.verify, [self.manifest])
++        data["files"] = []
++        self.manifest.write_text(json.dumps(data))
++        self.refused("no files", artifacts.verify, [self.manifest])
++
++    def test_command_line(self):
++        run = lambda *args: subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.dir, capture_output=True, text=True)
++        made = run("create", "--component", "client", "--version", "1.0.0", "--environment", "dev",
++                   "--commit", COMMIT, "--run-id", "1", "app.apk")
++        self.assertEqual(0, made.returncode, made.stderr)
++        self.assertEqual(0, run("verify", "release-manifest.json", "--commit", COMMIT).returncode)
++        self.apk.write_bytes(b"changed")
++        self.assertEqual(1, run("verify", "release-manifest.json").returncode)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_ci_gitleaks.py b/tests/test_ci_gitleaks.py
+new file mode 100644
+index 00000000..b06549e7
+--- /dev/null
++++ b/tests/test_ci_gitleaks.py
+@@ -0,0 +1,144 @@
++"""Planted-secret tests for the secret scan. Secrets are generated at run time, never written into the repository."""
++import importlib.util
++import io
++import os
++import secrets
++import shutil
++import string
++import subprocess
++import tempfile
++import unittest
++from contextlib import redirect_stderr, redirect_stdout
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++spec = importlib.util.spec_from_file_location("secret_scan", ROOT / "scripts/ci/secret_scan.py")
++secret_scan = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(secret_scan)
++GITLEAKS = os.environ.get("GITLEAKS_BIN") or shutil.which("gitleaks")
++
++
++def fake_token():
++    alphabet = string.ascii_letters + string.digits
++    return "gh" + "p_" + "".join(secrets.choice(alphabet) for _ in range(36))
++
++
++class Repo:
++    def __init__(self, path):
++        self.path = Path(path)
++        self.git("init", "-q", "-b", "main")
++        for key, value in (("user.email", "t@example.com"), ("user.name", "t"), ("commit.gpgsign", "false")):
++            self.git("config", key, value)
++        self.base = self.commit("readme", "hello\n")
++
++    def git(self, *args, check=True):
++        return subprocess.run(["git", "-C", str(self.path), *args], capture_output=True, text=True,
++                              check=check).stdout.strip()
++
++    def commit(self, name, content):
++        (self.path / name).write_text(content)
++        self.git("add", "-A")
++        self.git("commit", "-qm", name)
++        return self.git("rev-parse", "HEAD")
++
++
++class RepoTest(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.repo = Repo(tmp.name)
++
++    def run_scan(self, mode, base=None, head=None, gitleaks=GITLEAKS, repo=None):
++        args = ["--mode", mode, "--repo", str(repo or self.repo.path), "--gitleaks", gitleaks or "gitleaks"]
++        args += (["--base", base] if base is not None else []) + (["--head", head] if head else [])
++        out = io.StringIO()
++        with redirect_stdout(out), redirect_stderr(out):
++            code = secret_scan.main(args)
++        return code, out.getvalue()
++
++
++class FailClosedTest(RepoTest):
++    def test_a_range_that_cannot_be_computed_is_a_failure(self):
++        for base in (None, "", "0" * 40, "main", "a" * 40):
++            code, out = self.run_scan("pr", base, self.repo.base, gitleaks="/bin/true")
++            self.assertEqual(2, code, f"{base!r}: {out}")
++
++    def test_shallow_clone_is_a_failure(self):
++        self.repo.commit("second", "x\n")
++        with tempfile.TemporaryDirectory() as tmp:
++            subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.repo.path}", tmp], check=True)
++            code, out = self.run_scan("main", repo=tmp, gitleaks="/bin/true")
++        self.assertEqual(2, code, out)
++        self.assertIn("shallow", out)
++
++    def test_a_scanner_that_dies_or_logs_an_error_is_a_failure(self):
++        fake = self.repo.path.parent / f"{self.repo.path.name}-fake"
++        self.addCleanup(lambda: fake.unlink(missing_ok=True))
++        for body in ("exit 1", "echo '1:00PM ERR failed to scan Git repository' >&2; exit 0"):
++            fake.write_text(f"#!/bin/sh\n{body}\n")
++            fake.chmod(0o755)
++            code, out = self.run_scan("main", gitleaks=str(fake))
++            self.assertEqual(2, code, out)
++
++
++@unittest.skipUnless(GITLEAKS, "gitleaks not installed (the Secret Scan job runs these with GITLEAKS_BIN)")
++class PlantedSecretTest(RepoTest):
++    def leak(self, name="config.txt"):
++        token = fake_token()
++        return token, self.repo.commit(name, f'token = "{token}"\n')
++
++    def branch(self, name, start="main"):
++        self.repo.git("checkout", "-q", "-b", name, start)
++
++    def assert_blocked(self, result, token):
++        code, out = result
++        self.assertEqual(1, code, out)
++        self.assertIn("github-pat", out)
++        self.assertNotIn(token, out)
++
++    def test_secret_in_a_pull_request_blocks_even_after_it_is_removed(self):
++        self.branch("feature")
++        token, _ = self.leak()
++        head = self.repo.commit("config.txt", "removed\n")
++        self.assert_blocked(self.run_scan("pr", self.repo.base, head), token)
++
++    def test_unrelated_branch_does_not_block_a_pull_request_but_fails_the_audit(self):
++        self.branch("leaky")
++        token, _ = self.leak()
++        self.branch("feature")
++        head = self.repo.commit("code", "ok\n")
++        self.assertEqual(0, self.run_scan("pr", self.repo.base, head)[0])
++        self.assertEqual(0, self.run_scan("main", head=self.repo.base)[0])
++        self.assert_blocked(self.run_scan("audit"), token)
++
++    def test_secret_in_main_history_fails_main(self):
++        token, _ = self.leak()
++        head = self.repo.commit("config.txt", "removed\n")
++        self.assert_blocked(self.run_scan("main", head=head), token)
++
++    def test_secret_already_in_the_tree_blocks(self):
++        token, base = self.leak()
++        self.branch("feature")
++        head = self.repo.commit("code", "ok\n")
++        self.assert_blocked(self.run_scan("pr", base, head), token)
++
++    def test_secret_typed_into_a_merge_resolution_blocks(self):
++        self.branch("feature")
++        self.repo.commit("readme", "feature\n")
++        self.repo.git("checkout", "-q", "main")
++        base = self.repo.commit("readme", "main\n")
++        self.repo.git("checkout", "-q", "feature")
++        self.repo.git("merge", "-q", "main", check=False)
++        token, _ = self.leak("readme")
++        head = self.repo.commit("readme", "resolved\n")  # gone from the tree, only the merge commit has it
++        self.assert_blocked(self.run_scan("pr", base, head), token)
++
++    def test_export_ignore_and_diff_attributes_do_not_hide_a_file(self):
++        self.branch("feature")
++        self.repo.commit(".gitattributes", "config.txt export-ignore -diff\n")
++        token, head = self.leak()
++        self.assert_blocked(self.run_scan("pr", self.repo.base, head), token)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_ci_policy.py b/tests/test_ci_policy.py
+new file mode 100644
+index 00000000..1ef9c4c5
+--- /dev/null
++++ b/tests/test_ci_policy.py
+@@ -0,0 +1,99 @@
++import importlib.util
++import unittest
++from pathlib import Path
++
++import yaml
++
++ROOT = Path(__file__).resolve().parents[1]
++spec = importlib.util.spec_from_file_location("workflow_policy", ROOT / "scripts/ci/workflow_policy.py")
++policy = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(policy)
++
++SHA = "a" * 40
++
++
++def rules(text):
++    return {rule for rule, _ in policy.check_workflow(yaml.safe_load(text))}
++
++
++def workflow(step="{run: echo ok}", on="pull_request", job="", permissions="{contents: read}"):
++    return f"""
++on: {on}
++permissions: {permissions}
++jobs:
++  j:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++{job}
++    steps:
++      - {step}
++"""
++
++
++class SecretScanWorkflowTest(unittest.TestCase):
++    def test_required_check_name_full_history_and_scheduled_audit(self):
++        workflow = yaml.safe_load((ROOT / ".github/workflows/secret-scan.yml").read_text())
++        triggers = workflow[True]
++        self.assertIn("schedule", triggers)
++        self.assertIsNone(triggers["pull_request"], "the scan must not be path or branch filtered")
++        job = workflow["jobs"]["gitleaks"]
++        self.assertNotIn("name", job)
++        self.assertNotIn("if", job)
++        self.assertEqual(0, job["steps"][0]["with"]["fetch-depth"])
++        self.assertIn("--mode pr", job["steps"][-1]["run"])
++
++
++class PolicyTest(unittest.TestCase):
++    def test_the_repository_complies(self):
++        violations, _ = policy.check(ROOT)
++        self.assertEqual([], violations)
++
++    def test_a_clean_workflow_passes(self):
++        self.assertEqual(set(), rules(workflow(f"{{uses: 'actions/checkout@{SHA}'}}")))
++
++    def test_unpinned_actions(self):
++        for reference in ("actions/checkout@v4", "a/b@main", "docker://alpine:3", "a/b@abc1234"):
++            self.assertEqual({"pinned"}, rules(workflow(f"{{uses: '{reference}'}}")), reference)
++
++    def test_permissions(self):
++        self.assertIn("permissions", rules(workflow(permissions="write-all")))
++        self.assertIn("permissions", rules(workflow(permissions="{contents: write}", on="push")))
++        missing = workflow().replace("permissions: {contents: read}\n", "")
++        self.assertIn("permissions", rules(missing))
++
++    def test_untrusted_expansion_in_scripts(self):
++        for expression in ("github.head_ref", "github.event.pull_request.title", "github.event.comment.body",
++                           "format('{0}', github.event.pull_request.head.ref)"):
++            step = f"{{run: 'echo ${{{{ {expression.replace(chr(39), chr(39) * 2)} }}}}'}}"
++            self.assertIn("injection", rules(workflow(step)), expression)
++        dispatch = "{workflow_dispatch: {inputs: {tag: {type: string}, app: {type: choice}}}}"
++        self.assertIn("injection", rules(workflow("{run: 'echo ${{ inputs.tag }}'}", on=dispatch)))
++        self.assertEqual(set(), rules(workflow("{run: 'echo ${{ inputs.app }}'}", on=dispatch)))
++        self.assertEqual(set(), rules(workflow("{run: 'echo \"$T\"', env: {T: '${{ github.head_ref }}'}}")))
++
++    def test_composite_action_inputs_are_untrusted(self):
++        action = {"inputs": {"cmd": {}}, "runs": {"steps": [{"run": "${{ inputs.cmd }}", "shell": "bash"}]}}
++        self.assertEqual(["injection"], [rule for rule, _ in policy.check_action(action)])
++
++    def test_privileged_triggers(self):
++        checkout = f"{{uses: 'actions/checkout@{SHA}', with: {{ref: '${{{{ github.event.pull_request.head.sha }}}}'}}}}"
++        self.assertIn("target", rules(workflow(checkout, on="pull_request_target")))
++        head = checkout.replace("pull_request.head.sha", "workflow_run.head_sha")
++        self.assertIn("target", rules(workflow(head, on="workflow_run")))
++
++    def test_secrets_stay_out_of_pull_request_jobs(self):
++        step = "{run: x, env: {K: '${{ secrets.RENDER_API_KEY }}'}}"
++        self.assertIn("pr-secrets", rules(workflow(step)))
++        self.assertEqual(set(), rules(workflow(step, job="    if: github.event_name == 'workflow_dispatch'")))
++        self.assertEqual(set(), rules(workflow(step, on="push")))
++        self.assertEqual(set(), rules(workflow("{run: x, env: {K: '${{ secrets.GITHUB_TOKEN }}'}}")))
++        self.assertIn("pr-secrets", rules(workflow(job="    permissions: {packages: write}")))
++
++    def test_timeouts_and_soft_failures(self):
++        self.assertIn("timeout", rules(workflow().replace("    timeout-minutes: 5\n", "")))
++        self.assertIn("soft-fail", rules(workflow("{run: x, continue-on-error: true}")))
++        self.assertIn("soft-fail", rules(workflow(job="    continue-on-error: true")))
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.43.0
+
