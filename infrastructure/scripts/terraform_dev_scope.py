@@ -4,7 +4,7 @@
   backends  stdin: `terraform state list`; env HS_FREE, HS_TAG, BEAUTY_FREE, BEAUTY_TAG, FLAGS_FREE,
             FLAGS_TAG. Prints TF_VAR_deployed_backends: every backend
             that already has a Render service in the state (so an input that is off never proposes destroying it) plus every enabled one.
-  guard     argv: plan JSON. The plan may only CREATE the Beauty and Feature Flags Neon resources and the Render service of an enabled input.
+  guard     argv: plan JSON. The plan may only CREATE the Beauty and platform_db Neon resources and the Render service of an enabled input.
 """
 import json
 import os
@@ -19,7 +19,8 @@ IMAGES = {
 # A service created by this plan must start from a published build; these have no "bootstrap" tag to fall back on.
 NEEDS_COMMIT_TAG = {"beauty": "beauty_image_tag", "feature-flags": "feature_flags_image_tag"}
 STATE_SERVICE = re.compile(r'module\.render\["([^"]+)"\]\.render_web_service\.')
-NEON_ISOLATED = tuple(f'module.{module}["{name}"].' for name in NEEDS_COMMIT_TAG for module in ("database", "neon_isolated"))
+# Database keys, not service names: the feature-flags service uses platform_db (ADR-024).
+NEON_ISOLATED = tuple(f'module.{module}["{key}"].' for key in ("beauty", "platform") for module in ("database", "neon_isolated"))
 TAG = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 
 

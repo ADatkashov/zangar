@@ -49,11 +49,12 @@ account deletion and client blocks ignore Beauty. Checks: Beauty 133 tests, 0 fa
 P0.1 done (2026-12-29): #1023 (`fdde937`) grants USAGE on `appointment_event_id_seq`; Beauty 134 tests, 0 failures.
 DEV grants applied and checked by Beauty DB run 52485955820 (mode=migrate, deployed digest `75dc4b5f…`, no new
 migration, no deploy). A booking on DEV itself is not verified: there is no salon yet (stage P0.3).
-P0.2 in progress (2026-12-29): Feature Flags Terraform merged (#1025, `19790aa`). Terraform Plan run 52491296555 on
-that commit: 4 to add, 0 to change, 0 to destroy (Neon project, database, `flags_migrator`, free Render service). NOT
-applied: owner approval needed (O1). An apply needs a plan of the current `main` commit, so re-plan if `main` moved.
-After apply: Feature Flags DB workflow (not written yet), deploy, `FEATURE_FLAGS_URL` on Beauty. Do not deploy a `main`
-Beauty image before that.
+P0.2 in progress (2026-12-29): feature flags use `platform_db` (ADR-024), not a database of their own. The owner
+refused to apply plan run 52491296555 (it created `zangar_feature_flags`): do not apply it. Terraform now creates
+Neon project `zangar-platform-dev` with `platform_db`. Nothing applied; apply needs owner approval.
+Before the first migration there: feature-flags needs its own Flyway history table or schema, because
+`platform/db-routing` platform migrations also start at V1. Then: DB workflow, deploy, `FEATURE_FLAGS_URL` on Beauty.
+Do not deploy a `main` Beauty image before that.
 
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 

@@ -67,13 +67,18 @@ class GuardTest(unittest.TestCase):
                      change('module.render["home-services"].render_web_service.this', "create")):
             self.assertEqual(1, len(scope.violations({"resource_changes": [item]}, self.ON)), item)
 
-    def test_creating_feature_flags_resources_is_allowed(self):
+    def test_creating_feature_flags_and_platform_db_is_allowed(self):
         plan = {"resource_changes": [
             change('module.render["feature-flags"].render_web_service.this', "create"),
-            change('module.database["feature-flags"].neon_role.migration_owner', "create"),
-            change('module.neon_isolated["feature-flags"].neon_project.this', "create")]}
+            change('module.database["platform"].neon_role.migration_owner', "create"),
+            change('module.neon_isolated["platform"].neon_project.this', "create")]}
         self.assertEqual([], scope.violations(plan, {"FLAGS_FREE": "true"}))
         self.assertEqual(1, len(scope.violations(plan, {})))
+
+    def test_a_separate_feature_flags_database_is_refused(self):
+        for module in ("database", "neon_isolated"):
+            plan = {"resource_changes": [change(f'module.{module}["feature-flags"].neon_database.this', "create")]}
+            self.assertEqual(1, len(scope.violations(plan, {"FLAGS_FREE": "true"})), module)
 
     def test_render_creation_needs_its_input(self):
         plan = {"resource_changes": [change('module.render["beauty"].render_web_service.this', "create")]}
