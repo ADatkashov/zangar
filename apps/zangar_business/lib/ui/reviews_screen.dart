@@ -1,4 +1,5 @@
 import 'biz_chrome.dart';
+import 'biz_hero.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -155,28 +156,15 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
         separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
         itemBuilder: (context, i) {
           if (i == 0) {
-            return ZCard(
-              key: const Key('reviews-average'),
-              child: Row(
-                children: [
-                  Icon(Icons.star, color: colors.primary),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s['reviewsAverage'], style: theme.textTheme.titleMedium),
-                        Text(
-                          '$average / 5 · ${rows.length}',
-                          key: const Key('reviews-average-value'),
-                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
+            return BizHero(key: const Key('reviews-average'), gradient: moneyHeroGradient, children: [
+              Text(s['reviewsAverage'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
+              Text('$average / 5 · ${rows.length}',
+                  key: const Key('reviews-average-value'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              Row(children: [
+                for (var star = 1; star <= 5; star++)
+                  Icon(star <= average.round() ? Icons.star : Icons.star_border, size: 20, color: Colors.white),
+              ]),
+            ]);
           }
           final row = rows[i - 1];
           final review = row.review;

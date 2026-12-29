@@ -51,6 +51,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('clients-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.text('999'), findsOneWidget);
       expect(find.byKey(const Key('client-initial')), findsOneWidget);
       await t.tap(find.byKey(const Key('clients-next')));

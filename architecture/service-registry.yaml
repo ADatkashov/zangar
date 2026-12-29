@@ -19,7 +19,7 @@ services:
   commerce: {kind: business, database: zangar_commerce, dependencies: [], implementation: planned}
   # Booking API (ADR-008 accepted). Spring service from templates/spring-service with its own workflow (home-services.yml).
   # Resource server only: no runtime dependency on identity. Not deployed yet.
-  home-services: {kind: business, database: zangar_home_services, dependencies: [], implementation: own-pipeline}
+  home-services: {kind: business, database: zangar_home_services, dependencies: [feature-flags], implementation: own-pipeline}
   # Spring service from templates/spring-service with its own workflow (beauty.yml). Not deployed yet.
   beauty: {kind: business, database: zangar_beauty, dependencies: [feature-flags], implementation: own-pipeline}
   education: {kind: business, database: zangar_education, dependencies: [], implementation: planned}

@@ -103,10 +103,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Widget _page(Strings s, TextTheme t, ZangarColors z) {
     return Scaffold(
-      backgroundColor: z.card,
       appBar: AppBar(
-        backgroundColor: z.card,
-        centerTitle: true,
         title: Text(s['supportRequestsTitle']),
         actions: [
           IconButton(
@@ -169,9 +166,8 @@ class _SupportScreenState extends State<SupportScreen> {
       return ZEmptyState(
         key: const Key('support-empty'),
         title: s['noRequestsTitle'],
+        // The create button is pinned below; no second one here.
         message: s['noRequestsBody'],
-        actionLabel: s['newRequest'],
-        onAction: _create,
       );
     }
     final visible = requests.where((r) {
@@ -320,13 +316,10 @@ class _SupportScreenState extends State<SupportScreen> {
 
   void _open(SupportReq r) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          backgroundColor: z.card,
           appBar: AppBar(
-            backgroundColor: z.card,
             title: Text(s['requestDetailsTitle']),
           ),
           body: LiveValue<SupportReq>(

@@ -35,6 +35,8 @@ void main() {
     'phone: all three counters share one row inside the screen width',
     (t) async {
       await _pump(t, const Size(360, 780));
+      await t.tap(find.byKey(const Key('sp-filters-toggle')));
+      await t.pumpAndSettle();
       for (final k in ['kpi-sp-total', 'kpi-sp-linked', 'kpi-sp-unverified']) {
         final r = t.getRect(find.byKey(Key(k)));
         expect(r.left, greaterThanOrEqualTo(0), reason: k);

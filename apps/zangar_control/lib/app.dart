@@ -15,6 +15,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
+import 'flags/platform_flags.dart';
 import 'catalog/catalog_api.dart';
 import 'home/home_api.dart';
 import 'orders/orders_api.dart';
@@ -24,8 +25,10 @@ import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
 import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
+import 'ui/control_theme.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
+import 'shell/control_domain.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
 import 'shell/control_backends.dart';
@@ -38,7 +41,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const [], this.flags});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -71,6 +74,12 @@ class ControlApp extends StatefulWidget {
 
   /// Theme/language. Default: in-memory (tests); the real app passes a keystore-backed one.
   final AppSettings? settings;
+
+  /// Business directions besides Home Services; each loads after sign-in and forgets on sign-out.
+  final List<ControlDomain> domains;
+
+  /// Platform feature flags; loaded and forgotten with the session, like a direction.
+  final PlatformFlags? flags;
 
   /// Live updates; null in tests: screens then refresh only on the operator's request.
   final RealtimeClient? realtime;
@@ -155,6 +164,10 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     if (phase == ControlAuthPhase.signedIn && _phase != ControlAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
       unawaited(widget.access?.load());
+      for (final domain in widget.domains) {
+        unawaited(domain.load());
+      }
+      unawaited(widget.flags?.load());
       unawaited(maybeOfferAppLock(widget.lock, _navigator));
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
@@ -163,23 +176,30 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       widget.access?.reset();
+      for (final domain in widget.domains) {
+        domain.reset();
+      }
+      widget.flags?.reset();
     }
     _phase = phase;
   }
+
+  ThemeData _themed(ThemeData base) => widget.auth.phase == ControlAuthPhase.signedIn ? controlTheme(base) : base;
 
   @override
   Widget build(BuildContext context) {
     final auth = widget.auth;
     return ListenableBuilder(
-      listenable: _settings,
+      listenable: Listenable.merge([_settings, auth]),
       builder: (context, _) => MaterialApp(
       initialRoute: widget.lock == null ? null : '/',
         navigatorKey: _navigator,
       navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      // Control Design V2 styles the console; the V2 prototype has no sign-in screen, so that keeps the shared theme.
+      theme: _themed(zangarLightTheme()),
+      darkTheme: _themed(zangarDarkTheme()),
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;
@@ -197,7 +217,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut)),
+          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),

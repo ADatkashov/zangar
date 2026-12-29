@@ -84,9 +84,9 @@ class WorkDayChips extends StatelessWidget {
                   height: 52,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on.contains(wd) ? ProPalette.emerald : z.card,
+                    color: on.contains(wd) ? ProPalette.accent : z.card,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: on.contains(wd) ? ProPalette.emerald : z.outline),
+                    border: Border.all(color: on.contains(wd) ? ProPalette.accent : z.outline),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,

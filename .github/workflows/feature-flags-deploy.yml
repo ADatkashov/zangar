@@ -61,6 +61,27 @@ jobs:
           [ -n "$v" ] || { echo "::error::DB_PASSWORD is not set on the service: run Feature Flags DB with mode=rotate first"; exit 1; }
           u=$(python3 platform/identity/scripts/render_env.py get DB_URL); echo "::add-mask::$u"
           [ -n "$u" ] || { echo "::error::DB_URL is not set on the service"; exit 1; }
+      - name: Sync the Control bootstrap from Home Services (only these subjects may change flags; values never printed)
+        run: |
+          set -euo pipefail
+          hs=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+            | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service.id // empty')
+          want=""
+          [ -z "$hs" ] || want=$(SID="$hs" python3 platform/identity/scripts/render_env.py get ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS)
+          if [ -z "$want" ]; then
+            echo "::warning::ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS is not set on Home Services: left unchanged here (unset means nobody can change flags)"; exit 0
+          fi
+          echo "::add-mask::$want"
+          for subject in ${want//,/ }; do echo "::add-mask::$subject"; done
+          export SID="$RENDER_SERVICE_ID"
+          have=$(python3 platform/identity/scripts/render_env.py get ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS)
+          if [ -n "$have" ]; then echo "::add-mask::$have"; fi
+          if [ "$have" != "$want" ]; then
+            printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS
+            echo "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS synced"
+          else
+            echo "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS already in sync"
+          fi
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Verify signature, provenance identity and commit binding of the digest
         env:
@@ -94,6 +115,9 @@ jobs:
           curl -fsS --max-time 30 --retry 10 --retry-all-errors --retry-delay 10 "$PUBLIC_URL/actuator/health/readiness"; echo
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$PUBLIC_URL/api/v1/feature-flags/beauty.partner_cabinet")
           echo "anonymous evaluation: $code"; test "$code" = 401
+          for key in beauty.enabled home_services.enabled; do
+            curl -fsS --max-time 30 "$PUBLIC_URL/api/v1/feature-flags/$key"; echo
+          done
       - name: Record
         if: always()
         run: echo "mode=${MODE} digest=${DIGEST} commit=${IMAGE_COMMIT:-unknown} deploy=${DEPLOY_ID:-none} url=${PUBLIC_URL:-none} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

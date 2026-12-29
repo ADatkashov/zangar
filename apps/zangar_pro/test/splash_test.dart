@@ -72,7 +72,7 @@ void main() {
     expect(text.style!.color!.computeLuminance(), greaterThan(0.6));
   });
 
-  testWidgets('splash uses the reference cream ground in light theme', (
+  testWidgets('splash uses the V2 ground in light theme', (
     t,
   ) async {
     await _pump(
@@ -82,6 +82,6 @@ void main() {
       mode: ThemeMode.light,
     );
     final scaffold = t.widget<Scaffold>(find.byKey(const Key('splash')));
-    expect(scaffold.backgroundColor, const Color(0xFFFBF6F0));
+    expect(scaffold.backgroundColor, const Color(0xFFF8F7FC));
   });
 }

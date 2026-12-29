@@ -3,10 +3,10 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'plural.dart';
-import 'pro_chrome.dart';
 import 'review_card.dart';
 import 'review_summary.dart';
 import 'strings.dart';
+import 'v2.dart';
 
 /// Ref 63 «Мой рейтинг»: the server rating, the per-star distribution and the
 /// way back to the reviews. The distribution is counted from the loaded reviews
@@ -46,65 +46,66 @@ class RatingScreen extends StatelessWidget {
   Widget _hero(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final average = averageText(me.ratingAvg!);
-    return Container(
-      padding: const EdgeInsets.all(ZSpace.md),
-      decoration: BoxDecoration(
-        color: ProPalette.tile(dark),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceEvenly,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: ZSpace.md,
-        runSpacing: ZSpace.sm,
-        children: [
-          Semantics(
-            label: s['a11yRating'].replaceAll('{n}', average),
-            excludeSemantics: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  average,
-                  key: const Key('rating-average'),
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 44,
-                    fontWeight: FontWeight.w800,
-                    color: z.ink,
-                    height: 1.1,
-                  ),
-                ),
-                starsRow(s, me.ratingAvg!.round(), size: 18),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s['ratingMaster'],
-                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Row(
+    const white = Colors.white;
+    return V2Hero(
+      colors: const [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceEvenly,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: ZSpace.md,
+          runSpacing: ZSpace.sm,
+          children: [
+            Semantics(
+              label: s['a11yRating'].replaceAll('{n}', average),
+              excludeSemantics: true,
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.chat_bubble_outline, size: 18, color: z.ink),
-                  const SizedBox(width: ZSpace.xs),
                   Text(
-                    '${me.publishedReviews} ${s.plural('reviewsLower', me.publishedReviews)}',
-                    style: t.bodyMedium,
+                    average,
+                    key: const Key('rating-average'),
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 44,
+                      fontWeight: FontWeight.w800,
+                      color: white,
+                      height: 1.1,
+                    ),
                   ),
+                  starsRow(s, me.ratingAvg!.round(), size: 18),
                 ],
               ),
-            ],
-          ),
-        ],
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s['ratingMaster'],
+                  style: t.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: white,
+                  ),
+                ),
+                const SizedBox(height: ZSpace.xs),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chat_bubble_outline, size: 18, color: white),
+                    const SizedBox(width: ZSpace.xs),
+                    Text(
+                      '${me.publishedReviews} ${s.plural('reviewsLower', me.publishedReviews)}',
+                      style: t.bodyMedium?.copyWith(color: white),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

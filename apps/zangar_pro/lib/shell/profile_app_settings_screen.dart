@@ -8,6 +8,7 @@ import '../ui/notifications_screen.dart';
 import '../ui/strings.dart';
 import '../jobs/jobs_api.dart';
 import 'app_settings.dart';
+import '../ui/v2.dart';
 import 'profile_sheets.dart';
 import 'profile_widgets.dart';
 import 'profile_green_scaffold.dart';
@@ -116,11 +117,14 @@ class ProfileAppSettingsScreen extends StatelessWidget {
             ProfileMenuCard(
               children: [
                 ListTileTheme.merge(
-                  iconColor: z.primary,
-                  horizontalTitleGap: 14,
+                  iconColor: z.ink.withValues(alpha: 0.6),
+                  horizontalTitleGap: 12,
                   titleTextStyle: t.bodyMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600, color: z.ink),
                   subtitleTextStyle: t.bodySmall?.copyWith(fontSize: 12, color: z.muted),
-                  child: const NavigatorPreferenceTile(contentPadding: EdgeInsets.symmetric(horizontal: 14)),
+                  child: const NavigatorPreferenceTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 14),
+                    leading: V2IconTile(Icons.navigation_outlined),
+                  ),
                 ),
               ],
             ),

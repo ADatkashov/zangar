@@ -66,6 +66,23 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
           echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
           if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
+      - name: Sync FEATURE_FLAGS_URL from the live Feature Flags service (direction switch home_services.enabled)
+        run: |
+          set -euo pipefail
+          export SID="$RENDER_SERVICE_ID"
+          url=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-feature-flags&limit=5" \
+            | jq -r '[.[]|select(.service.name=="zangar-dev-feature-flags")][0].service.serviceDetails.url // empty')
+          url=${url%/}
+          have=$(python3 platform/identity/scripts/render_env.py get FEATURE_FLAGS_URL)
+          if [ -n "$url" ] && [ "$have" = "$url" ]; then echo "FEATURE_FLAGS_URL=$url"; exit 0; fi
+          # First wiring only once the flag is seeded: an unseeded key answers "off" and would close the direction.
+          enabled=$([ -n "$url" ] && curl -fsS --max-time 20 --retry 8 --retry-all-errors --retry-delay 10 \
+            "$url/api/v1/feature-flags/home_services.enabled" | jq -r .enabled || true)
+          if [ "$enabled" != true ]; then
+            echo "::warning::home_services.enabled is not on (run Feature Flags DB and Deploy first); FEATURE_FLAGS_URL left unchanged"; exit 0
+          fi
+          printf '%s' "$url" | python3 platform/identity/scripts/render_env.py put FEATURE_FLAGS_URL
+          echo "FEATURE_FLAGS_URL=$url"
       - name: Select the DEV payment provider (mock is DEV/TEST only and never charges real money)
         run: |
           export SID="$RENDER_SERVICE_ID"

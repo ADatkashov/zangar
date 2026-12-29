@@ -120,7 +120,7 @@ void main() {
   testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.confirmed, 'call1', 'Электрик', number: 'Z-100042', customerName: 'Айгерим Н.')]);
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('Айгерим Н.'), findsWidgets); // queue card fact
+    expect(find.textContaining('Айгерим Н.'), findsWidgets); // queue card head
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-customer')), findsOneWidget);

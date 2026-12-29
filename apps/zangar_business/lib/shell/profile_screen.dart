@@ -6,13 +6,14 @@ import '../config.dart';
 import '../orders/models.dart';
 import '../ui/biz_chrome.dart';
 import '../ui/biz_colors.dart';
+import '../ui/biz_kit.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
 import 'company_status_pill.dart';
 import 'workspace_switch_button.dart';
 import 'ref_card.dart';
-import 'schedule_format.dart';
+import 'schedule_row.dart';
 import 'security_screen.dart';
 import '../realtime/live_reload.dart';
 import '../ui/support_dialog.dart';
@@ -31,6 +32,7 @@ class ProfileScreen extends StatefulWidget {
     required this.onSignOut,
     this.companyLoader,
     this.scheduleLoader,
+    this.onOpenServices,
     this.onOpenReviews,
     this.onOpenDisputes,
     this.onOpenNotifications,
@@ -39,6 +41,9 @@ class ProfileScreen extends StatefulWidget {
   });
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Opens services and prices (Design V2 keeps the catalog under Profile).
+  final VoidCallback? onOpenServices;
 
   /// Opens the customer-reviews screen; null hides the entry row (widget-test hosts without an orders API).
   final VoidCallback? onOpenReviews;
@@ -137,46 +142,20 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
                   const SizedBox(height: ZSpace.lg),
                   Text(s['theme'], style: t.titleMedium),
                   const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(s['themeSystem'], key: const Key('theme-system')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(s['themeLight'], key: const Key('theme-light')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(s['themeDark'], key: const Key('theme-dark')),
-                      ),
-                    ],
-                    selected: {widget.settings.themeMode},
-                    onSelectionChanged: (v) => widget.settings.setTheme(v.first),
+                  BizSegments(
+                    labels: [s['themeSystem'], s['themeLight'], s['themeDark']],
+                    keys: const [Key('theme-system'), Key('theme-light'), Key('theme-dark')],
+                    selected: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark].indexOf(widget.settings.themeMode),
+                    onSelected: (i) => widget.settings.setTheme(const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][i]),
                   ),
                   const SizedBox(height: ZSpace.lg),
                   Text(s['language'], style: t.titleMedium),
                   const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: 'kk',
-                        label: Text('Қазақша', key: Key('set-lang-kk')),
-                      ),
-                      ButtonSegment(
-                        value: 'ru',
-                        label: Text('Русский', key: Key('set-lang-ru')),
-                      ),
-                      ButtonSegment(
-                        value: 'en',
-                        label: Text('English', key: Key('set-lang-en')),
-                      ),
-                    ],
-                    selected: {s.lang},
-                    onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
+                  BizSegments(
+                    labels: const ['Қазақша', 'Русский', 'English'],
+                    keys: const [Key('set-lang-kk'), Key('set-lang-ru'), Key('set-lang-en')],
+                    selected: const ['kk', 'ru', 'en'].indexOf(s.lang),
+                    onSelected: (i) => widget.settings.setLanguage(const ['kk', 'ru', 'en'][i]),
                   ),
                   const SizedBox(height: ZSpace.lg),
                   const NavigatorCard(accent: BizColors.brand),
@@ -211,7 +190,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
         PopupMenuButton<String>(
           key: const Key('company-menu'),
           tooltip: s['companyEdit'],
-          icon: const Icon(Icons.more_horiz, color: Colors.white),
+          icon: const Icon(Icons.more_horiz),
           enabled: canEdit,
           onSelected: (_) => _editCompany(),
           itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['companyEdit']))],
@@ -380,7 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
           section(s['companyAddressTitle'], [
             (Icons.place_outlined, s['address'], profile.address),
           ]),
-          if (widget.scheduleLoader != null) _scheduleSection(s, canEdit),
+          if (widget.scheduleLoader != null) ScheduleRow(week: _schedule(), onTap: canEdit ? _editCompany : null),
         ],
         if (!canEdit)
           Padding(
@@ -395,72 +374,16 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     );
   }
 
-  /// «График работы» row from the partner schedule; failures hide the row (the address
-  /// section above still renders).
-  Widget _scheduleSection(Strings s, bool canEdit) {
-    final t = Theme.of(context).textTheme;
-    return FutureBuilder<List<WorkDay>>(
-      future: _schedule(),
-      builder: (context, snapshot) {
-        final days = snapshot.data;
-        if (days == null || days.isEmpty) return const SizedBox.shrink();
-        final value = formatSchedule(s, days);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: ZSpace.md),
-            RefCard(
-              padding: EdgeInsets.zero,
-              child: InkWell(
-                onTap: canEdit ? _editCompany : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month_outlined, color: BizColors.brand, size: 26),
-                      const SizedBox(width: ZSpace.sm),
-                      Flexible(
-                        flex: 0,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 150),
-                          child: Text(s['scheduleTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge),
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Text(
-                          value,
-                          key: const Key('company-row-schedule'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: t.bodyLarge,
-                        ),
-                      ),
-                      if (canEdit) ...[
-                        const SizedBox(width: ZSpace.xs),
-                        const Icon(Icons.chevron_right, color: BizColors.brand, size: 24),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   /// Account / notifications / reviews / disputes / support rows in one reference card.
   Widget _groupCard(Strings s) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final rows = <Widget>[];
-    void addRow(Widget row) {
-      if (rows.isNotEmpty) rows.add(Divider(height: 1, indent: 56, color: z.outline.withValues(alpha: 0.6)));
-      rows.add(row);
-    }
+    // Design V2: every entry is its own bordered card with an icon tile.
+    void addRow(Widget row) => rows.add(Padding(
+          padding: const EdgeInsets.only(bottom: ZSpace.sm),
+          child: RefCard(padding: EdgeInsets.zero, child: row),
+        ));
 
     Widget row({
       required Key key,
@@ -477,7 +400,12 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: BizColors.brand, size: 22),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: z.primary, size: 22),
+                ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
                   child: Column(
@@ -520,6 +448,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
       ));
     }
     for (final (key, icon, title, onTap) in [
+      ('open-services', Icons.grid_view_outlined, 'svcTitle', widget.onOpenServices),
       ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
       ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
       ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
@@ -535,9 +464,6 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
       onTap: () => showSupportDialog(context),
     ));
 
-    return RefCard(
-      padding: EdgeInsets.zero,
-      child: Column(children: rows),
-    );
+    return Column(children: rows);
   }
 }

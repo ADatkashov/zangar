@@ -88,59 +88,20 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
   Widget _page(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final narrow = MediaQuery.sizeOf(context).width < 340;
     final heading = TextStyle(
       fontFamily: 'Manrope',
       fontWeight: FontWeight.w800,
       color: z.ink,
     );
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 58,
-        automaticallyImplyLeading: false,
-        title: const ProBrandRow(),
-        centerTitle: false,
+      appBar: proSubAppBar(
+        context,
+        s[widget.management ? 'availabilityManageTitle' : 'availabilityTitle'],
+        backKey: const Key('availability-back'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
         children: [
-          Row(
-            children: [
-              Material(
-                color: dark ? ProPalette.tileDark : const Color(0xFFEFE9E5),
-                borderRadius: BorderRadius.circular(12),
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  label: MaterialLocalizations.of(context).backButtonTooltip,
-                  child: InkWell(
-                    key: const Key('availability-back'),
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(Icons.chevron_left, size: 30, color: z.ink),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.25,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      s[widget.management ? 'availabilityManageTitle' : 'availabilityTitle'],
-                      style: heading.copyWith(fontSize: widget.management ? 20 : (narrow ? 23 : 30), height: 1.2),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
           if (widget.management) ...[
             const SizedBox(height: ZSpace.sm),
             Text(
@@ -210,7 +171,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               key: const Key('availability-save'),
               onPressed: _busy ? null : _save,
               style: FilledButton.styleFrom(
-                backgroundColor: ProPalette.emerald,
+                backgroundColor: ProPalette.accent,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

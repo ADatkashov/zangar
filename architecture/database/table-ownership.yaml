@@ -1696,6 +1696,32 @@ tables:
       partition_key: none
       dependencies: []
       migration: stay
+    specialist_break:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_break.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+      note: created with city_id in V21
+    specialist_schedule:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_schedule.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+      note: created with city_id in V21
     specialist_time_off:
       domain: beauty
       module: com.zangar.beauty.appointment

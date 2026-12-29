@@ -19,6 +19,11 @@ class FakeBeauty {
   String appointmentStatus = 'pending';
   String paymentStatus = 'processing';
 
+  /// The server sends the client's name and masked phone (only some deployments do).
+  bool withClient = false;
+  String? contactSource;
+  int unread = 2;
+
   late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
 
   static String at(int days, int hour, [int minute = 0]) {
@@ -53,7 +58,10 @@ class FakeBeauty {
   List<Object> get appointments => empty
       ? []
       : [
-          visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+          {
+            ...visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+            if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
+          },
           visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
           visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
@@ -69,15 +77,55 @@ class FakeBeauty {
     if (path == '/partner/me') {
       return {'id': 'p1', 'name': 'Салон «Лаванда»', 'city': 'almaty', 'addressText': 'пр. Абая, 10', 'latitude': 43.2, 'longitude': 76.9, 'suspended': false};
     }
+    if (path == '/partner/notifications') {
+      return {
+        'unread': list ? 0 : unread,
+        'items': list
+            ? []
+            : [
+                for (final (id, action, read) in [(2, 'cancel', false), (1, 'create', unread == 0)])
+                  {'id': id, 'appointmentId': '$id', 'appointmentNumber': 'B-10$id', 'serviceTitle': 'Стрижка', 'action': action, 'status': null, 'at': at(-1, 9 + id), 'read': read || unread == 0},
+              ],
+      };
+    }
+    if (path == '/partner/notifications/read') {
+      unread = 0;
+      return null;
+    }
+    if (method == 'POST' && (path.endsWith('/logo') || path.endsWith('/photo') || path.endsWith('/gallery'))) {
+      return {'uploadUrl': 'http://upload.test/put', 'expiresAt': at(0, 23), 'revision': 'r1'};
+    }
+    if (path.endsWith('/confirm') && (path.contains('/logo') || path.contains('/photo') || path.contains('/gallery'))) return null;
+    if (path.endsWith('/gallery')) {
+      return list ? [] : [{'id': 'g1', 'url': 'http://img.test/1.jpg', 'order': 0, 'available': true}];
+    }
+    if (path.contains('/gallery/')) return null;
     if (path == '/partner/schedule') {
       return [for (var d = 1; d <= 6; d++) {'weekday': d, 'startTime': '10:00:00', 'endTime': '20:00:00'}];
     }
+    if (path == '/partner/appointments' && method == 'POST') return appointments.first;
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
       return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
     }
     if (path.endsWith('/review')) {
       return {'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Уход за лицом', 'published': true, 'createdAt': at(0, 9)};
+    }
+    if (path.endsWith('/reschedule-slots')) {
+      return [{'start': at(0, 12), 'available': true}, {'start': at(0, 16), 'available': true}, {'start': at(0, 17), 'available': false}];
+    }
+    if (path == '/partner/reports/finance') {
+      return {
+        'from': '2026-01-01', 'to': '2026-01-31', 'currency': 'KZT', 'appointmentsTotal': 4, 'appointmentsByStatus': {'completed': 1},
+        'completedVisits': list ? 0 : 1, 'completedValueTenge': list ? 0 : 12000, 'receivedPayments': list || paymentStatus != 'succeeded' ? 0 : 1,
+        'receivedTenge': list || paymentStatus != 'succeeded' ? 0 : 12000, 'unpaidVisits': 0, 'unpaidValueTenge': 0, 'uniqueClients': list ? 0 : 3,
+        'returningClients': list ? 0 : 1, 'days': [], 'specialists': [], 'services': [],
+      };
+    }
+    if (path.endsWith('/schedule') && path.startsWith('/partner/specialists/')) {
+      return method == 'GET'
+          ? {'days': [], 'breaks': [{'weekday': 1, 'startTime': '13:00:00', 'endTime': '14:00:00'}], 'timeOff': []}
+          : null;
     }
     if (path.startsWith('/partner/appointments/')) {
       final id = path.split('/')[3];

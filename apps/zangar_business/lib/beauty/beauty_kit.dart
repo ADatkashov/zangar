@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
-import '../ui/biz_chrome.dart';
 import '../ui/price_format.dart';
 import 'beauty_strings.dart';
+import 'beauty_v2.dart';
 
-/// Violet reference header over a body; [pills] sit inside the header, [bottom] is a pinned action area.
+export 'beauty_v2.dart';
+
+/// A V2 header over a body; [pills] sit under it, [bottom] is a pinned action area. A root screen also carries the
+/// domain control.
 class BeautyPage extends StatelessWidget {
   const BeautyPage({super.key, required this.title, required this.body, this.subtitle, this.pills, this.bottom, this.actions});
   final String title;
@@ -22,12 +24,11 @@ class BeautyPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BizHeader(
+            BeautyHeader(
               title: title,
               subtitle: subtitle,
-              leftTitle: true,
-              bottom: pills,
-              trailing: actions,
+              pills: pills,
+              actions: actions,
               onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null,
             ),
             Expanded(child: body),
@@ -39,27 +40,6 @@ class BeautyPage extends StatelessWidget {
           ],
         ),
       );
-}
-
-/// The header of a tab whose title arrives with its data.
-class BeautyPageHeader extends StatelessWidget {
-  const BeautyPageHeader({super.key, required this.title, this.subtitle, this.pills});
-  final String title;
-  final String? subtitle;
-  final Widget? pills;
-
-  @override
-  Widget build(BuildContext context) => BizHeader(title: title, subtitle: subtitle, leftTitle: true, bottom: pills);
-}
-
-/// The header of a pushed screen that lays out its own body.
-class BeautyPageHeaderBack extends StatelessWidget {
-  const BeautyPageHeaderBack({super.key, required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) =>
-      BizHeader(title: title, leftTitle: true, onBack: () => Navigator.of(context).maybePop());
 }
 
 /// Loads once, shows skeleton, error or offline, and keeps the last data while reloading.
@@ -181,57 +161,6 @@ Future<bool> beautyConfirm(BuildContext context, {required String title, require
       false;
 }
 
-/// Pills inside the violet header: the chosen one is white.
-class BeautyPills extends StatelessWidget {
-  const BeautyPills({super.key, required this.labels, required this.selected, required this.onSelected});
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final (i, label) in labels.indexed)
-            Padding(
-              padding: const EdgeInsets.only(right: ZSpace.sm),
-              child: Semantics(
-                selected: i == selected,
-                button: true,
-                child: InkWell(
-                  key: Key('pill-$i'),
-                  borderRadius: BorderRadius.circular(99),
-                  onTap: () => onSelected(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: i == selected ? Colors.white : Colors.white.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(label,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, color: i == selected ? const Color(0xFF5C2DB5) : Colors.white)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      );
-}
-
-class BeautyChip extends StatelessWidget {
-  const BeautyChip(this.label, this.colors, {super.key});
-  final String label;
-  final ZStatusColors colors;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: colors.bg, borderRadius: BorderRadius.circular(99)),
-        child: Text(label, style: TextStyle(color: colors.fg, fontSize: 12, fontWeight: FontWeight.w600)),
-      );
-}
-
 ZStatusColors statusColors(BuildContext context, String status) {
   final z = ZangarColors.of(context);
   return switch (status) {
@@ -241,94 +170,6 @@ ZStatusColors statusColors(BuildContext context, String status) {
     'disputed' => ZStatusColors(fg: z.danger, bg: z.danger.withValues(alpha: .14)),
     _ => z.neutral,
   };
-}
-
-/// A card of rows with thin dividers (menus, lists).
-class BeautyRows extends StatelessWidget {
-  const BeautyRows({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return RefCard(
-      padding: EdgeInsets.zero,
-      child: Column(children: [
-        for (final (i, child) in children.indexed) ...[
-          if (i > 0) Divider(height: 1, indent: ZSpace.md, endIndent: ZSpace.md, color: z.outline.withValues(alpha: .6)),
-          child,
-        ],
-      ]),
-    );
-  }
-}
-
-/// Icon tile, title, subtitle and a trailing widget (a chevron when it opens something).
-class BeautyRow extends StatelessWidget {
-  const BeautyRow({super.key, required this.title, this.subtitle, this.icon, this.initial, this.trailing, this.onTap});
-  final String title;
-  final String? subtitle;
-  final IconData? icon;
-  final String? initial;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 12),
-        child: Row(children: [
-          if (icon != null || initial != null) ...[
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
-              child: icon != null
-                  ? Icon(icon, color: scheme.primary, size: 22)
-                  : Text(initial!, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800)),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              if (subtitle != null) Text(subtitle!, style: t.bodySmall?.copyWith(color: z.muted)),
-            ]),
-          ),
-          if (trailing != null) ...[const SizedBox(width: ZSpace.sm), trailing!] else if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
-        ]),
-      ),
-    );
-  }
-}
-
-class BeautyNote extends StatelessWidget {
-  const BeautyNote(this.text, {super.key, this.icon = Icons.info_outline, this.warning = false});
-  final String text;
-  final IconData icon;
-  final bool warning;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final fg = warning ? z.pending.fg : z.onPrimaryContainer;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: warning ? z.pending.bg : z.primaryContainer, borderRadius: BorderRadius.circular(16)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: fg, size: 20),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(child: Text(text, style: TextStyle(color: fg))),
-      ]),
-    );
-  }
 }
 
 /// Scrollable list body with the reference paddings and gaps; pull to refresh works even when short.

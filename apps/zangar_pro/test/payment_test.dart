@@ -113,8 +113,11 @@ Future<void> pump(
 Widget screen(ui.FakeApi api) => JobScreen(job: api.jobs.single, api: api);
 
 Future<void> show(WidgetTester t, String key) async {
-  await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).first);
-  await t.ensureVisible(find.byKey(Key(key)));
+  // Above the viewport the widget is already built; scrolling down would never find it.
+  if (find.byKey(Key(key), skipOffstage: false).evaluate().isEmpty) {
+    await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).first);
+  }
+  await t.ensureVisible(find.byKey(Key(key), skipOffstage: false));
   await t.pumpAndSettle();
 }
 

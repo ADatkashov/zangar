@@ -4,8 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
 import 'job_maps.dart';
+import 'job_summary_head.dart';
 import 'pro_chrome.dart';
-import 'job_status.dart' show statusLabel;
 import 'strings.dart';
 import 'job_cards.dart';
 import 'job_cancellation_card.dart';
@@ -27,18 +27,6 @@ class JobDetailsCard extends StatelessWidget {
 
   /// The customer may be called while the job is live (not completed/cancelled).
   bool get _callable => job.status.index <= JobStatus.inProgress.index;
-
-  String _dateLine(Strings s) {
-    final now = CityTime.now();
-    final day = formatDay(s.lang, job.slot);
-    final isToday =
-        job.slot.year == now.year &&
-        job.slot.month == now.month &&
-        job.slot.day == now.day;
-    return isToday ? '${s['today']}, $day' : day;
-  }
-
-  String _timeLine() => formatTimeRange(job.slot, job.slotEnd);
 
   Widget _customerCard(BuildContext context, Strings s, ZangarColors z, bool dark) {
     return JobSubCard(
@@ -104,101 +92,8 @@ class JobDetailsCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-          // The status pill drops to its own line rather than cutting the order number (DEV frame 2026-12-24).
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: ZSpace.sm,
-            runSpacing: 6,
-            children: [
-              Text(
-                job.orderNumber == null
-                    ? job.serviceTitle
-                    : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!),
-                key: const Key('job-order-number'),
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: z.ink,
-                ),
-              ),
-              ProStatusPill(
-                key: const Key('job-status'),
-                status: job.status,
-                label: statusLabel(s, job.status),
-                big: true,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Divider(height: 1, color: z.outline.withValues(alpha: 0.5)),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: ProPalette.tile(dark),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  Icons.handyman_outlined,
-                  color: z.primary,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  job.serviceTitle,
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: z.ink,
-                    height: 1.25,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        JobSubCard(
-          child: Row(
-            children: [
-              Icon(Icons.calendar_today_outlined, color: z.primary, size: 28),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _dateLine(s),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: z.ink,
-                        height: 1.25,
-                      ),
-                    ),
-                    Text(_timeLine(), style: TextStyle(fontSize: 15, color: z.muted, height: 1.3)),
-                  ],
-                ),
-              ),
-              _SlotDuration(job: job),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: JobSummaryHead(job: job)),
+        const SizedBox(height: 12),
         JobSubCard(
           child: InkWell(
             key: const Key('job-map-open'),
@@ -349,34 +244,3 @@ class _AddressTrailing extends StatelessWidget {
   }
 }
 
-/// Ref 24: the booked slot length next to the date ("Временной слот / 2 ч").
-class _SlotDuration extends StatelessWidget {
-  const _SlotDuration({required this.job});
-  final Job job;
-
-  @override
-  Widget build(BuildContext context) {
-    final minutes = job.slotEnd?.difference(job.slot).inMinutes ?? 0;
-    // Narrow / enlarged-text layouts keep the date row readable instead.
-    final mq = MediaQuery.of(context);
-    if (minutes <= 0 || mq.size.width < 400 || mq.textScaler.scale(16) > 20) return const SizedBox.shrink();
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    final text = [if (h > 0) '$h ${s['hoursUnit']}', if (m > 0) '$m ${s['minutesUnit']}'].join(' ');
-    return Row(
-      key: const Key('job-slot-duration'),
-      children: [
-        Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 12), color: z.outline.withValues(alpha: 0.6)),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s['slotDuration'], style: TextStyle(fontSize: 13, color: z.muted, height: 1.2)),
-            Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink)),
-          ],
-        ),
-      ],
-    );
-  }
-}

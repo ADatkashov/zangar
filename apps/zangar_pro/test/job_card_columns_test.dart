@@ -6,14 +6,10 @@ import 'package:zangar_pro/ui/job_card.dart';
 
 import 'support/fake_jobs.dart';
 
-/// The order card stacked into one column on a 411 dp phone (DEV run 51638386686); ref 16 has two.
+/// The Design V2 order card is one column at every width; it must not overflow and keeps the facts in order.
 void main() {
-  for (final (width, scale, twoColumns) in [
-    (411.0, 1.0, true),
-    (320.0, 1.0, false),
-    (411.0, 2.0, false),
-  ]) {
-    testWidgets('order card columns at $width dp x$scale', (t) async {
+  for (final (width, scale) in [(411.0, 1.0), (320.0, 1.0), (411.0, 2.0)]) {
+    testWidgets('order card at $width dp x$scale', (t) async {
       t.view.physicalSize = Size(width, 900);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -41,9 +37,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      final address = t.getTopLeft(find.byIcon(Icons.location_on_outlined));
-      final date = t.getTopLeft(find.byIcon(Icons.calendar_today_outlined));
-      expect(date.dx > address.dx, twoColumns);
+      final title = t.getTopLeft(find.text('Электрик'));
+      final address = t.getTopLeft(find.text('Абая 10, 25'));
+      expect(address.dy, greaterThan(title.dy));
+      expect(address.dx, title.dx);
+      expect(find.text('В работе'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   }

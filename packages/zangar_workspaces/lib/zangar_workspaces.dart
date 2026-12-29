@@ -6,5 +6,6 @@ export 'src/controller.dart';
 export 'src/domain.dart';
 export 'src/host.dart';
 export 'src/membership.dart';
+export 'src/segments.dart';
 export 'src/strings.dart';
 export 'src/switcher.dart';

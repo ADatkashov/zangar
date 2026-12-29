@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'beauty_strings_more.dart';
+
 /// Texts of the Beauty module: [ru, kk, en].
 class BeautyStrings {
   const BeautyStrings(this.lang);
@@ -17,6 +19,9 @@ class BeautyStrings {
   String error(String code) => table.containsKey('e_$code') ? this['e_$code'] : this['errorBody'];
 
   static const table = <String, List<String>>{
+    ...beautyStringsMore,
+    ...beautyStringsV2,
+    ...beautyStringsBackend,
     'navHome': ['Главная', 'Басты', 'Home'],
     'navBookings': ['Записи', 'Жазбалар', 'Bookings'],
     'navTeam': ['Команда', 'Команда', 'Team'],

@@ -9,6 +9,7 @@ import '../partners/performance.dart';
 import 'performance_screen.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 import 'specialist_history.dart';
 import 'specialist_list_views.dart';
 import 'specialist_profile.dart';
@@ -49,7 +50,8 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
   Object? _error;
   bool _loading = true;
   String _query = '';
-  int _linkFilter = 0; // 0 all, 1 linked, 2 unlinked
+  int _linkFilter = 0;
+  bool _filtersOpen = false; // 0 all, 1 linked, 2 unlinked
   final _search = TextEditingController();
   int _tab = 0; // 0 specialists, 1 connection requests (027), 2 specialist services (032)
 
@@ -169,6 +171,8 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The V2 shell already names the section; refresh then sits beside the search.
+          if (!ShellTitle.above(context))
           Padding(
             padding: const EdgeInsets.fromLTRB(
               ZSpace.md,
@@ -273,72 +277,46 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SpecialistKpiRow(all: all, compact: isShellCompact(context)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.sm,
-            ZSpace.md,
-            0,
-          ),
-          child: TextField(
+        V2SearchRow(
+          search: TextField(
             key: const Key('sp-search'),
             controller: _search,
             onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              hintText: s['spSearchHint'],
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
+            decoration: InputDecoration(hintText: s['spSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
           ),
+          toggleKey: const Key('sp-filters-toggle'),
+          open: _filtersOpen,
+          onToggle: () => setState(() => _filtersOpen = !_filtersOpen),
+          filtered: _linkFilter != 0,
+          trailing: [
+            if (ShellTitle.above(context))
+              IconButton(key: const Key('sp-refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+          ],
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.xs,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        if (_filtersOpen)
+          V2MorePanel(
             children: [
-              _chip(
-                'sp-filter-all',
-                s['spAll'],
-                _linkFilter == 0,
-                () => setState(() => _linkFilter = 0),
-              ),
-              _chip(
-                'sp-filter-linked',
-                s['spLinkedYes'],
-                _linkFilter == 1,
-                () => setState(() => _linkFilter = 1),
-              ),
-              _chip(
-                'sp-filter-unlinked',
-                s['spLinkedNo'],
-                _linkFilter == 2,
-                () => setState(() => _linkFilter = 2),
+              SpecialistKpiRow(all: all, compact: isShellCompact(context)),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.sm),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _chip('sp-filter-all', s['spAll'], _linkFilter == 0, () => setState(() => _linkFilter = 0)),
+                    _chip('sp-filter-linked', s['spLinkedYes'], _linkFilter == 1, () => setState(() => _linkFilter = 1)),
+                    _chip('sp-filter-unlinked', s['spLinkedNo'], _linkFilter == 2, () => setState(() => _linkFilter = 2)),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
         Expanded(
           child: visible.isEmpty
               ? ZEmptyState(key: const Key('sp-empty'), title: s['spEmpty'])
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: LayoutBuilder(
-                    builder: (context, bounds) {
-                      final wide =
-                          bounds.maxWidth >= 700 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide
-                          ? SpecialistTable(items: visible, onOpen: _showFacts)
-                          : SpecialistCards(items: visible, onOpen: _showFacts);
-                    },
-                  ),
+                  child: SpecialistCards(items: visible, onOpen: _showFacts),
                 ),
         ),
         Padding(
