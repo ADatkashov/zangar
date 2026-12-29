@@ -10,6 +10,7 @@ import 'beauty_audit_list.dart';
 import 'beauty_kit.dart';
 import 'beauty_salon_overview.dart';
 import 'beauty_salons_screen.dart';
+import 'beauty_theme.dart';
 
 /// One salon: overview, its masters and services with suspend/restore, and (for auditors) the actions taken on it.
 /// The API cannot edit a salon, and has no branches or portfolio, so those parts of the reference are absent.
@@ -103,9 +104,11 @@ class _BeautySalonScreenState extends State<BeautySalonScreen> {
                       OutlinedButton(
                         key: const Key('beauty-salon-appointments'),
                         onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                          builder: (_) => Scaffold(
-                            appBar: AppBar(title: Text(salon.name)),
-                            body: BeautyAppointmentsScreen(api: widget.api, salonId: salon.id),
+                          builder: (_) => BeautyTheme(
+                            child: Scaffold(
+                              appBar: AppBar(title: Text(salon.name)),
+                              body: BeautyAppointmentsScreen(api: widget.api, salonId: salon.id),
+                            ),
                           ),
                         )),
                         child: Text(s['beautyNavAppointments']),

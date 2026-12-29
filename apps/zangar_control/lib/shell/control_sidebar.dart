@@ -5,10 +5,9 @@ import '../ui/control_palette.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
 
-/// Deep-violet sidebar measured from the canonical references (#402577 family). Kept app-local: shared-package tokens
-/// stay untouched.
-const _sidebarTop = Color(0xFF412778);
-const _sidebarBottom = Color(0xFF3A1660);
+/// Deep-violet sidebar of Control Design V2. Kept app-local: shared-package tokens stay untouched.
+const _sidebarTop = Color(0xFF2E1A72);
+const _sidebarBottom = Color(0xFF271852);
 
 class ControlSidebar extends StatelessWidget {
   const ControlSidebar({

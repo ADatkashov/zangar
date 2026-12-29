@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/section_layout.dart';
 import '../ui/strings.dart';
 import 'beauty_kit.dart';
 
@@ -17,7 +16,10 @@ class BeautyCategoriesScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: s['beautyCategories'], subtitle: s['beautyCategoriesNote']),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+          child: Text(s['beautyCategoriesNote'], style: mutedStyle(context)),
+        ),
         Expanded(
           child: BeautyLoad<List<Category>>(
             version: s.lang,

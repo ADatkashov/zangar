@@ -3,10 +3,10 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/amount_format.dart';
-import '../ui/section_layout.dart';
 import '../ui/strings.dart';
 import 'beauty_appointment_screen.dart';
 import 'beauty_kit.dart';
+import 'beauty_theme.dart';
 
 /// Appointment registry (`GET /control/appointments`): status and visit date filters, server pages. The registry never
 /// carries client identity; number search and export are not offered by the API.
@@ -44,29 +44,20 @@ class _BeautyAppointmentsScreenState extends State<BeautyAppointmentsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.salonId == null) SectionHeader(title: s['beautyNavAppointments'], subtitle: s['beautyRegistryNote']),
         Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
           child: Wrap(
             spacing: ZSpace.sm,
             runSpacing: ZSpace.sm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<String?>(
-                  key: const Key('beauty-status-filter'),
-                  initialValue: _status,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: s['beautyState']),
-                  items: [
-                    DropdownMenuItem(value: null, child: Text(s['filterAll'])),
-                    for (final v in BeautyStatusPill.values)
-                      DropdownMenuItem(value: v, child: Text(beautyStatusLabel(s, v))),
-                  ],
-                  onChanged: (v) => setState(() => _status = v),
+              for (final v in [null, ...BeautyStatusPill.values])
+                ChoiceChip(
+                  key: Key('beauty-status-${v ?? 'all'}'),
+                  label: Text(v == null ? s['filterAll'] : beautyStatusLabel(s, v)),
+                  selected: _status == v,
+                  onSelected: (_) => setState(() => _status = v),
                 ),
-              ),
               OutlinedButton.icon(
                 key: const Key('beauty-date-filter'),
                 onPressed: _pickRange,
@@ -83,6 +74,11 @@ class _BeautyAppointmentsScreenState extends State<BeautyAppointmentsScreen> {
             ],
           ),
         ),
+        if (widget.salonId == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+            child: Text(s['beautyRegistryNote'], style: mutedStyle(context)),
+          ),
         Expanded(
           child: BeautyPaged<ControlAppointment>(
             version: (_status, _range),
@@ -100,7 +96,8 @@ class _BeautyAppointmentsScreenState extends State<BeautyAppointmentsScreen> {
               key: Key('beauty-appointment-${a.visit.id}'),
               flex: flex,
               onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(builder: (_) => BeautyAppointmentScreen(api: widget.api, id: a.visit.id))),
+                  MaterialPageRoute(
+                  builder: (_) => BeautyTheme(child: BeautyAppointmentScreen(api: widget.api, id: a.visit.id)))),
               trailing: BeautyStatusPill(a.visit.status),
               cells: [
                 Text(a.visit.number, style: const TextStyle(fontWeight: FontWeight.w700)),

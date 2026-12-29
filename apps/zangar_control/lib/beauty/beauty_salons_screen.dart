@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/control_palette.dart';
-import '../ui/section_layout.dart';
 import '../ui/strings.dart';
 import 'beauty_cities.dart';
 import 'beauty_kit.dart';
 import 'beauty_salon_form.dart';
 import 'beauty_salon_screen.dart';
+import 'beauty_theme.dart';
 
 /// Salon registry (`GET /control/partners`): name search and the restriction filter the API offers. It has no rating
 /// column, export or rating filter.
@@ -52,12 +51,14 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
 
   Future<void> _open(ControlSalon salon) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => BeautySalonScreen(
-        api: widget.api,
-        salonId: salon.id,
-        cities: _cities,
-        canModerate: widget.canModerate,
-        canAudit: widget.canAudit,
+      builder: (_) => BeautyTheme(
+        child: BeautySalonScreen(
+          api: widget.api,
+          salonId: salon.id,
+          cities: _cities,
+          canModerate: widget.canModerate,
+          canAudit: widget.canAudit,
+        ),
       ),
     ));
     if (mounted) setState(() => _version++);
@@ -66,23 +67,19 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    const flex = [4, 2, 1, 1, 2];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: s['beautySalons'],
-          subtitle: s['beautySalonsNote'],
-          actions: [
-            if (widget.canModerate)
-              FilledButton.icon(
-                key: const Key('beauty-salon-new'),
-                onPressed: _register,
-                icon: const Icon(Icons.add),
-                label: Text(s['beautyRegister']),
-              ),
-          ],
-        ),
+        if (widget.canModerate)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            child: FilledButton.icon(
+              key: const Key('beauty-salon-new'),
+              onPressed: _register,
+              icon: const Icon(Icons.add),
+              label: Text(s['beautyRegister']),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
           child: Wrap(
@@ -91,7 +88,7 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 360,
+                width: 420,
                 child: TextField(
                   key: const Key('beauty-salon-search'),
                   controller: _search,
@@ -118,47 +115,25 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
           child: BeautyPaged<ControlSalon>(
             version: (_query, _suspended, _version),
             emptyText: s['beautySalonsEmpty'],
+            cards: true,
             fetch: (page, size) => widget.api.salons(query: _query, suspended: _suspended, page: page, size: size),
-            header: BeautyTableHeader(
-              titles: [s['beautySalon'], s['beautyCity'], s['beautyMasters'], s['beautyServices'], s['beautyState']],
-              flex: flex,
+            row: (context, salon, _) => BeautyItem(
+              key: Key('beauty-salon-${salon.id}'),
+              icon: Icons.storefront_outlined,
+              title: salon.name,
+              subtitle: [
+                _cities[salon.city] ?? salon.city,
+                ?salon.address,
+                '${s['beautyMasters']}: ${salon.specialists}',
+                '${s['beautyServices']}: ${salon.services}',
+              ].join(' · '),
+              trailing: salonPill(s, salon),
+              onTap: () => _open(salon),
             ),
-            row: (context, salon, _) {
-              final wide = isWideTable(context);
-              final city = _cities[salon.city] ?? salon.city;
-              return BeautyRow(
-                key: Key('beauty-salon-${salon.id}'),
-                flex: flex,
-                onTap: () => _open(salon),
-                trailing: salonPill(s, salon),
-                cells: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: ZSpace.md,
-                        backgroundColor: controlViolet.withValues(alpha: 0.12),
-                        child: Text(_initials(salon.name),
-                            style: const TextStyle(color: controlViolet, fontSize: 12, fontWeight: FontWeight.w700)),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(child: TwoLine(salon.name, salon.address ?? '', bold: true)),
-                    ],
-                  ),
-                  Text(city),
-                  if (wide) Text('${salon.specialists}') else Text('${s['beautyMasters']}: ${salon.specialists}'),
-                  if (wide) Text('${salon.services}') else Text('${s['beautyServices']}: ${salon.services}'),
-                ],
-              );
-            },
           ),
         ),
       ],
     );
-  }
-
-  static String _initials(String name) {
-    final words = name.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).toList();
-    return words.take(2).map((w) => w[0].toUpperCase()).join();
   }
 }
 

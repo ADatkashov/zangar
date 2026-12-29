@@ -91,6 +91,7 @@ class BeautyPaged<T> extends StatefulWidget {
     this.version,
     this.header,
     this.pageSize = 20,
+    this.cards = false,
   });
 
   final Future<BeautyPageOf<T>> Function(int page, int size) fetch;
@@ -101,6 +102,9 @@ class BeautyPaged<T> extends StatefulWidget {
   /// Column titles of the wide table; phones show the rows as cards without it.
   final Widget? header;
   final int pageSize;
+
+  /// Each row is a card of its own (the V2 list) instead of a line of one table card.
+  final bool cards;
 
   @override
   State<BeautyPaged<T>> createState() => _BeautyPagedState<T>();
@@ -125,53 +129,97 @@ class _BeautyPagedState<T> extends State<BeautyPaged<T>> {
           }
           final s = Strings.of(context);
           final from = _page * widget.pageSize + 1;
+          final pager = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$from–${from + data.items.length - 1} ${s['beautyOf']} ${data.total}',
+                    key: const Key('beauty-range'),
+                    style: mutedStyle(context),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('beauty-prev'),
+                  tooltip: s['beautyPrev'],
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: _page == 0 ? null : () => setState(() => _page--),
+                ),
+                IconButton(
+                  key: const Key('beauty-next'),
+                  tooltip: s['beautyNext'],
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: data.hasNext ? () => setState(() => _page++) : null,
+                ),
+              ],
+            ),
+          );
           return ListView(
             padding: const EdgeInsets.all(ZSpace.md),
             children: [
-              ZCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.header != null && isWideTable(context)) ...[widget.header!, const Divider(height: 1)],
-                    for (final (i, item) in data.items.indexed) ...[
-                      if (i > 0) const Divider(height: 1),
-                      widget.row(context, item, reload),
+              if (widget.cards) ...[
+                for (final item in data.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                    child: ZCard(padding: EdgeInsets.zero, child: widget.row(context, item, reload)),
+                  ),
+                pager,
+              ] else
+                ZCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.header != null && isWideTable(context)) ...[widget.header!, const Divider(height: 1)],
+                      for (final (i, item) in data.items.indexed) ...[
+                        if (i > 0) const Divider(height: 1),
+                        widget.row(context, item, reload),
+                      ],
+                      const Divider(height: 1),
+                      pager,
                     ],
-                    const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '$from–${from + data.items.length - 1} ${s['beautyOf']} ${data.total}',
-                              key: const Key('beauty-range'),
-                              style: mutedStyle(context),
-                            ),
-                          ),
-                          IconButton(
-                            key: const Key('beauty-prev'),
-                            tooltip: s['beautyPrev'],
-                            icon: const Icon(Icons.chevron_left),
-                            onPressed: _page == 0 ? null : () => setState(() => _page--),
-                          ),
-                          IconButton(
-                            key: const Key('beauty-next'),
-                            tooltip: s['beautyNext'],
-                            icon: const Icon(Icons.chevron_right),
-                            onPressed: data.hasNext ? () => setState(() => _page++) : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           );
         },
       );
+}
+
+/// The V2 list item: soft icon tile, bold title, muted line and a trailing pill or chevron.
+class BeautyItem extends StatelessWidget {
+  const BeautyItem({super.key, required this.icon, required this.title, required this.subtitle, this.trailing, this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(ZSpace.radiusLarge),
+      child: Padding(
+        padding: const EdgeInsets.all(ZSpace.md),
+        child: Row(
+          children: [
+            Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
+              child: Icon(icon, size: 21, color: z.onPrimaryContainer),
+            ),
+            const SizedBox(width: ZSpace.md),
+            Expanded(child: TwoLine(title, subtitle, bold: true)),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Tables need room for their columns; below this width a row becomes a card-like block.

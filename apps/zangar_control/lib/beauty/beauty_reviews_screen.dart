@@ -3,7 +3,6 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/control_palette.dart';
-import '../ui/section_layout.dart';
 import '../ui/strings.dart';
 import 'beauty_kit.dart';
 
@@ -32,7 +31,6 @@ class _BeautyReviewsScreenState extends State<BeautyReviewsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: s['tabReviews'], subtitle: s['beautyReviewsNote']),
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
           child: Wrap(

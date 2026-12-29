@@ -161,7 +161,7 @@ class _ControlShellState extends State<ControlShell> {
         popOnSelect: popOnSelect,
       );
 
-  Widget _header(Strings s, {required bool showAdminChip, required List<ControlDomain> domains}) {
+  Widget _header(Strings s, {required bool showAdminChip}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 60,
@@ -183,7 +183,7 @@ class _ControlShellState extends State<ControlShell> {
               // Screens that draw their own page heading get the section as
               // a quiet breadcrumb (as in the references) instead of a second
               // big title.
-              style: _covered || _section.hasOwnHeading
+              style: !_covered && _section.hasOwnHeading
                   ? Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                         color: ZangarColors.of(context).muted,
@@ -192,10 +192,6 @@ class _ControlShellState extends State<ControlShell> {
                       ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
-          if (domains.isNotEmpty) ...[
-            DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain),
-            const SizedBox(width: ZSpace.sm),
-          ],
           IconButton(
             key: const Key('theme-toggle'),
             tooltip: isDark ? 'Light' : 'Dark',
@@ -255,6 +251,8 @@ class _ControlShellState extends State<ControlShell> {
         },
       );
 
+  Widget _surface(Widget child) => _domain?.surface(child) ?? child;
+
   Widget _layout(BuildContext context, List<ControlDomain> domains) {
     final s = Strings.of(context);
     return LayoutBuilder(
@@ -274,20 +272,31 @@ class _ControlShellState extends State<ControlShell> {
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(
-                  child: Column(
+                  child: _surface(Column(
                     children: [
-                      _header(s, showAdminChip: true, domains: domains),
+                      _header(s, showAdminChip: true),
+                      if (domains.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain),
+                            ),
+                          ),
+                        ),
                       Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => _body(s, ControlSection.values[i]))),
                     ],
-                  ),
+                  )),
                 ),
               ],
             ),
           );
         }
-        final primary = ControlSection.primaryMobile.where(_isVisible).toList();
+        final primary = (_domain?.primaryMobile ?? ControlSection.primaryMobile).where(_isVisible).toList();
         final primaryIndex = primary.indexOf(_section);
-        return Scaffold(
+        return _surface(Scaffold(
           key: _compactScaffoldKey,
           appBar: AppBar(
             title: Text(_title(s)),
@@ -297,7 +306,7 @@ class _ControlShellState extends State<ControlShell> {
                     preferredSize: const Size.fromHeight(ZSpace.minTarget + ZSpace.sm),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                      child: DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain, expand: true),
+                      child: DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain),
                     ),
                   ),
             actions: [
@@ -345,7 +354,7 @@ class _ControlShellState extends State<ControlShell> {
               ),
             ],
           ),
-        );
+        ));
       },
     );
   }

@@ -11,6 +11,7 @@ import 'beauty_operators_screen.dart';
 import 'beauty_overview_screen.dart';
 import 'beauty_reviews_screen.dart';
 import 'beauty_salons_screen.dart';
+import 'beauty_theme.dart';
 
 /// The Beauty direction of the console. Its operators, roles and permissions are Beauty's own (`/control/me` of the
 /// Beauty service); a section is shown only when the signed-in operator may read it.
@@ -27,7 +28,21 @@ class BeautyDomain extends ControlDomain {
   String get id => 'beauty';
 
   @override
-  String get name => 'Beauty';
+  String get nameKey => 'domainBeauty';
+
+  @override
+  IconData get icon => Icons.content_cut;
+
+  @override
+  List<ControlSection> get primaryMobile => const [
+        ControlSection.overview,
+        ControlSection.orders,
+        ControlSection.reviews,
+        ControlSection.business,
+      ];
+
+  @override
+  Widget surface(Widget child) => BeautyTheme(child: child);
 
   bool can(String permission) => me?.permissions.contains(permission) ?? false;
 
@@ -74,15 +89,27 @@ class BeautyDomain extends ControlDomain {
   }
 
   @override
-  String labelKey(ControlSection section) =>
-      section == ControlSection.orders ? 'beautyNavAppointments' : section.labelKey;
+  String labelKey(ControlSection section) => switch (section) {
+        ControlSection.overview => 'beautyNavOverview',
+        ControlSection.orders => 'beautyNavOrders',
+        ControlSection.business => 'beautySalons',
+        ControlSection.catalog => 'beautyNavCatalog',
+        ControlSection.admins => 'beautyNavAdmins',
+        _ => section.labelKey,
+      };
 
   @override
-  String titleKey(ControlSection section) =>
-      section == ControlSection.business ? 'beautySalons' : labelKey(section);
+  String titleKey(ControlSection section) => switch (section) {
+        ControlSection.overview => 'appName',
+        ControlSection.orders => 'beautyNavAppointments',
+        _ => labelKey(section),
+      };
 
   @override
-  Widget body(ControlSection section, {required ValueChanged<ControlSection> go}) {
+  Widget body(ControlSection section, {required ValueChanged<ControlSection> go}) =>
+      BeautyTheme(child: _page(section, go));
+
+  Widget _page(ControlSection section, ValueChanged<ControlSection> go) {
     if (me == null) {
       return ListenableBuilder(
         listenable: this,
@@ -90,7 +117,13 @@ class BeautyDomain extends ControlDomain {
       );
     }
     return switch (section) {
-      ControlSection.overview => BeautyOverviewScreen(key: const Key('beauty-overview'), api: api, go: go),
+      ControlSection.overview => BeautyOverviewScreen(
+          key: const Key('beauty-overview'),
+          api: api,
+          go: go,
+          canReadOrders: can(BeautyPerm.ordersRead),
+          canSeeAdmins: covers(ControlSection.admins),
+        ),
       ControlSection.business => BeautySalonsScreen(
           key: const Key('beauty-salons'),
           api: api,

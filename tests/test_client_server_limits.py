@@ -57,6 +57,8 @@ def beauty(path, name):
 
 BEAUTY_SERVICE = "catalog/domain/ServiceWrite.java"
 BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
+BEAUTY_CREATE = "partner/application/PartnerCreate.java"
+BEAUTY_ADMINS = "operators/api/control/AdminsController.java"
 
 
 def at_most(rule):
@@ -180,6 +182,15 @@ APPS = {
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
+    "apps/zangar_control/lib/beauty/beauty_invite_dialog.dart": [
+        beauty(BEAUTY_ADMINS, "InviteOperator.subject"), beauty(BEAUTY_ADMINS, "InviteOperator.displayName")],
+    "apps/zangar_control/lib/beauty/beauty_kit.dart": [
+        beauty("oversight/api/control/ModerationController.java", "Suspension.reason")],
+    "apps/zangar_control/lib/beauty/beauty_salon_form.dart": [
+        beauty(BEAUTY_CREATE, "PartnerCreate.name"),
+        lambda: int(re.search(r"\{1,(\d+)\}", (BEAUTY / BEAUTY_CREATE).read_text()).group(1)) + 1,
+        beauty(BEAUTY_CREATE, "PartnerCreate.addressText"), beauty(BEAUTY_CREATE, "PartnerCreate.timezone"),
+        beauty(BEAUTY_CREATE, "PartnerCreate.memberSubject")],
     "apps/zangar_control/lib/home/home_models.dart": [
         J("home/domain/HomeRules.java", r"MAX_LIMIT = (\d+);"),
         F(HOME, "CollectionInput.titleRu"), F(HOME, "CollectionInput.serviceIds")],
