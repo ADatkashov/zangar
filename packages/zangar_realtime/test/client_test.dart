@@ -39,6 +39,7 @@ String jwt(DateTime expires) =>
 
 void main() {
   late List<FakeSocket> sockets;
+  late List<RealtimeEventKind> observed;
   late List<Uri> gets;
   late List<RealtimeSignal> signals;
   late Map<String, dynamic> page;
@@ -48,6 +49,7 @@ void main() {
     final made = RealtimeClient(
       RealtimeConfig.forService(
         'https://api.example',
+        observer: (kind, elapsed) => observed.add(kind),
         replayPath: '/api/v1/realtime/events',
         token: signedToken
             ? ({bool forceRefresh = false}) async {
@@ -72,6 +74,7 @@ void main() {
   }
 
   setUp(() {
+    observed = [];
     sockets = [];
     gets = [];
     signals = [];
@@ -96,6 +99,7 @@ void main() {
       sockets.single.ready();
       async.flushMicrotasks();
       expect(c.connected.value, isTrue);
+      expect(observed, contains(RealtimeEventKind.ready));
       sockets.single.signal('order', id: 5);
       sockets.single.signal('order', id: 5);
       expect(signals.where((s) => s.topic == 'order'), hasLength(1));

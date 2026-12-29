@@ -663,3 +663,14 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Android picker recovery
 - Base 64b91fd includes #990. Added shared picker recovery and simulated process-loss tests. Validate actual Android lifecycle, lock and account changes separately. No release or deployment.
+
+## Observability integration
+Branch feat/observability rebased on 8613c4b. See docs/engineering/observability/IMPLEMENTATION_MATRIX.md and FINAL_AUDIT.md. a51247d integrates current realtime, local drills and correlation. Python 164 tests with 1 skip, 52 PromQL expressions validated. No deployment. Check PR CI first, rerun Docker verification and restore with more disk, then complete consent and privacy review before enabling telemetry.
+Follow-up #1011: synthetic PostgreSQL restore passed locally and on Actions 52140820798. Retest updated Grafana readiness, OTLP and opt-in settings before any deployment.
+2ea5f31: Actions 52141386670 passed Grafana provisioning, Tempo redaction, service startup and restore. Next verify BFF role enforcement, replay counters, updated consent handling, Loki and all 56 expressions on current head. Recheck PR #1011 before merge.
+
+## PR #1011 · reliability follow-up
+Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listings, removes raw exception logging and maps database acquisition failures to 503. Two local catalog tests passed before adding the 503 mapping. Python tests passed with one skip. Three lab trials are in docs/engineering/observability/results. The last run failed under saturation and during cold recovery. Recheck CI, including iOS runner allocation, before review. Do not release. Investigate booking pool waits and cold readiness next. No production change.
+Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.
+
+PR #1011 update. Disposable PG17 verified JDBC cancellation on b686bfb (200 → 503 catalog_busy in 3.107 s → 200). d343e17 merges main f89f732, keeping Beauty workspace and 499 Home operations. Python 179 tests, one skip. Recheck latest PR SHA on macOS and ci-gate. No release or deployment.

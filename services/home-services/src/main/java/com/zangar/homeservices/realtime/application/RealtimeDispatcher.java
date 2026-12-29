@@ -75,6 +75,7 @@ public class RealtimeDispatcher {
             begin();
             long next = events.horizon();
             List<RealtimeEvent> batch = events.since(cursor, BATCH);
+            meters.summary("zangar.realtime.batch.size").record(batch.size());
             int fresh = 0;
             int sent = 0;
             for (RealtimeEvent event : batch) {
@@ -105,7 +106,9 @@ public class RealtimeDispatcher {
                 sent++;
                 meters.counter("zangar.realtime.delivered", "topic", event.topic()).increment();
                 Duration age = Duration.between(event.occurredAt(), clock.instant());
-                lag.record(age.isNegative() ? Duration.ZERO : age);
+                Duration elapsed = age.isNegative() ? Duration.ZERO : age;
+                lag.record(elapsed);
+                if ("location".equals(event.topic())) meters.timer("zangar.realtime.location.lag").record(elapsed);
             } catch (RuntimeException e) {
                 // One broken socket must not stop the others; the client replays after it reconnects.
                 meters.counter("zangar.realtime.errors", "stage", "send").increment();

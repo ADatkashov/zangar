@@ -1872,6 +1872,22 @@ paths:
         '403': {description: Forbidden}
         '404': {description: operator_not_found}
         '409': {description: self_change_forbidden or bootstrap_subject}
+  /api/v1/control/monitoring:
+    get:
+      operationId: controlMonitoring
+      summary: Control - aggregate scrape and alert snapshot (AUDIT_READ)
+      responses:
+        "200":
+          description: Absent samples mean unknown
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, values]
+                properties:
+                  configured: {type: boolean}
+                  values: {type: object, additionalProperties: {type: number}}
+        "403": {description: Forbidden}
   /api/v1/control/audit-log:
     get:
       operationId: controlAuditLog

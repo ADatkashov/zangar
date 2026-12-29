@@ -58,7 +58,7 @@ public class SupportPhotoService {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned support thread photo object {}", id);
+                log.warn("could not remove abandoned support thread photo object");
             }
         });
     }

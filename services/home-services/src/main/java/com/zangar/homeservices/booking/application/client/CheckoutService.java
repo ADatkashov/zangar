@@ -96,7 +96,7 @@ public class CheckoutService {
             try {
                 storage.deleteImage(p.storageKey());
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned photo object {}", p.id()); // the row is gone; a leftover object is never served
+                log.warn("could not remove abandoned photo object"); // the row is gone; a leftover object is never served
             }
         });
     }

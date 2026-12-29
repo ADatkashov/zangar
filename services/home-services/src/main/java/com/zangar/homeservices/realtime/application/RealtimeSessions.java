@@ -54,6 +54,7 @@ public class RealtimeSessions {
         long open = sessions.values().stream().filter(s -> s.viewer() != null && s.viewer().subject().equals(jwt.getSubject())).count();
         if (open >= properties.maxSessionsPerSubject()) throw denied("too_many_sessions");
         session.authenticate(auth, jwt.getExpiresAt(), viewer, clock.instant());
+        meters.counter("zangar.realtime.authenticated", "app", viewer.app().code()).increment();
     }
 
     /** A newer token for the same person in the same app extends the session; anything else is refused. */

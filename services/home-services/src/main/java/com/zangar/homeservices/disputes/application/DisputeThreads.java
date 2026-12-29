@@ -91,7 +91,7 @@ public class DisputeThreads {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned thread photo object {}", id);
+                log.warn("could not remove abandoned thread photo object");
             }
         });
     }

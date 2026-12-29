@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:zangar_observability/zangar_observability.dart' as obs;
+
 import 'admin/access.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
@@ -40,6 +42,7 @@ import 'support/support_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final diag = obs.Diagnostics(obs.Application.control)..install();
   final ControlAuth auth;
   final AppSettings settings;
   final AuthorizedSend send;
@@ -52,7 +55,7 @@ Future<void> main() async {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
     settings = AppSettings();
-    send = web.send;
+    send = diag.instrument(web.send);
     baseUrl = Uri.base.origin;
   } else {
     final store = KeystoreStore();
@@ -66,15 +69,15 @@ Future<void> main() async {
     service = PushService(
       app: PushApp.control,
       enabled: true,
-      transport: FirebaseTransport(),
-      api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: session.send),
+      transport: FirebaseTransport(onFirebaseReady: diag.restore),
+      api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
       storage: const SecurePushStorage(),
       locale: () => appLanguage(settings.locale?.languageCode),
     );
     unawaited(service.start());
     settings.addListener(() => unawaited(service.languageChanged()));
     push = service;
-    send = session.send;
+    send = diag.instrument(session.send);
     realtimeToken = session.accessToken;
     baseUrl = AppConfig.homeServicesUrl;
     // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
@@ -120,5 +123,5 @@ Future<void> main() async {
     ),
   );
   await lock?.whenUnlocked();
-  await auth.bootstrap();
+  await diag.measure(obs.Operation.auth, () => auth.bootstrap());
 }

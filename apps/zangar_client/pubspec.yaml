@@ -56,6 +56,8 @@ dependencies:
     path: ../../packages/zangar_identity
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  zangar_observability:
+    path: ../../packages/zangar_observability
   zangar_push:
     path: ../../packages/zangar_push
   zangar_realtime:

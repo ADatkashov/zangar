@@ -1,0 +1,16 @@
+name: Observability
+on:
+  pull_request:
+    paths: ['infrastructure/observability/**', 'scripts/reliability/**', '.github/workflows/observability.yml']
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: node scripts/reliability/load.mjs smoke
+      - run: bash scripts/reliability/restore.sh
+      - run: bash verify.sh
+        working-directory: infrastructure/observability

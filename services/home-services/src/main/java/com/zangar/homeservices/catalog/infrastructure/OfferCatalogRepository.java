@@ -108,6 +108,7 @@ public class OfferCatalogRepository {
 
     public List<ServiceView> activeOffers(String city, UUID category) {
         return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
+                .withQueryTimeout(3) // Bound the shared query as well as the callers waiting on it.
                 .param("c", city).param("cat", category).query(this::offerRow).list();
     }
 

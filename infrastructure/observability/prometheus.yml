@@ -1,0 +1,39 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+rule_files: [alerts.yml]
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+  - job_name: home-services
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/home
+    file_sd_configs:
+      - files: [targets/home-*.json]
+  - job_name: beauty
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/beauty
+    file_sd_configs:
+      - files: [targets/beauty-*.json]
+  - job_name: identity
+    file_sd_configs:
+      - files: [targets/identity-*.json]
+  - job_name: postgres
+    file_sd_configs:
+      - files: [targets/postgres-*.json]
+  - job_name: control-bff
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/bff
+    file_sd_configs:
+      - files: [targets/bff-*.json]

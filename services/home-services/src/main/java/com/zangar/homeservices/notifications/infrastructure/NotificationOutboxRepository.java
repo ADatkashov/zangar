@@ -69,6 +69,16 @@ public class NotificationOutboxRepository {
             """).update();
     }
 
+    public record Backlog(long pending, double oldestSeconds, long stuck) {}
+
+    public Backlog backlog() {
+        return db.sql("""
+            SELECT count(*), greatest(0, extract(epoch FROM now()-min(created_at))),
+                   count(*) FILTER (WHERE status='sending' AND due_at<=now())
+            FROM notification_outbox WHERE status IN ('queued','sending')
+            """).query((r,i) -> new Backlog(r.getLong(1), r.getDouble(2), r.getLong(3))).single();
+    }
+
     public void expire() {
         db.sql("""
             UPDATE notification_outbox SET status='dead', updated_at=now()

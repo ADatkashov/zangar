@@ -52,8 +52,13 @@ public class ControlWeb {
     }
 
     @Profile("!setup")
-    @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients) throws Exception {
+    @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients,
+            org.springframework.security.oauth2.jwt.JwtDecoder decoder) throws Exception {
         return http.authorizeHttpRequests(a -> a
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/actuator/prometheus")
+                .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                        ControlAccess.scrapeAllowed(decoder, context.getRequest().getHeader("Authorization"))))
+                .requestMatchers("/actuator/**").denyAll()
                 .requestMatchers("/api/**", "/control/session", "/ws").authenticated()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())

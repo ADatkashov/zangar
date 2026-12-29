@@ -30,6 +30,15 @@ class OperatorAdminsApiTest extends IntegrationBase {
     }
 
     @Autowired MockMvc mvc;
+    @Test void monitoringRequiresAuditPermission() throws Exception {
+        String path = "/api/v1/control/monitoring";
+        String support = "support-" + BookingApiTest.uid();
+        seed(support, "support");
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).with(as(support))).andExpect(status().isForbidden());
+        mvc.perform(get(path).with(as(BOOT))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.configured").value(false));
+    }
     @Autowired JdbcClient jdbc;
 
     static RequestPostProcessor as(String subject) { return OperatorRbacTest.operator(subject); }
