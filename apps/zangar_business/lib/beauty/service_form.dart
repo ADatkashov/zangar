@@ -51,7 +51,8 @@ class ServiceDraft {
 }
 
 class ServiceForm extends StatefulWidget {
-  const ServiceForm({super.key, required this.draft, required this.save});
+  const ServiceForm({super.key, required this.draft, required this.save, this.photos});
+  final Widget? photos;
   final ServiceDraft draft;
   final Future<void> Function(Map<String, Object?> body) save;
 
@@ -138,7 +139,7 @@ class _ServiceFormState extends State<ServiceForm> {
                 Expanded(child: field('duration', s['duration'], d.minutes, number: true, min: 5, most: _maxMinutes)),
               ]),
               field('buffer', s['bufferAfter'], d.buffer, number: true, most: _maxBuffer),
-              if (d.translationsUnknown) ...[BeautyNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
+              if (d.translationsUnknown) ...[BizNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
               ExpansionTile(
                 key: const Key('translations'),
                 title: Text(s['translations']),
@@ -153,6 +154,7 @@ class _ServiceFormState extends State<ServiceForm> {
                   field('descEn', s['descEn'], d.descriptionEn, max: 500),
                 ],
               ),
+              ?widget.photos,
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(s['visible']),

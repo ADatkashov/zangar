@@ -19,6 +19,8 @@ class SetupPageTest {
     @Test void noLoginOrAdminAccessBeforeProvisioning() throws Exception {
         mvc.perform(get("/control/session")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/control/dashboard")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/beauty/api/v1/control/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/flags/api/v1/control/feature-flags")).andExpect(status().isUnauthorized());
         mvc.perform(get("/oauth2/authorization/control")).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/login/oauth2/code/control")).andExpect(status().isUnauthorized());
     }

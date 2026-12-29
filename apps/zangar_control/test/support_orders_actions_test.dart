@@ -192,6 +192,8 @@ void main() {
         lang: 'en',
         dark: true,
       );
+      await t.tap(find.byKey(const Key('sup-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('sla-stats')), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.text('80%'), findsOneWidget);

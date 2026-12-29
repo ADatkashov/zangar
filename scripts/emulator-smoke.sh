@@ -26,6 +26,10 @@ adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
 retry install -r "$APK"
 retry logcat -c
+# Streamed to a file while the test runs: a hung or dead emulator can no longer be asked for its log afterwards.
+adb logcat >"$OUT/logcat-live.txt" 2>&1 &
+live=$!
+trap 'kill "$live" 2>/dev/null || true' EXIT
 retry shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 12
 retry exec-out screencap -p > "$OUT/1-launch-light.png"

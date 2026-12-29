@@ -8,9 +8,13 @@ CI fixture that previously lived in this directory (`src/Main.java` + `build.sh`
   (tests + container smoke) and `feature-flags-image.yml` (signed GHCR image by digest).
 - Fail closed: a missing row means the flag is off. Evaluation never creates rows.
 - API (`api/openapi.yaml`): `GET /api/v1/feature-flags/{key}` for any authenticated platform
-  token; `GET /api/v1/control/feature-flags` and `PUT /api/v1/control/feature-flags/{key}`
+  token, and without one for the direction switches `beauty.enabled` and `home_services.enabled` only
+  (`PublicFlags`); `GET /api/v1/control/feature-flags` and `PUT /api/v1/control/feature-flags/{key}`
   require role `control` **and** audience `zangar-control-api`. Every toggle writes an
-  append-only `feature_flag_audit` row in the same transaction.
+  append-only `feature_flag_audit` row in the same transaction. A write also needs the subject to be listed in
+  `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (unset: nobody can write).
+- Direction switches (V2, both seeded `true`): `beauty.enabled` (Beauty) and `home_services.enabled`
+  (Home Services). See `docs/beauty/RUNBOOKS.md`.
 - First consumer: Beauty. `services/beauty` gates `/api/v1/partner/**` on
   `beauty.partner_cabinet` (seeded `true`) through its HTTP provider; when this service is
   unreachable or the flag is off, partner endpoints answer `403 feature_disabled`.

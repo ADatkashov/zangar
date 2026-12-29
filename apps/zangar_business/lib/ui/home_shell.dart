@@ -10,6 +10,7 @@ import '../shell/company_edit_screen.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
 import 'biz_chrome.dart';
+import 'calendar_screen.dart';
 import 'disputes_screen.dart';
 import 'notifications_screen.dart';
 import 'overview_screen.dart';
@@ -61,18 +62,19 @@ class _HomeShellState extends State<HomeShell> {
             services: widget.services,
             openQueue: () => _select(1),
             openTeam: () => _select(3),
-            openServices: () => _select(2),
+            openServices: _openServices,
             openProfile: () => _select(4),
             openNotifications: () => _openNotifications(s),
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             autoRefreshInterval: widget.autoRefreshInterval,
           ),
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
-        2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
+        2 => CalendarScreen(key: const Key('tab-body-calendar'), api: widget.api),
         3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api, services: widget.services),
         _ => ProfileScreen(
             settings: _settings,
             onSignOut: widget.onSignOut,
+            onOpenServices: _openServices,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,
             onOpenNotifications: () => _openNotifications(s),
@@ -89,9 +91,9 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _tab,
         onDestinationSelected: _select,
         destinations: [
-          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['overview']),
+          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['v2Today']),
           NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.assignment_outlined), selectedIcon: const Icon(Icons.assignment), label: s['queue']),
-          NavigationDestination(key: const Key('tab-services'), icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view_rounded), label: s['svcTitle']),
+          NavigationDestination(key: const Key('tab-calendar'), icon: const Icon(Icons.calendar_today_outlined), selectedIcon: const Icon(Icons.calendar_today), label: s['calendar']),
           NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
           NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
         ],
@@ -100,6 +102,10 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+
+  Future<void> _openServices() => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ServicesScreen(key: const Key('tab-body-services'), api: widget.services)),
+  );
 
   Future<void> _openDisputes() async {
     await Navigator.of(context).push(

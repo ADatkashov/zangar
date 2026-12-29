@@ -357,6 +357,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('orders-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('kpi-problems')), findsOneWidget);
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
       expect(find.byKey(const Key('order-o9')), findsOneWidget);

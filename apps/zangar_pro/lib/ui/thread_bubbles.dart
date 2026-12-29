@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'pro_palette.dart';
 import 'strings.dart';
 
 /// Chat rendering of a support/dispute thread (refs 65/79): own messages right in a
@@ -93,7 +92,6 @@ class _OwnBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       key: Key('thread-msg-${message.id}'),
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
@@ -105,18 +103,18 @@ class _OwnBubble extends StatelessWidget {
           ),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-            decoration: _bubbleDecoration(ProPalette.tile(dark)),
+            decoration: _bubbleDecoration(z.primary),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(message.body, style: t.bodyMedium),
+                  child: Text(message.body, style: t.bodyMedium?.copyWith(color: z.onPrimary)),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _time(message.createdAt),
-                  style: t.bodySmall?.copyWith(color: z.muted),
+                  style: t.bodySmall?.copyWith(color: z.onPrimary.withValues(alpha: .8)),
                 ),
               ],
             ),
@@ -136,7 +134,6 @@ class _OtherBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       key: Key('thread-msg-${message.id}'),
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
@@ -145,16 +142,14 @@ class _OtherBubble extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: ProPalette.tile(dark),
+            backgroundColor: z.primaryContainer,
             child: Icon(Icons.headset_mic_outlined, color: z.primary, size: 20),
           ),
           const SizedBox(width: ZSpace.sm),
           Flexible(
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-              decoration: _bubbleDecoration(
-                dark ? z.skeleton : const Color(0xFFF0F2F1),
-              ),
+              decoration: _bubbleDecoration(z.primaryContainer),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

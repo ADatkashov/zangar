@@ -7,7 +7,6 @@ import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
-import '../account/account_security_api.dart';
 import '../catalog/catalog_api.dart';
 import '../config.dart';
 import '../orders/orders_api.dart';
@@ -18,7 +17,6 @@ import '../ui/settings/platform_settings_card.dart';
 import '../ui/strings.dart';
 import '../ui/wired/derive.dart';
 import 'app_settings.dart';
-import 'security_card.dart';
 import 'shell_layout.dart';
 
 /// Settings (slots 109/114 partial): panel interface (persisted theme/language),
@@ -26,12 +24,11 @@ import 'shell_layout.dart';
 /// (active cities, read-only), and an honest note for the areas that have no
 /// settings backend contract yet (110-113, 115-117). Shows no tokens/personal data.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.accountSecurity, this.platform});
+  const ProfileScreen({super.key, required this.settings, required this.onSignOut, this.catalog, this.orders, this.platform});
   final AppSettings settings;
   final VoidCallback onSignOut;
   final CatalogApi? catalog;
   final ControlOrdersApi? orders;
-  final AccountSecurityApi? accountSecurity;
 
   /// Platform settings screens; derived from the HTTP orders client when not injected.
   final PlatformSettingsApi? platform;
@@ -128,10 +125,6 @@ class ProfileScreen extends StatelessWidget {
             ],
             const DiagnosticsSetting(),
             const AppLockSetting(padding: EdgeInsets.only(top: ZSpace.md)),
-            if (accountSecurity != null) ...[
-              const SizedBox(height: ZSpace.md),
-              SecurityCard(api: accountSecurity!),
-            ],
             const SizedBox(height: ZSpace.md),
             ZCard(
               key: const Key('set-blocked-note-card'),

@@ -33,7 +33,6 @@ class ProfileHelpScreen extends StatelessWidget {
     };
     return ProfileGreenScaffold(
       title: s['helpTitle'],
-      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [

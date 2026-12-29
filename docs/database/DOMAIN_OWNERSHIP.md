@@ -59,7 +59,7 @@
 
 ## Что блокирует физическое разделение
 
-1. 9 FK, пересекавших границы, удалены (Home Services V90, Beauty V16; `CROSS_SHARD_TRANSACTIONS.md`).
+1. 9 FK, пересекавших границы, удалены (Home Services V90, Beauty V23; `CROSS_SHARD_TRANSACTIONS.md`).
    Ещё 5 FK на `city` требуют локальной реплики.
 2. `city_id` добавлен (Home Services V89, Beauty V15), но nullable и без контракта: перед `NOT NULL` нужно
    разобрать строки из отчёта и решить открытые вопросы (раздел «Ключ города»).

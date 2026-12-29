@@ -2,62 +2,147 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_row.dart';
 import 'hours_screen.dart';
+import 'money/finance_screen.dart';
+import 'money/money_model.dart';
 import 'services_screen.dart';
+import '../ui/biz_hero.dart';
 
+const _active = {'confirmed', 'assigned', 'accepted', 'in_progress'};
+
+class _Home {
+  const _Home(this.salon, this.visits);
+  final Salon salon;
+  final AppointmentList visits;
+}
+
+/// Today: the salon, its real counts, what needs a decision and what comes next.
 class BeautyHomeTab extends StatelessWidget {
-  const BeautyHomeTab({super.key, required this.api, required this.openBookings});
+  const BeautyHomeTab({super.key, required this.api, required this.openBookings, this.actions = const []});
   final BeautyApi api;
   final VoidCallback openBookings;
+  final List<Widget> actions;
 
-  Future<(Salon, List<Appointment>)> _load() async {
-    final both = await Future.wait<Object>([api.salon(), api.appointments()]);
-    return (both[0] as Salon, both[1] as List<Appointment>);
+  Future<_Home> _load() async {
+    final today = DateUtils.dateOnly(CityTime.now());
+    // Future.wait, not a record's `.wait`: the first refusal must arrive as a BeautyException.
+    final both = await Future.wait<Object>([
+      api.salon(),
+      api.appointmentList(from: DateUtils.addDaysToDate(today, -7), to: DateUtils.addDaysToDate(today, 90)),
+    ]);
+    return _Home(both[0] as Salon, both[1] as AppointmentList);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
+    final z = ZangarColors.of(context);
     return Scaffold(
-      body: BeautyLoad<(Salon, List<Appointment>)>(
+      body: BeautyLoad<_Home>(
         load: _load,
         builder: (context, data, reload) {
-          final (salon, visits) = data;
+          final salon = data.salon;
+          final visits = data.visits.items;
           final now = CityTime.now();
-          final today = visits.where((v) =>
-              DateUtils.isSameDay(v.start, now) && v.status != 'cancelled' && v.status != 'declined');
-          final upcoming = visits.where((v) => !Appointment.closed.contains(v.status) && v.end.isAfter(now)).toList()
+          bool isToday(Appointment v) => DateUtils.isSameDay(v.start, now);
+          final active = visits.where((v) => _active.contains(v.status)).length;
+          final waiting = visits.where((v) => v.status == 'pending').toList()..sort((a, b) => a.start.compareTo(b.start));
+          final upcoming = visits.where((v) => _active.contains(v.status) && v.end.isAfter(now)).toList()
             ..sort((a, b) => a.start.compareTo(b.start));
-          void open(Widget screen) =>
+          void push(Widget screen) =>
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) => reload());
+          Widget gap() => const SizedBox(height: 10);
           return Column(children: [
-            BeautyPageHeader(title: salon.name, subtitle: '${cityName(s, salon.city)} · ${day(context, now)}'),
+            BeautyHeader(
+              titleWidget: Text.rich(
+                TextSpan(children: [
+                  const TextSpan(text: 'ZANGAR ', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  TextSpan(text: 'Business', style: TextStyle(color: z.primary, fontWeight: FontWeight.w700, fontSize: 17)),
+                ]),
+                style: const TextStyle(fontSize: 22),
+              ),
+              subtitle: '${capitalized(day(context, now))} · ${cityName(s, salon.city)}',
+              actions: actions,
+            ),
             Expanded(
-              child: BeautyList(children: [
-                if (salon.suspended) BeautyNote(s['suspended'], warning: true, icon: Icons.block),
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(child: _Metric('${today.length}', s['todayCount'])),
-                    const SizedBox(width: 10),
-                    Expanded(child: _Metric('${visits.where((v) => v.status == 'pending').length}', s['waitingCount'])),
+              // Built whole (a bounded page), so every block exists for accessibility and links.
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  BizHero(gradient: beautyHeroGradient, children: [
+                    Row(children: [
+                      Expanded(child: Text(s['yourBusiness'], style: TextStyle(color: Colors.white.withValues(alpha: .75)))),
+                      const Icon(Icons.content_cut, color: Colors.white, size: 30),
+                    ]),
+                    Text(salon.name, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+                    Text([cityName(s, salon.city), ?salon.address].join(' · '),
+                        style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .75))),
+                    const SizedBox(height: ZSpace.md),
+                    Row(children: [
+                      Expanded(
+                        child: Text.rich(TextSpan(children: [
+                          TextSpan(text: '$active ', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+                          TextSpan(text: s['activeNow'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
+                        ])),
+                      ),
+                      FilledButton(
+                        key: const Key('hero-bookings'),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white, foregroundColor: const Color(0xFF362478), minimumSize: const Size(0, 44)),
+                        onPressed: openBookings,
+                        child: Text('${s['navRecords']} →'),
+                      ),
+                    ]),
                   ]),
-                ),
-                Row(children: [
-                  Expanded(child: _Quick(const Key('quick-services'), Icons.content_cut, s['services'], () => open(ServicesScreen(api: api)))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _Quick(const Key('quick-hours'), Icons.schedule, s['hours'], () => open(HoursScreen(api: api)))),
+                  if (salon.suspended) ...[gap(), BizNote(s['suspended'], warning: true)],
+                  if (data.visits.truncated) ...[gap(), BizNote(s['truncated'], warning: true)],
+                  SectionTitle(s['today']),
+                  gap(),
+                  MetricRow([
+                    Metric(
+                      label: s['revenue'],
+                      value: money(MoneyStats(visits, periodRange(Period.today, now)).paid),
+                      note: s['confirmedNote'],
+                      icon: Icons.receipt_long_outlined,
+                      onTap: () => push(FinanceScreen(api: api)),
+                    ),
+                    Metric(label: s['activeLabel'], value: '$active', note: s['activeNote'], icon: Icons.assignment_outlined),
+                  ]),
+                  gap(),
+                  MetricRow([
+                    Metric(label: s['newLabel'], value: '${waiting.length}', note: s['newNote'], icon: Icons.schedule),
+                    Metric(
+                      label: s['doneLabel'],
+                      value: '${visits.where((v) => isToday(v) && v.status == 'completed').length}',
+                      note: s['doneNote'],
+                      icon: Icons.check,
+                    ),
+                  ]),
+                  if (waiting.isNotEmpty) ...[
+                    SectionTitle(s['attention'], link: s['seeAll'], onLink: openBookings),
+                    for (final v in waiting.take(3)) ...[gap(), BookingRow(api: api, visit: v, reload: reload)],
+                  ],
+                  SectionTitle(s['upcoming']),
+                  gap(),
+                  if (upcoming.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+                      child: Text(s['noBookings'], key: const Key('home-empty'), textAlign: TextAlign.center),
+                    ),
+                  for (final v in upcoming.take(5)) ...[BookingRow(api: api, visit: v, reload: reload), gap()],
+                  SectionTitle(s['quickActions']),
+                  gap(),
+                  MetricRow([
+                    _Quick(const Key('quick-services'), Icons.content_cut, s['services'], () => push(ServicesScreen(api: api))),
+                    _Quick(const Key('quick-hours'), Icons.schedule, s['hours'], () => push(HoursScreen(api: api))),
+                    _Quick(const Key('quick-finance'), Icons.receipt_long_outlined, s['finance'], () => push(FinanceScreen(api: api))),
+                  ]),
                 ]),
-                Row(children: [
-                  Expanded(child: Text(s['upcoming'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-                  TextButton(onPressed: openBookings, child: Text('${s['allBookings']} →')),
-                ]),
-                if (upcoming.isEmpty) RefCard(child: Text(s['noUpcoming'], key: const Key('home-empty'))),
-                for (final visit in upcoming.take(5)) BookingRow(api: api, visit: visit, reload: reload),
-              ]),
+              ),
             ),
           ]);
         },
@@ -66,44 +151,23 @@ class BeautyHomeTab extends StatelessWidget {
   }
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric(this.value, this.label);
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return RefCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        Text(label, style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-      ]),
-    );
-  }
-}
-
 class _Quick extends StatelessWidget {
-  const _Quick(this.id, this.icon, this.label, this.onTap);
-  final Key id;
+  const _Quick(Key key, this.icon, this.label, this.onTap) : super(key: key);
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => RefCard(
+  Widget build(BuildContext context) => BizCard(
         padding: EdgeInsets.zero,
         child: InkWell(
-          key: id,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: ZSpace.xs),
             child: Column(children: [
-              Icon(icon, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 4),
-              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              Icon(icon, color: ZangarColors.of(context).primary),
+              const SizedBox(height: ZSpace.xs),
+              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),

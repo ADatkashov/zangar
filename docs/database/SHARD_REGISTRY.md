@@ -14,7 +14,7 @@
   `zangar-control-api` и `sub` из `ZANGAR_REGISTRY_READERS` (по умолчанию пусто: не читает никто). URL баз и ссылки на
   секреты не отдаются.
 - Раздел Control «Инфраструктура БД» только читает эти три адреса. Веб-консоль ходит через BFF
-  (`ZANGAR_FEATURE_FLAGS_URL`, по умолчанию пусто: выключено), Android-сборка берёт одноимённый `--dart-define`.
+  (`ZANGAR_FLAGS_URL`, по умолчанию пусто: выключено), Android-сборка берёт одноимённый `--dart-define`.
   Нигде не настроено и не развёрнуто.
 - Снимок для домена: разовая задача `SPRING_PROFILES_ACTIVE=registry-export` (`REGISTRY_DOMAIN`,
   `REGISTRY_SIGNING_KEY`, `REGISTRY_SNAPSHOT_FILE`, учётные данные runtime-роли) пишет подписанный файл, который читает

@@ -336,6 +336,6 @@ Section `tab-infrastructure` (before Settings): shards, city routes, city migrat
 read only. **No owner design reference exists**; it follows the Control list screens (`ZTable`, `ZCard`, `ZStateView`,
 violet shell), so it has no reference fidelity status. Visible only to an operator with `ORDERS_READ` (fails closed
 while the profile is unknown); reading is decided by the registry service (`ZANGAR_REGISTRY_READERS`, empty).
-States: not connected, no access, unavailable, empty. Web uses the BFF pass-through (`ZANGAR_FEATURE_FLAGS_URL`, off
+States: not connected, no access, unavailable, empty. Web uses the BFF pass-through (`ZANGAR_FLAGS_URL`, off
 when unset), Android the optional dart-define of the same name. Captures (test fixtures, not registry data):
 `docs/control/captures/ctrl-db-infrastructure-*.png`, `test/database_infrastructure_test.dart`. Not deployed.

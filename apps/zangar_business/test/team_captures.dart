@@ -163,7 +163,9 @@ void registerTeamCaptures() {
       HomeShell(api: captureOrdersApi(), services: captureServicesApi(), onSignOut: () {}),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('tab-services')));
+        await t.tap(find.byKey(const Key('tab-profile')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('open-services')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('service-s1')));
         await t.pumpAndSettle();

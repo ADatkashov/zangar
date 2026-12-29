@@ -106,6 +106,8 @@ void main() {
           ),
         ];
       await _pump(t, api);
+      await t.tap(find.byKey(const Key('clients-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('kpi-clients-total')), findsOneWidget);
       expect(find.byKey(const Key('client-u-active')), findsOneWidget);
       expect(find.byKey(const Key('client-u-old')), findsOneWidget);
@@ -145,6 +147,7 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      await tap(find.byKey(const Key('clients-filters-toggle')));
       await tap(find.byKey(const Key('clients-next')));
       expect(find.byKey(const Key('client-user-10')), findsOneWidget);
       expect(find.text('11–11 / 11'), findsOneWidget);

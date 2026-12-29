@@ -2,6 +2,7 @@ import 'package:zangar_design/zangar_design.dart' show CityTime;
 
 import 'appointment.dart';
 import 'core.dart';
+import 'reports.dart';
 import 'salon.dart';
 
 /// The salon side of the Beauty service (`/api/v1/partner/*` and the catalog reads it needs).
@@ -28,6 +29,33 @@ class BeautyApi {
   // Appointments.
   Future<List<Appointment>> appointments() => _t.list('/partner/appointments', Appointment.fromJson);
 
+  /// Rows a list endpoint without paging returns at most: it keeps the oldest ones.
+  static const listCap = 200;
+  static const _pageGuard = 50;
+
+  /// Appointments of the salon between [from] and [to] (city dates), page after page. A server without ranges or pages
+  /// ignores the parameters and repeats its one list; the answer is then marked truncated when that list is full.
+  Future<AppointmentList> appointmentList({DateTime? from, DateTime? to}) async {
+    final items = <String, Appointment>{};
+    for (var page = 0; page < _pageGuard; page++) {
+      final rows = await _t.list('/partner/appointments', Appointment.fromJson, query: {
+        'from': from == null ? null : _date(from),
+        'to': to == null ? null : _date(to),
+        'page': page,
+        'size': listCap,
+      });
+      final before = items.length;
+      for (final a in rows) {
+        items[a.id] = a;
+      }
+      if (rows.length < listCap) return AppointmentList([...items.values]);
+      if (items.length == before) break;
+    }
+    return AppointmentList([...items.values], truncated: true);
+  }
+
+  static String _date(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
   Future<Appointment> appointment(String id) async => Appointment.fromJson(await _t.object('GET', '/partner/appointments/$id'));
 
   /// A lifecycle action without a body: decline, cancel, start, complete or no-show.
@@ -46,15 +74,56 @@ class BeautyApi {
       'POST', '/partner/appointments/${a.id}/reschedule',
       body: {'slotStart': CityTime.toWire(slot), 'specialistId': specialistId}, query: {'expectedVersion': a.version}));
 
+  /// Free starts of a visit of [serviceIds] on [date].
+  Future<List<DateTime>> slotsFor(List<String> serviceIds, DateTime date, {String? specialistId}) async =>
+      _free(await _t.list('/catalog/services/${serviceIds.first}/slots', (j) => j, query: {
+        'date': _date(date),
+        'specialistId': specialistId,
+        'serviceIds': serviceIds.length > 1 ? serviceIds : null,
+      }));
+
+  static List<DateTime> _free(List<Map<String, dynamic>> slots) =>
+      [for (final slot in slots) if (slot['available'] == true) CityTime.parse(slot['start'] as String)];
+
+  /// Starts a visit can move to. The salon's own read ignores the visit's current time; an older server
+  /// lacks it, so the public slots answer instead.
   Future<List<DateTime>> freeSlots(Appointment a, DateTime date, {String? specialistId}) async {
-    String two(int n) => '$n'.padLeft(2, '0');
-    final ids = [for (final item in a.items) item.serviceId];
-    final slots = await _t.list('/catalog/services/${ids.isEmpty ? a.serviceId : ids.first}/slots', (j) => j, query: {
-      'date': '${date.year}-${two(date.month)}-${two(date.day)}',
-      'specialistId': specialistId,
-      'serviceIds': ids.length > 1 ? ids : null,
-    });
-    return [for (final slot in slots) if (slot['available'] == true) CityTime.parse(slot['start'] as String)];
+    try {
+      return _free(await _t.list('/partner/appointments/${a.id}/reschedule-slots', (j) => j,
+          query: {'date': _date(date), 'specialistId': specialistId}));
+    } on BeautyException catch (e) {
+      if (e.code != 'not_found') rethrow;
+      final ids = [for (final item in a.items) item.serviceId];
+      return slotsFor(ids.isEmpty ? [a.serviceId] : ids, date, specialistId: specialistId);
+    }
+  }
+
+  /// A visit the salon enters itself (walk-in or phone). [key] makes a retry create nothing twice.
+  Future<Appointment> createVisit({
+    required String key,
+    required List<String> serviceIds,
+    required DateTime slot,
+    required String clientName,
+    String? clientPhone,
+    String? specialistId,
+  }) async =>
+      Appointment.fromJson(await _t.object('POST', '/partner/appointments', headers: {'Idempotency-Key': key}, body: {
+        'serviceIds': serviceIds,
+        'specialistId': specialistId,
+        'slotStart': CityTime.toWire(slot),
+        'clientName': clientName,
+        'clientPhone': clientPhone,
+      }));
+
+  /// The period totals of the server; null when this server has no reports.
+  Future<FinanceReport?> financeReport(DateTime from, DateTime to) async {
+    try {
+      return FinanceReport.fromJson(
+          await _t.object('GET', '/partner/reports/finance', query: {'from': _date(from), 'to': _date(to)}));
+    } on BeautyException catch (e) {
+      if (e.code != 'not_found') rethrow;
+      return null;
+    }
   }
 
   Future<Payment> payment(String appointmentId) async =>
@@ -99,6 +168,13 @@ class BeautyApi {
 
   Future<void> unlinkAccount(String id) => _t.call('DELETE', '/partner/specialists/$id/account');
 
+  Future<SpecialistSchedule> specialistSchedule(String id) async =>
+      SpecialistSchedule.fromJson(await _t.object('GET', '/partner/specialists/$id/schedule'));
+
+  Future<void> saveSpecialistSchedule(String id, SpecialistSchedule week) => _t.call(
+      'PUT', '/partner/specialists/$id/schedule',
+      body: {'days': [for (final d in week.days) d.toJson()], 'breaks': [for (final d in week.breaks) d.toJson()]});
+
   Future<List<TimeOff>> timeOffs(String specialistId) => _t.list('/partner/specialists/$specialistId/time-off', TimeOff.fromJson);
 
   Future<void> addTimeOff(String specialistId, DateTime from, DateTime to, String? reason) => _t.call(
@@ -106,4 +182,20 @@ class BeautyApi {
       body: {'startsAt': CityTime.toWire(from), 'endsAt': CityTime.toWire(to), 'reason': reason});
 
   Future<void> deleteTimeOff(String specialistId, String id) => _t.call('DELETE', '/partner/specialists/$specialistId/time-off/$id');
+
+  // Images: the server reserves an upload URL, the app PUTs the bytes there, then confirms the revision.
+  Future<List<GalleryImage>> gallery(String serviceId) => _t.list('/partner/services/$serviceId/gallery', GalleryImage.fromJson);
+
+  Future<ImageTicket> prepareImage(ImageTarget target, String contentType, int sizeBytes) async => ImageTicket.fromJson(
+      await _t.object('POST', '/partner${target.path}', body: {'contentType': contentType, 'sizeBytes': sizeBytes}));
+
+  Future<void> confirmImage(ImageTarget target, String contentType, int sizeBytes, String revision) => _t.call(
+      'POST', '/partner${target.path}/confirm', body: {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision});
+
+  Future<void> removeGalleryImage(String serviceId, String imageId) => _t.call('DELETE', '/partner/services/$serviceId/gallery/$imageId');
+
+  // Notifications (derived from appointment events).
+  Future<BeautyFeed> notifications() async => BeautyFeed.fromJson(await _t.object('GET', '/partner/notifications'));
+
+  Future<void> markNotificationsRead() => _t.call('POST', '/partner/notifications/read');
 }

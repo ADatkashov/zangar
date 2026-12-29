@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../reviews/reviews_api.dart';
 import 'localization/wire_strings.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 import 'control_palette.dart';
 
 /// One review of the moderation queue on narrow layouts.
@@ -33,6 +34,9 @@ class ReviewCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // The list contract carries no client identity, so a tile stands where the reference has initials.
+              const IconTile(icon: Icons.person_outline),
+              const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

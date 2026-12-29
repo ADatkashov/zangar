@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../partners/partners_api.dart';
 import 'strings.dart';
 import 'control_palette.dart';
+import 'v2_list.dart';
 
 const _violet = controlViolet;
 
@@ -204,7 +205,7 @@ class _KpiTile extends StatelessWidget {
   }
 }
 
-/// Phone list: one card per specialist.
+/// The list of Control Design V2: initials, name, direction with company and rating, one status at the right.
 class SpecialistCards extends StatelessWidget {
   const SpecialistCards({super.key, required this.items, required this.onOpen});
   final List<GlobalSpecialist> items;
@@ -213,192 +214,34 @@ class SpecialistCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    (ZStatusKind, String) status(GlobalSpecialist g) => g.restricted
+        ? (ZStatusKind.danger, s['spRestrictedYes'])
+        : !g.verified
+        ? (ZStatusKind.neutral, s['spVerifiedNo'])
+        : g.available
+        ? (ZStatusKind.success, s['spAvailable'])
+        : (ZStatusKind.neutral, s['spOffShift']);
     return ListView.separated(
       key: const Key('sp-list'),
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.md),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
+      separatorBuilder: (_, _) => const SizedBox.shrink(), // the rows carry their own gap
       itemBuilder: (context, i) {
         final g = items[i];
-        final spec = g.specialty(s.lang);
-        return ZCard(
+        final (kind, label) = status(g);
+        return V2Row(
           key: Key('specialist-${g.id}'),
           onTap: () => onOpen(g),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  SpecialistAvatar(name: g.name),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          g.name,
-                          style: t.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          [
-                            g.partnerName,
-                            if (spec != null && spec.isNotEmpty) spec,
-                          ].join(' · '),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  ExcludeSemantics(
-                    child: Icon(Icons.chevron_right, color: z.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: SpecialistBadges(person: g),
-              ),
-            ],
-          ),
+          leading: SpecialistAvatar(name: g.name),
+          title: g.name,
+          subtitle: [
+            s['directionHome'],
+            g.partnerName,
+            if (g.rating != null) '${s['spRating']} ${g.rating!.toStringAsFixed(1)}',
+          ].join(' · '),
+          trailing: ZStatusBadge(kind: kind, label: label),
         );
       },
-    );
-  }
-}
-
-/// Desktop table: specialist + phone, company, specialisation, link, verification / restriction, created date.
-class SpecialistTable extends StatelessWidget {
-  const SpecialistTable({super.key, required this.items, required this.onOpen});
-  final List<GlobalSpecialist> items;
-  final void Function(GlobalSpecialist person) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    Widget cell(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium,
-      ),
-    );
-    return ListView(
-      key: const Key('sp-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZSpace.sm,
-            vertical: ZSpace.sm,
-          ),
-          child: Row(
-            children: [
-              head(s['spThSpecialist'], 26),
-              head(s['spThCompany'], 18),
-              head(s['spThSpecialty'], 16),
-              head(s['spThLink'], 14),
-              head(s['spThVerified'], 16),
-              head(s['spThCreated'], 14),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final g in items)
-          InkWell(
-            key: Key('specialist-${g.id}'),
-            onTap: () => onOpen(g),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.sm,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 26,
-                    child: Row(
-                      children: [
-                        SpecialistAvatar(name: g.name, radius: 17),
-                        const SizedBox(width: ZSpace.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                g.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                              if ((g.phone ?? '').isNotEmpty)
-                                Text(
-                                  g.phone!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.muted,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  cell(g.partnerName, 18),
-                  cell(g.specialty(s.lang) ?? '—', 16),
-                  Expanded(
-                    flex: 14,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(
-                        kind: g.linked
-                            ? ZStatusKind.confirmed
-                            : ZStatusKind.neutral,
-                        label: g.linked ? s['spLinkedYes'] : s['spLinkedNo'],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 16,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: SpecialistBadges(person: g, showLink: false),
-                    ),
-                  ),
-                  cell(
-                    g.createdAt == null
-                        ? '—'
-                        : formatWhen(s.lang, g.createdAt!),
-                    14,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        const Divider(height: 1),
-      ],
     );
   }
 }

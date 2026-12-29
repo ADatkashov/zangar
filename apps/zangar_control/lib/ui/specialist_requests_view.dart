@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../specialists/specialist_requests_api.dart';
-import 'admins/admin_parts.dart';
+import 'admins/admin_parts.dart' show TopTab;
 import 'admins/operator_dialogs.dart' show showReasonDialog;
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'wire_errors.dart';
+import 'strings.dart';
+import 'v2_list.dart';
 import '../realtime/live.dart';
 
 /// Connection requests of specialists (slot 027): status tabs with the server counters, search, and the decision actions.
@@ -95,73 +97,50 @@ class _SpecialistRequestsViewState extends State<SpecialistRequestsView> {
   }
 
   Widget _row(ConnectionRequest r, WireStrings w) {
+    final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final busy = _busy != null;
     final open = r.status == RequestStatus.newRequest || r.status == RequestStatus.inReview;
     final specialty = r.specialty(w.lang);
-    return ZCard(
+    return DecisionCard(
       key: Key('spq-${r.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              InitialsAvatar(name: r.name),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(r.name, style: t.titleSmall),
-                    if ((r.phone ?? '').isNotEmpty) Text(r.phone!, style: t.bodySmall?.copyWith(color: z.muted)),
-                  ],
-                ),
-              ),
-              ZStatusBadge(kind: _kind(r.status), label: w.wire('spqSt', r.status.wire)),
-            ],
-          ),
-          const SizedBox(height: ZSpace.xs),
-          Text(
-            [
-              if (specialty != null && specialty.isNotEmpty) specialty,
-              r.partnerName,
-              if ((r.city ?? '').isNotEmpty) r.city!,
-              wireStamp(r.createdAt),
-            ].join(' · '),
-            style: t.bodySmall?.copyWith(color: z.muted),
-          ),
-          if ((r.reason ?? '').isNotEmpty) Text('${w['spqReason']}: ${r.reason}', style: t.bodySmall),
-          if (open) ...[
-            const SizedBox(height: ZSpace.sm),
-            Wrap(
-              spacing: ZSpace.xs,
-              runSpacing: ZSpace.xs,
-              children: [
-                if (r.status == RequestStatus.newRequest)
-                  OutlinedButton(
-                    key: Key('spq-review-${r.id}'),
-                    style: inlineButton,
-                    onPressed: busy ? null : () => _decide(r, RequestStatus.inReview),
-                    child: Text(w['spqTakeReview']),
-                  ),
-                FilledButton(
-                  key: Key('spq-approve-${r.id}'),
-                  style: inlineButton,
-                  onPressed: busy ? null : () => _decide(r, RequestStatus.approved),
-                  child: Text(w['spqApprove']),
-                ),
-                OutlinedButton(
-                  key: Key('spq-reject-${r.id}'),
-                  style: inlineButton,
-                  onPressed: busy ? null : () => _decide(r, RequestStatus.rejected),
-                  child: Text(w['spqReject']),
-                ),
-              ],
+      title: s['modNewSpecialist'].replaceFirst('{name}', r.name),
+      pill: ZStatusBadge(kind: _kind(r.status), label: w.wire('spqSt', r.status.wire)),
+      note: [
+        if (specialty != null && specialty.isNotEmpty) specialty,
+        r.partnerName,
+        if ((r.city ?? '').isNotEmpty) r.city!,
+        wireStamp(r.createdAt),
+      ].join(' · '),
+      details: [
+        if ((r.phone ?? '').isNotEmpty) Text(r.phone!, style: t.bodySmall?.copyWith(color: z.muted)),
+        if ((r.reason ?? '').isNotEmpty) Text('${w['spqReason']}: ${r.reason}', style: t.bodySmall),
+        if (r.status == RequestStatus.newRequest)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: Key('spq-review-${r.id}'),
+              onPressed: busy ? null : () => _decide(r, RequestStatus.inReview),
+              child: Text(w['spqTakeReview']),
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
+      actions: [
+        if (open)
+          FilledButton(
+            key: Key('spq-approve-${r.id}'),
+            onPressed: busy ? null : () => _decide(r, RequestStatus.approved),
+            child: Text(w['spqApprove']),
+          ),
+        if (open)
+          OutlinedButton(
+            key: Key('spq-reject-${r.id}'),
+            style: OutlinedButton.styleFrom(foregroundColor: z.danger),
+            onPressed: busy ? null : () => _decide(r, RequestStatus.rejected),
+            child: Text(w['spqReject']),
+          ),
+      ],
     );
   }
 

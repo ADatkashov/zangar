@@ -24,8 +24,8 @@ class ProStatusPill extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final z = ZangarColors.of(context);
     final (IconData icon, Color fg, Color bg) = switch (status) {
-      JobStatus.assigned => (Icons.circle, z.primary, dark ? ProPalette.tileDark : const Color(0xFFD3F0DE)),
-      JobStatus.accepted => (Icons.check, z.primary, dark ? ProPalette.tileDark : const Color(0xFFD3F0DE)),
+      JobStatus.assigned => (Icons.circle, z.primary, dark ? ProPalette.tileDark : const Color(0xFFEFEDF9)),
+      JobStatus.accepted => (Icons.check, z.primary, dark ? ProPalette.tileDark : const Color(0xFFEFEDF9)),
       JobStatus.enRoute => (
         Icons.directions_car_filled,
         dark ? const Color(0xFF8CC4F5) : const Color(0xFF1B5FA6),

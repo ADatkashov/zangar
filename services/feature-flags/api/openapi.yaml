@@ -9,7 +9,13 @@ paths:
   /api/v1/feature-flags/{key}:
     get:
       operationId: evaluateFeatureFlag
-      summary: Evaluate one flag (any authenticated platform token; unknown key is disabled)
+      summary: Evaluate one flag (unknown key is disabled)
+      description: >-
+        Needs any authenticated platform token, except the direction switches beauty.enabled and
+        home_services.enabled, which guests may evaluate without one. An invalid token is refused for every key.
+      security:
+        - bearerAuth: []
+        - {}
       parameters:
         - name: key
           in: path
@@ -63,7 +69,10 @@ paths:
   /api/v1/control/feature-flags/{key}:
     put:
       operationId: setFeatureFlag
-      summary: Enable or disable a flag; audited in the same transaction (role control AND audience zangar-control-api)
+      summary: Enable or disable a flag; audited in the same transaction
+      description: >-
+        Needs role control AND audience zangar-control-api AND a subject listed as bootstrap super admin
+        (ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS); every other operator gets 403.
       parameters:
         - name: key
           in: path

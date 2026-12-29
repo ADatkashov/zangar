@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'pro_navigation.dart' show ProBackTile;
 import 'pro_palette.dart';
 
 
@@ -10,11 +11,11 @@ import 'pro_palette.dart';
 class ProKit {
   const ProKit._();
 
-  static const ctaGreen = Color(0xFF066E47);
-  static const mint = Color(0xFFE6F4EC);
+  static const cta = ProPalette.accent;
+  static const mint = ProPalette.soft;
   static const mintDark = ProPalette.tileDark;
-  static const hairline = Color(0xFFE9E5E6);
-  static const fieldLine = Color(0xFFDAD8D9);
+  static const hairline = ProPalette.line;
+  static const fieldLine = Color(0xFFDCD7EC);
   static const required = Color(0xFFC21A1A);
 
   static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
@@ -23,7 +24,7 @@ class ProKit {
       dark(c) ? ZangarColors.of(c).outline.withValues(alpha: 0.6) : hairline;
   static Color fieldLineOf(BuildContext c) =>
       dark(c) ? ZangarColors.of(c).outline : fieldLine;
-  static Color ctaOf(BuildContext c) => dark(c) ? ZangarColors.of(c).primary : ctaGreen;
+  static Color ctaOf(BuildContext c) => dark(c) ? ZangarColors.of(c).primary : cta;
   static Color onCtaOf(BuildContext c) => dark(c) ? ZangarColors.of(c).onPrimary : Colors.white;
 
   /// Money in the references: groups of three separated by a regular space + «₸» («25 000 ₸»).
@@ -95,7 +96,7 @@ class ProPushHeader extends StatelessWidget {
                 key: const Key('pro-back'),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                icon: Icon(Icons.arrow_back, size: 28, color: z.ink),
+                icon: const ProBackTile(),
               ),
             ),
           ),
@@ -235,7 +236,7 @@ class ProCta extends StatelessWidget {
     final fg = danger
         ? z.danger
         : outlined || tint
-        ? (ProKit.dark(context) ? z.primary : ProKit.ctaGreen)
+        ? (ProKit.dark(context) ? z.primary : ProKit.cta)
         : ProKit.onCtaOf(context);
     final bg = outlined
         ? z.card

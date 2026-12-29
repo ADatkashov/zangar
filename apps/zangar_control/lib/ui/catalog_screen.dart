@@ -8,8 +8,6 @@ import '../catalog/service_editor_api.dart';
 import '../partners/partners_api.dart';
 import 'catalog/catalog_categories.dart';
 import 'catalog/catalog_cities.dart';
-import 'catalog/catalog_parts.dart';
-import 'catalog/catalog_table.dart';
 import 'catalog_category_form.dart';
 import 'catalog_service_cards.dart';
 import 'catalog_service_facts.dart';
@@ -20,6 +18,7 @@ import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
 import 'section_layout.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 import 'control_palette.dart';
 
 /// Catalog section (slots 049-053, 058) per ref-106: services table with
@@ -49,6 +48,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Map<String, CityAdminRow> _cityBySlug = const {};
   Object? _error;
   bool _loading = true;
+  bool _filtersOpen = false;
   String _query = '';
   String _categoryId = ''; // '' = all
   String _status = 'all'; // all | active | hidden
@@ -285,27 +285,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  /// Status chips plus Reset. Wraps onto a second line instead of clipping; at very large text scales
-  /// (where the page height is scarce) it becomes a single horizontally scrollable row.
-  Widget _statusRow(Strings s, bool hasFilters) {
-    final children = <Widget>[
-      _chip('cat-status-all', s['catAllStatuses'], _status == 'all', () => setState(() => _status = 'all')),
-      _chip('cat-status-active', s['catStPublished'], _status == 'active', () => setState(() => _status = 'active')),
-      _chip('cat-status-hidden', s['catStHidden'], _status == 'hidden', () => setState(() => _status = 'hidden')),
-      if (hasFilters)
-        TextButton.icon(
-          key: const Key('cat-reset'),
-          onPressed: _resetFilters,
-          icon: const Icon(Icons.restart_alt),
-          label: Text(s['catReset']),
-        ),
-    ];
-    if (MediaQuery.textScalerOf(context).scale(16) > 20) {
-      return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: children));
-    }
-    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: ZSpace.xs, children: children);
-  }
-
   Widget _servicesTab(Strings s) {
     final all = _services;
     if (_loading && all == null) {
@@ -331,113 +310,71 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-          child: _toolbar(s, hasFilters),
-        ),
+        ..._toolbar(s, hasFilters),
         Expanded(
           child: items.isEmpty
               ? ZEmptyState(key: const Key('cat-services-empty'), title: s['dirServicesEmpty'])
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: LayoutBuilder(
-                    builder: (context, bounds) => _wide(context, bounds)
-                        ? CatalogServicesTable(
-                            items: items,
-                            categoryTitle: (id) => _categoryTitle(id, s.lang),
-                            price: _money,
-                            cityName: (slug) => _cityName(slug, s.lang),
-                            busy: _busy,
-                            canPublish: ControlAccess.canEditCatalog(widget.access),
-                            onOpen: _showService,
-                            onToggleActive: _toggleActive,
-                            featuredButton: (c) => _featuredButton(s, c),
-                          )
-                        : CatalogServiceCards(
-                            items: items,
-                            categoryTitle: (id) => _categoryTitle(id, s.lang),
-                            price: _money,
-                            busy: _busy,
-                            cityName: (slug) => _cityName(slug, s.lang),
-                            canPublish: ControlAccess.canEditCatalog(widget.access),
-                            onOpen: _showService,
-                            onToggleActive: _toggleActive,
-                            featuredButton: (c) => _featuredButton(s, c),
-                          ),
+                  child: CatalogServiceCards(
+                    items: items,
+                    categoryTitle: (id) => _categoryTitle(id, s.lang),
+                    price: _money,
+                    busy: _busy,
+                    cityName: (slug) => _cityName(slug, s.lang),
+                    canPublish: ControlAccess.canEditCatalog(widget.access),
+                    onOpen: _showService,
+                    onToggleActive: _toggleActive,
+                    featuredButton: (c) => _featuredButton(s, c),
                   ),
                 ),
         ),
         if (items.isNotEmpty)
-          LayoutBuilder(
-            builder: (context, bounds) => _wide(context, bounds)
-                ? const SizedBox.shrink() // the table has its own pager and count
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                    child: Text('${s['ordersShown']}: ${items.length}', key: const Key('cat-services-shown'), style: Theme.of(context).textTheme.bodySmall),
-                  ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+            child: Text('${s['ordersShown']}: ${items.length}', key: const Key('cat-services-shown'), style: Theme.of(context).textTheme.bodySmall),
           ),
       ],
     );
   }
 
-  static bool _wide(BuildContext context, BoxConstraints bounds) =>
-      bounds.maxWidth >= 820 && MediaQuery.textScalerOf(context).scale(16) <= 20;
-
-  /// Ref 106: one row of search, category, status and reset on wide screens; chips on phones.
-  Widget _toolbar(Strings s, bool hasFilters) {
-    final search = TextField(
-      key: const Key('cat-search'),
-      controller: _search,
-      onChanged: (v) => setState(() => _query = v),
-      decoration: InputDecoration(hintText: s['catSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
-    );
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        if (_wide(context, bounds)) {
-          return Row(
-            children: [
-              Expanded(flex: 4, child: search),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                flex: 3,
-                child: CatalogFilter(
-                  key: const Key('cat-category-filter'),
-                  value: _categoryId,
-                  options: {'': s['catAllCategories'], for (final c in _categories) c.id: c.title(s.lang)},
-                  onSelected: (v) => setState(() => _categoryId = v),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                flex: 2,
-                child: CatalogFilter(
-                  key: const Key('cat-status-filter'),
-                  value: _status,
-                  options: {'all': s['catAllStatuses'], 'active': s['catStPublished'], 'hidden': s['catStHidden']},
-                  onSelected: (v) => setState(() => _status = v),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              OutlinedButton.icon(
-                key: const Key('cat-reset'),
-                style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
-                onPressed: hasFilters ? _resetFilters : null,
-                icon: const Icon(Icons.restart_alt),
-                label: Text(s['catReset']),
-              ),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// Control Design V2: search, with status and category chips opened on demand.
+  List<Widget> _toolbar(Strings s, bool hasFilters) {
+    return [
+      V2SearchRow(
+        search: TextField(
+          key: const Key('cat-search'),
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(hintText: s['catSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+        ),
+        toggleKey: const Key('cat-filters-toggle'),
+        open: _filtersOpen,
+        onToggle: () => setState(() => _filtersOpen = !_filtersOpen),
+        filtered: _categoryId.isNotEmpty || _status != 'all',
+        trailing: [
+          if (hasFilters)
+            IconButton(key: const Key('cat-reset'), tooltip: s['catReset'], onPressed: _resetFilters, icon: const Icon(Icons.filter_alt_off_outlined)),
+        ],
+      ),
+      if (_filtersOpen)
+        V2MorePanel(
           children: [
-            search,
-            const SizedBox(height: ZSpace.xs),
-            _statusRow(s, hasFilters),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+              child: Wrap(
+                runSpacing: ZSpace.xs,
+                children: [
+                  _chip('cat-status-all', s['catAllStatuses'], _status == 'all', () => setState(() => _status = 'all')),
+                  _chip('cat-status-active', s['catStPublished'], _status == 'active', () => setState(() => _status = 'active')),
+                  _chip('cat-status-hidden', s['catStHidden'], _status == 'hidden', () => setState(() => _status = 'hidden')),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs),
+              child: Wrap(
+                runSpacing: ZSpace.xs,
                 children: [
                   _chip('cat-category-all', s['catAllCategories'], _categoryId.isEmpty, () => setState(() => _categoryId = '')),
                   for (final c in _categories)
@@ -446,9 +383,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
           ],
-        );
-      },
-    );
+        ),
+    ];
   }
 
   Future<void> _showService(CatalogService c) async {
@@ -502,6 +438,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
       },
     );
   }
+
+  static bool _wide(BuildContext context, BoxConstraints bounds) =>
+      bounds.maxWidth >= 820 && MediaQuery.textScalerOf(context).scale(16) <= 20;
 
   Widget _categoriesTab(Strings s) {
     final t = Theme.of(context).textTheme;

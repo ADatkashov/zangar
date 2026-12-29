@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_identity/zangar_identity.dart' show SecureStore;
+import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import '../onboarding/onboarding_api.dart';
@@ -7,7 +9,20 @@ import '../orders/orders_api.dart' show AuthorizedSend;
 
 /// Everything the app needs to offer the Beauty workspace; null in builds without `ZANGAR_BEAUTY_URL`.
 class BeautyWorkspace {
-  const BeautyWorkspace({required this.api, required this.probe, required this.homeServicesProbe, required this.store});
+  BeautyWorkspace({required this.api, required this.probe, required this.homeServicesProbe, required this.store, this.push});
+
+  /// Registration of this phone with Beauty; null without push.
+  final PushService? push;
+
+  /// The appointment a tapped salon notification asks to open ('' for the feed), until the cabinet takes it.
+  final opening = ValueNotifier<String?>(null);
+
+  /// True when the notification is Beauty's; its target is then kept in [opening].
+  bool claim(PushMessage message) {
+    if (message.domain != 'beauty') return false;
+    opening.value = message.targetId ?? '';
+    return true;
+  }
 
   factory BeautyWorkspace.http({
     required String beautyUrl,
@@ -15,6 +30,7 @@ class BeautyWorkspace {
     required AuthorizedSend send,
     required SecureStore store,
     required OnboardingApi onboarding,
+    PushService? push,
   }) =>
       BeautyWorkspace(
         api: BeautyApi(baseUrl: beautyUrl, send: send),
@@ -24,6 +40,7 @@ class BeautyWorkspace {
           onboarding: onboarding,
         ),
         store: SecureWorkspaceStore(store),
+        push: push,
       );
 
   final BeautyApi api;

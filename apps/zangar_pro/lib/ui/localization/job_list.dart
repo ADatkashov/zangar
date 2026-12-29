@@ -42,7 +42,6 @@ const jobListRu = <String, String>{
   'tabSchedule': 'Расписание',
   'sCancelled': 'Отменён',
   'inWorkCount': 'В работе',
-  'nextJob': 'Ближайший заказ',
   'newJobBanner': 'Новый заказ',
   'newJobBannerBody':
       'Вам назначен новый заказ. Проверьте детали и примите его.',
@@ -70,6 +69,7 @@ const jobListRu = <String, String>{
   'segHistory': 'История',
   'jobDoneTitle': 'Заказ успешно завершён',
   'jobDoneBody': 'Работы выполнены, отчёт и фотографии сохранены в заказе.',
+  'jobsOnDate': 'Записи на {d}',
   'noJobsDay': 'В этот день заказов нет',
   'activeStatus': 'Активен',
   'securityTitle': 'Безопасность аккаунта',
@@ -122,7 +122,6 @@ const jobListKk = <String, String>{
   'tabSchedule': 'Кесте',
   'sCancelled': 'Бас тартылды',
   'inWorkCount': 'Жұмыста',
-  'nextJob': 'Ең жақын тапсырыс',
   'newJobBanner': 'Жаңа тапсырыс',
   'newJobBannerBody':
       'Сізге жаңа тапсырыс тағайындалды. Мәліметін тексеріп, қабылдаңыз.',
@@ -150,6 +149,7 @@ const jobListKk = <String, String>{
   'segHistory': 'Тарих',
   'jobDoneTitle': 'Тапсырыс сәтті аяқталды',
   'jobDoneBody': 'Жұмыс орындалды, есеп пен фотолар тапсырыста сақталды.',
+  'jobsOnDate': '{d} жазбалары',
   'noJobsDay': 'Бұл күні тапсырыс жоқ',
   'activeStatus': 'Белсенді',
   'securityTitle': 'Аккаунт қауіпсіздігі',
@@ -201,7 +201,6 @@ const jobListEn = <String, String>{
   'tabSchedule': 'Schedule',
   'sCancelled': 'Cancelled',
   'inWorkCount': 'In progress',
-  'nextJob': 'Next job',
   'newJobBanner': 'New job',
   'newJobBannerBody':
       'A new job was assigned to you. Check the details and accept it.',
@@ -230,6 +229,7 @@ const jobListEn = <String, String>{
   'jobDoneTitle': 'Job completed',
   'jobDoneBody':
       'The work is done; the report and photos are saved in the job.',
+  'jobsOnDate': 'Bookings for {d}',
   'noJobsDay': 'No jobs this day',
   'activeStatus': 'Active',
   'securityTitle': 'Account security',
