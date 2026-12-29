@@ -198,9 +198,30 @@ class ShardedApiTest {
         assertThat(second.queryForObject("SELECT display_name FROM user_profile WHERE subject = ?", String.class,
                 consumer)).isEqualTo("Dana");
 
-        // What cannot be answered across shards is refused, not guessed.
-        assertThat(mvc.perform(get("/api/v1/control/analytics/overview").with(BookingApiTest.control())).andReturn()
-                .getResponse().getStatus()).isEqualTo(503);
+        // Reports count the rows of every shard once: the same person and company are not counted twice.
+        String range = "from=" + BookingApiTest.slot(-30, 0) + "&to=" + BookingApiTest.slot(30, 0);
+        range = range.replace("+", "%2B");
+        for (String path : List.of("analytics/overview?" + range, "analytics/retention",
+                "analytics/reports/preview?type=orders&" + range, "analytics/reports/export?type=orders&" + range,
+                "performance?partnerId=" + partner, "events", "dashboard/insights", "clients", "clients/page", "clients/export",
+                "clients/" + consumer, "clients/" + consumer + "/feedback", "dispute-cases/export",
+                "payments/report?from=2026-12-01&to=2027-01-31", "finance/reconciliation", "finance/export?kind=payments", "reviews/summary",
+                "reviews/analytics", "partners")) {
+            ok(get(java.net.URI.create("/api/v1/control/" + path)).with(BookingApiTest.control()));
+        }
+        JsonNode directory = json(ok(get("/api/v1/control/clients").with(BookingApiTest.control())));
+        assertThat(directory.size()).isOne();
+        assertThat(directory.get(0).get("orders").asInt()).isEqualTo(6);
+        JsonNode clients = json(ok(get("/api/v1/control/clients/page?limit=1").with(BookingApiTest.control())));
+        assertThat(clients.get("total").asInt()).isOne();
+        assertThat(clients.get("items").size()).isOne();
+        assertThat(json(ok(get("/api/v1/control/dashboard").with(BookingApiTest.control()))).get("clients").asInt())
+                .isOne();
+        int offers = 0;
+        for (JsonNode company : json(ok(get("/api/v1/control/partners").with(BookingApiTest.control())))) {
+            offers += company.get("services").asInt();
+        }
+        assertThat(offers).isEqualTo(2);
 
         String leaving = "c-" + UUID.randomUUID();
         ok(profile(leaving, "Leaving"));

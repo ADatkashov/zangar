@@ -81,7 +81,7 @@ public class ShardInterceptor implements WebMvcConfigurer, HandlerInterceptor {
             case ID -> identifier(pathVariable(request, rule.name()), rule.entity());
             case PARAM -> identifier(request.getParameter(rule.name()), rule.entity());
             case REFUSE -> throw new RoutingException.NotAvailable("not available across shards: " + pattern);
-            case PRIMARY, BODY, BODYCITY, FAN, EACH -> null;
+            case PRIMARY, BODY, BODYCITY, FAN, EACH, UNION -> null;
         };
         if (code != null) {
             ShardBinding.bind(request, shards, code);

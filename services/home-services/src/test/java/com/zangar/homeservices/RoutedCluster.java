@@ -135,6 +135,10 @@ final class RoutedCluster {
         try (var connection = shard.getConnection(); var statement = connection.createStatement()) {
             statement.execute("CREATE ROLE " + RUNTIME_USER + " LOGIN NOINHERIT PASSWORD '" + RUNTIME_PASSWORD + "'");
             statement.execute(grants);
+            // As ops/bootstrap-role.sql: the runtime login has no TEMP privilege.
+            statement.execute("DO $$ BEGIN EXECUTE format('REVOKE ALL ON DATABASE %I FROM PUBLIC', "
+                    + "current_database()); EXECUTE format('GRANT CONNECT ON DATABASE %I TO " + RUNTIME_USER
+                    + "', current_database()); END $$");
         }
     }
 

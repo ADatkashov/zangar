@@ -32,8 +32,17 @@ public class ShardFanOut {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static Advisor shardFanOutAdvisor(org.springframework.beans.factory.ObjectProvider<Shards> shards) {
-        MethodInterceptor interceptor = invocation -> run(shards.getObject(), (ProxyMethodInvocation) invocation);
+    static Advisor shardFanOutAdvisor(org.springframework.beans.factory.ObjectProvider<Shards> shards,
+                                      org.springframework.beans.factory.ObjectProvider<ShardUnion> union) {
+        MethodInterceptor interceptor = invocation -> {
+            ShardRules.Rule rule = ShardBinding.currentRule();
+            if (rule != null && rule.kind() == ShardRules.Kind.UNION && shards.getObject().several()) {
+                var proxied = (ProxyMethodInvocation) invocation;
+                return union.getObject().run(invocation.getMethod().toGenericString(),
+                        () -> proxied.invocableClone().proceed());
+            }
+            return run(shards.getObject(), (ProxyMethodInvocation) invocation);
+        };
         var advisor = new DefaultPointcutAdvisor(
                 AnnotationMatchingPointcut.forClassAnnotation(RestController.class), interceptor);
         // Inside method security, which decides once.

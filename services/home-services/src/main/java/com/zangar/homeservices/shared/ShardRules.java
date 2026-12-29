@@ -36,6 +36,8 @@ public final class ShardRules {
         BODYCITY,
         /** Asked of every shard and merged: {@code fan[:<options>]}, see {@link ShardMerge}. */
         FAN,
+        /** A report computed on the primary over the rows of every shard, see {@link ShardUnion}. */
+        UNION,
         /** Repeated on every shard; returns nothing. */
         EACH,
         /** Not available while several shards exist. */
