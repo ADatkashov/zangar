@@ -25,7 +25,11 @@ class ServiceReviewStep extends StatelessWidget {
     required this.type,
     required this.visitFee,
     required this.addons,
+    this.city,
   });
+
+  /// Name of the city picked in the wizard; null when the company city is used.
+  final String? city;
   final List<ServiceCategory> categories;
   final String? category;
   final String title;
@@ -53,6 +57,7 @@ class ServiceReviewStep extends StatelessWidget {
       ('slot', Icons.schedule, s['wizDuration'], formatServiceDuration(s, slot), 1),
       ('hours', Icons.access_time, s['wizWorkHours'], '${start.trim()}–${end.trim()}', 1),
       ('master', Icons.person_outline, s['svcMaster'], master.trim(), 1),
+      if (city != null) ('city', Icons.location_city_outlined, s['companyCity'], city!, 1),
       ('type', Icons.location_on_outlined, s['svcType'], s[switch (type) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], 1),
       (
         'extras',

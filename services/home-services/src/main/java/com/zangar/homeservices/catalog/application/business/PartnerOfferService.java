@@ -38,9 +38,17 @@ public class PartnerOfferService {
     public ServiceView createOffer(String subject, CreateOffer req) {
         UUID partner = partners.require(subject, Permission.OFFERS_WRITE);
         OfferHours hours = OfferHours.checked(req.workStart(), req.workEnd(), req.slotMinutes());
+        checkCity(req.city());
         checkCategory(req.categoryId());
         UUID id = repo.createOffer(partner, req, hours, moderationRequired ? "pending" : "approved");
         return lifecycle.withAddons(repo.offerOf(partner, id).orElseThrow());
+    }
+
+    /** The city of a new service becomes the city of its orders, so it has to exist in the directory and be active. */
+    private void checkCity(String city) {
+        if (!repo.cityActive(city)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "Unknown or inactive city");
+        }
     }
 
     private void checkCategory(UUID categoryId) {

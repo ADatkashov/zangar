@@ -82,6 +82,7 @@ class OwnershipTest(unittest.TestCase):
                     else:
                         self.assertEqual("none", entry["shard_key"])
                     self.assertEqual([], sorted(set(entry["dependencies"]) - set(tables)))
+                    self.assertEqual([], sorted(set(entry.get("plain_references", [])) - set(tables)))
 
     def test_module_is_a_real_java_package(self):
         for service, tables in self.ownership["tables"].items():

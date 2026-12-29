@@ -29,6 +29,18 @@ abstract class IntegrationBase {
         return dbUrl().replaceFirst("(//[^/]+/)[^?]+", "$1" + name);
     }
 
+    /** A directory entry for a city a test keeps to itself: a service can only be created in a known, active city. */
+    static void ensureCity(String slug) {
+        try (var connection = java.sql.DriverManager.getConnection(dbUrl(), dbUser(), dbPassword());
+             var insert = connection.prepareStatement(
+                     "INSERT INTO city(slug, name_ru, name_kk, name_en) VALUES (?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING")) {
+            for (int i = 1; i <= 4; i++) insert.setString(i, slug);
+            insert.executeUpdate();
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException("Cannot create the test city", e);
+        }
+    }
+
     static void props(DynamicPropertyRegistry r) {
         r.add("DB_URL", IntegrationBase::dbUrl);
         // BookingApiTest.control() signs in as "ctl": the operator every flow test uses, with every permission (ADR-016).

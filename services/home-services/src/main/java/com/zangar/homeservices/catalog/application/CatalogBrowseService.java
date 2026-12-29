@@ -2,6 +2,7 @@ package com.zangar.homeservices.catalog.application;
 
 import com.zangar.homeservices.catalog.application.BrowseViews.*;
 import com.zangar.homeservices.catalog.domain.CatalogLanguage;
+import com.zangar.homeservices.catalog.domain.ServiceSort;
 import com.zangar.homeservices.catalog.infrastructure.CatalogBrowseRepository;
 import com.zangar.homeservices.web.ApiException;
 import java.math.BigDecimal;
@@ -47,13 +48,8 @@ public class CatalogBrowseService {
                 || (minRating != null && (minRating.signum() < 0 || minRating.compareTo(BigDecimal.valueOf(5)) > 0))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid catalog parameters");
         }
-        String order = switch (sort) {
-            case "popular" -> "o.featured DESC, demand DESC, o.created_at, o.id";
-            case "price_asc" -> "offer_price(o.id, o.price_type, o.price_from), o.created_at, o.id";
-            case "price_desc" -> "offer_price(o.id, o.price_type, o.price_from) DESC, o.created_at, o.id";
-            case "rating" -> "rt.rating DESC NULLS LAST, coalesce(rt.n, 0) DESC, o.created_at, o.id";
-            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid sort");
-        };
+        ServiceSort order = ServiceSort.of(sort)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid sort"));
         String me = subject;
         String citySlug = city == null ? viewerCity.slug(me) : city;
         if (!repo.cityActive(citySlug)) {
