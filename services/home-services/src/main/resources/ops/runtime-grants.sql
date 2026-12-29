@@ -162,3 +162,8 @@ GRANT EXECUTE ON FUNCTION partition_drop_expired(text, integer) TO :runtime_role
 GRANT SELECT, INSERT, UPDATE ON mkt_partner_lead, mkt_competitor, mkt_market_observation TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_partner_stage_event_id_seq, mkt_partner_contact_event_id_seq TO :runtime_role;
+-- Marketing automation (V94): scenarios, versions and jobs change state; run history is append-only. A job of a deleted account is erased.
+GRANT SELECT, INSERT, UPDATE ON mkt_automation, mkt_automation_version, mkt_followup_task TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mkt_automation_job TO :runtime_role;
+GRANT SELECT, UPDATE ON mkt_automation_control TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;

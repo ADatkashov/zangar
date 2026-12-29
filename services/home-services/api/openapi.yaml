@@ -4168,6 +4168,141 @@ paths:
       summary: Consent aggregates per channel, no personal data (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingConsentStats'}}}}}
+  /api/v1/control/marketing/automations/triggers:
+    get:
+      operationId: controlMarketingAutomationTriggers
+      summary: Triggers, including unavailable ones with the reason (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {trigger: {type: string}, subjectType: {type: string}, description: {type: string}, available: {type: boolean}, unavailableReason: {type: [string, "null"]}, actionType: {type: string}}}}}}}
+  /api/v1/control/marketing/automations:
+    get:
+      operationId: controlMarketingAutomations
+      summary: Automation scenarios and the emergency stop state (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+    post:
+      operationId: controlMarketingCreateAutomation
+      summary: Create a scenario with draft version 1; audited (role control AND audience zangar-control-api)
+      requestBody: {content: {application/json: {schema: {type: object, required: [name, definition], properties: {name: {type: string, minLength: 1, maxLength: 120}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}:
+    get:
+      operationId: controlMarketingAutomation
+      summary: Scenario with all versions (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '404': {description: automation_not_found}
+  /api/v1/control/marketing/automations/{id}/draft:
+    put:
+      operationId: controlMarketingSaveAutomationDraft
+      summary: Replace the draft, or start the next version after a published one; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {content: {application/json: {schema: {type: object, required: [definition], properties: {definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}/publish:
+    post:
+      operationId: controlMarketingPublishAutomation
+      summary: Publish the draft; the published version is immutable; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/automations/{id}/enable:
+    post:
+      operationId: controlMarketingEnableAutomation
+      summary: Enable a published scenario (flag marketing.automation); audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}
+        '404': {description: feature_disabled or automation_not_found}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/automations/{id}/disable:
+    post:
+      operationId: controlMarketingDisableAutomation
+      summary: Emergency disable of one scenario; works with the flag off; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}
+  /api/v1/control/marketing/automations/stop-all:
+    post:
+      operationId: controlMarketingStopAutomations
+      summary: Emergency stop of all scenarios; audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+  /api/v1/control/marketing/automations/resume-all:
+    post:
+      operationId: controlMarketingResumeAutomations
+      summary: Lift the emergency stop; audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+  /api/v1/control/marketing/automations/preview:
+    post:
+      operationId: controlMarketingPreviewAutomation
+      summary: Counts an unsaved definition would reach; sends nothing; audited (role control AND audience zangar-control-api)
+      requestBody: {content: {application/json: {schema: {type: object, required: [definition], properties: {definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {matched: {type: [integer, "null"]}, alreadyEnrolled: {type: [integer, "null"]}, pushConsented: {type: [integer, "null"]}, belowMinimum: {type: boolean}, minimumCohort: {type: integer}, actionType: {type: string}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}/dry-run:
+    post:
+      operationId: controlMarketingDryRunAutomation
+      summary: Counts only dry run of the draft or published version; sends nothing; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {matched: {type: [integer, "null"]}, alreadyEnrolled: {type: [integer, "null"]}, pushConsented: {type: [integer, "null"]}, belowMinimum: {type: boolean}, minimumCohort: {type: integer}, actionType: {type: string}}}}}}
+        '404': {description: automation_not_found}
+  /api/v1/control/marketing/automations/{id}/run:
+    post:
+      operationId: controlMarketingRunAutomation
+      summary: Run one enabled scenario now (flag marketing.automation); audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {enrolled: {type: integer}, sent: {type: integer}, tasksCreated: {type: integer}, skipped: {type: integer}, deferred: {type: integer}, failed: {type: integer}, dead: {type: integer}}}}}}
+        '404': {description: feature_disabled or automation_not_found}
+        '409': {description: automation_stopped}
+  /api/v1/control/marketing/automations/{id}/runs:
+    get:
+      operationId: controlMarketingAutomationRuns
+      summary: Run history, counts only (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, version: {type: integer}, actor: {type: string}, result: {type: object, properties: {enrolled: {type: integer}, sent: {type: integer}, tasksCreated: {type: integer}, skipped: {type: integer}, deferred: {type: integer}, failed: {type: integer}, dead: {type: integer}}}, at: {type: string, format: date-time}}}}}}}
+  /api/v1/control/marketing/automations/dead-letters:
+    get:
+      operationId: controlMarketingAutomationDeadLetters
+      summary: Jobs that exhausted their attempts, without subject ids (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {jobId: {type: string, format: uuid}, automationId: {type: string, format: uuid}, version: {type: integer}, subjectType: {type: string}, attempts: {type: integer}, reason: {type: string}, updatedAt: {type: string, format: date-time}}}}}}}
+  /api/v1/control/marketing/automations/dead-letters/{jobId}/requeue:
+    post:
+      operationId: controlMarketingRequeueAutomationJob
+      summary: Requeue a dead letter; audited (role control AND audience zangar-control-api)
+      parameters: [{name: jobId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Requeued}
+        '404': {description: dead_letter_not_found}
+  /api/v1/control/marketing/automations/tasks:
+    get:
+      operationId: controlMarketingFollowupTasks
+      summary: Follow-up tasks about businesses and specialists (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, required: false, schema: {type: string, enum: [open, done, dismissed], default: open}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, automationId: {type: string, format: uuid}, subjectType: {type: string, enum: [partner, specialist]}, subjectId: {type: string, format: uuid}, title: {type: string}, status: {type: string}, createdAt: {type: string, format: date-time}, closedAt: {type: [string, "null"]}}}}}}}
+  /api/v1/control/marketing/automations/tasks/{taskId}/close:
+    post:
+      operationId: controlMarketingCloseFollowupTask
+      summary: Close a task as done or dismissed; audited (role control AND audience zangar-control-api)
+      parameters: [{name: taskId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {content: {application/json: {schema: {type: object, required: [status], properties: {status: {type: string, enum: [done, dismissed]}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, automationId: {type: string, format: uuid}, subjectType: {type: string, enum: [partner, specialist]}, subjectId: {type: string, format: uuid}, title: {type: string}, status: {type: string}, createdAt: {type: string, format: date-time}, closedAt: {type: [string, "null"]}}}}}}
+        '404': {description: task_not_found}
+        '409': {description: invalid_state}
   /api/v1/control/marketing/segments:
     get:
       operationId: controlMarketingSegments

@@ -150,7 +150,7 @@ public class CampaignRepository {
     }
 
     public List<UUID> activePush() {
-        return jdbc.sql("SELECT id FROM mkt_campaign WHERE status = 'ACTIVE' AND approval_status = 'approved' AND channel = 'push' LIMIT 20")
+        return jdbc.sql("SELECT id FROM mkt_campaign WHERE status = 'ACTIVE' AND approval_status = 'approved' AND channel = 'push' AND audience->>'automation' IS DISTINCT FROM 'true' LIMIT 20")
                 .query(UUID.class).list();
     }
 }
