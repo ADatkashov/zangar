@@ -15,7 +15,7 @@
 PostgreSQL 17 (`CityKeyMigrationTest`). Не развёрнуто; отчёт по данным DEV не выполнялся. Подробности:
 [DOMAIN_OWNERSHIP.md](DOMAIN_OWNERSHIP.md), раздел «Ключ города».
 
-Этап 4 (FK через границы): Home Services V90 и Beauty V23 проверены обновлением заполненных баз V89/V15 на
+Этап 4 (FK через границы): Home Services V90 и Beauty V23 проверены обновлением заполненных баз V89/V22 на
 PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстановление ограничений. Не развёрнуто. Подробности:
 [CROSS_SHARD_TRANSACTIONS.md](CROSS_SHARD_TRANSACTIONS.md).
 
