@@ -8,6 +8,7 @@ import com.zangar.dbrouting.domain.ShardInfrastructure;
 import com.zangar.dbrouting.registry.JdbcRegistrySource;
 import com.zangar.dbrouting.registry.RegistrySnapshot;
 import com.zangar.dbrouting.registry.SnapshotCodec;
+import com.zangar.dbrouting.routing.RouteKey;
 import com.zangar.dbrouting.routing.ShardPools;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -80,6 +81,37 @@ class DomainRoutingTest {
             assertThatThrownBy(() -> routing.dataSource().getConnection()).isInstanceOf(SQLException.class)
                     .hasMessageContaining("does not belong");
         }
+    }
+
+    @Test
+    void withAPrimaryShardServesEveryShardAndNoneByDefault() throws Exception {
+        cluster.newRoute("home-1");
+        RouteKey moved = cluster.newRoute("home-2");
+        var all = SnapshotCodec.forDomain(new JdbcRegistrySource(cluster.platform).load(), "home")
+                .expiringAt(Instant.now().plus(Duration.ofHours(1)));
+        Path file = Files.writeString(directory.resolve("snapshot.json"), codec.encode(all));
+        var settings = new DomainRouting.Settings("home", file, KEY, Duration.ofMillis(100), Duration.ZERO,
+                ShardPools.Settings.defaults(), null, "home-1");
+        try (DomainRouting routing = DomainRouting.open(settings, Cluster.SECRETS, Clock.systemUTC())) {
+            assertThat(routing.sharded()).isTrue();
+            assertThat(routing.shardCodes()).containsExactly("home-1", "home-2");
+            assertThat(routing.shardOfCity(moved.cityId())).isEqualTo("home-2");
+            assertThatThrownBy(() -> routing.dataSource().getConnection()).isInstanceOf(SQLException.class);
+            try (var binding = routing.bind("home-2"); var connection = routing.dataSource().getConnection()) {
+                assertThat(routing.boundShard()).contains("home-2");
+                assertThat(routing.citiesOutside("home-2")).doesNotContain(moved.cityId());
+                assertThat(routing.citiesOutside("home-1")).contains(moved.cityId());
+                assertThat(connection.getMetaData().getURL())
+                        .contains(":" + cluster.shard("home-2").container().getMappedPort(5432) + "/");
+            }
+            assertThat(routing.boundShard()).isEmpty();
+            try (var foreign = routing.bind("beauty-1")) {
+                assertThatThrownBy(() -> routing.dataSource().getConnection()).isInstanceOf(Exception.class);
+            }
+        }
+        assertThatThrownBy(() -> DomainRouting.open(new DomainRouting.Settings("home", file, KEY,
+                Duration.ofMillis(100), Duration.ZERO, ShardPools.Settings.defaults(), "home-1", "home-1"),
+                Cluster.SECRETS, Clock.systemUTC())).isInstanceOf(RoutingException.class);
     }
 
     @Test

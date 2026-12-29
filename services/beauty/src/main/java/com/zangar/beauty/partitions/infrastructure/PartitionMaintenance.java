@@ -1,5 +1,8 @@
 package com.zangar.beauty.partitions.infrastructure;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import com.zangar.beauty.shared.Shards;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -35,8 +38,17 @@ public class PartitionMaintenance {
     private final Map<String, AtomicLong> coverage;
     private final Map<String, AtomicLong> defaultRows;
 
+    private final Shards shards;
+
+    /** One database: no shard to choose. */
+    public PartitionMaintenance(JdbcClient jdbc, MeterRegistry meters, int monthsAhead) {
+        this(jdbc, meters, monthsAhead, null);
+    }
+
+    @Autowired
     public PartitionMaintenance(JdbcClient jdbc, MeterRegistry meters,
-            @Value("${zangar.partitions.months-ahead:3}") int monthsAhead) {
+            @Value("${zangar.partitions.months-ahead:3}") int monthsAhead, Shards shards) {
+        this.shards = shards;
         if (monthsAhead < 1 || monthsAhead > 36) {
             throw new IllegalStateException("zangar.partitions.months-ahead must be between 1 and 36");
         }
@@ -60,6 +72,20 @@ public class PartitionMaintenance {
 
     @Scheduled(initialDelayString = "${zangar.partitions.initial-delay:PT15S}", fixedDelayString = "${zangar.partitions.interval:PT1H}")
     public void maintain() {
+        // The gauges report the worst shard: the least coverage and every row in any default partition.
+        Map<String, Long> ahead = new HashMap<>();
+        Map<String, Long> stray = new HashMap<>();
+        Runnable one = () -> maintainCurrent(ahead, stray);
+        if (shards == null) {
+            one.run();
+        } else {
+            shards.everyShard(one, e -> failed("create", e));
+        }
+        ahead.forEach((table, months) -> coverage.get(table).set(months));
+        stray.forEach((table, rows) -> defaultRows.get(table).set(rows));
+    }
+
+    private void maintainCurrent(Map<String, Long> ahead, Map<String, Long> stray) {
         for (String table : TABLES) {
             attempt("create", () -> jdbc.sql("SELECT partition_ensure_months(:table, :months)")
                     .param("table", table).param("months", monthsAhead).query(Integer.class).single());
@@ -67,8 +93,8 @@ public class PartitionMaintenance {
         attempt("status", () -> {
             jdbc.sql("SELECT parent, months_ahead, default_rows FROM partition_status()").query((rs, row) -> {
                 String table = rs.getString("parent");
-                coverage.get(table).set(rs.getInt("months_ahead"));
-                defaultRows.get(table).set(rs.getLong("default_rows"));
+                ahead.merge(table, (long) rs.getInt("months_ahead"), Math::min);
+                stray.merge(table, rs.getLong("default_rows"), Long::sum);
                 return table;
             }).list();
             return null;
@@ -83,8 +109,12 @@ public class PartitionMaintenance {
         try {
             work.get();
         } catch (RuntimeException e) {
-            failures(operation).increment();
-            log.warn("partition maintenance failed: operation={} error={}", operation, e.getClass().getSimpleName());
+            failed(operation, e);
         }
+    }
+
+    private void failed(String operation, RuntimeException e) {
+        failures(operation).increment();
+        log.warn("partition maintenance failed: operation={} error={}", operation, e.getClass().getSimpleName());
     }
 }

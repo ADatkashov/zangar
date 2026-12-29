@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -14,9 +15,11 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class SpecialistAccountRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    SpecialistAccountRepository(JdbcClient jdbc) {
+    SpecialistAccountRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
@@ -101,13 +104,13 @@ public class SpecialistAccountRepository {
     }
 
     public int failuresSince(String subject, Instant since) {
-        return jdbc.sql("SELECT count(*) FROM specialist_invite_failure WHERE subject = :subject AND created_at > :since")
+        return shards.global().sql("SELECT count(*) FROM specialist_invite_failure WHERE subject = :subject AND created_at > :since")
                 .param("subject", subject).param("since", utc(since))
                 .query(Integer.class).single();
     }
 
     public void addFailure(String subject, Instant now) {
-        jdbc.sql("INSERT INTO specialist_invite_failure (subject, created_at) VALUES (:subject, :now)")
+        shards.global().sql("INSERT INTO specialist_invite_failure (subject, created_at) VALUES (:subject, :now)")
                 .param("subject", subject).param("now", utc(now)).update();
     }
 

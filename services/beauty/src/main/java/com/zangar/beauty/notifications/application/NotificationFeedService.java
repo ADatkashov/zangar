@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class NotificationFeedService {
-    private static final int LIMIT = 50;
+    public static final int LIMIT = 50;
 
     private final NotificationFeedRepository notifications;
     private final TenantAccess tenants;

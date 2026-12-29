@@ -1,5 +1,9 @@
 package com.zangar.beauty.salon.api.client;
 
+import com.zangar.beauty.shared.Merged;
+import java.util.Comparator;
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.salon.application.FavoriteSalonService;
 import com.zangar.beauty.salon.domain.SalonCard;
 import java.util.List;
@@ -16,17 +20,27 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.SALON)
 public class FavoriteSalonController {
+    private final Shards shards;
     private final FavoriteSalonService favorites;
 
-    public FavoriteSalonController(FavoriteSalonService favorites) {
+    public FavoriteSalonController(FavoriteSalonService favorites, Shards shards) {
+        this.shards = shards;
         this.favorites = favorites;
     }
 
     @GetMapping("/api/v1/consumer/favorites/salons")
+    @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<SalonCard> list(@AuthenticationPrincipal Jwt jwt) {
-        return favorites.list(jwt.getSubject());
+        if (!shards.several()) {
+            return favorites.list(jwt.getSubject());
+        }
+        return Merged.list(shards, FavoriteSalonService.LIST_LIMIT,
+                Comparator.comparing(FavoriteSalonService.Favorite::addedAt, Comparator.reverseOrder())
+                        .thenComparing(f -> f.salon().id().toString()),
+                () -> favorites.dated(jwt.getSubject())).stream().map(FavoriteSalonService.Favorite::salon).toList();
     }
 
     @PutMapping("/api/v1/consumer/favorites/salons/{id}")

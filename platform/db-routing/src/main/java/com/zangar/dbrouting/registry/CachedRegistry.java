@@ -73,6 +73,16 @@ public final class CachedRegistry {
         return new Lookup(route, shard);
     }
 
+    /** The snapshot lookups are answered from, under the same expiry and staleness rules. */
+    public RegistrySnapshot snapshot() {
+        View current = current(false);
+        if (current.snapshot().expired(clock.instant())) {
+            current = current(true);
+            requireUnexpired(current);
+        }
+        return current.snapshot();
+    }
+
     private void requireUnexpired(View candidate) {
         if (candidate.snapshot().expired(clock.instant())) {
             throw new RoutingException.RegistryUnavailable("registry snapshot has expired", null);

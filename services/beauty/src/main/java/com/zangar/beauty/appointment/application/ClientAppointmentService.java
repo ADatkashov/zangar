@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.infrastructure.ConsumerCalendar;
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -31,6 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ClientAppointmentService {
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9_-]{8,64}");
 
+    private final ConsumerCalendar calendar;
     private final AppointmentReadRepository reads;
     private final AppointmentWriteRepository writes;
     private final AppointmentTransitions transitions;
@@ -40,7 +42,8 @@ public class ClientAppointmentService {
 
     ClientAppointmentService(AppointmentReadRepository reads, AppointmentWriteRepository writes,
                              AppointmentTransitions transitions, SlotsService slots, PlatformTransactionManager txManager,
-                             ObjectProvider<DomainRouting> routing) {
+                             ObjectProvider<DomainRouting> routing, ConsumerCalendar calendar) {
+        this.calendar = calendar;
         this.reads = reads;
         this.writes = writes;
         this.transitions = transitions;
@@ -77,6 +80,8 @@ public class ClientAppointmentService {
         // The order belongs to the city of the service; there is no default city.
         String city = visit.primary().city();
         routing.ifAvailable(r -> r.requireWritableCity(city));
+        calendar.claimNew(consumer, key, request.slotStart().toInstant(),
+                request.slotStart().toInstant().plusSeconds(visit.occupiedMinutes() * 60L));
         UUID id = UUID.randomUUID();
         writes.insertPending(id, consumer, key, request, visit);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);

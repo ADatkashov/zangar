@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.shared;
 
+import com.zangar.beauty.shared.Routed;
 import static com.zangar.beauty.security.PlatformRoles.ANY_ROLE;
 
 import com.zangar.beauty.appointment.application.SlotsService;
@@ -24,6 +25,7 @@ public class SlotController {
     }
 
     @GetMapping("/api/v1/catalog/services/{id}/slots")
+    @Routed(Routed.By.SERVICE)
     @PreAuthorize(ANY_ROLE)
     List<SlotView> slots(
             @PathVariable UUID id,

@@ -1,12 +1,27 @@
 # Next task
 
+## Database platform: request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Beauty: one instance serves every shard of the domain when `ZANGAR_ROUTING_PRIMARY_SHARD` is set (off by default).
+Each endpoint declares its shard with `@Routed`, lists fan out and merge, workers run per shard, an unresolvable or
+unavailable shard fails closed. `ShardRoutingApiTest` moves a city, uses it over HTTP as every role and reverses it on
+two local PostgreSQL 17 servers. `CityMigrationTest` covers a crash in the middle of the switch. Local runs: db-routing
+49 tests, Home 559 (1 skipped), Beauty 156, feature flags 29, no failures; complexity (base cdfbabc3), hardcode,
+layering and architecture scripts exit 0. Nothing applied or deployed. Behaviour and limits:
+`docs/database/SHARD_ROUTING.md`.
+
+Not done: Home Services serves one pinned shard only and refuses two without a pin. Its partners work in several
+cities, and partners, members, schedules and commissions are written through the API, so an owner decision is needed
+first: which database owns them and how shards get copies (or a separate service). Also open: deleting retained source
+copies (needs separate approval; a retained live copy can cause a false `consumer_time_conflict`), snapshot delivery,
+and the `session_replication_role` privilege on the managed database.
+
 ## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
 
 Home V92 and Beauty V17 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
 `CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
 deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
-`docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: request routing across two shards, global/reference data on
-the second shard, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
+`docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
 copies.
 
 ## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)

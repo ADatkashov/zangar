@@ -1,5 +1,8 @@
 package com.zangar.beauty.notifications.infrastructure;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import com.zangar.beauty.shared.GlobalReplicator;
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.notifications.domain.PushProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
@@ -27,7 +30,19 @@ public final class PushWorker {
     private static final int MAX_ATTEMPTS = 7;
     private static final int OUTBOX_TTL_HOURS = 24;
 
+    private final Shards shards;
+    private final GlobalReplicator replicator;
+
+    /** One database: no shard to choose. */
     public PushWorker(JdbcClient db, PushProvider provider, MeterRegistry metrics) {
+        this(db, provider, metrics, null, null);
+    }
+
+    @Autowired
+    public PushWorker(JdbcClient db, PushProvider provider, MeterRegistry metrics, Shards shards,
+                      GlobalReplicator replicator) {
+        this.shards = shards;
+        this.replicator = replicator;
         this.db = db;
         this.provider = provider;
         this.metrics = metrics;
@@ -35,21 +50,42 @@ public final class PushWorker {
 
     @PostConstruct
     void start() {
-        executor.scheduleWithFixedDelay(() -> {
+        executor.scheduleWithFixedDelay(this::cycle, 5, 15, TimeUnit.SECONDS);
+    }
+
+    /** One pass over every shard. A shard that fails is counted and does not stop the others. */
+    public void cycle() {
+        if (shards == null) {
             try {
-                reminders();
-                db.sql("""
-                    UPDATE notification_outbox SET status='dead', updated_at=now()
-                    WHERE status IN ('queued','sending') AND due_at<=now() AND city_open(city_id)
-                    AND (attempts>=:maxAttempts OR created_at<now()-:ttlHours*interval '1 hour')
-                    """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS).update();
-                for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
-                    // Claim only as capacity becomes available.
-                }
+                deliverDue();
             } catch (RuntimeException ignored) {
-                metrics.counter("notifications.worker.errors").increment();
+                failed();
             }
-        }, 5, 15, TimeUnit.SECONDS);
+            return;
+        }
+        shards.everyShard(() -> {
+            if (shards.several()) {
+                // Without a current copy of the devices and preferences, this shard sends nothing.
+                replicator.replicate(shards.current());
+            }
+            deliverDue();
+        }, e -> failed());
+    }
+
+    private void failed() {
+        metrics.counter("notifications.worker.errors").increment();
+    }
+
+    private void deliverDue() {
+        reminders();
+        db.sql("""
+            UPDATE notification_outbox SET status='dead', updated_at=now()
+            WHERE status IN ('queued','sending') AND due_at<=now() AND city_open(city_id)
+            AND (attempts>=:maxAttempts OR created_at<now()-:ttlHours*interval '1 hour')
+            """).param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS).update();
+        for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
+            // Claim only as capacity becomes available.
+        }
     }
 
     @PreDestroy
@@ -110,6 +146,11 @@ public final class PushWorker {
                 .optional().orElse(null);
     }
 
+    private static void removeDevice(JdbcClient database, Recipient recipient) {
+        database.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
+                .param("id", recipient.id).param("token", recipient.token).update();
+    }
+
     public boolean deliverOne() {
         Claim claim = db.sql("""
             UPDATE notification_outbox SET status='sending', attempts=attempts+1,
@@ -138,8 +179,11 @@ public final class PushWorker {
                 case RETRY -> claim.attempt == MAX_ATTEMPTS ? "dead" : "queued";
                 case INVALID -> {
                     // A concurrent refresh must never revoke a fresh token.
-                    db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
-                            .param("id", recipient.id).param("token", recipient.token).update();
+                    removeDevice(db, recipient);
+                    if (shards != null && shards.several()) {
+                        // This was a copy: without removing the original it would come back.
+                        removeDevice(shards.global(), recipient);
+                    }
                     yield "suppressed";
                 }
             };

@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.pro;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ProAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.SPECIALIST)
 public class ProAppointmentController {
     private final ProAppointmentService appointments;
     private final AppointmentReviewService reviews;

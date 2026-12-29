@@ -1,5 +1,10 @@
 package com.zangar.beauty.appointment.api.control;
 
+import com.zangar.beauty.shared.Merged;
+import java.util.function.Function;
+import java.util.Comparator;
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ControlAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -25,13 +30,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Control registry and review moderation. Views never include the consumer subject. */
 @RestController
+@Routed(Routed.By.IN_HANDLER)
 public class ControlAppointmentController {
     private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
 
+    private final Shards shards;
     private final ControlAppointmentService appointments;
     private final AppointmentReviewService reviews;
 
-    public ControlAppointmentController(ControlAppointmentService appointments, AppointmentReviewService reviews) {
+    public ControlAppointmentController(ControlAppointmentService appointments, AppointmentReviewService reviews, Shards shards) {
+        this.shards = shards;
         this.appointments = appointments;
         this.reviews = reviews;
     }
@@ -48,11 +56,19 @@ public class ControlAppointmentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return appointments.appointments(new ControlAppointmentFilter(partnerId, status, city, from, to),
-                new PageQuery(page, size));
+        var filter = new ControlAppointmentFilter(partnerId, status, city, from, to);
+        var requested = new PageQuery(page, size);
+        Function<PageQuery, PageResult<AppointmentView>> read = p -> appointments.appointments(filter, p);
+        if (city != null) {
+            return shards.city(city, () -> read.apply(requested));
+        }
+        return Merged.page(shards, requested, Merged.by(
+                Comparator.comparing(AppointmentView::slotStart, Comparator.reverseOrder())
+                        .thenComparing(a -> a.id().toString())), read);
     }
 
     @GetMapping("/api/v1/control/appointments/{id}")
+    @Routed(Routed.By.APPOINTMENT)
     @PreAuthorize(READ)
     ControlAppointmentDetail appointment(@PathVariable UUID id) {
         return appointments.appointment(id);
@@ -65,10 +81,18 @@ public class ControlAppointmentController {
             @RequestParam(required = false) String city,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return reviews.controlReviews(published, city, new PageQuery(page, size));
+        var requested = new PageQuery(page, size);
+        Function<PageQuery, PageResult<ReviewView>> read = p -> reviews.controlReviews(published, city, p);
+        if (city != null) {
+            return shards.city(city, () -> read.apply(requested));
+        }
+        return Merged.page(shards, requested, Merged.by(
+                Comparator.comparing(ReviewView::createdAt, Comparator.reverseOrder())
+                        .thenComparing(r -> r.id().toString())), read);
     }
 
     @PutMapping("/api/v1/control/reviews/{id}/publication")
+    @Routed(Routed.By.REVIEW)
     @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')")
     ReviewView publication(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody PublicationWrite body) {
         return reviews.setReviewPublished(jwt, id, body.published());

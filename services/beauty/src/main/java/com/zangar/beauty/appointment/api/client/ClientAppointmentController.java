@@ -1,5 +1,12 @@
 package com.zangar.beauty.appointment.api.client;
 
+import com.zangar.beauty.appointment.domain.ListLimits;
+import com.zangar.beauty.shared.Merged;
+import java.util.function.Supplier;
+import java.util.Optional;
+import java.util.Comparator;
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ClientAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -29,11 +36,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.APPOINTMENT)
 public class ClientAppointmentController {
+    private final Shards shards;
     private final ClientAppointmentService appointments;
     private final AppointmentReviewService reviews;
 
-    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews) {
+    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews, Shards shards) {
+        this.shards = shards;
         this.appointments = appointments;
         this.reviews = reviews;
     }
@@ -56,23 +66,41 @@ public class ClientAppointmentController {
             @Size(max = 500) String comment) {}
 
     @PostMapping("/api/v1/consumer/appointments")
+    @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<AppointmentView> create(
             @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CreateRequest body) {
-        var created = appointments.create(jwt.getSubject(), key,
-                CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart()));
+        var request = CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart());
+        var created = onBookingShard(jwt.getSubject(), key, request,
+                () -> appointments.create(jwt.getSubject(), key, request));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/api/v1/consumer/appointments")
+    @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     List<AppointmentView> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = Languages.DEFAULT) String lang,
             @RequestParam(required = false) String status) {
-        return appointments.appointments(jwt.getSubject(), Languages.language(lang), status);
+        return Merged.list(shards, ListLimits.MAX_ROWS,
+                Comparator.comparing(AppointmentView::slotStart, Comparator.reverseOrder())
+                        .thenComparing(a -> a.id().toString()),
+                () -> appointments.appointments(jwt.getSubject(), Languages.language(lang), status));
+    }
+
+    /** A replayed key belongs to the shard that holds its appointment; a new booking to the shard of its services. */
+    private <T> T onBookingShard(String consumer, String key, CreateAppointment request, Supplier<T> work) {
+        if (!shards.several()) {
+            return work.get();
+        }
+        var replay = key == null ? Optional.<String>empty() : shards.find(
+                "SELECT city_id FROM appointment_request WHERE consumer_subject = ? AND idempotency_key = ?",
+                consumer, key);
+        return replay.map(code -> shards.on(code, work)).orElseGet(() -> shards.owner(
+                "SELECT city_id FROM service_offer WHERE id = ?", work, request.serviceIds().getFirst()));
     }
 
     @GetMapping("/api/v1/consumer/appointments/{id}")

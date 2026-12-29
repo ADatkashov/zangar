@@ -1,5 +1,7 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.appointment.domain.ListLimits;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.web.ApiException;
@@ -13,10 +15,12 @@ import org.springframework.stereotype.Repository;
 /** Separate audience queries preserve their row predicates and cancellation reason visibility. */
 @Repository
 public class AppointmentReadRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
     private final AppointmentItemRows items;
 
-    AppointmentReadRepository(JdbcClient jdbc, AppointmentItemRows items) {
+    AppointmentReadRepository(JdbcClient jdbc, AppointmentItemRows items, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
         this.items = items;
     }
@@ -55,9 +59,11 @@ public class AppointmentReadRepository {
         return items.attach(jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM + """
                         WHERE a.consumer_subject = :consumer
                           AND (CAST(:status AS text) IS NULL OR a.status = :status)
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         ORDER BY a.slot_start DESC, a.id LIMIT :limit
                         """)
                 .param("limit", ListLimits.MAX_ROWS)
+                .param("elsewhere", shards.elsewhere())
                 .param("consumer", consumer)
                 .param("status", status)
                 .query((rs, i) -> AppointmentRows.map(rs, language, true))

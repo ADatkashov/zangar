@@ -1,5 +1,7 @@
 package com.zangar.beauty.web;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,6 +17,18 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final ObjectProvider<com.zangar.dbrouting.domain.DomainRouting> routing;
+
+    /** Without routing there is no registry to read again. */
+    GlobalExceptionHandler() {
+        this(null);
+    }
+
+    @Autowired
+    GlobalExceptionHandler(ObjectProvider<com.zangar.dbrouting.domain.DomainRouting> routing) {
+        this.routing = routing;
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> business(ApiException e) {
@@ -61,6 +75,10 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> unexpected(Exception e) {
         // A city being moved between shards, or no longer on this one: its rows refuse writes.
         if (com.zangar.dbrouting.routing.RoutedExecutor.fenceRejected(e)) {
+            // The cached route may be the reason: read the registry again for the next request.
+            if (routing != null) {
+                routing.ifAvailable(com.zangar.dbrouting.domain.DomainRouting::invalidate);
+            }
             return databaseUnavailable();
         }
         // Exception messages and causes can contain SQL arguments or personal data.
