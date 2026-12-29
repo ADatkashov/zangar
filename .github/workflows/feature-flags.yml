@@ -2,9 +2,9 @@ name: Feature Flags
 on:
   push:
     branches: [main]
-    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
               t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
           print(f"### Feature Flags tests\n\ntests={t} failures={f} errors={e} skipped={s}")
           PY
-      - run: docker build -t zangar-feature-flags:ci .
+      - run: docker build -f Dockerfile -t zangar-feature-flags:ci "$GITHUB_WORKSPACE"
       - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
         run: |
           set -eu

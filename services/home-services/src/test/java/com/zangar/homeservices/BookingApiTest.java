@@ -73,6 +73,7 @@ class BookingApiTest extends IntegrationBase {
     }
 
     UUID offer(String business, String city, String title) throws Exception {
+        ensureCity(city);
         MvcResult r = mvc.perform(post("/api/v1/partner/services").with(as(business, "business")).contentType("application/json")
                 .content("""
                         {"city":"%s","title":"%s","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",

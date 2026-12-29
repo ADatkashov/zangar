@@ -6,6 +6,7 @@ import com.zangar.dbrouting.migration.MigrationOrchestrator;
 import com.zangar.dbrouting.migration.MigrationTarget;
 import com.zangar.dbrouting.migration.TargetReport;
 import com.zangar.dbrouting.registry.CachedRegistry;
+import com.zangar.dbrouting.registry.CityIds;
 import com.zangar.dbrouting.registry.JdbcRegistrySource;
 import com.zangar.dbrouting.registry.RegistrySource;
 import com.zangar.dbrouting.rebalance.TablePlan;
@@ -137,10 +138,9 @@ public final class Cluster {
 
     /** A new city per test keeps tests independent on the shared servers. */
     public UUID newCity() {
-        UUID id = UUID.randomUUID();
-        String slug = "t-" + id.toString().replaceAll("[^a-z]", "") + "x";
-        platformSql.update("INSERT INTO city (id, region_id, slug, name) VALUES (?, ?, ?, 'Test')", id, region,
-                slug.length() > 40 ? slug.substring(0, 40) : slug);
+        String slug = "t-" + UUID.randomUUID().toString().replaceAll("[^a-z]", "") + "x";
+        UUID id = CityIds.of(slug);
+        platformSql.update("INSERT INTO city (id, region_id, slug, name) VALUES (?, ?, ?, 'Test')", id, region, slug);
         return id;
     }
 

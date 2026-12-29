@@ -172,9 +172,12 @@ public class BusinessApplicationRepository {
                 """).param("subject", subject).param("partner", partner).update();
     }
 
+    /** {@code partner_id} has no foreign key (ADR-024): the link is made only to a partner that exists. */
     public void markActive(UUID id, UUID partner) {
-        jdbc.sql("UPDATE business_application SET status = 'ACTIVE', partner_id = :partner WHERE id = :id")
+        int linked = jdbc.sql("UPDATE business_application SET status = 'ACTIVE', partner_id = :partner WHERE id = :id "
+                        + "AND EXISTS (SELECT 1 FROM partner WHERE id = :partner)")
                 .param("partner", partner).param("id", id).update();
+        if (linked != 1) throw new IllegalStateException("Cannot activate: the application or its partner is missing");
     }
 
     /** Changes the status and records it in the history. */

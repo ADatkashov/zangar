@@ -18,6 +18,12 @@ enum ControlSection {
   reviews('tab-reviews', 'tabReviews', Icons.star_outline, Icons.star),
   disputesSupport('tab-disputes-support', 'tabDisputesSupport', Icons.support_agent_outlined, Icons.support_agent),
   admins('tab-admins', 'tabAdmins', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings),
+  infrastructure(
+    'tab-infrastructure',
+    'tabInfrastructure',
+    Icons.storage_outlined,
+    Icons.storage,
+  ),
   flags('tab-flags', 'tabFlags', Icons.flag_outlined, Icons.flag),
   audit('tab-audit', 'tabAudit', Icons.receipt_outlined, Icons.receipt),
   notifications('tab-notifications', 'tabNotifications', Icons.notifications_none, Icons.notifications),
@@ -42,6 +48,7 @@ enum ControlSection {
     bool hasAudit = false,
     bool hasNotifications = false,
     bool hasSecurity = false,
+    bool showInfrastructure = false,
   }) => switch (this) {
     ControlSection.moderation => hasModeration,
     ControlSection.audit => hasAudit,
@@ -52,6 +59,7 @@ enum ControlSection {
     ControlSection.catalog ||
     ControlSection.homeScreen => hasCatalog,
     ControlSection.admins => showAdmins,
+    ControlSection.infrastructure => showInfrastructure,
     _ => true,
   };
 }

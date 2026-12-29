@@ -8,6 +8,7 @@ import 'strings.dart';
 
 import 'service_wizard_layout.dart';
 import 'service_category_step.dart';
+import 'service_city_card.dart';
 import 'service_details_step.dart';
 import 'service_price_step.dart';
 import 'service_extras_card.dart';
@@ -48,6 +49,10 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   String? _category;
   List<ServiceCategory> _categories = const [];
   bool _categoriesLoaded = false;
+
+  /// True once the company profile gave no usable city, so the owner has to pick one.
+  bool _askCity = false;
+  CityOption? _city;
   final _photos = <PickedServicePhoto>[];
   bool _sending = false;
   String? _error;
@@ -60,6 +65,9 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   void initState() {
     super.initState();
     _category = widget.initialCategory;
+    widget.api.listingCity().then((slug) {
+      if (mounted && slug == null) setState(() => _askCity = true);
+    });
     widget.api
         .categories()
         .then((c) {
@@ -99,6 +107,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
         if (_title.text.trim().isEmpty) bad.add('title');
         if (_summary.text.trim().isEmpty) bad.add('summary');
         if (_master.text.trim().isEmpty) bad.add('master');
+        if (_askCity && _city == null) bad.add('city');
         if (!_hhmmRe.hasMatch(_start.text.trim())) bad.add('start');
         if (!_hhmmRe.hasMatch(_end.text.trim())) bad.add('end');
         final lines = _includedLines;
@@ -187,6 +196,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           categoryId: _category,
           serviceType: _type,
           visitFee: parseVisitFee(_visit.text) ?? 0,
+          city: _askCity ? _city?.slug : null,
         ),
       );
       if (_addons.isNotEmpty) {
@@ -221,10 +231,21 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       if (mounted) nav.pop(created);
     } on ServicesApiException catch (e) {
       if (!mounted) return;
+      final city = e.cityRequired || e.invalidCity;
       setState(() {
         _sending = false;
-        _error = e.invalidHours ? s['svcInvalidHours'] : s['svcSaveFailed'];
-        if (e.invalidHours) _step = 1;
+        _error = e.invalidHours
+            ? s['svcInvalidHours']
+            : e.invalidCity
+            ? s['svcCityRejected']
+            : e.cityRequired
+            ? s['svcCityRequired']
+            : s['svcSaveFailed'];
+        if (city) {
+          _askCity = true;
+          _city = null;
+        }
+        if (e.invalidHours || city) _step = 1;
       });
     } catch (_) {
       if (!mounted) return;
@@ -293,6 +314,17 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                               onSlot: (v) => setState(() => _slot = v ?? _slot),
                               type: _type,
                               onType: (t) => setState(() => _type = t),
+                              cityCard: _askCity
+                                  ? ServiceCityCard(
+                                      api: widget.api,
+                                      selected: _city,
+                                      invalid: _invalid.contains('city'),
+                                      onSelected: (c) => setState(() {
+                                        _city = c;
+                                        _invalid = {..._invalid}..remove('city');
+                                      }),
+                                    )
+                                  : null,
                           ),
                           2 => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -335,6 +367,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
                             type: _type,
                             visitFee: parseVisitFee(_visit.text) ?? 0,
                             addons: _addons,
+                            city: _askCity ? _city?.name : null,
                           ),
                         },
                         if (_error != null) ...[
