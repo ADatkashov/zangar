@@ -94,7 +94,7 @@ class ReviewSummaryStrip extends StatelessWidget {
           children: [
             Icon(icon, size: 18, color: on),
             Text('$value', style: t.titleMedium?.copyWith(color: on)),
-            Text(s[key], style: t.bodySmall?.copyWith(color: on), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(s[key], style: t.bodySmall?.copyWith(color: on), maxLines: 1)),
           ],
         ),
       ),
