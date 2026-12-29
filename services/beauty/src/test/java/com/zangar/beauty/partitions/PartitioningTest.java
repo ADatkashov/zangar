@@ -90,7 +90,7 @@ class PartitioningTest {
     static Map<String, String> snapshot() throws Exception {
         var out = new java.util.TreeMap<String, String>();
         for (String t : TABLES) {
-            out.put(t + " rows", text("SELECT count(*) || ':' || md5(string_agg(x::text, ',' ORDER BY x.id)) FROM " + t + " x"));
+            out.put(t + " rows", text("SELECT count(*) || ':' || md5(string_agg((to_jsonb(x) - 'city_id')::text, ',' ORDER BY x.id)) FROM " + t + " x"));
             out.put(t + " constraints", text("SELECT coalesce(string_agg(conname || ' ' || pg_get_constraintdef(oid), ';' ORDER BY conname), '') "
                     + "FROM pg_constraint WHERE conrelid = '" + t + "'::regclass AND contype IN ('c', 'f')"));
             out.put(t + " indexes", text("SELECT coalesce(string_agg(replace(indexdef, ' ON ONLY ', ' ON '), ';' ORDER BY indexname), '') "

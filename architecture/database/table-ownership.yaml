@@ -685,7 +685,7 @@ tables:
       partition_key: none
       dependencies: []
       migration: add-city-key
-      note: 'one cursor per shard: city_id must join the primary key'
+      note: 'one cursor per shard: city_id must join the primary key; no city_id yet (V89/V15): a per-user cursor has no city to derive it from'
     notification_device:
       domain: platform
       module: com.zangar.homeservices.notifications
@@ -1720,7 +1720,7 @@ tables:
       partition_key: none
       dependencies: []
       migration: add-city-key
-      note: 'one cursor per shard: city_id must join the primary key'
+      note: 'one cursor per shard: city_id must join the primary key; no city_id yet (V89/V15): a per-user cursor has no city to derive it from'
   feature-flags:
     feature_flag:
       domain: feature_flags
