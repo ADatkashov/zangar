@@ -4,12 +4,15 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'hours_screen.dart';
+import 'media/beauty_media.dart';
+import 'media/logo_card.dart';
 import 'salon_form.dart';
 
 /// Salon profile: name and address are editable, the city is fixed by ZANGAR.
 class SalonScreen extends StatelessWidget {
-  const SalonScreen({super.key, required this.api});
+  const SalonScreen({super.key, required this.api, this.media = const BeautyMedia()});
   final BeautyApi api;
+  final BeautyMedia media;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +24,7 @@ class SalonScreen extends StatelessWidget {
         refreshable: false,
         builder: (context, salon, _) => SalonForm(
           salon: salon,
+          logo: LogoCard(api: api, media: media, salon: salon),
           hours: BeautyRows(children: [
             BeautyRow(
               icon: Icons.schedule,

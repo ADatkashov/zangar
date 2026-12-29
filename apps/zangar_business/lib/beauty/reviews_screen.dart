@@ -6,9 +6,36 @@ import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
+/// Averages of the published reviews per specialist. The server returns at most [BeautyApi.listCap] reviews, so a full
+/// list may be cut and no average is shown then; a failed read shows none either.
+class ReviewSummaries {
+  const ReviewSummaries(this.reviews);
+  final List<SalonReview> reviews;
+
+  static Future<ReviewSummaries> load(BeautyApi api) async {
+    try {
+      final reviews = await api.reviews(published: true);
+      return ReviewSummaries(reviews.length >= BeautyApi.listCap ? const [] : reviews);
+    } on BeautyException {
+      return const ReviewSummaries([]);
+    }
+  }
+
+  /// "★ 4,9 · 38" for one specialist, or null without reviews.
+  String? label(String specialistId) {
+    final own = reviews.where((r) => r.specialistId == specialistId);
+    return own.isEmpty ? null : '★ ${average(own).toStringAsFixed(1)} · ${own.length}';
+  }
+
+  static double average(Iterable<SalonReview> reviews) => reviews.fold(0, (sum, r) => sum + r.rating) / reviews.length;
+}
+
 class ReviewsScreen extends StatefulWidget {
-  const ReviewsScreen({super.key, required this.api});
+  const ReviewsScreen({super.key, required this.api, this.specialist});
   final BeautyApi api;
+
+  /// Narrows the screen to one specialist's reviews.
+  final Specialist? specialist;
 
   @override
   State<ReviewsScreen> createState() => _ReviewsScreenState();
@@ -24,6 +51,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     final z = ZangarColors.of(context);
     return BeautyPage(
       title: s['reviews'],
+      subtitle: widget.specialist?.name,
       pills: BeautyPills(
         labels: [s['published'], s['moderation']],
         selected: _published ? 0 : 1,
@@ -32,9 +60,21 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       body: BeautyLoad<List<SalonReview>>(
         key: ValueKey(_published),
         load: () => widget.api.reviews(published: _published),
-        builder: (context, reviews, _) {
+        builder: (context, all, _) {
+          final only = widget.specialist?.id;
+          final reviews = only == null ? all : all.where((r) => r.specialistId == only).toList();
           if (reviews.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noReviews']))]);
           return BeautyList(children: [
+            if (_published && all.length < BeautyApi.listCap)
+              RefCard(
+                key: const Key('rating-summary'),
+                child: Row(children: [
+                  Text(ReviewSummaries.average(reviews).toStringAsFixed(1),
+                      style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(width: ZSpace.sm),
+                  Text('${reviews.length} ${s['ratingCount']}', style: t.bodySmall?.copyWith(color: z.muted)),
+                ]),
+              ),
             for (final r in reviews)
               RefCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

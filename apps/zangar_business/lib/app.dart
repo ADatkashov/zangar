@@ -195,19 +195,24 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.auth.phase == BizAuthPhase.signedIn) unawaited(widget.push?.resume());
+    if (state != AppLifecycleState.resumed || widget.auth.phase != BizAuthPhase.signedIn) return;
+    unawaited(widget.push?.resume());
+    unawaited(widget.beauty?.push?.resume());
   }
 
   void _onAuth() {
     final phase = widget.auth.phase;
     if (phase == BizAuthPhase.signedIn && _phase != BizAuthPhase.signedIn) {
       unawaited(widget.push?.signedIn());
+      unawaited(widget.beauty?.push?.signedIn());
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
       unawaited(_loadAccess());
       _replayPendingPush();
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
+      unawaited(widget.beauty?.push?.beforeSignOut());
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
+      widget.beauty?.opening.value = null;
       _permissions = PartnerPermissions.open;
       unawaited(_workspaces?.reset());
     }
@@ -223,7 +228,8 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       WorkspaceModule(
         domain: WorkspaceDomain.beauty,
         probe: beauty.probe,
-        builder: (_) => BeautyShell(api: beauty.api, settings: _settings, onSignOut: widget.auth.signOut),
+        builder: (_) => BeautyShell(
+            api: beauty.api, settings: _settings, onSignOut: widget.auth.signOut, push: beauty.push, opening: beauty.opening),
       ),
     ]);
     return WorkspaceHost(controller: controller, onSignOut: widget.auth.signOut, loading: (_) => const SplashScreen());
@@ -247,6 +253,10 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
     final nav = _navigator.currentState;
     if (nav == null) return;
     nav.popUntil((r) => r.isFirst);
+    if (widget.beauty?.claim(m) ?? false) {
+      unawaited(_workspaces?.open(WorkspaceDomain.beauty));
+      return;
+    }
     nav.push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api, openBookingId: m.bookingId)));
   }
 

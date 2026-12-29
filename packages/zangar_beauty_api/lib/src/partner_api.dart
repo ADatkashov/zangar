@@ -28,6 +28,31 @@ class BeautyApi {
   // Appointments.
   Future<List<Appointment>> appointments() => _t.list('/partner/appointments', Appointment.fromJson);
 
+  /// Rows a list endpoint without paging returns at most: it keeps the oldest ones.
+  static const listCap = 200;
+  static const _maxPages = 50;
+
+  /// Appointments of the salon, narrowed to [from]..[to] (city dates) by a server that filters; an older server ignores
+  /// the dates and answers one plain list. A paged `{items, nextCursor}` answer is followed to its end.
+  Future<AppointmentList> appointmentList({DateTime? from, DateTime? to}) async {
+    final items = <Appointment>[];
+    String? cursor;
+    for (var page = 0; page < _maxPages; page++) {
+      final result = await _t.call('GET', '/partner/appointments',
+          query: {'from': from == null ? null : _date(from), 'to': to == null ? null : _date(to), 'cursor': cursor});
+      final paged = result is Map<String, dynamic> ? result : null;
+      final rows = paged == null ? result : paged['items'];
+      if (rows is! List) throw const BeautyException('invalid_response');
+      items.addAll([for (final row in rows) Appointment.fromJson(row as Map<String, dynamic>)]);
+      if (paged == null) return AppointmentList(items, truncated: rows.length >= listCap);
+      cursor = paged['nextCursor'] as String?;
+      if (cursor == null) return AppointmentList(items);
+    }
+    return AppointmentList(items, truncated: true);
+  }
+
+  static String _date(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
   Future<Appointment> appointment(String id) async => Appointment.fromJson(await _t.object('GET', '/partner/appointments/$id'));
 
   /// A lifecycle action without a body: decline, cancel, start, complete or no-show.
@@ -47,10 +72,9 @@ class BeautyApi {
       body: {'slotStart': CityTime.toWire(slot), 'specialistId': specialistId}, query: {'expectedVersion': a.version}));
 
   Future<List<DateTime>> freeSlots(Appointment a, DateTime date, {String? specialistId}) async {
-    String two(int n) => '$n'.padLeft(2, '0');
     final ids = [for (final item in a.items) item.serviceId];
     final slots = await _t.list('/catalog/services/${ids.isEmpty ? a.serviceId : ids.first}/slots', (j) => j, query: {
-      'date': '${date.year}-${two(date.month)}-${two(date.day)}',
+      'date': _date(date),
       'specialistId': specialistId,
       'serviceIds': ids.length > 1 ? ids : null,
     });
@@ -106,4 +130,20 @@ class BeautyApi {
       body: {'startsAt': CityTime.toWire(from), 'endsAt': CityTime.toWire(to), 'reason': reason});
 
   Future<void> deleteTimeOff(String specialistId, String id) => _t.call('DELETE', '/partner/specialists/$specialistId/time-off/$id');
+
+  // Images: the server reserves an upload URL, the app PUTs the bytes there, then confirms the revision.
+  Future<List<GalleryImage>> gallery(String serviceId) => _t.list('/partner/services/$serviceId/gallery', GalleryImage.fromJson);
+
+  Future<ImageTicket> prepareImage(ImageTarget target, String contentType, int sizeBytes) async => ImageTicket.fromJson(
+      await _t.object('POST', '/partner${target.path}', body: {'contentType': contentType, 'sizeBytes': sizeBytes}));
+
+  Future<void> confirmImage(ImageTarget target, String contentType, int sizeBytes, String revision) => _t.call(
+      'POST', '/partner${target.path}/confirm', body: {'contentType': contentType, 'sizeBytes': sizeBytes, 'revision': revision});
+
+  Future<void> removeGalleryImage(String serviceId, String imageId) => _t.call('DELETE', '/partner/services/$serviceId/gallery/$imageId');
+
+  // Notifications (derived from appointment events).
+  Future<BeautyFeed> notifications() async => BeautyFeed.fromJson(await _t.object('GET', '/partner/notifications'));
+
+  Future<void> markNotificationsRead() => _t.call('POST', '/partner/notifications/read');
 }

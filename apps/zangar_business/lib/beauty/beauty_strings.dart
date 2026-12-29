@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'beauty_strings_more.dart';
+
 /// Texts of the Beauty module: [ru, kk, en].
 class BeautyStrings {
   const BeautyStrings(this.lang);
@@ -8,7 +10,7 @@ class BeautyStrings {
   static BeautyStrings of(BuildContext context) => BeautyStrings(Localizations.localeOf(context).languageCode);
 
   String operator [](String key) {
-    final row = table[key];
+    final row = table[key] ?? beautyStringsMore[key];
     if (row == null) return key;
     return row[lang == 'kk' ? 1 : lang == 'en' ? 2 : 0];
   }

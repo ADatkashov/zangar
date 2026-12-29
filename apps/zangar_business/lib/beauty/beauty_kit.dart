@@ -43,13 +43,14 @@ class BeautyPage extends StatelessWidget {
 
 /// The header of a tab whose title arrives with its data.
 class BeautyPageHeader extends StatelessWidget {
-  const BeautyPageHeader({super.key, required this.title, this.subtitle, this.pills});
+  const BeautyPageHeader({super.key, required this.title, this.subtitle, this.pills, this.actions});
+  final List<Widget>? actions;
   final String title;
   final String? subtitle;
   final Widget? pills;
 
   @override
-  Widget build(BuildContext context) => BizHeader(title: title, subtitle: subtitle, leftTitle: true, bottom: pills);
+  Widget build(BuildContext context) => BizHeader(title: title, subtitle: subtitle, leftTitle: true, bottom: pills, trailing: actions);
 }
 
 /// The header of a pushed screen that lays out its own body.
@@ -219,6 +220,45 @@ class BeautyPills extends StatelessWidget {
       );
 }
 
+/// Equal segments inside the violet header: the chosen one is white.
+class BeautySegments extends StatelessWidget {
+  const BeautySegments({super.key, required this.labels, required this.selected, required this.onSelected});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          for (final (i, label) in labels.indexed)
+            Expanded(
+              child: Semantics(
+                selected: i == selected,
+                button: true,
+                child: InkWell(
+                  key: Key('segment-$i'),
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => onSelected(i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+                    decoration: BoxDecoration(color: i == selected ? Colors.white : null, borderRadius: BorderRadius.circular(11)),
+                    child: Text(label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w700, color: i == selected ? const Color(0xFF5C2DB5) : Colors.white)),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
 class BeautyChip extends StatelessWidget {
   const BeautyChip(this.label, this.colors, {super.key});
   final String label;
@@ -265,7 +305,9 @@ class BeautyRows extends StatelessWidget {
 
 /// Icon tile, title, subtitle and a trailing widget (a chevron when it opens something).
 class BeautyRow extends StatelessWidget {
-  const BeautyRow({super.key, required this.title, this.subtitle, this.icon, this.initial, this.trailing, this.onTap});
+  const BeautyRow(
+      {super.key, required this.title, this.subtitle, this.icon, this.initial, this.imageUrl, this.trailing, this.onTap});
+  final String? imageUrl;
   final String title;
   final String? subtitle;
   final IconData? icon;
@@ -289,10 +331,9 @@ class BeautyRow extends StatelessWidget {
               width: 40,
               height: 40,
               alignment: Alignment.center,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
-              child: icon != null
-                  ? Icon(icon, color: scheme.primary, size: 22)
-                  : Text(initial!, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800)),
+              child: BeautyAvatar(imageUrl: imageUrl, icon: icon, initial: initial),
             ),
             const SizedBox(width: 12),
           ],
@@ -306,6 +347,27 @@ class BeautyRow extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// The picture when there is one (and it loads), otherwise the icon or the initial.
+class BeautyAvatar extends StatelessWidget {
+  const BeautyAvatar({super.key, this.imageUrl, this.icon, this.initial});
+  final String? imageUrl;
+  final IconData? icon;
+  final String? initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    final fallback = Center(
+      child: icon != null
+          ? Icon(icon, color: color, size: 22)
+          : Text(initial ?? '?', style: TextStyle(color: color, fontWeight: FontWeight.w800)),
+    );
+    final url = imageUrl;
+    if (url == null) return fallback;
+    return Image.network(url, fit: BoxFit.cover, width: double.infinity, height: double.infinity, errorBuilder: (_, _, _) => fallback);
   }
 }
 

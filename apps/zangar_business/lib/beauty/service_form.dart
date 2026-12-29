@@ -51,7 +51,8 @@ class ServiceDraft {
 }
 
 class ServiceForm extends StatefulWidget {
-  const ServiceForm({super.key, required this.draft, required this.save});
+  const ServiceForm({super.key, required this.draft, required this.save, this.photos});
+  final Widget? photos;
   final ServiceDraft draft;
   final Future<void> Function(Map<String, Object?> body) save;
 
@@ -153,6 +154,7 @@ class _ServiceFormState extends State<ServiceForm> {
                   field('descEn', s['descEn'], d.descriptionEn, max: 500),
                 ],
               ),
+              ?widget.photos,
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(s['visible']),

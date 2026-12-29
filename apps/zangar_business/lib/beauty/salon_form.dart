@@ -6,7 +6,8 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
 class SalonForm extends StatefulWidget {
-  const SalonForm({super.key, required this.salon, required this.hours, required this.save});
+  const SalonForm({super.key, required this.salon, required this.hours, required this.save, this.logo});
+  final Widget? logo;
   final Salon salon;
   final Widget hours;
   final Future<void> Function(String name, String? address) save;
@@ -43,6 +44,7 @@ class _SalonFormState extends State<SalonForm> {
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (widget.salon.suspended) ...[BeautyNote(s['suspended'], warning: true, icon: Icons.block), const SizedBox(height: 10)],
+            if (widget.logo != null) ...[widget.logo!, const SizedBox(height: 10)],
             TextField(
               key: const Key('salon-name'),
               controller: _name,
