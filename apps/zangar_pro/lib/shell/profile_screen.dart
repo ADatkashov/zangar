@@ -3,6 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../beauty/invite.dart';
+import '../beauty/strings.dart' show BeautyStrings;
 import '../config.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -291,6 +293,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label: s['helpTitle'],
                       onTap: () => _push(ProfileHelpScreen(api: widget.api)),
                     ),
+                    if (BeautyInviteScope.offered(context) case final invite?)
+                      ProfileMenuRow(
+                        key: const Key('profile-beauty-invite'),
+                        icon: Icons.content_cut,
+                        label: BeautyStrings.of(context)['inviteTitle'],
+                        onTap: () => invite.open(context),
+                      ),
                     ProfileMenuRow(
                       key: const Key('profile-about'),
                       icon: Icons.description_outlined,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../beauty/invite.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'pro_account_page.dart';
@@ -252,6 +253,7 @@ class DashboardWaitingState extends StatelessWidget {
           ),
           child: Text(s['acceptInvite']),
         ),
+        const BeautyInviteButton(),
       ],
       bottom: [
         GestureDetector(

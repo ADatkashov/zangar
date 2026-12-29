@@ -144,6 +144,39 @@ void main() {
       expect(find.byType(ProShell), findsOneWidget);
     });
 
+    testWidgets('a Home Services specialist can join a salon by its code', (t) async {
+      final fake = FakeBeauty();
+      final beauty = fake.workspace(homeServices: Membership.member, beauty: Membership.notMember);
+      await _boot(t, beauty);
+      await _tap(t, 'tab-profile');
+      await t.scrollUntilVisible(
+        find.byKey(const Key('profile-beauty-invite')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(t, 'profile-beauty-invite');
+      await t.enterText(find.byKey(const Key('invite-code')), 'ABCD-1234');
+      (beauty.probe as FakeProbe).result = const MembershipResult(Membership.member, name: 'Студия «Лаванда»');
+      await _tap(t, 'invite-send');
+      expect(fake.log, contains('POST /api/v1/pro/invite/accept'));
+      expect(find.byKey(const Key('invite-done')), findsOneWidget);
+    });
+
+    testWidgets('a wrong invitation code is told on the field', (t) async {
+      final fake = FakeBeauty()..refusals['POST /api/v1/pro/invite/accept'] = (404, 'invite_invalid');
+      await _boot(t, fake.workspace(homeServices: Membership.member, beauty: Membership.notMember));
+      await _tap(t, 'tab-profile');
+      await t.scrollUntilVisible(
+        find.byKey(const Key('profile-beauty-invite')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(t, 'profile-beauty-invite');
+      await t.enterText(find.byKey(const Key('invite-code')), 'WRONG');
+      await _tap(t, 'invite-send');
+      expect(find.textContaining('Код не подошёл'), findsOneWidget);
+    });
+
     testWidgets('a build without Beauty is the Home Services app', (t) async {
       await _boot(t, null);
       expect(find.byType(ProShell), findsOneWidget);

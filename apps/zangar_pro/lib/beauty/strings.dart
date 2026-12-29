@@ -25,6 +25,16 @@ class BeautyStrings {
   static const table = <String, Map<String, String>>{'ru': _ru, 'kk': _kk, 'en': _en};
 
   static const _ru = <String, String>{
+    'inviteTitle': 'У меня есть код салона',
+    'inviteHint': 'Введите одноразовый код, который дал салон. Номер телефона должен совпадать с номером вашего входа.',
+    'inviteCode': 'Код приглашения',
+    'inviteSend': 'Подключиться',
+    'inviteDone': 'Вы подключены к салону «{s}»',
+    'inviteSwitch': 'Переключайтесь между направлениями вверху экрана.',
+    'inviteRolePending': 'Чтобы открыть кабинет салона, выйдите и войдите снова.',
+    'done': 'Готово',
+    'err_invite_invalid': 'Код не подошёл. Проверьте его или попросите салон выдать новый.',
+    'err_invite_rate_limited': 'Слишком много попыток. Повторите позже.',
     'contactTyped': 'Контакт введён салоном и не проверен',
     'salonEntry': 'Запись оформлена салоном',
     'timeOff': 'Отсутствие',
@@ -190,6 +200,16 @@ class BeautyStrings {
   };
 
   static const _kk = <String, String>{
+    'inviteTitle': 'Менде салон коды бар',
+    'inviteHint': 'Салон берген бір реттік кодты енгізіңіз. Телефон нөмірі кірген нөміріңізбен бірдей болуы керек.',
+    'inviteCode': 'Шақыру коды',
+    'inviteSend': 'Қосылу',
+    'inviteDone': '«{s}» салонына қосылдыңыз',
+    'inviteSwitch': 'Бағыттарды экранның жоғарғы жағынан ауыстырыңыз.',
+    'inviteRolePending': 'Салон кабинетін ашу үшін шығып, қайта кіріңіз.',
+    'done': 'Дайын',
+    'err_invite_invalid': 'Код сәйкес келмеді. Тексеріңіз немесе салоннан жаңасын сұраңыз.',
+    'err_invite_rate_limited': 'Әрекет тым көп. Кейінірек қайталаңыз.',
     'contactTyped': 'Байланысты салон енгізген, тексерілмеген',
     'salonEntry': 'Жазбаны салон рәсімдеген',
     'timeOff': 'Болмайтын уақыт',
@@ -355,6 +375,16 @@ class BeautyStrings {
   };
 
   static const _en = <String, String>{
+    'inviteTitle': 'I have a salon code',
+    'inviteHint': 'Enter the one-time code the salon gave you. Your phone number must match the one you sign in with.',
+    'inviteCode': 'Invitation code',
+    'inviteSend': 'Join',
+    'inviteDone': 'You have joined {s}',
+    'inviteSwitch': 'Switch between directions at the top of the screen.',
+    'inviteRolePending': 'Sign out and in again to open the salon workspace.',
+    'done': 'Done',
+    'err_invite_invalid': 'The code did not work. Check it or ask the salon for a new one.',
+    'err_invite_rate_limited': 'Too many attempts. Try again later.',
     'contactTyped': 'Contact typed by the salon, not verified',
     'salonEntry': 'Booked by the salon',
     'timeOff': 'Time off',

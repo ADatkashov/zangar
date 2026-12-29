@@ -9,6 +9,7 @@ import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import '../shell/splash.dart';
+import 'invite.dart';
 import 'kit.dart';
 
 /// Everything the app needs to offer the Beauty workspace; null in builds without `ZANGAR_BEAUTY_URL`.
@@ -126,7 +127,8 @@ class _Watched implements MembershipProbe {
 /// becomes the chosen workspace), and only a definite "not a Home Services specialist" replaces it with the splash.
 class ProWorkspaces {
   ProWorkspaces({required BeautyWorkspace beauty, required this._home, required WidgetBuilder beautyShell})
-    : _watched = _Watched(beauty.homeServicesProbe) {
+    : _beauty = beauty,
+      _watched = _Watched(beauty.homeServicesProbe) {
     controller = WorkspaceController(
       store: beauty.store,
       modules: [
@@ -137,18 +139,23 @@ class ProWorkspaces {
   }
 
   final Widget Function() _home;
+  final BeautyWorkspace _beauty;
   final _Watched _watched;
   final _homeKey = GlobalKey();
   late final WorkspaceController controller;
 
   Widget _kept() => KeyedSubtree(key: _homeKey, child: _home());
 
-  Widget build(VoidCallback onSignOut) => WorkspaceHost(
-    controller: controller,
-    onSignOut: onSignOut,
-    loading: (_) => ValueListenableBuilder<bool>(
-      valueListenable: _watched.refused,
-      builder: (context, refused, _) => refused ? const SplashScreen() : _kept(),
+  Widget build(VoidCallback onSignOut) => BeautyInviteScope(
+    beauty: _beauty,
+    onJoined: controller.refresh,
+    child: WorkspaceHost(
+      controller: controller,
+      onSignOut: onSignOut,
+      loading: (_) => ValueListenableBuilder<bool>(
+        valueListenable: _watched.refused,
+        builder: (context, refused, _) => refused ? const SplashScreen() : _kept(),
+      ),
     ),
   );
 
