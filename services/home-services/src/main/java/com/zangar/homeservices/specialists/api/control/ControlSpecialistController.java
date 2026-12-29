@@ -32,6 +32,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Control specialists: connection request queue (027) and specialist services (032). */
 @RestController
 class ControlSpecialistController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String PARTNERS_MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'PARTNERS_MANAGE')";
+
     private final ControlSpecialistService service;
 
     private final ControlRosterService roster;
@@ -42,7 +46,7 @@ class ControlSpecialistController {
     }
 
     @GetMapping("/api/v1/control/specialist-requests")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ConnectionRequestPage requests(@RequestParam(required = false) String status,
                                    @RequestParam(defaultValue = "") String q,
                                    @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
@@ -50,13 +54,13 @@ class ControlSpecialistController {
     }
 
     @PostMapping("/api/v1/control/specialist-requests/{id}/decision")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(PARTNERS_MANAGE)
     ConnectionRequest decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody DecisionInput body) {
         return service.decide(actor, id, body.decision(), body.reason());
     }
 
     @GetMapping("/api/v1/control/specialist-services")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ControlPage<SpecialistService> services(@RequestParam(defaultValue = "") String q,
                                             @RequestParam(required = false) UUID specialistId,
                                             @RequestParam(required = false) UUID categoryId,
@@ -69,7 +73,7 @@ class ControlSpecialistController {
     }
 
     @PutMapping("/api/v1/control/specialists/{id}/services/{offerId}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> link(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @PathVariable UUID offerId,
                               @Valid @RequestBody LinkInput body) {
         service.setLink(actor, id, offerId, body.active());
@@ -77,27 +81,27 @@ class ControlSpecialistController {
     }
 
     @PostMapping("/api/v1/control/partners/{id}/specialists")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(PARTNERS_MANAGE)
     ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(roster.createSpecialist(id, body));
     }
 
     @GetMapping("/api/v1/control/partners/{id}/specialists")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<SpecialistView> controlSpecialists(@PathVariable UUID id) { return roster.controlSpecialists(id); }
 
     @GetMapping("/api/v1/control/specialists")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlSpecialistView> controlSpecialists() { return roster.controlSpecialists(); }
 
     @PutMapping("/api/v1/control/partners/{id}/specialists/{specialistId}/account")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(PARTNERS_MANAGE)
     SpecialistView linkSpecialist(@PathVariable UUID id, @PathVariable UUID specialistId,
                                   @Valid @RequestBody LinkSpecialist body) {
         return roster.linkSpecialist(id, specialistId, body);
     }
 
     @GetMapping("/api/v1/control/specialists/{id}/schedule")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Schedule controlSpecialistSchedule(@PathVariable UUID id) { return roster.controlSpecialistSchedule(id); }
 }

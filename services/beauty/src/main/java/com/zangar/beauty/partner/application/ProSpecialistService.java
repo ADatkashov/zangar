@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.application;
 
+import com.zangar.beauty.appointment.application.SpecialistCommitments;
 import com.zangar.beauty.partner.domain.MeView;
 import com.zangar.beauty.partner.infrastructure.SpecialistRepository;
 import com.zangar.beauty.security.TenantAccess;
@@ -15,7 +16,10 @@ public class ProSpecialistService {
     private final SpecialistRepository specialists;
     private final TenantAccess tenants;
 
-    public ProSpecialistService(SpecialistRepository specialists, TenantAccess tenants) {
+    private final SpecialistCommitments commitments;
+
+    public ProSpecialistService(SpecialistRepository specialists, TenantAccess tenants, SpecialistCommitments commitments) {
+        this.commitments = commitments;
         this.specialists = specialists;
         this.tenants = tenants;
     }
@@ -28,6 +32,10 @@ public class ProSpecialistService {
 
     @Transactional
     public void setAvailability(Jwt jwt, AvailabilityWrite body) {
-        specialists.setOwnAvailability(tenants.specialistOf(jwt).id(), body.available());
+        TenantAccess.SpecialistContext own = tenants.specialistOf(jwt);
+        if (!body.available()) {
+            commitments.requireNoUpcoming(own.partnerId(), own.id());
+        }
+        specialists.setOwnAvailability(own.id(), body.available());
     }
 }

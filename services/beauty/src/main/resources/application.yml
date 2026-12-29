@@ -48,6 +48,26 @@ zangar:
   feature-flags:
     # Feature-flags platform service (ADR-023). Empty URL fails closed: the partner cabinet stays disabled.
     url: ${FEATURE_FLAGS_URL:}
+    cache-ttl: ${FEATURE_FLAGS_CACHE_TTL:PT5S}
+    # How long guest requests may rely on the last answer obtained with a signed-in caller's token.
+    guest-max-age: ${FEATURE_FLAGS_GUEST_MAX_AGE:PT5M}
+  booking:
+    # Platform defaults (docs/beauty/RUNBOOKS.md). pending-ttl PT0S: a request expires only when its time comes.
+    min-lead: ${ZANGAR_BOOKING_MIN_LEAD:PT30M}
+    cancel-window: ${ZANGAR_BOOKING_CANCEL_WINDOW:PT0S}
+    start-early-window: ${ZANGAR_BOOKING_START_EARLY_WINDOW:PT30M}
+    pending-ttl: ${ZANGAR_BOOKING_PENDING_TTL:PT0S}
+    max-live-per-consumer: ${ZANGAR_BOOKING_MAX_LIVE:10}
+  client-contact:
+    # Empty: <issuer>/protocol/openid-connect/userinfo. Contact of finished visits is erased after the retention.
+    userinfo-url: ${OIDC_USERINFO_URL:}
+    retention: ${ZANGAR_CLIENT_CONTACT_RETENTION:P90D}
+  rate-limit:
+    # Per instance, per minute; 0 switches a limit off. trusted-proxy-hops: entries of X-Forwarded-For added by
+    # our own proxies, counted from the right.
+    public-reads-per-minute: ${ZANGAR_RATE_LIMIT_PUBLIC_READS:120}
+    booking-writes-per-minute: ${ZANGAR_RATE_LIMIT_BOOKING_WRITES:20}
+    trusted-proxy-hops: ${ZANGAR_RATE_LIMIT_PROXY_HOPS:1}
   photos:
     provider: ${ZANGAR_PHOTOS_PROVIDER:none}
     s3:

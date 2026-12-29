@@ -25,6 +25,9 @@ import com.zangar.homeservices.marketing.domain.ExperimentRules.Variant;
 /** Control manages A/B experiments. */
 @RestController
 class ExperimentControlController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record CreateBody(@NotBlank String key, @NotBlank @Size(max = 120) String name, UUID campaignId,
                       @NotNull List<Variant> variants, Integer minSample) {}
 
@@ -37,32 +40,32 @@ class ExperimentControlController {
     }
 
     @GetMapping("/api/v1/control/marketing/experiments")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ExperimentView> list() {
         return experiments.list();
     }
 
     @PostMapping("/api/v1/control/marketing/experiments")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     ExperimentView create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody CreateBody b) {
         return admin.create(actor, b.key(), b.name(), b.campaignId(), b.variants(), b.minSample());
     }
 
     @PostMapping("/api/v1/control/marketing/experiments/{id}/start")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ExperimentView start(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return admin.start(actor, id);
     }
 
     @PostMapping("/api/v1/control/marketing/experiments/{id}/stop")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ExperimentView stop(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return admin.stop(actor, id);
     }
 
     @GetMapping("/api/v1/control/marketing/experiments/{id}/results")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Results results(@PathVariable UUID id) {
         return experiments.results(id);
     }

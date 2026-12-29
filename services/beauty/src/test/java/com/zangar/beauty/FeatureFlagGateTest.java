@@ -21,6 +21,7 @@ class FeatureFlagGateTest extends BookingTestBase {
     @AfterEach
     void resetFlag() {
         TestFeatureFlags.ENABLED.set(true);
+        TestFeatureFlags.DISABLED.clear();
     }
 
     @Test
@@ -32,7 +33,7 @@ class FeatureFlagGateTest extends BookingTestBase {
     @Test
     void disabledFlagBlocksPartnerApiButNotControlOrPublic() throws Exception {
         Salon salon = salon("Flag Salon");
-        TestFeatureFlags.ENABLED.set(false);
+        TestFeatureFlags.DISABLED.add("beauty.partner_cabinet");
 
         mvc.perform(get("/api/v1/partner/me").with(as(salon.biz(), "business")))
                 .andExpect(status().isForbidden())
