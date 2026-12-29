@@ -53,18 +53,10 @@ class ScheduleDayChip extends StatelessWidget {
             vertical: ZSpace.xs,
           ),
           decoration: BoxDecoration(
-            color: selected
-                ? ProPalette.forest
-                : (weekend
-                      ? (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF3A1D1D)
-                            : const Color(0xFFFDEDEC))
-                      : z.card),
+            color: selected ? z.primary : z.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected
-                  ? ProPalette.forest
-                  : z.outline.withValues(alpha: 0.6),
+              color: selected ? z.primary : z.outline,
             ),
           ),
           child: Column(
@@ -76,17 +68,17 @@ class ScheduleDayChip extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: t.bodySmall?.copyWith(
                   color: selected
-                      ? Colors.white
-                      : (weekend ? ProPalette.weekendRed : z.muted),
-                  fontWeight: selected || weekend ? FontWeight.w700 : null,
+                      ? z.onPrimary
+                      : z.muted,
+                  fontWeight: selected ? FontWeight.w700 : null,
                 ),
               ),
               Text(
                 '$day',
                 style: t.titleMedium?.copyWith(
                   color: selected
-                      ? Colors.white
-                      : (weekend ? ProPalette.weekendRed : null),
+                      ? z.onPrimary
+                      : null,
                   fontWeight: FontWeight.w800,
                 ),
               ),

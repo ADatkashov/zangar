@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/ui/schedule_format.dart' show monthName;
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
@@ -354,7 +355,7 @@ void main() {
         );
       await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
       // Design V2: the screen title is in the app header, the screen starts at its mode switch.
-      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', 'Today']);
+      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', monthName('en', CityTime.now().month), 'Bookings for']);
       expect(find.byTooltip('Previous day'), findsOneWidget);
       expect(find.byTooltip('Next day'), findsOneWidget);
       // Time first, then the card of that job.
