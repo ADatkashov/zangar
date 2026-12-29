@@ -28,6 +28,8 @@ module "database" {
   project_id = contains(var.isolated_backends, each.key) ? module.neon_isolated[each.key].project_id : module.neon.project_id
   branch_id  = contains(var.isolated_backends, each.key) ? module.neon_isolated[each.key].default_branch_id : module.neon.default_branch_id
   service    = each.key
+  # feature-flags keeps the role names fixed by ADR-023.
+  role_prefix = each.key == "feature-flags" ? "flags" : null
 }
 
 # Render services are created only for backends that have a published image (var.deployed_backends).
@@ -42,7 +44,7 @@ module "render" {
 
   registry_credential_id = var.registry_credential_id
   # Non-secret values only. The database settings (DB_URL, DB_USER and the runtime password) are never in Terraform or its state: the
-  # backend's own DB workflow (Home Services DB, Beauty DB; mode rotate) writes them to the service through the Render API.
+  # backend's own DB workflow (Home Services DB, Beauty DB; mode rotate; none exists yet for feature-flags) writes them to the service through the Render API.
   env_vars = {
     SERVICE_NAME         = each.key
     OIDC_ISSUER          = var.oidc_issuer

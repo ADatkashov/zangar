@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Scope rules of the `dev` Terraform plan (used by terraform-plan.yml).
 
-  backends  stdin: `terraform state list`; env HS_FREE, HS_TAG, BEAUTY_FREE, BEAUTY_TAG. Prints TF_VAR_deployed_backends: every backend
+  backends  stdin: `terraform state list`; env HS_FREE, HS_TAG, BEAUTY_FREE, BEAUTY_TAG, FLAGS_FREE,
+            FLAGS_TAG. Prints TF_VAR_deployed_backends: every backend
             that already has a Render service in the state (so an input that is off never proposes destroying it) plus every enabled one.
-  guard     argv: plan JSON. The plan may only CREATE the Beauty Neon resources and the Render service of an enabled input.
+  guard     argv: plan JSON. The plan may only CREATE the Beauty and Feature Flags Neon resources and the Render service of an enabled input.
 """
 import json
 import os
@@ -13,9 +14,12 @@ import sys
 IMAGES = {
     "home-services": ("ghcr.io/adatkashov/zangar-home-services", "HS"),
     "beauty": ("ghcr.io/adatkashov/zangar-beauty", "BEAUTY"),
+    "feature-flags": ("ghcr.io/adatkashov/zangar-feature-flags", "FLAGS"),
 }
+# A service created by this plan must start from a published build; these have no "bootstrap" tag to fall back on.
+NEEDS_COMMIT_TAG = {"beauty": "beauty_image_tag", "feature-flags": "feature_flags_image_tag"}
 STATE_SERVICE = re.compile(r'module\.render\["([^"]+)"\]\.render_web_service\.')
-NEON_BEAUTY = ('module.database["beauty"].', 'module.neon_isolated["beauty"].')
+NEON_ISOLATED = tuple(f'module.{module}["{name}"].' for name in NEEDS_COMMIT_TAG for module in ("database", "neon_isolated"))
 TAG = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 
 
@@ -37,14 +41,14 @@ def deployed_backends(state_lines, env):
         tag = env.get(prefix + "_TAG") or "bootstrap" if requested else "bootstrap"
         if not TAG.fullmatch(tag):
             raise ValueError("invalid image tag for " + name)
-        if name == "beauty" and name not in existing and not re.fullmatch(r"sha-[0-9a-f]{40}", tag):
-            raise ValueError("beauty_image_tag must be sha-<40 hex> of a published Beauty Image build")
+        if name in NEEDS_COMMIT_TAG and name not in existing and not re.fullmatch(r"sha-[0-9a-f]{40}", tag):
+            raise ValueError(NEEDS_COMMIT_TAG[name] + " must be sha-<40 hex> of a published image build")
         result[name] = {"image_url": image, "image_tag": tag}
     return result
 
 
 def violations(plan, env):
-    allowed = NEON_BEAUTY + tuple(f'module.render["{name}"].' for name in enabled(env))
+    allowed = NEON_ISOLATED + tuple(f'module.render["{name}"].' for name in enabled(env))
     bad = []
     for change in plan.get("resource_changes") or []:
         actions = change["change"]["actions"]
