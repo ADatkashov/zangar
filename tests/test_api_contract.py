@@ -207,6 +207,15 @@ class ReviewRegressionTest(unittest.TestCase):
                          breaking(lambda d: scheme(d).update(scheme="basic"), base=base))
         self.assertEqual([], findings(lambda d: scheme(d).update(description="JWT"), base=base))
 
+    def test_api_key_names_keep_their_case_outside_headers(self):
+        for place, expected in (("query", ["authentication-requirement-tightened"]),
+                                ("cookie", ["authentication-requirement-tightened"]), ("header", [])):
+            base = self.secured({"key": []})
+            base.setdefault("components", {})["securitySchemes"] = {
+                "key": {"type": "apiKey", "in": place, "name": "apiKey"}}
+            renamed = lambda d: d["components"]["securitySchemes"]["key"].update(name="apikey")
+            self.assertEqual(expected, breaking(renamed, base=base), place)
+
     def test_merge_keys_are_read(self):
         doc, duplicates = gate.load("a: &a {x: 1}\nb: {<<: *a, y: 2}\n")
         self.assertEqual({"x": 1, "y": 2}, doc["b"])

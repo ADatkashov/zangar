@@ -373,7 +373,11 @@ def _transport(doc, name):
     """How a credential of this scheme is sent; documentation may change freely."""
     declared = ((doc.get("components") or {}).get("securitySchemes") or {}).get(name)
     scheme = deref(doc, declared) or {}
-    return [str(scheme.get(k, "")).lower() for k in ("type", "scheme", "in", "name", "openIdConnectUrl")]
+    sent = {k: str(scheme.get(k, "")) for k in ("type", "scheme", "in", "name", "openIdConnectUrl")}
+    sent["scheme"] = sent["scheme"].lower()  # HTTP auth schemes and header names ignore case; nothing else does
+    if sent["in"] == "header":
+        sent["name"] = sent["name"].lower()
+    return sent
 
 
 class Comparison:
