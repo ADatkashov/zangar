@@ -30,6 +30,13 @@ operator permission model; Control app does not yet hide actions the operator la
 
 Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
 
+## Database platform: city decision for old orders (2026-12-29, local, not pushed)
+
+Owner decided: moved services/companies do not move order history; unprovable old Home orders and their rows are
+Almaty once (V91); new orders take the service city. Upgrade tests from seeded V86 data. Beauty needs no migration.
+Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Open: Business app `almaty` fallback for a company
+without a city; partner service API accepts a city slug missing from `city` (`docs/database/DOMAIN_OWNERSHIP.md`).
+
 ## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
 
 Home Services V90 and Beauty V16 drop the 9 foreign keys that cross a future database or shard boundary; application
@@ -42,7 +49,8 @@ device purge trigger until stage 5; local `city` replica; rule for the 6 special
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
 `city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
 add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
-Next action: merge, run the report on DEV after the migration, decide the unresolved rows before any NOT NULL.
+Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
+orders get Almaty (V91); new orders take the service city, never a default.
 
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
