@@ -21,7 +21,7 @@ class BookingRow extends StatelessWidget {
     final z = ZangarColors.of(context);
     final muted = t.bodySmall?.copyWith(color: z.muted);
     final when = '${clock(visit.start)} · ${MaterialLocalizations.of(context).formatShortMonthDay(visit.start)}';
-    return BeautyCard(
+    return BizCard(
       padding: EdgeInsets.zero,
       child: InkWell(
         key: Key('booking-${visit.id}'),
@@ -43,7 +43,7 @@ class BookingRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(visit.number, style: muted)),
-                  BeautyChip(s['s_${visit.status}'], statusColors(context, visit.status)),
+                  BizChip(s['s_${visit.status}'], statusColors(context, visit.status)),
                 ]),
                 Text(visit.fullTitle,
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),

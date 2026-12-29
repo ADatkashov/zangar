@@ -61,7 +61,7 @@ Order _order(OrderStatus s) => Order(
 );
 
 Future<void> host(WidgetTester t, Widget home, {String lang = 'ru', ThemeMode mode = ThemeMode.light}) async {
-  t.view.physicalSize = const Size(800, 1600);
+  t.view.physicalSize = const Size(800, 2800);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(

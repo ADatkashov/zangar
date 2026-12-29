@@ -18,7 +18,7 @@ class BookingProgress extends StatelessWidget {
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
     final current = bookingSteps.indexOf(status);
-    return BeautyCard(
+    return BizCard(
       child: Column(children: [
         for (final (i, step) in bookingSteps.indexed)
           MergeSemantics(

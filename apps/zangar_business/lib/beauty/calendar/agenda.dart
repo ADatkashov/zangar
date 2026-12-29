@@ -30,7 +30,7 @@ class Agenda extends StatelessWidget {
               Text(v.fullTitle, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               Text([?v.clientName, v.specialistName ?? s['noMaster']].join(' · '), style: muted),
               const SizedBox(height: 6),
-              BeautyChip(s['s_${v.status}'], statusColors(context, v.status)),
+              BizChip(s['s_${v.status}'], statusColors(context, v.status)),
             ],
           )
         ),
@@ -68,7 +68,7 @@ class _Entry extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => BeautyCard(
+  Widget build(BuildContext context) => BizCard(
         padding: EdgeInsets.zero,
         child: InkWell(
           onTap: onTap,

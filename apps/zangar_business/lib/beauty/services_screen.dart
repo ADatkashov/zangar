@@ -67,9 +67,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ),
                 ]),
               ),
-            BeautyRows(children: [
+            BizRows(children: [
               for (final service in services.where((x) => category == null || x.categoryId == category))
-                BeautyRow(
+                BizRow(
                   key: Key('service-${service.id}'),
                   icon: Icons.content_cut,
                   title: service.title,
@@ -80,8 +80,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   ].join(' · '),
                   onTap: () => _edit(service),
                   trailing: service.suspended
-                      ? BeautyChip(s['blocked'], statusColors(context, 'disputed'))
-                      : BeautyChip(s[service.active ? 'active' : 'hidden'],
+                      ? BizChip(s['blocked'], statusColors(context, 'disputed'))
+                      : BizChip(s[service.active ? 'active' : 'hidden'],
                           statusColors(context, service.active ? 'succeeded' : 'none')),
                 ),
             ]),

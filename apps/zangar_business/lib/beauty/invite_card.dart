@@ -54,7 +54,7 @@ class _InviteCardState extends State<InviteCard> {
     if (m.linked) {
       return OutlinedButton(key: const Key('unlink'), onPressed: _unlink, child: Text(s['unlink']));
     }
-    return BeautyCard(
+    return BizCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s['inviteCode'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.sm),

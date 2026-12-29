@@ -100,6 +100,45 @@ class OrderSummaryCard extends StatelessWidget {
     );
   }
 
+  /// The client with the call button; the company never sees the phone number.
+  List<Widget> _client(BuildContext context, Strings s) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final z = ZangarColors.of(context);
+    final name = order.customerName!;
+    return [
+      _divider(context),
+      Row(children: [
+        CircleAvatar(
+          radius: 21,
+          backgroundColor: scheme.primaryContainer,
+          child: Text(name.characters.first, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, key: const Key('order-customer'), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            Text(s['customer'], style: t.bodySmall?.copyWith(color: z.muted)),
+          ]),
+        ),
+        IconButton(
+          key: const Key('order-call-customer'),
+          tooltip: s['callCustomer'],
+          onPressed: busy ? null : onCall,
+          icon: Icon(Icons.call_outlined, color: scheme.primary),
+          style: IconButton.styleFrom(
+            backgroundColor: scheme.primaryContainer,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ]),
+      if (callMessage != null) ...[
+        const SizedBox(height: ZSpace.xs),
+        Text(callMessage!, key: const Key('order-call-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -110,71 +149,48 @@ class OrderSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showHeading) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // Design V2: status and visit time, the service, its price, then the client.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ZSpace.sm,
+              runSpacing: ZSpace.xs,
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.plumbing_outlined, color: BizColors.brand, size: 26),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        order.serviceTitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      if (order.urgent || order.materialsNeeded) ...[
-                        const SizedBox(height: ZSpace.xs),
-                        Wrap(
-                          spacing: ZSpace.xs,
-                          runSpacing: ZSpace.xs,
-                          children: [
-                            if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
-                            if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (priceText(s, order) != null)
-                        Text(
-                          priceText(s, order)!,
-                          key: const Key('order-price'),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      const SizedBox(height: ZSpace.xs),
-                      ZStatusBadge(key: const Key('order-status'), kind: kindOf(order.status), label: statusLabel(s, order.status)),
-                    ],
-                  ),
-                ),
+                ZStatusBadge(key: const Key('order-status'), kind: kindOf(order.status), label: statusLabel(s, order.status)),
+                Text(_dateTimeLabel(s), style: t.bodySmall?.copyWith(color: z.muted)),
               ],
             ),
-            const SizedBox(height: ZSpace.md),
-            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
             const SizedBox(height: ZSpace.sm),
+            Text(order.serviceTitle, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            if (order.urgent || order.materialsNeeded) ...[
+              const SizedBox(height: ZSpace.xs),
+              Wrap(
+                spacing: ZSpace.xs,
+                runSpacing: ZSpace.xs,
+                children: [
+                  if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
+                  if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
+                ],
+              ),
+            ],
+            if (priceText(s, order) != null) ...[
+              _divider(context),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: ZSpace.sm,
+                children: [
+                  Text(s['v2Cost'], style: t.bodySmall?.copyWith(color: z.muted)),
+                  Text(priceText(s, order)!, key: const Key('order-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ],
+            if (order.customerName != null) ..._client(context, s),
+            _divider(context),
           ],
           // Ref 24 (execution): date and address as two plain lines, without labels and dividers.
           if (compact) ...[
-            _compactFact(context, Icons.calendar_month_outlined, _dateTimeLabel(s)),
+            if (!showHeading) _compactFact(context, Icons.calendar_month_outlined, _dateTimeLabel(s)),
             _compactFact(context, Icons.location_on_outlined, orderAddress(s, order), trailing: _mapButton(context, s)),
           ] else
             _factRow(context, s, Icons.location_on_outlined, s['address'], orderAddress(s, order), trailing: _mapButton(context, s)),
@@ -193,39 +209,12 @@ class OrderSummaryCard extends StatelessWidget {
             ),
           ],
           OrderMapActions(order: order),
-          if (!compact) ...[_divider(context)],
-          if (!compact) _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
-          if (order.customerName != null) ...[
+          // Without the heading (closed orders) the time and the client stay as facts.
+          if (!showHeading && !compact) ...[
             _divider(context),
-            _factRow(
-              context,
-              s,
-              Icons.person_outline,
-              s['customer'],
-              order.customerName!,
-              valueKey: const Key('order-customer'),
-              trailing: IconButton(
-                key: const Key('order-call-customer'),
-                tooltip: s['callCustomer'],
-                onPressed: busy ? null : onCall,
-                icon: const Icon(Icons.call_outlined, color: BizColors.brand),
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? BizColors.brandSurfaceDark
-                      : BizColors.brandSurface,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ),
-            if (callMessage != null) ...[
-              const SizedBox(height: ZSpace.xs),
-              Text(
-                callMessage!,
-                key: const Key('order-call-message'),
-                style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
+            _factRow(context, s, Icons.calendar_month_outlined, s['dateTimeLabel'], _dateTimeLabel(s)),
           ],
+          if (!showHeading && order.customerName != null) ..._client(context, s),
           if (order.canDecide && order.decisionDeadline != null) ...[
             const SizedBox(height: ZSpace.sm),
             DecisionDeadlineLabel(key: const Key('order-decision-deadline'), deadline: order.decisionDeadline!),

@@ -57,8 +57,8 @@ class _ServiceEditorState extends State<ServiceEditor> {
               // Photos belong to a saved service; a new one gets the row after the first save.
               photos: widget.service == null
                   ? null
-                  : BeautyRows(children: [
-                      BeautyRow(
+                  : BizRows(children: [
+                      BizRow(
                         key: const Key('service-photos'),
                         icon: Icons.image_outlined,
                         title: s['photos'],

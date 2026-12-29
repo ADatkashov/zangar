@@ -32,9 +32,9 @@ class AnalyticsScreen extends StatelessWidget {
               children: [
                 SectionTitle(title),
                 const SizedBox(height: ZSpace.sm),
-                BeautyRows(children: [
+                BizRows(children: [
                   for (final row in rows)
-                    BeautyRow(
+                    BizRow(
                       icon: icon,
                       initial: icon == null ? row.name.characters.firstOrNull : null,
                       title: row.name,

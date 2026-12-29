@@ -25,8 +25,8 @@ class SalonScreen extends StatelessWidget {
         builder: (context, salon, _) => SalonForm(
           salon: salon,
           logo: LogoCard(api: api, media: media, salon: salon),
-          hours: BeautyRows(children: [
-            BeautyRow(
+          hours: BizRows(children: [
+            BizRow(
               icon: Icons.schedule,
               title: s['hours'],
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HoursScreen(api: api))),

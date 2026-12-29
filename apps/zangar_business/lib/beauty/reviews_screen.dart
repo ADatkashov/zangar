@@ -52,7 +52,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     return BeautyPage(
       title: s['reviews'],
       subtitle: widget.specialist?.name,
-      pills: BeautyPills(
+      pills: BizPills(
         labels: [s['published'], s['moderation']],
         selected: _published ? 0 : 1,
         onSelected: (i) => setState(() => _published = i == 0),
@@ -74,7 +74,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                 Text('★' * ReviewSummaries.average(reviews).round(), style: const TextStyle(fontSize: 18)),
               ]),
             for (final r in reviews)
-              BeautyCard(
+              BizCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(

@@ -98,8 +98,8 @@ class BeautyHomeTab extends StatelessWidget {
                       ),
                     ]),
                   ]),
-                  if (salon.suspended) ...[gap(), BeautyNote(s['suspended'], warning: true)],
-                  if (data.visits.truncated) ...[gap(), BeautyNote(s['truncated'], warning: true)],
+                  if (salon.suspended) ...[gap(), BizNote(s['suspended'], warning: true)],
+                  if (data.visits.truncated) ...[gap(), BizNote(s['truncated'], warning: true)],
                   SectionTitle(s['today']),
                   gap(),
                   MetricRow([
@@ -158,7 +158,7 @@ class _Quick extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => BeautyCard(
+  Widget build(BuildContext context) => BizCard(
         padding: EdgeInsets.zero,
         child: InkWell(
           onTap: onTap,

@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
 import 'biz_colors.dart';
+import 'biz_kit.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart' show eventActionLabel;
 import 'strings.dart';
@@ -247,34 +248,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
     final colors = ZangarColors.of(context);
     final kind = _kind(n);
     String p2(int v) => v.toString().padLeft(2, '0');
-    return Material(
+    return BizCard(
       key: Key('notification-${n.id}'),
-      color: kind.cardBg ?? colors.card,
-      borderRadius: BorderRadius.circular(18),
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.05),
+      padding: EdgeInsets.zero,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
         onTap: () => _open(n),
         child: Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: const EdgeInsets.all(13),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: kind.medallionBg, borderRadius: BorderRadius.circular(999)),
-                child: Icon(kind.icon, color: kind.iconColor, size: 24),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: kind.medallionBg, borderRadius: BorderRadius.circular(14)),
+                child: Icon(kind.icon, color: kind.iconColor, size: 22),
               ),
               const SizedBox(width: ZSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(_title(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(_subtitle(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: colors.ink)),
+                    Text(_subtitle(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
                   ],
                 ),
               ),
@@ -331,16 +328,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
         title: Text(s['notificationsTitle']),
         bottom: _filtersBar(s),
         bottomHeight: 48,
-        actions: [
-          IconButton(
-            key: const Key('notifications-mark-all'),
-            tooltip: s['ntfMarkAllRead'],
-            onPressed: _feed == null ? null : _markAll,
-            icon: const Icon(Icons.done_all),
-          ),
-        ],
       ),
-      body: _failed
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+          child: FilledButton.tonal(
+            key: const Key('notifications-mark-all'),
+            onPressed: _feed == null ? null : _markAll,
+            child: Text(s['ntfMarkAllRead'], textAlign: TextAlign.center),
+          ),
+        ),
+        Expanded(child: _list(s, feed, filtered, sections)),
+      ]),
+    );
+  }
+
+  Widget _list(Strings s, Object? feed, List<FeedItem> filtered, List<(String, List<FeedItem>)> sections) => _failed
+
           ? ZErrorState(key: const Key('notifications-failed'), title: s['notificationsFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
           : feed == null
               ? ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))])
@@ -365,7 +369,5 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
                           ],
                         ],
                       ),
-                    ),
-    );
-  }
+                    );
 }

@@ -13,13 +13,7 @@ abstract interface class WorkspaceStore {
   Future<void> delete(String key);
 }
 
-enum WorkspaceStatus {
-  loading,
-  ready,
-
-  /// No confirmed membership and at least one domain did not answer: offer a retry instead of guessing.
-  unavailable,
-}
+enum WorkspaceStatus { loading, ready }
 
 class Workspace {
   const Workspace(this.domain, this.name);
@@ -30,7 +24,11 @@ class Workspace {
 /// Which domain is open. The first module is the default one: it is opened when the user belongs to none of them
 /// (its own onboarding handles newcomers), exactly as an app with a single domain behaves.
 class WorkspaceController extends ChangeNotifier {
-  WorkspaceController({required this.modules, required this.store}) : assert(modules.isNotEmpty);
+  WorkspaceController({required this.modules, required this.store, this.grace = const Duration(seconds: 3)})
+      : assert(modules.isNotEmpty);
+
+  /// How long the other domains are waited for once one has answered.
+  final Duration grace;
 
   static const storeKey = 'zangar.workspace';
 
@@ -43,8 +41,12 @@ class WorkspaceController extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
   WorkspaceDomain? _wanted;
+  bool _unchecked = false;
 
   WorkspaceStatus get status => _status;
+
+  /// The default domain said "not a member", no membership is confirmed and another domain did not answer.
+  bool get unchecked => _unchecked;
 
   WorkspaceModule get current => modules.firstWhere((m) => m.domain == _selected, orElse: () => modules.first);
 
@@ -60,6 +62,7 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> load() async {
     final generation = ++_generation;
     if (modules.length == 1) return _open(modules.first.domain, {});
+    _unchecked = false;
     final remembered = await _read();
     if (generation != _generation) return;
     if (remembered.choice != null && remembered.members.containsKey(remembered.choice)) {
@@ -75,18 +78,45 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> refresh() async {
     if (modules.length == 1) return;
     final generation = ++_generation;
-    if (_status == WorkspaceStatus.unavailable) {
-      _status = WorkspaceStatus.loading;
-      _notify();
-    }
     final remembered = await _read();
     if (generation != _generation) return;
     await _check(generation, remembered);
   }
 
+  /// One domain's outage never blocks another: after the first answer the rest get [grace], then they count as
+  /// unanswered and are applied again when they do answer.
   Future<void> _check(int generation, ({WorkspaceDomain? choice, Map<WorkspaceDomain, String?> members}) remembered) async {
-    final results = await Future.wait([for (final m in modules) m.probe.check()]);
+    final results = List<MembershipResult>.filled(modules.length, MembershipResult.unknown);
+    var pending = modules.length;
+    final settled = Completer<void>();
+    Timer? timer;
+    void settle() {
+      if (!settled.isCompleted) settled.complete();
+    }
+
+    final all = Future.wait([
+      for (var i = 0; i < modules.length; i++)
+        modules[i].probe.check().catchError((Object _) => MembershipResult.unknown).then((result) {
+          results[i] = result;
+          if (--pending == 0) {
+            settle();
+          } else if (!settled.isCompleted) {
+            timer ??= Timer(grace, settle);
+          }
+        }),
+    ]);
+    await settled.future;
+    timer?.cancel();
     if (generation != _generation) return;
+    final partial = pending > 0;
+    await _apply(results, remembered);
+    if (!partial) return;
+    await all;
+    if (generation != _generation) return;
+    await _apply(results, remembered);
+  }
+
+  Future<void> _apply(List<MembershipResult> results, ({WorkspaceDomain? choice, Map<WorkspaceDomain, String?> members}) remembered) async {
     final members = <WorkspaceDomain, String?>{};
     var unanswered = false;
     for (var i = 0; i < modules.length; i++) {
@@ -101,14 +131,8 @@ class WorkspaceController extends ChangeNotifier {
           break;
       }
     }
-    // The default domain may still be the user's when it did not answer; a definite "no" plus silence elsewhere may not.
-    if (members.isEmpty && unanswered && results.first.membership == Membership.notMember) {
-      _selected = null;
-      _members = {};
-      _status = WorkspaceStatus.unavailable;
-      _notify();
-      return;
-    }
+    // Not in the default domain and silence elsewhere: its own screens still open, with a way to check again.
+    _unchecked = members.isEmpty && unanswered && results.first.membership == Membership.notMember;
     final choice = members.containsKey(_wanted) ? _wanted : _selected ?? remembered.choice;
     if (members.containsKey(_wanted)) _wanted = null;
     final selected = members.containsKey(choice)
@@ -141,6 +165,7 @@ class WorkspaceController extends ChangeNotifier {
     _selected = null;
     _wanted = null;
     _members = {};
+    _unchecked = false;
     _status = WorkspaceStatus.loading;
     _notify();
     try {

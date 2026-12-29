@@ -23,6 +23,12 @@ class FakeProbe implements MembershipProbe {
   Future<MembershipResult> check() async => result;
 }
 
+class HangingProbe implements MembershipProbe {
+  final answer = Completer<MembershipResult>();
+  @override
+  Future<MembershipResult> check() => answer.future;
+}
+
 const member = MembershipResult(Membership.member, name: 'Salon');
 
 WorkspaceModule module(WorkspaceDomain domain, MembershipProbe probe) =>
@@ -143,15 +149,69 @@ void main() {
     expect(c.current.domain, WorkspaceDomain.homeServices);
   });
 
-  test('not in the default domain and no answer elsewhere asks to retry', () async {
+  test('not in the default domain and no answer elsewhere opens it and allows a retry', () async {
     home.result = MembershipResult.notMember;
     beauty.result = MembershipResult.unknown;
     final c = controller();
     await c.load();
-    expect(c.status, WorkspaceStatus.unavailable);
+    expect(c.status, WorkspaceStatus.ready);
+    expect(c.current.domain, WorkspaceDomain.homeServices);
+    expect(c.unchecked, isTrue);
     beauty.result = member;
     await c.refresh();
     expect(c.current.domain, WorkspaceDomain.beauty);
+    expect(c.unchecked, isFalse);
+  });
+
+  test('a domain that hangs does not hold back the other, and is applied when it answers', () async {
+    for (final hanging in WorkspaceDomain.values) {
+      store.values.clear();
+      final slow = HangingProbe();
+      final other = FakeProbe(member);
+      final c = WorkspaceController(modules: [
+        module(WorkspaceDomain.homeServices, hanging == WorkspaceDomain.homeServices ? slow : other),
+        module(WorkspaceDomain.beauty, hanging == WorkspaceDomain.beauty ? slow : other),
+      ], store: store, grace: Duration.zero);
+      final loading = c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(c.status, WorkspaceStatus.ready, reason: '$hanging hangs');
+      expect(c.current.domain, isNot(hanging));
+      final open = c.current.domain;
+      slow.answer.complete(member);
+      await loading;
+      expect(c.canSwitch, isTrue);
+      expect(c.current.domain, open, reason: 'a late answer does not move the user');
+    }
+  });
+
+  test('a late membership opens when the default domain refused', () async {
+    home.result = MembershipResult.notMember;
+    final slow = HangingProbe();
+    final c = WorkspaceController(
+        modules: [module(WorkspaceDomain.homeServices, home), module(WorkspaceDomain.beauty, slow)], store: store, grace: Duration.zero);
+    final loading = c.load();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(c.unchecked, isTrue);
+    expect(c.current.domain, WorkspaceDomain.homeServices);
+    slow.answer.complete(member);
+    await loading;
+    expect(c.current.domain, WorkspaceDomain.beauty);
+    expect(c.unchecked, isFalse);
+  });
+
+  testWidgets('the default workspace stays usable under the retry banner', (t) async {
+    home.result = MembershipResult.notMember;
+    beauty.result = MembershipResult.unknown;
+    final c = controller();
+    await t.pumpWidget(MaterialApp(home: WorkspaceHost(controller: c, onSignOut: () {})));
+    await t.pumpAndSettle();
+    expect(find.text('open home_services'), findsOneWidget);
+    expect(find.byKey(const Key('workspace-unavailable')), findsOneWidget);
+    beauty.result = member;
+    await t.tap(find.byKey(const Key('workspace-retry')));
+    await t.pumpAndSettle();
+    expect(find.text('open beauty'), findsOneWidget);
+    expect(find.byKey(const Key('workspace-unavailable')), findsNothing);
   });
 
   test('an unanswered default domain stays open', () async {

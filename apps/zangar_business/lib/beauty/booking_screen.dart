@@ -60,11 +60,11 @@ class _BookingScreenState extends State<BookingScreen> {
     final t = Theme.of(context).textTheme;
     final muted = ZangarColors.of(context).muted;
     return BeautyList(children: [
-      BeautyCard(
+      BizCard(
         padding: const EdgeInsets.all(ZSpace.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            BeautyChip(s['s_${v.status}'], statusColors(context, v.status)),
+            BizChip(s['s_${v.status}'], statusColors(context, v.status)),
             Expanded(
               child: Text('${day(context, v.start)} · ${clock(v.start)}',
                   textAlign: TextAlign.end, style: t.bodySmall?.copyWith(color: muted)),
@@ -83,26 +83,26 @@ class _BookingScreenState extends State<BookingScreen> {
           _Person(v),
         ]),
       ),
-      BeautyRows(children: [
+      BizRows(children: [
         for (final item in v.items)
-          BeautyRow(
+          BizRow(
             icon: Icons.content_cut,
             title: item.title,
             subtitle: '${item.minutes} ${s['min']}${item.buffer > 0 ? ' + ${item.buffer} ${s['min']} ${s['buffer']}' : ''}',
             trailing: Text(visitPrice(s, item.priceFrom, item.price), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           ),
       ]),
-      if (v.cancelReason != null) BeautyNote('${s['clientReason']}: ${v.cancelReason}'),
+      if (v.cancelReason != null) BizNote('${s['clientReason']}: ${v.cancelReason}'),
       if (data.payment != null) BookingPayment(api: widget.api, visit: v, payment: data.payment!, changed: _changed),
       if (data.review != null)
-        BeautyRows(children: [
-          BeautyRow(
+        BizRows(children: [
+          BizRow(
             icon: Icons.star_outline,
             title: '${s['review']}: ${'★' * data.review!.rating}',
             subtitle: data.review!.comment,
           ),
         ]),
-      if (v.status == 'pending') BeautyNote(s['confirmAssigns']),
+      if (v.status == 'pending') BizNote(s['confirmAssigns']),
       BookingActions(api: widget.api, visit: v, changed: _changed),
       if (bookingSteps.contains(v.status)) ...[SectionTitle(s['progress']), BookingProgress(v.status)],
     ]);

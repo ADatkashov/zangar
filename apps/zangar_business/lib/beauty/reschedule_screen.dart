@@ -59,7 +59,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, 0),
-          child: BeautyCard(
+          child: BizCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s['now'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
               Text('${day(context, v.start)} · ${clock(v.start)}–${clock(v.end)}',
@@ -97,7 +97,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
                     _slot = null;
                   }),
                 ),
-                if (v.status == 'accepted') BeautyNote(s['reacceptNote']),
+                if (v.status == 'accepted') BizNote(s['reacceptNote']),
               ]);
             },
           ),

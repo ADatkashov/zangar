@@ -30,7 +30,7 @@ class MoreTab extends StatelessWidget {
     final s = BeautyStrings.of(context);
     void open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
     Widget menu(String key, String title, String note, IconData icon, Widget screen) =>
-        BeautyRow(key: Key('more-$key'), icon: icon, title: s[title], subtitle: s[note], onTap: () => open(screen));
+        BizRow(key: Key('more-$key'), icon: icon, title: s[title], subtitle: s[note], onTap: () => open(screen));
     return BeautyPage(
       title: s['navProfile'],
       actions: actions,
@@ -38,7 +38,7 @@ class MoreTab extends StatelessWidget {
         // A salon that fails to load still leaves the menu and sign-out usable.
         _SalonCard(api: api),
         SectionTitle(s['manage']),
-        BeautyRows(children: [
+        BizRows(children: [
           menu('services', 'services', 'mServices', Icons.grid_view_outlined, ServicesScreen(api: api, media: media)),
           menu('salon', 'salon', 'mSalon', Icons.storefront_outlined, SalonScreen(api: api, media: media)),
           menu('hours', 'hours', 'mHours', Icons.schedule, HoursScreen(api: api)),
@@ -71,8 +71,8 @@ class _SalonCardState extends State<_SalonCard> {
         builder: (context, snapshot) {
           final salon = snapshot.data;
           if (salon == null) return const SizedBox.shrink();
-          return BeautyRows(children: [
-            BeautyRow(
+          return BizRows(children: [
+            BizRow(
               initial: salon.name.characters.firstOrNull,
               imageUrl: salon.logoUrl,
               title: salon.name,

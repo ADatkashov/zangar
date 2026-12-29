@@ -41,7 +41,7 @@ class FinanceScreen extends StatelessWidget {
             Metric(label: s['unpaid'], value: money(report.unpaidValue), note: '${s['records']}: ${report.unpaidVisits}'),
           ]),
         if (stats.byMethod.isNotEmpty)
-          BeautyCard(
+          BizCard(
             child: Column(children: [
               for (final MapEntry(key: method, value: sum) in stats.byMethod.entries)
                 Row(children: [Expanded(child: Text(s['m_$method'])), Text(money(sum), style: Theme.of(context).textTheme.titleSmall)]),
@@ -56,9 +56,9 @@ class FinanceScreen extends StatelessWidget {
         if (stats.payments.isEmpty)
           SizedBox(height: 200, child: ZEmptyState(title: s['noPayments']))
         else
-          BeautyRows(children: [
+          BizRows(children: [
             for (final v in stats.payments)
-              BeautyRow(
+              BizRow(
                 key: Key('payment-${v.id}'),
                 icon: Icons.payments_outlined,
                 title: v.fullTitle,
@@ -67,14 +67,14 @@ class FinanceScreen extends StatelessWidget {
                   if (v.paymentMethod != null) s['m_${v.paymentMethod}'],
                   MaterialLocalizations.of(context).formatShortMonthDay(v.start),
                 ].join(' · '),
-                trailing: BeautyChip(s['p_${v.paymentStatus}'], statusColors(context, v.paymentStatus)),
+                trailing: BizChip(s['p_${v.paymentStatus}'], statusColors(context, v.paymentStatus)),
                 onTap: () async {
                   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: api, id: v.id)));
                   await reload();
                 },
               ),
           ]),
-        BeautyNote(s['directNote']),
+        BizNote(s['directNote']),
       ],
     );
   }

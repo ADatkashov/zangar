@@ -139,7 +139,7 @@ class _ServiceFormState extends State<ServiceForm> {
                 Expanded(child: field('duration', s['duration'], d.minutes, number: true, min: 5, most: _maxMinutes)),
               ]),
               field('buffer', s['bufferAfter'], d.buffer, number: true, most: _maxBuffer),
-              if (d.translationsUnknown) ...[BeautyNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
+              if (d.translationsUnknown) ...[BizNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
               ExpansionTile(
                 key: const Key('translations'),
                 title: Text(s['translations']),
