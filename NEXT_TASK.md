@@ -1,5 +1,12 @@
 # Next task
 
+## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
+
+Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.
+In the branch: ADR-024, table ownership of 144 tables with its test, performance audit. Not yet in the branch: partitioning
+(Home Services V86, Beauty V13), `platform/db-routing`, backup/restore drill. Nothing deployed, no infrastructure changed.
+Next action: finish stage 1 on this branch, then stage 2 (audit findings of high severity, security first).
+
 ## Feature flags platform service (2026-12-28, branch `feat/feature-flags-platform`)
 
 `services/feature-flags` graduated from CI fixture to production platform service (ADR-023,
