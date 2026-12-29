@@ -54,8 +54,8 @@ through the gate. Engaging, releasing, limit changes and confirmations are writt
 Control audit trail. This switch is separate from the AI settings' own emergency stop, which only restricts AI actions.
 
 ## Limits of this stage
-- The gate runs at launch and resume. A campaign already running is not paused when a limit is later lowered, is exhausted by
-  recorded spend, when a new month starts without a limit, or when `marketing.ads_paid` is switched off. Alerts show the first
-  three; use pause or the emergency stop.
+- The gate runs at launch and resume. When the campaign scheduler is enabled it also pauses a running paid campaign that no
+  longer passes the gate (limit lowered or used up, new month without a limit, flag off). The scheduler is off by default;
+  without it use pause or the emergency stop.
 - The daily budget of a campaign is stored but not enforced.
 - No provider import: the recorded spend is only as complete as what operators enter.

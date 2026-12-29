@@ -1,6 +1,7 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -147,6 +148,12 @@ public class CampaignRepository {
     public List<UUID> ended() {
         return jdbc.sql("SELECT id FROM mkt_campaign WHERE status IN ('ACTIVE', 'PAUSED') AND ends_at IS NOT NULL AND ends_at <= now() ORDER BY ends_at LIMIT 50")
                 .query(UUID.class).list();
+    }
+
+    public List<Due> activeUnder(Collection<String> channels) {
+        return jdbc.sql("SELECT id, channel FROM mkt_campaign WHERE status = 'ACTIVE' AND channel IN (:c) ORDER BY id")
+                .param("c", channels)
+                .query((rs, n) -> new Due(rs.getObject(1, UUID.class), rs.getString(2))).list();
     }
 
     public List<UUID> activePush() {
