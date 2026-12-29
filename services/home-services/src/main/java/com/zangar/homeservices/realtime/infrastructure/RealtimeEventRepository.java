@@ -17,7 +17,8 @@ public class RealtimeEventRepository {
     private static final String SELECT = """
             SELECT id, tx::text AS tx, topic, action, booking_id, target_id, client_subject, partner_id, specialist_id,
                    former_specialist_id, direct_subject, direct_apps, control_permission, created_at
-            FROM realtime_event WHERE tx >= CAST(:from AS xid8)""";
+            FROM realtime_event WHERE tx >= CAST(:from AS xid8)
+            AND tx < pg_snapshot_xmax(pg_current_snapshot())""";
 
     private final JdbcClient jdbc;
 

@@ -407,8 +407,8 @@ DELETE /api/v1/me/profile/avatar primary
 GET /api/v1/me/profile primary
 PUT /api/v1/me/profile primary
 PUT /api/v1/me/profile/city primary
-GET /api/v1/control/realtime/events refuse
-GET /api/v1/realtime/events refuse
+GET /api/v1/control/realtime/events primary
+GET /api/v1/realtime/events primary
 GET /api/v1/partner/booking-requests/{id}/review company
 POST /api/v1/partner/reviews/{id}/complaints company
 GET /api/v1/me/reviews fan

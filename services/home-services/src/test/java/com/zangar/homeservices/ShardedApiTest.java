@@ -10,6 +10,9 @@ import com.zangar.dbrouting.admin.ShardConnector;
 import com.zangar.dbrouting.rebalance.CityMigrator;
 import com.zangar.dbrouting.rebalance.TablePlan;
 import com.zangar.dbrouting.registry.CityIds;
+import com.zangar.homeservices.realtime.application.RealtimeDispatcher;
+import com.zangar.homeservices.realtime.application.RealtimeSessions;
+import com.zangar.homeservices.realtime.application.SignalSink;
 import com.zangar.homeservices.shared.ReadCopySync;
 import com.zangar.homeservices.shared.ShardRules;
 import java.time.Duration;
@@ -27,6 +30,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -58,6 +62,9 @@ class ShardedApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ReadCopySync sync;
+    @Autowired RealtimeSessions sessions;
+    @Autowired RealtimeDispatcher dispatcher;
+    @MockitoBean SignalSink signals;
     @Autowired RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     private final JdbcTemplate first = CLUSTER.sql;
@@ -99,6 +106,9 @@ class ShardedApiTest {
         publish();
         drain();
 
+        String cursor = json(ok(get("/api/v1/realtime/events").with(client(consumer)))).get("cursor").asString();
+        assertThat(cursor).contains("_");
+
         // New orders of the moved city are written on the new shard, the others stay.
         String fresh = json(ok(book(moving.service(), consumer))).get("id").asString();
         assertThat(count(second, fresh)).isOne();
@@ -126,13 +136,33 @@ class ShardedApiTest {
         assertThat(ids(rest.get("items"))).containsExactly(old);
         assertThat(rest.get("nextCursor").isNull()).isTrue();
 
+        // The reconnecting client gets what happened on both shards, and the socket feed reads both.
+        JsonNode replay = json(ok(get("/api/v1/realtime/events?cursor=" + cursor).with(client(consumer))));
+        assertThat(replay.get("reset").asBoolean()).isFalse();
+        assertThat(replay.get("events").toString()).contains(fresh, kept);
+        sessions.open("socket", () -> { });
+        sessions.authenticate("socket", new org.springframework.security.oauth2.server.resource.authentication
+                .JwtAuthenticationToken(org.springframework.security.oauth2.jwt.Jwt.withTokenValue("t")
+                        .header("alg", "none").subject(consumer).claim("azp", "zangar-client")
+                        .expiresAt(Instant.now().plusSeconds(600)).build(),
+                List.of(new SimpleGrantedAuthority("ROLE_consumer"))));
+        sessions.subscribed("socket");
+        dispatcher.begin();
+        String live = json(ok(book(moving.service(), consumer))).get("id").asString();
+        String liveHome = json(ok(book(staying.service(), consumer))).get("id").asString();
+        dispatcher.dispatch();
+        org.mockito.Mockito.verify(signals, org.mockito.Mockito.atLeast(2)).send(org.mockito.ArgumentMatchers.eq("socket"),
+                org.mockito.ArgumentMatchers.eq(consumer), org.mockito.ArgumentMatchers.argThat(
+                        signal -> signal.toString().contains(live) || signal.toString().contains(liveHome)));
+        sessions.remove("socket");
+
         // Control sees every city once.
         JsonNode control = json(ok(get("/api/v1/control/booking-requests").with(BookingApiTest.control())));
-        assertThat(ids(control)).containsExactly(kept, fresh, home, old);
+        assertThat(ids(control)).containsExactly(liveHome, live, kept, fresh, home, old);
         JsonNode orders = json(ok(get("/api/v1/control/orders?size=3&page=2").with(BookingApiTest.control())));
-        assertThat(orders.get("total").asInt()).isEqualTo(4);
-        assertThat(orders.get("summary").get("all").asInt()).isEqualTo(4);
-        assertThat(ids(orders.get("items"))).containsExactly(old);
+        assertThat(orders.get("total").asInt()).isEqualTo(6);
+        assertThat(orders.get("summary").get("all").asInt()).isEqualTo(6);
+        assertThat(ids(orders.get("items"))).containsExactly(fresh, home, old);
         assertThat(json(ok(get("/api/v1/control/booking-requests/" + fresh + "/events")
                 .with(BookingApiTest.control()))).size()).isPositive();
         long buckets = 0;
@@ -140,7 +170,7 @@ class ShardedApiTest {
                 .get("buckets")) {
             buckets += bucket.get("orders").asLong();
         }
-        assertThat(buckets).isEqualTo(4);
+        assertThat(buckets).isEqualTo(6);
         for (String path : List.of("disputes", "dispute-cases", "services", "specialists",
                 "specialist-requests", "specialist-services", "reviews", "review-complaints", "payments",
                 "payments/payouts", "payments/totals", "finance/payments", "finance/payment-returns",
@@ -155,7 +185,7 @@ class ShardedApiTest {
         String partner = second.queryForObject("SELECT partner_id::text FROM partner_member WHERE subject = ?",
                 String.class, moving.business());
         assertThat(ids(json(ok(get("/api/v1/control/order-history?partnerId=" + partner)
-                .with(BookingApiTest.control()))).get("items"))).containsExactlyInAnyOrder(old, fresh);
+                .with(BookingApiTest.control()))).get("items"))).containsExactlyInAnyOrder(old, fresh, live);
 
         // Company and person data is written on the primary, and the copy follows.
         ok(profile(consumer, "Dana"));
@@ -170,7 +200,7 @@ class ShardedApiTest {
         migrator.reverse(moved.migrationId(), plan);
         publish();
         assertThat(ids(json(ok(get("/api/v1/booking-requests").with(client(consumer))))))
-                .containsExactly(kept, fresh, home, old);
+                .containsExactly(liveHome, live, kept, fresh, home, old);
         ok(book(moving.service(), consumer));
     }
 

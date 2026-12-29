@@ -40,6 +40,12 @@ public class Shards {
         return several() ? router().shardCodes() : java.util.Collections.singletonList(null);
     }
 
+    /** The shard this thread works on; only while {@link #several()}. */
+    public String current() {
+        return router().boundShard().orElseThrow(
+                () -> new RoutingException.RouteContextViolation("no shard is bound to this thread"));
+    }
+
     public String primary() {
         return router().primaryShard();
     }

@@ -214,8 +214,14 @@ public final class DomainRouting implements AutoCloseable {
 
     /** A connection outside the pool (LISTEN). The caller closes it. */
     public Connection dedicatedConnection() throws SQLException {
+        return dedicatedConnection(null);
+    }
+
+    /** The same for a named shard; without a name, the only shard, or the primary of several. */
+    public Connection dedicatedConnection(String shardCode) throws SQLException {
         try {
-            RegistrySnapshot.PhysicalShard shard = shard();
+            RegistrySnapshot.PhysicalShard shard = shardCode != null ? readable(named(registry.snapshot(), shardCode))
+                    : sharded() ? readable(named(registry.snapshot(), primaryShard)) : shard();
             Connection connection = DriverManager.getConnection(shard.jdbcUrl(), secrets.resolve(shard.usernameRef()),
                     secrets.resolve(shard.passwordRef()));
             try {

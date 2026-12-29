@@ -26,7 +26,6 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration(proxyBeanMethods = false)
 public class ShardInterceptor implements WebMvcConfigurer, HandlerInterceptor {
     private static final String OWN_PACKAGE = "com.zangar.homeservices";
-    private static final String DEFAULT_CITY = "almaty";
 
     private final Shards shards;
     private final ShardEntities entities;
@@ -98,7 +97,7 @@ public class ShardInterceptor implements WebMvcConfigurer, HandlerInterceptor {
 
     private static String city(HttpServletRequest request) {
         String city = request.getParameter("city");
-        return city == null || city.isBlank() ? DEFAULT_CITY : city;
+        return city == null || city.isBlank() ? Defaults.CITY : city;
     }
 
     private static String pathVariable(HttpServletRequest request, String name) {
