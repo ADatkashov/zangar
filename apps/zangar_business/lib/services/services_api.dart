@@ -91,9 +91,16 @@ class ServiceCategory {
   String title(String lang) => switch (lang) { 'kk' => titleKk, 'en' => titleEn, _ => titleRu };
 }
 
+/// An active city of the server's directory (`CityListItem` in the Home Services contract).
+class CityOption {
+  const CityOption(this.slug, this.name);
+  final String slug;
+  final String name;
+}
+
 /// What the owner types in the form. Rating, reviews and city are never sent for an edit.
 class OfferInput {
-  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId, this.serviceType = ServiceType.home, this.visitFee = 0});
+  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId, this.serviceType = ServiceType.home, this.visitFee = 0, this.city});
   final String title;
   final String summary;
   final int priceFrom;
@@ -105,6 +112,9 @@ class OfferInput {
   final String? categoryId;
   final ServiceType serviceType;
   final int visitFee;
+
+  /// City slug the owner picked for a new service, needed only when the company profile names none.
+  final String? city;
 }
 
 class ServicesApiException implements Exception {
@@ -117,6 +127,12 @@ class ServicesApiException implements Exception {
   bool get scheduleLocked => status == 409 && code == 'schedule_locked';
   bool get invalidHours => status == 422 && code == 'invalid_hours';
   bool get notFound => status == 404;
+
+  /// A new service has no city to go to; [HttpServicesApi.create] raises it before anything is sent.
+  bool get cityRequired => status == 422 && code == 'city_required';
+
+  /// The server's city directory does not know the city, or it is switched off.
+  bool get invalidCity => status == 422 && code == 'invalid_city';
 
   /// An archived offer cannot be edited or activated until it is restored.
   bool get serviceArchived => status == 409 && code == 'service_archived';
@@ -161,6 +177,12 @@ abstract class ServicesApi {
 
   /// Active catalog categories; empty when the server has none or cannot answer.
   Future<List<ServiceCategory>> categories();
+
+  /// City slug of the company profile; null when the profile names none or cannot be read.
+  Future<String?> listingCity();
+
+  /// Active cities of the server's directory, named in [lang] (ru|kk|en).
+  Future<List<CityOption>> cities(String lang);
   Future<OfferService> create(OfferInput input);
   Future<OfferService> update(String id, OfferInput input);
   Future<OfferService> setActive(String id, {required bool active});
@@ -197,14 +219,10 @@ abstract class ServicesApi {
 
 /// Partner part of the Home Services contract (`/api/v1/partner/services`). The tenant is resolved by the server from the token.
 class HttpServicesApi implements ServicesApi {
-  HttpServicesApi({required this.baseUrl, required this.send, this.companyCity, this.city = defaultCity, this.timeout = AppConfig.requestTimeout});
-
-  /// The launch city, used only while the company profile names none.
-  static const defaultCity = 'almaty';
+  HttpServicesApi({required this.baseUrl, required this.send, this.companyCity, this.timeout = AppConfig.requestTimeout});
 
   final String baseUrl;
   final AuthorizedSend send;
-  final String city;
 
   /// City slug of the company profile: a new service is listed in the company's own city.
   final Future<String?> Function()? companyCity;
@@ -289,19 +307,27 @@ class HttpServicesApi implements ServicesApi {
     ];
   }
 
-  Future<String> _listingCity() async {
+  @override
+  Future<String?> listingCity() async {
     try {
       final slug = (await companyCity?.call())?.trim();
-      return slug == null || slug.isEmpty ? city : slug;
+      return slug == null || slug.isEmpty ? null : slug;
     } catch (_) {
-      return city; // the profile is unreadable: creating the service must not depend on it
+      return null; // the profile is unreadable: the owner is asked, no city is assumed
     }
   }
 
   @override
+  Future<List<CityOption>> cities(String lang) async {
+    final body = await _json(() => _req('GET', '/api/v1/me/geo/cities?lang=$lang'));
+    return [for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>()) CityOption(j['slug'] as String, j['name'] as String)];
+  }
+
+  @override
   Future<OfferService> create(OfferInput input) async {
-    final listingCity = await _listingCity();
-    final body = await _json(() => _req('POST', '/api/v1/partner/services', {..._body(input), 'city': listingCity}));
+    final city = input.city ?? await listingCity();
+    if (city == null) throw const ServicesApiException(422, 'city_required');
+    final body = await _json(() => _req('POST', '/api/v1/partner/services', {..._body(input), 'city': city}));
     return _service(body as Map<String, dynamic>);
   }
 

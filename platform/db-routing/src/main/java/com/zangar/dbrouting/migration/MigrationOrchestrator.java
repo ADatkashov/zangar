@@ -30,7 +30,8 @@ public final class MigrationOrchestrator {
     private record Part(String historyTable, String location) { }
 
     public MigrationOrchestrator(Map<String, String> domainLocations) {
-        this("classpath:db/migration/platform", "classpath:db/migration/shared-infrastructure", domainLocations);
+        this("classpath:zangar-routing/db/migration/platform",
+                "classpath:zangar-routing/db/migration/shared-infrastructure", domainLocations);
     }
 
     public MigrationOrchestrator(String platformLocation, String sharedLocation,

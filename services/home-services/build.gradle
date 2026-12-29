@@ -33,5 +33,9 @@ dependencies {
     testImplementation 'org.flywaydb:flyway-core'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
-tasks.named('test') { useJUnitPlatform() }
+// The default heap (a quarter of the machine) runs out on small hosts: many cached Spring contexts live in one JVM.
+tasks.named('test') {
+    useJUnitPlatform()
+    maxHeapSize = '2g'
+}
 tasks.named('bootJar') { archiveFileName = 'service.jar' }

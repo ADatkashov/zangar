@@ -96,7 +96,7 @@ class HomeServicesRouter {
         ? SecuritySection(key: const Key('section-security'), api: shell.accountSecurity!)
         : const SizedBox.shrink(),
     // Platform-wide, so the shell builds it itself for every direction.
-    ControlSection.flags => const SizedBox.shrink(),
+    ControlSection.flags || ControlSection.infrastructure => const SizedBox.shrink(),
     ControlSection.clients => ClientsScreen(
       key: const Key('section-clients'),
       api: shell.catalog!,

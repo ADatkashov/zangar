@@ -1207,7 +1207,7 @@ paths:
         content: {application/json: {schema: {$ref: '#/components/schemas/CreateService'}}}
       responses:
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
-        '422': {description: invalid_hours}
+        '422': {description: invalid_city (the city must exist in the directory and be active) | invalid_category | invalid_hours}
   /api/v1/partner/services/{id}:
     put:
       operationId: updatePartnerService

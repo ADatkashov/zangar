@@ -172,7 +172,8 @@ public class DisputeRepository {
     public boolean attachDisputePhotos(UUID disputeId, UUID messageId, String ownerOrNull, List<UUID> ids) {
         if (ids.isEmpty()) return true;
         String ownerCheck = ownerOrNull == null ? "TRUE" : "owner_subject = :o";
-        var q = jdbc.sql("UPDATE thread_photo SET dispute_message_id = :m WHERE dispute_id = :d AND dispute_message_id IS NULL AND status = 'uploaded' AND " + ownerCheck + " AND id IN (:ids)")
+        var q = jdbc.sql("UPDATE thread_photo SET dispute_message_id = :m WHERE dispute_id = :d AND dispute_message_id IS NULL AND status = 'uploaded' AND " + ownerCheck + " AND id IN (:ids)"
+                + " AND EXISTS (SELECT 1 FROM dispute_message WHERE id = :m AND dispute_id = :d)")
                 .param("m", messageId).param("d", disputeId).param("ids", ids);
         if (ownerOrNull != null) q.param("o", ownerOrNull);
         return q.update() == ids.size();

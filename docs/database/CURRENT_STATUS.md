@@ -15,4 +15,12 @@
 PostgreSQL 17 (`CityKeyMigrationTest`). Не развёрнуто; отчёт по данным DEV не выполнялся. Подробности:
 [DOMAIN_OWNERSHIP.md](DOMAIN_OWNERSHIP.md), раздел «Ключ города».
 
+Этап 4 (FK через границы): Home Services V90 и Beauty V23 проверены обновлением заполненных баз V89/V22 на
+PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстановление ограничений. Не развёрнуто. Подробности:
+[CROSS_SHARD_TRANSACTIONS.md](CROSS_SHARD_TRANSACTIONS.md).
+
+Этап 5, первая часть (реестр шардов и его владелец `services/feature-flags`, `SHARD_REGISTRY.md`): в ветке, проверено на
+локальных PostgreSQL (28 тестов сервиса, 44 библиотеки, DR-репетиция). Данных в реестре нет, глобальные сущности не
+перенесены, сервисы к маршрутизатору не подключены.
+
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.
