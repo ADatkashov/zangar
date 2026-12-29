@@ -1,5 +1,8 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.appointment.domain.UpcomingVisit;
+import com.zangar.beauty.appointment.domain.Interval;
+import java.time.OffsetDateTime;
 import com.zangar.beauty.appointment.domain.WorkingDay;
 import java.sql.Time;
 import java.time.LocalDateTime;
@@ -40,6 +43,23 @@ public class CommitmentRepository {
     }
 
     private static final int MAX_LISTED = 10;
+
+    /** Live bookings of the salon that have not started yet, soonest first. */
+    public List<UpcomingVisit> upcoming(UUID partnerId, Instant now) {
+        return jdbc.sql("""
+                        SELECT appointment_number, specialist_id, slot_start, slot_end FROM appointment_request
+                        WHERE partner_id = :partner AND slot_start > :now
+                          AND status IN ('pending','confirmed','assigned','accepted','in_progress')
+                        ORDER BY slot_start, id
+                        """)
+                .param("partner", partnerId)
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .query((rs, i) -> new UpcomingVisit("BK-" + rs.getLong("appointment_number"),
+                        rs.getObject("specialist_id", UUID.class),
+                        new Interval(rs.getObject("slot_start", OffsetDateTime.class).toInstant(),
+                                rs.getObject("slot_end", OffsetDateTime.class).toInstant())))
+                .list();
+    }
 
     /**
      * Numbers of upcoming live bookings that fit today's weekly hours but would not fit {@code days}, soonest first.

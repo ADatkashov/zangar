@@ -142,3 +142,16 @@ BEGIN
   END IF;
 END
 $$;
+DO $$
+DECLARE
+  app name := current_setting('zangar.runtime_role');
+  target regclass;
+BEGIN
+  FOREACH target IN ARRAY ARRAY['specialist_schedule'::regclass, 'specialist_break'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT,UPDATE,DELETE') OR
+       has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+END
+$$;

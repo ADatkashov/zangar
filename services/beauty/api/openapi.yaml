@@ -3676,6 +3676,75 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/partner/specialists/{id}/schedule:
+    get:
+      operationId: beautyPartnerSpecialistSchedule
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Own hours, breaks and dated blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialistSchedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: beautyPartnerReplaceSpecialistSchedule
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpecialistScheduleWrite'
+      responses:
+        '204':
+          description: Replaced; 409 schedule_conflicts_bookings while an upcoming booking would not fit
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/pro/schedule:
+    get:
+      operationId: beautyProSchedule
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Own hours, breaks and dated blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialistSchedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     bearerAuth:
@@ -3683,6 +3752,52 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SpecialistSchedule:
+      type: object
+      required:
+      - days
+      - breaks
+      - timeOff
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        timeOff:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeOff'
+    SpecialistScheduleWrite:
+      type: object
+      required:
+      - days
+      - breaks
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+    WeeklyInterval:
+      type: object
+      required:
+      - weekday
+      - startTime
+      - endTime
+      properties:
+        weekday:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
     DirectionStatus:
       type: object
       required:
