@@ -46,7 +46,8 @@ def migration_key(path):
 def changed_migrations(before, after):
     """Published versioned migrations are append-only. Templates have no deployed history."""
     return sorted(path for path, sql in before.items()
-                  if path.startswith('services/') and '/src/main/resources/' in path
+                  if path.startswith(('services/', 'platform/db-routing/src/main/resources/zangar-routing/'))
+                  and '/src/main/resources/' in path
                   and migration_key(path) and after.get(path) != sql)
 
 

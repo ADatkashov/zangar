@@ -19,6 +19,7 @@ final class JobFlow {
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 
     Job jobAtArrived(int day) throws Exception {
+        IntegrationBase.ensureCity("jobflow-city");
         String uid = BookingApiTest.uid();
         String biz = "biz-" + uid, pro = "pro-" + uid, client = "c-" + uid;
         UUID partner = UUID.fromString(body(mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")

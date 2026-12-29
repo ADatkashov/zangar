@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,6 +66,27 @@ class ControlGateway {
     ResponseEntity<Void> session(@RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized, CsrfToken csrf) {
         if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-CSRF-TOKEN", csrf.getToken()).build();
+    }
+
+    /**
+     * The shard registry, read only, served by the feature-flags service. While that is not configured these routes
+     * answer {@code registry_not_configured} and nothing is forwarded anywhere.
+     */
+    @GetMapping({"/api/v1/control/shard-registry", "/api/v1/control/shard-registry/changes",
+            "/api/v1/control/shard-registry/migrations"})
+    ResponseEntity<byte[]> registry(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (flagsBackend == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "registry_not_configured");
+        var upstream = relay(request, authorized, flagsBackend, request.getRequestURI());
+        // A registry that does not accept the token must not look like an expired Control session.
+        return upstream.getStatusCode().value() == 401 ? problem(HttpStatus.BAD_GATEWAY, "registry_rejected_token")
+                : upstream;
+    }
+
+    private static ResponseEntity<byte[]> problem(HttpStatus status, String code) {
+        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
+                .body(("{\"code\":\"" + code + "\"}").getBytes(StandardCharsets.UTF_8));
     }
 
     @RequestMapping(value = {"/api/v1/control/**", "/api/v1/me/security/**", "/api/v1/cities"},

@@ -79,18 +79,17 @@ public final class PushWorker {
     private record Claim(UUID id, int attempt) {}
     private record Recipient(UUID id, String token, String locale, String app, String action, String event, String appointment) {}
 
-    public boolean deliverOne() {
-        Claim claim = db.sql("""
-            UPDATE notification_outbox SET status='sending', attempts=attempts+1,
-              due_at=now()+interval '5 minutes', updated_at=now()
-            WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
-              AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
-              ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id,attempts""").param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
-                .query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);
-        if (claim == null) return false;
-        // Authorization is re-evaluated at send time: a removed member or a reassigned appointment gets nothing.
-        Recipient recipient = db.sql("""
+    /** device_id has no foreign key (ADR-024): a delivery queued while its device was being removed is deleted. */
+    private boolean discardOrphan(UUID id) {
+        return db.sql("""
+                DELETE FROM notification_outbox o WHERE o.id=:id
+                  AND NOT EXISTS (SELECT 1 FROM notification_device d WHERE d.id=o.device_id)
+                """).param("id", id).update() == 1;
+    }
+
+    /** Authorization is re-evaluated at send time: a removed member or a reassigned appointment gets nothing. */
+    private Recipient authorizedRecipient(UUID id) {
+        return db.sql("""
             SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.appointment_id
             FROM notification_outbox o
             JOIN notification_device d ON d.id=o.device_id AND d.subject=o.subject AND d.app=o.app
@@ -106,10 +105,24 @@ public final class PushWorker {
                    AND a.status IN ('confirmed','assigned','accepted')
                    AND o.event_key IN ('reminder:'||a.id||':'||extract(epoch from a.slot_start),
                                        'work:'||a.id||':'||extract(epoch from a.slot_start))))
-            """).param("id", claim.id).query((r, i) -> new Recipient(r.getObject(1, UUID.class), r.getString(2),
+            """).param("id", id).query((r, i) -> new Recipient(r.getObject(1, UUID.class), r.getString(2),
                     r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)))
                 .optional().orElse(null);
+    }
+
+    public boolean deliverOne() {
+        Claim claim = db.sql("""
+            UPDATE notification_outbox SET status='sending', attempts=attempts+1,
+              due_at=now()+interval '5 minutes', updated_at=now()
+            WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
+              AND due_at<=now() AND attempts<:maxAttempts AND created_at>=now()-:ttlHours*interval '1 hour'
+              ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            RETURNING id,attempts""").param("maxAttempts", MAX_ATTEMPTS).param("ttlHours", OUTBOX_TTL_HOURS)
+                .query((r, i) -> new Claim(r.getObject(1, UUID.class), r.getInt(2))).optional().orElse(null);
+        if (claim == null) return false;
+        Recipient recipient = authorizedRecipient(claim.id);
         String status = "suppressed";
+        if (recipient == null && discardOrphan(claim.id)) return true;
         if (recipient != null) {
             var data = new HashMap<String, String>();
             data.put("app", recipient.app);

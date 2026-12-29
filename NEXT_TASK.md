@@ -9,6 +9,25 @@ direct-payment races found by those tests, and the Home Services contract errors
 Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
+## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
+
+Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails
+closed) over the registry API, plus `GET /control/shard-registry/migrations` and an off-by-default BFF pass-through.
+Grants scripts now include `shard_migration`. No design reference; captures use test fixtures. Local evidence: feature
+flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
+deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FLAGS_URL` on the Control web
+service. Open: metrics and alerts of stage 8 are not part of this change.
+
+## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
+
+The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`
+(ADR-024 amendment). Local evidence on PostgreSQL: Feature Flags 28 tests, routing library 44 tests, DR drill passed.
+The Docker image was not built (only its build layout was checked with Gradle); CI must build it. Nothing applied or
+deployed, no registry data, no service wired to the router. Order for DEV later: new image digest, then Feature Flags DB
+workflow, then deploy. Open owner decisions: who may read the registry (`ZANGAR_REGISTRY_READERS`, empty); how domain
+services receive snapshots (HTTP endpoint and service authentication); signing keys (per domain, later asymmetric); how
+countries, cities and shards get registered; whether to rename the service. Global entities are not moved (rest of stage 5).
+
 ## Integration package, PR #1032 (2026-12-29)
 
 Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
@@ -16,7 +35,7 @@ Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job
 Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
 Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
 migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
-`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V16-V19.
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream uses Beauty V23 and above; V16-V19 stay unused (V20-V22 are on main).
 
 ## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
 
@@ -46,12 +65,28 @@ operator permission model; Control app does not yet hide actions the operator la
 
 Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
 
+## Database platform: city decision for old orders (2026-12-29, local, not pushed)
+
+Owner decided: moved services/companies do not move order history; unprovable old Home orders and their rows are
+Almaty once (V91); new orders take the service city. Upgrade tests from seeded V86 data. Beauty needs no migration.
+Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Closed locally: Business no longer assumes `almaty`
+for a company without a city (the owner picks one), and `POST /partner/services` rejects an unknown or inactive city
+(422 `invalid_city`). Open: Beauty has no city directory, so salon registration accepts any well-formed slug.
+
+## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
+
+Home Services V90 and Beauty V23 drop the 9 foreign keys that cross a future database or shard boundary; application
+checks, `cross_boundary_orphans()`, restore scripts and upgrade tests from seeded V89/V15 are in place. Builds on the
+stage 3 branch. Not deployed. Details: `docs/database/CROSS_SHARD_TRANSACTIONS.md`. Open owner decisions: keep the
+device purge trigger until stage 5; local `city` replica; rule for the 6 specialist/order co-location keys.
+
 ## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
 `city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
-add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
-Next action: merge, run the report on DEV after the migration, decide the unresolved rows before any NOT NULL.
+add them later (strict ordering). Beauty V20-V22 belong to the Beauty integration; V23+ to the database stream. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
+orders get Almaty (V91); new orders take the service city, never a default.
 
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
@@ -626,7 +661,6 @@ Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized 
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
 
-
 ### Handoff 2026-12-22 (Batch E)
 Batch D merged as #767 (371bf53). Batch E (27–42, 45, 46) VISUAL_VERIFIED on branch, PR pending/merged per git log. Remaining Client work: screen 26 transcript rebuild, screen 43 post-logout screen, navigation open items (unsaved-changes guards on forms, iOS swipe-back, scroll/filter preservation, duplicate-push guards), screen 5 + 44 BLOCKED, DEV capture via dev-app-login-capture.yml after merges, final docs/report.
 
@@ -637,7 +671,6 @@ Update: catalog/search favourite hearts now expose checked state (`Semantics(che
 
 DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. `--verify-favorites` failed 6 times on the notification prompt after relaunch; script now pre-grants POST_NOTIFICATIONS (untested). Five logins were used 08:38-09:16 UTC: wait at least until 10:20 UTC (Keycloak 5 SMS/phone/hour), then dispatch favorites once (APK run 51007859668), then details once; if either fails, read the diagnostic artifact and stop after one more attempt.
 
-
 ## Control production track — handoff 2026-12-22 (session after B2)
 - Merged to main: #741, #745–#747, #750 (B1), #776/#780 (006 dashboard insights API + cards), #784/#788 (007 events API + screen), #791 (B11 admins blocker, disputes tab short label, DEV capture `--verify-control`).
 - DEV: Home Services migrate + deploy of f0efb0f done (runs 51024812705, 51025324790). Control capture (APK run 51024578057, capture run 51026508471) shows Home with the Event center entry on the real device.
@@ -645,12 +678,10 @@ DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. 
 - Blocked, owner decision needed (docs/production/control/BLOCKERS.md): B11 (Administrators 102–108), B12 (Clients 010–014), B3 role model, B4 Keycloak web client. Independent sections continue: Specialists, Reviews, Finance, Disputes/support, Catalog, Geography, Analytics, Settings.
 DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 51032529824) and `--verify-details` (run 51033869157) PASSED after the pre-grant fix; evidence in `design/verification/client/dev-2026-12-22/`. DEV-verified so far: search x3, favorites screen + toggle persistence, security hub, dispute thread, service details. Not yet DEV-verified: catalog (`--verify-catalog`), orders/review (`--verify_orders`, needs fixtures), checkout, city picker. Keycloak limit: 2 logins used since 10:22 UTC; spread the rest, one flag per run.
 
-
 Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_VERIFIED (drop zone, tonal actions); 47/48 NOT_APPLICABLE (OS pickers); 49-52 AUDITED with GAP majors (thumbnail strip, upload queue screen, error modal, thumbnail grid); 53-55 AUDITED, structure matches. Next action: PR for G+H on green CI, then section I (schedule 56-60).
 DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
 
 Keyboard-on-return finding FIXED in code (picking a category unfocuses the catalog search field; `test/catalog_test.dart` pins it, fails without the change); needs a DEV re-check with the next catalog capture run.
-
 
 Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
 
@@ -691,7 +722,6 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 
 2026-12-23 07:47 UTC: DEV city capture PASSED (run 51279421518): picker, selection and dark variant captured; evidence in dev-2026-12-22/. Remaining DEV checks: city persistence after restart, checkout tracking/restart, screen 26. Login used 07:51 UTC.
 
-
 ## Business handoff 2026-12-23
 - PR #821 merged to main as 80d04b8 (service lifecycle V66, D6 complete via Business, work stages/estimate edit V65, services UI). Ops: re-run `ops/runtime-grants.sql` after migrating (new tables offer_addon, offer_view_daily, order_stage, order_work_note; estimate_line DELETE).
 - DEV capture: login works; run 51285221922 captured the Orders list then the emulator died (see MATRIX). Next: one more dispatch of `dev-app-login-capture.yml` (role=business, apk_run_id 51279506356, verify_business) when the emulator is stable; compare against references.
@@ -724,7 +754,6 @@ Open: DEV checkout capture loses the emulator about 60s after "SMS challenge sub
 ## Client DEV check (2026-12-24)
 
 DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 51553394666) and the delete-account and agreement screens (run 51556731002; the run then failed at the dispute-thread step). Registration and dispute details are still unseen on DEV; city persistence and checkout tracking/restart are unchecked. The emulator still dies in some runs (51555104571).
-
 
 ## Mobile P0 audit, 2026-12-26
 - 96a4930 and 659e49f — docs/roadmap/device-capabilities.md, picker privacy and native configuration tests. Python device/iOS/Android suites 56 passed, 1 skipped. No local Flutter SDK, device runs or deployments. Next verify limited photo access, cancellation and upload across roles, then Android picker recovery. Keep Passkey work separate (#984).

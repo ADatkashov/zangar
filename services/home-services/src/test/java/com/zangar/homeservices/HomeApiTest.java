@@ -122,6 +122,7 @@ class HomeApiTest extends IntegrationBase {
         String demanded = offer(biz, city, "Востребованная " + BookingApiTest.uid(), 5000);
         String featured = offer(biz, city, "Установка смесителя " + BookingApiTest.uid(), 6000);
         String hidden = offer(biz, city, "Скрытая " + BookingApiTest.uid(), 1000);
+        ensureCity(city + "-x");
         String elsewhere = offer(biz, city + "-x", "Другой город " + BookingApiTest.uid(), 1000);
         mvc.perform(put("/api/v1/control/services/" + featured + "/featured").with(BookingApiTest.control()).contentType("application/json").content("{\"featured\":true}"))
                 .andExpect(status().isNoContent());
