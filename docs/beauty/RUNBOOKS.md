@@ -11,9 +11,17 @@ Flags are owned by the feature-flags service (ADR-023). An unknown key, an unset
 | `beauty.enabled` | no public catalog, no new booking or reschedule, no salon or Pro setup writes (`403 feature_disabled`). Existing bookings stay readable, cancellable and serviceable; Control keeps working; `GET /api/v1/public/status` answers `{"enabled":false}` |
 | `beauty.partner_cabinet` | the whole partner API (`/api/v1/partner/**`) is closed |
 
-Before the first deploy: `beauty.enabled` must be seeded in the feature-flags service, otherwise everything in the first row is closed.
+`beauty.enabled` and `home_services.enabled` are seeded **on** by feature-flags migration V2, in every environment. The two directions are switched independently with `PUT /api/v1/control/feature-flags/{key}` (role `control`, audience `zangar-control-api`, subject listed in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` of the flag service, audited). Feature Flags Deploy copies that list from Home Services DEV; if it is empty there, nobody can switch a flag. To launch an environment with a direction closed, switch it off after the migration and before the apps are exposed.
 
-Guests have no token and the evaluation endpoint requires one. Beauty asks anonymously and, if refused, reuses the last answer obtained for a signed-in caller for `FEATURE_FLAGS_GUEST_MAX_AGE` (5 min). After a restart with no signed-in traffic the public catalog stays closed until the flag service allows anonymous evaluation of `beauty.enabled`. Answers are cached for `FEATURE_FLAGS_CACHE_TTL` (5 s), so a switch takes effect within that time.
+Rollout: Feature Flags Image, Feature Flags DB (`migrate`, applies V2), Feature Flags Deploy, then Beauty Deploy and Home Services Deploy. Before V2 is applied `beauty.enabled` is unknown, so everything in the first row is closed.
+
+Guests have no token; the flag service evaluates exactly the two direction keys anonymously. If it is unreachable, guest requests reuse the last "on" answer for `FEATURE_FLAGS_GUEST_MAX_AGE` (5 min). Answers are cached for `FEATURE_FLAGS_CACHE_TTL` (5 s), so a switch takes effect within that time.
+
+### Home Services (`home_services.enabled`)
+
+Off means: no public catalog or home feed, no new order or reschedule by client or partner, no order draft or photo upload, no partner or specialist setup writes (`403 feature_disabled`). Existing orders stay readable, cancellable and serviceable, every `DELETE` works, Control is never gated. There is no public status endpoint for this direction.
+
+Unlike Beauty, Home Services is a live core service and only an explicit answer closes it: with `FEATURE_FLAGS_URL` unset, or the flag service unreachable before its first answer, it stays **open**; during a later outage it keeps the last answer. So a restart while the flag service is unreachable reopens a switched-off direction until the service answers. Answers and failed attempts are reused for `FEATURE_FLAGS_CACHE_TTL` (5 s); a sleeping free-tier flag service delays one request per TTL by up to 3 s.
 
 ## Booking rules
 

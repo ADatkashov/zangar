@@ -44,3 +44,8 @@ ZANGAR_TEST_ISOLATION_DB_URL=jdbc:postgresql://localhost:5432/iso ...
 - Offers have no edit/deactivate endpoint, no photo upload (the master photo is an `https` URL set by the partner), no payment, no reviews.
 - Partner notification when a request arrives (push/SMS) does not exist; the partner polls `GET /api/v1/partner/booking-requests`.
 - No image has been built or scanned locally (no Docker in the agent container); CI builds, smoke-tests and Trivy-scans it.
+
+## Direction switch
+
+`FEATURE_FLAGS_URL` points at the feature-flags service; `home_services.enabled` (ADR-023) closes new business only.
+Scope and failure behaviour: `../../docs/beauty/RUNBOOKS.md`.

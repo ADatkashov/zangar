@@ -68,3 +68,16 @@ Terraform step with owner-approved apply. Home Services marketing flags are not 
   on the PR head before merge.
 - Deployment evidence (Terraform plan/apply runs, image digest, smoke) is recorded separately
   when the provisioning step happens; merging this ADR-era code claims none of it.
+
+## Amendment 2026-12-29: direction switches
+Owner requirement: Home Services and Beauty launch together and each direction is switched on or off on its own.
+- Migration V2 seeds `beauty.enabled` and `home_services.enabled` as `true` (as V1 does; an existing value is kept).
+  Migrations do not differ per environment; Control decides the state of each environment.
+- Exactly these two keys are evaluated without a token, because guests browse the public catalogs. Every other key,
+  the listing and the toggles stay authenticated. A new anonymous key needs a change of `PublicFlags`.
+- `home-services -> feature-flags` is a second declared dependency. Home Services closes new business only on an
+  explicit answer: unconfigured or unreachable before the first answer means open, later outages keep the last
+  answer. This differs from Beauty's fail-closed gate so that a flag outage cannot stop the live core direction.
+- Flag writes additionally require the caller's subject in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` (empty means
+  nobody): a flag can close a whole direction, and this service has no operator table. Listing stays open to any
+  operator. Feature Flags Deploy copies the value from Home Services DEV.
