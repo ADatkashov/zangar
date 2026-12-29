@@ -182,22 +182,19 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     _phase = phase;
   }
 
-  ThemeData _themed(ThemeData base) => widget.auth.phase == ControlAuthPhase.signedIn ? controlTheme(base) : base;
-
   @override
   Widget build(BuildContext context) {
     final auth = widget.auth;
     return ListenableBuilder(
-      listenable: Listenable.merge([_settings, auth]),
+      listenable: _settings,
       builder: (context, _) => MaterialApp(
       initialRoute: widget.lock == null ? null : '/',
         navigatorKey: _navigator,
       navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
-      // Control Design V2 styles the console; the V2 prototype has no sign-in screen, so that keeps the shared theme.
-      theme: _themed(zangarLightTheme()),
-      darkTheme: _themed(zangarDarkTheme()),
+      theme: controlTheme(zangarLightTheme()),
+      darkTheme: controlTheme(zangarDarkTheme()),
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;

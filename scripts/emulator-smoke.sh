@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs a DEV APK on the running emulator, launches it, and records evidence: screenshots of the first screen (light, then dark,
-# then Kazakh phone locale is NOT changed here) and the absence of crashes. Usage: emulator-smoke.sh <apk> <outdir> [package]
+# Installs a DEV APK on the running emulator, launches it, and records evidence: screenshots of the first screen (a light start and a dark start;
+# the phone locale is NOT changed here) and the absence of crashes. Usage: emulator-smoke.sh <apk> <outdir> [package]
 # Sign-in itself is not automated: the DEV SMS code must never be stored in Git or CI.
 set -euo pipefail
 APK=${1:?apk}; OUT=${2:?outdir}; PKG=${3:-kz.zangar.zangar_client}
@@ -30,15 +30,25 @@ retry logcat -c
 adb logcat >"$OUT/logcat-live.txt" 2>&1 &
 live=$!
 trap 'kill "$live" 2>/dev/null || true' EXIT
-retry shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 12
+launch() {
+  retry shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+  sleep 12
+}
+alive() {
+  if retry shell pidof "$PKG" >/dev/null; then return 0; fi
+  echo "::error::app process is not running after launch"; grep -E "FATAL|AndroidRuntime" "$OUT/logcat-live.txt" | head -20 || true; exit 1
+}
+launch
 retry exec-out screencap -p > "$OUT/1-launch-light.png"
+alive
+# Dark mode is set while the app is stopped: switching it under the running app hangs the CI emulator now and then.
+retry shell am force-stop "$PKG"
 retry shell cmd uimode night yes
-sleep 4
+launch
 retry exec-out screencap -p > "$OUT/2-launch-dark.png"
 retry shell cmd uimode night no
 adb shell input keyevent KEYCODE_BACK || true
 retry logcat -d > "$OUT/logcat.txt" || true
-if ! retry shell pidof "$PKG" >/dev/null; then echo "::error::app process is not running after launch"; grep -E "FATAL|AndroidRuntime" "$OUT/logcat.txt" | head -20 || true; exit 1; fi
+alive
 if grep -E "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q .; then echo "::error::fatal exception in logcat"; grep -A12 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -40; exit 1; fi
 echo "app $PKG installed, launched, no crash"
