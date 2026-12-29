@@ -10,6 +10,8 @@ import com.zangar.dbrouting.admin.ShardConnector;
 import com.zangar.dbrouting.rebalance.CityMigrator;
 import com.zangar.dbrouting.rebalance.TablePlan;
 import com.zangar.dbrouting.registry.CityIds;
+import com.zangar.homeservices.account.application.AccountDeletionService;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.realtime.application.RealtimeDispatcher;
 import com.zangar.homeservices.realtime.application.RealtimeSessions;
 import com.zangar.homeservices.realtime.application.SignalSink;
@@ -31,6 +33,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -64,7 +67,9 @@ class ShardedApiTest {
     @Autowired ReadCopySync sync;
     @Autowired RealtimeSessions sessions;
     @Autowired RealtimeDispatcher dispatcher;
+    @Autowired AccountDeletionService accounts;
     @MockitoBean SignalSink signals;
+    @MockitoBean IdentityAdminClient identities;
     @Autowired RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     private final JdbcTemplate first = CLUSTER.sql;
@@ -197,11 +202,40 @@ class ShardedApiTest {
         assertThat(mvc.perform(get("/api/v1/control/analytics/overview").with(BookingApiTest.control())).andReturn()
                 .getResponse().getStatus()).isEqualTo(503);
 
+        String leaving = "c-" + UUID.randomUUID();
+        ok(profile(leaving, "Leaving"));
+        ok(put("/api/v1/me/favorites/" + moving.service()).with(client(leaving)));
+        ok(put("/api/v1/me/favorites/" + staying.service()).with(client(leaving)));
+        String open = json(ok(book(moving.service(), leaving))).get("id").asString();
+        assertThat(mvc.perform(deletion(leaving)).andReturn().getResponse().getStatus()).isEqualTo(409);
+        ok(post("/api/v1/booking-requests/" + open + "/cancel").with(client(leaving)));
+        ok(deletion(leaving));
+        first.update("UPDATE account_deletion_request SET requested_at = requested_at - interval '60 days', "
+                + "scheduled_for = scheduled_for - interval '60 days' WHERE subject = ?", leaving);
+        assertThat((Integer) ReflectionTestUtils.invokeMethod(accounts, "executeDue")).isOne();
+        drain();
+        for (JdbcTemplate shard : List.of(first, second)) {
+            assertThat(shard.queryForObject("SELECT count(*) FROM user_profile WHERE subject = ?", Integer.class,
+                    leaving)).isZero();
+        }
+        assertThat(second.queryForObject("SELECT count(*) FROM user_favorite WHERE subject = ?", Integer.class,
+                leaving)).isZero();
+        // The orders are business records and stay.
+        assertThat(count(second, open)).isOne();
+
         migrator.reverse(moved.migrationId(), plan);
         publish();
+        // The erasure is not undone by the retained copy the first shard kept of the moved city.
+        assertThat(first.queryForObject("SELECT count(*) FROM user_favorite WHERE subject = ?", Integer.class,
+                leaving)).isZero();
         assertThat(ids(json(ok(get("/api/v1/booking-requests").with(client(consumer))))))
                 .containsExactly(liveHome, live, kept, fresh, home, old);
         ok(book(moving.service(), consumer));
+    }
+
+    private static MockHttpServletRequestBuilder deletion(String consumer) {
+        return post("/api/v1/me/account-deletion").with(client(consumer)).contentType("application/json")
+                .content("{\"confirm\":true}");
     }
 
     private void drain() {

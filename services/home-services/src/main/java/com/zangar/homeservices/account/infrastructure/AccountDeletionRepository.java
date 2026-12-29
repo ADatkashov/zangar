@@ -70,23 +70,32 @@ public class AccountDeletionRepository {
         return jdbc.sql(query).param("s", subject).query(String.class).list();
     }
 
-    /** Removes the person's own data; business records stay. */
-    public void purge(String subject) {
-        for (String delete : List.of(
-                "DELETE FROM user_avatar WHERE subject = :s",
+    /** The person's rows that live on the shard of a city; business records stay. */
+    public void purgeCityData(String subject) {
+        delete(subject, List.of(
                 "DELETE FROM review_photo WHERE owner_subject = :s AND review_id IS NULL AND city_open(city_id)",
                 "DELETE FROM order_photo WHERE owner_subject = :s AND booking_id IS NULL AND city_open(city_id)",
-                "DELETE FROM user_profile WHERE subject = :s",
-                "DELETE FROM user_address WHERE owner_subject = :s",
                 "DELETE FROM user_favorite WHERE subject = :s AND city_open(city_id)",
                 "DELETE FROM user_service_view WHERE subject = :s AND city_open(city_id)",
                 "DELETE FROM user_favorite_master WHERE subject = :s AND city_open(city_id)",
-                "DELETE FROM order_draft WHERE owner_subject = :s AND city_open(city_id)",
+                "DELETE FROM order_draft WHERE owner_subject = :s AND city_open(city_id)"));
+    }
+
+    /** The person's rows that the primary shard owns; copies on other shards follow. */
+    public void purgePersonData(String subject) {
+        delete(subject, List.of(
+                "DELETE FROM user_avatar WHERE subject = :s",
+                "DELETE FROM user_profile WHERE subject = :s",
+                "DELETE FROM user_address WHERE owner_subject = :s",
                 "DELETE FROM payment_method WHERE consumer_subject = :s",
                 "DELETE FROM notification_device WHERE subject = :s",
                 "DELETE FROM mkt_consent WHERE subject = :s",
-                "DELETE FROM mkt_delivery_pref WHERE subject = :s")) {
-            jdbc.sql(delete).param("s", subject).update();
+                "DELETE FROM mkt_delivery_pref WHERE subject = :s"));
+    }
+
+    private void delete(String subject, List<String> statements) {
+        for (String statement : statements) {
+            jdbc.sql(statement).param("s", subject).update();
         }
     }
 
@@ -101,9 +110,13 @@ public class AccountDeletionRepository {
                 .param("s", subject).query(Boolean.class).single();
     }
 
-    /** Another shard holds data of this domain that erasing here would not reach. */
-    public boolean hasPeerShards() {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM home_replica_peer)").query(Boolean.class).single();
+    /** Other shards that hold data of this domain; known to the primary only. */
+    public List<String> peerShards() {
+        return jdbc.sql("SELECT peer FROM home_replica_peer").query(String.class).list();
+    }
+
+    public boolean cityMoveRunning() {
+        return jdbc.sql("SELECT home_city_move_running()").query(Boolean.class).single();
     }
 
     public boolean isStaffMember(String subject) {

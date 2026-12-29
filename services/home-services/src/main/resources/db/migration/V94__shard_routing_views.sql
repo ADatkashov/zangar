@@ -91,3 +91,14 @@ END $$;
 
 CREATE TRIGGER zz_one_city_company BEFORE UPDATE OF city ON partner
     FOR EACH ROW WHEN (OLD.city IS DISTINCT FROM NEW.city) EXECUTE FUNCTION one_city_specialists_guard();
+
+-- A city is between two shards: its rows take no writes on either, so work that must reach all of a person's rows
+-- waits (account deletion).
+CREATE FUNCTION home_city_move_running() RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+    IF to_regclass('public.route_fence') IS NULL THEN
+        RETURN false;
+    END IF;
+    RETURN EXISTS (SELECT 1 FROM public.route_fence WHERE domain_code = 'home' AND state IN ('FENCED', 'IMPORTING'));
+END $$;
