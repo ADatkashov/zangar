@@ -1,49 +1,73 @@
-# TEMPORARY: compares ways around the emulator process dying during the Control smoke. Remove before #1039 is merged.
+# TEMPORARY: does the emulator still die during the Control smoke when the app does not use Impeller?
+# Remove before #1039 is merged.
 name: Emulator experiment
 on:
   push:
     branches: [claude/adoring-lamport-b02lrp]
     paths: ['.github/workflows/emulator-experiment.yml']
 permissions:
-  actions: read
   contents: read
 jobs:
+  apk:
+    name: APK without Impeller
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/zangar_control
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Turn Impeller off in this build only
+        run: |
+          sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -q 'EnableImpeller' android/app/src/main/AndroidManifest.xml
+      - name: DEV endpoints
+        env:
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+          BEAUTY_URL: ${{ vars.BEAUTY_URL }}
+        run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
+      - run: flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$BEAUTY_URL"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: experiment-apk
+          path: apps/zangar_control/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
+          if-no-files-found: error
   smoke:
-    name: ${{ matrix.variant }} #${{ matrix.attempt }}
+    name: no-impeller ${{ matrix.attempt }}
+    needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
-        variant: [guest-screencap, host-screenshot, guest-gpu]
-        attempt: [1, 2, 3, 4]
+        attempt: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: zangar-control-dev-apk
+          name: experiment-apk
           path: apk
-          run-id: 52603554766
-          github-token: ${{ github.token }}
-      - name: Build the variant of the smoke script
-        env:
-          VARIANT: ${{ matrix.variant }}
+      - name: Three rounds of theme switching instead of one
         run: |
           python3 - <<'PY'
-          import os, pathlib
+          import pathlib
           script = pathlib.Path("scripts/emulator-smoke.sh").read_text()
-          # Three rounds of theme switching instead of one, so that an intermittent death shows up in fewer jobs.
           start, end = script.index("night no 3-switched-to-light"), script.index("retry shell cmd uimode night no\n")
           script = script[:start] + "for round in 1 2 3; do\n" + script[start:end] + "done\n" + script[end:]
-          if os.environ["VARIANT"] == "host-screenshot":
-              shot = 'shot() { mkdir -p "$PWD/$OUT/host"; adb emu screenrecord screenshot "$PWD/$OUT/host" >/dev/null; }\n'
-              guest = 'retry exec-out screencap -p > "$OUT/'
-              assert script.count(guest) == 3
-              script = script.replace('launch() {', shot + 'launch() {', 1)
-              for name in ("1-launch-light", "2-launch-dark", "$2"):
-                  script = script.replace(guest + name + '.png"', "shot")
-              assert "screencap -p" not in script
+          script += 'if grep -q "Using the Impeller" "$OUT/logcat-live.txt"; then echo "::error::Impeller was still on"; exit 1; fi\n'
           pathlib.Path("experiment.sh").write_text(script)
           PY
           bash -n experiment.sh
@@ -58,11 +82,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.variant == 'guest-gpu' && 'guest' || 'swiftshader -feature -Vulkan' }} -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: bash experiment.sh apk/app-release.apk shots kz.zangar.zangar_control
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: experiment-${{ matrix.variant }}-${{ matrix.attempt }}
+          name: experiment-no-impeller-${{ matrix.attempt }}
           path: shots
           retention-days: 7
