@@ -1,5 +1,18 @@
 # Next task
 
+## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V93: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
+`ReadCopySync` and refuse writes to them (503). A city whose companies share specialists with another city cannot move.
+Account deletion does not run while a second shard is registered. `ReadCopyTest` (two instances, two PostgreSQL 17,
+HTTP) passes. Behaviour, enable order and limits: `docs/database/SHARD_ROUTING.md`.
+
+Not done: routing of Home requests inside one instance (each instance is pinned to one shard; nothing directs a user
+to the right one), merged lists and control views across shards, partners with specialists in several cities, realtime
+across shards, account deletion across shards, forwarding company/person writes from a secondary to the primary,
+replication lag metrics. Why: about 500 endpoints and 490 transactional methods assume one database. A real move of a
+Home city stays blocked until this is built.
+
 ## Database platform: request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
 
 Beauty: one instance serves every shard of the domain when `ZANGAR_ROUTING_PRIMARY_SHARD` is set (off by default).

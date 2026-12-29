@@ -6,6 +6,7 @@ import com.zangar.dbrouting.TransactionParticipation;
 import com.zangar.dbrouting.registry.CachedRegistry;
 import com.zangar.dbrouting.registry.CityIds;
 import com.zangar.dbrouting.registry.RegistrySnapshot;
+import com.zangar.dbrouting.registry.RegistrySource;
 import com.zangar.dbrouting.registry.SnapshotCodec;
 import com.zangar.dbrouting.registry.SnapshotRegistrySource;
 import com.zangar.dbrouting.routing.Access;
@@ -70,6 +71,9 @@ public final class DomainRouting implements AutoCloseable {
     private final String domain;
     private final SecretResolver secrets;
     private final CachedRegistry registry;
+    /** The snapshot as published, before it is narrowed to the shards this service works on. */
+    private final RegistrySource published;
+    private final Clock clock;
     private final ShardRouter router;
     private final ShardPools pools;
     /** Reads and writes outside the caller's transaction; a separate pool, so they cannot starve it. */
@@ -90,8 +94,10 @@ public final class DomainRouting implements AutoCloseable {
         }
         this.domain = settings.domain();
         this.secrets = secrets;
-        SingleShardSource source = new SingleShardSource(SnapshotRegistrySource.file(settings.snapshotFile(),
-                new SnapshotCodec(settings.signingKey())), domain, settings.pinnedShard(), settings.primaryShard(),
+        this.published = SnapshotRegistrySource.file(settings.snapshotFile(),
+                new SnapshotCodec(settings.signingKey()));
+        this.clock = clock;
+        SingleShardSource source = new SingleShardSource(published, domain, settings.pinnedShard(), settings.primaryShard(),
                 clock);
         source.load();
         this.registry = new CachedRegistry(source, settings.refresh(), settings.maxStaleness(), clock);
@@ -178,6 +184,22 @@ public final class DomainRouting implements AutoCloseable {
     public DataSource sideDataSource(String shardCode) {
         return sides.computeIfAbsent(shardCode,
                 code -> new ShardDataSource(() -> readable(named(registry.snapshot(), code)), () -> sidePools));
+    }
+
+    /**
+     * Another shard of this domain, for keeping its read copies current; a service pinned to one shard reaches no
+     * other one otherwise. Fails when the unexpired snapshot does not list it.
+     */
+    public DataSource peerDataSource(String shardCode) {
+        return new ShardDataSource(() -> {
+            RegistrySnapshot snapshot = published.load();
+            if (snapshot.expiresAt() == null || snapshot.expired(clock.instant())) {
+                throw new RoutingException("registry snapshot expired");
+            }
+            return readable(snapshot.shards().stream()
+                    .filter(s -> s.domain().equals(domain) && s.code().equals(shardCode)).findFirst()
+                    .orElseThrow(() -> new RoutingException.Unroutable("unknown shard of domain " + domain)));
+        }, () -> sidePools);
     }
 
     /** The primary shard, for transactions that only hold locks shared by all instances. */

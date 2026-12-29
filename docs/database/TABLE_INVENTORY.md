@@ -8,9 +8,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
 | beauty_db | 3 | 20 | 1 | 24 |
-| home_db | 34 | 54 | 11 | 99 |
+| home_db | 37 | 54 | 11 | 102 |
 | platform_db | 17 | 0 | 4 | 21 |
-| total | 54 | 74 | 16 | 144 |
+| total | 57 | 74 | 16 | 147 |
 
 ## beauty (27 tables, database `zangar_beauty`)
 
@@ -66,7 +66,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (115 tables, database `zangar_home_services`)
+## home-services (118 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -101,6 +101,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | home_banner | catalog | home_db | reference-replicated | - | none | 20 | - | replicate-reference |
 | home_collection | home | home_db | reference-replicated | - | none | 11 | city | replicate-reference |
 | home_collection_item | home | home_db | shard-local | home_collection_item.offer_id -> service_offer.city | none | 4 | home_collection, service_offer | add-city-key |
+| home_read_copy | shared | home_db | global | - | none | 2 | - | stay |
+| home_replica_peer | shared | home_db | global | - | none | 2 | - | stay |
+| home_replica_queue | shared | home_db | global | - | none | 4 | home_replica_peer | stay |
 | home_section | home | home_db | reference-replicated | - | none | 9 | city | replicate-reference |
 | home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 15 | service_offer | add-city-key |
 | mkt_ai_approval | marketing | home_db | global | - | none | 19 | mkt_ai_run | stay |
@@ -196,6 +199,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `booking_event`: partitioned by V86 (primary key id, created_at): notification_seen.event_id is now guarded by triggers instead of a foreign key; notification_cursor also stores booking_event.id
 - `city`: no city_id and no country/region tables today: platform_db adds city.id (stable) and keeps slug as alias
 - `control_operator`: duplicated in beauty: merge by subject into one platform operator registry with per-domain role
+- `home_read_copy`: one row on a shard whose company and person tables are read copies
+- `home_replica_peer`: shards that hold read copies; replication bookkeeping of this database
+- `home_replica_queue`: row keys waiting to reach the read copies; no row content
 - `mkt_event`: global dedupe uniqueness; not partitioned (ADR-024)
 - `mkt_feature_flag`: local marketing toggle, not a copy of feature-flags; do not move to platform_db
 - `mkt_promo_redemption`: global promo budgets and limits; order_id references a shard order

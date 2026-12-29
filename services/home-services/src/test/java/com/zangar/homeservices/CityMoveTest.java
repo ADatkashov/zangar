@@ -291,6 +291,9 @@ class CityMoveTest {
         String biz = "biz-" + UUID.randomUUID();
         mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
                 .content("{\"name\":\"M " + biz + "\",\"memberSubject\":\"" + biz + "\"}")).andExpect(status().isCreated());
+        // Its specialists belong to the company's city, which has to be the city it serves for that city to move.
+        first.update("UPDATE partner SET city = ? WHERE id = (SELECT partner_id FROM partner_member WHERE subject = ?)",
+                city, biz);
         mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("{\"name\":\"Master\"}")).andExpect(status().isCreated());
         String body = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business"))

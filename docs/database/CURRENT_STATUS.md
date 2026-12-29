@@ -35,4 +35,7 @@ PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстанов�
 через HTTP API (`ShardRoutingApiTest`). Home Services обслуживает один шард, поэтому боевой перенос его городов
 невозможен. Подробности: [SHARD_ROUTING.md](SHARD_ROUTING.md).
 
+Home Services на двух шардах (V93): локально, только владение данными и копии (`ReadCopyTest`, два инстанса на двух
+PostgreSQL 17). Маршрутизации запросов внутри инстанса нет.
+
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.

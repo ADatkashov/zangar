@@ -92,6 +92,11 @@ public class AccountDeletionService {
         // The lock makes a concurrent cancel wait; a request cancelled in the meantime is left alone.
         if (!requests.lockDue(subject, now())) return false;
         if (requests.hasActiveOrders(subject)) return false;
+        if (requests.hasPeerShards()) {
+            // Orders on another shard can neither be checked nor erased from here: nothing is removed by halves.
+            log.warn("account deletion needs manual handling: the domain has a second shard");
+            return false;
+        }
         if (hasStaffRole(subject)) {
             // One Identity user serves all apps: disabling it would lock the person out of their work account.
             log.warn("account deletion needs manual handling: the user also has a business, specialist or operator role");

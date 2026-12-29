@@ -101,6 +101,11 @@ public class AccountDeletionRepository {
                 .param("s", subject).query(Boolean.class).single();
     }
 
+    /** Another shard holds data of this domain that erasing here would not reach. */
+    public boolean hasPeerShards() {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM home_replica_peer)").query(Boolean.class).single();
+    }
+
     public boolean isStaffMember(String subject) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM partner_member WHERE subject = :s)

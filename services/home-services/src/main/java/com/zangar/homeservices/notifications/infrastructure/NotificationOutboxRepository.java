@@ -152,7 +152,8 @@ public class NotificationOutboxRepository {
 
     /** A concurrent refresh must never revoke a fresh token. */
     public void deleteDevice(UUID deviceId, String token) {
-        db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
+        // A read copy of another shard cannot revoke it; the primary does when its own delivery fails.
+        db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token AND NOT home_is_read_copy()")
                 .param("id",deviceId).param("token",token).update();
     }
 

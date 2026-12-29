@@ -63,6 +63,10 @@ public class MarketingPushService {
         this.mapper = mapper;
     }
 
+    boolean onReadCopy() {
+        return repository.onReadCopy();
+    }
+
     public DispatchResult dispatch(UUID campaignId, int batch) {
         flags.require(FLAG);
         PushProvider push = provider.getIfAvailable();

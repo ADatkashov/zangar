@@ -65,6 +65,7 @@ public final class CityMigrator {
         Move move = plan(request);
         CityDataSync sync = sync(move, request.plan());
         Map<String, Long> rows = preflight(sync, move, request.replaceTargetRows());
+        requireMovable(sync, move);
         if (request.dryRun()) {
             journalStart(move, "DRY_RUN");
             event(move.id(), Step.PREFLIGHT, "dry run, rows to move: " + rows + unassigned(sync));
@@ -199,6 +200,19 @@ public final class CityMigrator {
     }
 
     /** Assigns each shard its sequence slot once; the source of a domain's first move gets slot 0. */
+    /** Early answer for the domain's own rules, so that a dry run reports them; the copy asks again. */
+    private void requireMovable(CityDataSync sync, Move move) {
+        Integer slot = jdbc.queryForObject("SELECT sequence_slot FROM physical_shard WHERE id = ?", Integer.class,
+                shardOf(move.sourceLogical()).id());
+        if (slot == null || slot == 0) {
+            try {
+                sync.requireMovable();
+            } catch (SQLException e) {
+                throw new RoutingException("cannot check whether the city may move: " + Failures.describe(e), e);
+            }
+        }
+    }
+
     private Slots slots(Move move) {
         UUID source = shardOf(move.sourceLogical()).id();
         UUID target = shardOf(move.targetLogical()).id();

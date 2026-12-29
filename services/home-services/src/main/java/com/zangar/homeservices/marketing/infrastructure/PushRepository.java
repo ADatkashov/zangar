@@ -52,7 +52,12 @@ public class PushRepository {
     }
 
     public void deleteDevice(UUID id, String token) {
-        jdbc.sql("DELETE FROM notification_device WHERE id = :id AND token = :t").param("id", id).param("t", token).update();
+        jdbc.sql("DELETE FROM notification_device WHERE id = :id AND token = :t AND NOT home_is_read_copy()").param("id", id).param("t", token).update();
+    }
+
+    /** True on a shard that only holds copies of company data: campaigns are run from the primary. */
+    public boolean onReadCopy() {
+        return jdbc.sql("SELECT home_is_read_copy()").query(Boolean.class).single();
     }
 
     public void finish(UUID campaignId, String subject, String status, int devicesSent) {

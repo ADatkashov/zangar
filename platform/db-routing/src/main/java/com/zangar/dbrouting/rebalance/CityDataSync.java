@@ -107,6 +107,22 @@ final class CityDataSync {
         return String.join(",", Sql.strings(connection, "SELECT domain_code FROM zr_database_identity"));
     }
 
+    /**
+     * The domain's own rules ({@code city_move_blockers}) about data that must stay on one shard. They are asked of
+     * the first shard only: taking a city back is always allowed.
+     */
+    void requireMovable() throws SQLException {
+        try (Connection from = CitySides.open(source)) {
+            if (Sql.strings(from, "SELECT to_regprocedure('city_move_blockers(uuid)')").getFirst() == null) {
+                return;
+            }
+            List<String> blockers = Sql.strings(from, "SELECT city_move_blockers(?)", city);
+            if (!blockers.isEmpty()) {
+                throw new RoutingException("the city cannot move: " + String.join("; ", blockers));
+            }
+        }
+    }
+
     /** Fails early when the target login may not import. */
     void requireImportRights() throws SQLException {
         try (Connection to = CitySides.open(target)) {
@@ -121,6 +137,9 @@ final class CityDataSync {
      * the source is the domain's first shard, which owns the reference tables.
      */
     void sync(UUID migrationId, boolean fromPrimary) throws SQLException {
+        if (fromPrimary) {
+            requireMovable();
+        }
         try (Connection from = CitySides.open(source); Connection to = CitySides.open(target, migrationId)) {
             from.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             from.setAutoCommit(false);
