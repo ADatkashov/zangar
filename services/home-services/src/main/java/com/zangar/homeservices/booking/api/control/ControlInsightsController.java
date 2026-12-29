@@ -8,16 +8,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Control dashboard insights (control role only; aggregates, no personal data). */
+/** Control dashboard insights (money figures: FINANCE_READ or ANALYTICS_READ; no personal data). */
 @RestController
 @RequestMapping("/api/v1")
 class ControlInsightsController {
+    private static final String INSIGHTS = "hasAuthority('ROLE_control') and (@operators.can(authentication, 'FINANCE_READ') or @operators.can(authentication, 'ANALYTICS_READ'))";
+
     private final ControlBookingService control;
 
     ControlInsightsController(ControlBookingService control) { this.control = control; }
 
     @GetMapping("/control/dashboard/insights")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(INSIGHTS)
     DashboardInsights dashboardInsights(@RequestParam(defaultValue = "1") int days, @RequestParam(defaultValue = "0") int ago) {
         return control.insights(days, ago);
     }

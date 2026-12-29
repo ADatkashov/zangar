@@ -1,5 +1,23 @@
 # Next task
 
+## Control operator permissions (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
+
+Home Services Control operations now check the operator permission of ADR-016 (new `PARTNERS_MANAGE`, super_admin only),
+pinned by `ControlPermissionMatrixTest`. DEV scripts that call Control use the granted fixture operator; on a fresh DEV run
+device fixtures (creates the account), then the operator grant. Not deployed; the DEV scripts have not been run against DEV.
+Before deploying to any environment, make sure each real operator has a `control_operator` row or is a bootstrap super admin.
+Open: owner decision on which roles besides super_admin get partner onboarding; feature-flags Control endpoints have no
+operator permission model; Control app does not yet hide actions the operator lacks.
+
+Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
+
+## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
+
+Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
+`city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
+add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+Next action: merge, run the report on DEV after the migration, decide the unresolved rows before any NOT NULL.
+
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
 Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.

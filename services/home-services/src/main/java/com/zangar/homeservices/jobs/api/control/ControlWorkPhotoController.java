@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlWorkPhotoController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final WorkPhotoService service;
 
     ControlWorkPhotoController(WorkPhotoService service) {
@@ -19,10 +21,10 @@ class ControlWorkPhotoController {
     }
 
     @GetMapping("/control/booking-requests/{id}/photos")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<PhotoView> controlPhotos(@PathVariable UUID id) { return service.controlPhotos(id); }
 
     @GetMapping("/control/booking-requests/{id}/photos/{photoId}/view")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) { return service.controlPhotoUrl(id, photoId); }
 }

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlBusinessApplicationController {
-    private static final String CONTROL = "hasAuthority('ROLE_control')";
+    private static final String PARTNERS_MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'PARTNERS_MANAGE')";
     private final ApplicationReviewService service;
 
     ControlBusinessApplicationController(ApplicationReviewService service) {
@@ -25,7 +25,7 @@ class ControlBusinessApplicationController {
     }
 
     @GetMapping("/control/business-applications")
-    @PreAuthorize(CONTROL)
+    @PreAuthorize(PARTNERS_MANAGE)
     List<Application> queue(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         if (page < 0 || size < 1 || size > 100) {
@@ -35,25 +35,25 @@ class ControlBusinessApplicationController {
     }
 
     @GetMapping("/control/business-applications/{id}")
-    @PreAuthorize(CONTROL)
+    @PreAuthorize(PARTNERS_MANAGE)
     Application application(@PathVariable UUID id) {
         return service.application(id);
     }
 
     @GetMapping("/control/business-applications/{id}/history")
-    @PreAuthorize(CONTROL)
+    @PreAuthorize(PARTNERS_MANAGE)
     List<Event> history(@PathVariable UUID id) {
         return service.history(id);
     }
 
     @GetMapping("/control/business-applications/{id}/logo")
-    @PreAuthorize(CONTROL)
+    @PreAuthorize(PARTNERS_MANAGE)
     PhotoStorage.UploadTarget controlLogo(@PathVariable UUID id) {
         return service.controlLogo(id);
     }
 
     @PostMapping("/control/business-applications/{id}/decision")
-    @PreAuthorize(CONTROL)
+    @PreAuthorize(PARTNERS_MANAGE)
     Application moderate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Decision input) {
         return service.moderate(id, jwt.getSubject(), input);
     }

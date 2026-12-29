@@ -66,7 +66,7 @@ class ApiSecurityTest extends IntegrationBase {
 
     private org.springframework.test.web.servlet.ResultActions control(java.util.List<String> aud, String... roles) throws Exception {
         var auth = java.util.Arrays.stream(roles).map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toArray(SimpleGrantedAuthority[]::new);
-        return mvc.perform(post("/api/v1/control/partners").with(jwt().jwt(j -> j.subject("c").audience(aud)).authorities(auth))
+        return mvc.perform(post("/api/v1/control/partners").with(jwt().jwt(j -> j.subject("ctl").audience(aud)).authorities(auth))
                 .contentType("application/json").content(PARTNER_BODY.formatted(java.util.UUID.randomUUID())));
     }
 

@@ -13,6 +13,8 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services/home-services/ops"))
 import dev_business_onboarding as scenario  # noqa: E402
+import dev_curated  # noqa: E402
+import dev_device_fixtures as fixtures  # noqa: E402
 import dev_smoke as smoke  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("login_capture", ROOT / "scripts/dev-login-capture.py")
@@ -121,7 +123,8 @@ def login(package, phone, *, capture=False):
     if ui.form(ui.nodes(package), button_labels):
         ui.hide_keyboard()
         tap_text(package, "Продолжить" if package == BUSINESS else "Получить код")
-    code = smoke.kc.sms_code(phone)
+    # The persistent fixture operator is on the test-number allowlist: its code is the configured one (never printed).
+    code = fixtures.render_var("ZANGAR_OTP_TEST_CODE") if phone == fixtures.CONTROL_PHONE else smoke.kc.sms_code(phone)
     if capture:
         wait_text(package, "Подтвердите номер")
         shot(3, "otp", "Подтвердите номер")
@@ -289,10 +292,10 @@ def rejection_button():
     return ui.wait_for(CONTROL, find, "enabled rejection dialog action")
 
 
-def moderate_through_control(operator, name):
+def moderate_through_control(name):
     if name == "reject":
         launch(CONTROL)
-        login(CONTROL, operator["phone"])
+        login(CONTROL, fixtures.CONTROL_PHONE)
         select_application()
         tap_text(CONTROL, "Отклонить")
         type_field(CONTROL, "Причина отклонения", "DEV address verification")
@@ -309,16 +312,16 @@ def moderate_through_control(operator, name):
         wait_text(CONTROL, "Подключено", seconds=35)
 
 
-def moderate(operator, name):
+def moderate(name):
     ui_verified = True
     try:
-        moderate_through_control(operator, name)
+        moderate_through_control(name)
         print(f"Control Android confirmed {name}", flush=True)
     except RuntimeError as error:
         # A Control UI failure must not prevent collecting the Business states
         # against the real API. Report and verify the decision separately.
         print(f"Control Android {name} not confirmed: {error}", flush=True)
-        control = smoke.kc.tokens("zangar-control", operator)["access_token"]
+        control = dev_curated.control_token(smoke.kc)
         rows = scenario.call("GET", scenario.CONTROL + "?page=0&size=100", control)
         row = next(item for item in rows if (item["company"] or {}).get("officialName") == COMPANY)
         endpoint = f"{scenario.CONTROL}/{row['id']}/decision"
@@ -344,7 +347,7 @@ def main():
     smoke.ds._install_header_and_tolerant_admin()
     phone = kc.new_phone()
     assert not kc.users_by_phone(phone)
-    operator = kc.create_user("hs-device-business-control", roles=("control",))
+    dev_curated.control_token(kc)   # fail early unless the granted DEV Control fixture account can sign in
     OUT.mkdir(exist_ok=True)
     try:
         for package, apk in ((BUSINESS, sys.argv[1]), (CONTROL, sys.argv[2])):
@@ -354,7 +357,7 @@ def main():
         welcome_captured = splash_frames()
         login(BUSINESS, phone, capture=True)
         registration(phone)
-        rejected_ui = moderate(operator, "reject")
+        rejected_ui = moderate("reject")
 
         wait_text(BUSINESS, "Заявка отклонена")
         shot(9, "rejected", "Заявка отклонена")
@@ -363,7 +366,7 @@ def main():
         tap_text(BUSINESS, "Продолжить")
         tap_text(BUSINESS, "Отправить заявку")
         wait_text(BUSINESS, "Заявка на подключение")
-        approved_ui = moderate(operator, "approve")
+        approved_ui = moderate("approve")
         wait_text(BUSINESS, "Компания подключена!")
         shot(10, "active", "Компания подключена!")
         tap_text(BUSINESS, "Перейти в кабинет")
@@ -381,7 +384,7 @@ def main():
             raise RuntimeError("Android acceptance unverified: " + ", ".join(missing))
     finally:
         try:
-            scenario.cleanup(operator)
+            scenario.cleanup()
         finally:
             for package in (BUSINESS, CONTROL):
                 try:
