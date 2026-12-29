@@ -4,8 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_map_screen.dart';
 import 'job_maps.dart';
-import 'pro_chrome.dart';
-import 'job_status.dart' show statusLabel;
+import 'job_summary_head.dart';
+import 'pro_palette.dart';
 import 'strings.dart';
 
 /// Ref 21: a fresh assignment as one single card — order header, client row,
@@ -94,51 +94,7 @@ class AssignedJobCard extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    job.orderNumber == null
-                        ? job.serviceTitle
-                        : s['orderNumberTitle'].replaceAll(
-                            '{n}',
-                            job.orderNumber!,
-                          ),
-                    key: const Key('job-order-number'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: z.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Flexible(
-                  child: ProStatusPill(
-                    key: const Key('job-status'),
-                    status: job.status,
-                    label: statusLabel(s, job.status),
-                    big: true,
-                  ),
-                ),
-              ],
-            ),
-            if (job.orderNumber != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                job.serviceTitle,
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: z.ink,
-                  height: 1.25,
-                ),
-              ),
-            ],
+            JobSummaryHead(job: job),
           ],
         ),
         const SizedBox(height: 8),

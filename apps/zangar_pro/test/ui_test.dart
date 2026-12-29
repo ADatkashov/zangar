@@ -203,7 +203,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('job-address')), findsOneWidget);
       expect(find.text('Абая 10, 25'), findsOneWidget);
-      expect(find.byKey(const Key('job-progress')), findsNothing);
+      // Design V2 shows the steps from the first one.
+      expect(find.byKey(const Key('job-progress')), findsOneWidget);
       for (final (key, label) in [
         ('action-accept', 'Принят'),
         ('action-depart', 'В пути'),
@@ -219,20 +220,9 @@ void main() {
         );
         await t.tap(find.byKey(const Key('action-confirm')));
         await t.pumpAndSettle();
-        // Ref 29: en route the banner title carries the status; other states use the pill.
-        expect(
-          t
-              .widget<Text>(
-                key == 'action-depart'
-                    ? find.byKey(const Key('job-status-title'))
-                    : find.descendant(
-                        of: find.byKey(const Key('job-status')),
-                        matching: find.byType(Text),
-                      ),
-              )
-              .data,
-          label,
-        );
+        // The status pill of the V2 summary names the state.
+        final pill = find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text));
+        expect(t.widget<Text>(pill).data, label);
       }
       await t.tap(find.byKey(const Key('action-complete')));
       await t.pumpAndSettle();

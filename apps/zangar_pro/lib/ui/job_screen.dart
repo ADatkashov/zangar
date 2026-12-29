@@ -399,17 +399,6 @@ class _JobScreenState extends State<JobScreen> {
               const SizedBox(height: ZSpace.sm),
             ],
             if (_job.status == JobStatus.completed) ...[
-              JobProgress(
-                status: _job.status,
-                strings: s,
-                stepTimes: {
-                  JobStatus.accepted: ?_job.acceptedAt,
-                  JobStatus.enRoute: ?_job.enRouteAt,
-                  JobStatus.arrived: ?_job.arrivedAt,
-                  JobStatus.inProgress: ?_job.startedAt,
-                },
-              ),
-              const SizedBox(height: ZSpace.sm),
               // Payment is what is still open on a finished job, so it comes before the details.
               JobPaymentCard(api: widget.api, job: _job),
               const SizedBox(height: ZSpace.sm),
@@ -434,6 +423,7 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
+          if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
           JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty) ...[
