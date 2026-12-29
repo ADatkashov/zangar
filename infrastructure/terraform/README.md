@@ -14,7 +14,7 @@ Providers (pinned, lock file committed): `kislerdm/neon 0.18.0`, `render-oss/ren
 ## Ownership rules
 - Terraform: project, databases, migration roles, Render service shell (plan, region, health path, env var names).
 - Deployment pipeline: running image tag/digest (`runtime_source` is `ignore_changes`). Routine releases never touch Terraform.
-- Flyway: schemas, tables. Runtime roles and grants are applied by each backend's DB workflow (Beauty: `infrastructure/scripts/beauty-db-provision.sh`), with SQL because roles created via the Neon API/Terraform are `neon_superuser` members (Neon docs, "Manage roles"). Runtime passwords never enter Terraform state.
+- Flyway: schemas, tables. Runtime roles and grants are applied by each backend's DB workflow (Beauty and Feature Flags: `infrastructure/scripts/beauty-db-provision.sh`), with SQL because roles created via the Neon API/Terraform are `neon_superuser` members (Neon docs, "Manage roles"). Runtime passwords never enter Terraform state.
 - Secrets: `neon_role.password` and any `secret_env_vars` land in Terraform state; state must be encrypted and access-restricted. Prefer Render env groups managed out of band for production secrets.
 
 ## Render services in `dev`

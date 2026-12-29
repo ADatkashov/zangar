@@ -69,6 +69,19 @@ jobs:
           have=$(python3 platform/identity/scripts/render_env.py get OIDC_ALLOWED_CLIENTS)
           echo "OIDC_ALLOWED_CLIENTS before: ${have:-<unset>}"
           if [ "$have" != "$want" ]; then printf '%s' "$want" | python3 platform/identity/scripts/render_env.py put OIDC_ALLOWED_CLIENTS; echo "OIDC_ALLOWED_CLIENTS now: $want"; fi
+      - name: Sync FEATURE_FLAGS_URL from the live Feature Flags service (without it the salon cabinet answers 403)
+        run: |
+          set -euo pipefail
+          export SID="$RENDER_SERVICE_ID"
+          url=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-feature-flags&limit=5" \
+            | jq -r '[.[]|select(.service.name=="zangar-dev-feature-flags")][0].service.serviceDetails.url // empty')
+          url=${url%/}
+          if [ -z "$url" ] || ! curl -fsS -o /dev/null --max-time 20 --retry 8 --retry-all-errors --retry-delay 10 "$url/actuator/health/readiness"; then
+            echo "::warning::Feature Flags is not ready; FEATURE_FLAGS_URL left unchanged (an image with the cabinet gate then answers 403)"; exit 0
+          fi
+          have=$(python3 platform/identity/scripts/render_env.py get FEATURE_FLAGS_URL)
+          if [ "$have" != "$url" ]; then printf '%s' "$url" | python3 platform/identity/scripts/render_env.py put FEATURE_FLAGS_URL; fi
+          echo "FEATURE_FLAGS_URL=$url"
       - name: Enable push only when Firebase credentials are provisioned (env names only, never values)
         run: |
           export SID="$RENDER_SERVICE_ID"

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prints the id of the Neon project `zangar-beauty-dev`, and nothing else. A given id is accepted only if that project has this name,
 # so the Beauty workflow can never run against another domain's database. Env: NEON_API_KEY, optional PROJECT_ID.
+# Feature Flags DB passes PROJECT_NAME=zangar-platform-dev (ADR-024).
 set -euo pipefail
-name=zangar-beauty-dev
+name=${PROJECT_NAME:-zangar-beauty-dev}
 api=${NEON_API_URL:-https://console.neon.tech/api/v2}
 get() { curl -fsS -H "Authorization: Bearer ${NEON_API_KEY:?}" "$api/$1"; }
 if [ -n "${PROJECT_ID:-}" ]; then
