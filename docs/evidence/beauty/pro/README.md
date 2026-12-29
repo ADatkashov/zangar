@@ -29,4 +29,4 @@ No "before" captures: the workspace is new.
 Client name and masked phone are drawn only when the server sends `clientName` / `clientPhoneMasked` (not yet in the
 backend); the captures use test values.
 
-Home Services screens of Pro are not aligned to V2; they only gained the domain switch for accounts with both domains.
+Home Services screens of Pro: see `docs/evidence/home-services/pro-v2/README.md`.
