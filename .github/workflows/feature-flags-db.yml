@@ -1,0 +1,129 @@
+name: Feature Flags DB
+# Manual, main only, GitHub Environment `dev`. The ONLY place that touches `platform_db` for Feature Flags (own Neon Free project
+# zangar-platform-dev, ADR-024). Terraform creates the project, database and migration role; this workflow does the rest:
+#   1. runtime role flags_app (SQL)   2. Flyway as platform_migrator from the SIGNED image digest (profile `migrate`)
+#   3. explicit grants, only after (2)   4. rotate: new runtime password straight into the Render service; check grants
+# Same provisioning script as Beauty DB. Secrets are masked, never printed, written to artifacts or Terraform state.
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Image digest whose migrations to apply, sha256:<64 hex> (from Feature Flags Image)
+        type: string
+        required: true
+      mode:
+        description: "rotate: first run and password change (needs the Render service); migrate: keep active credentials; verify: test an inactive role"
+        type: choice
+        options: [migrate, verify, rotate]
+        default: migrate
+      neon_project_id:
+        description: "Neon project id of zangar-platform-dev; empty = found by name"
+        type: string
+        required: false
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: feature-flags-db
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/adatkashov/zangar-feature-flags
+  SERVICE: zangar-dev-feature-flags
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: dev
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      DIGEST: ${{ inputs.digest }}
+      DB_MODE: ${{ inputs.mode }}
+      APP_ROLE: flags_app
+      DB_NAME: platform_db
+      OPS_DIR: services/feature-flags/src/main/resources/ops
+      MIN_MIGRATIONS: "1"
+      PROJECT_NAME: zangar-platform-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify the digest is a signed Feature Flags image built from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256:<64 hex>"; exit 1; }
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/feature-flags-image\.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+          rev=$(docker buildx imagetools inspect "${IMAGE}@${DIGEST}" --format '{{json .Image}}' | jq -r '.. | .config? // empty | .Labels? // empty | ."org.opencontainers.image.revision" // empty' | head -1)
+          [ -n "$rev" ] || { echo "::error::no revision label"; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${rev}...main" --jq '.status' | grep -qE 'identical|ahead' || { echo "::error::image commit is not on main"; exit 1; }
+          echo "digest ${DIGEST} built from ${rev}"
+          docker pull -q "${IMAGE}@${DIGEST}" >/dev/null
+      - name: Resolve the migrator connection (masked; verify-full TLS)
+        env:
+          PROJECT_ID: ${{ inputs.neon_project_id }}
+        run: |
+          set -euo pipefail
+          project=$(infrastructure/scripts/beauty-neon-project.sh)
+          echo "Neon project: $project"
+          uri=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -G "https://console.neon.tech/api/v2/projects/$project/connection_uri" \
+            --data-urlencode database_name="$DB_NAME" --data-urlencode role_name=platform_migrator --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
+          echo "::add-mask::$uri"
+          read -r host port user pw < <(python3 -c 'import sys;from urllib.parse import urlsplit,unquote;u=urlsplit(sys.argv[1]);print(u.hostname,u.port or 5432,unquote(u.username),unquote(u.password))' "$uri")
+          echo "::add-mask::$pw"; echo "::add-mask::$host"
+          admin="postgresql://${user}:$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$pw")@${host}:${port}/${DB_NAME}?sslmode=verify-full&sslrootcert=system"
+          echo "::add-mask::$admin"
+          jdbc="jdbc:postgresql://${host}:${port}/${DB_NAME}?sslmode=require"
+          echo "::add-mask::$jdbc"
+          { echo "ADMIN_URL=$admin"; echo "MIG_USER=$user"; echo "JDBC_URL=$jdbc"; } >> "$GITHUB_ENV"
+          { echo "MIG_PW<<ZG_EOF"; echo "$pw"; echo "ZG_EOF"; } >> "$GITHUB_ENV"
+      - name: Require the Render service before anything changes (rotate delivers the password to it)
+        if: inputs.mode == 'rotate'
+        run: |
+          set -euo pipefail
+          sid=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=${SERVICE}&limit=5" \
+            | jq -r --arg n "$SERVICE" '[.[]|select(.service.name==$n)][0].service.id // empty')
+          test -n "$sid" || { echo "::error::Render service ${SERVICE} does not exist yet (needs the approved Terraform Apply)"; exit 1; }
+          echo "SID=$sid" >> "$GITHUB_ENV"
+      - name: 1. Select active or bootstrap database path
+        run: |
+          provision=infrastructure/scripts/beauty-db-provision.sh
+          case "$DB_MODE" in
+            migrate) "$provision" require-active ;;
+            verify) "$provision" require-inactive; "$provision" role; echo "VERIFY_STARTED=1" >> "$GITHUB_ENV" ;;
+            rotate) "$provision" role ;;
+            *) exit 1 ;;
+          esac
+      - name: '2. Flyway as platform_migrator, from the signed image (twice; the second run must be a no-op)'
+        run: |
+          for run in 1 2; do
+            docker run --rm -e SPRING_PROFILES_ACTIVE=migrate -e DB_URL="$JDBC_URL" -e MIGRATION_USER="$MIG_USER" -e MIGRATION_PASSWORD="$MIG_PW" \
+              "${IMAGE}@${DIGEST}" > flyway.log 2>&1 || { tail -n 40 flyway.log; exit 1; }
+            grep -oE "Successfully applied [0-9]+ migration[s]?|is up to date|Migrating schema [^,]*" flyway.log | sort -u || true
+          done
+      - name: 3. runtime grants (refused unless migrations ran)
+        run: infrastructure/scripts/beauty-db-provision.sh grants
+      - name: 'Rotate (the new runtime password goes only to the Render service)'
+        if: inputs.mode == 'rotate'
+        run: |
+          set -euo pipefail
+          rp="python3 platform/identity/scripts/render_env.py"
+          printf '%s' "${JDBC_URL}" | $rp put DB_URL
+          printf '%s' "${APP_ROLE}" | $rp put DB_USER
+          PASSWORD_SINK_CMD="$rp put DB_PASSWORD" infrastructure/scripts/beauty-db-provision.sh rotate
+          echo "runtime credentials delivered to Render service ${SID} (values not shown)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Bootstrap verification only - temporary login with a discarded password
+        if: inputs.mode == 'verify'
+        run: PASSWORD_SINK_CMD='cat >/dev/null' infrastructure/scripts/beauty-db-provision.sh rotate
+      - name: 4. Check effective runtime privileges without changing credentials
+        run: infrastructure/scripts/beauty-db-provision.sh check-grants
+      - name: Bootstrap verification only - lockdown (also after a failure)
+        # VERIFY_STARTED is set only after require-inactive: a role that was active before this run is never locked.
+        if: always() && env.VERIFY_STARTED == '1'
+        run: infrastructure/scripts/beauty-db-provision.sh lockdown
+      - name: Record
+        if: always()
+        run: echo "mode=${DB_MODE} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

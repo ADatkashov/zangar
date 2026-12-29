@@ -2,6 +2,9 @@
 # Beauty DB provisioning. Secrets only via environment; never printed or written to disk by this script.
 #   ADMIN_URL   connection as the migration owner (beauty_migrator), required
 #   APP_ROLE    default beauty_app      DB_NAME default zangar_beauty
+# Also used by Feature Flags DB (platform_db), which sets:
+#   OPS_DIR          directory with that service's runtime-grants.sql and check-runtime-grants.sql (default: Beauty's)
+#   MIN_MIGRATIONS   successful Flyway history rows `grants` requires (default 2)
 # Order (enforced by the workflow, and re-checked by `grants`): role -> Flyway as migrator -> grants -> rotate -> check-grants.
 #   role     create/repair the runtime role (NOLOGIN, no table privileges)
 #   grants   refuses unless the Flyway history shows applied migrations; then applies the service's runtime-grants.sql
@@ -15,7 +18,9 @@ mode=${1:?usage: beauty-db-provision.sh role|grants|rotate|lockdown|require-acti
 app=${APP_ROLE:-beauty_app}; db=${DB_NAME:-zangar_beauty}
 [[ "$app" =~ ^[a-z][a-z0-9_]{2,40}$ ]] || { echo "bad APP_ROLE" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
-ops="$here/../../services/beauty/src/main/resources/ops"
+ops=${OPS_DIR:-$here/../../services/beauty/src/main/resources/ops}
+min=${MIN_MIGRATIONS:-2}
+[[ "$min" =~ ^[1-9][0-9]?$ ]] || { echo "bad MIN_MIGRATIONS" >&2; exit 2; }
 q() { psql "$ADMIN_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 case $mode in
   require-active|require-inactive)
@@ -30,7 +35,7 @@ case $mode in
   role) q -v app="$app" -v dbname="$db" -f "$here/beauty-bootstrap-role.sql" ;;
   grants)
     n=$(q -At -c "SELECT count(*) FROM flyway_schema_history WHERE success" 2>/dev/null || echo 0)
-    [ "${n:-0}" -ge 2 ] || { echo "refusing grants: migrations have not run (successful history rows: ${n:-0})" >&2; exit 1; }
+    [ "${n:-0}" -ge "$min" ] || { echo "refusing grants: migrations have not run (successful history rows: ${n:-0})" >&2; exit 1; }
     q -1 -v runtime_role="$app" -f "$ops/runtime-grants.sql" ;;
   lockdown) q -c "ALTER ROLE \"$app\" NOLOGIN PASSWORD NULL" ;;
   rotate)
