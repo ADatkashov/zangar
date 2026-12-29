@@ -14,8 +14,8 @@ Owner decisions (2026-12-29): no backups outside Neon for now; data localisation
 ## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
-`city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Merge after the V87/V88 (home) and V14
-(beauty) branches, or renumber. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+`city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
+add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
 Next action: merge, run the report on DEV after the migration, decide the unresolved rows before any NOT NULL.
 
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)

@@ -16,7 +16,8 @@ import org.flywaydb.core.api.migration.Context;
  * table and the partition names depend on the month of V86. So each partition gets its index concurrently and is then
  * attached to an index created on the parent only.
  *
- * <p>Runs outside a transaction and may be run again after a failure. Requires
+ * <p>Runs outside a transaction, so a failure leaves a failed history row that must be removed before the next run
+ * (see {@code docs/database/DATABASE_PERFORMANCE.md}); the steps themselves can then be repeated. Requires
  * {@code flyway.postgresql.transactional.lock=false}, otherwise CONCURRENTLY waits for Flyway's own lock forever.
  */
 public class V88__Performance_indexes extends BaseJavaMigration {
