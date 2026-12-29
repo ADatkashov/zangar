@@ -415,7 +415,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             onPressed: _busy ? null : _send,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFF05694B),
+              backgroundColor: const Color(0xFF4C32BF),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

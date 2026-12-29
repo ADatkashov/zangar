@@ -28,7 +28,7 @@ class _MarkPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF22B573), Color(0xFF0E9A63)],
+        colors: [Color(0xFF6244C9), Color(0xFF4C32BF)],
       ).createShader(Offset.zero & size);
     final c = s / 2;
     for (final o in [
@@ -84,7 +84,7 @@ class ProBrandRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
           decoration: BoxDecoration(
-            color: ProPalette.emerald,
+            color: ProPalette.accent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: const Text(
@@ -179,38 +179,38 @@ class _HousePainter extends CustomPainter {
       'C 450 778 410 778 372 764 L 82 590 C 66 578 62 552 62 520 Z',
       o(62, 520),
       o(520, 780),
-      const Color(0xFF0E8A5E),
-      const Color(0xFF15A86F),
+      const Color(0xFF4C32BF),
+      const Color(0xFF6244C9),
     );
     fill(
       'M 42 462 L 42 306 C 42 286 54 268 72 256 L 338 58 C 366 34 408 30 440 50 L 580 134 L 400 196 Z',
       o(42, 460),
       o(440, 40),
-      const Color(0xFF0E8A5C),
-      const Color(0xFF1AAF74),
+      const Color(0xFF4C32BF),
+      const Color(0xFF7251D1),
     );
     fill(
       'M 400 196 L 500 128 C 530 108 568 112 592 132 L 736 250 C 750 262 757 280 757 302 L 757 458 L 670 404 Z',
       o(420, 200),
       o(757, 300),
-      const Color(0xFF0A7050),
-      const Color(0xFF15A56B),
+      const Color(0xFF34217F),
+      const Color(0xFF5639B2),
     );
     fill(
       'M 670 404 L 757 458 C 762 508 744 548 706 582 L 648 626 C 612 652 574 650 540 632 L 455 582 Z',
       o(470, 600),
       o(757, 470),
-      const Color(0xFF096A4B),
-      const Color(0xFF12915F),
+      const Color(0xFF291962),
+      const Color(0xFF4C32BF),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromPoints(o(592, 62), o(670, 200)),
         Radius.circular(14 * sx),
       ),
-      Paint()..color = const Color(0xFF0C7852),
+      Paint()..color = const Color(0xFF34217F),
     );
-    final win = Paint()..color = const Color(0xFF0E7A52);
+    final win = Paint()..color = const Color(0xFF4C32BF);
     for (final c in [o(340, 322), o(410, 322), o(340, 393), o(410, 393)]) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -244,8 +244,8 @@ class ProWordmark extends StatelessWidget {
           fontWeight: FontWeight.w900,
           letterSpacing: 3.4 * scale,
           color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFFE8F4EE)
-              : const Color(0xFF0F3526),
+              ? const Color(0xFFEFEDF9)
+              : const Color(0xFF322947),
           height: 1.1,
         ),
       ),
@@ -257,7 +257,7 @@ class ProWordmark extends StatelessWidget {
           fontSize: 26 * scale,
           fontWeight: FontWeight.w500,
           letterSpacing: 16 * scale,
-          color: ProPalette.emeraldBright,
+          color: ProPalette.accentBright,
           height: 1.05,
         ),
       ),
@@ -272,7 +272,7 @@ class ProLockup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : ProPalette.emerald;
+    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.accentBright : ProPalette.accent;
     return Semantics(
       label: 'ZANGAR Pro',
       excludeSemantics: true,
@@ -324,7 +324,7 @@ class ProLockup extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: ProPalette.emerald,
+                      color: ProPalette.accent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Text(
@@ -371,7 +371,7 @@ class ProStackedLockup extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const ZangarSparkleMark(size: 44, colors: [ProPalette.emeraldMint, ProPalette.emeraldMid, ProPalette.emerald]),
+          const ZangarSparkleMark(size: 44, colors: [ProPalette.accentDark, ProPalette.accentMid, ProPalette.accent]),
           const SizedBox(height: 4),
           Text(
             'ZANGAR',
@@ -381,7 +381,7 @@ class ProStackedLockup extends StatelessWidget {
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: ProPalette.accent, borderRadius: BorderRadius.circular(14)),
             child: const Text(
               'PRO',
               textScaler: TextScaler.noScaling,
@@ -420,7 +420,7 @@ class ProWordmarkLockup extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                decoration: BoxDecoration(color: ProPalette.emerald, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: ProPalette.accent, borderRadius: BorderRadius.circular(10)),
                 child: const Text(
                   'Pro',
                   textScaler: TextScaler.noScaling,

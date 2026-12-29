@@ -2,15 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'job_card.dart' show relativeDay;
+import 'job_card.dart' show ProJobCard, relativeDay;
 import 'job_maps.dart';
-import 'job_status.dart' show kindOf, statusLabel;
+import 'job_status.dart' show statusLabel;
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'pro_palette.dart';
 
-/// «Ближайший заказ» card of ref 10: tool tile, title + soft status pill, address/time rows and a
-/// full-width emerald button.
+/// A current job of the home tab: the V2 order card, or the highlighted card while a new assignment is unread.
 class DashboardNextJobCard extends StatelessWidget {
   const DashboardNextJobCard({
     super.key,
@@ -31,154 +30,10 @@ class DashboardNextJobCard extends StatelessWidget {
     if (detailed && job.status == JobStatus.assigned) {
       return _AssignedCard(job: job, s: s, onOpen: onOpen);
     }
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final badge = job.status == JobStatus.assigned
-        ? (z.primary, ProPalette.tile(dark))
-        : switch (kindOf(job.status)) {
-            ZStatusKind.success ||
-            ZStatusKind.confirmed => (z.primary, ProPalette.tile(dark)),
-            ZStatusKind.pending ||
-            ZStatusKind.declined => (z.pending.fg, z.pending.bg),
-            ZStatusKind.danger => (z.danger, z.card),
-            ZStatusKind.neutral => (z.neutral.fg, z.neutral.bg),
-          };
-    final row = t.bodyLarge?.copyWith(fontSize: 15, height: 1.2, color: z.ink);
-    Widget fact(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: z.muted),
-          const SizedBox(width: 9),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: row,
-            ),
-          ),
-        ],
-      ),
-    );
-    return Container(
-      decoration: BoxDecoration(
-        color: z.card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.3 : 0.07),
-            blurRadius: 16,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: ProPalette.tile(dark),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.handyman_outlined,
-                    color: z.primary,
-                    size: 30,
-                  ),
-                ),
-                const SizedBox(width: 15),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            job.serviceTitle,
-                            style: TextStyle(
-                              fontFamily: 'Manrope',
-                              fontSize: 18.5,
-                              fontWeight: FontWeight.w800,
-                              color: z.ink,
-                              height: 1.2,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: badge.$2,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              job.status == JobStatus.assigned
-                                  ? s['sAssignedShort']
-                                  : statusLabel(s, job.status),
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: badge.$1,
-                                height: 1.3,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      fact(Icons.location_on_outlined, job.address),
-                      fact(
-                        Icons.schedule_outlined,
-                        formatSlotRange(s.lang, job.slot, job.slotEnd),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          JobMapButtons(job: job),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              key: const Key('next-job-open'),
-              onPressed: onOpen,
-              icon: const Icon(Icons.near_me, size: 22),
-              label: Text(
-                s['openJob'],
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: ProPalette.action,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return ProJobCard(
+      job: job,
+      statusLabel: job.status == JobStatus.assigned ? s['sAssignedShort'] : statusLabel(s, job.status),
+      onTap: onOpen,
     );
   }
 }

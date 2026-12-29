@@ -27,7 +27,7 @@ class DashboardNewJobBanner extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF16C69F), Color(0xFF05A172), Color(0xFF027150)],
+            colors: [Color(0xFF7251D1), Color(0xFF5639B2), Color(0xFF291962)],
             stops: [0, 0.4, 1],
           ),
         ),
@@ -168,7 +168,7 @@ class DashboardUnavailableBlock extends StatelessWidget {
             icon: const Icon(Icons.play_arrow_outlined, size: 26),
             label: Text(s['becomeAvailable']),
             style: FilledButton.styleFrom(
-              backgroundColor: ProPalette.emerald,
+              backgroundColor: ProPalette.accent,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),

@@ -7,6 +7,7 @@ import '../ui/pro_chrome.dart';
 import '../ui/strings.dart';
 import 'profile_green_scaffold.dart';
 import 'profile_passkey_screen.dart';
+import 'profile_widgets.dart';
 
 export 'profile_passkey_screen.dart' show ProfilePasskeyScreen;
 
@@ -14,54 +15,9 @@ export 'profile_passkey_screen.dart' show ProfilePasskeyScreen;
 class ProfileSecurityScreen extends StatelessWidget {
   const ProfileSecurityScreen({super.key});
 
-  Widget _securityCard(
-    BuildContext context,
-    Key key,
-    IconData icon,
-    String label,
-    String subtitle,
-    VoidCallback onTap,
-  ) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ZCard(
-      child: InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 40,
-                child: Icon(icon, color: z.primary, size: 30),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyMedium?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: z.muted, size: 24),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _securityCard(Key key, IconData icon, String label, String subtitle, VoidCallback onTap) => ProfileMenuCard(
+    children: [ProfileMenuRow(key: key, icon: icon, label: label, subtitle: subtitle, subtitleLines: 2, onTap: onTap)],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +29,6 @@ class ProfileSecurityScreen extends StatelessWidget {
     // reference is the local app lock. Nothing is faked.
     return ProfileGreenScaffold(
       title: s['securityScreenTitle'],
-      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -82,7 +37,6 @@ class ProfileSecurityScreen extends StatelessWidget {
           const DiagnosticsSetting(),
           const AppLockSetting(padding: EdgeInsets.only(bottom: ZSpace.sm)),
           _securityCard(
-            context,
             const Key('security-passkey'),
             Icons.fingerprint,
             s['passkeyTitle'],
@@ -91,7 +45,6 @@ class ProfileSecurityScreen extends StatelessWidget {
           ),
           const SizedBox(height: ZSpace.sm),
           _securityCard(
-            context,
             const Key('security-devices'),
             Icons.devices_outlined,
             s['devicesTitle'],
@@ -117,7 +70,6 @@ class ProfileDevicesScreen extends StatelessWidget {
     final s = Strings.of(context);
     return ProfileGreenScaffold(
       title: s['devicesTitle'],
-      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [

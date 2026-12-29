@@ -198,6 +198,13 @@ class _ThreadViewState extends State<ThreadView> {
       const SizedBox(width: ZSpace.sm),
       IconButton.filled(
         key: const Key('thread-send'),
+        // Design V2: a soft square tile next to the composer.
+        style: IconButton.styleFrom(
+          backgroundColor: ZangarColors.of(context).primaryContainer,
+          foregroundColor: ZangarColors.of(context).primary,
+          fixedSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
         tooltip: s['threadSend'],
         onPressed: _sending ? null : _send,
         icon: _sending

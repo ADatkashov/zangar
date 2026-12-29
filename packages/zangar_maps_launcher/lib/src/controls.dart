@@ -51,9 +51,12 @@ class MapActionButtons extends StatelessWidget {
 
 /// Settings row that shows and changes the remembered navigator.
 class NavigatorPreferenceTile extends StatefulWidget {
-  const NavigatorPreferenceTile({super.key, this.contentPadding});
+  const NavigatorPreferenceTile({super.key, this.contentPadding, this.leading});
 
   final EdgeInsetsGeometry? contentPadding;
+
+  /// Replaces the default navigation icon, so an app can use its own icon tile.
+  final Widget? leading;
 
   @override
   State<NavigatorPreferenceTile> createState() => _NavigatorPreferenceTileState();
@@ -124,7 +127,7 @@ class _NavigatorPreferenceTileState extends State<NavigatorPreferenceTile> {
     return ListTile(
       key: const Key('navigator-preference'),
       contentPadding: widget.contentPadding,
-      leading: const Icon(Icons.navigation_outlined),
+      leading: widget.leading ?? const Icon(Icons.navigation_outlined),
       title: Text(s['navigator']),
       subtitle: Text(_current?.title ?? s['alwaysAsk']),
       trailing: const Icon(Icons.chevron_right),

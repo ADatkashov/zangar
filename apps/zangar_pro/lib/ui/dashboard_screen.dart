@@ -8,13 +8,12 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'availability_screen.dart';
-import 'dashboard_cards.dart';
 import 'dashboard_notices.dart';
 import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
+import 'dashboard_today.dart';
 import 'job_screen.dart';
 import 'load_error_state.dart';
-import 'pro_chrome.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 
@@ -53,6 +52,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   ProMe? _me;
   List<Job> _jobs = const [];
+  int? _incomeToday;
   Object? _error;
   bool _loading = true;
 
@@ -132,7 +132,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       final me = await widget.api.me();
       final jobs = await widget.api.list();
       final unread = await widget.api.notifications().then((f) => f.unread > 0, onError: (_) => false);
+      final income = await _readIncomeToday(jobs);
       if (!mounted) return;
+      _incomeToday = income;
       _hasUnread = unread;
       _reportRestricted(false);
       _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
@@ -253,86 +255,22 @@ class _DashboardScreenState extends State<DashboardScreen>
     final detailed = _hasUnread && fresh.isNotEmpty;
     final next = day.next;
     if (!me.available) return _unavailablePage(s);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final heading = TextStyle(
-      fontFamily: 'Manrope',
-      fontWeight: FontWeight.w800,
-      color: z.ink,
-    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, ZSpace.md),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Text(
-              s['tabHome'],
-              style: heading.copyWith(fontSize: 34, height: 1.2),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.only(left: 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // No licensed/real photo exists for a master (no photo API, no fake people): neutral silhouette, same 97dp circle.
-                Container(
-                  width: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
-                  height: MediaQuery.sizeOf(context).width < 360 ? 64 : 97,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: const ProAvatarSilhouette(),
-                ),
-                const SizedBox(width: 15),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${s['greeting']},\n${me.name}!',
-                        key: const Key('dashboard-greeting'),
-                        style: heading.copyWith(
-                          fontSize: 22.5,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        me.specialtyFor(s.lang) ?? me.partnerName,
-                        style: t.bodyLarge?.copyWith(
-                          color: z.muted,
-                          fontSize: 18,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
           AvailabilityCard(
             api: widget.api,
             initialAvailable: me.available,
+            caption: Text(
+              '${me.name} · ${me.specialtyFor(s.lang) ?? me.partnerName}',
+              key: const Key('dashboard-greeting'),
+            ),
             onChanged: (updated) {
               if (mounted) setState(() => _me = updated);
             },
-            onOpenSettings: () async {
-              final updated = await Navigator.of(context).push<ProMe>(
-                MaterialPageRoute(
-                  builder: (_) => AvailabilityScreen(
-                    api: widget.api,
-                    initialAvailable: me.available,
-                  ),
-                ),
-              );
-              if (updated != null && mounted) setState(() => _me = updated);
-            },
+            onOpenSettings: () => _openAvailability(me),
           ),
           // Ref 14 banner: an assigned order awaits acceptance and the feed has an unread entry (quiet state = ref 10).
           if (detailed) ...[
@@ -344,92 +282,49 @@ class _DashboardScreenState extends State<DashboardScreen>
               onOpen: () => _open(fresh.first),
             ),
           ],
-          if (detailed) ...[
-            const SizedBox(height: 12),
-            DashboardNextJobCard(
-              key: const Key('next-job-card'),
-              job: fresh.first,
-              s: s,
-              detailed: true,
-              onOpen: () => _open(fresh.first),
-            ),
-          ] else ...[
-            const SizedBox(height: 7),
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: DashboardSummaryHeader(
-                style: heading.copyWith(fontSize: 22, height: 1.2),
-                onViewAll: widget.openJobs,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 151,
-                      child: DashboardSummaryTile(
-                        key: const Key('summary-assigned'),
-                        icon: Icons.calendar_today_outlined,
-                        plainIcon: true,
-                        value: day.assignedToday,
-                        label: s['assignedCount'],
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      flex: 145,
-                      child: DashboardSummaryTile(
-                        key: const Key('summary-inwork'),
-                        icon: Icons.play_arrow_rounded,
-                        value: day.inWorkToday,
-                        label: s['inWorkCount'],
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      flex: 150,
-                      child: DashboardSummaryTile(
-                        key: const Key('summary-done'),
-                        icon: Icons.check_rounded,
-                        value: day.doneToday,
-                        label: s['doneTodayCount'],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Text(
-                s['nextJob'],
-                style: heading.copyWith(fontSize: 22, height: 1.2),
-              ),
-            ),
-            const SizedBox(height: 13),
-            if (next.isEmpty)
-              ZCard(
-                child: Text(
-                  s['noJobsToday'],
-                  style: t.bodyMedium?.copyWith(color: z.muted),
-                ),
-              )
-            else
-              DashboardNextJobCard(
-                key: const Key('next-job-card'),
-                job: next.first,
-                s: s,
-                detailed: false,
-                onOpen: () => _open(next.first),
-              ),
-          ],
+          DashboardToday(day: day, income: _incomeToday),
+          DashboardCurrentWork(
+            jobs: detailed ? [fresh.first] : next.take(3).toList(),
+            detailed: detailed,
+            onViewAll: widget.openJobs,
+            onOpen: _open,
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _openAvailability(ProMe me) async {
+    final updated = await Navigator.of(context).push<ProMe>(
+      MaterialPageRoute(
+        builder: (_) => AvailabilityScreen(api: widget.api, initialAvailable: me.available),
+      ),
+    );
+    if (updated != null && mounted) setState(() => _me = updated);
+  }
+
+  /// Confirmed direct payments of today's completed orders; null when it could not be read.
+  Future<int?> _readIncomeToday(List<Job> jobs) async {
+    final payments = jobPaymentsOf(widget.api);
+    if (payments == null) return null;
+    final now = CityTime.now();
+    final done = jobs.where(
+      (j) =>
+          j.status == JobStatus.completed &&
+          j.slot.year == now.year &&
+          j.slot.month == now.month &&
+          j.slot.day == now.day,
+    );
+    try {
+      final answers = await Future.wait([for (final j in done) payments.payment(j.id)]);
+      var total = 0;
+      for (final a in answers) {
+        final p = a.payment;
+        if (p != null && p.status == PaymentStatus.succeeded) total += p.amountTenge - p.refundedTenge;
+      }
+      return total;
+    } on Object {
+      return null;
+    }
   }
 }
