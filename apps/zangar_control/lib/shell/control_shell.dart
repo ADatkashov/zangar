@@ -25,10 +25,11 @@ import 'control_backends.dart';
 import '../notifications/control_notifications_api.dart';
 import 'shell_layout.dart';
 import 'header_brand.dart';
+import 'home_services_backends.dart';
 import 'home_services_router.dart';
 import '../ui/control_palette.dart';
 
-class ControlShell extends StatefulWidget {
+class ControlShell extends StatefulWidget implements HomeServicesBackends {
   const ControlShell({
     super.key,
     required this.api,
@@ -46,31 +47,44 @@ class ControlShell extends StatefulWidget {
     required this.onSignOut,
     this.flags, this.domains = const [],
   });
+  @override
   final DisputesApi api;
+  @override
   final PartnersApi partners;
+  @override
   final SupportApi support;
 
   /// Order list and history; the section is shown only when the app provides it.
+  @override
   final ControlOrdersApi? orders;
 
   /// Services, categories and clients; shown inside the directory when the app provides it.
+  @override
   final CatalogApi? catalog;
+  @override
   final ApplicationsApi? applications;
 
   /// Reviews moderation queue; the section shows an honest blocked state when absent.
+  @override
   final ReviewsApi? reviews;
 
   /// Home banners; the marketing section shows an honest blocked state when absent.
+  @override
   final BannersApi? banners;
 
   /// Client Home management; the section shows an honest blocked state when absent.
+  @override
   final HomeManagementApi? home;
 
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
+  @override
   final AccountSecurityApi? accountSecurity;
 
+  @override
   final ControlAccess? access; // `GET /control/me`: hides Administrators and the client card without permission
+  @override
   final AppSettings settings;
+  @override
   final VoidCallback onSignOut;
 
   /// Platform feature flags; null or unavailable hides the section.

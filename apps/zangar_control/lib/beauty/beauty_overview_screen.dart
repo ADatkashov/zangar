@@ -9,8 +9,8 @@ import '../ui/section_layout.dart';
 import '../ui/strings.dart';
 import '../ui/v2_blocks.dart';
 import 'beauty_appointment_screen.dart';
-import 'beauty_appointments_screen.dart';
 import 'beauty_kit.dart';
+import 'beauty_labels.dart';
 import 'beauty_metrics.dart';
 import 'beauty_theme.dart';
 

@@ -21,7 +21,7 @@ import '../ui/reviews_screen.dart';
 import '../ui/specialists_screen.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
-import 'control_shell.dart';
+import 'home_services_backends.dart';
 import 'disputes_support_section.dart';
 import 'overview_screen.dart';
 import 'profile_screen.dart';
@@ -39,7 +39,7 @@ class HomeServicesRouter {
     required this.homeDraft,
   });
 
-  final ControlShell shell;
+  final HomeServicesBackends shell;
   final ValueChanged<ControlSection> go;
   final ValueChanged<int> openDisputes;
   final int disputesSegment;

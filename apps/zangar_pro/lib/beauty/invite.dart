@@ -4,12 +4,12 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'kit.dart';
 import 'strings.dart';
 import 'v2.dart';
-import 'workspaces.dart';
 
 /// Lets screens of the other domain offer «I have a salon code»; absent in builds without Beauty.
 class BeautyInviteScope extends InheritedWidget {
-  const BeautyInviteScope({super.key, required this.beauty, required this.onJoined, required super.child});
-  final BeautyWorkspace beauty;
+  const BeautyInviteScope({super.key, required this.api, required this.isSpecialist, required this.onJoined, required super.child});
+  final BeautyProApi api;
+  final bool Function() isSpecialist;
 
   /// Re-reads the memberships after a code was accepted.
   final Future<void> Function() onJoined;
@@ -17,15 +17,15 @@ class BeautyInviteScope extends InheritedWidget {
   /// Null when there is nothing to offer: no Beauty, or the account already works in a salon.
   static BeautyInviteScope? offered(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<BeautyInviteScope>();
-    return scope == null || scope.beauty.isSpecialist ? null : scope;
+    return scope == null || scope.isSpecialist() ? null : scope;
   }
 
   Future<void> open(BuildContext context) => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => BeautyInviteScreen(beauty: beauty, onJoined: onJoined)),
+    MaterialPageRoute(builder: (_) => BeautyInviteScreen(api: api, onJoined: onJoined)),
   );
 
   @override
-  bool updateShouldNotify(BeautyInviteScope old) => old.beauty != beauty;
+  bool updateShouldNotify(BeautyInviteScope old) => old.api != api;
 }
 
 /// «I have a salon code» on a Home Services screen; empty when there is nothing to offer.
@@ -46,8 +46,8 @@ class BeautyInviteButton extends StatelessWidget {
 
 /// Entering the one-time code a salon gave the specialist. The server also checks the verified phone.
 class BeautyInviteScreen extends StatefulWidget {
-  const BeautyInviteScreen({super.key, required this.beauty, required this.onJoined});
-  final BeautyWorkspace beauty;
+  const BeautyInviteScreen({super.key, required this.api, required this.onJoined});
+  final BeautyProApi api;
   final Future<void> Function() onJoined;
 
   @override
@@ -74,7 +74,7 @@ class _BeautyInviteScreenState extends State<BeautyInviteScreen> {
       _error = null;
     });
     try {
-      final joined = await widget.beauty.api.acceptInvite(code);
+      final joined = await widget.api.acceptInvite(code);
       await widget.onJoined();
       if (mounted) setState(() => _joined = joined);
     } on BeautyException catch (e) {

@@ -8,8 +8,8 @@ import '../ui/strings.dart';
 import 'beauty_appointments_screen.dart';
 import 'beauty_audit_list.dart';
 import 'beauty_kit.dart';
+import 'beauty_labels.dart';
 import 'beauty_salon_overview.dart';
-import 'beauty_salons_screen.dart';
 import 'beauty_theme.dart';
 
 /// One salon: overview, its masters and services with suspend/restore, and (for auditors) the actions taken on it.

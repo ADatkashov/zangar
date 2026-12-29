@@ -5,8 +5,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/amount_format.dart';
 import '../ui/section_layout.dart';
 import '../ui/strings.dart';
-import 'beauty_appointments_screen.dart';
 import 'beauty_kit.dart';
+import 'beauty_labels.dart';
 
 /// Read-only appointment card with its status history. Control has no appointment actions in Beauty.
 class BeautyAppointmentScreen extends StatelessWidget {

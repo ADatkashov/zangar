@@ -147,7 +147,8 @@ class ProWorkspaces {
   Widget _kept() => KeyedSubtree(key: _homeKey, child: _home());
 
   Widget build(VoidCallback onSignOut) => BeautyInviteScope(
-    beauty: _beauty,
+    api: _beauty.api,
+    isSpecialist: () => _beauty.isSpecialist,
     onJoined: controller.refresh,
     child: WorkspaceHost(
       controller: controller,

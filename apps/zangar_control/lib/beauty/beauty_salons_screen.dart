@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'beauty_cities.dart';
 import 'beauty_kit.dart';
+import 'beauty_labels.dart';
 import 'beauty_salon_form.dart';
 import 'beauty_salon_screen.dart';
 import 'beauty_theme.dart';
@@ -136,10 +137,3 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
     );
   }
 }
-
-/// Restricted by Control wins over the salon's own "switched off".
-BeautyPill salonPill(Strings s, ControlSalon salon) => salon.suspended
-    ? BeautyPill(s['beautyRestrictedOne'], ZStatusKind.danger)
-    : salon.active
-        ? BeautyPill(s['beautyActive'], ZStatusKind.success)
-        : BeautyPill(s['beautyOff'], ZStatusKind.neutral);

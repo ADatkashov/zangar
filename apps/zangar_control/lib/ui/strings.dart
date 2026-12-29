@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'localization/applications.dart';
-import 'localization/beauty.dart';
+import 'localization/beauty_en.dart';
+import 'localization/beauty_kk.dart';
+import 'localization/beauty_ru.dart';
 import 'localization/directory.dart';
 import 'localization/catalog.dart';
 import 'localization/finance.dart';
