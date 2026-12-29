@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../ui/strings.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/v2_blocks.dart';
@@ -22,4 +24,17 @@ class HeaderBrand extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// The bell of the Control Design V2 header.
+class NotificationsBell extends StatelessWidget {
+  const NotificationsBell({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: Strings.of(context)['tabNotifications'],
+    onPressed: onPressed,
+    icon: Icon(Icons.notifications_none, color: Theme.of(context).colorScheme.primary),
+  );
 }

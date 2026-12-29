@@ -12,6 +12,7 @@ import 'localization/orders.dart';
 import 'localization/support.dart';
 import 'localization/account.dart';
 import 'localization/common.dart';
+import 'localization/v2.dart';
 
 /// RU / KK / EN. Russian is the fallback (the product's first language).
 class Strings {
@@ -45,6 +46,7 @@ class Strings {
       ...accountRu,
       ...commonRu,
       ...beautyRu,
+      ...v2Ru,
     },
     'kk': {
       ...applicationsKk,
@@ -59,6 +61,7 @@ class Strings {
       ...accountKk,
       ...commonKk,
       ...beautyKk,
+      ...v2Kk,
     },
     'en': {
       ...applicationsEn,
@@ -73,6 +76,7 @@ class Strings {
       ...accountEn,
       ...commonEn,
       ...beautyEn,
+      ...v2En,
     },
   };
 }

@@ -21,6 +21,8 @@ import '../flags/platform_flags.dart';
 import 'control_domain.dart';
 import 'control_section.dart';
 import 'control_sidebar.dart';
+import 'control_backends.dart';
+import '../notifications/control_notifications_api.dart';
 import 'shell_layout.dart';
 import 'header_brand.dart';
 import 'home_services_router.dart';
@@ -134,6 +136,10 @@ class _ControlShellState extends State<ControlShell> {
           hasOrders: widget.orders != null,
           hasCatalog: widget.catalog != null,
           showAdmins: widget.access?.showAdmins ?? true,
+          hasModeration: widget.applications != null || widget.reviews != null || ControlBackends.maybeOf(context)?.specialistRequests != null,
+          hasAudit: widget.access?.admin != null && widget.access!.can(Perm.auditRead),
+          hasNotifications: widget.orders is ControlNotificationsApi,
+          hasSecurity: widget.accountSecurity != null,
         );
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
@@ -198,6 +204,7 @@ class _ControlShellState extends State<ControlShell> {
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
+          if (_isVisible(ControlSection.notifications)) NotificationsBell(key: const Key('header-bell'), onPressed: () => _select(ControlSection.notifications)),
           IconButton(
             key: const Key('theme-toggle'),
             tooltip: isDark ? 'Light' : 'Dark',
@@ -314,6 +321,7 @@ class _ControlShellState extends State<ControlShell> {
                     ),
                   ),
             actions: [
+              if (_isVisible(ControlSection.notifications)) NotificationsBell(key: const Key('header-bell'), onPressed: () => _select(ControlSection.notifications)),
               IconButton(
                 key: const Key('theme-toggle-compact'),
                 icon: Icon(

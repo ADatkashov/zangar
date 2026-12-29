@@ -1,6 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../notifications/control_notifications_api.dart';
 import '../ui/admins/admins_screen.dart';
+import '../ui/admins/audit_view.dart';
+import '../ui/moderation_screen.dart';
+import '../ui/notifications_screen.dart';
+import 'control_backends.dart';
+import 'security_section.dart';
 import '../ui/analytics_screen.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/business_screen.dart';
@@ -70,6 +76,25 @@ class HomeServicesRouter {
             (id: section.name, label: s[section.labelKey], icon: section.icon, onTap: () => go(section)),
       ],
     ),
+    // Specialist requests and review insights come from the tree, like on their own screens.
+    ControlSection.moderation => Builder(
+      key: const Key('section-moderation'),
+      builder: (context) => ModerationScreen(
+        applications: shell.applications,
+        specialists: ControlBackends.maybeOf(context)?.specialistRequests,
+        reviews: shell.reviews,
+        askReason: ControlBackends.maybeOf(context)?.reviewInsights != null,
+      ),
+    ),
+    ControlSection.audit => shell.access?.admin != null
+        ? AuditView(key: const Key('section-audit'), api: shell.access!.admin!)
+        : const SizedBox.shrink(),
+    ControlSection.notifications => shell.orders is ControlNotificationsApi
+        ? NotificationsScreen(key: const Key('section-notifications'), api: shell.orders! as ControlNotificationsApi, orders: shell.orders!)
+        : const SizedBox.shrink(),
+    ControlSection.security => shell.accountSecurity != null
+        ? SecuritySection(key: const Key('section-security'), api: shell.accountSecurity!)
+        : const SizedBox.shrink(),
     // Platform-wide, so the shell builds it itself for every direction.
     ControlSection.flags => const SizedBox.shrink(),
     ControlSection.clients => ClientsScreen(
@@ -193,7 +218,6 @@ class HomeServicesRouter {
       onSignOut: shell.onSignOut,
       catalog: shell.catalog,
       orders: shell.orders,
-      accountSecurity: shell.accountSecurity,
     ),
   };
 }

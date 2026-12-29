@@ -77,6 +77,9 @@ Future<void> tab(WidgetTester t, String key) async {
     );
     await t.pumpAndSettle();
   }
+  // A drawer entry can be built just below the fold.
+  await t.ensureVisible(find.byKey(Key(key)));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
 }
