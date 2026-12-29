@@ -404,10 +404,11 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final rows = <Widget>[];
-    void addRow(Widget row) {
-      if (rows.isNotEmpty) rows.add(Divider(height: 1, indent: 56, color: z.outline.withValues(alpha: 0.6)));
-      rows.add(row);
-    }
+    // Design V2: every entry is its own bordered card with an icon tile.
+    void addRow(Widget row) => rows.add(Padding(
+          padding: const EdgeInsets.only(bottom: ZSpace.sm),
+          child: RefCard(padding: EdgeInsets.zero, child: row),
+        ));
 
     Widget row({
       required Key key,
@@ -424,7 +425,12 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
             child: Row(
               children: [
-                Icon(icon, color: BizColors.brand, size: 22),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: z.primary, size: 22),
+                ),
                 const SizedBox(width: ZSpace.sm),
                 Expanded(
                   child: Column(
@@ -483,9 +489,6 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
       onTap: () => showSupportDialog(context),
     ));
 
-    return RefCard(
-      padding: EdgeInsets.zero,
-      child: Column(children: rows),
-    );
+    return Column(children: rows);
   }
 }

@@ -31,9 +31,11 @@ class OrderSummaryRows extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
+              flex: 2,
               child: Text(order.orderNumber.isEmpty ? '' : '№${order.orderNumber}', style: t.bodySmall?.copyWith(color: z.muted)),
             ),
             Flexible(
+              flex: 3,
               child: Wrap(alignment: WrapAlignment.end, spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
                 if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
                 ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
