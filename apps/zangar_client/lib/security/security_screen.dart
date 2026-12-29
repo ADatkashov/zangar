@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -212,6 +213,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         row('security-row-signin', Icons.vpn_key_outlined, s['secSignInRow'], s['secSignInRowSub'], SecuritySection.signIn),
         row('security-row-passkeys', Icons.fingerprint_rounded, s['secPasskey'], s['secPasskeyRowSub'], SecuritySection.passkeys),
         // Ref 73 pattern (owner request): the local biometric lock, a row with a switch.
+        const DiagnosticsSetting(),
         AppLockSetting(
           padding: EdgeInsets.only(bottom: u(16)),
           layout: (context, title, subtitle, toggle) => Container(

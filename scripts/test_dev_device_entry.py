@@ -35,7 +35,7 @@ class DeviceEntryTest(unittest.TestCase):
                 verify(role, "app", Path("home.png"))
             launch = call("shell", "am", "start", "-W", "-a", "app.OPEN_INBOX", "-n", "app/.MainActivity")
             back = call("shell", "input", "keyevent", "KEYCODE_BACK")
-            self.assertEqual(adb.call_args_list, [launch, back, call("shell", "am", "force-stop", "app"), launch, back])
+            self.assertEqual(adb.call_args_list, [call("shell", "am", "force-stop", "app"), launch, back, launch, back])
             self.assertEqual(shot.call_count, 2)
 
     def test_control_reads_settings_without_inbox_or_permission_grant(self):

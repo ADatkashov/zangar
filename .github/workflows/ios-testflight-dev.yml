@@ -156,6 +156,12 @@ jobs:
           flutter build ipa --release --build-number="$number" --export-options-plist="$RUNNER_TEMP/ios-signing/ExportOptions.plist" --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
           echo "Built \`${{ matrix.app }}\` build $number from ${{ needs.gate.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
       # The signed IPA is deliberately not uploaded as an artifact (public repository).
+      - name: Upload matching dSYMs to Crashlytics
+        if: vars.CRASHLYTICS_SYMBOLS_ENABLED == 'true'
+        working-directory: apps/zangar_${{ matrix.app }}
+        env:
+          EXPECTED_PROJECT: ${{ vars.CRASHLYTICS_PROJECT_ID }}
+        run: bash ../../scripts/ios/diagnostics_symbols.sh
       - name: Upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

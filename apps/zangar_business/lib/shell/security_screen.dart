@@ -1,3 +1,4 @@
+import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -22,6 +23,7 @@ class BizSecurityScreen extends StatelessWidget {
         body: Column(
           children: [
             BizHeader(title: passkeyText(context, 'security'), onBack: () => Navigator.of(context).maybePop()),
+            const DiagnosticsSetting(),
             const AppLockSetting(padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0)),
             Expanded(child: PasskeysView(passkeys: passkeys)),
           ],

@@ -143,7 +143,7 @@ public class ClientReviewService {
             try {
                 storage.deleteImage(key);
             } catch (RuntimeException e) {
-                log.warn("could not remove abandoned review photo object {}", id); // the row is gone; a leftover object is never served
+                log.warn("could not remove abandoned review photo object"); // the row is gone; a leftover object is never served
             }
         });
     }

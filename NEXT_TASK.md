@@ -40,6 +40,17 @@ State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_P
 Business APK built from main dde04d9 and run the signed-in DEV capture of the Beauty cabinet, workspace switcher
 included; then the missing Business calendar views, admin booking, blocks/breaks and specialist schedule.
 
+## Beauty integration analysis (2026-12-29, branch `claude/intelligent-tesla-eo9orz`)
+
+Analysis only, no code, schema or deployment change: `docs/beauty/` (start at its README). Beauty already exists
+(service, database, DEV, Business cabinet). Found: runtime role cannot write appointment events (fix is in PR #1021);
+deploying a main Beauty image before feature-flags closes the salon cabinet; partner/pro lists cap at the oldest 200;
+account deletion and client blocks ignore Beauty. Checks: Beauty 133 tests, 0 failures on a copy; Flutter not run.
+P0.1 done (2026-12-29): #1023 (`fdde937`) grants USAGE on `appointment_event_id_seq`; Beauty 134 tests, 0 failures.
+DEV grants applied and checked by Beauty DB run 52485955820 (mode=migrate, deployed digest `75dc4b5f…`, no new
+migration, no deploy). A booking on DEV itself is not verified: there is no salon yet (stage P0.3).
+Next action: stage P0.2 in `docs/beauty/IMPLEMENTATION_PLAN.md` (needs owner decision O1); O1-O6 are listed there.
+
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
 Done on the branch, **not deployed, not screen-verified against the V2 reference**:
@@ -79,7 +90,7 @@ references, captures against V2.
 
 ## Mobile device integration
 
-Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 45 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. #1001 merged as 8613c4b. Repeat verify_device on these APKs and run client_tour=recovery on the synthetic Client account after the capture workflow lands.
+Local Flutter 3.50.1 analysis passed for all four apps. 20 focused Flutter tests, 93 Client regressions, 32 Control navigation tests, 29 Pro tests and 38 push tests passed. Python ran 164 tests with one skip. No deployment. Merged #997 as 7db48ba with green CI on 85b8035 including four Android and iOS smoke tests. All 45 DEV capture guard tests passed locally. #1000 merged as af8da15. Android 14 Control passed 52121827178. The other apps passed the permission check but timed out on the warm inbox route. #1001 merged as 8613c4b. Client warm and cold and Control settings passed. Business and Pro warm passed before emulator loss. #1010 (669f2bb) stopped before selecting a photo on an existing avatar. Repeat recovery with the comparison guard and cold intents for Business and Pro.
 
 See [device capabilities](docs/roadmap/device-capabilities.md). After #995 merged (cd47233), verify recovery on physical Android and test role routing through the existing #990 lock. Verified hosts remain unset until signing and association files are available. Calendar, shortcuts, guest category cache and foreground order stages still require device checks. No release approval.
 
@@ -671,3 +682,14 @@ DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 5
 
 ## Android picker recovery
 - Base 64b91fd includes #990. Added shared picker recovery and simulated process-loss tests. Validate actual Android lifecycle, lock and account changes separately. No release or deployment.
+
+## Observability integration
+Branch feat/observability rebased on 8613c4b. See docs/engineering/observability/IMPLEMENTATION_MATRIX.md and FINAL_AUDIT.md. a51247d integrates current realtime, local drills and correlation. Python 164 tests with 1 skip, 52 PromQL expressions validated. No deployment. Check PR CI first, rerun Docker verification and restore with more disk, then complete consent and privacy review before enabling telemetry.
+Follow-up #1011: synthetic PostgreSQL restore passed locally and on Actions 52140820798. Retest updated Grafana readiness, OTLP and opt-in settings before any deployment.
+2ea5f31: Actions 52141386670 passed Grafana provisioning, Tempo redaction, service startup and restore. Next verify BFF role enforcement, replay counters, updated consent handling, Loki and all 56 expressions on current head. Recheck PR #1011 before merge.
+
+## PR #1011 · reliability follow-up
+Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listings, removes raw exception logging and maps database acquisition failures to 503. Two local catalog tests passed before adding the 503 mapping. Python tests passed with one skip. Three lab trials are in docs/engineering/observability/results. The last run failed under saturation and during cold recovery. Recheck CI, including iOS runner allocation, before review. Do not release. Investigate booking pool waits and cold readiness next. No production change.
+Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.
+
+PR #1011 update. Disposable PG17 verified JDBC cancellation on b686bfb (200 → 503 catalog_busy in 3.107 s → 200). d343e17 merges main f89f732, keeping Beauty workspace and 499 Home operations. Python 179 tests, one skip. Recheck latest PR SHA on macOS and ci-gate. No release or deployment.

@@ -72,6 +72,14 @@ class ControlGateway {
                 String value = request.getHeader(name);
                 if (value != null) builder.header(name, value);
             }
+            String correlation = request.getHeader("X-Correlation-Id");
+            if (correlation != null && correlation.matches("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")) {
+                builder.header("X-Correlation-Id", correlation);
+            }
+            String parent = request.getHeader("traceparent");
+            if (parent != null && parent.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]")) {
+                builder.header("traceparent", parent);
+            }
             var upstream = client.send(builder.method(request.getMethod(), HttpRequest.BodyPublishers.ofByteArray(body)).build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             if (upstream.statusCode() >= 300 && upstream.statusCode() < 400) return ResponseEntity.status(502).build();

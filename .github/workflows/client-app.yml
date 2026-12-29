@@ -12,6 +12,7 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'packages/zangar_push/**'
       - 'packages/zangar_realtime/**'
+      - 'packages/zangar_observability/**'
       - 'packages/zangar_chat/**'
       - 'packages/zangar_design/**'
       - 'packages/zangar_maps_launcher/**'
@@ -33,6 +34,7 @@ on:
       - 'packages/zangar_phone_signin/**'
       - 'packages/zangar_push/**'
       - 'packages/zangar_realtime/**'
+      - 'packages/zangar_observability/**'
       - 'packages/zangar_chat/**'
       - 'packages/zangar_design/**'
       - 'packages/zangar_maps_launcher/**'
@@ -69,6 +71,9 @@ jobs:
       - run: flutter pub get
       - name: Static analysis (infos are failures)
         run: flutter analyze --fatal-infos
+      - name: Shared diagnostics privacy tests
+        working-directory: packages/zangar_observability
+        run: flutter pub get && flutter analyze --fatal-infos && flutter test
       # TEMPORARY (golden fix-forward): regenerate the goldens that #401/#382 made stale on
       # Linux and upload them as an artifact; removed once the regenerated PNGs are committed.
       - name: Regenerate stale goldens (temporary)

@@ -8,9 +8,10 @@ This table supersedes the corresponding historical entries. Partial means implem
 
 | Capability | Client | Business | Pro | Control | Remaining evidence |
 |---|---|---|---|---|---|
+| Android push permission | DEV | DEV | DEV | DEV | No decision at sign-in. Control settings passed 52142039471. Delivery pending. |
 | Android photo recovery | Partial | Partial | Partial | Partial | Client DEV interruption scenario added. Verify consent, context and account changes |
 | Verified links | Disabled | Disabled | Disabled | Disabled | Signed builds, published associations and real domains |
-| Inbox shortcuts | Partial | Partial | Partial | — | Android fix merged in #1001. Repeat warm and cold intents. iOS device pending |
+| Inbox shortcuts | Partial | Partial | Partial | — | Android 14 Client warm and cold passed (52142033132), Business and Pro warm only. Launcher UI pending. iOS device pending |
 | Calendar | Partial | — | Partial | — | Android editor and iOS 17+ save/cancel |
 | Share | Partial | — | — | — | iPad popover |
 | Offline categories | Guest only | — | — | — | Restart offline and reconnect |

@@ -53,9 +53,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiError.of("method_not_allowed", "Method not allowed"));
     }
 
+    @ExceptionHandler({org.springframework.jdbc.CannotGetJdbcConnectionException.class,
+            org.springframework.transaction.CannotCreateTransactionException.class})
+    ResponseEntity<ApiError> databaseUnavailable() {
+        // Refuse the request without retrying a write or exposing driver details.
+        log.atWarn().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "database_unavailable")
+                .log("Database connection or transaction unavailable");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiError.of("database_unavailable", "Database temporarily unavailable"));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
-        log.error("Unhandled error", e);
+        // Exception messages and causes can contain SQL arguments or personal data.
+        log.atError().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "internal_error")
+                .log("Unhandled error: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiError.of("internal_error", "Unexpected error"));
     }

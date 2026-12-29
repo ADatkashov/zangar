@@ -4,6 +4,7 @@ import com.zangar.homeservices.realtime.domain.RealtimeEvent;
 import com.zangar.homeservices.realtime.domain.Viewer;
 import com.zangar.homeservices.realtime.infrastructure.RealtimeEventRepository;
 import com.zangar.homeservices.web.ApiException;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,8 +26,10 @@ public class RealtimeReplay {
     private final ViewerResolver viewers;
     private final RealtimeProperties properties;
     private final Clock clock;
+    private final MeterRegistry meters;
 
-    RealtimeReplay(RealtimeEventRepository events, ViewerResolver viewers, RealtimeProperties properties, Clock clock) {
+    RealtimeReplay(RealtimeEventRepository events, ViewerResolver viewers, RealtimeProperties properties, Clock clock, MeterRegistry meters) {
+        this.meters = meters;
         this.events = events;
         this.viewers = viewers;
         this.properties = properties;
@@ -51,11 +54,19 @@ public class RealtimeReplay {
         }
         // Purged rows, or a cursor from another database: the gap is unknowable.
         if (from < 0 || from > horizon || issued.isBefore(now.minus(properties.retention()).plus(Duration.ofHours(1)))) {
-            return new Page(List.of(), next, true);
+            return reset(next);
         }
         var rows = events.sinceFor(viewer, from, properties.replayLimit() + 1);
-        if (rows.size() > properties.replayLimit()) return new Page(List.of(), next, true);
-        return new Page(rows.stream().filter(viewer::sees).map(RealtimeEvent::signal).toList(), next, false);
+        if (rows.size() > properties.replayLimit()) return reset(next);
+        var visible = rows.stream().filter(viewer::sees).map(RealtimeEvent::signal).toList();
+        meters.counter("zangar.realtime.replay", "result", "ok").increment();
+        meters.summary("zangar.realtime.replayed.events").record(visible.size());
+        return new Page(visible, next, false);
+    }
+
+    private Page reset(String next) {
+        meters.counter("zangar.realtime.replay", "result", "reset").increment();
+        return new Page(List.of(), next, true);
     }
 
     private static ApiException invalid() {

@@ -58,7 +58,9 @@ NotificationDetails foregroundDetails(String? channel, [String language = 'ru', 
 
 /// The real Firebase (Android FCM, iOS FCM over APNs) implementation. Mock transports exist only in tests.
 class FirebaseTransport implements LocalizedPushTransport {
-  FirebaseTransport({FlutterLocalNotificationsPlugin? local}) : _local = local ?? FlutterLocalNotificationsPlugin();
+  final Future<void> Function()? onFirebaseReady;
+
+  FirebaseTransport({FlutterLocalNotificationsPlugin? local, this.onFirebaseReady}) : _local = local ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _local;
   final _opened = StreamController<PushMessage>.broadcast();
@@ -88,6 +90,8 @@ class FirebaseTransport implements LocalizedPushTransport {
       // PushService then stays disabled and the app keeps polling.
       await Firebase.initializeApp();
     }
+    final ready = onFirebaseReady;
+    if (ready != null) unawaited(ready());
     await _local.initialize(
       settings: pushInitializationSettings,
       onDidReceiveNotificationResponse: (r) {

@@ -15,6 +15,7 @@ COPY packages/zangar_identity/ packages/zangar_identity/
 COPY packages/zangar_maps_launcher/ packages/zangar_maps_launcher/
 COPY packages/zangar_phone_signin/ packages/zangar_phone_signin/
 COPY packages/zangar_push/ packages/zangar_push/
+COPY packages/zangar_observability/ packages/zangar_observability/
 COPY packages/zangar_realtime/ packages/zangar_realtime/
 COPY apps/zangar_control/ apps/zangar_control/
 WORKDIR /src/apps/zangar_control

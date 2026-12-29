@@ -36,6 +36,16 @@ public class GlobalExceptionHandler {
         throw e; // let the security layer produce the unified 403
     }
 
+    @ExceptionHandler({org.springframework.jdbc.CannotGetJdbcConnectionException.class,
+            org.springframework.transaction.CannotCreateTransactionException.class})
+    ResponseEntity<ApiError> databaseUnavailable() {
+        // Refuse the request without retrying a write or exposing driver details.
+        log.atWarn().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "database_unavailable")
+                .log("Database connection or transaction unavailable");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiError.of("database_unavailable", "Database temporarily unavailable"));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
         return IntegrityViolations.describe(e.getMostSpecificCause()).map(this::business).orElseGet(() -> unexpected(e));
@@ -48,7 +58,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
-        log.error("Unhandled error", e);
+        // Exception messages and causes can contain SQL arguments or personal data.
+        log.atError().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "internal_error")
+                .log("Unhandled error: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiError.of("internal_error", "Unexpected error"));
     }
