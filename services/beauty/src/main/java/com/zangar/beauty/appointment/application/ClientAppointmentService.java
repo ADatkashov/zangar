@@ -11,12 +11,14 @@ import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.web.ApiException;
 import com.zangar.beauty.web.Inputs;
+import com.zangar.dbrouting.domain.DomainRouting;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,14 +36,17 @@ public class ClientAppointmentService {
     private final AppointmentTransitions transitions;
     private final SlotsService slots;
     private final TransactionTemplate tx;
+    private final ObjectProvider<DomainRouting> routing;
 
     ClientAppointmentService(AppointmentReadRepository reads, AppointmentWriteRepository writes,
-                             AppointmentTransitions transitions, SlotsService slots, PlatformTransactionManager txManager) {
+                             AppointmentTransitions transitions, SlotsService slots, PlatformTransactionManager txManager,
+                             ObjectProvider<DomainRouting> routing) {
         this.reads = reads;
         this.writes = writes;
         this.transitions = transitions;
         this.slots = slots;
         this.tx = new TransactionTemplate(txManager);
+        this.routing = routing;
     }
 
     public AppointmentView create(String consumer, String key, CreateAppointment request) {
@@ -69,6 +74,9 @@ public class ClientAppointmentService {
 
         slots.validateSlot(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(),
                 request.slotStart().toInstant(), null);
+        // The order belongs to the city of the service; there is no default city.
+        String city = visit.primary().city();
+        routing.ifAvailable(r -> r.requireWritableCity(city));
         UUID id = UUID.randomUUID();
         writes.insertPending(id, consumer, key, request, visit);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);

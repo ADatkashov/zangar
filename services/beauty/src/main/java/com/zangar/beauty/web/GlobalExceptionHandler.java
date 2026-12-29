@@ -37,7 +37,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({org.springframework.jdbc.CannotGetJdbcConnectionException.class,
-            org.springframework.transaction.CannotCreateTransactionException.class})
+            org.springframework.transaction.CannotCreateTransactionException.class,
+            com.zangar.dbrouting.RoutingException.class})
     ResponseEntity<ApiError> databaseUnavailable() {
         // Refuse the request without retrying a write or exposing driver details.
         log.atWarn().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "database_unavailable")

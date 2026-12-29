@@ -2,9 +2,9 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
               t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
           print(f"### Home Services tests\n\ntests={t} failures={f} errors={e} skipped={s}")
           PY
-      - run: docker build -t zangar-home-services:ci .
+      - run: docker build -f Dockerfile -t zangar-home-services:ci "$GITHUB_WORKSPACE"
       - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
         run: |
           set -eu

@@ -9,6 +9,14 @@ flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed,
 deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FEATURE_FLAGS_URL` on the Control web
 service. Open: metrics and alerts of stage 8 are not part of this change.
 
+## Database platform, stage 6: router wired, one shard per domain, OFF by default (2026-12-29, local, not pushed)
+
+Home Services and Beauty compile `platform/db-routing`; `ZANGAR_ROUTING_ENABLED` is false by default and nothing is
+enabled, applied or deployed. No new domain migrations. Docker build context of both services is now the repository
+root. Details and enablement order: `docs/database/SHARD_ROUTING.md`. Next (stage 7): a second shard on a DEV copy
+needs fence triggers on city tables (`zr_guard_table`, needs `city_id` NOT NULL), routing of city-less queries and jobs,
+and a way to register cities and deliver snapshots (open owner decisions).
+
 ## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
 
 The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`

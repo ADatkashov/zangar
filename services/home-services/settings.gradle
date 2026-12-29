@@ -1,1 +1,3 @@
 rootProject.name = 'home-services'
+// ADR-024: shard routing library, compiled with the service (off unless configured).
+includeBuild '../../platform/db-routing'

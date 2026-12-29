@@ -1,5 +1,6 @@
 package com.zangar.homeservices.booking.application.client;
 
+import com.zangar.dbrouting.domain.DomainRouting;
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.BookingExpiry;
 import com.zangar.homeservices.booking.application.BookingSlotService;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,10 +52,12 @@ public class ClientBookingService {
     private final BookingTransitions transitions;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final ObjectProvider<DomainRouting> routing;
 
     ClientBookingService(OfferCatalogService catalog, BookingRepository repo, BookingEventRepository events, CheckoutRepository checkout,
                          BookingSlotService availability, OrderPolicyService policy, BookingAccess access, BookingExpiry expiry,
-                         BookingTransitions transitions, Clock clock, PlatformTransactionManager txManager) {
+                         BookingTransitions transitions, Clock clock, PlatformTransactionManager txManager,
+                         ObjectProvider<DomainRouting> routing) {
         this.catalog = catalog;
         this.repo = repo;
         this.events = events;
@@ -65,6 +69,7 @@ public class ClientBookingService {
         this.transitions = transitions;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
+        this.routing = routing;
     }
 
     public List<SlotView> slots(UUID serviceId, LocalDate date) {
@@ -107,6 +112,8 @@ public class ClientBookingService {
         if (req.photoIds() != null && photoIds.size() != req.photoIds().size()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is listed twice");
         }
+        // The order belongs to the city of the service; there is no default city.
+        routing.ifAvailable(r -> r.requireWritableCity(offer.city()));
         UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(policy.decisionWindow()));
         if (!checkout.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept

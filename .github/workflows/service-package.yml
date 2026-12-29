@@ -35,7 +35,11 @@ jobs:
               raise SystemExit("Service is not buildable")
           PY
       - name: Build isolated image
-        run: docker build --tag "zangar/$SERVICE:$GITHUB_SHA" "services/$SERVICE"
+        run: |
+          # A service that compiles a shared platform library declares it with its own ignore file and builds from the root.
+          context="services/$SERVICE"
+          if [ -f "services/$SERVICE/Dockerfile.dockerignore" ]; then context=.; fi
+          docker build --file "services/$SERVICE/Dockerfile" --tag "zangar/$SERVICE:$GITHUB_SHA" "$context"
       - name: Container smoke test
         run: |
           cid=$(docker run -d -p 127.0.0.1::8080 "zangar/$SERVICE:$GITHUB_SHA")
