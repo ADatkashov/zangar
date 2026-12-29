@@ -14,6 +14,9 @@ The first layer of ZANGAR quality engineering. Gaps and their priority: [QUALITY
 | Configured components (`quality/components.yaml`) with coverage and report | `quality-nightly.yml` | nightly and manual |
 | Release gate | `scripts/quality/gate.py`, `quality/release-gates.yaml` | nightly (informational) |
 
+The nightly does not run the tests of `platform/db-routing`, `platform/identity/sms-otp`, `apps/zangar_control/bff` or
+`templates/spring-service`.
+
 These are in-process API tests. They do not replace a run of the four apps against DEV.
 
 ## Commands
