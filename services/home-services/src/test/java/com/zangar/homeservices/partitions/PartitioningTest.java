@@ -75,7 +75,9 @@ class PartitioningTest {
     }
 
     static void flyway(String target) {
-        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target).load().migrate();
+        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target)
+                // Flyway's default lock would make V88's CREATE INDEX CONCURRENTLY wait for Flyway itself.
+                .configuration(Map.of("flyway.postgresql.transactional.lock", "false")).load().migrate();
     }
 
     static void seed() throws Exception {
@@ -119,6 +121,8 @@ class PartitioningTest {
                 + " UNION ALL SELECT c.relname || ' constraint ' || k.conname || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k"
                 + " JOIN pg_class c ON c.oid = k.conrelid WHERE c.relname IN " + in + " AND k.contype IN ('c', 'f')"
                 + " UNION ALL SELECT replace(indexdef, ' ON ONLY ', ' ON ') FROM pg_indexes WHERE tablename IN " + in + " AND indexname NOT LIKE '%pkey'"
+                // Added after the conversion, by V88.
+                + " AND indexname NOT IN ('idx_booking_event_auto_decline', 'idx_booking_event_created')"
                 + " UNION ALL SELECT c.relname || ' owner ' || pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.relname IN " + in
                 + " UNION ALL SELECT c.relname || ' grant ' || a.grantee::regrole || ' ' || a.privilege_type FROM pg_class c, aclexplode(c.relacl) a"
                 + " WHERE c.relname IN " + in + ") s");
