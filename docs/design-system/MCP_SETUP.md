@@ -24,5 +24,7 @@ Cloud sessions use the Figma connector enabled in claude.ai connector settings.
 Not verified: `get_design_context`, `get_screenshot`, `get_variable_defs` (see quota). Codex was not tried.
 
 ## Quota
-Figma's docs give View seats about 20 read calls per month; write tools are partly exempt. Therefore: prefer
-`use_figma` (it can return node data and `await node.screenshot()`), and spend read tools only when needed.
+Figma's docs give View seats about 20 read calls per month. In practice (observed 2026-12-29) `use_figma` counts
+against the limit too: after the library was built, a write and then a read-only `use_figma` call were refused. The
+reset date is unknown. Therefore: batch work into few calls, and do not plan on MCP calls until the limit resets or
+the owner chooses a paid plan.

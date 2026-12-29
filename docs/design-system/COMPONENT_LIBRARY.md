@@ -34,3 +34,6 @@ Scripts for `use_figma` are in `design/figma/build/`. Variables first
 `const PAGE = 'Components';` + `lib.js` + the file, then `07` (standalone). A section that already exists is skipped;
 delete it to rebuild. A rebuild assigns new node IDs: update the registry.
 The files include the fixes applied after the first run and have been syntax-checked but not re-run as saved.
+
+`08-screens-lib.js` and `09-client-home.js` (Client Home Services screens CL-HS-001, 002, 003, 004, 007) have never
+run: the MCP call limit was reached first. They are syntax-checked only; no screen from them exists in Figma.
