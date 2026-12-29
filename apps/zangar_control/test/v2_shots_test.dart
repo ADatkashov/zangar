@@ -2,13 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/finance_screen.dart';
 import 'package:zangar_control/applications/applications_api.dart';
 import 'package:zangar_control/reviews/reviews_api.dart' show ControlReview;
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_backends.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 
+import 'ops_screens_test.dart' show FakeFinance;
 import 'catalog_test.dart' show FakeAccountSecurity, FakeCatalog;
 import 'onboarding_test.dart' show FakePartners;
 import 'orders_test.dart' show FakeOrders;
@@ -114,5 +117,24 @@ void main() {
         });
       });
     }
+  }
+
+  // The shell's fake orders have no finance server, so the server-backed payments list is captured on its own.
+  for (final (suffix, size) in [('', _desk), ('-phone', _phone)]) {
+    testWidgets('capture v2 finance-server$suffix', skip: !shotsEnabled, (t) async {
+      await captureScreen(
+        t,
+        'finance-server$suffix',
+        MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: zangarLightTheme(),
+          home: FinanceScreen(api: FakeOrders(), finance: FakeFinance()..count = 3..mode = 'direct'),
+        ),
+        logical: size,
+        settle: (t) async => t.pumpAndSettle(),
+      );
+    });
   }
 }

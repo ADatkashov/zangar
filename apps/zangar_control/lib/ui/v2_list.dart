@@ -204,3 +204,39 @@ class V2MorePanel extends StatelessWidget {
     ),
   );
 }
+
+/// The gradient figure that heads a V2 money or rating screen: caption, one large value and a note under it.
+class V2Hero extends StatelessWidget {
+  const V2Hero({super.key, required this.label, required this.value, this.note, this.child});
+  final String label;
+  final String value;
+  final String? note;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final z = ZangarColors.of(context);
+    final on = scheme.onPrimary;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(ZSpace.md),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [z.primary, Color.lerp(z.primary, scheme.surfaceTint, 0.45)!]),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: t.bodySmall?.copyWith(color: on.withValues(alpha: 0.85))),
+            Text(value, style: t.headlineMedium?.copyWith(color: on, fontWeight: FontWeight.w800)),
+            ?child,
+            if (note != null) Text(note!, style: t.bodySmall?.copyWith(color: on.withValues(alpha: 0.85))),
+          ],
+        ),
+      ),
+    );
+  }
+}
