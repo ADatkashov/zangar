@@ -96,7 +96,7 @@ public class SecurityEventRepository {
     public List<DayCount> series(java.time.LocalDate first, java.time.LocalDate last) {
         return db.sql("""
                 SELECT to_char(d.day, 'YYYY-MM-DD') AS day, count(e.id) AS n
-                FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '1 day') AS d(day)
+                FROM generate_series(CAST(:first AS timestamp), CAST(:last AS timestamp), interval '1 day') AS d(day)
                 LEFT JOIN security_event e
                   ON e.occurred_at >= d.day AT TIME ZONE :zone AND e.occurred_at < (d.day + interval '1 day') AT TIME ZONE :zone
                 GROUP BY d.day ORDER BY d.day""")

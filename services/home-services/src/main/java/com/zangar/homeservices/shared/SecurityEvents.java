@@ -11,10 +11,10 @@ public interface SecurityEvents {
 
     void record(Event event);
 
-    /** What happened. {@code denied} events can be triggered at will by a caller and are bounded per actor and minute. */
+    /** What happened. {@code bounded} events can be repeated at will by a caller and are kept once per actor and minute. */
     enum Type {
         ACCESS_DENIED("MEDIUM", true), WRITE_RATE_LIMITED("LOW", true),
-        SESSION_REVOKED("INFO", false), ACCOUNT_DELETION_REQUESTED("LOW", false),
+        SESSION_REVOKED("INFO", false), ACCOUNT_DELETION_REQUESTED("LOW", false, true),
         OPERATOR_INVITED("HIGH", false), OPERATOR_ROLE_CHANGED("HIGH", false),
         OPERATOR_DEACTIVATED("MEDIUM", false), OPERATOR_ACTIVATED("HIGH", false),
         SPECIALIST_VERIFIED("INFO", false), SPECIALIST_UNVERIFIED("LOW", false),
@@ -26,15 +26,24 @@ public interface SecurityEvents {
 
         private final String severity;
         private final boolean denied;
+        private final boolean bounded;
 
         Type(String severity, boolean denied) {
+            this(severity, denied, denied);
+        }
+
+        Type(String severity, boolean denied, boolean bounded) {
             this.severity = severity;
             this.denied = denied;
+            this.bounded = bounded;
         }
 
         public String severity() { return severity; }
 
         public boolean denied() { return denied; }
+
+        /** True when a caller can repeat it at will: then at most one row is kept per actor and minute. */
+        public boolean bounded() { return bounded; }
     }
 
     /**

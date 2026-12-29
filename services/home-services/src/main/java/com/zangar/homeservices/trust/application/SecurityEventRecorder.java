@@ -49,7 +49,7 @@ class SecurityEventRecorder implements SecurityEvents {
             if (actor == null || actor.isBlank()) return;
             String role = event.actor() != null ? "system" : role(auth);
             String dedupe = null;
-            if (event.type().denied()) {
+            if (event.type().bounded()) {
                 long minute = clock.millis() / 60_000L;
                 dedupe = event.type().name() + "|" + actor + "|" + minute;
                 if (!firstThisMinute(dedupe, minute)) return;

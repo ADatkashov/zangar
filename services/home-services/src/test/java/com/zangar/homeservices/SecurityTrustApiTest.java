@@ -108,6 +108,53 @@ class SecurityTrustApiTest extends IntegrationBase {
         assertThat(number("SELECT count(*) FROM security_event WHERE type = 'access_denied' AND actor_subject = 'STAFF-" + u + "'")).isPositive();
     }
 
+    private void invite(String partner, String by, String role) {
+        jdbc.sql("INSERT INTO partner_member_invite(id, partner_id, phone, role, invited_by, expires_at) "
+                        + "VALUES (gen_random_uuid(), CAST(:p AS uuid), :ph, :r, :by, now() + interval '1 day')")
+                .param("p", partner).param("ph", "+7701" + String.format("%07d", Math.floorMod((by + role).hashCode(), 10_000_000)))
+                .param("r", role).param("by", by).update();
+    }
+
+    private long pendingBy(String subject) {
+        return number("SELECT count(*) FROM partner_member_invite WHERE invited_by = '" + subject + "' AND revoked_at IS NULL");
+    }
+
+    @Test void losingARoleRevokesTheInvitationsItAllowed() throws Exception {
+        String u = BookingApiTest.uid();
+        String partner = company("own-" + u);
+        member("co-" + u, partner, "OWNER");
+        member("mgr-" + u, partner, "MANAGER");
+        invite(partner, "co-" + u, "MANAGER");
+        invite(partner, "mgr-" + u, "STAFF");
+        invite(partner, "mgr-" + u, "MANAGER");
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/partner/members/co-" + u + "/role")
+                .with(BookingApiTest.as("own-" + u, "business")).contentType("application/json").content("{\"role\":\"MANAGER\"}")).andExpect(status().isOk());
+        assertThat(pendingBy("co-" + u)).as("a manager cannot invite managers").isZero();
+        assertThat(remove("own-" + u, "mgr-" + u)).isEqualTo(204);
+        assertThat(pendingBy("mgr-" + u)).isZero();
+    }
+
+    @Test void repeatableEventsAreBounded() {
+        String actor = "bounded-" + BookingApiTest.uid();
+        for (int i = 0; i < 3; i++) {
+            events.record(new SecurityEvents.Event(SecurityEvents.Type.ACCOUNT_DELETION_REQUESTED, actor,
+                    "account.deletion_request", "account", actor, null, null));
+        }
+        assertThat(number("SELECT count(*) FROM security_event WHERE actor_subject = '" + actor + "'")).isBetween(1L, 2L);
+    }
+
+    @Test void theSeriesUsesBusinessDaysJustAfterMidnight() throws Exception {
+        jdbc.sql("INSERT INTO security_event (type, occurred_at, actor_subject, actor_role, action, result, severity) "
+                + "VALUES ('session_revoked', date_trunc('day', now() AT TIME ZONE 'Asia/Almaty') AT TIME ZONE 'Asia/Almaty', "
+                + "'midnight', 'system', 'test', 'SUCCESS', 'INFO')").update();
+        JsonNode summary = control(get(BASE + "/summary?days=7"), null, 200);
+        long total = 0;
+        for (JsonNode day : summary.get("series")) total += day.get("count").asLong();
+        assertThat(total).isEqualTo(summary.get("totalEvents").asLong());
+        assertThat(summary.get("series").get(6).get("count").asLong()).isPositive();
+    }
+
     @Test void theDatabaseKeepsAnOwnerWhenTwoOwnersRemoveEachOtherAtOnce() throws Exception {
         for (int round = 0; round < 5; round++) {
             String u = BookingApiTest.uid();

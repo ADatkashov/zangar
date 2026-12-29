@@ -9,7 +9,7 @@ Common errors: `401 unauthorized`, `403 forbidden`, `400 validation_failed`.
 
 ## Company members (Business app)
 
-`DELETE /api/v1/partner/members/{id}` (role `business`, company permission `MEMBERS_MANAGE`, today OWNER only). `{id}` is the member id from `GET /api/v1/partner/members`. Returns `204`; the member's access ends.
+`DELETE /api/v1/partner/members/{id}` (role `business`, company permission `MEMBERS_MANAGE`, today OWNER only). `{id}` is the member id from `GET /api/v1/partner/members`. Returns `204`; the member's access ends and the invitations they left pending are revoked (a demotion revokes those the new role could not create). A removed founder can be invited back.
 
 | Status | code |
 |---|---|
@@ -45,7 +45,7 @@ Filters: `type`, `severity` (`INFO|LOW|MEDIUM|HIGH`), `result` (`SUCCESS|DENIED`
  "correlationId":"…","result":"SUCCESS","reasonCode":null,"severity":"MEDIUM"}
 ```
 
-Types: `access_denied`, `write_rate_limited` (both at most one row per actor per minute), `session_revoked`, `account_deletion_requested`,
+Types: `access_denied`, `write_rate_limited` (both at most one row per actor per minute), `session_revoked`, `account_deletion_requested` (also one per actor per minute),
 `operator_invited`, `operator_role_changed`, `operator_deactivated`, `operator_activated`, `specialist_verified`, `specialist_unverified`,
 `specialist_restricted`, `specialist_unrestricted`, `company_member_removed`, `incident_created`, `incident_changed`,
 `fraud_case_opened`, `fraud_case_decided`, `risk_rule_changed`.
