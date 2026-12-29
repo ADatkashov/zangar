@@ -58,6 +58,7 @@ into `platform/db-routing`, ADR-024, partitioning or existing migrations. Reques
 | Specialist schedule, breaks, blocked intervals | new tables keyed by `specialist_id`, shard-local like `partner_schedule` | requested |
 | Admin and walk-in booking | `appointment`: nullable consumer subject or a source column, client label | requested |
 | Price list and add-ons per specialist | `specialist_service` (specialist, service, price, duration) | requested |
+| Client name and masked phone for the salon (owner decision 2026-12-29) | `appointment`: nullable client name and masked phone snapshot | requested |
 | Complaints and disputes on visits | new shard-local tables with their ownership rows | requested |
 
 Each new table gets its row in `architecture/database/table-ownership.yaml` and grants in `ops/*.sql`.
