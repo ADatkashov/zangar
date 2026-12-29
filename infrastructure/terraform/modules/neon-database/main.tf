@@ -20,27 +20,26 @@ variable "service" {
   }
 }
 
-variable "role_prefix" {
+variable "database_name" {
   type        = string
   default     = null
-  description = "Prefix of the migration and runtime role names when it differs from the service name (ADR-023: flags_migrator/flags_app)."
+  description = "Physical database name when it is not zangar_<service> (ADR-024: platform_db)."
 }
 
 locals {
-  slug  = replace(var.service, "-", "_")
-  roles = coalesce(var.role_prefix, local.slug)
+  slug = replace(var.service, "-", "_")
 }
 
 resource "neon_role" "migration_owner" {
   project_id = var.project_id
   branch_id  = var.branch_id
-  name       = "${local.roles}_migrator"
+  name       = "${local.slug}_migrator"
 }
 
 resource "neon_database" "this" {
   project_id = var.project_id
   branch_id  = var.branch_id
-  name       = "zangar_${local.slug}"
+  name       = coalesce(var.database_name, "zangar_${local.slug}")
   owner_name = neon_role.migration_owner.name
 
   lifecycle {
@@ -50,7 +49,7 @@ resource "neon_database" "this" {
 
 output "database_name" { value = neon_database.this.name }
 output "migration_role" { value = neon_role.migration_owner.name }
-output "app_role_name" { value = "${local.roles}_app" }
+output "app_role_name" { value = "${local.slug}_app" }
 output "migration_password" {
   value     = neon_role.migration_owner.password
   sensitive = true

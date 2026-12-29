@@ -171,7 +171,7 @@ jobs:
           rm /tmp/plan-paid.json
           echo "render resources with a non-free plan: $paid; other render resource types: $other"
           test "$paid" = 0 && test "$other" = 0
-      - name: Scope guard (dev) - only Beauty/Feature Flags Neon and enabled Render services may be created; nothing existing may change
+      - name: Scope guard (dev) - only Beauty/platform_db Neon and enabled Render services may be created; nothing existing may change
         if: inputs.environment == 'dev'
         working-directory: infrastructure/terraform/environments/dev
         env:
