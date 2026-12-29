@@ -32,6 +32,14 @@ State and next steps: `docs/production/beauty/PROGRESS.md` and `IMPLEMENTATION_P
 Business APK built from main dde04d9 and run the signed-in DEV capture of the Beauty cabinet, workspace switcher
 included; then the missing Business calendar views, admin booking, blocks/breaks and specialist schedule.
 
+## Beauty integration analysis (2026-12-29, branch `claude/intelligent-tesla-eo9orz`)
+
+Analysis only, no code, schema or deployment change: `docs/beauty/` (start at its README). Beauty already exists
+(service, database, DEV, Business cabinet). Found: runtime role cannot write appointment events (fix is in PR #1021);
+deploying a main Beauty image before feature-flags closes the salon cabinet; partner/pro lists cap at the oldest 200;
+account deletion and client blocks ignore Beauty. Checks: Beauty 133 tests, 0 failures on a copy; Flutter not run.
+Next action: stage P0.1 in `docs/beauty/IMPLEMENTATION_PLAN.md`; owner decisions O1-O6 are listed there.
+
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
 Done on the branch, **not deployed, not screen-verified against the V2 reference**:
