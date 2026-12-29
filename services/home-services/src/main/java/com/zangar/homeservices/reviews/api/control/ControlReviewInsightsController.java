@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlReviewInsightsController {
+    private static final String DISPUTES_RESOLVE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final ControlReviewService reviews;
 
     ControlReviewInsightsController(ControlReviewService reviews) {
@@ -24,7 +27,7 @@ class ControlReviewInsightsController {
     }
 
     @GetMapping("/control/review-complaints")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ComplaintPage complaints(@RequestParam(required = false) String status, @RequestParam(required = false) String reason,
                              @RequestParam(required = false) String priority, @RequestParam(defaultValue = "") String q,
                              @RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to,
@@ -33,25 +36,25 @@ class ControlReviewInsightsController {
     }
 
     @PostMapping("/control/review-complaints/{id}/decision")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     Complaint decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ComplaintDecision body) {
         return reviews.decide(actor, id, body);
     }
 
     @GetMapping("/control/reviews/{id}/replies")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<Reply> replies(@PathVariable UUID id) {
         return reviews.replies(id);
     }
 
     @PostMapping("/control/reviews/{id}/replies")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     ResponseEntity<Reply> reply(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ReplyInput body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(reviews.reply(actor, id, body.body()));
     }
 
     @GetMapping("/control/reviews/analytics")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Analytics analytics(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to,
                         @RequestParam(required = false) String city, @RequestParam(required = false) UUID categoryId,
                         @RequestParam(defaultValue = "20") int minReviews, @RequestParam(defaultValue = "5") int top) {

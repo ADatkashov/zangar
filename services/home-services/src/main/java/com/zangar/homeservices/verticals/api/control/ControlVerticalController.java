@@ -21,7 +21,7 @@ class ControlVerticalController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')")
     VerticalList list() { return verticals.settings(); }
 
     @PutMapping("/{code}")

@@ -26,7 +26,7 @@ class ControlClientsApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) {
         props(r);
-        r.add("zangar.control.bootstrap-super-admins", () -> BOOT);
+        r.add("zangar.control.bootstrap-super-admins", () -> BOOT + ",ctl");
     }
 
     @Autowired MockMvc mvc;

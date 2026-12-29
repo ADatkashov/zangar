@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlSpecialistProfileController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final ControlSpecialistProfileService profiles;
 
     ControlSpecialistProfileController(ControlSpecialistProfileService profiles) {
@@ -22,19 +25,19 @@ class ControlSpecialistProfileController {
     }
 
     @GetMapping("/control/specialists/{id}/profile")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Profile profile(@PathVariable UUID id) {
         return profiles.profile(id);
     }
 
     @PutMapping("/control/specialists/{id}/profile")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Profile edit(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ProfileInput body) {
         return profiles.edit(actor, id, body);
     }
 
     @PutMapping("/control/specialists/{id}/active")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Profile setActive(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ActiveInput body) {
         return profiles.setActive(actor, id, body.active());
     }

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NotificationFeedService {
     private static final int LIMIT = 50;
+    private static final int MAX_MARKER = 128;
 
     private final NotificationFeedRepository notifications;
     private final TenantAccess tenants;
@@ -25,6 +26,15 @@ public class NotificationFeedService {
     NotificationFeedService(NotificationFeedRepository notifications, TenantAccess tenants) {
         this.notifications = notifications;
         this.tenants = tenants;
+    }
+
+    /**
+     * One person can be a client, a salon member and a master: each app keeps its own read marker. The client's
+     * marker stays under the bare subject, so existing rows keep their meaning.
+     */
+    private static String marker(String app, Jwt jwt) {
+        String key = app + "|" + jwt.getSubject();
+        return key.length() <= MAX_MARKER ? key : key.substring(key.length() - MAX_MARKER);
     }
 
     public Feed consumerFeed(Jwt jwt) {
@@ -37,21 +47,21 @@ public class NotificationFeedService {
     }
 
     public Feed partnerFeed(Jwt jwt) {
-        return feed(jwt.getSubject(), partner(jwt));
+        return feed(marker("business", jwt), partner(jwt));
     }
 
     @Transactional
     public void partnerRead(Jwt jwt) {
-        markRead(jwt.getSubject(), partner(jwt));
+        markRead(marker("business", jwt), partner(jwt));
     }
 
     public Feed proFeed(Jwt jwt) {
-        return feed(jwt.getSubject(), pro(jwt));
+        return feed(marker("pro", jwt), pro(jwt));
     }
 
     @Transactional
     public void proRead(Jwt jwt) {
-        markRead(jwt.getSubject(), pro(jwt));
+        markRead(marker("pro", jwt), pro(jwt));
     }
 
     private Audience consumer(Jwt jwt) {

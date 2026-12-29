@@ -1,10 +1,17 @@
 package com.zangar.beauty;
 
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /** Shared PostgreSQL container for integration tests. Imports the enabled-by-default flag stub (ADR-023). */
+// Shared API scenarios drive future visits to completion and book in quick succession; the booking windows,
+// the expiry job and the rate limits have their own tests, which override these with dynamic properties.
+@TestPropertySource(properties = {
+        "zangar.booking.start-early-window=P90D", "zangar.booking.min-lead=PT0S",
+        "zangar.booking.expiry.initial-delay=P1D", "zangar.rate-limit.public-reads-per-minute=0",
+        "zangar.rate-limit.booking-writes-per-minute=0"})
 @Import(TestFeatureFlags.class)
 abstract class IntegrationBase {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");

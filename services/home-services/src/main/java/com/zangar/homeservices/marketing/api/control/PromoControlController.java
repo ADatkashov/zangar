@@ -32,6 +32,8 @@ import com.zangar.homeservices.marketing.application.control.PromoEditService;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class PromoControlController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
 
     record PromoBody(
@@ -67,7 +69,7 @@ class PromoControlController {
     }
 
     @GetMapping("/promos")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<PromoView> promos() {
         return promos.list();
     }
@@ -80,7 +82,7 @@ class PromoControlController {
     }
 
     @GetMapping("/promos/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     PromoView get(@PathVariable UUID id) {
         return promos.get(id);
     }
@@ -105,7 +107,7 @@ class PromoControlController {
     }
 
     @GetMapping("/promos/{id}/redemptions")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<RedemptionView> redemptions(@PathVariable UUID id) {
         return promos.redemptions(id);
     }

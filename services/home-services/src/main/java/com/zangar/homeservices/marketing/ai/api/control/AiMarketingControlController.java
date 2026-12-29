@@ -25,6 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/marketing/ai")
 class AiMarketingControlController {
+    private static final String ADMINS_MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')";
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record SettingsBody(@Min(0) @Max(4) int autonomyLevel, boolean emergencyStop, boolean externalOpsEnabled, boolean autopilotEnabled,
                         @Min(0) long monthlyLimitMicroUsd, @Min(0) long maxDailySpendTenge, @Min(0) long maxTotalSpendTenge) {}
 
@@ -39,13 +43,13 @@ class AiMarketingControlController {
     }
 
     @GetMapping("/settings")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Settings settings() {
         return ai.settings();
     }
 
     @PutMapping("/settings")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ADMINS_MANAGE)
     Settings update(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody SettingsBody b) {
         return admin.updateSettings(actor, new SettingsInput(b.autonomyLevel(),
                 b.emergencyStop(), b.externalOpsEnabled(), b.autopilotEnabled(), b.monthlyLimitMicroUsd(), b.maxDailySpendTenge(),
@@ -53,13 +57,13 @@ class AiMarketingControlController {
     }
 
     @GetMapping("/usage")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Usage usage() {
         return ai.usage();
     }
 
     @PostMapping("/plan")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     PlanResult plan(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PlanBody b) {
         return admin.plan(actor, b.brief());
     }

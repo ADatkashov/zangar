@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       bootstrap:
-        description: "copy ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS from Home Services DEV (fails if unset there), or skip it"
+        description: "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS: copy from Home Services DEV, set to the DEV Control test account, or skip"
         type: choice
-        options: [copy-from-home-services, skip]
+        options: [copy-from-home-services, dev-test-operator, skip]
         default: copy-from-home-services
 permissions:
   contents: read

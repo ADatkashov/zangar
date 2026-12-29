@@ -56,6 +56,9 @@ class FakeKeycloak:
     def pro_role_id(self):
         return "role-id-x"
 
+    def test_operator_subject(self):
+        return "subject-test-operator"
+
     def verify_client(self, secret):
         pass
 
@@ -95,6 +98,19 @@ class BeautyIdentityEnvTest(unittest.TestCase):
         _, _, error = run(render)
         self.assertIn(m.BOOTSTRAP + " is not set on " + m.HOME_SERVICES, error)
         self.assertEqual(([], []), (render.writes, render.deployed))
+
+    def test_dev_test_operator_becomes_the_only_bootstrap_admin_and_is_masked(self):
+        render = FakeRender(home_env={})
+        _, out, error = run(render, "dev-test-operator")
+        self.assertIsNone(error)
+        self.assertEqual("subject-test-operator", render.env["sid-" + m.BEAUTY][m.BOOTSTRAP])
+        self.assertIn("::add-mask::subject-test-operator", out)
+        self.assertNotIn("subject-test-operator", out.replace("::add-mask::subject-test-operator", ""))
+
+    def test_test_operator_matches_the_device_fixtures(self):
+        fixtures = Path("services/home-services/ops/dev_device_fixtures.py").read_text()
+        self.assertIn('OPERATOR = "%s"' % m.TEST_OPERATOR, fixtures)
+        self.assertIn('CONTROL_PHONE = "%s"' % m.TEST_OPERATOR_PHONE, fixtures)
 
     def test_skip_leaves_bootstrap_alone(self):
         render = FakeRender(home_env={})

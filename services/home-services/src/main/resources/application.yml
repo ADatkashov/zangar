@@ -13,6 +13,10 @@ spring:
   flyway:
     # Runtime never migrates and never holds migration credentials. See application-migrate.yml.
     enabled: false
+    # For every profile that migrates: with Flyway's default transaction-level lock, CREATE INDEX CONCURRENTLY (V88)
+    # waits for Flyway itself forever.
+    postgresql:
+      transactional-lock: false
 server:
   port: ${PORT:8080}
   shutdown: graceful

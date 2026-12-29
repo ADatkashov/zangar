@@ -16,32 +16,32 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
-| appointment_event | appointment | beauty_db | shard-local | appointment_event.appointment_id -> appointment_request.city | created_at (monthly RANGE) | 9 | appointment_request | add-city-key |
-| appointment_item | appointment | beauty_db | shard-local | appointment_item.appointment_id -> appointment_request.city | none | 11 | appointment_request, service_offer | add-city-key |
-| appointment_payment | payment | beauty_db | shard-local | appointment_payment.appointment_id -> appointment_request.city | none | 14 | appointment_request | add-city-key |
-| appointment_payment_event | payment | beauty_db | shard-local | appointment_payment_event.appointment_id -> appointment_request.city | none | 9 | appointment_payment | add-city-key |
-| appointment_request | appointment | beauty_db | shard-local | appointment_request.city (text slug snapshot of salon city) | none | 26 | partner, service_offer, specialist | add-city-key |
-| completion_confirmation | appointment | beauty_db | shard-local | completion_confirmation.appointment_id -> appointment_request.city | none | 3 | appointment_request | add-city-key |
-| consumer_favorite_salon | salon | beauty_db | shard-local | consumer_favorite_salon.partner_id -> partner.city | none | 3 | partner | add-city-key |
+| appointment_event | appointment | beauty_db | shard-local | appointment_event.appointment_id -> appointment_request.city | created_at (monthly RANGE) | 10 | appointment_request | add-city-key |
+| appointment_item | appointment | beauty_db | shard-local | appointment_item.appointment_id -> appointment_request.city | none | 12 | appointment_request, service_offer | add-city-key |
+| appointment_payment | payment | beauty_db | shard-local | appointment_payment.appointment_id -> appointment_request.city | none | 15 | appointment_request | add-city-key |
+| appointment_payment_event | payment | beauty_db | shard-local | appointment_payment_event.appointment_id -> appointment_request.city | none | 10 | appointment_payment | add-city-key |
+| appointment_request | appointment | beauty_db | shard-local | appointment_request.city (text slug snapshot of salon city) | none | 27 | partner, service_offer, specialist | add-city-key |
+| completion_confirmation | appointment | beauty_db | shard-local | completion_confirmation.appointment_id -> appointment_request.city | none | 4 | appointment_request | add-city-key |
+| consumer_favorite_salon | salon | beauty_db | shard-local | consumer_favorite_salon.partner_id -> partner.city | none | 4 | partner | add-city-key |
 | control_audit_log | operators | beauty_db | global | - | created_at (monthly RANGE) | 10 | - | stay |
 | control_operator | operators | platform_db | global | - | none | 8 | - | move-to-platform |
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
-| notification_outbox | notifications | beauty_db | shard-local | notification_outbox.appointment_id -> appointment_request.city | none | 12 | appointment_request, notification_device | add-city-key |
+| notification_outbox | notifications | beauty_db | shard-local | notification_outbox.appointment_id -> appointment_request.city | none | 13 | appointment_request, notification_device | add-city-key |
 | notification_preference | notifications | platform_db | global | - | none | 4 | - | move-to-platform |
-| partner | partner | beauty_db | shard-local | partner.city | none | 13 | - | split |
-| partner_member | partner | beauty_db | shard-local | partner_member.partner_id -> partner.city | none | 3 | partner | split |
-| partner_schedule | partner | beauty_db | shard-local | partner_schedule.partner_id -> partner.city | none | 4 | partner | add-city-key |
-| pro_role_grant | partner | beauty_db | shard-local | pro_role_grant.specialist_id -> specialist.partner_id -> partner.city | none | 7 | specialist | add-city-key |
-| review | appointment | beauty_db | shard-local | review.appointment_id -> appointment_request.city | none | 11 | appointment_request | add-city-key |
+| partner | partner | beauty_db | shard-local | partner.city | none | 14 | - | split |
+| partner_member | partner | beauty_db | shard-local | partner_member.partner_id -> partner.city | none | 4 | partner | split |
+| partner_schedule | partner | beauty_db | shard-local | partner_schedule.partner_id -> partner.city | none | 5 | partner | add-city-key |
+| pro_role_grant | partner | beauty_db | shard-local | pro_role_grant.specialist_id -> specialist.partner_id -> partner.city | none | 8 | specialist | add-city-key |
+| review | appointment | beauty_db | shard-local | review.appointment_id -> appointment_request.city | none | 12 | appointment_request | add-city-key |
 | service_category | catalog | beauty_db | reference-replicated | - | none | 8 | - | replicate-reference |
 | service_metadata | config | beauty_db | global | - | none | 2 | - | retire |
-| service_offer | catalog | beauty_db | shard-local | service_offer.city (must equal salon city) | none | 20 | partner, service_category | add-city-key |
-| service_offer_image | catalog | beauty_db | shard-local | service_offer_image.offer_id -> service_offer.city | none | 7 | service_offer | add-city-key |
-| specialist | partner | beauty_db | shard-local | specialist.partner_id -> partner.city | none | 13 | partner | add-city-key |
-| specialist_account_event | partner | beauty_db | shard-local | specialist_account_event.partner_id -> partner.city | none | 8 | partner, specialist | add-city-key |
-| specialist_invite | partner | beauty_db | shard-local | specialist_invite.specialist_id -> specialist.partner_id -> partner.city | none | 10 | specialist | add-city-key |
+| service_offer | catalog | beauty_db | shard-local | service_offer.city (must equal salon city) | none | 21 | partner, service_category | add-city-key |
+| service_offer_image | catalog | beauty_db | shard-local | service_offer_image.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
+| specialist | partner | beauty_db | shard-local | specialist.partner_id -> partner.city | none | 14 | partner | add-city-key |
+| specialist_account_event | partner | beauty_db | shard-local | specialist_account_event.partner_id -> partner.city | none | 9 | partner, specialist | add-city-key |
+| specialist_invite | partner | beauty_db | shard-local | specialist_invite.specialist_id -> specialist.partner_id -> partner.city | none | 11 | specialist | add-city-key |
 | specialist_invite_failure | partner | beauty_db | global | - | none | 3 | - | stay |
-| specialist_time_off | appointment | beauty_db | shard-local | specialist_time_off.partner_id -> partner.city | none | 7 | partner, specialist | add-city-key |
+| specialist_time_off | appointment | beauty_db | shard-local | specialist_time_off.partner_id -> partner.city | none | 8 | partner, specialist | add-city-key |
 | user_notification_state | notifications | beauty_db | shard-local | none: per-user cursor over appointment_event.id | none | 3 | - | add-city-key |
 
 ### beauty: mixed tables and notes
@@ -72,37 +72,37 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 |---|---|---|---|---|---|---|---|---|
 | account_deletion_request | account | platform_db | global | - | none | 7 | - | move-to-platform |
 | analytics_report_template | analytics | home_db | global | - | none | 6 | - | stay |
-| booking_call_session | booking | home_db | shard-local | booking_call_session.booking_id -> booking_request.offer_id -> service_offer.city | none | 8 | booking_request, partner | add-city-key |
-| booking_control_note | orders | home_db | shard-local | booking_control_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 5 | booking_request | add-city-key |
-| booking_event | booking | home_db | shard-local | booking_event.booking_id -> booking_request.offer_id -> service_offer.city | created_at (monthly RANGE) | 10 | booking_request | add-city-key |
-| booking_photo | jobs | home_db | shard-local | booking_photo.booking_id -> booking_request.offer_id -> service_offer.city | none | 10 | booking_request, specialist | add-city-key |
-| booking_request | booking | home_db | shard-local | booking_request.offer_id -> service_offer.city | none | 30 | partner, service_offer, specialist | add-city-key |
+| booking_call_session | booking | home_db | shard-local | booking_call_session.booking_id -> booking_request.offer_id -> service_offer.city | none | 9 | booking_request, partner | add-city-key |
+| booking_control_note | orders | home_db | shard-local | booking_control_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 6 | booking_request | add-city-key |
+| booking_event | booking | home_db | shard-local | booking_event.booking_id -> booking_request.offer_id -> service_offer.city | created_at (monthly RANGE) | 11 | booking_request | add-city-key |
+| booking_photo | jobs | home_db | shard-local | booking_photo.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request, specialist | add-city-key |
+| booking_request | booking | home_db | shard-local | booking_request.offer_id -> service_offer.city | none | 31 | partner, service_offer, specialist | add-city-key |
 | business_application | onboarding | platform_db | global | - | none | 27 | city, partner | split |
 | business_application_event | onboarding | platform_db | global | - | none | 9 | business_application | move-to-platform |
-| city | geo | platform_db | reference-replicated | - | none | 11 | - | move-to-platform |
+| city | geo | platform_db | reference-replicated | - | none | 12 | - | move-to-platform |
 | commission_rule | payments | home_db | reference-replicated | - | none | 14 | partner, service_category | replicate-reference |
-| completion_confirmation | orders | home_db | shard-local | completion_confirmation.booking_id -> booking_request.offer_id -> service_offer.city | none | 3 | booking_request | add-city-key |
+| completion_confirmation | orders | home_db | shard-local | completion_confirmation.booking_id -> booking_request.offer_id -> service_offer.city | none | 4 | booking_request | add-city-key |
 | control_audit_log | operators | home_db | global | - | created_at (monthly RANGE) | 10 | - | stay |
 | control_client_block | clients | home_db | global | - | none | 4 | - | stay |
 | control_configuration_event | web | home_db | global | - | none | 5 | - | stay |
-| control_dispute_decision | disputes | home_db | shard-local | control_dispute_decision.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 7 | dispute | add-city-key |
+| control_dispute_decision | disputes | home_db | shard-local | control_dispute_decision.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 8 | dispute | add-city-key |
 | control_operator | operators | platform_db | global | - | none | 8 | - | move-to-platform |
-| control_order_action | orders | home_db | shard-local | control_order_action.booking_id -> booking_request.offer_id -> service_offer.city | none | 7 | booking_request | add-city-key |
+| control_order_action | orders | home_db | shard-local | control_order_action.booking_id -> booking_request.offer_id -> service_offer.city | none | 8 | booking_request | add-city-key |
 | control_order_policy | booking | home_db | reference-replicated | - | none | 6 | - | replicate-reference |
 | control_support_note | support | home_db | global | - | none | 6 | support_request | stay |
-| dispute | disputes | home_db | shard-local | dispute.booking_id -> booking_request.offer_id -> service_offer.city | none | 10 | booking_request | add-city-key |
-| dispute_message | disputes | home_db | shard-local | dispute_message.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 6 | dispute | add-city-key |
-| estimate | jobs | home_db | shard-local | estimate.booking_id -> booking_request.offer_id -> service_offer.city | none | 12 | booking_request, specialist | add-city-key |
-| estimate_line | jobs | home_db | shard-local | estimate_line.estimate_id -> estimate.booking_id -> booking_request -> service_offer.city | none | 9 | estimate | add-city-key |
-| geo_district | geo | home_db | shard-local | geo_district.city_slug | none | 7 | city | add-city-key |
-| geo_zone | geo | home_db | shard-local | geo_zone.city_slug | none | 10 | city | add-city-key |
-| geo_zone_category | geo | home_db | shard-local | geo_zone_category.zone_id -> geo_zone.city_slug | none | 2 | geo_zone, service_category | add-city-key |
-| geo_zone_district | geo | home_db | shard-local | geo_zone_district.zone_id -> geo_zone.city_slug | none | 3 | geo_district, geo_zone | add-city-key |
+| dispute | disputes | home_db | shard-local | dispute.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request | add-city-key |
+| dispute_message | disputes | home_db | shard-local | dispute_message.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 7 | dispute | add-city-key |
+| estimate | jobs | home_db | shard-local | estimate.booking_id -> booking_request.offer_id -> service_offer.city | none | 13 | booking_request, specialist | add-city-key |
+| estimate_line | jobs | home_db | shard-local | estimate_line.estimate_id -> estimate.booking_id -> booking_request -> service_offer.city | none | 10 | estimate | add-city-key |
+| geo_district | geo | home_db | shard-local | geo_district.city_slug | none | 8 | city | add-city-key |
+| geo_zone | geo | home_db | shard-local | geo_zone.city_slug | none | 11 | city | add-city-key |
+| geo_zone_category | geo | home_db | shard-local | geo_zone_category.zone_id -> geo_zone.city_slug | none | 3 | geo_zone, service_category | add-city-key |
+| geo_zone_district | geo | home_db | shard-local | geo_zone_district.zone_id -> geo_zone.city_slug | none | 4 | geo_district, geo_zone | add-city-key |
 | home_banner | catalog | home_db | reference-replicated | - | none | 20 | mkt_campaign | replicate-reference |
 | home_collection | home | home_db | reference-replicated | - | none | 11 | city | replicate-reference |
-| home_collection_item | home | home_db | shard-local | home_collection_item.offer_id -> service_offer.city | none | 3 | home_collection, service_offer | add-city-key |
+| home_collection_item | home | home_db | shard-local | home_collection_item.offer_id -> service_offer.city | none | 4 | home_collection, service_offer | add-city-key |
 | home_section | home | home_db | reference-replicated | - | none | 9 | city | replicate-reference |
-| home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 14 | service_offer | add-city-key |
+| home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 15 | service_offer | add-city-key |
 | mkt_ai_approval | marketing | home_db | global | - | none | 19 | mkt_ai_run | stay |
 | mkt_ai_run | marketing | home_db | global | - | none | 14 | mkt_campaign | stay |
 | mkt_ai_setting | marketing | home_db | global | - | none | 10 | - | stay |
@@ -128,61 +128,61 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | mkt_segment | marketing | home_db | global | - | none | 7 | - | stay |
 | notification_cursor | notifications | home_db | shard-local | none: per-user cursor over booking_event.id | none | 3 | - | add-city-key |
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
-| notification_outbox | notifications | home_db | shard-local | notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city | none | 13 | notification_device | add-city-key |
+| notification_outbox | notifications | home_db | shard-local | notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city | none | 14 | notification_device | add-city-key |
 | notification_preference | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
-| notification_seen | notifications | home_db | shard-local | notification_seen.event_id -> booking_event.booking_id -> booking_request -> service_offer.city | none | 4 | - | add-city-key |
-| offer_addon | catalog | home_db | shard-local | offer_addon.offer_id -> service_offer.city | none | 7 | service_offer | add-city-key |
-| offer_specialist | catalog | home_db | shard-local | offer_specialist.offer_id -> service_offer.city | none | 4 | service_offer, specialist | add-city-key |
-| offer_view_daily | catalog | home_db | shard-local | offer_view_daily.offer_id -> service_offer.city | none | 3 | service_offer | add-city-key |
-| offer_work | catalog | home_db | shard-local | offer_work.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
-| order_chat_message | orderchat | home_db | shard-local | order_chat_message.booking_id -> booking_request.offer_id -> service_offer.city | none | 9 | booking_request, specialist | add-city-key |
-| order_chat_receipt | orderchat | home_db | shard-local | order_chat_receipt.booking_id -> booking_request.offer_id -> service_offer.city | none | 6 | booking_request | add-city-key |
-| order_draft | booking | home_db | shard-local | order_draft.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
-| order_photo | booking | home_db | shard-local | order_photo.booking_id -> booking_request; NULL until the order is created: city must be given at upload | none | 9 | booking_request | add-city-key |
-| order_stage | jobs | home_db | shard-local | order_stage.booking_id -> booking_request.offer_id -> service_offer.city | none | 10 | booking_request | add-city-key |
-| order_work_note | jobs | home_db | shard-local | order_work_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 4 | booking_request | add-city-key |
+| notification_seen | notifications | home_db | shard-local | notification_seen.event_id -> booking_event.booking_id -> booking_request -> service_offer.city | none | 5 | - | add-city-key |
+| offer_addon | catalog | home_db | shard-local | offer_addon.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
+| offer_specialist | catalog | home_db | shard-local | offer_specialist.offer_id -> service_offer.city | none | 5 | service_offer, specialist | add-city-key |
+| offer_view_daily | catalog | home_db | shard-local | offer_view_daily.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
+| offer_work | catalog | home_db | shard-local | offer_work.offer_id -> service_offer.city | none | 9 | service_offer | add-city-key |
+| order_chat_message | orderchat | home_db | shard-local | order_chat_message.booking_id -> booking_request.offer_id -> service_offer.city | none | 10 | booking_request, specialist | add-city-key |
+| order_chat_receipt | orderchat | home_db | shard-local | order_chat_receipt.booking_id -> booking_request.offer_id -> service_offer.city | none | 7 | booking_request | add-city-key |
+| order_draft | booking | home_db | shard-local | order_draft.offer_id -> service_offer.city | none | 5 | service_offer | add-city-key |
+| order_photo | booking | home_db | shard-local | order_photo.booking_id -> booking_request; NULL until the order is created: city must be given at upload | none | 10 | booking_request | add-city-key |
+| order_stage | jobs | home_db | shard-local | order_stage.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request | add-city-key |
+| order_work_note | jobs | home_db | shard-local | order_work_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 5 | booking_request | add-city-key |
 | partner | partners | home_db | reference-replicated | - | none | 9 | city | split |
 | partner_member | partners | home_db | reference-replicated | - | none | 6 | partner, partner_member_invite, specialist | split |
 | partner_member_audit | partners | home_db | global | - | none | 7 | partner | stay |
 | partner_member_invite | partners | home_db | reference-replicated | - | none | 10 | partner | replicate-reference |
 | partner_payment_method | payments | home_db | reference-replicated | - | none | 6 | partner | replicate-reference |
 | partner_schedule | specialists | home_db | reference-replicated | - | none | 4 | partner | replicate-reference |
-| payment_collector | payments | home_db | shard-local | payment_collector.specialist_id -> specialist.partner_id -> partner.city | none | 4 | partner, specialist | add-city-key |
-| payment_event | payments | home_db | shard-local | payment_event.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 7 | payment_intent | add-city-key |
-| payment_intent | payments | home_db | shard-local | payment_intent.order_id -> booking_request | none | 26 | booking_request, commission_rule | add-city-key |
+| payment_collector | payments | home_db | shard-local | payment_collector.specialist_id -> specialist.partner_id -> partner.city | none | 5 | partner, specialist | add-city-key |
+| payment_event | payments | home_db | shard-local | payment_event.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 8 | payment_intent | add-city-key |
+| payment_intent | payments | home_db | shard-local | payment_intent.order_id -> booking_request | none | 27 | booking_request, commission_rule | add-city-key |
 | payment_method | payments | home_db | global | - | none | 7 | - | stay |
-| payment_receipt | payments | home_db | shard-local | payment_receipt.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 6 | payment_intent | add-city-key |
-| payment_return | payments | home_db | shard-local | payment_return.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 16 | dispute, payment_intent | add-city-key |
+| payment_receipt | payments | home_db | shard-local | payment_receipt.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 7 | payment_intent | add-city-key |
+| payment_return | payments | home_db | shard-local | payment_return.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 17 | dispute, payment_intent | add-city-key |
 | payment_settings_audit | payments | home_db | global | - | none | 6 | partner | stay |
-| payment_settlement | payments | home_db | shard-local | payment_settlement.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 8 | partner, payment_intent | add-city-key |
+| payment_settlement | payments | home_db | shard-local | payment_settlement.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 9 | partner, payment_intent | add-city-key |
 | platform_maintenance | settings | platform_db | reference-replicated | - | none | 8 | - | move-to-platform |
-| realtime_event | realtime | home_db | shard-local | realtime_event.booking_id -> booking_request; NULL for non-order topics (route by partner/subject) | created_at (monthly RANGE) | 14 | - | add-city-key |
-| review | reviews | home_db | shard-local | review.booking_id -> booking_request.offer_id -> service_offer.city | none | 10 | booking_request | add-city-key |
-| review_complaint | reviews | home_db | shard-local | review_complaint.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 13 | partner, review | add-city-key |
-| review_moderation_event | reviews | home_db | shard-local | review_moderation_event.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 6 | review | add-city-key |
-| review_photo | reviews | home_db | shard-local | review_photo.review_id -> review; NULL while uploading: city must be given at upload | none | 9 | review | add-city-key |
-| review_reply | reviews | home_db | shard-local | review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 6 | review | add-city-key |
+| realtime_event | realtime | home_db | shard-local | realtime_event.booking_id -> booking_request; NULL for non-order topics (route by partner/subject) | created_at (monthly RANGE) | 15 | - | add-city-key |
+| review | reviews | home_db | shard-local | review.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request | add-city-key |
+| review_complaint | reviews | home_db | shard-local | review_complaint.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 14 | partner, review | add-city-key |
+| review_moderation_event | reviews | home_db | shard-local | review_moderation_event.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
+| review_photo | reviews | home_db | shard-local | review_photo.review_id -> review; NULL while uploading: city must be given at upload | none | 10 | review | add-city-key |
+| review_reply | reviews | home_db | shard-local | review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
 | service_category | catalog | home_db | reference-replicated | - | none | 18 | - | replicate-reference |
 | service_metadata | shared | home_db | global | - | none | 2 | - | retire |
-| service_offer | catalog | home_db | shard-local | service_offer.city (text slug) | none | 35 | partner, service_category | add-city-key |
-| service_offer_attribute | catalog | home_db | shard-local | service_offer_attribute.offer_id -> service_offer.city | none | 6 | service_offer | add-city-key |
-| service_offer_image | catalog | home_db | shard-local | service_offer_image.offer_id -> service_offer.city | none | 7 | service_offer | add-city-key |
-| specialist | specialists | home_db | shard-local | specialist.partner_id -> partner.city (nullable, single owner shard) | none | 18 | partner | add-city-key |
-| specialist_connection_request | specialists | home_db | shard-local | specialist_connection_request.specialist_id -> specialist.partner_id -> partner.city | none | 7 | specialist | add-city-key |
-| specialist_document | specialists | home_db | shard-local | specialist_document.specialist_id -> specialist.partner_id -> partner.city | none | 7 | specialist | add-city-key |
-| specialist_location | tracking | home_db | shard-local | specialist_location.booking_id -> booking_request.offer_id -> service_offer.city | none | 6 | booking_request, specialist | add-city-key |
-| specialist_schedule | specialists | home_db | shard-local | specialist_schedule.specialist_id -> specialist.partner_id -> partner.city | none | 4 | specialist | add-city-key |
+| service_offer | catalog | home_db | shard-local | service_offer.city (text slug) | none | 36 | partner, service_category | add-city-key |
+| service_offer_attribute | catalog | home_db | shard-local | service_offer_attribute.offer_id -> service_offer.city | none | 7 | service_offer | add-city-key |
+| service_offer_image | catalog | home_db | shard-local | service_offer_image.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
+| specialist | specialists | home_db | shard-local | specialist.partner_id -> partner.city (nullable, single owner shard) | none | 19 | partner | add-city-key |
+| specialist_connection_request | specialists | home_db | shard-local | specialist_connection_request.specialist_id -> specialist.partner_id -> partner.city | none | 8 | specialist | add-city-key |
+| specialist_document | specialists | home_db | shard-local | specialist_document.specialist_id -> specialist.partner_id -> partner.city | none | 8 | specialist | add-city-key |
+| specialist_location | tracking | home_db | shard-local | specialist_location.booking_id -> booking_request.offer_id -> service_offer.city | none | 7 | booking_request, specialist | add-city-key |
+| specialist_schedule | specialists | home_db | shard-local | specialist_schedule.specialist_id -> specialist.partner_id -> partner.city | none | 5 | specialist | add-city-key |
 | support_message | support | home_db | global | - | none | 6 | support_request | stay |
 | support_request | support | home_db | global | - | none | 13 | booking_request | stay |
 | support_sla_policy | support | home_db | global | - | none | 2 | - | stay |
 | thread_photo | disputes | home_db | global | - | none | 12 | dispute, dispute_message, support_message | split |
 | user_address | addresses | platform_db | global | - | none | 12 | - | move-to-platform |
 | user_avatar | profile | platform_db | global | - | none | 7 | - | move-to-platform |
-| user_favorite | catalog | home_db | shard-local | user_favorite.offer_id -> service_offer.city | none | 3 | service_offer | add-city-key |
-| user_favorite_master | home | home_db | shard-local | user_favorite_master.specialist_id -> specialist.partner_id -> partner.city | none | 3 | specialist | add-city-key |
+| user_favorite | catalog | home_db | shard-local | user_favorite.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
+| user_favorite_master | home | home_db | shard-local | user_favorite_master.specialist_id -> specialist.partner_id -> partner.city | none | 4 | specialist | add-city-key |
 | user_notification_state | notifications | home_db | global | - | none | 3 | - | retire |
 | user_profile | profile | platform_db | global | - | none | 5 | city | move-to-platform |
-| user_service_view | home | home_db | shard-local | user_service_view.offer_id -> service_offer.city | none | 3 | service_offer | add-city-key |
+| user_service_view | home | home_db | shard-local | user_service_view.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
 | vertical | verticals | platform_db | reference-replicated | - | none | 12 | - | move-to-platform |
 | vertical_city | verticals | platform_db | reference-replicated | - | none | 2 | city, vertical | move-to-platform |
 

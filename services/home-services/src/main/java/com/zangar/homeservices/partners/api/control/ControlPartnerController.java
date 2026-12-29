@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlPartnerController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String PARTNERS_MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'PARTNERS_MANAGE')";
+
     private final ControlPartnerService service;
 
     ControlPartnerController(ControlPartnerService service) {
@@ -22,11 +25,11 @@ class ControlPartnerController {
     }
 
     @GetMapping("/control/partners")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlPartnerView> controlPartners() { return service.controlPartners(); }
 
     @PostMapping("/control/partners")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(PARTNERS_MANAGE)
     ResponseEntity<PartnerView> createPartner(@Valid @RequestBody CreatePartner body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createPartner(body));
     }
