@@ -470,6 +470,73 @@ tables:
       partition_key: none
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_automation:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_control:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_job:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation_version]
+      migration: stay
+    mkt_automation_run:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_automation_version:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_followup_task:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation, mkt_automation_job]
+      migration: stay
     mkt_campaign:
       domain: home_services
       module: com.zangar.homeservices.marketing

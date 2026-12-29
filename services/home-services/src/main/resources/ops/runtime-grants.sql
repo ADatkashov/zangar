@@ -152,3 +152,8 @@ GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_rol
 GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;
 -- Optional realtime_event retention (OFF by default in the application).
 GRANT EXECUTE ON FUNCTION partition_drop_expired(text, integer) TO :runtime_role;
+-- Marketing automation (V94): scenarios, versions and jobs change state; run history is append-only. A job of a deleted account is erased.
+GRANT SELECT, INSERT, UPDATE ON mkt_automation, mkt_automation_version, mkt_followup_task TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mkt_automation_job TO :runtime_role;
+GRANT SELECT, UPDATE ON mkt_automation_control TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;

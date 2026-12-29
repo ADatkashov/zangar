@@ -173,6 +173,12 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/consent/stats
                     GET /marketing/segments
                     GET /marketing/segments/{id}/estimate
+                    GET /marketing/automations/triggers
+                    GET /marketing/automations
+                    GET /marketing/automations/{id}
+                    GET /marketing/automations/{id}/runs
+                    GET /marketing/automations/dead-letters
+                    GET /marketing/automations/tasks
                     """},
             {"MARKETING_WRITE", """
                     POST /marketing/ai/approvals
@@ -197,11 +203,23 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/segments
                     POST /marketing/segments/preview
                     POST /marketing/segments/{id}/deactivate
+                    POST /marketing/automations
+                    PUT /marketing/automations/{id}/draft
+                    POST /marketing/automations/{id}/disable
+                    POST /marketing/automations/stop-all
+                    POST /marketing/automations/preview
+                    POST /marketing/automations/{id}/dry-run
+                    POST /marketing/automations/{id}/run
+                    POST /marketing/automations/dead-letters/{jobId}/requeue
+                    POST /marketing/automations/tasks/{taskId}/close
                     """},
             {"MARKETING_APPROVE", """
                     POST /marketing/ai/approvals/{id}/decision
                     POST /marketing/campaigns/{id}/approve
                     POST /marketing/campaigns/{id}/reject
+                    POST /marketing/automations/{id}/publish
+                    POST /marketing/automations/{id}/enable
+                    POST /marketing/automations/resume-all
                     """},
             {"DISPUTES_RESOLVE", """
                     POST /dispute-cases/{id}/decision
@@ -379,6 +397,10 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/referrals/{id}/revoke", "{\"reason\":\"matrix check\"}");
         b.put("POST /marketing/segments", "{\"name\":\"matrix\",\"rule\":{}}");
         b.put("POST /marketing/segments/preview", "{\"rule\":{}}");
+        b.put("POST /marketing/automations", "{\"name\":\"matrix\",\"definition\":{}}");
+        b.put("PUT /marketing/automations/{id}/draft", "{\"definition\":{}}");
+        b.put("POST /marketing/automations/preview", "{\"definition\":{}}");
+        b.put("POST /marketing/automations/tasks/{taskId}/close", "{\"status\":\"done\"}");
         b.put("POST /business-applications/{id}/decision", "{\"action\":\"START\",\"submissionId\":\"00000000-0000-4000-8000-000000000001\"}");
         b.put("POST /admins", "{\"subject\":\"matrix-invitee\",\"displayName\":\"M\",\"role\":\"analyst\"}");
         b.put("PUT /admins/{subject}/role", "{\"role\":\"analyst\"}");
