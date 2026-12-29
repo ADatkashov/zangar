@@ -726,3 +726,13 @@ Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listi
 Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.
 
 PR #1011 update. Disposable PG17 verified JDBC cancellation on b686bfb (200 → 503 catalog_busy in 3.107 s → 200). d343e17 merges main f89f732, keeping Beauty workspace and 499 Home operations. Python 179 tests, one skip. Recheck latest PR SHA on macOS and ci-gate. No release or deployment.
+
+## Design system platform (2026-12-29, branch `claude/sharp-galileo-snb2u9`)
+
+Token snapshot and generator, `zangar_design` wired to it (Pro theme too), catalog goldens and accessibility tests,
+component and screen registries, `design-system.yml`, docs in `docs/design-system/`, Figma file
+`7kPoFF8gwuCOJSOe2rkZzU` (variables, components, sample screens). Local: `zangar_design`, Client and Pro tests and
+analyze green; Business and Control rely on CI. Not DEV- or device-verified.
+The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
+touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
+Next action: `docs/design-system/ROADMAP.md` item 1.

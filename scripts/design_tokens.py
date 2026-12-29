@@ -250,7 +250,8 @@ def figma_payload(doc):
         light = leaf.get("$value", leaf.get("light"))
         dark = leaf.get("$value", leaf.get("dark"))
         row = [name, None if light is None else pack(light)]
-        if dark is not None and dark != light:
+        # An overlay theme that states the same dark value must keep it: absent means "inherit the core dark".
+        if dark is not None and (dark != light or name.startswith("theme.")):
             row.append(pack(dark))
         rows.append(row)
     order = ("primitive", "semantic", "theme", "component")
