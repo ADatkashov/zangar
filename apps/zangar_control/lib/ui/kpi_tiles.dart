@@ -52,8 +52,11 @@ class KpiTile extends StatelessWidget {
 
 /// KPI row: a single row on wide screens, a 2-column grid on phones so no tile is cut off.
 class KpiGrid extends StatelessWidget {
-  const KpiGrid({super.key, required this.tiles});
+  const KpiGrid({super.key, required this.tiles, this.maxColumns});
   final List<Widget> tiles;
+
+  /// Caps the tiles per row on wide screens, for the two-by-two of Control Design V2.
+  final int? maxColumns;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +77,7 @@ class KpiGrid extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, bounds) {
-        final columns = bounds.maxWidth >= 760 ? tiles.length : 2;
+        final columns = bounds.maxWidth >= 760 ? (maxColumns ?? tiles.length) : 2;
         // Equal heights per row; a lone last tile takes the whole row instead of leaving a hole.
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
