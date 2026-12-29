@@ -163,7 +163,9 @@ class CityKeyMigrationTest {
     }
 
     static void flyway(String target) {
-        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target).load().migrate();
+        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target)
+                // As in application.yml: V88 builds indexes concurrently and would wait for Flyway's own transactional lock.
+                .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).load().migrate();
     }
 
     static Connection migratorConnection() throws SQLException {
