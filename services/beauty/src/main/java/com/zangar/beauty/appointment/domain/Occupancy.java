@@ -52,6 +52,17 @@ public record Occupancy(List<UUID> masters, Map<UUID, List<Interval>> busy, List
         return place(open, 0, taken, new int[] {SEARCH_LIMIT});
     }
 
+    /** Whether the already booked "any master" visit at this time can still get a master. */
+    public boolean stillPlaceable(Interval booked) {
+        List<Interval> open = touching(booked);
+        List<List<Interval>> taken = new ArrayList<>();
+        for (UUID master : masters) {
+            taken.add(new ArrayList<>(busy.getOrDefault(master, List.of())));
+        }
+        open.sort(Comparator.comparing(Interval::start).thenComparing(Interval::end));
+        return place(open, 0, taken, new int[] {SEARCH_LIMIT});
+    }
+
     /** The "any master" visits connected to the new one by a chain of overlaps; others are unaffected. */
     private List<Interval> touching(Interval visit) {
         List<Interval> rest = new ArrayList<>(unassigned);

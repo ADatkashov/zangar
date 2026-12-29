@@ -71,7 +71,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('open-team-stats')));
     await t.pumpAndSettle();
-    expect(find.text('Статистика команды'), findsOneWidget);
+    expect(find.text('Аналитика'), findsOneWidget);
     expect(api.calls, contains('teamStats'));
     expect(find.byKey(const Key('ts-chart')), findsOneWidget);
     expect(find.byKey(const Key('ts-load')), findsOneWidget);

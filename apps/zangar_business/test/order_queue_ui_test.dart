@@ -130,6 +130,7 @@ void main() {
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('order-message')), 120);
     expect(find.text('Мастер занят в это время. Выберите другого.'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('order-status')), -200);
     expect(find.text('Подтверждена'), findsOneWidget);
   });
 
@@ -146,7 +147,6 @@ void main() {
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
     expect(api.calls, [
-      'events:o1',
       'events:o1',
     ]); // only the history + stepper timeline loads; decline is not sent before confirmation
     expect(find.text('Отказ от заказа'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
     await t.pump();
-    expect(api.calls, ['events:o1', 'events:o1', 'confirm:o1']);
+    expect(api.calls, ['events:o1', 'confirm:o1']);
     api.gate!.complete();
     await t.pumpAndSettle();
   });

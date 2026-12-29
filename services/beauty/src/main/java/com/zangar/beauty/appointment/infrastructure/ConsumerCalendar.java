@@ -23,6 +23,9 @@ public class ConsumerCalendar {
     private static final String SAME_KEY =
             "SELECT count(*) FROM appointment_request WHERE consumer_subject = ? AND idempotency_key = ?" + OWNED;
 
+    private static final String LIVE = "SELECT count(*) FROM appointment_request WHERE consumer_subject = ? "
+            + "AND status IN ('pending', 'confirmed', 'assigned', 'accepted', 'in_progress') AND slot_end > ?" + OWNED;
+
     private final Shards shards;
     private final JdbcClient jdbc;
 
@@ -42,6 +45,20 @@ public class ConsumerCalendar {
                 throw new ApiException(HttpStatus.CONFLICT, "idempotency_conflict",
                         "The same request is already being processed");
             }
+        }
+    }
+
+    /** After {@link #claimNew}: the live visits of the consumer on all shards together stay below the limit. */
+    public void requireBelowAcrossShards(String consumer, Instant now, int limit) {
+        if (!shards.several()) {
+            return;
+        }
+        long live = 0;
+        for (String code : shards.codes()) {
+            live += count(code, LIVE, consumer, now.atOffset(ZoneOffset.UTC), shards.elsewhere(code));
+        }
+        if (live >= limit) {
+            throw new ApiException(HttpStatus.CONFLICT, "booking_limit_reached", "Too many upcoming bookings");
         }
     }
 

@@ -4,12 +4,13 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_status.dart' show statusLabel;
 import 'schedule_day_row.dart';
-import 'schedule_job_title_row.dart';
 import 'schedule_time_rail.dart';
+import 'schedule_format.dart';
+import 'pro_chrome.dart';
 import 'strings.dart';
+import 'v2.dart';
 
 import 'schedule_widgets.dart';
-import 'pro_palette.dart';
 
 /// Ref 57 day view: date switcher pill + a vertical timeline of the selected day's jobs,
 /// tinted by status. Durations are not in the Pro contract, so cards show the start time.
@@ -38,30 +39,7 @@ class ScheduleDayTimeline extends StatelessWidget {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    // The decorative tile is dropped at large text scales so labels keep the width.
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final today = scheduleDay(CityTime.now());
-    final isToday = selected == today;
-    final dateLabel = isToday
-        ? '${s['today']}, ${formatDayLong(s.lang, selected)}'
-        : formatDayLong(s.lang, selected);
-
-    (Color, Color) tint(JobStatus status) {
-      if (status == JobStatus.cancelled) {
-        return (
-          dark ? const Color(0xFF3A1D1D) : const Color(0xFFFDECEC),
-          dark ? const Color(0xFFFF8A80) : ProPalette.alertRed,
-        );
-      }
-      final done = status == JobStatus.completed || status == JobStatus.inProgress;
-      return (
-        done
-            ? (dark ? ProPalette.tileDark : ProPalette.tileMint)
-            : (dark ? const Color(0xFF1B2A4A) : const Color(0xFFE5EFFB)),
-        ScheduleDayRow.accent(status, dark: dark),
-      );
-    }
+    final dayText = formatDayLong(s.lang, selected);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,47 +49,25 @@ class ScheduleDayTimeline extends StatelessWidget {
             IconButton(
               key: const Key('day-prev'),
               tooltip: s['a11yPrevDay'],
-              onPressed: () =>
-                  onSelect(selected.subtract(const Duration(days: 1))),
+              onPressed: () => onSelect(selected.subtract(const Duration(days: 1))),
               icon: const Icon(Icons.chevron_left),
             ),
             Expanded(
               child: InkWell(
                 key: const Key('day-picker'),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(12),
                 onTap: onPickDay,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: z.card,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: z.outline.withValues(alpha: 0.6)),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.calendar_month_outlined,
-                        color: ScheduleDayRow.green(dark),
-                        size: 22,
-                      ),
-                      const SizedBox(width: ZSpace.sm),
                       Flexible(
                         child: Text(
-                          dateLabel,
-                          key: const Key('day-label'),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.bodyLarge?.copyWith(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          '${monthName(s.lang, selected.month)} ${selected.year}',
+                          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(width: ZSpace.xs),
                       Icon(Icons.expand_more, color: z.muted, size: 20),
                     ],
                   ),
@@ -126,129 +82,27 @@ class ScheduleDayTimeline extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: ZSpace.md),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Row(
+            children: [
+              for (var i = -1; i <= 3; i++) Expanded(child: _chip(s, scheduleDay(selected.add(Duration(days: i))))),
+            ],
+          ),
+        ),
+        V2Section(s['jobsOnDate'].replaceAll('{d}', dayText), key: const Key('day-label')),
         if (jobs.isEmpty)
           ZCard(
             key: const Key('schedule-empty'),
-            child: Text(
-              s['noJobsDay'],
-              style: t.bodyMedium?.copyWith(color: z.muted),
-            ),
+            child: Text(s['noJobsDay'], style: t.bodyMedium?.copyWith(color: z.muted)),
           )
         else
           for (var i = 0; i < jobs.length; i++)
             ScheduleTimeRail(
               time: jobs[i].slot,
-              color: tint(jobs[i].status).$2,
+              color: ScheduleDayRow.accent(jobs[i].status, dark: Theme.of(context).brightness == Brightness.dark),
               last: i == jobs.length - 1,
-              child: Material(
-                      color: tint(jobs[i].status).$1,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        key: Key('schedule-job-${jobs[i].id}'),
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => onOpenJob(jobs[i]),
-                        child: Padding(
-                          padding: const EdgeInsets.all(ZSpace.sm),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (!largeText) ...[
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(
-                                      alpha: dark ? 0.12 : 0.7,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    Icons.build_outlined,
-                                    color: tint(jobs[i].status).$2,
-                                    size: 26,
-                                  ),
-                                ),
-                                const SizedBox(width: ZSpace.sm),
-                              ],
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ScheduleJobTitleRow(
-                                      title:
-                                          jobs[i].orderNumber ??
-                                          jobs[i].serviceTitle,
-                                      status: jobs[i].status,
-                                      statusLabel: statusLabel(
-                                        s,
-                                        jobs[i].status,
-                                      ),
-                                    ),
-                                    if (jobs[i].orderNumber != null)
-                                      Text(
-                                        jobs[i].serviceTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: t.bodySmall?.copyWith(
-                                          color: z.muted,
-                                        ),
-                                      ),
-                                    const SizedBox(height: 2),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.location_on_outlined,
-                                          size: 14,
-                                          color: z.muted,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            jobs[i].address,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: t.bodySmall?.copyWith(
-                                              color: z.muted,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.schedule_outlined,
-                                          size: 14,
-                                          color: z.muted,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            formatTimeRange(
-                                              jobs[i].slot,
-                                              jobs[i].slotEnd,
-                                            ),
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: t.bodySmall?.copyWith(
-                                              color: z.muted,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+              child: _DayCard(job: jobs[i], onTap: () => onOpenJob(jobs[i])),
             ),
         const SizedBox(height: ZSpace.md),
         SizedBox(
@@ -257,20 +111,76 @@ class ScheduleDayTimeline extends StatelessWidget {
             key: const Key('schedule-add-time'),
             onPressed: onOpenAvailability,
             icon: const Icon(Icons.event_available_outlined),
-            label: Text(
-              s['addAvailableTime'],
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+            label: Text(s['addAvailableTime'], style: const TextStyle(fontWeight: FontWeight.w700)),
             style: FilledButton.styleFrom(
-              backgroundColor: ProPalette.forest,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+              backgroundColor: z.primary,
+              foregroundColor: z.onPrimary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _chip(Strings s, DateTime d) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 3),
+    child: ScheduleDayChip(
+      key: Key('schedule-day-${d.day}-${d.month}'),
+      weekday: weekdayShort(s.lang, d.weekday),
+      day: d.day,
+      semanticsLabel: formatWeekdayDate(s.lang, d),
+      selected: d == selected,
+      onTap: () => onSelect(d),
+    ),
+  );
+}
+
+/// The V2 entry of the day: white card with an accent edge, «number or service», client and time, status.
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.job, required this.onTap});
+  final Job job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final muted = TextStyle(fontSize: 12.5, color: z.muted, height: 1.3);
+    final who = [if (job.customerName != null) job.customerName!, formatTimeRange(job.slot, job.slotEnd)].join(' · ');
+    return Material(
+      color: z.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: z.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('schedule-job-${job.id}'),
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: z.primary, width: 3)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (job.orderNumber != null) Text(job.orderNumber!, style: muted),
+                Text(
+                  job.serviceTitle,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: z.ink),
+                ),
+                Text(who, style: muted),
+                Text(job.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                const SizedBox(height: 6),
+                ProStatusPill(status: job.status, label: statusLabel(s, job.status), maxLines: null),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

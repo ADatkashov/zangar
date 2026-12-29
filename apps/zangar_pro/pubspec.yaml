@@ -40,6 +40,8 @@ dependencies:
   http: ^1.7.0
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_beauty_api:
+    path: ../../packages/zangar_beauty_api
   zangar_calendar:
     path: ../../packages/zangar_calendar
   zangar_chat:
@@ -60,6 +62,8 @@ dependencies:
     path: ../../packages/zangar_realtime
   zangar_phone_signin:
     path: ../../packages/zangar_phone_signin
+  zangar_workspaces:
+    path: ../../packages/zangar_workspaces
   flutter_localizations:
     sdk: flutter
   image_picker: ^1.2.4

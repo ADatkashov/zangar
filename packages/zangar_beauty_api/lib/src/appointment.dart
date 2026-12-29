@@ -13,7 +13,7 @@ class VisitItem {
       j['priceType'] == 'from', j['priceFromTenge'] as int, j['durationMinutes'] as int, j['bufferMinutes'] as int);
 }
 
-/// A salon appointment. It carries no client identity (an open privacy decision).
+/// A salon appointment. The client's name and masked phone are present only when the server sends them.
 class Appointment {
   const Appointment({
     required this.id,
@@ -34,7 +34,20 @@ class Appointment {
     required this.paymentMethod,
     required this.reviewed,
     required this.items,
+    this.clientName,
+    this.clientPhoneMasked,
+    this.clientContactSource,
+    this.source,
   });
+
+  /// `account` (the client's own) or `salon` (typed by the salon, not verified).
+  final String? clientContactSource;
+
+  /// `app` or `salon` (entered by the salon).
+  final String? source;
+
+  final String? clientName;
+  final String? clientPhoneMasked;
 
   final String id;
   final String number;
@@ -80,6 +93,10 @@ class Appointment {
         paymentMethod: j['paymentMethod'] as String?,
         reviewed: j['reviewed'] == true,
         items: [for (final i in j['items'] as List? ?? const []) VisitItem.fromJson(i as Map<String, dynamic>)],
+        clientName: j['clientName'] as String?,
+        clientPhoneMasked: j['clientPhoneMasked'] as String?,
+        clientContactSource: j['clientContactSource'] as String?,
+        source: j['source'] as String?,
       );
 }
 
@@ -92,4 +109,45 @@ class Payment {
 
   static Payment fromJson(Map<String, dynamic> j) => Payment(
       j['status'] as String, j['method'] as String?, j['amountTenge'] as int, j['rejectionReason'] as String?);
+}
+
+/// Appointments as far as the server returned them; [truncated] means some are missing.
+class AppointmentList {
+  const AppointmentList(this.items, {this.truncated = false});
+  final List<Appointment> items;
+  final bool truncated;
+}
+
+/// One appointment event of the salon's feed.
+class BeautyEvent {
+  const BeautyEvent(this.id, this.appointmentId, this.number, this.title, this.action, this.status, this.at, this.read);
+  final int id;
+  final String appointmentId;
+  final String number;
+  final String title;
+  final String action;
+  final String? status;
+
+  /// City wall clock of the event.
+  final DateTime at;
+  final bool read;
+
+  static BeautyEvent fromJson(Map<String, dynamic> j) => BeautyEvent(
+      j['id'] as int,
+      j['appointmentId'] as String,
+      j['appointmentNumber'] as String,
+      j['serviceTitle'] as String,
+      j['action'] as String,
+      j['status'] as String?,
+      CityTime.parse(j['at'] as String),
+      j['read'] == true);
+}
+
+class BeautyFeed {
+  const BeautyFeed(this.unread, this.items);
+  final int unread;
+  final List<BeautyEvent> items;
+
+  static BeautyFeed fromJson(Map<String, dynamic> j) =>
+      BeautyFeed(j['unread'] as int? ?? 0, [for (final i in j['items'] as List? ?? const []) BeautyEvent.fromJson(i as Map<String, dynamic>)]);
 }

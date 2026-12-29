@@ -1,12 +1,18 @@
 package com.zangar.beauty.appointment.api.client;
 
-import com.zangar.beauty.appointment.domain.ListLimits;
-import com.zangar.beauty.shared.Merged;
 import java.util.function.Supplier;
 import java.util.Optional;
-import java.util.Comparator;
 import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.shared.Routed;
+import com.zangar.beauty.clientcontact.application.ClientDirectory;
+import com.zangar.beauty.appointment.application.RescheduleSlotsService;
+import com.zangar.beauty.appointment.domain.CancellationPolicy;
+import com.zangar.beauty.appointment.domain.SlotView;
+import com.zangar.beauty.appointment.domain.ListWindow;
+import com.zangar.beauty.appointment.api.shared.ListResponses;
+import com.zangar.beauty.appointment.api.shared.MergedWindows;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ClientAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -39,11 +45,17 @@ import org.springframework.web.bind.annotation.RestController;
 @Routed(Routed.By.APPOINTMENT)
 public class ClientAppointmentController {
     private final Shards shards;
+    private final ClientDirectory directory;
     private final ClientAppointmentService appointments;
     private final AppointmentReviewService reviews;
+    private final RescheduleSlotsService rescheduling;
 
-    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews, Shards shards) {
+    public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews,
+                                       RescheduleSlotsService rescheduling, ClientDirectory directory,
+                                       Shards shards) {
         this.shards = shards;
+        this.directory = directory;
+        this.rescheduling = rescheduling;
         this.appointments = appointments;
         this.reviews = reviews;
     }
@@ -73,22 +85,28 @@ public class ClientAppointmentController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CreateRequest body) {
         var request = CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart());
+        // Read before the booking transaction: an identity call must not hold the salon lock.
+        var contact = directory.contactOf(jwt);
         var created = onBookingShard(jwt.getSubject(), key, request,
-                () -> appointments.create(jwt.getSubject(), key, request));
+                () -> appointments.create(jwt.getSubject(), key, request, contact));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/api/v1/consumer/appointments")
     @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
-    List<AppointmentView> list(
+    ResponseEntity<List<AppointmentView>> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = Languages.DEFAULT) String lang,
-            @RequestParam(required = false) String status) {
-        return Merged.list(shards, ListLimits.MAX_ROWS,
-                Comparator.comparing(AppointmentView::slotStart, Comparator.reverseOrder())
-                        .thenComparing(a -> a.id().toString()),
-                () -> appointments.appointments(jwt.getSubject(), Languages.language(lang), status));
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "200") int size) {
+        var window = new ListWindow(from, to, page, size);
+        return ListResponses.of(MergedWindows.of(shards, window, AppointmentView::slotStart,
+                a -> a.id().toString(), one -> appointments.appointments(jwt.getSubject(), Languages.language(lang),
+                        status, one)));
     }
 
     /** A replayed key belongs to the shard that holds its appointment; a new booking to the shard of its services. */
@@ -110,6 +128,21 @@ public class ClientAppointmentController {
             @PathVariable UUID id,
             @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return appointments.appointment(jwt.getSubject(), id, Languages.language(lang));
+    }
+
+    @GetMapping("/api/v1/consumer/appointments/{id}/cancellation-policy")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    CancellationPolicy cancellationPolicy(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return appointments.cancellationPolicy(jwt.getSubject(), id);
+    }
+
+    @GetMapping("/api/v1/consumer/appointments/{id}/reschedule-slots")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<SlotView> rescheduleSlots(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return rescheduling.consumerSlots(jwt.getSubject(), id, date);
     }
 
     @PostMapping("/api/v1/consumer/appointments/{id}/cancel")

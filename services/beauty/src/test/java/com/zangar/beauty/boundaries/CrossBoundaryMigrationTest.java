@@ -24,7 +24,7 @@ import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Upgrade of a seeded V15 database to V16 (the cross-boundary foreign key removed), the previous release on the upgraded
+ * Upgrade of a seeded V22 database to V23 (the cross-boundary foreign key removed), the previous release on the upgraded
  * schema, the orphan check and the documented restore. Ordered: the tests build on each other.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -47,13 +47,13 @@ class CrossBoundaryMigrationTest {
             s.execute("ALTER DATABASE " + PG.getDatabaseName() + " OWNER TO svc_migrator");
             s.execute("GRANT ALL ON SCHEMA public TO svc_migrator");
         }
-        flyway("15");
+        flyway("22");
         try (var in = CrossBoundaryMigrationTest.class.getResourceAsStream("/city-key/seed.sql")) {
             migrator(new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("${n}", "1"));
         }
         constraintsBefore = foreignKeys();
         dataBefore = data();
-        flyway("16");
+        flyway("23");
     }
 
     @AfterAll

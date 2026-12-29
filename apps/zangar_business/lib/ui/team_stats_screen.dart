@@ -6,15 +6,16 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
+import 'biz_kit.dart';
 import 'price_format.dart' show formatPrice;
 import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
-/// Team statistics (reference 52): period pills, four KPI tiles, a completed-orders bar chart,
-/// the employee performance list and the team load donut. Every figure comes from
-/// `GET /partner/team-stats` (W3); nothing is derived on the device except the labels.
+/// Design V2 analytics: period, metric cards, completed orders by day, popular services, employees and team load.
+/// Figures come from `GET /partner/team-stats`; popular services are counted from the company's order list and are
+/// left out when that list is at the server's cap, because it would be incomplete.
 class TeamStatsScreen extends StatefulWidget {
   const TeamStatsScreen({super.key, required this.api, this.now});
   final OrdersApi api;
@@ -35,6 +36,29 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
   Map<String, Specialist> _people = const {};
   bool _failed = false;
   bool _loading = false;
+  List<(String, int)> _popular = const [];
+
+  /// The partner order list returns at most this many rows.
+  static const _orderCap = 200;
+
+  /// Completed orders of the period by service; empty when the list cannot be complete or did not load.
+  Future<List<(String, int)>> _popularServices(DateTimeRange range) async {
+    try {
+      final orders = await widget.api.list();
+      if (orders.length >= _orderCap) return const [];
+      final end = DateUtils.addDaysToDate(range.end, 1);
+      final counts = <String, int>{};
+      for (final o in orders) {
+        final at = o.slot;
+        if (o.status != OrderStatus.completed || at.isBefore(range.start) || !at.isBefore(end)) continue;
+        counts.update(o.serviceTitle, (n) => n + 1, ifAbsent: () => 1);
+      }
+      final rows = [for (final e in counts.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
+      return rows.take(5).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 
   DateTime get _today {
     final n = widget.now ?? CityTime.now();
@@ -69,8 +93,10 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     try {
       final r = _range;
       final results = await Future.wait<Object>([widget.api.teamStats(r.start, r.end), widget.api.specialists()]);
+      final popular = await _popularServices(r);
       if (!mounted) return;
       setState(() {
+        _popular = popular;
         _stats = results[0] as TeamStats;
         _people = {for (final p in results[1] as List<Specialist>) p.id: p};
         _loading = false;
@@ -104,7 +130,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     final s = Strings.of(context);
     return Scaffold(
       appBar: BizAppBar(
-        title: Text(s['teamStatsTitle']),
+        title: Text(s['v2Analytics']),
         actions: [
           IconButton(key: const Key('refresh-team-stats'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ],
@@ -131,8 +157,19 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
           else ...[
             _kpis(s, stats),
             const SizedBox(height: ZSpace.md),
+            SectionTitle(s['v2Trend']),
+            const SizedBox(height: ZSpace.sm),
             _chart(s, stats),
             const SizedBox(height: ZSpace.md),
+            if (_popular.isNotEmpty) ...[
+              SectionTitle(s['v2Popular']),
+              const SizedBox(height: ZSpace.sm),
+              BizRows(children: [
+                for (final (title, count) in _popular)
+                  BizRow(icon: serviceGlyph(title), title: title, subtitle: '${s['v2OrdersCount']}: $count'),
+              ]),
+              const SizedBox(height: ZSpace.md),
+            ],
             _efficiency(s, stats),
             const SizedBox(height: ZSpace.md),
             _load2(s, stats),
@@ -142,78 +179,30 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     );
   }
 
-  Widget _periods(Strings s) {
-    final z = ZangarColors.of(context);
-    Widget pill(_Period p, String label) {
-      final on = _period == p;
-      return Expanded(
-        child: Material(
-          color: on ? z.primary : BizColors.brandTrack,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            key: Key('ts-period-${p.name}'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => _pick(p),
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: on ? Colors.white : z.ink))),
-              ),
-            ),
-          ),
-        ),
+  Widget _periods(Strings s) => BizSegments(
+        labels: [s['tsToday'], s['tsWeek'], s['tsMonth'], s['tsPeriod']],
+        keys: [for (final p in _Period.values) Key('ts-period-${p.name}')],
+        selected: _period.index,
+        onSelected: (i) => _pick(_Period.values[i]),
       );
-    }
 
-    return Row(children: [
-      pill(_Period.today, s['tsToday']),
-      const SizedBox(width: ZSpace.sm),
-      pill(_Period.week, s['tsWeek']),
-      const SizedBox(width: ZSpace.sm),
-      pill(_Period.month, s['tsMonth']),
-      const SizedBox(width: ZSpace.sm),
-      pill(_Period.custom, s['tsPeriod']),
-    ]);
-  }
+  Widget _card({required Widget child, Key? key}) => BizCard(key: key, child: child);
 
-  Widget _card({required Widget child, Key? key}) => DecoratedBox(
-    key: key,
-    decoration: BoxDecoration(
-      color: ZangarColors.of(context).card,
-      borderRadius: BorderRadius.circular(20),
-      boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
-    ),
-    child: Padding(padding: const EdgeInsets.all(ZSpace.md), child: child),
-  );
-
-  Widget _kpis(Strings s, TeamStats st) {
-    final z = ZangarColors.of(context);
-    final rating = st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!);
-    Widget kpi(IconData icon, String value, String label, Key key) => Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm, horizontal: 2),
-        decoration: BoxDecoration(color: z.card, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 10, offset: Offset(0, 3))]),
-        child: Column(
-          key: key,
-          children: [
-          Icon(icon, color: z.primary, size: 26),
-          const SizedBox(height: 4),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-          Text(label, maxLines: 3, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.ink)),
-          ],
-        ),
-      ),
-    );
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        kpi(Icons.groups_outlined, '${st.activeEmployees}', s['tsActive'], const Key('ts-active')),
-        kpi(Icons.assignment_turned_in_outlined, '${st.completedOrders}', s['tsCompleted'], const Key('ts-completed')),
-        kpi(Icons.account_balance_wallet_outlined, formatPrice(st.revenueTenge), s['tsRevenue'], const Key('ts-revenue')),
-        kpi(Icons.star_outline_rounded, rating, s['tsRating'], const Key('ts-rating')),
-    ]);
-  }
+  Widget _kpis(Strings s, TeamStats st) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        MetricRow([
+          Metric(key: const Key('ts-completed'), label: s['tsCompleted'], value: '${st.completedOrders}', icon: Icons.check),
+          Metric(key: const Key('ts-revenue'), label: s['tsRevenue'], value: formatPrice(st.revenueTenge), icon: Icons.payments_outlined),
+        ]),
+        const SizedBox(height: 10),
+        MetricRow([
+          Metric(
+              key: const Key('ts-rating'),
+              label: s['tsRating'],
+              value: st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!),
+              icon: Icons.star_outline),
+          Metric(key: const Key('ts-active'), label: s['tsActive'], value: '${st.activeEmployees}', icon: Icons.groups_outlined),
+        ]),
+      ]);
 
   Widget _chart(Strings s, TeamStats st) {
     final z = ZangarColors.of(context);
@@ -221,7 +210,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     return _card(
       key: const Key('ts-chart'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s['tsChart'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text(s['tsChart'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
         const SizedBox(height: ZSpace.sm),
         SizedBox(
           height: 200,

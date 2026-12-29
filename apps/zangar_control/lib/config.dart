@@ -17,7 +17,10 @@ class AppConfig {
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
 
-  /// Android only: the service that owns the shard registry. Optional; empty shows the registry as not connected.
-  /// The web console asks its own origin instead (BFF `ZANGAR_FEATURE_FLAGS_URL`).
-  static const featureFlagsUrl = String.fromEnvironment('ZANGAR_FEATURE_FLAGS_URL');
+  /// Beauty service origin of the phone build; empty (the default) means no Beauty direction. The web console does
+  /// not use it: its BFF holds the upstream address.
+  static const beautyUrl = String.fromEnvironment('ZANGAR_BEAUTY_URL');
+
+  /// Feature-flags service origin of the phone build; empty means no Feature Flags section. Web uses the BFF.
+  static const flagsUrl = String.fromEnvironment('ZANGAR_FLAGS_URL');
 }

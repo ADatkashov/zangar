@@ -1,6 +1,11 @@
 package com.zangar.beauty.appointment.api.pro;
 
 import com.zangar.beauty.shared.Routed;
+import com.zangar.beauty.appointment.domain.ListWindow;
+import com.zangar.beauty.appointment.api.shared.ListResponses;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import org.springframework.http.ResponseEntity;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.ProAppointmentService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -32,8 +37,14 @@ public class ProAppointmentController {
 
     @GetMapping("/api/v1/pro/appointments")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    List<AppointmentView> list(@AuthenticationPrincipal Jwt jwt) {
-        return appointments.appointments(tenants.specialistOf(jwt).id());
+    ResponseEntity<List<AppointmentView>> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "200") int size) {
+        return ListResponses.of(appointments.appointments(tenants.specialistOf(jwt).id(), status, new ListWindow(from, to, page, size)));
     }
 
     @GetMapping("/api/v1/pro/appointments/{id}")

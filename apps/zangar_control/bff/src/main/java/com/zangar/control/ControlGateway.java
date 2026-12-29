@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,13 +26,21 @@ class ControlGateway {
     /** Stays below the Control app's cold-start deadline, so the browser still gets this gateway's answer. */
     private static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(90);
     private static final int MAX_BODY_BYTES = 1_048_576;
+    /** Beauty has the same `/api/v1/control/**` paths as Home Services, so its requests carry this prefix here. */
+    private static final String BEAUTY = "/beauty";
+    /** The platform feature-flags service, the third upstream. */
+    private static final String FLAGS = "/flags";
+    private static final String FLAGS_PATHS = "/flags/api/v1/control/feature-flags(/[a-z0-9_-]+([.][a-z0-9_-]+)*)?";
+    private static final String HOME_PATHS = "/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)";
+    private static final String BEAUTY_PATHS = "/beauty/api/v1/(control/[a-zA-Z0-9_/-]+|catalog/categories)";
 
     private final String backend;
-    /** Origin of the registry service; null while the pass-through is off. */
-    private final String registry;
+    /** Null when no Beauty service is configured: its paths then answer 404. */
+    private final String beautyBackend;
+    /** Null when no feature-flags service is configured, as for Beauty. */
+    private final String flagsBackend;
     private final ControlAccess access;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient client;
 
     @Bean static JwtDecoder controlDecoder(@Value("${control.issuer}") String issuer) {
         var decoder = NimbusJwtDecoder.withJwkSetUri(ControlWeb.https(issuer, false) + "/protocol/openid-connect/certs").build();
@@ -39,10 +48,18 @@ class ControlGateway {
         return decoder;
     }
 
-    ControlGateway(@Value("${control.backend}") String backend, @Value("${control.registry:}") String registry,
-            JwtDecoder decoder) {
+    /** A bean only so that tests can see what goes upstream. Redirects are never followed with the operator's token. */
+    @Bean static HttpClient controlUpstream() {
+        return HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build();
+    }
+
+    ControlGateway(HttpClient client, @Value("${control.backend}") String backend,
+            @Value("${control.beauty-backend:}") String beautyBackend,
+            @Value("${control.flags-backend:}") String flagsBackend, JwtDecoder decoder) {
+        this.client = client;
         this.backend = ControlWeb.https(backend, true);
-        this.registry = registry.isBlank() ? null : ControlWeb.https(registry, true);
+        this.beautyBackend = beautyBackend.isBlank() ? null : ControlWeb.https(beautyBackend, true);
+        this.flagsBackend = flagsBackend.isBlank() ? null : ControlWeb.https(flagsBackend, true);
         this.access = new ControlAccess(decoder);
     }
 
@@ -53,16 +70,16 @@ class ControlGateway {
     }
 
     /**
-     * The only routes served by the registry service, read only. While it is not configured they answer
-     * {@code registry_not_configured} and nothing is forwarded anywhere.
+     * The shard registry, read only, served by the feature-flags service. While that is not configured these routes
+     * answer {@code registry_not_configured} and nothing is forwarded anywhere.
      */
     @GetMapping({"/api/v1/control/shard-registry", "/api/v1/control/shard-registry/changes",
             "/api/v1/control/shard-registry/migrations"})
     ResponseEntity<byte[]> registry(HttpServletRequest request,
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
         if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
-        if (registry == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "registry_not_configured");
-        var upstream = relay(registry, request, authorized);
+        if (flagsBackend == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "registry_not_configured");
+        var upstream = relay(request, authorized, flagsBackend, request.getRequestURI());
         // A registry that does not accept the token must not look like an expired Control session.
         return upstream.getStatusCode().value() == 401 ? problem(HttpStatus.BAD_GATEWAY, "registry_rejected_token")
                 : upstream;
@@ -78,14 +95,41 @@ class ControlGateway {
     ResponseEntity<byte[]> forward(HttpServletRequest request,
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
         if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
-        if (!request.getRequestURI().matches("/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)")) {
-            return ResponseEntity.badRequest().build();
-        }
-        return relay(backend, request, authorized);
+        String path = request.getRequestURI();
+        if (!path.matches(HOME_PATHS)) return ResponseEntity.badRequest().build();
+        return relay(request, authorized, backend, path);
     }
 
-    private ResponseEntity<byte[]> relay(String origin, HttpServletRequest request, OAuth2AuthorizedClient authorized) {
+    /** Same session, CSRF protection and token checks as above, with a second upstream. */
+    @RequestMapping(value = {"/beauty/api/v1/control/**", "/beauty/api/v1/catalog/categories"},
+            method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
+    ResponseEntity<byte[]> forwardBeauty(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (beautyBackend == null) return ResponseEntity.notFound().build();
         String path = request.getRequestURI();
+        if (!path.matches(BEAUTY_PATHS)) return ResponseEntity.badRequest().build();
+        ResponseEntity<byte[]> answer = relay(request, authorized, beautyBackend, path.substring(BEAUTY.length()));
+        // A 401 would make the browser drop the whole console session; Beauty refusing the token is its own failure.
+        if (answer.getStatusCode().value() == 401) return ResponseEntity.status(502).build();
+        return answer;
+    }
+
+    /** Listing and switching only; the flag service authorizes the token itself and audits every change. */
+    @RequestMapping(value = {"/flags/api/v1/control/**"}, method = {RequestMethod.GET, RequestMethod.PUT})
+    ResponseEntity<byte[]> forwardFlags(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (flagsBackend == null) return ResponseEntity.notFound().build();
+        String path = request.getRequestURI();
+        if (!path.matches(FLAGS_PATHS)) return ResponseEntity.badRequest().build();
+        ResponseEntity<byte[]> answer = relay(request, authorized, flagsBackend, path.substring(FLAGS.length()));
+        if (answer.getStatusCode().value() == 401) return ResponseEntity.status(502).build();
+        return answer;
+    }
+
+    private ResponseEntity<byte[]> relay(HttpServletRequest request, OAuth2AuthorizedClient authorized,
+            String upstreamOrigin, String path) {
         String query = request.getQueryString();
         try {
             byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
@@ -94,7 +138,7 @@ class ControlGateway {
                     || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType())))) {
                 return ResponseEntity.status(415).build();
             }
-            var builder = HttpRequest.newBuilder(URI.create(origin + path + (query == null ? "" : "?" + query)))
+            var builder = HttpRequest.newBuilder(URI.create(upstreamOrigin + path + (query == null ? "" : "?" + query)))
                     .timeout(UPSTREAM_TIMEOUT).header("Accept", "application/json")
                     .header("Authorization", "Bearer " + authorized.getAccessToken().getTokenValue());
             if (body.length > 0) builder.header("Content-Type", "application/json");

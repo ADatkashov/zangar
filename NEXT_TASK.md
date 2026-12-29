@@ -1,5 +1,13 @@
 # Next task
 
+## Database platform: `stage7` on the Beauty #1032 base (2026-12-29, local, not pushed)
+
+`claude/zealous-davinci-dkx1ic` (with main and #1032) is merged into `stage7`. The Beauty city move migration is now
+`V24` and covers `specialist_schedule` and `specialist_break`; contact columns and walk-in `source` move with the visit.
+New endpoints are routed; client list paging, realtime, Control analytics, the booking limit, contact erasure and the
+expiry job work across shards. No new Home endpoints came with the direction switch. Local runs: Beauty 182, Home 595
+(1 skipped), db-routing 49, python 211, quality scripts — no failures.
+
 ## Database platform: Home Services request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
 
 One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
@@ -49,7 +57,7 @@ Read-only Control section (shards, city routes, migration history, registry chan
 closed) over the registry API, plus `GET /control/shard-registry/migrations` and an off-by-default BFF pass-through.
 Grants scripts now include `shard_migration`. No design reference; captures use test fixtures. Local evidence: feature
 flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
-deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FEATURE_FLAGS_URL` on the Control web
+deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FLAGS_URL` on the Control web
 service. Open: metrics and alerts of stage 8 are not part of this change.
 
 ## Database platform, stage 6: router wired, one shard per domain, OFF by default (2026-12-29, local, not pushed)
@@ -69,6 +77,24 @@ deployed, no registry data, no service wired to the router. Order for DEV later:
 workflow, then deploy. Open owner decisions: who may read the registry (`ZANGAR_REGISTRY_READERS`, empty); how domain
 services receive snapshots (HTTP endpoint and service authentication); signing keys (per domain, later asymmetric); how
 countries, cities and shards get registered; whether to rename the service. Global entities are not moved (rest of stage 5).
+
+## Integration package, PR #1032 (2026-12-29)
+
+Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
+Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job did not exit (schedulers).
+Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
+Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
+migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V23-V19.
+
+## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
+
+Feature-flags V2 seeds `beauty.enabled` and `home_services.enabled` (on); both are evaluated anonymously; Home Services
+enforces its switch for new business only (ADR-023 amendment, `docs/beauty/RUNBOOKS.md`). Committed locally, not pushed,
+not deployed. Flag writes now need a subject in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS`; Feature Flags Deploy copies it
+from Home Services DEV. Tests locally: feature-flags 25, beauty 169, home-services 569 (1 skipped), repository 206, all
+passing. The Home Services test context cache is capped (`spring.properties`): the suite filled the 512 MB test heap. Next action: review and merge, then Feature Flags Image, DB (`migrate`), Deploy,
+then Beauty and Home Services Deploy (their workflows set `FEATURE_FLAGS_URL`), then verify an off/on toggle on DEV.
 
 ## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
 
@@ -99,7 +125,7 @@ for a company without a city (the owner picks one), and `POST /partner/services`
 
 ## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
 
-Home Services V90 and Beauty V16 drop the 9 foreign keys that cross a future database or shard boundary; application
+Home Services V90 and Beauty V23 drop the 9 foreign keys that cross a future database or shard boundary; application
 checks, `cross_boundary_orphans()`, restore scripts and upgrade tests from seeded V89/V15 are in place. Builds on the
 stage 3 branch. Not deployed. Details: `docs/database/CROSS_SHARD_TRANSACTIONS.md`. Open owner decisions: keep the
 device purge trigger until stage 5; local `city` replica; rule for the 6 specialist/order co-location keys.
@@ -108,7 +134,7 @@ device purge trigger until stage 5; local `city` replica; rule for the 6 special
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
 `city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
-add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+add them later (strict ordering). Beauty V23+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
 Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
 orders get Almaty (V91); new orders take the service city, never a default.
 

@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/ui/schedule_format.dart' show monthName;
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
@@ -92,13 +93,6 @@ Future<void> _pump(WidgetTester t, Widget home, {bool dark = false}) async {
 
 void main() {
   group('contrast (WCAG AA 4.5:1 body text)', () {
-    // Token pairs below 4.5:1 that live in packages/zangar_design (read-only);
-    // recorded as findings, not fixed here.
-    const packageFindings = {
-      'light muted on primaryContainer',
-      'dark muted on primaryContainer',
-      'dark danger on primaryContainer',
-    };
     for (final dark in [false, true]) {
       final theme = dark ? proDarkTheme() : proLightTheme();
       final z = theme.extension<ZangarColors>()!;
@@ -119,11 +113,7 @@ void main() {
           final name = '$mode ${f.key} on ${s.key}';
           test(name, () {
             final r = contrast(f.value, s.value);
-            if (packageFindings.contains(name)) {
-              expect(r, lessThan(4.5), reason: 'finding resolved? update doc');
-            } else {
-              expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
-            }
+            expect(r, greaterThanOrEqualTo(4.5), reason: '$name = $r');
           });
         }
       }
@@ -364,11 +354,8 @@ void main() {
           const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
         );
       await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
-      expect(
-        t.getSemantics(find.text('Day schedule')),
-        _heading('Day schedule'),
-      );
-      _expectOrder(_spoken(t), ['Day schedule', 'Day', 'Week', 'Month', 'Today']);
+      // Design V2: the screen title is in the app header, the screen starts at its mode switch.
+      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', monthName('en', CityTime.now().month), 'Bookings for']);
       expect(find.byTooltip('Previous day'), findsOneWidget);
       expect(find.byTooltip('Next day'), findsOneWidget);
       // Time first, then the card of that job.
@@ -419,8 +406,8 @@ void main() {
           ),
         ),
       );
+      // Design V2: the title is in the app header; the card starts with the name.
       _expectOrder(_spoken(t), [
-        'Profile',
         'Master',
         'Company',
         'Rating 4.8 out of 5',
@@ -509,8 +496,8 @@ void main() {
       final h = t.ensureSemantics();
       await _pump(t, shell(tripApi()));
       expect(
-        t.getSemantics(find.text('My jobs today')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'My jobs today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Today')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
       final sw = t.getSemantics(find.byKey(const Key('availability-switch')));
       expect(sw.label, 'Available for new jobs');
@@ -518,7 +505,8 @@ void main() {
       for (final (key, label, selected) in [
         ('tab-home', 'Home', true),
         ('tab-orders', 'Orders', false),
-        ('tab-schedule', 'Schedule', false),
+        ('tab-schedule', 'Calendar', false),
+        ('tab-income', 'Income', false),
         ('tab-profile', 'Profile', false),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));

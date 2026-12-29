@@ -1,6 +1,15 @@
 package com.zangar.beauty.appointment.application;
 
 import com.zangar.beauty.appointment.infrastructure.ConsumerCalendar;
+import com.zangar.beauty.clientcontact.domain.ClientContact;
+import java.util.List;
+import com.zangar.beauty.appointment.domain.CancellationPolicy;
+import com.zangar.beauty.appointment.domain.SlotQuery;
+import com.zangar.beauty.appointment.domain.VisitTiming;
+import com.zangar.beauty.appointment.infrastructure.SlotRepository;
+import java.time.Clock;
+import com.zangar.beauty.appointment.domain.ListWindow;
+import com.zangar.beauty.appointment.domain.ListSlice;
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentTransition;
 import com.zangar.beauty.appointment.domain.AppointmentView;
@@ -14,7 +23,6 @@ import com.zangar.beauty.web.ApiException;
 import com.zangar.beauty.web.Inputs;
 import com.zangar.dbrouting.domain.DomainRouting;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,11 +47,18 @@ public class ClientAppointmentService {
     private final SlotsService slots;
     private final TransactionTemplate tx;
     private final ObjectProvider<DomainRouting> routing;
+    private final SlotRepository slotReads;
+    private final Clock clock;
+    private final BookingSettings settings;
 
     ClientAppointmentService(AppointmentReadRepository reads, AppointmentWriteRepository writes,
                              AppointmentTransitions transitions, SlotsService slots, PlatformTransactionManager txManager,
+                             SlotRepository slotReads, Clock clock, BookingSettings settings,
                              ObjectProvider<DomainRouting> routing, ConsumerCalendar calendar) {
         this.calendar = calendar;
+        this.slotReads = slotReads;
+        this.clock = clock;
+        this.settings = settings;
         this.reads = reads;
         this.writes = writes;
         this.transitions = transitions;
@@ -52,12 +67,12 @@ public class ClientAppointmentService {
         this.routing = routing;
     }
 
-    public AppointmentView create(String consumer, String key, CreateAppointment request) {
+    public AppointmentView create(String consumer, String key, CreateAppointment request, ClientContact contact) {
         if (key == null || !IDEMPOTENCY_KEY.matcher(key).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "idempotency_key_required", "A valid Idempotency-Key header is required");
         }
         try {
-            return tx.execute(status -> createIn(consumer, key, request));
+            return tx.execute(status -> createIn(consumer, key, request, contact));
         } catch (DataIntegrityViolationException e) {
             Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
             if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
@@ -65,7 +80,7 @@ public class ClientAppointmentService {
         }
     }
 
-    private AppointmentView createIn(String consumer, String key, CreateAppointment request) {
+    private AppointmentView createIn(String consumer, String key, CreateAppointment request, ClientContact contact) {
         Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
 
@@ -75,15 +90,18 @@ public class ClientAppointmentService {
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
         visit = slots.loadVisit(request.serviceIds()); // a service or salon may have been suspended before the lock
 
-        slots.validateSlot(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(),
-                request.slotStart().toInstant(), null);
+        requireBelowLimit(consumer);
+        slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
+                request.slotStart().toInstant(), settings.minLead());
         // The order belongs to the city of the service; there is no default city.
         String city = visit.primary().city();
         routing.ifAvailable(r -> r.requireWritableCity(city));
         calendar.claimNew(consumer, key, request.slotStart().toInstant(),
                 request.slotStart().toInstant().plusSeconds(visit.occupiedMinutes() * 60L));
+        // Under the consumer lock: the visits held on the other shards count towards the same limit.
+        calendar.requireBelowAcrossShards(consumer, clock.instant(), settings.maxLivePerConsumer());
         UUID id = UUID.randomUUID();
-        writes.insertPending(id, consumer, key, request, visit);
+        writes.insertPending(id, consumer, key, request, visit, contact);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);
         return reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true);
     }
@@ -101,8 +119,8 @@ public class ClientAppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentView> appointments(String consumer, String language, String status) {
-        return reads.consumerAppointments(consumer, language, AppointmentLifecycle.checkedStatus(status));
+    public ListSlice<AppointmentView> appointments(String consumer, String language, String status, ListWindow window) {
+        return reads.consumerAppointments(consumer, language, AppointmentLifecycle.checkedStatus(status), window);
     }
 
     @Transactional(readOnly = true)
@@ -114,6 +132,7 @@ public class ClientAppointmentService {
     public AppointmentView cancel(String consumer, UUID id, String reason, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
+        requireMayChange(current, AppointmentTransition.CONSUMER_CANCEL.allows(current.status()));
         return transitions.apply(scope, current, AppointmentTransition.CONSUMER_CANCEL, AppointmentTransition.CONSUMER_CANCEL.to(),
                 consumer, null, Inputs.blankToNull(reason), true, Languages.DEFAULT, true, expectedVersion);
     }
@@ -122,7 +141,35 @@ public class ClientAppointmentService {
     public AppointmentView reschedule(String consumer, UUID id, OffsetDateTime newSlot, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
-        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), null, Languages.DEFAULT, true, expectedVersion);
+        requireMayChange(current, AppointmentTransition.CONSUMER_CANCEL.allows(current.status()));
+        return transitions.reschedule(scope, current, "consumer", consumer, newSlot.toInstant(), null, Languages.DEFAULT, true,
+                expectedVersion, settings.minLead());
+    }
+
+    @Transactional(readOnly = true)
+    public CancellationPolicy cancellationPolicy(String consumer, UUID id) {
+        AppointmentView current = reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true);
+        boolean open = AppointmentTransition.CONSUMER_CANCEL.allows(current.status())
+                && VisitTiming.consumerMayChange(current.status(), current.slotStart().toInstant(), clock.instant(),
+                        settings.cancelWindow());
+        OffsetDateTime until = open && !"pending".equals(current.status())
+                ? current.slotStart().minus(settings.cancelWindow()) : null;
+        return new CancellationPolicy(open, open, until);
+    }
+
+    /** A status that allows no change keeps answering invalid_state. */
+    private void requireMayChange(AppointmentView current, boolean statusAllows) {
+        if (statusAllows) {
+            VisitTiming.requireConsumerMayChange(current.status(), current.slotStart().toInstant(), clock.instant(),
+                    settings.cancelWindow());
+        }
+    }
+
+    /** Unanswered or upcoming bookings one account may hold, so that one account cannot fill calendars. */
+    private void requireBelowLimit(String consumer) {
+        if (slotReads.liveBookings(consumer, clock.instant()) >= settings.maxLivePerConsumer()) {
+            throw new ApiException(HttpStatus.CONFLICT, "booking_limit_reached", "Too many upcoming bookings");
+        }
     }
 
     @Transactional

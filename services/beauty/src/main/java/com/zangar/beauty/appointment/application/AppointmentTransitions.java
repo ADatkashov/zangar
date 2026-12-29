@@ -1,6 +1,8 @@
 package com.zangar.beauty.appointment.application;
 
 import com.zangar.beauty.appointment.infrastructure.ConsumerCalendar;
+import com.zangar.beauty.appointment.domain.SlotQuery;
+import java.time.Duration;
 import com.zangar.beauty.appointment.domain.AppointmentItem;
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.appointment.domain.AppointmentTransition;
@@ -37,16 +39,17 @@ class AppointmentTransitions {
 
     AppointmentView reschedule(
             AppointmentScope scope, AppointmentView current, String actorRole, String actorSubject,
-            Instant newSlot, UUID requestedSpecialist, String language, boolean includeReason, Integer expectedVersion) {
+            Instant newSlot, UUID requestedSpecialist, String language, boolean includeReason, Integer expectedVersion,
+            Duration lead) {
         slots.lockSalon(current.partnerId());
         // Read again under the lock: an assignment or another reschedule may have finished meanwhile.
         AppointmentView locked = reads.requiredScoped(scope, language, includeReason);
         AppointmentLifecycle.requireVersion(locked.version(), expectedVersion);
         UUID finalSpecialist = requestedSpecialist != null ? requestedSpecialist : locked.specialistId();
         AppointmentLifecycle.requireReschedulable(locked.status());
-        ZoneId zone = slots.loadVisit(locked.items().stream().map(AppointmentItem::serviceId).toList()).zone();
+        ZoneId zone = slots.rescheduleZone(locked.partnerId(), locked.items().stream().map(AppointmentItem::serviceId).toList());
         int occupied = locked.durationMinutes() + locked.bufferMinutes();
-        slots.validateSlot(locked.partnerId(), zone, occupied, finalSpecialist, newSlot, locked.id());
+        slots.validateSlot(new SlotQuery(locked.partnerId(), zone, occupied, finalSpecialist, locked.id()), newSlot, lead);
         String to = AppointmentLifecycle.statusAfterReschedule(locked.status());
         calendar.claimMove(locked.id(), newSlot, newSlot.plusSeconds(occupied * 60L));
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);

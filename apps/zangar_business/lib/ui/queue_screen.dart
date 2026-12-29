@@ -5,11 +5,11 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'biz_colors.dart';
 import 'decline_screen.dart';
 import 'order_filters.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart';
+import 'order_tile.dart';
 import 'notifications_screen.dart';
 import 'specialist_picker.dart';
 import 'order_map_actions.dart';
@@ -226,19 +226,18 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         children: [
           BizHeader(
             title: s['queue'],
-            leftTitle: true,
             trailing: [
               IconButton(
                 key: const Key('orders-search-toggle'),
                 tooltip: s['ordersSearchHint'],
                 onPressed: () => setState(() => _searchOpen = !_searchOpen),
-                icon: const Icon(Icons.search, color: Colors.white),
+                icon: const Icon(Icons.search),
               ),
               IconButton(
                 key: const Key('refresh'),
                 tooltip: s['refresh'],
                 onPressed: _loading || _working ? null : _load,
-                icon: const Icon(Icons.refresh, color: Colors.white),
+                icon: const Icon(Icons.refresh),
               ),
             ],
             bottom: hasOrders ? _filters(s) : null,
@@ -370,140 +369,28 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   }
 
   Widget _orderCard(Strings s, Order order) {
-    final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
     final disabled = _working || _loading;
-    final price = priceText(s, order);
-    final text = theme.textTheme;
     return Material(
       key: Key('order-${order.id}'),
       color: colors.card,
-      borderRadius: BorderRadius.circular(20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: colors.outline)),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: _working ? null : () => _open(order),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: ZangarColors.of(context).card,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.outline.withValues(alpha: .5)),
-            boxShadow: const [
-              BoxShadow(
-                color: BizColors.shadow,
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(ZSpace.md),
+        child: Padding(
+          padding: const EdgeInsets.all(ZSpace.sm + 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      serviceGlyph(order.serviceTitle),
-                      color: colors.primary,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm + 2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          order.orderNumber.isNotEmpty
-                              ? '№${order.orderNumber}'
-                              : order.serviceTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (order.orderNumber.isNotEmpty)
-                          Text(
-                            order.serviceTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 118),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (price != null)
-                          Text(
-                            price,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: ZStatusBadge(
-                            kind: kindOf(order.status),
-                            label: statusLabel(s, order.status),
-                          ),
-                        ),
-                        if (order.urgent) ...[
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: ZStatusBadge(
-                              kind: ZStatusKind.danger,
-                              label: s['urgentOrder'],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 52, child: Icon(Icons.chevron_right, color: colors.muted)),
-                ],
-              ),
-              // Full width under the title, so a long address is not squeezed by the price column.
-              Padding(
-                padding: const EdgeInsets.only(left: 62, top: 4),
-                child: QueueFact(icon: Icons.location_on_outlined, value: order.address),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 62, top: 2),
-                child: QueueFact(icon: Icons.calendar_today_outlined, value: formatDayTime(s, order.slot)),
-              ),
+              OrderSummaryRows(order: order),
+              const SizedBox(height: ZSpace.xs),
+              QueueFact(icon: Icons.location_on_outlined, value: order.address),
               if (order.canDecide && order.decisionDeadline != null) ...[
                 const SizedBox(height: ZSpace.xs),
                 DecisionDeadlineLabel(
                   key: Key('order-decision-deadline-${order.id}'),
                   deadline: order.decisionDeadline!,
-                ),
-              ],
-              if (order.customerName != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                QueueFact(
-                  icon: Icons.person_outline,
-                  value: order.customerName!,
                 ),
               ],
               if (order.cancelledBy != null) ...[
@@ -519,13 +406,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
                 Text(
                   cancelCategoryLabel(s, order)!,
                   key: Key('order-cancel-category-${order.id}'),
-                  style: TextStyle(color: colors.muted),
-                ),
-              ],
-              if (order.specialistName != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  '${s['specialist']}: ${order.specialistName}',
                   style: TextStyle(color: colors.muted),
                 ),
               ],

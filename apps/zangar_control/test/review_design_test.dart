@@ -67,7 +67,7 @@ void main() {
         await _pump(t, api, const Size(360, 780), mode: mode, lang: lang);
         expect(find.byKey(const Key('rv-summary')), findsOneWidget);
         expect(find.byKey(const Key('rv-summary-bar')), findsOneWidget);
-        expect(find.text('3.5'), findsOneWidget); // (5+5+3+1)/4
+        expect(find.text('3.5 / 5'), findsOneWidget); // (5+5+3+1)/4
         expect(find.text('2'), findsOneWidget); // positive
         expect(t.takeException(), isNull);
       },

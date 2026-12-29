@@ -11,7 +11,7 @@ import 'strings.dart';
 
 /// Sign-in page. The phone and SMS-code screens live in the app (ADR-009); the system browser is only the fallback, and for a
 /// production Control (password + TOTP, no SMS) the only path.
-const _deepGreen = Color(0xFF0B5A3C);
+const _deepGreen = Color(0xFF34217F);
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({
@@ -173,7 +173,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           fieldStyle: PhoneFieldStyle(
                             fill: z.card,
                             border: z.outline,
-                            focusBorder: ProPalette.emerald,
+                            focusBorder: ProPalette.accent,
                             radius: 16,
                             height: 64,
                             text: TextStyle(
@@ -189,9 +189,9 @@ class _SignInScreenState extends State<SignInScreen> {
                             flagSize: const Size(32, 22),
                           ),
                           submitStyle: FilledButton.styleFrom(
-                            backgroundColor: ProPalette.emerald,
+                            backgroundColor: ProPalette.accent,
                             foregroundColor: Colors.white,
-                            disabledBackgroundColor: ProPalette.emerald
+                            disabledBackgroundColor: ProPalette.accent
                                 .withValues(alpha: .38),
                             disabledForegroundColor: Colors.white,
                             minimumSize: const Size.fromHeight(62),
@@ -333,14 +333,14 @@ class _SignInScreenState extends State<SignInScreen> {
                     confirmLabelKey: 'verify',
                     stackedResend: true,
                     phonePill: true,
-                    activeBorder: ProPalette.emerald,
+                    activeBorder: ProPalette.accent,
                     cellText: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                       color: z.ink,
                     ),
                     confirmStyle: FilledButton.styleFrom(
-                      backgroundColor: ProPalette.emerald,
+                      backgroundColor: ProPalette.accent,
                       foregroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(64),
                       textStyle: Theme.of(context).textTheme.labelLarge
@@ -394,7 +394,7 @@ class _LanguageRow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(
-              color: on ? ProPalette.emerald.withValues(alpha: .12) : null,
+              color: on ? ProPalette.accent.withValues(alpha: .12) : null,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -402,7 +402,7 @@ class _LanguageRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-                color: on ? ProPalette.emerald : z.ink,
+                color: on ? ProPalette.accent : z.ink,
               ),
             ),
           ),
@@ -427,7 +427,7 @@ class ProZMark extends StatelessWidget {
     child: CustomPaint(
       size: Size(width, width * 1.05),
       painter: _ZMarkPainter(
-        Theme.of(context).brightness == Brightness.dark ? ProPalette.emeraldBright : _deepGreen,
+        Theme.of(context).brightness == Brightness.dark ? ProPalette.accentBright : _deepGreen,
       ),
     ),
   );

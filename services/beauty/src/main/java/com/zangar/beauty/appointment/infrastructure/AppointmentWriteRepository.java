@@ -1,5 +1,7 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.clientcontact.domain.ClientContact;
+import java.time.Instant;
 import com.zangar.beauty.appointment.domain.CreateAppointment;
 import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.domain.Visit;
@@ -18,22 +20,40 @@ import org.springframework.stereotype.Repository;
 public class AppointmentWriteRepository {
     private final JdbcClient jdbc;
 
-    AppointmentWriteRepository(JdbcClient jdbc) {
+    private final AppointmentMetrics metrics;
+
+    AppointmentWriteRepository(JdbcClient jdbc, AppointmentMetrics metrics) {
         this.jdbc = jdbc;
+        this.metrics = metrics;
     }
 
-    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit) {
+    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                              ClientContact contact) {
+        insert(id, consumer, key, request, visit, contact, "pending", "app");
+    }
+
+    /** Entered by the salon: confirmed at once, assigned when the master is already chosen. */
+    public void insertFromSalon(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                                ClientContact contact) {
+        insert(id, consumer, key, request, visit, contact, request.specialistId() == null ? "confirmed" : "assigned",
+                "salon");
+    }
+
+    private void insert(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                        ClientContact contact, String status, String source) {
         ServiceContext primary = visit.primary();
         jdbc.sql("""
                         INSERT INTO appointment_request (
                             id, service_id, partner_id, specialist_id, consumer_subject,
                             service_title_ru, service_title_kk, service_title_en, partner_name, city,
                             price_type, price_from_tenge, currency, duration_minutes, buffer_minutes,
-                            slot_start, slot_end, status, idempotency_key, request_fingerprint)
+                            slot_start, slot_end, status, idempotency_key, request_fingerprint,
+                            client_name, client_phone_masked, client_contact_source, source)
                         VALUES (:id, :service, :partner, :specialist, :consumer,
                             :titleRu, :titleKk, :titleEn, :partnerName, :city,
                             :priceType, :price, :currency, :duration, :buffer,
-                            :slot, :slotEnd, 'pending', :key, :fingerprint)
+                            :slot, :slotEnd, :status, :key, :fingerprint,
+                            :clientName, :clientPhone, :contactSource, :source)
                         """)
                 .param("id", id)
                 .param("service", primary.id())
@@ -53,6 +73,11 @@ public class AppointmentWriteRepository {
                 .param("slot", request.slotStart().withOffsetSameInstant(ZoneOffset.UTC))
                 .param("slotEnd", request.slotStart().plusMinutes(visit.occupiedMinutes()).withOffsetSameInstant(ZoneOffset.UTC))
                 .param("key", key)
+                .param("status", status)
+                .param("source", source)
+                .param("clientName", contact.name())
+                .param("clientPhone", contact.phoneMasked())
+                .param("contactSource", contact.source())
                 .param("fingerprint", request.fingerprint())
                 .update();
         insertItems(id, visit);
@@ -156,5 +181,35 @@ public class AppointmentWriteRepository {
                 .param("to", to)
                 .param("detail", detail)
                 .update();
+        metrics.afterCommit(action, actorRole, 1);
+    }
+
+    /**
+     * Cancels, as the system, unanswered requests whose time has come or, with a TTL, that have waited too long
+     * since they were made or last moved. One statement: the status guard makes it safe on several instances.
+     */
+    public int expirePending(Instant now, Instant unansweredSince, int limit) {
+        int expired = jdbc.sql("""
+                        WITH due AS (
+                            SELECT id FROM appointment_request
+                            WHERE status = 'pending' AND city_open(city_id)
+                              AND (slot_start <= :now OR (CAST(:since AS timestamptz) IS NOT NULL AND updated_at <= :since))
+                            ORDER BY slot_start LIMIT :limit FOR UPDATE SKIP LOCKED
+                        ), expired AS (
+                            UPDATE appointment_request a
+                            SET status = 'cancelled', cancelled_by_role = 'system', version = a.version + 1,
+                                updated_at = current_timestamp
+                            FROM due WHERE a.id = due.id AND a.status = 'pending'
+                            RETURNING a.id
+                        )
+                        INSERT INTO appointment_event (appointment_id, actor_role, actor_subject, action, from_status, to_status)
+                        SELECT id, 'system', 'system', 'cancel', 'pending', 'cancelled' FROM expired
+                        """)
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .param("since", unansweredSince == null ? null : unansweredSince.atOffset(ZoneOffset.UTC))
+                .param("limit", limit)
+                .update();
+        metrics.afterCommit("expire", "system", expired);
+        return expired;
     }
 }

@@ -199,10 +199,7 @@ void main() {
     expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
     expect(find.textContaining('Партнёров: 1'), findsOneWidget);
 
-    await t.tap(find.byKey(const Key('tab-more')));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('tab-clients')));
-    await t.pumpAndSettle();
+    // Clients is on the phone bottom bar in Control Design V2.
     await t.tap(find.byKey(const Key('tab-clients')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('client-u1')), findsOneWidget);
@@ -222,7 +219,15 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(find.byKey(const Key('set-system-card')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('set-security-card')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    await t.scrollUntilVisible(find.byKey(const Key('set-blocked-note')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
+
+    // Security is its own section of Control Design V2.
+    await t.tap(find.byKey(const Key('tab-more')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('tab-security')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('tab-security')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sec-session-s-cur')), findsOneWidget);
     expect(find.byKey(const Key('sec-revoke-s-old')), findsOneWidget);
@@ -235,6 +240,5 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('войдите снова'), findsOneWidget);
     expect(find.byKey(const Key('sec-cred-del-c-totp')), findsOneWidget);
-    expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
   });
 }

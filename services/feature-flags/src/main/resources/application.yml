@@ -21,6 +21,10 @@ logging:
     format:
       console: ecs
 zangar:
+  control:
+    # Comma-separated Keycloak subjects allowed to change flags (the bootstrap super admins of the other services).
+    # Empty by default: nobody can write.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE}

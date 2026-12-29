@@ -1,6 +1,7 @@
 package com.zangar.beauty.appointment.api.shared;
 
 import com.zangar.beauty.shared.Routed;
+import org.springframework.security.core.Authentication;
 import static com.zangar.beauty.security.PlatformRoles.ANY_ROLE;
 
 import com.zangar.beauty.appointment.application.SlotsService;
@@ -31,7 +32,9 @@ public class SlotController {
             @PathVariable UUID id,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) UUID specialistId,
-            @RequestParam(required = false) List<UUID> serviceIds) {
-        return slots.slots(SlotSelection.of(id, serviceIds), specialistId, date);
+            @RequestParam(required = false) List<UUID> serviceIds,
+            Authentication caller) {
+        boolean salonSide = caller.getAuthorities().stream().anyMatch(a -> "ROLE_business".equals(a.getAuthority()));
+        return slots.slots(SlotSelection.of(id, serviceIds), specialistId, date, !salonSide);
     }
 }

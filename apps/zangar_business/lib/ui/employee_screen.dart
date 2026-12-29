@@ -410,7 +410,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
       PopupMenuButton<String>(
         key: const Key('employee-menu'),
         tooltip: s['employeeEditProfile'],
-        icon: const Icon(Icons.more_horiz, color: Colors.white),
+        icon: const Icon(Icons.more_horiz),
         enabled: !_busy,
         onSelected: (_) => _edit(),
         itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['employeeEditProfile']))],

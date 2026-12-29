@@ -18,7 +18,7 @@ class SetupPage {
     @Bean
     SecurityFilterChain setupSecurity(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(a -> a
-                .requestMatchers("/actuator/**", "/api/**", "/control/**", "/login/**").denyAll()
+                .requestMatchers("/actuator/**", "/api/**", "/beauty/**", "/flags/**", "/control/**", "/login/**").denyAll()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

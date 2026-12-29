@@ -91,7 +91,7 @@ class _BookingActionsState extends State<BookingActions> {
       if (status == 'in_progress') primary('complete', Icons.check, s['complete'], () => _run(() => api.act(v, 'complete'))),
       if (live) ...[
         tonal('reschedule', s['reschedule'], _reschedule),
-        if (!started) BeautyNote(s['noShowLater']),
+        if (!started) BizNote(s['noShowLater']),
         if (started)
           pair(outlined('no-show', s['noShow'], () => _ask(s['noShowAsk'], s['noShow'], 'no-show')),
               outlined('cancel', s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel'), danger: true))

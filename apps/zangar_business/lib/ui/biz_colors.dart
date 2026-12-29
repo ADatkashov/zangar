@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 /// Business app palette: the colours that repeat across screens, named once.
 /// Single-use illustration and component colours stay next to their component.
 abstract final class BizColors {
-  /// Primary violet of the Business references.
-  static const brand = Color(0xFF7025EF);
+  /// Primary violet of Business Design V2.
+  static const brand = Color(0xFF4C32BF);
   /// Tinted violet surface, dark theme.
   static const brandSurfaceDark = Color(0xFF2E2350);
   /// Tinted violet surface, light theme.
-  static const brandSurface = Color(0xFFF1EBFF);
+  static const brandSurface = Color(0xFFEFEDF9);
   /// Tinted panel, dark theme.
   static const brandPanelDark = Color(0xFF241A3F);
   /// Neutral violet fill of tracks and idle chips.
@@ -17,8 +17,8 @@ abstract final class BizColors {
   static const brandSelected = Color(0xFFF3EFFF);
   /// Initials avatar fill.
   static const brandAvatar = Color(0xFFEAE3FC);
-  static const violetDeep = Color(0xFF5B21B6);
-  static const violetSoft = Color(0xFF8B5CF6);
+  static const violetDeep = Color(0xFF291962);
+  static const violetSoft = Color(0xFF7251D1);
   static const violetMuted = Color(0xFFB79CF5);
   /// Primary violet of the dark theme.
   static const violetPale = Color(0xFFC4B5FD);

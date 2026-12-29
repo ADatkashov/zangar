@@ -8,11 +8,9 @@ import 'job_maps.dart';
 import 'job_progress.dart';
 import 'job_route_actions.dart';
 import 'job_route_strip.dart';
-import 'job_status.dart' show statusLabel;
+import 'job_summary_head.dart';
 import 'job_status_banner.dart';
 import 'job_work_cards.dart';
-import 'pro_chrome.dart';
-import 'pro_kit.dart';
 import 'strings.dart';
 
 /// The top of the job screen while the visit is running: ref 29 (en route),
@@ -50,25 +48,18 @@ class JobActiveSummary extends StatelessWidget {
     ),
   );
 
-  Map<JobStatus, DateTime> get _stepTimes => {
-    JobStatus.accepted: ?job.acceptedAt,
-    JobStatus.enRoute: ?job.enRouteAt,
-    JobStatus.arrived: ?job.arrivedAt,
-    JobStatus.inProgress: ?job.startedAt,
-  };
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     const gap = SizedBox(height: ZSpace.sm);
-    final banner = JobStatusBanner(status: job.status, s: s, startedAt: job.startedAt);
+    final head = ZCard(padding: const EdgeInsets.all(14), child: JobSummaryHead(job: job, total: _total, showNumber: false));
+    final steps = JobProgress.of(job, s);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (job.status) {
         JobStatus.enRoute => [
-          banner,
-          gap,
-          JobProgress(status: job.status, strings: s, stepTimes: _stepTimes),
+          head,
+          steps,
           gap,
           JobRouteStrip(job: job, onDirections: onDirections, onCall: onCall),
           ?sharing,
@@ -81,11 +72,11 @@ class JobActiveSummary extends StatelessWidget {
           JobRouteActions(job: job, busy: busy, onDirections: onDirections, onCall: onCall),
         ],
         JobStatus.arrived => [
-          banner,
+          head,
+          steps,
           gap,
           JobInfoCard(
             rows: [
-              _service(s),
               if (job.customerName != null) _client(context, s),
               _address(context, s),
               _time(s),
@@ -96,7 +87,11 @@ class JobActiveSummary extends StatelessWidget {
           JobMapButtons(job: job),
         ],
         _ => [
-          _workCard(context, s, banner),
+          head,
+          gap,
+          // The running timer of the visit.
+          JobStatusBanner(status: job.status, s: s, startedAt: job.startedAt),
+          steps,
           gap,
           JobInfoCard(dense: true, rows: [_address(context, s)]),
           gap,
@@ -108,15 +103,6 @@ class JobActiveSummary extends StatelessWidget {
       },
     );
   }
-
-  Widget _pill(Strings s) =>
-      ProStatusPill(key: const Key('job-status'), status: job.status, label: statusLabel(s, job.status));
-
-  Widget _service(Strings s) => JobInfoRow(
-    icon: Icons.build_outlined,
-    title: job.serviceTitle,
-    trailing: _pill(s),
-  );
 
   Widget _address(BuildContext context, Strings s) => JobInfoRow(
     key: const Key('job-map-open'),
@@ -174,60 +160,7 @@ class JobActiveSummary extends StatelessWidget {
     return live.where((e) => e.status == EstimateStatus.proposed).firstOrNull ?? live.lastOrNull;
   }
 
-  /// Ref 33: order header with the approved total, progress and the live timer in one card.
-  Widget _workCard(BuildContext context, Strings s, Widget banner) {
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final total = estimates
-        .where((e) => e.status == EstimateStatus.approved)
-        .fold<int>(0, (sum, e) => sum + e.amountTenge);
-    return ZCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.build_outlined, color: z.primary, size: 26),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (job.orderNumber != null)
-                          Text(
-                            s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!),
-                            style: TextStyle(fontFamily: 'Manrope', fontSize: 17, fontWeight: FontWeight.w800, color: z.ink),
-                          ),
-                        _pill(s),
-                        if (total > 0)
-                          Text(
-                            ProKit.money(total),
-                            key: const Key('job-approved-total'),
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: z.ink),
-                          ),
-                      ],
-                    ),
-                    Text(job.serviceTitle, style: TextStyle(fontSize: 14, color: z.ink)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          JobProgress(status: job.status, strings: s, stepTimes: _stepTimes, flat: true),
-          banner,
-        ],
-      ),
-    );
-  }
+  int get _total => estimates
+      .where((e) => e.status == EstimateStatus.approved)
+      .fold<int>(0, (sum, e) => sum + e.amountTenge);
 }

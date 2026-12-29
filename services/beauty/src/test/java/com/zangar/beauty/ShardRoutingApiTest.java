@@ -138,15 +138,37 @@ class ShardRoutingApiTest {
                 .with(as(moving.biz(), "business"))).get("code").asString();
         ok(accept("pro-1", proCode));
         ok(get("/actuator/health"));
+        ok(put("/api/v1/partner/specialists/" + moving.specialist() + "/schedule")
+                .with(as(moving.biz(), "business")).contentType("application/json")
+                .content("{\"days\":[{\"weekday\":1,\"startTime\":\"09:00\",\"endTime\":\"18:00\"},"
+                        + "{\"weekday\":2,\"startTime\":\"09:00\",\"endTime\":\"18:00\"},{\"weekday\":3,\"startTime\":\"09:00\",\"endTime\":\"20:00\"},"
+                        + "{\"weekday\":4,\"startTime\":\"09:00\",\"endTime\":\"20:00\"},{\"weekday\":5,\"startTime\":\"09:00\",\"endTime\":\"20:00\"},"
+                        + "{\"weekday\":6,\"startTime\":\"09:00\",\"endTime\":\"20:00\"},{\"weekday\":7,\"startTime\":\"09:00\",\"endTime\":\"20:00\"}],"
+                        + "\"breaks\":[{\"weekday\":1,\"startTime\":\"13:00\",\"endTime\":\"13:30\"}]}"));
+
+        first.update("UPDATE appointment_request SET client_name = 'Aigerim', client_contact_source = 'account' "
+                + "WHERE consumer_subject = ?", consumer);
 
         // ---- move ----
         CityMigrator.Result moved = migrator().migrate(new CityMigrator.Request(TablePlan.load(CLUSTER.owner, "beauty"),
                 CityIds.of("almaty"), SECOND.logicalShard(), false, false));
         assertThat(moved.reached()).isEqualTo(CityMigrator.Step.SWITCHED);
         publish();
+        assertThat(second.queryForObject("SELECT count(*) FROM specialist_schedule", Integer.class)).isEqualTo(7);
+        assertThat(second.queryForObject("SELECT count(*) FROM specialist_break", Integer.class)).isOne();
+        assertThat(read("/api/v1/pro/schedule", "pro-1", "pro").get("days").size()).isEqualTo(7);
+        assertThat(read("/api/v1/partner/specialists/" + moving.specialist() + "/schedule", moving.biz(), "business")
+                .get("breaks").size()).isOne();
+        read("/api/v1/public/salons/" + moving.id() + "/specialists?serviceIds=" + moving.service(), consumer, "consumer");
 
         // ---- the client ----
         assertThat(ids(read("/api/v1/consumer/appointments", consumer, "consumer"))).containsExactly(inStaying, inMoving);
+        for (int page = 0; page < 2; page++) {
+            var one = mvc.perform(get("/api/v1/consumer/appointments?size=1&page=" + page)
+                    .with(as(consumer, "consumer"))).andExpect(status().isOk()).andReturn().getResponse();
+            assertThat(one.getHeader("X-Has-Next")).isEqualTo(Boolean.toString(page == 0));
+            assertThat(ids(JSON.readTree(one.getContentAsString()))).containsExactly(page == 0 ? inStaying : inMoving);
+        }
         assertThat(read("/api/v1/consumer/appointments/" + inMoving, consumer, "consumer").get("status").asString())
                 .isEqualTo("pending");
         assertThat(created(booking(consumer, moving, "10:00", kept)).get("id").asString())
@@ -184,6 +206,8 @@ class ShardRoutingApiTest {
         ok(post("/api/v1/partner/appointments/" + inMoving + "/confirm").with(as(moving.biz(), "business")));
         ok(post("/api/v1/partner/appointments/" + inMoving + "/assign").with(as(moving.biz(), "business"))
                 .contentType("application/json").content("{\"specialistId\":\"" + moving.specialist() + "\"}"));
+        second.update("UPDATE appointment_request SET slot_start = now() - interval '2 hours', "
+                + "slot_end = now() - interval '1 hour' WHERE id = ?", UUID.fromString(inMoving));
         for (String action : List.of("start", "complete")) {
             ok(post("/api/v1/partner/appointments/" + inMoving + "/" + action).with(as(moving.biz(), "business")));
         }
@@ -233,7 +257,34 @@ class ShardRoutingApiTest {
         assertThat(second.queryForObject("SELECT count(*) FROM notification_device WHERE subject = 'consumer-2'",
                 Integer.class)).isZero();
 
+        // ---- the client's changes, finance and contact erasure across shards ----
+        JsonNode start = read("/api/v1/consumer/realtime/events", consumer, "consumer");
+        assertThat(start.get("cursor").asString().split("\\.")).hasSize(2);
+        JsonNode changes = read("/api/v1/consumer/realtime/events?cursor=0.0", consumer, "consumer");
+        assertThat(changes.get("events").size()).isPositive();
+        assertThat(read("/api/v1/consumer/realtime/events?cursor=0", consumer, "consumer").get("reset").asBoolean())
+                .isTrue();
+        read("/api/v1/partner/reports/finance", moving.biz(), "business");
+        first.update("UPDATE appointment_request SET client_name = 'Aigerim', client_contact_source = 'account' "
+                + "WHERE consumer_subject = ? AND city = 'astana'", consumer);
+        second.update("UPDATE appointment_request SET client_name = 'Aigerim', client_contact_source = 'account' "
+                + "WHERE consumer_subject = ?", consumer);
+        ok(delete("/api/v1/consumer/client-contact").with(as(consumer, "consumer")));
+        for (JdbcTemplate shard : List.of(first, second)) {
+            assertThat(shard.queryForObject("SELECT count(*) FROM appointment_request "
+                    + "WHERE client_contact_source IS NOT NULL", Integer.class)).isZero();
+        }
+
         // ---- Control ----
+        JsonNode analytics = control("/api/v1/control/analytics?from=" + LocalDate.now().minusDays(2)
+                + "&to=" + LocalDate.now().plusDays(20));
+        assertThat(analytics.get("uniqueClients").asInt()).as("a client of two shards is one client").isOne();
+        assertThat(analytics.get("topSalons").size()).isEqualTo(2);
+        int counted = 0;
+        for (JsonNode day : analytics.get("days")) {
+            counted += day.get("appointments").asInt();
+        }
+        assertThat(counted).isEqualTo(5);
         assertThat(control("/api/v1/control/partners").get("total").asInt()).isEqualTo(2);
         JsonNode pageTwo = control("/api/v1/control/partners?page=1&size=1");
         assertThat(pageTwo.get("items").get(0).get("name").asString()).isEqualTo("Nura");
@@ -247,7 +298,7 @@ class ShardRoutingApiTest {
                 .contentType("application/json").content("{\"published\":false}"));
         JsonNode summary = control("/api/v1/control/summary?from=" + day() + "&to=" + day());
         assertThat(summary.get("partners").asInt()).isEqualTo(2);
-        assertThat(summary.get("appointmentsTotal").asInt()).isEqualTo(5);
+        assertThat(summary.get("appointmentsTotal").asInt()).as("the finished visit was moved to today").isEqualTo(4);
         assertThat(summary.get("unpublishedReviews").asInt()).isOne();
         ok(post("/api/v1/control/partners/" + moving.id() + "/suspend").with(controlUser())
                 .contentType("application/json").content("{\"reason\":\"check\"}"));
