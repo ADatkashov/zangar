@@ -104,6 +104,18 @@ def judge_checks(runs, head_sha, required):
     }
 
 
+def with_statuses(runs, statuses, sha):
+    """Commit statuses count like checks, and replace a check run of the same name (`ci-gate` moved from a job to
+    a status). The API lists statuses newest first."""
+    newest = {}
+    for status in statuses:
+        newest.setdefault(status["context"], status)
+    converted = [{"name": name, "head_sha": sha, "id": s["id"], "check_suite": {"id": "status"},
+                  "status": "queued" if s["state"] == "pending" else "completed",
+                  "conclusion": None if s["state"] == "pending" else s["state"]} for name, s in newest.items()]
+    return [r for r in runs if r["name"] not in newest] + converted
+
+
 def required_checks(path=RULESET):
     try:
         rules = json.loads(Path(path).read_text())["rules"]
@@ -181,8 +193,9 @@ def pr_entry(git, get, repo, pr, main, required):
              "conflicts": git.merge(main, head)[1], "unresolved_threads": None,
              "stale": [], "failing": [], "pending": [], "missing_required": list(required)}
     try:
-        entry.update(judge_checks(get(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check_runs"),
-                                  head, required))
+        runs = get(f"repos/{repo}/commits/{head}/check-runs?per_page=100", "check_runs")
+        statuses = get(f"repos/{repo}/commits/{head}/statuses?per_page=100")
+        entry.update(judge_checks(with_statuses(runs, statuses, head), head, required))
     except Unknown as error:
         entry["errors"].append(str(error))
     try:

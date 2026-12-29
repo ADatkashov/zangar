@@ -23,7 +23,7 @@ contract) show only as shared files, or in CI after the branch is updated. The o
 Not available here. GitHub offers merge queues to organization-owned repositories (public ones, or private ones on
 Enterprise Cloud); this repository is public but owned by a user account. The script reads the owner type on every
 run, so the answer changes if the repository moves to an organization. Before enabling a queue then, the required
-workflows must also handle the `merge_group` event (today `ci-gate` runs on `pull_request` only).
+workflows and `ci-gate` must also handle the `merge_group` event (no workflow does today).
 
 ## Serialized merging (the alternative)
 

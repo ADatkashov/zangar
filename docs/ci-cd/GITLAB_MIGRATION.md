@@ -32,7 +32,7 @@ Statements about GitLab tiers below must be re-checked against the version actua
 | Marketplace actions | Pinned images or scripts | Flutter, Java, Gradle, emulator, cosign, Terraform |
 | Service containers | `services` | Testcontainers needs DinD (privileged) or a dedicated runner |
 | Required checks, ruleset | Protected branch + "Pipelines must succeed" + resolved threads | Merge trains need Premium |
-| `ci-gate` (`required_ci_workflows.py`) | Not needed: one pipeline per MR; final `ci-gate` job | |
+| `ci-gate` commit status (`required_ci_workflows.py`) | Not needed: one pipeline per MR; final `ci-gate` job | |
 | Build attestations, cosign keyless | Signed artifacts metadata; cosign with a managed key or own Sigstore | Public Sigstore does not trust a private GitLab issuer by default |
 | GHCR | GitLab container registry | Render registry credentials change with it |
 | Dependabot | Renovate or GitLab dependency scanning | |
@@ -43,7 +43,7 @@ Statements about GitLab tiers below must be re-checked against the version actua
 
 | Family | GitHub workflows | GitLab form | Phase |
 |---|---|---|---|
-| Fast gates | `architecture`, `secret-scan` | `validate` stage (`repo-checks.sh`, `secret-scan.sh`) | 2 |
+| Fast gates | `architecture`, `secret-scan`, `ci-gate` | `validate` stage (`repo-checks.sh`, `secret-scan.sh`) | 2 |
 | Apps | `client-app`, `business-app`, `pro-app`, `control-app`, `business-design` | `flutter-component.sh`, `android-dev-apk.sh`, KVM runner for the emulator | 2 |
 | Shared packages | `*-package` | `flutter-component.sh` per package | 2 |
 | Services and databases | `home-services`, `beauty`, `beauty-ops`, `feature-flags`, `template`, `service-package`, `db-routing`, `database-*`, `observability` | `service-component.sh` plus DB `services` | 2 |

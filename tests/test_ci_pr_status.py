@@ -67,6 +67,8 @@ class GitHub:
             return self.prs
         if route == "commits/main":
             return {"sha": self.main}
+        if route.endswith("/statuses"):
+            return []
         if route.endswith("/check-runs"):
             return self.checks.get(route.split("/")[1], [])
         if route.endswith("/review_threads"):
@@ -170,6 +172,17 @@ class PrStatusTest(unittest.TestCase):
                 check("DEV APK", "s", "failure", ident=3, suite=2)]
         self.assertEqual(["DEV APK"], ps.judge_checks(runs, "s", [])["failing"])
         self.assertEqual([], ps.judge_checks(runs[:2], "s", [])["failing"])
+
+    def test_commit_status_counts_and_supersedes_a_check_run_of_the_same_name(self):
+        legacy = [check("ci-gate", "s", "failure")]
+        newest_first = [{"id": 2, "context": "ci-gate", "state": "success"},
+                        {"id": 1, "context": "ci-gate", "state": "failure"}]
+        judged = ps.judge_checks(ps.with_statuses(legacy, newest_first, "s"), "s", ["ci-gate"])
+        self.assertEqual(([], [], []), (judged["failing"], judged["pending"], judged["missing_required"]))
+        waiting = ps.with_statuses([], [{"id": 3, "context": "ci-gate", "state": "pending"}], "s")
+        self.assertEqual(["ci-gate"], ps.judge_checks(waiting, "s", [])["pending"])
+        errored = ps.with_statuses([], [{"id": 4, "context": "ci-gate", "state": "error"}], "s")
+        self.assertEqual(["ci-gate"], ps.judge_checks(errored, "s", [])["failing"])
 
     def test_release_requires_zero_prs_green_main_and_apks_of_that_commit(self):
         sha = self.repo.git("rev-parse", "main")

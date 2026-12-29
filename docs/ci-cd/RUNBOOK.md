@@ -18,13 +18,16 @@ fix needs a new commit.
 
 ## Stuck or red `ci-gate`
 
-1. The job log prints the required workflows and each state (`missing`, `pending`, `failed`).
-2. `failed`: fix that workflow, not the gate. If it was an infrastructure failure, re-run it, wait for success,
-   then re-run the `ci-gate` job: the gate does not re-judge by itself once it has finished.
-3. `missing`: the workflow's `pull_request.paths` matched but no run exists. Check that the workflow file parses
-   and that the PR has no merge conflict (GitHub starts no `pull_request` runs for a conflicted PR). Then close
-   and reopen the PR, or push a commit.
-4. `pending` past the deadline (40 minutes of waiting): usually queued macOS jobs. When they finish, re-run `ci-gate`.
+With `ci-gate.yml` (PR #1038; a commit status, judged by code from the default branch):
+
+1. Open the status link and read which workflows are failing or missing.
+2. `failure` is a code result: fix it. `error` is infrastructure, cancellation or timeout: re-run that workflow;
+   the gate re-judges by itself on completion, and a 15 minute sweep covers a lost event.
+3. A workflow stays missing: check that its file parses and the PR has no merge conflict (GitHub starts no
+   `pull_request` runs for a conflicted PR), then push a commit.
+
+On commits made before that change, `ci-gate` is a job in `architecture.yml` that polls once for 40 minutes: after
+re-running the failed workflow, wait for success and then re-run the `ci-gate` job.
 
 ## Red main
 
