@@ -47,8 +47,7 @@ def _read_attempt(directory, commit):
     failed = any(t['outcome'] == parsers.FAILED for t in tests)
     if exit_code not in (None, 0) and not failed:
         problems.append(f'command exited with {exit_code} without a failed test (build or infrastructure error)')
-    same_commit = meta.get('commit') in (None, commit)
-    if not same_commit:
+    if meta.get('commit') not in (None, commit):
         problems.append(f"result belongs to another commit ({str(meta.get('commit'))[:12]})")
     if meta.get('coverage_expected') and not any((directory / n).is_file() for n in ('jacoco.xml', 'lcov.info')):
         problems.append('expected coverage report is missing')
@@ -57,7 +56,7 @@ def _read_attempt(directory, commit):
         problems.append('no test was executed')
     status = 'failed' if failed else 'error' if problems else 'passed'
     return {'status': status, 'tests': tests, 'problems': problems, 'coverage': coverage,
-            'duration_seconds': round(meta.get('duration_seconds', duration), 1), 'same_commit': same_commit}
+            'duration_seconds': round(meta.get('duration_seconds', duration), 1), 'same_commit': meta.get('commit') == commit}
 
 
 def totals_of(tests):

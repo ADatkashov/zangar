@@ -35,7 +35,7 @@ class Staged(unittest.TestCase):
 
     def stage(self, slug, files, exit_code=0, attempt=1, **meta):
         directory = self.root / f'{slug}--a{attempt}'
-        for name, text in {**files, 'meta.json': json.dumps({'exit_code': exit_code, **meta})}.items():
+        for name, text in {**files, 'meta.json': json.dumps({'exit_code': exit_code, 'commit': 'abc', **meta})}.items():
             (directory / name).parent.mkdir(parents=True, exist_ok=True)
             (directory / name).write_text(text)
 
@@ -58,8 +58,9 @@ class ParserTest(Staged):
         self.assertEqual(['A::bad'], self.summary()['components'][0]['earlier_only_failures'])
         flaky_tests = [r['test'] for r in flaky.detect([self.summary()])]
         self.assertEqual(['A::bad'], flaky_tests)
-        self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1, commit='other')
-        self.assertEqual([], self.summary()['components'][0]['earlier_only_failures'])
+        for meta in ({'commit': 'other'}, {'commit': None}):
+            self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1, **meta)
+            self.assertEqual([], self.summary()['components'][0]['earlier_only_failures'], meta)
 
     def test_junit_outcomes_and_escaped_html(self):
         self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1)
