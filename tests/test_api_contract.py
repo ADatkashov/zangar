@@ -230,6 +230,14 @@ class ReviewRegressionTest(unittest.TestCase):
             variants[0]["properties"]["note"] = {"type": "string"}
         self.assertEqual([], findings(change, base=self.union_of(card, cash)))
 
+    def test_properties_named_like_documentation_tell_variants_apart(self):
+        first = {"type": "object", "properties": {"title": {"type": "string"}}}
+        second = {"type": "object", "properties": {"description": {"type": "integer"}}}
+
+        def change(d):
+            schema(d, "Base")["properties"]["value"]["oneOf"].reverse()
+        self.assertEqual([], findings(change, base=self.union_of(first, second)))
+
     def test_value_schema_on_one_side_only(self):
         base = document()
         schema(base, "Write")["properties"]["map"] = {"type": "object"}

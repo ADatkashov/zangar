@@ -339,10 +339,11 @@ def _names(types):
 DOCUMENTATION = ("description", "title", "example", "examples")
 
 
-def _facts(node, path=()):
-    """What a schema says, as a set of (path, value), without its documentation."""
+def _facts(node, path=(), named=False):
+    """What a schema says, as a set of (path, value), without its documentation. `named`: the keys are names."""
     if isinstance(node, dict):
-        return set().union(*(_facts(v, path + (str(k),)) for k, v in node.items() if k not in DOCUMENTATION), set())
+        return set().union(*(_facts(v, path + (str(k),), not named and k in ("properties", "patternProperties"))
+                             for k, v in node.items() if named or k not in DOCUMENTATION), set())
     if isinstance(node, list):
         return set().union(*(_facts(v, path) for v in node), set())
     return {(path, str(node))}
