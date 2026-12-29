@@ -1,0 +1,37 @@
+# Reviewed exceptions to the API breaking-change gate (scripts/api_contract.py).
+entries:
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-enum-value-added
+    location: "*/estimates* *<Estimate>.lines[].kind"
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-property-removed
+    location: "*/estimates* *<Estimate>.lines[].amountTenge"
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-property-removed
+    location: "*/estimates* *<Estimate>.lines[].createdAt"
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-property-removed
+    location: "*/estimates* *<Estimate>.lines[].note"
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-property-removed
+    location: "*/estimates* *<Estimate>.lines[].status"
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31

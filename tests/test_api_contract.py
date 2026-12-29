@@ -222,8 +222,15 @@ class AllowlistTest(unittest.TestCase):
         self.assertEqual({"response-enum-value-added": True, "response-property-removed": False},
                          {f["rule"]: f["allowed"] for f in found})
 
-    def test_expired_incomplete_and_bad_date_fail(self):
-        for change in ({"expires": "2026-01-14"}, {"reason": " "}, {"expires": "soon"}):
+    def test_expired_entry_allows_nothing(self):
+        entries, errors = self.load({**self.ENTRY, "expires": "2026-01-14"})
+        found = findings(lambda d: order(d)["properties"]["status"]["enum"].append("paused"))
+        notes = gate.apply_allowlist(found, entries)
+        self.assertEqual(([], False), (errors, found[0]["allowed"]))
+        self.assertIn("expired allowlist entry", notes[0])
+
+    def test_incomplete_and_bad_date_fail(self):
+        for change in ({"reason": " "}, {"expires": "soon"}):
             entries, errors = self.load({**self.ENTRY, **change})
             self.assertEqual(([], 1), (entries, len(errors)), change)
 

@@ -9,7 +9,7 @@ head, so it is reviewed with the change) accepts it:
         rule: response-enum-value-added
         location: "GET /api/v1/booking-requests* *.status"   # exact, or with * wildcards
         reason: why released apps survive this
-        expires: 2027-01-31                                   # inclusive; an expired entry fails the gate
+        expires: 2027-01-31                                   # inclusive; an expired entry allows nothing
 
 Severity of a new response enum value (or new oneOf variant) follows how the Dart clients parse it:
 - Home Services: BREAKING. Order statuses are parsed by exhaustive switches that throw
@@ -542,7 +542,7 @@ def load_allowlist(text, today):
                 errors.append(f"{label}: expires must be YYYY-MM-DD")
                 continue
         if expires < today:
-            errors.append(f"{label}: expired on {expires} ({entry['rule']} {entry['location']}); remove it")
+            entries.append({**entry, "expires": expires.isoformat(), "expired": True})
             continue
         entries.append({**entry, "expires": expires.isoformat()})
     return entries, errors
@@ -559,11 +559,12 @@ def apply_allowlist(findings, entries):
     for finding in findings:
         finding["allowed"] = False
         for index, entry in enumerate(entries):
-            if finding["severity"] == BREAKING and _matches(entry, finding):
+            if not entry.get("expired") and finding["severity"] == BREAKING and _matches(entry, finding):
                 finding.update(allowed=True, reason=entry["reason"], expires=entry["expires"])
                 used.add(index)
                 break
-    return [f"unused allowlist entry: {e['rule']} {e['location']}" for i, e in enumerate(entries) if i not in used]
+    return [f"{'expired' if e.get('expired') else 'unused'} allowlist entry, remove it: {e['rule']} {e['location']}"
+            for i, e in enumerate(entries) if i not in used]
 
 
 # ---- git and report -------------------------------------------------------------------------------
