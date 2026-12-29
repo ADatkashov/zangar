@@ -2,6 +2,7 @@ package com.zangar.featureflags.registry.api.control;
 
 import com.zangar.featureflags.registry.application.ShardRegistryService;
 import com.zangar.featureflags.registry.domain.RegistryChange;
+import com.zangar.featureflags.registry.domain.RegistryMigration;
 import com.zangar.featureflags.registry.domain.RegistryOverview;
 import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,5 +28,10 @@ public class ControlShardRegistryController {
     @GetMapping("/api/v1/control/shard-registry/changes")
     List<RegistryChange> changes(@RequestParam(defaultValue = "50") int limit) {
         return registry.changes(limit);
+    }
+
+    @GetMapping("/api/v1/control/shard-registry/migrations")
+    List<RegistryMigration> migrations(@RequestParam(defaultValue = "50") int limit) {
+        return registry.migrations(limit);
     }
 }

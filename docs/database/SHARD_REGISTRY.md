@@ -10,9 +10,12 @@
 - Миграция: одна задача `SPRING_PROFILES_ACTIVE=migrate` применяет флаги (`flyway_schema_history`), затем реестр через
   `MigrationOrchestrator` (`flyway_history_platform`). Другие способы применять схему к `platform_db` не использовать.
 - Runtime-роль только читает реестр. Изменения делает роль миграций (инструменты оркестрации, SQL).
-- Чтение в Control: `GET /api/v1/control/shard-registry` и `.../changes` требуют роль `control`, аудиторию
+- Чтение в Control: `GET /api/v1/control/shard-registry`, `.../changes` и `.../migrations` (без журнала шагов) требуют роль `control`, аудиторию
   `zangar-control-api` и `sub` из `ZANGAR_REGISTRY_READERS` (по умолчанию пусто: не читает никто). URL баз и ссылки на
   секреты не отдаются.
+- Раздел Control «Инфраструктура БД» только читает эти три адреса. Веб-консоль ходит через BFF
+  (`ZANGAR_FEATURE_FLAGS_URL`, по умолчанию пусто: выключено), Android-сборка берёт одноимённый `--dart-define`.
+  Нигде не настроено и не развёрнуто.
 - Снимок для домена: разовая задача `SPRING_PROFILES_ACTIVE=registry-export` (`REGISTRY_DOMAIN`,
   `REGISTRY_SIGNING_KEY`, `REGISTRY_SNAPSHOT_FILE`, учётные данные runtime-роли) пишет подписанный файл, который читает
   `SnapshotRegistrySource.file`. HTTP-доставки нет: способ аутентификации сервисов не решён.

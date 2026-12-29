@@ -67,6 +67,12 @@ enum ControlSection {
     Icons.admin_panel_settings_outlined,
     Icons.admin_panel_settings,
   ),
+  infrastructure(
+    'tab-infrastructure',
+    'tabInfrastructure',
+    Icons.storage_outlined,
+    Icons.storage,
+  ),
   settings(
     'tab-settings',
     'tabSettings',
@@ -90,12 +96,14 @@ enum ControlSection {
     required bool hasOrders,
     required bool hasCatalog,
     required bool showAdmins,
+    bool showInfrastructure = false,
   }) => switch (this) {
     ControlSection.orders => hasOrders,
     ControlSection.clients ||
     ControlSection.catalog ||
     ControlSection.homeScreen => hasCatalog,
     ControlSection.admins => showAdmins,
+    ControlSection.infrastructure => showInfrastructure,
     _ => true,
   };
 }

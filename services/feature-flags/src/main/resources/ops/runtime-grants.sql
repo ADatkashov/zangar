@@ -5,6 +5,6 @@ GRANT SELECT, INSERT, UPDATE ON feature_flag TO :runtime_role;
 GRANT SELECT, INSERT ON feature_flag_audit TO :runtime_role;
 -- Shard registry (ADR-024): the running service only reads it. Changes need the migration owner.
 GRANT SELECT ON country, region, city, business_domain, domain_database, physical_shard, logical_shard,
-  domain_city_route, routing_history, registry_version, registry_audit
+  domain_city_route, routing_history, shard_migration, registry_version, registry_audit
   TO :runtime_role;
 REVOKE ALL ON flyway_schema_history, flyway_history_platform FROM :runtime_role;

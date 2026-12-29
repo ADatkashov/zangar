@@ -229,8 +229,32 @@ class ShardRegistryTest {
     }
 
     @Test
+    void migrationHistoryNamesShardsAndStatusButNotTheJournal() throws Exception {
+        var db = owner();
+        UUID id = UUID.randomUUID();
+        db.sql("INSERT INTO shard_migration (id, domain_code, city_id, source_logical_id, target_logical_id, status)"
+                + " SELECT ?, 'home', ?, id, id, 'DRY_RUN' FROM logical_shard WHERE code = 'home-l1'")
+                .params(id, ALMATY).update();
+        db.sql("INSERT INTO shard_migration_event (migration_id, step, detail) VALUES (?, 's', 'journal-text')")
+                .params(id).update();
+
+        String body = mvc.perform(get("/api/v1/control/shard-registry/migrations?limit=1000").with(reader()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var row = JSON.readTree(body).get(0);
+        assertThat(row.get("id").asString()).isEqualTo(id.toString());
+        assertThat(row.get("domain").asString()).isEqualTo("home");
+        assertThat(row.get("citySlug").asString()).isEqualTo("almaty");
+        assertThat(row.get("sourceShard").asString()).isEqualTo("home-l1");
+        assertThat(row.get("targetShard").asString()).isEqualTo("home-l1");
+        assertThat(row.get("status").asString()).isEqualTo("DRY_RUN");
+        assertThat(row.get("finishedAt").isNull()).isTrue();
+        assertThat(body).doesNotContain("journal-text", "jdbc", "env:");
+    }
+
+    @Test
     void onlyAListedControlOperatorReadsTheRegistry() throws Exception {
-        for (String path : List.of("/api/v1/control/shard-registry", "/api/v1/control/shard-registry/changes")) {
+        for (String path : List.of("/api/v1/control/shard-registry", "/api/v1/control/shard-registry/changes",
+                "/api/v1/control/shard-registry/migrations")) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized());
             mvc.perform(get(path).with(control("other-operator", "zangar-control-api")))
                     .andExpect(status().isForbidden());

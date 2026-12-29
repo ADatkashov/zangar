@@ -16,4 +16,8 @@ class AppConfig {
   static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.control, issuer: issuer);
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
+
+  /// Android only: the service that owns the shard registry. Optional; empty shows the registry as not connected.
+  /// The web console asks its own origin instead (BFF `ZANGAR_FEATURE_FLAGS_URL`).
+  static const featureFlagsUrl = String.fromEnvironment('ZANGAR_FEATURE_FLAGS_URL');
 }

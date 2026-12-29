@@ -29,8 +29,8 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM unnest(ARRAY['country', 'region', 'city', 'business_domain', 'domain_database',
-      'physical_shard', 'logical_shard', 'domain_city_route', 'routing_history', 'registry_version',
-      'registry_audit']) AS t
+      'physical_shard', 'logical_shard', 'domain_city_route', 'routing_history', 'shard_migration',
+      'registry_version', 'registry_audit']) AS t
       WHERE NOT has_table_privilege(app, t, 'SELECT') OR has_any_column_privilege(app, t, 'INSERT,UPDATE,REFERENCES')
         OR has_table_privilege(app, t, 'DELETE,TRUNCATE,TRIGGER')) THEN
     RAISE EXCEPTION 'unexpected runtime privileges on the shard registry';

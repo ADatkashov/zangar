@@ -6,16 +6,19 @@ import '../disputes/disputes_api.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../registry/shard_registry_api.dart';
 import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import 'section_stack.dart';
+import 'sidebar_brand.dart';
 import 'section_back.dart';
 import 'unsaved_guard.dart';
 import '../ui/blocked_screen.dart';
 import '../ui/analytics_screen.dart';
 import '../ui/geography_screen.dart';
+import '../ui/infrastructure/database_infrastructure_screen.dart';
 import '../ui/home/home_management_screen.dart';
 import '../ui/marketing_screen.dart';
 import '../ui/business_screen.dart';
@@ -55,6 +58,7 @@ class ControlShell extends StatefulWidget {
     this.accountSecurity,
     this.access,
     this.home,
+    this.registry,
     required this.settings,
     required this.onSignOut,
   });
@@ -77,6 +81,9 @@ class ControlShell extends StatefulWidget {
 
   /// Client Home management; the section shows an honest blocked state when absent.
   final HomeManagementApi? home;
+
+  /// Read-only shard registry; the section exists only for an operator whose profile is loaded.
+  final ShardRegistryApi? registry;
 
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
   final AccountSecurityApi? accountSecurity;
@@ -128,7 +135,12 @@ class _ControlShellState extends State<ControlShell> {
     hasOrders: widget.orders != null,
     hasCatalog: widget.catalog != null,
     showAdmins: widget.access?.showAdmins ?? true,
+    showInfrastructure: _showInfrastructure,
   );
+
+  /// Fails closed: hidden until an active operator's permissions are known. Whether this operator may read the
+  /// registry is decided by the registry service itself; its refusal is shown on the screen.
+  bool get _showInfrastructure => widget.registry != null && (widget.access?.can(Perm.ordersRead) ?? false);
 
   String _label(Strings s, ControlSection section) => s[section.labelKey];
 
@@ -262,6 +274,9 @@ class _ControlShellState extends State<ControlShell> {
     ControlSection.admins => widget.access?.showAdmins == true
         ? AdminsScreen(key: const Key('section-admins'), access: widget.access!)
         : _blocked(s, ControlSection.admins, Icons.admin_panel_settings_outlined, 'blockedAdmins'),
+    ControlSection.infrastructure => _showInfrastructure
+        ? DatabaseInfrastructureScreen(key: const Key('section-infrastructure'), api: widget.registry!)
+        : _blocked(s, ControlSection.infrastructure, Icons.storage_outlined, 'dbiDownBody'),
     ControlSection.settings => ProfileScreen(
       settings: widget.settings,
       onSignOut: widget.onSignOut,
@@ -292,56 +307,7 @@ class _ControlShellState extends State<ControlShell> {
         right: false,
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                collapsed ? 14 : 18,
-                18,
-                collapsed ? 14 : 18,
-                20,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: CustomPaint(
-                      painter: ZangarMarkPainter(Colors.white),
-                      size: const Size(38, 38),
-                    ),
-                  ),
-                  if (!collapsed) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ZANGAR',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                ),
-                          ),
-                          Text(
-                            'Control',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+            SidebarBrand(collapsed: collapsed),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.symmetric(horizontal: collapsed ? 10 : 12),

@@ -1,5 +1,14 @@
 # Next task
 
+## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
+
+Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails
+closed) over the registry API, plus `GET /control/shard-registry/migrations` and an off-by-default BFF pass-through.
+Grants scripts now include `shard_migration`. No design reference; captures use test fixtures. Local evidence: feature
+flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
+deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FEATURE_FLAGS_URL` on the Control web
+service. Open: metrics and alerts of stage 8 are not part of this change.
+
 ## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
 
 The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`

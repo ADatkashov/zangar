@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_control/shell/control_section.dart';
 
 void main() {
-  test('all 14 sections have unique keys and labels', () {
-    expect(ControlSection.values, hasLength(15));
-    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(15));
-    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(15));
+  test('all sections have unique keys and labels', () {
+    expect(ControlSection.values, hasLength(16));
+    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(16));
+    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(16));
   });
 
   test(
@@ -31,6 +31,8 @@ void main() {
             expect(visible(ControlSection.clients), catalog);
             expect(visible(ControlSection.catalog), catalog);
             expect(visible(ControlSection.admins), admins);
+            // Fails closed: hidden unless the caller proves the operator may see it.
+            expect(visible(ControlSection.infrastructure), isFalse);
           }
         }
       }

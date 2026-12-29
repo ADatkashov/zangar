@@ -3,9 +3,11 @@ package com.zangar.featureflags.registry.infrastructure;
 import com.zangar.dbrouting.registry.JdbcRegistrySource;
 import com.zangar.dbrouting.registry.RegistrySnapshot;
 import com.zangar.featureflags.registry.domain.RegistryChange;
+import com.zangar.featureflags.registry.domain.RegistryMigration;
 import com.zangar.featureflags.registry.domain.RegistryOverview.RouteView;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -46,6 +48,21 @@ public class ShardRegistryRepository {
                 .query((rs, n) -> new RouteView(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getLong(6), rs.getString(7),
                         rs.getObject(8, OffsetDateTime.class).toString()))
+                .list();
+    }
+
+    public List<RegistryMigration> migrations(int limit) {
+        return jdbc.sql("""
+                SELECT m.id, m.domain_code, c.slug, s.code, t.code, m.status, m.started_at, m.finished_at
+                FROM shard_migration m
+                JOIN city c ON c.id = m.city_id
+                JOIN logical_shard s ON s.id = m.source_logical_id
+                JOIN logical_shard t ON t.id = m.target_logical_id
+                ORDER BY m.started_at DESC, m.id LIMIT :limit""").param("limit", limit)
+                .query((rs, n) -> new RegistryMigration(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getString(5), rs.getString(6),
+                        rs.getObject(7, OffsetDateTime.class).toString(),
+                        Objects.toString(rs.getObject(8, OffsetDateTime.class), null)))
                 .list();
     }
 

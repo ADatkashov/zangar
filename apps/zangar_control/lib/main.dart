@@ -37,6 +37,7 @@ import 'account/account_security_api.dart';
 import 'marketing/banners_api.dart';
 import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
+import 'registry/shard_registry_api.dart';
 import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
 
@@ -115,6 +116,7 @@ Future<void> main() async {
       specialistRequests: HttpSpecialistRequestsApi(baseUrl: baseUrl, send: send),
       specialistProfile: HttpSpecialistProfileApi(baseUrl: baseUrl, send: send),
       reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
+      registry: HttpShardRegistryApi(baseUrl: kIsWeb ? baseUrl : AppConfig.featureFlagsUrl, send: send),
       settings: settings,
       push: push,
       maps: maps,

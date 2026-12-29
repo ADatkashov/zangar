@@ -2,6 +2,7 @@ package com.zangar.featureflags.registry.application;
 
 import com.zangar.dbrouting.registry.SnapshotCodec;
 import com.zangar.featureflags.registry.domain.RegistryChange;
+import com.zangar.featureflags.registry.domain.RegistryMigration;
 import com.zangar.featureflags.registry.domain.RegistryOverview;
 import com.zangar.featureflags.registry.infrastructure.ShardRegistryRepository;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Reads of the registry: the operator overview and the signed per-domain snapshot the router consumes. */
 @Service
 public class ShardRegistryService {
-    private static final int MAX_CHANGES = 200;
+    private static final int MAX_ROWS = 200;
     private final ShardRegistryRepository registry;
 
     ShardRegistryService(ShardRegistryRepository registry) {
@@ -28,7 +29,11 @@ public class ShardRegistryService {
     }
 
     public List<RegistryChange> changes(int limit) {
-        return registry.changes(Math.clamp(limit, 1, MAX_CHANGES));
+        return registry.changes(Math.clamp(limit, 1, MAX_ROWS));
+    }
+
+    public List<RegistryMigration> migrations(int limit) {
+        return registry.migrations(Math.clamp(limit, 1, MAX_ROWS));
     }
 
     /**

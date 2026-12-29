@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,8 @@ class ControlGateway {
     private static final int MAX_BODY_BYTES = 1_048_576;
 
     private final String backend;
+    /** Origin of the registry service; null while the pass-through is off. */
+    private final String registry;
     private final ControlAccess access;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -36,8 +39,10 @@ class ControlGateway {
         return decoder;
     }
 
-    ControlGateway(@Value("${control.backend}") String backend, JwtDecoder decoder) {
+    ControlGateway(@Value("${control.backend}") String backend, @Value("${control.registry:}") String registry,
+            JwtDecoder decoder) {
         this.backend = ControlWeb.https(backend, true);
+        this.registry = registry.isBlank() ? null : ControlWeb.https(registry, true);
         this.access = new ControlAccess(decoder);
     }
 
@@ -47,15 +52,40 @@ class ControlGateway {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-CSRF-TOKEN", csrf.getToken()).build();
     }
 
+    /**
+     * The only routes served by the registry service, read only. While it is not configured they answer
+     * {@code registry_not_configured} and nothing is forwarded anywhere.
+     */
+    @GetMapping({"/api/v1/control/shard-registry", "/api/v1/control/shard-registry/changes",
+            "/api/v1/control/shard-registry/migrations"})
+    ResponseEntity<byte[]> registry(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (registry == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "registry_not_configured");
+        var upstream = relay(registry, request, authorized);
+        // A registry that does not accept the token must not look like an expired Control session.
+        return upstream.getStatusCode().value() == 401 ? problem(HttpStatus.BAD_GATEWAY, "registry_rejected_token")
+                : upstream;
+    }
+
+    private static ResponseEntity<byte[]> problem(HttpStatus status, String code) {
+        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
+                .body(("{\"code\":\"" + code + "\"}").getBytes(StandardCharsets.UTF_8));
+    }
+
     @RequestMapping(value = {"/api/v1/control/**", "/api/v1/me/security/**", "/api/v1/cities"},
             method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
     ResponseEntity<byte[]> forward(HttpServletRequest request,
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
         if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
-        String path = request.getRequestURI();
-        if (!path.matches("/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)")) {
+        if (!request.getRequestURI().matches("/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)")) {
             return ResponseEntity.badRequest().build();
         }
+        return relay(backend, request, authorized);
+    }
+
+    private ResponseEntity<byte[]> relay(String origin, HttpServletRequest request, OAuth2AuthorizedClient authorized) {
+        String path = request.getRequestURI();
         String query = request.getQueryString();
         try {
             byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
@@ -64,7 +94,7 @@ class ControlGateway {
                     || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType())))) {
                 return ResponseEntity.status(415).build();
             }
-            var builder = HttpRequest.newBuilder(URI.create(backend + path + (query == null ? "" : "?" + query)))
+            var builder = HttpRequest.newBuilder(URI.create(origin + path + (query == null ? "" : "?" + query)))
                     .timeout(UPSTREAM_TIMEOUT).header("Accept", "application/json")
                     .header("Authorization", "Bearer " + authorized.getAccessToken().getTokenValue());
             if (body.length > 0) builder.header("Content-Type", "application/json");

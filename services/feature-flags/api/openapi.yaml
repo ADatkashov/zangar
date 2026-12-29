@@ -158,6 +158,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/control/shard-registry/migrations:
+    get:
+      operationId: listShardRegistryMigrations
+      summary: City moves between shards, newest first (same permission)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: City migrations; the step journal is not exposed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegistryMigration'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     bearerAuth:
@@ -249,6 +283,27 @@ components:
           type: string
         changedAt:
           type: string
+    RegistryMigration:
+      type: object
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        citySlug:
+          type: string
+        sourceShard:
+          type: string
+        targetShard:
+          type: string
+        status:
+          type: string
+        startedAt:
+          type: string
+        finishedAt:
+          type:
+            - string
+            - 'null'
     ApiError:
       type: object
       properties:
