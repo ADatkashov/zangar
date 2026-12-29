@@ -13,4 +13,4 @@ Nothing here is PRODUCTION_READY.
 | Security documentation | IMPLEMENTED | Threat model, authorization matrix, identity, data privacy, incident response, test matrix; runbooks not exercised |
 | Security policies (versioned, approval, rollback) | NOT_STARTED | Only risk rules are versioned |
 | Trust and verification, moderation, privacy requests | NOT_STARTED | Existing pieces to extend: onboarding review, review moderation, disputes, account deletion |
-| Security Operations Center in Control | NOT_STARTED | |
+| Security Operations Center in Control | LOCALLY_VERIFIED | "Security & Trust" section (summary, events, incidents, fraud cases, risk rules); widget tests with a fake API and headless captures; not tried against a running backend, not deployed |

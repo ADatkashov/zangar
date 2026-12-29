@@ -1,5 +1,11 @@
 # Next task
 
+## Security & Trust, Control screens (2026-12-29, local, not pushed)
+
+Control section for the security API (dashboard, events, incidents, fraud cases, risk rules; SECURITY_READ/MANAGE,
+RU/KK/EN). Control `flutter analyze` and tests green, headless captures only; not checked against a running backend or
+DEV. Not offered: a city on a new incident (the API has no directory of city ids). Merge after PR #1034.
+
 ## Security & Trust, backend slice (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
 Batch 1 is merged (#1035, 4a715ceb; not deployed). This branch adds security events, incidents, monitor-only fraud rules,
