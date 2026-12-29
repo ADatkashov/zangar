@@ -11,6 +11,13 @@ operator permission model; Control app does not yet hide actions the operator la
 
 Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
 
+## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
+
+Home Services V90 and Beauty V16 drop the 9 foreign keys that cross a future database or shard boundary; application
+checks, `cross_boundary_orphans()`, restore scripts and upgrade tests from seeded V89/V15 are in place. Builds on the
+stage 3 branch. Not deployed. Details: `docs/database/CROSS_SHARD_TRANSACTIONS.md`. Open owner decisions: keep the
+device purge trigger until stage 5; local `city` replica; rule for the 6 specialist/order co-location keys.
+
 ## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,

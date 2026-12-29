@@ -110,6 +110,13 @@ public final class PushWorker {
                     r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)))
                 .optional().orElse(null);
         String status = "suppressed";
+        // device_id has no foreign key (ADR-024): a delivery queued while its device was being removed is deleted.
+        if (recipient == null && db.sql("""
+                DELETE FROM notification_outbox o WHERE o.id=:id
+                  AND NOT EXISTS (SELECT 1 FROM notification_device d WHERE d.id=o.device_id)
+                """).param("id", claim.id).update() == 1) {
+            return true;
+        }
         if (recipient != null) {
             var data = new HashMap<String, String>();
             data.put("app", recipient.app);
