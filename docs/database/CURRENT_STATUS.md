@@ -32,10 +32,12 @@ PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстанов�
 [CITY_MOVE_RUNBOOK.md](CITY_MOVE_RUNBOOK.md).
 
 Маршрутизация запросов между шардами: только Beauty, локально, два независимых PostgreSQL 17, перенос и возврат
-через HTTP API (`ShardRoutingApiTest`). Home Services обслуживает один шард, поэтому боевой перенос его городов
-невозможен. Подробности: [SHARD_ROUTING.md](SHARD_ROUTING.md).
+через HTTP API (`ShardRoutingApiTest`). Home Services — ниже. Подробности: [SHARD_ROUTING.md](SHARD_ROUTING.md).
 
 Home Services на двух шардах (V93): локально, только владение данными и копии (`ReadCopyTest`, два инстанса на двух
-PostgreSQL 17). Маршрутизации запросов внутри инстанса нет.
+PostgreSQL 17).
+
+Маршрутизация Home Services одним инстансом (V94): локально, `ShardedApiTest` на двух PostgreSQL 17. Вебхуки платежей
+и часть отчётов панели управления при нескольких шардах отключены, поэтому боевой перенос не разрешён.
 
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.

@@ -1,17 +1,23 @@
 # Next task
 
+## Database platform: Home Services request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
+(`routing/endpoints.txt`, unclassified fails closed), merged lists, stale moved rows hidden by RLS (V94), jobs and
+realtime per shard, account deletion across shards. `ShardedApiTest` passes on two PostgreSQL 17; home-services 562
+tests, 0 failed, 1 skipped. Not routed (503 with several shards): payment webhooks and the Control analytics, clients,
+reconciliation and export endpoints. Open: retained source copies keep a deleted user's city rows; limits of routed
+endpoints are listed in `docs/database/SHARD_ROUTING.md`. A real Home city move still needs these closed and an owner
+decision. Next: route the refused endpoints (payment webhooks first).
+
 ## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
 
 Home V93: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
 `ReadCopySync` and refuse writes to them (503). A city whose companies share specialists with another city cannot move.
-Account deletion does not run while a second shard is registered. `ReadCopyTest` (two instances, two PostgreSQL 17,
+`ReadCopyTest` (two instances, two PostgreSQL 17,
 HTTP) passes. Behaviour, enable order and limits: `docs/database/SHARD_ROUTING.md`.
 
-Not done: routing of Home requests inside one instance (each instance is pinned to one shard; nothing directs a user
-to the right one), merged lists and control views across shards, partners with specialists in several cities, realtime
-across shards, account deletion across shards, forwarding company/person writes from a secondary to the primary,
-replication lag metrics. Why: about 500 endpoints and 490 transactional methods assume one database. A real move of a
-Home city stays blocked until this is built.
+Request routing and account deletion across shards were added later (section above).
 
 ## Database platform: request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
 
