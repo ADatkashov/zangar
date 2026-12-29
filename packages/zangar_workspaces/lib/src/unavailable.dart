@@ -3,31 +3,31 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
 
-class WorkspaceUnavailable extends StatelessWidget {
-  const WorkspaceUnavailable({super.key, required this.onRetry, required this.onSignOut});
+/// Shown above the default workspace when the account is not in it and another direction could not be checked:
+/// the open direction keeps working, the check can be repeated.
+class WorkspaceUncheckedBanner extends StatelessWidget {
+  const WorkspaceUncheckedBanner({super.key, required this.onRetry});
   final VoidCallback onRetry;
-  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final s = WorkspaceStrings.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(ZSpace.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 48),
-                const SizedBox(height: ZSpace.md),
-                Text(s.unavailable, key: const Key('workspace-unavailable'), textAlign: TextAlign.center),
-                const SizedBox(height: ZSpace.md),
-                FilledButton(key: const Key('workspace-retry'), onPressed: onRetry, child: Text(s.retry)),
-                TextButton(key: const Key('workspace-sign-out'), onPressed: onSignOut, child: Text(s.signOut)),
-              ],
+    final z = ZangarColors.of(context);
+    return Material(
+      color: z.primaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.xs, ZSpace.xs),
+          child: Row(children: [
+            const Icon(Icons.cloud_off_outlined, size: 20),
+            const SizedBox(width: ZSpace.sm),
+            Expanded(
+              child: Text(s.unavailable,
+                  key: const Key('workspace-unavailable'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.ink)),
             ),
-          ),
+            TextButton(key: const Key('workspace-retry'), onPressed: onRetry, child: Text(s.retry)),
+          ]),
         ),
       ),
     );
