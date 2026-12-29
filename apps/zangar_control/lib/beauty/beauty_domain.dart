@@ -41,9 +41,6 @@ class BeautyDomain extends ControlDomain {
         ControlSection.business,
       ];
 
-  @override
-  Widget surface(Widget child) => BeautyTheme(child: child);
-
   bool can(String permission) => me?.permissions.contains(permission) ?? false;
 
   /// Hidden without a Beauty role and when this build or BFF has no Beauty service (404). Any other failure keeps the

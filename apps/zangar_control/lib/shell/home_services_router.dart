@@ -53,6 +53,22 @@ class HomeServicesRouter {
       onDisputes: () => openDisputes(0),
       onSupport: () => openDisputes(1),
       onOrders: () => go(ControlSection.orders),
+      quick: [
+        for (final section in const [
+          ControlSection.reviews,
+          ControlSection.business,
+          ControlSection.specialists,
+          ControlSection.catalog,
+          ControlSection.disputesSupport,
+          ControlSection.admins,
+        ])
+          if (section.isVisible(
+            hasOrders: shell.orders != null,
+            hasCatalog: shell.catalog != null,
+            showAdmins: shell.access?.showAdmins ?? true,
+          ))
+            (id: section.name, label: s[section.labelKey], icon: section.icon, onTap: () => go(section)),
+      ],
     ),
     ControlSection.clients => ClientsScreen(
       key: const Key('section-clients'),

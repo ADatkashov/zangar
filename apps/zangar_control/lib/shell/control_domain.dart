@@ -14,9 +14,6 @@ abstract class ControlDomain extends ChangeNotifier {
   String get nameKey;
   IconData get icon;
 
-  /// The direction's surface around the header, the switch and the pages.
-  Widget surface(Widget child) => child;
-
   /// Bottom bar of the phone layout, in order; uncovered ones are skipped.
   List<ControlSection> get primaryMobile => ControlSection.primaryMobile;
 

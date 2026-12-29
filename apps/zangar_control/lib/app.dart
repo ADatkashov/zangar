@@ -24,6 +24,7 @@ import 'reviews/reviews_api.dart';
 import 'partners/partners_api.dart';
 import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
+import 'ui/control_theme.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
 import 'shell/control_domain.dart';
@@ -186,8 +187,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       navigatorObservers: [_tracker],
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: controlTheme(zangarLightTheme()),
+      darkTheme: controlTheme(zangarDarkTheme()),
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;

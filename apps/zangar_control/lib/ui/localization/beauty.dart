@@ -146,6 +146,10 @@ const beautyRu = <String, String>{
   'beautyHeroNote': 'Управление направлением',
   'beautyHeroActive': 'активных',
   'beautyQuickActions': 'Быстрые действия',
+  'dashHeroNote': 'Управление направлением',
+  'dashHeroSubtitle': 'Операционная панель',
+  'dashHeroActive': 'открытых',
+  'dashQuickActions': 'Быстрые действия',
 };
 
 const beautyKk = <String, String>{
@@ -296,6 +300,10 @@ const beautyKk = <String, String>{
   'beautyHeroNote': 'Бағытты басқару',
   'beautyHeroActive': 'белсенді',
   'beautyQuickActions': 'Жылдам әрекеттер',
+  'dashHeroNote': 'Бағытты басқару',
+  'dashHeroSubtitle': 'Операциялық панель',
+  'dashHeroActive': 'ашық',
+  'dashQuickActions': 'Жылдам әрекеттер',
 };
 
 const beautyEn = <String, String>{
@@ -446,4 +454,8 @@ const beautyEn = <String, String>{
   'beautyHeroNote': 'Direction management',
   'beautyHeroActive': 'active',
   'beautyQuickActions': 'Quick actions',
+  'dashHeroNote': 'Direction management',
+  'dashHeroSubtitle': 'Operations panel',
+  'dashHeroActive': 'open',
+  'dashQuickActions': 'Quick actions',
 };

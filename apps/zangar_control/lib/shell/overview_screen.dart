@@ -11,6 +11,8 @@ import '../realtime/live.dart';
 import '../support/support_api.dart';
 import '../ui/access_denied_screen.dart';
 import '../ui/strings.dart';
+import '../ui/v2_blocks.dart';
+import 'overview_hero.dart';
 import 'overview_stats.dart';
 import 'overview_data.dart';
 import '../events/events_api.dart';
@@ -35,6 +37,7 @@ class OverviewScreen extends StatefulWidget {
     required this.onDisputes,
     required this.onSupport,
     this.onOrders,
+    this.quick = const [],
   });
 
   final DisputesApi disputes;
@@ -45,6 +48,7 @@ class OverviewScreen extends StatefulWidget {
   final VoidCallback onDisputes;
   final VoidCallback onSupport;
   final VoidCallback? onOrders;
+  final List<QuickAction> quick;
 
   @override
   State<OverviewScreen> createState() => _OverviewScreenState();
@@ -208,6 +212,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
       key: const Key('overview-scroll'),
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
+        FutureBuilder<List<ControlOrder>?>(
+          future: _data.orders,
+          builder: (context, snapshot) => HomeHero(orders: snapshot.data, onOrders: widget.onOrders),
+        ),
+        const SizedBox(height: ZSpace.md),
         if (!desktop)
           // Chips get the full width (they scroll); the range and refresh sit on their own line so they never overlap.
           Column(
@@ -286,6 +295,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
         ),
         const SizedBox(height: ZSpace.md),
         if (desktop) ...charts,
+        if (widget.quick.isNotEmpty) ...[
+          QuickActions(title: s['dashQuickActions'], keyPrefix: 'overview-quick-', actions: widget.quick),
+          const SizedBox(height: ZSpace.md),
+        ],
         Text(s['dashQueues'], style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: ZSpace.sm),
         LayoutBuilder(

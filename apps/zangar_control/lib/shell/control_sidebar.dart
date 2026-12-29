@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/control_palette.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
 
@@ -118,7 +117,7 @@ class ControlSidebar extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: selected == d
-                                ? controlViolet
+                                ? Colors.white.withValues(alpha: 0.15)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),

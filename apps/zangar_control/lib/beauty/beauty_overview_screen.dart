@@ -7,6 +7,7 @@ import '../ui/amount_format.dart';
 import '../ui/control_palette.dart';
 import '../ui/section_layout.dart';
 import '../ui/strings.dart';
+import '../ui/v2_blocks.dart';
 import 'beauty_appointment_screen.dart';
 import 'beauty_appointments_screen.dart';
 import 'beauty_kit.dart';
@@ -58,11 +59,34 @@ class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
     final s = Strings.of(context);
     final active = _activeStatuses.fold(0, (n, status) => n + (data.byStatus[status] ?? 0));
     final attention = _Attention(data: data, waiting: waiting, api: widget.api, go: widget.go, orders: widget.canReadOrders);
-    final actions = _QuickActions(go: widget.go, orders: widget.canReadOrders, admins: widget.canSeeAdmins);
+    final actions = QuickActions(
+      title: s['beautyQuickActions'],
+      keyPrefix: 'beauty-quick-',
+      actions: [
+        for (final (id, label, icon, section, shown) in [
+          ('reviews', 'tabReviews', Icons.visibility_outlined, ControlSection.reviews, widget.canReadOrders),
+          ('salons', 'beautySalons', Icons.storefront_outlined, ControlSection.business, widget.canReadOrders),
+          ('catalog', 'beautyNavCatalog', Icons.grid_view_outlined, ControlSection.catalog, true),
+          ('admins', 'beautyNavAdmins', Icons.verified_user_outlined, ControlSection.admins, widget.canSeeAdmins),
+        ])
+          if (shown) (id: id, label: s[label], icon: icon, onTap: () => widget.go(section)),
+      ],
+    );
     return ListView(
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
-        _Hero(active: active, onAppointments: widget.canReadOrders ? () => widget.go(ControlSection.orders) : null),
+        DirectionHero(
+          key: const Key('beauty-hero'),
+          note: s['beautyHeroNote'],
+          title: s['domainBeauty'],
+          subtitle: s['beautyOverviewNote'],
+          icon: Icons.content_cut,
+          colors: controlBeautyHero,
+          count: '${groupAmount(active)} ${s['beautyHeroActive']}',
+          actionKey: const Key('beauty-hero-appointments'),
+          actionLabel: s['beautyNavAppointments'],
+          onAction: widget.canReadOrders ? () => widget.go(ControlSection.orders) : null,
+        ),
         const SizedBox(height: ZSpace.md),
         Wrap(
           spacing: ZSpace.sm,
@@ -101,59 +125,6 @@ class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
             ],
           ),
       ],
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.active, this.onAppointments});
-  final int active;
-  final VoidCallback? onAppointments;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    return Container(
-      key: const Key('beauty-hero'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: controlBeautyHero, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(ZSpace.radiusLarge),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(child: Text(s['beautyHeroNote'], style: t.bodySmall?.copyWith(color: Colors.white70))),
-              const Icon(Icons.content_cut, color: Colors.white),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Text(s['domainBeauty'], style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-          Text(s['beautyOverviewNote'], style: t.bodySmall?.copyWith(color: Colors.white70)),
-          const SizedBox(height: ZSpace.md),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: ZSpace.md,
-            runSpacing: ZSpace.sm,
-            children: [
-              Text('${groupAmount(active)} ${s['beautyHeroActive']}',
-                  style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-              if (onAppointments != null)
-                FilledButton(
-                  key: const Key('beauty-hero-appointments'),
-                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: controlBeautyHero.first),
-                  onPressed: onAppointments,
-                  child: Text('${s['beautyNavAppointments']} →'),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -264,50 +235,6 @@ class _Attention extends StatelessWidget {
               ),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.go, required this.orders, required this.admins});
-  final ValueChanged<ControlSection> go;
-  final bool orders;
-  final bool admins;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final actions = [
-      if (orders) ('reviews', 'tabReviews', Icons.visibility_outlined, ControlSection.reviews),
-      if (orders) ('salons', 'beautySalons', Icons.storefront_outlined, ControlSection.business),
-      ('catalog', 'beautyNavCatalog', Icons.grid_view_outlined, ControlSection.catalog),
-      if (admins) ('admins', 'beautyNavAdmins', Icons.verified_user_outlined, ControlSection.admins),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _heading(context, s['beautyQuickActions']),
-        _Metrics(children: [
-          for (final (id, label, icon, section) in actions)
-            InkWell(
-              key: Key('beauty-quick-$id'),
-              borderRadius: BorderRadius.circular(ZSpace.radiusLarge),
-              onTap: () => go(section),
-              child: Container(
-                padding: const EdgeInsets.all(ZSpace.md),
-                decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radiusLarge)),
-                child: Column(
-                  children: [
-                    Icon(icon, color: z.onPrimaryContainer),
-                    const SizedBox(height: ZSpace.xs),
-                    Text(s[label], textAlign: TextAlign.center, maxLines: 2, style: Theme.of(context).textTheme.bodySmall),
-                  ],
-                ),
-              ),
-            ),
-        ]),
       ],
     );
   }

@@ -52,6 +52,16 @@ Future<FakeApi> shell(WidgetTester t, {Size size = const Size(400, 800), double 
   return api;
 }
 
+/// The dashboard list is lazy: blocks below the direction card are built once scrolled to.
+Future<void> reveal(WidgetTester t, String key) async {
+  await t.scrollUntilVisible(
+    find.byKey(Key(key)),
+    200,
+    scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
+  );
+  await t.pumpAndSettle();
+}
+
 Future<void> tab(WidgetTester t, String key) async {
   // Compact layout keeps four primary destinations in the bottom bar; the rest
   // live in the drawer behind tab-more (and may need scrolling into view).
@@ -76,6 +86,7 @@ void main() {
     var out = 0;
     await shell(t, onSignOut: () => out++);
     final disputes = find.byKey(const Key('overview-disputes'));
+    await reveal(t, 'overview-disputes');
     expect(find.descendant(of: disputes, matching: find.text('1')), findsOneWidget);
     await t.tap(disputes);
     await t.pumpAndSettle();
@@ -103,11 +114,18 @@ void main() {
     await shell(t, disputes: api);
     final disputes = find.byKey(const Key('overview-disputes'));
     final support = find.byKey(const Key('overview-support'));
+    await reveal(t, 'overview-support');
     expect(find.descendant(of: disputes, matching: find.text('≥200')), findsOneWidget);
     api.listError = StateError('offline');
 
+    await t.scrollUntilVisible(
+      find.byKey(const Key('overview-refresh')),
+      -200,
+      scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
+    );
     await t.tap(find.byKey(const Key('overview-refresh')));
     await t.pumpAndSettle();
+    await reveal(t, 'overview-support');
     expect(find.descendant(of: disputes, matching: find.text('Не удалось загрузить')), findsOneWidget);
     expect(find.descendant(of: support, matching: find.text('0')), findsOneWidget);
   });
@@ -217,13 +235,7 @@ void main() {
     await shell(t, size: const Size(1440, 900), withCatalog: true, withOrders: true);
     expect(find.byKey(const Key('dash-dynamics')), findsOneWidget);
     expect(find.byKey(const Key('dash-statuses')), findsOneWidget);
-    expect(find.byKey(const Key('dash-latest')), findsOneWidget);
-    await t.scrollUntilVisible(
-      find.byKey(const Key('dash-latest')),
-      200,
-      scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
-    );
-    await t.pumpAndSettle();
+    await reveal(t, 'dash-latest');
     expect(find.text('Все заказы'), findsOneWidget);
     await t.tap(find.byKey(const Key('period-month')));
     await t.pumpAndSettle();

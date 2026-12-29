@@ -251,8 +251,6 @@ class _ControlShellState extends State<ControlShell> {
         },
       );
 
-  Widget _surface(Widget child) => _domain?.surface(child) ?? child;
-
   Widget _layout(BuildContext context, List<ControlDomain> domains) {
     final s = Strings.of(context);
     return LayoutBuilder(
@@ -272,7 +270,7 @@ class _ControlShellState extends State<ControlShell> {
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(
-                  child: _surface(Column(
+                  child: Column(
                     children: [
                       _header(s, showAdminChip: true),
                       if (domains.isNotEmpty)
@@ -288,7 +286,7 @@ class _ControlShellState extends State<ControlShell> {
                         ),
                       Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => _body(s, ControlSection.values[i]))),
                     ],
-                  )),
+                  ),
                 ),
               ],
             ),
@@ -296,7 +294,7 @@ class _ControlShellState extends State<ControlShell> {
         }
         final primary = (_domain?.primaryMobile ?? ControlSection.primaryMobile).where(_isVisible).toList();
         final primaryIndex = primary.indexOf(_section);
-        return _surface(Scaffold(
+        return Scaffold(
           key: _compactScaffoldKey,
           appBar: AppBar(
             title: Text(_title(s)),
@@ -354,7 +352,7 @@ class _ControlShellState extends State<ControlShell> {
               ),
             ],
           ),
-        ));
+        );
       },
     );
   }
