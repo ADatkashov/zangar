@@ -103,6 +103,8 @@ void main() {
         lang: 'en',
         dark: true,
       );
+      await t.tap(find.byKey(const Key('sup-filters-toggle')));
+      await t.pumpAndSettle();
       expect(find.text('All categories'), findsOneWidget);
       expect(find.byKey(const Key('support-sla-note')), findsOneWidget);
       expect(find.textContaining('not tracked yet'), findsOneWidget);
