@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlDisputeThreadController {
+    private static final String DISPUTES_RESOLVE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final ControlDisputeThreadService disputes;
 
     ControlDisputeThreadController(ControlDisputeThreadService disputes) {
@@ -26,23 +29,23 @@ class ControlDisputeThreadController {
     }
 
     @GetMapping("/control/disputes")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlDisputeView> controlDisputes() { return disputes.controlDisputes(); }
 
     @PostMapping("/control/disputes/{id}/resolve")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     DisputeView resolveDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ResolveDispute body) {
         return disputes.resolveDispute(jwt.getSubject(), id, body);
     }
 
     @GetMapping("/control/disputes/{id}/messages")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ThreadMessageView> controlDisputeMessages(@PathVariable UUID id) {
         return disputes.controlDisputeMessages(id);
     }
 
     @PostMapping("/control/disputes/{id}/messages")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     ResponseEntity<ThreadMessageView> controlPostDisputeMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                                                 @Valid @RequestBody ThreadMessageInput body) {
         var r = disputes.postDisputeMessage(jwt.getSubject(), id, body);
@@ -50,7 +53,7 @@ class ControlDisputeThreadController {
     }
 
     @GetMapping("/control/disputes/{id}/photos/{photoId}/view")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     PhotoViewUrl controlDisputePhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) {
         return disputes.controlDisputePhotoUrl(id, photoId);
     }

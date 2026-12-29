@@ -60,10 +60,12 @@ class CuratedTest(unittest.TestCase):
         kc = types.SimpleNamespace(REALM="zangar-dev", tokens=lambda client, user: asked.append((client, user)) or {"access_token": "t"})
         demo = FakeDemo()
         demo.kc = kc
+        kc.sms_code = previous = lambda _phone: "other"
         fixtures = types.SimpleNamespace(OPERATOR="operator", CONTROL_PHONE="+2", account_by_name=lambda _n: {"id": "1"},
                                          render_var=lambda name: "+1,+2" if name.endswith("NUMBERS") else "000000")
         self.assertEqual("t", curated.operator_token(demo, fixtures))
         self.assertEqual([("zangar-control", {"username": "operator", "phone": "+2"})], asked)
+        self.assertIs(previous, kc.sms_code)   # later sign-ins of the same run keep their SMS source
         kc.REALM = "zangar-prod"
         with self.assertRaises(AssertionError):
             curated.operator_token(demo, fixtures)

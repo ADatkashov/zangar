@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class MarketingCenterController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final MarketingDashboardService dashboard;
     private final MarketingListingService listing;
     private final MarketingFlags flags;
@@ -30,14 +32,14 @@ class MarketingCenterController {
     }
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Dashboard dashboard(@RequestParam(required = false) OffsetDateTime from,
                                                   @RequestParam(required = false) OffsetDateTime to) {
         return dashboard.dashboard(from, to);
     }
 
     @GetMapping("/promos/page")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Page<PromoRow> promos(
             @RequestParam(required = false) String status, @RequestParam(required = false) String kind, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,
@@ -48,7 +50,7 @@ class MarketingCenterController {
     }
 
     @GetMapping("/campaigns/page")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     CampaignPage campaigns(
             @RequestParam(required = false) String status, @RequestParam(required = false) String channel,
             @RequestParam(required = false) String objective, @RequestParam(required = false) String q,
@@ -60,7 +62,7 @@ class MarketingCenterController {
     }
 
     @GetMapping("/mailings")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     MailingPage mailings(
             @RequestParam(required = false) String channel, @RequestParam(required = false) String status, @RequestParam(required = false) String q,
             @RequestParam(required = false) OffsetDateTime from,

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/home")
 class ControlHomeController {
-    private static final String READ = "hasAuthority('ROLE_control')";
+    private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
     private static final String WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
 
     private final HomeLayoutService layouts;

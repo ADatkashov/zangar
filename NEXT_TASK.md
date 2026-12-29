@@ -1,5 +1,16 @@
 # Next task
 
+## Control operator permissions (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
+
+Home Services Control operations now check the operator permission of ADR-016 (new `PARTNERS_MANAGE`, super_admin only),
+pinned by `ControlPermissionMatrixTest`. DEV scripts that call Control use the granted fixture operator; on a fresh DEV run
+device fixtures (creates the account), then the operator grant. Not deployed; the DEV scripts have not been run against DEV.
+Before deploying to any environment, make sure each real operator has a `control_operator` row or is a bootstrap super admin.
+Open: owner decision on which roles besides super_admin get partner onboarding; feature-flags Control endpoints have no
+operator permission model; Control app does not yet hide actions the operator lacks.
+
+Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
+
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
 Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.

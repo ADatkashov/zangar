@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 class AdminGeoController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final CityAdminService cities;
 
     AdminGeoController(CityAdminService cities) {
@@ -26,13 +29,13 @@ class AdminGeoController {
     }
 
     @GetMapping("/control/cities")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<CityAdminView> cities() {
         return cities.cities();
     }
 
     @PutMapping("/control/cities/{slug}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     CityAdminView update(@AuthenticationPrincipal Jwt actor, @PathVariable String slug, @Valid @RequestBody CityInput in) {
         return cities.update(actor, slug, in);
     }

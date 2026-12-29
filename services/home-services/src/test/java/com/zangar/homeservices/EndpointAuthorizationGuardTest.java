@@ -38,7 +38,9 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             "/api/v1/services", "/api/v1/services/{id}", "/api/v1/categories", "/api/v1/verticals",
             "/api/v1/me/catalog/services/{id}/reviews", "/api/v1/me/catalog/masters/{id}/reviews");
     // ADR-016: Control endpoints may narrow the realm role with an operator permission (default deny, evaluated server-side).
-    private static final Pattern CONTROL_PERMISSION = Pattern.compile("^hasAuthority\\('ROLE_control'\\) and @operators\\.can\\(authentication, '[A-Z_]+'\\)$");
+    private static final String CAN = "@operators\\.can\\(authentication, '[A-Z_]+'\\)";
+    private static final Pattern CONTROL_PERMISSION = Pattern.compile(
+            "^hasAuthority\\('ROLE_control'\\) and (" + CAN + "|\\(" + CAN + " or " + CAN + "\\))$");
     private static final Pattern AUTHORITY = Pattern.compile("^hasAuthority\\('([A-Za-z_]+)'\\)$");
     // Multi-role reads (e.g. ETA for both customer and specialist) are explicit too: every listed role must be known.
     private static final Pattern ANY_AUTHORITY = Pattern.compile("^hasAnyAuthority\\((.+)\\)$");
@@ -100,15 +102,19 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
         assertThat(offenders).as("endpoints without an explicit single role").isEmpty();
     }
 
-    @Test void controlPathsRequireTheControlRole() {
+    @Test void controlPathsRequireTheControlRoleAndAnOperatorPermission() {
         List<String> offenders = new ArrayList<>();
         for (var e : mapping.getHandlerMethods().entrySet()) {
             if (e.getKey().getPathPatternsCondition() == null) continue;
             boolean control = e.getKey().getPathPatternsCondition().getPatternValues().stream().anyMatch(p -> p.startsWith("/api/v1/control/"));
             if (!control) continue;
             PreAuthorize pre = AnnotatedElementUtils.findMergedAnnotation(e.getValue().getMethod(), PreAuthorize.class);
-            if (pre == null || !pre.value().contains("ROLE_control")) offenders.add(e.getValue().getMethod().getName());
+            // /control/me only reports the caller's own permissions.
+            boolean me = e.getKey().getPathPatternsCondition().getPatternValues().stream().allMatch("/api/v1/control/me"::equals);
+            boolean ok = pre != null && (me ? pre.value().equals("hasAuthority('ROLE_control')")
+                    : CONTROL_PERMISSION.matcher(pre.value().strip()).matches());
+            if (!ok) offenders.add(e.getValue().getBeanType().getSimpleName() + "#" + e.getValue().getMethod().getName());
         }
-        assertThat(offenders).as("control endpoints not restricted to ROLE_control").isEmpty();
+        assertThat(offenders).as("control endpoints without an operator permission check").isEmpty();
     }
 }
