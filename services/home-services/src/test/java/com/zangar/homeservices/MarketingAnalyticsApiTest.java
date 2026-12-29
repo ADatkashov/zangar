@@ -40,6 +40,7 @@ class MarketingAnalyticsApiTest extends IntegrationBase {
     }
 
     private Company company(String city) throws Exception {
+        jdbc.sql("INSERT INTO city(slug, name_ru, name_kk, name_en) VALUES (:s, :s, :s, :s) ON CONFLICT DO NOTHING").param("s", city).update();
         String owner = "own-" + BookingApiTest.uid();
         UUID partner = UUID.fromString(body(mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType(JSON)
                 .content("{\"name\":\"A " + owner + "\",\"memberSubject\":\"" + owner + "\"}")).andExpect(status().isCreated())
