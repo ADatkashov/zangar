@@ -50,3 +50,11 @@ Signals worth alerting on: a rise of 5xx; `create` dropping to zero while traffi
 ## The app does not refresh by itself
 
 There is no socket. Apps poll `GET /api/v1/{consumer|partner|pro}/realtime/events?cursor=`. Without a cursor the current position is returned; `reset: true` means re-read every screen. Events younger than `zangar.realtime.settle` (30 s) are delivered repeatedly by design and dropped by id on the client.
+
+## Client name and phone shown to salons
+
+The salon sees the client's name and a masked phone (`+7 *** *** 45 67`) on its own bookings; a specialist sees them on visits assigned to them. Control and other clients never do. The full number is not stored.
+
+The values are read at booking time from the identity provider's UserInfo (`OIDC_USERINFO_URL`, by default derived from the issuer), and only when the app signed in with the scopes `zangar-profile` / `zangar-phone`. An unverified number is ignored. A booking never fails because of this: **fields empty** means missing scopes, an unreachable provider (log `userinfo unavailable` / `userinfo answered N`) or an account without name and verified phone.
+
+Retention: erased `ZANGAR_CLIENT_CONTACT_RETENTION` (P90D) after a finished visit; declined and cancelled visits stop showing it at once. A client erases their own with `DELETE /api/v1/consumer/client-contact`. Account deletion must call the same erasure; Beauty has no account-deletion event yet.

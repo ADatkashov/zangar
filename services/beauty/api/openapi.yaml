@@ -3662,6 +3662,20 @@ paths:
         required: false
         schema:
           type: string
+  /api/v1/consumer/client-contact:
+    delete:
+      operationId: beautyEraseClientContact
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Salons no longer see the name and phone on the caller's bookings
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     bearerAuth:
@@ -4088,7 +4102,25 @@ components:
       - paymentMethod
       - reviewed
       - items
+      - clientName
+      - clientPhoneMasked
+      - clientContactSource
       properties:
+        clientName:
+          type:
+          - string
+          - 'null'
+          description: Salon and assigned specialist only; null for the client and Control
+        clientPhoneMasked:
+          type:
+          - string
+          - 'null'
+          description: Masked, such as +7 *** *** 45 67; the full number is never stored
+        clientContactSource:
+          type:
+          - string
+          - 'null'
+          description: "account: from the client sign-in; salon: typed by the salon, not verified"
         id:
           type: string
           format: uuid

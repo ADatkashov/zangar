@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.clientcontact.domain.ClientContact;
 import java.time.Instant;
 import com.zangar.beauty.appointment.domain.CreateAppointment;
 import com.zangar.beauty.appointment.domain.ServiceContext;
@@ -26,18 +27,21 @@ public class AppointmentWriteRepository {
         this.metrics = metrics;
     }
 
-    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit) {
+    public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                              ClientContact contact) {
         ServiceContext primary = visit.primary();
         jdbc.sql("""
                         INSERT INTO appointment_request (
                             id, service_id, partner_id, specialist_id, consumer_subject,
                             service_title_ru, service_title_kk, service_title_en, partner_name, city,
                             price_type, price_from_tenge, currency, duration_minutes, buffer_minutes,
-                            slot_start, slot_end, status, idempotency_key, request_fingerprint)
+                            slot_start, slot_end, status, idempotency_key, request_fingerprint,
+                            client_name, client_phone_masked, client_contact_source)
                         VALUES (:id, :service, :partner, :specialist, :consumer,
                             :titleRu, :titleKk, :titleEn, :partnerName, :city,
                             :priceType, :price, :currency, :duration, :buffer,
-                            :slot, :slotEnd, 'pending', :key, :fingerprint)
+                            :slot, :slotEnd, 'pending', :key, :fingerprint,
+                            :clientName, :clientPhone, :contactSource)
                         """)
                 .param("id", id)
                 .param("service", primary.id())
@@ -57,6 +61,9 @@ public class AppointmentWriteRepository {
                 .param("slot", request.slotStart().withOffsetSameInstant(ZoneOffset.UTC))
                 .param("slotEnd", request.slotStart().plusMinutes(visit.occupiedMinutes()).withOffsetSameInstant(ZoneOffset.UTC))
                 .param("key", key)
+                .param("clientName", contact.name())
+                .param("clientPhone", contact.phoneMasked())
+                .param("contactSource", contact.source())
                 .param("fingerprint", request.fingerprint())
                 .update();
         insertItems(id, visit);

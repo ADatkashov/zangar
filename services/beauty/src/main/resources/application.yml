@@ -58,6 +58,10 @@ zangar:
     start-early-window: ${ZANGAR_BOOKING_START_EARLY_WINDOW:PT30M}
     pending-ttl: ${ZANGAR_BOOKING_PENDING_TTL:PT0S}
     max-live-per-consumer: ${ZANGAR_BOOKING_MAX_LIVE:10}
+  client-contact:
+    # Empty: <issuer>/protocol/openid-connect/userinfo. Contact of finished visits is erased after the retention.
+    userinfo-url: ${OIDC_USERINFO_URL:}
+    retention: ${ZANGAR_CLIENT_CONTACT_RETENTION:P90D}
   rate-limit:
     # Per instance, per minute; 0 switches a limit off. trusted-proxy-hops: entries of X-Forwarded-For added by
     # our own proxies, counted from the right.

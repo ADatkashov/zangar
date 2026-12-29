@@ -20,6 +20,7 @@ final class AppointmentRows {
             a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, cc.confirmed_at AS completion_confirmed_at,
             a.consumer_cancel_reason, pt.address_text, pt.latitude, pt.longitude,
             pay.status AS payment_status, pay.method AS payment_method,
+            a.client_name, a.client_phone_masked, a.client_contact_source,
             EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed
             """;
 
@@ -32,6 +33,13 @@ final class AppointmentRows {
             """;
 
     static AppointmentView map(ResultSet rs, String language, boolean includeConsumerCancelReason) throws SQLException {
+        return map(rs, language, includeConsumerCancelReason, false);
+    }
+
+    /** {@code includeContact} is for the salon side; a refused or cancelled visit needs no contact any more. */
+    static AppointmentView map(ResultSet rs, String language, boolean includeConsumerCancelReason,
+                               boolean includeContact) throws SQLException {
+        boolean contact = includeContact && !List.of("cancelled", "declined").contains(rs.getString("status"));
         return new AppointmentView(
                 rs.getObject("id", UUID.class),
                 "BK-" + rs.getLong("appointment_number"),
@@ -61,6 +69,9 @@ final class AppointmentRows {
                 rs.getString("payment_status") == null ? "not_selected" : rs.getString("payment_status"),
                 rs.getString("payment_method"),
                 rs.getBoolean("reviewed"),
-                List.of());
+                List.of(),
+                contact ? rs.getString("client_name") : null,
+                contact ? rs.getString("client_phone_masked") : null,
+                contact ? rs.getString("client_contact_source") : null);
     }
 }

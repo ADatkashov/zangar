@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.clientcontact.domain.ClientContact;
 import java.util.List;
 import com.zangar.beauty.appointment.domain.CancellationPolicy;
 import com.zangar.beauty.appointment.domain.SlotQuery;
@@ -58,12 +59,12 @@ public class ClientAppointmentService {
         this.tx = new TransactionTemplate(txManager);
     }
 
-    public AppointmentView create(String consumer, String key, CreateAppointment request) {
+    public AppointmentView create(String consumer, String key, CreateAppointment request, ClientContact contact) {
         if (key == null || !IDEMPOTENCY_KEY.matcher(key).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "idempotency_key_required", "A valid Idempotency-Key header is required");
         }
         try {
-            return tx.execute(status -> createIn(consumer, key, request));
+            return tx.execute(status -> createIn(consumer, key, request, contact));
         } catch (DataIntegrityViolationException e) {
             Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
             if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
@@ -71,7 +72,7 @@ public class ClientAppointmentService {
         }
     }
 
-    private AppointmentView createIn(String consumer, String key, CreateAppointment request) {
+    private AppointmentView createIn(String consumer, String key, CreateAppointment request, ClientContact contact) {
         Optional<AppointmentView> existing = reads.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
 
@@ -85,7 +86,7 @@ public class ClientAppointmentService {
         slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
                 request.slotStart().toInstant(), settings.minLead());
         UUID id = UUID.randomUUID();
-        writes.insertPending(id, consumer, key, request, visit);
+        writes.insertPending(id, consumer, key, request, visit, contact);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);
         return reads.requiredScoped(AppointmentScope.consumer(consumer, id), Languages.DEFAULT, true);
     }

@@ -34,12 +34,17 @@ public record AppointmentView(
         String paymentStatus,
         String paymentMethod,
         boolean reviewed,
-        List<AppointmentItem> items) {
+        List<AppointmentItem> items,
+        /** Only the salon and the assigned specialist receive the three contact fields; otherwise null. */
+        String clientName,
+        String clientPhoneMasked,
+        String clientContactSource) {
 
     public AppointmentView withItems(List<AppointmentItem> added) {
         return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
                 specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
-                addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added);
+                addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
+                clientName, clientPhoneMasked, clientContactSource);
     }
 }

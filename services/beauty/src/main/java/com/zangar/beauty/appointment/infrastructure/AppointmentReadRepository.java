@@ -28,7 +28,7 @@ public class AppointmentReadRepository {
     private Optional<AppointmentView> findScoped(AppointmentScope scope, String language, boolean includeReason) {
         var statement = jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM + "WHERE " + scope.where());
         for (var e : scope.params().entrySet()) statement = statement.param(e.getKey(), e.getValue());
-        return items.attach(statement.query((rs, i) -> AppointmentRows.map(rs, language, includeReason)).optional(), language);
+        return items.attach(statement.query((rs, i) -> AppointmentRows.map(rs, language, includeReason, scope.salonSide())).optional(), language);
     }
 
     public AppointmentView requiredScoped(AppointmentScope scope, String language, boolean includeReason) {
@@ -63,21 +63,22 @@ public class AppointmentReadRepository {
 
     /** Newest first, unless a start date asks for the visits that follow it. */
     public ListSlice<AppointmentView> consumerAppointments(String consumer, String language, String status, ListWindow window) {
-        return slice("a.consumer_subject = :owner", consumer, status, window, language, true, false);
+        return slice("a.consumer_subject = :owner", consumer, status, window, language, true, false, false);
     }
 
     /** Ascending by time; without a start date the newest page is selected, never the oldest. */
     public ListSlice<AppointmentView> partnerAppointments(UUID partnerId, String status, ListWindow window) {
-        return slice("a.partner_id = :owner", partnerId, status, window, Languages.DEFAULT, false, true);
+        return slice("a.partner_id = :owner", partnerId, status, window, Languages.DEFAULT, false, true, true);
     }
 
     public ListSlice<AppointmentView> proAppointments(UUID specialistId, String status, ListWindow window) {
         return slice("a.specialist_id = :owner AND a.status IN ('assigned','accepted','in_progress','completed','no_show')",
-                specialistId, status, window, Languages.DEFAULT, false, true);
+                specialistId, status, window, Languages.DEFAULT, false, true, true);
     }
 
     private ListSlice<AppointmentView> slice(String owner, Object ownerId, String status, ListWindow window,
-                                             String language, boolean includeReason, boolean ascendingResult) {
+                                             String language, boolean includeReason, boolean ascendingResult,
+                                             boolean salonSide) {
         String order = window.forward() ? "a.slot_start, a.id" : "a.slot_start DESC, a.id";
         List<AppointmentView> rows = new ArrayList<>(jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM
                         + "WHERE " + owner + " " + WINDOW + "ORDER BY " + order + " LIMIT :limit OFFSET :offset")
@@ -87,7 +88,7 @@ public class AppointmentReadRepository {
                 .param("to", window.to())
                 .param("limit", window.size() + 1)
                 .param("offset", window.offset())
-                .query((rs, i) -> AppointmentRows.map(rs, language, includeReason))
+                .query((rs, i) -> AppointmentRows.map(rs, language, includeReason, salonSide))
                 .list());
         boolean hasNext = rows.size() > window.size();
         if (hasNext) rows.removeLast();

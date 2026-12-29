@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.client;
 
+import com.zangar.beauty.clientcontact.application.ClientDirectory;
 import com.zangar.beauty.appointment.application.RescheduleSlotsService;
 import com.zangar.beauty.appointment.domain.CancellationPolicy;
 import com.zangar.beauty.appointment.domain.SlotView;
@@ -37,12 +38,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class ClientAppointmentController {
+    private final ClientDirectory directory;
     private final ClientAppointmentService appointments;
     private final AppointmentReviewService reviews;
     private final RescheduleSlotsService rescheduling;
 
     public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews,
-                                       RescheduleSlotsService rescheduling) {
+                                       RescheduleSlotsService rescheduling, ClientDirectory directory) {
+        this.directory = directory;
         this.rescheduling = rescheduling;
         this.appointments = appointments;
         this.reviews = reviews;
@@ -71,8 +74,9 @@ public class ClientAppointmentController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CreateRequest body) {
-        var created = appointments.create(jwt.getSubject(), key,
-                CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart()));
+        var request = CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart());
+        // Read before the booking transaction: an identity call must not hold the salon lock.
+        var created = appointments.create(jwt.getSubject(), key, request, directory.contactOf(jwt));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
