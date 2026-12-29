@@ -313,6 +313,19 @@ public final class DomainRouting implements AutoCloseable {
         verified.add(shard.jdbcUrl());
     }
 
+    /**
+     * Tells the database that a routing service reads it, so that it hides the rows of cities it does not serve
+     * (merged lists would show them twice, and stale). A session setting: it holds for the pooled connection.
+     */
+    private static void markRouted(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('zr.routed', 'on', false)")) {
+            statement.execute();
+        }
+        if (!connection.getAutoCommit()) {
+            connection.commit();
+        }
+    }
+
     /** Pool failures surface as {@link SQLException}, so callers treat them like any other database outage. */
     private final class ShardDataSource extends AbstractDataSource {
         private final Supplier<RegistrySnapshot.PhysicalShard> target;
@@ -330,6 +343,9 @@ public final class DomainRouting implements AutoCloseable {
                 RegistrySnapshot.PhysicalShard shard = target.get();
                 connection = from.get().connection(shard);
                 verifyIdentity(connection, shard);
+                if (primaryShard != null) {
+                    markRouted(connection);
+                }
                 return connection;
             } catch (RoutingException e) {
                 throw unavailable(e);

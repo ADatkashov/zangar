@@ -33,10 +33,12 @@ public class ReadCopySync {
     private final ObjectProvider<DomainRouting> routing;
     private final JdbcTemplate primary;
     private final TransactionTemplate transaction;
+    private final Shards shards;
 
     private record Change(long id, String table, String key, String row) { }
 
-    ReadCopySync(ObjectProvider<DomainRouting> routing, ObjectProvider<DataSource> dataSource) {
+    ReadCopySync(ObjectProvider<DomainRouting> routing, ObjectProvider<DataSource> dataSource, Shards shards) {
+        this.shards = shards;
         this.routing = routing;
         DataSource source = dataSource.getIfAvailable();
         this.primary = source == null ? null : new JdbcTemplate(source);
@@ -60,6 +62,10 @@ public class ReadCopySync {
 
     /** One batch to one peer; the number of changes sent. */
     public int send(String peer) {
+        return shards.onPrimary(() -> sendFromPrimary(peer));
+    }
+
+    private int sendFromPrimary(String peer) {
         DataSource other = routing.getObject().peerDataSource(peer);
         JdbcTemplate target = new JdbcTemplate(other);
         TransactionTemplate apply = new TransactionTemplate(new DataSourceTransactionManager(other));

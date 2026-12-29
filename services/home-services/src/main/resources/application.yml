@@ -36,6 +36,7 @@ zangar:
     max-staleness: ${ZANGAR_ROUTING_MAX_STALENESS:PT0S}
     # Shard code of this instance, needed once the snapshot lists a second shard (docs/database/CITY_MOVE_RUNBOOK.md).
     shard: ${ZANGAR_ROUTING_SHARD:}
+    primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
     # How often the shard that registered peers sends them its changes of company data.
     replication: ${ZANGAR_ROUTING_REPLICATION:PT2S}
   partitions:

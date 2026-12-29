@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import com.zangar.homeservices.shared.EveryShard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +62,7 @@ public class PartitionMaintenance {
         }));
     }
 
+    @EveryShard
     @Scheduled(initialDelayString = "${zangar.partitions.initial-delay:PT15S}", fixedDelayString = "${zangar.partitions.interval:PT1H}")
     public void maintain() {
         for (String table : TABLES) {
