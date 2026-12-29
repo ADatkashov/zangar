@@ -1,5 +1,17 @@
 # Next task
 
+## DEV rollout after #1032 (2026-12-29)
+
+`main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
+`sha256:bff9bfc17d12bcc32968d5bdc166058941a01c8a3ef9b549345580f51fb87c61`, Home Services
+`sha256:96ae50e8bb4f625951728e2c7a93ba00f9c603c8fb78c906022d7e5e06c3fec1`.
+Done: Feature Flags DB migrate (run 52577852010) and deploy (run 52578113638); both direction keys read `true` anonymously.
+Neon restore branches: `pre-v20-v22-restore-point-2026-12-29` (Beauty), `pre-v88-v89-restore-point-2026-12-29` (Home
+Services). Not done: Beauty DB migrate (V20-V22) and deploy; Home Services DB migrate (V88, V89) and deploy, in that order,
+as agreed with the database stream (`out_of_order=false`; do not blindly rerun a failed V88).
+Blocker: `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is not set on Home Services DEV, so nobody can change feature flags.
+Client app: PR #1036.
+
 ## Integration package, PR #1032 (2026-12-29)
 
 Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
