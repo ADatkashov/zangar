@@ -1,6 +1,9 @@
 name: iOS Flutter setup
-description: Flutter SDK with pub and Swift Package Manager caches, then pub get for the given apps (checkout first).
+description: Pinned Xcode, Flutter SDK with pub and Swift Package Manager caches, then pub get for the given apps (checkout first).
 inputs:
+  xcode-version:
+    description: An Xcode installed on the runner image (/Applications/Xcode_<version>.app)
+    default: '26.6'
   flutter-version:
     required: true
   app:
@@ -9,6 +12,17 @@ inputs:
 runs:
   using: composite
   steps:
+    - shell: bash
+      env:
+        XCODE_VERSION: ${{ inputs.xcode-version }}
+      run: |
+        xcode="/Applications/Xcode_$XCODE_VERSION.app"
+        if [ ! -d "$xcode" ]; then
+          echo "::error::Xcode $XCODE_VERSION is not on this runner image; installed: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"
+          exit 1
+        fi
+        echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+        DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
     - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
       with:
         flutter-version: ${{ inputs.flutter-version }}

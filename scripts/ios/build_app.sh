@@ -4,8 +4,17 @@
 set -euo pipefail
 app="$1"
 dir="apps/zangar_$app"
-# The next app of the same runner needs the disk space.
-trap 'rm -rf "$dir/build"' EXIT
+finish() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    mkdir -p "shots/$app"
+    { echo "exit $status"; xcodebuild -version; df -h .; xcrun simctl list devices available; } \
+      >"shots/$app/diagnostics.txt" 2>&1 || true
+  fi
+  # The next app of the same runner needs the disk space.
+  rm -rf "$dir/build"
+}
+trap finish EXIT
 defines=(--dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="${ZANGAR_BEAUTY_URL:-}")
 
 (cd "$dir" && flutter build ios --release --no-codesign "${defines[@]}")
