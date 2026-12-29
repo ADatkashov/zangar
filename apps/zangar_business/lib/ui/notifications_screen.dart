@@ -192,7 +192,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
     return Padding(
       padding: const EdgeInsets.only(right: ZSpace.sm),
       child: Material(
-        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.18),
+        color: selected ? theme.colorScheme.primary : theme.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           key: key,
@@ -203,7 +203,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? BizColors.brand : Colors.white, fontWeight: FontWeight.w700)),
+                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onPrimaryContainer, fontWeight: FontWeight.w700)),
                 if (unreadDot && !selected)
                   Positioned(
                     top: -2,
@@ -336,7 +336,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
             key: const Key('notifications-mark-all'),
             tooltip: s['ntfMarkAllRead'],
             onPressed: _feed == null ? null : _markAll,
-            icon: const Icon(Icons.done_all, color: Colors.white),
+            icon: const Icon(Icons.done_all),
           ),
         ],
       ),

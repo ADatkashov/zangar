@@ -100,11 +100,11 @@ ThemeData businessLightTheme() => _businessTheme(
       zangarLightTheme(),
       _businessColors(
         ZangarColors.light,
-        background: const Color(0xFFF7F5FD),
+        background: const Color(0xFFF8F7FC),
         card: const Color(0xFFFFFFFF),
         primary: BizColors.brand,
         onPrimary: const Color(0xFFFFFFFF),
-        primaryContainer: const Color(0xFFF1EAFE),
+        primaryContainer: const Color(0xFFEFEDF9),
         onPrimaryContainer: BizColors.brand,
       ),
     );

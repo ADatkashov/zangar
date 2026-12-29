@@ -178,7 +178,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
               PopupMenuButton<String>(
                 key: const Key('team-menu'),
                 tooltip: s['teamMenu'],
-                icon: const Icon(Icons.more_horiz, color: Colors.white),
+                icon: const Icon(Icons.more_horiz),
                 onSelected: (v) {
                   switch (v) {
                     case 'stats':
