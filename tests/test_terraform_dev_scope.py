@@ -33,6 +33,15 @@ class DeployedBackendsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             scope.deployed_backends(HS_STATE, {"BEAUTY_FREE": "true", "BEAUTY_TAG": "bootstrap"})
 
+    def test_enabling_feature_flags_keeps_the_existing_services(self):
+        got = scope.deployed_backends(BOTH_STATE, {"FLAGS_FREE": "true", "FLAGS_TAG": TAG})
+        self.assertEqual(["home-services", "beauty", "feature-flags"], list(got))
+        self.assertEqual("ghcr.io/adatkashov/zangar-feature-flags", got["feature-flags"]["image_url"])
+
+    def test_a_new_feature_flags_service_needs_a_published_tag(self):
+        with self.assertRaises(ValueError):
+            scope.deployed_backends(BOTH_STATE, {"FLAGS_FREE": "true"})
+
     def test_unknown_service_in_state_fails_closed(self):
         with self.assertRaises(ValueError):
             scope.deployed_backends(['module.render["other"].render_web_service.this'], {})
@@ -57,6 +66,14 @@ class GuardTest(unittest.TestCase):
                      change('module.neon.neon_project.this', "create"),
                      change('module.render["home-services"].render_web_service.this', "create")):
             self.assertEqual(1, len(scope.violations({"resource_changes": [item]}, self.ON)), item)
+
+    def test_creating_feature_flags_resources_is_allowed(self):
+        plan = {"resource_changes": [
+            change('module.render["feature-flags"].render_web_service.this', "create"),
+            change('module.database["feature-flags"].neon_role.migration_owner', "create"),
+            change('module.neon_isolated["feature-flags"].neon_project.this', "create")]}
+        self.assertEqual([], scope.violations(plan, {"FLAGS_FREE": "true"}))
+        self.assertEqual(1, len(scope.violations(plan, {})))
 
     def test_render_creation_needs_its_input(self):
         plan = {"resource_changes": [change('module.render["beauty"].render_web_service.this', "create")]}

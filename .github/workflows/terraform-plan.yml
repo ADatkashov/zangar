@@ -43,6 +43,16 @@ on:
         required: false
         type: string
         default: ""
+      feature_flags_free:
+        description: "dev only: plan the FREE Render service for Feature Flags (applyable; scope-guarded to module.render[\"feature-flags\"]). Off = an existing one is left as it is."
+        required: false
+        type: boolean
+        default: false
+      feature_flags_image_tag:
+        description: "dev only: initial image tag of the Feature Flags service, sha-<commit> from Feature Flags Image (required when creating it)"
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -111,18 +121,20 @@ jobs:
           HS_TAG: ${{ inputs.home_services_image_tag }}
           BEAUTY_FREE: ${{ inputs.environment == 'dev' && inputs.beauty_free }}
           BEAUTY_TAG: ${{ inputs.beauty_image_tag }}
+          FLAGS_FREE: ${{ inputs.environment == 'dev' && inputs.feature_flags_free }}
+          FLAGS_TAG: ${{ inputs.feature_flags_image_tag }}
           HS_CRED: ${{ startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID) || '' }}
           HS_CRED_INVALID: ${{ (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '') != '' && !startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
         run: |
           . "$GITHUB_WORKSPACE/.github/dev.env"
           if [ "${{ inputs.environment }}" = dev ]; then
-            if [ "$HS_FREE" = true ] || [ "$BEAUTY_FREE" = true ]; then
+            if [ "$HS_FREE" = true ] || [ "$BEAUTY_FREE" = true ] || [ "$FLAGS_FREE" = true ]; then
               if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
                 echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
                 exit 1
               fi
               [ -z "$HS_CRED" ] || export TF_VAR_registry_credential_id="$HS_CRED"
-              echo "FREE Render service plan (applyable). Home Services: $HS_FREE, Beauty: $BEAUTY_FREE. Registry credential: ${HS_CRED:+configured}" >> "$GITHUB_STEP_SUMMARY"
+              echo "FREE Render service plan (applyable). Home Services: $HS_FREE, Beauty: $BEAUTY_FREE, Feature Flags: $FLAGS_FREE. Registry credential: ${HS_CRED:+configured}" >> "$GITHUB_STEP_SUMMARY"
             fi
             export TF_VAR_oidc_issuer="$IDENTITY_ISSUER"
             # Services already in the state stay in the plan whatever the inputs say: an input that is off never proposes a destroy.
@@ -159,12 +171,13 @@ jobs:
           rm /tmp/plan-paid.json
           echo "render resources with a non-free plan: $paid; other render resource types: $other"
           test "$paid" = 0 && test "$other" = 0
-      - name: Scope guard (dev) - only Beauty Neon and enabled Render services may be created; nothing existing may change
+      - name: Scope guard (dev) - only Beauty/Feature Flags Neon and enabled Render services may be created; nothing existing may change
         if: inputs.environment == 'dev'
         working-directory: infrastructure/terraform/environments/dev
         env:
           HS_FREE: ${{ inputs.home_services_free }}
           BEAUTY_FREE: ${{ inputs.beauty_free }}
+          FLAGS_FREE: ${{ inputs.feature_flags_free }}
         run: |
           terraform show -json tfplan > /tmp/plan-scope.json
           rc=0; result=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" guard /tmp/plan-scope.json) || rc=$?
