@@ -1,0 +1,100 @@
+name: Migrations
+# Database migration coordination and validation (docs/ci-cd/QUALITY_GATES_DATABASE.md). Throwaway PostgreSQL only:
+# no secrets, no access to any deployed database.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/db/migration/**'
+      - 'services/*/src/main/resources/application*'
+      - 'services/*/src/main/resources/ops/**'
+      - 'services/*/build.gradle'
+      - 'services/*/settings.gradle'
+      - 'services/home-services/ops/bootstrap-role.sql'
+      - 'infrastructure/scripts/beauty-bootstrap-role.sql'
+      - 'infrastructure/database-dr/seed/**'
+      - 'platform/db-routing/build.gradle'
+      - 'platform/db-routing/src/main/java/com/zangar/dbrouting/migration/**'
+      - 'scripts/ci/migrations.py'
+      - '.github/workflows/migrations.yml'
+  pull_request:
+    paths:
+      - '**/db/migration/**'
+      - 'services/*/src/main/resources/application*'
+      - 'services/*/src/main/resources/ops/**'
+      - 'services/*/build.gradle'
+      - 'services/*/settings.gradle'
+      - 'services/home-services/ops/bootstrap-role.sql'
+      - 'infrastructure/scripts/beauty-bootstrap-role.sql'
+      - 'infrastructure/database-dr/seed/**'
+      - 'platform/db-routing/build.gradle'
+      - 'platform/db-routing/src/main/java/com/zangar/dbrouting/migration/**'
+      - 'scripts/ci/migrations.py'
+      - '.github/workflows/migrations.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: migrations-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  coordinate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      databases: ${{ steps.plan.outputs.databases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Names, ordering and immutability against the current base branch
+        env:
+          BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: python scripts/ci/migrations.py check --base "${BASE:-origin/main}"
+      - name: Versions claimed by open pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python scripts/ci/migrations.py collisions --repo "$REPO" ${PR:+--pr "$PR"}
+      - name: Select databases to validate
+        id: plan
+        env:
+          # HEAD^1 of a pull request checkout is the base commit that was merged with the head.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          ALL: ${{ github.event_name == 'workflow_dispatch' && '--all' || '' }}
+        run: echo "databases=$(python scripts/ci/migrations.py plan --base "${BASE:-HEAD}" $ALL)" >> "$GITHUB_OUTPUT"
+
+  validate:
+    needs: coordinate
+    if: needs.coordinate.outputs.databases != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ${{ fromJSON(needs.coordinate.outputs.databases) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Clean install, upgrade from the base schema and shards on PostgreSQL
+        env:
+          DATABASE: ${{ matrix.database }}
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: python scripts/ci/migrations.py validate --database "$DATABASE" --base "${BASE:-}"
