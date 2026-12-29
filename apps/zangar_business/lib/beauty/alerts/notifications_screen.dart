@@ -52,9 +52,9 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
           }
           return BeautyList(children: [
             FilledButton.tonal(key: const Key('read-all'), onPressed: _readAll, child: Text(s['readAll'])),
-            BeautyRows(children: [
+            BizRows(children: [
               for (final item in feed.items)
-                BeautyRow(
+                BizRow(
                   key: Key('notification-${item.id}'),
                   icon: _icons[item.action] ?? Icons.event_note_outlined,
                   title: '${s[_icons.containsKey(item.action) ? 'n_${item.action}' : 'n_other']} · ${item.number}',

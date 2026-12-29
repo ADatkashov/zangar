@@ -133,7 +133,7 @@ class _CalendarTabState extends State<CalendarTab> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(children: [
-            BeautyChip(_viewName(s, _view), ZStatusColors(fg: z.primary, bg: z.primaryContainer)),
+            BizChip(_viewName(s, _view), ZStatusColors(fg: z.primary, bg: z.primaryContainer)),
             Icon(Icons.expand_more, size: 18, color: z.primary),
           ]),
         ),
@@ -147,12 +147,12 @@ class _CalendarTabState extends State<CalendarTab> {
       else
         WeekStrip(from: weekStart(_day), selected: _day, count: count, onSelect: (d) => setState(() => _day = d)),
       if (data.masters.length > 1)
-        BeautyPills(
+        BizPills(
           labels: [s['fAll'], for (final m in data.masters) m.name.split(' ').first],
           selected: data.masters.indexWhere((m) => m.id == _master) + 1,
           onSelected: (i) => setState(() => _master = i == 0 ? null : data.masters[i - 1].id),
         ),
-      if (data.visits.truncated) BeautyNote(s['truncated'], warning: true),
+      if (data.visits.truncated) BizNote(s['truncated'], warning: true),
       SectionTitle('${s['dayBookings']} ${material.formatShortMonthDay(_day)}'),
       if (data.hours.every((h) => h.weekday != _day.weekday)) Text(s['dayOff'], style: t.bodySmall?.copyWith(color: z.muted)),
     ];

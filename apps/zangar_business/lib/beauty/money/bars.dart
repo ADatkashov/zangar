@@ -24,7 +24,7 @@ class PaymentBars extends StatelessWidget {
           Bucket.week => '${from.day}–${to.day}',
           Bucket.month => '${from.month}.${from.year % 100}',
         };
-    return BeautyCard(
+    return BizCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s[switch (size) { Bucket.day => 'byDays', Bucket.week => 'byWeeks', Bucket.month => 'byMonths' }],
             style: t.bodySmall?.copyWith(color: z.muted)),

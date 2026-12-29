@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
-/// Building blocks of Business Design V2. The hero gradients and the card radius have no token in zangar_design yet.
-const beautyRadius = 17.0;
+
+export '../ui/biz_kit.dart';
+
+/// Beauty headers and accents of Business Design V2; shared blocks are in ui/biz_kit.dart. The gradients have no token yet.
 const beautyHeroGradient = LinearGradient(colors: [Color(0xFF6E2E60), Color(0xFF9B4E82), Color(0xFFBC749B)], stops: [0, .7, 1]);
 const beautyAccentLine = Color(0xFFBC6F9C);
 
@@ -75,164 +77,6 @@ class SoftIconButton extends StatelessWidget {
         ),
         icon: badge ?? Icon(icon),
       ),
-    );
-  }
-}
-
-class BeautyCard extends StatelessWidget {
-  const BeautyCard({super.key, required this.child, this.padding = const EdgeInsets.all(13)});
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(beautyRadius), side: BorderSide(color: z.outline.withValues(alpha: .6))),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}
-
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.link, this.onLink});
-  final String title;
-  final String? link;
-  final VoidCallback? onLink;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: ZSpace.sm),
-        child: Row(children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-          if (link != null) TextButton(onPressed: onLink, child: Text('$link ›')),
-        ]),
-      );
-}
-
-/// Label and icon, a large value and a short explanation.
-class Metric extends StatelessWidget {
-  const Metric({super.key, required this.label, required this.value, this.note, this.icon, this.onTap});
-  final String label;
-  final String value;
-  final String? note;
-  final IconData? icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return BeautyCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(label, style: t.bodySmall?.copyWith(color: z.muted))),
-              if (icon != null) Icon(icon, size: 17, color: z.primary),
-            ]),
-            const SizedBox(height: 6),
-            Text(value, style: t.titleLarge?.copyWith(fontSize: 23, fontWeight: FontWeight.w800)),
-            if (note != null) Text(note!, style: t.bodySmall?.copyWith(color: z.muted)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Equal-height cards side by side.
-class MetricRow extends StatelessWidget {
-  const MetricRow(this.tiles, {super.key});
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, tile) in tiles.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: tile)],
-        ]),
-      );
-}
-
-/// Filter chips: the chosen one is filled.
-class BeautyPills extends StatelessWidget {
-  const BeautyPills({super.key, required this.labels, required this.selected, required this.onSelected});
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        for (final (i, label) in labels.indexed)
-          Padding(
-            padding: const EdgeInsets.only(right: ZSpace.sm),
-            child: ChoiceChip(
-              key: Key('pill-$i'),
-              label: Text(label),
-              showCheckmark: false,
-              selected: i == selected,
-              selectedColor: z.primary,
-              backgroundColor: z.card,
-              labelStyle: TextStyle(fontWeight: FontWeight.w600, color: i == selected ? z.onPrimary : z.ink),
-              shape: StadiumBorder(side: BorderSide(color: z.outline)),
-              onSelected: (_) => onSelected(i),
-            ),
-          ),
-      ]),
-    );
-  }
-}
-
-/// Equal segments in a soft bar (periods).
-class BeautySegments extends StatelessWidget {
-  const BeautySegments({super.key, required this.labels, required this.selected, required this.onSelected});
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Container(
-      padding: const EdgeInsets.all(ZSpace.xs),
-      decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radiusLarge)),
-      child: Row(children: [
-        for (final (i, label) in labels.indexed)
-          Expanded(
-            child: Semantics(
-              selected: i == selected,
-              button: true,
-              child: Material(
-                color: i == selected ? z.card : Colors.transparent,
-                borderRadius: BorderRadius.circular(ZSpace.radius),
-                child: InkWell(
-                  key: Key('segment-$i'),
-                  borderRadius: BorderRadius.circular(ZSpace.radius),
-                  onTap: () => onSelected(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
-                    child: Text(label,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700, color: i == selected ? z.primary : z.muted)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
     );
   }
 }

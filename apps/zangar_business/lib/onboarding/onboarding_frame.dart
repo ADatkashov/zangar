@@ -74,7 +74,7 @@ class OnboardingFrame extends StatelessWidget {
 
   bool get _backBesideMark => compact && onBack != null && trailing == null;
 
-  Widget _back() => BackButton(onPressed: onBack, color: const Color(0xFF6419E8));
+  Widget _back() => BackButton(onPressed: onBack, color: BizColors.brand);
 
   /// Refs 02-10: clover mark over the wordmark, pill under it.
   Widget _brand(ThemeData theme) => Center(
@@ -94,7 +94,7 @@ class OnboardingFrame extends StatelessWidget {
         SizedBox(height: compact ? 3 : 5),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFF6419E8),
+            color: BizColors.brand,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Padding(
@@ -119,10 +119,6 @@ class OnboardingFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final colors = dark
-        ? const [Color(0xFF201731), Color(0xFF171023)]
-        : const [Color(0xFFF5EEFF), Color(0xFFFCF8FF)];
     // System Back / gesture mirrors the in-app arrow: steps go back one step, only the first screen may leave the app.
     return PopScope(
       canPop: onBack == null && !swallowBack,
@@ -130,15 +126,7 @@ class OnboardingFrame extends StatelessWidget {
         if (!didPop) onBack?.call();
       },
       child: Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
-        ),
-        child: SafeArea(
+      body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 540),
@@ -197,7 +185,6 @@ class OnboardingFrame extends StatelessWidget {
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -222,58 +209,24 @@ class OnboardingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = secondary
-        ? Theme.of(context).colorScheme.onSecondaryContainer
-        : Colors.white;
-    final enabled = onPressed != null;
+    final content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null && !iconAtEnd) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+        Flexible(child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+        if (icon != null && iconAtEnd) ...[const SizedBox(width: 8), Icon(icon, size: 20)],
+      ],
+    );
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          color: secondary
-              ? Theme.of(context).colorScheme.secondaryContainer
-              : null,
-          gradient: secondary
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: enabled
-                      ? const [Color(0xFF8515EA), Color(0xFF4106D4)]
-                      : const [Color(0xFF66518C), Color(0xFF544475)],
-                ),
-        ),
-        child: TextButton(
-          onPressed: onPressed,
-          style: TextButton.styleFrom(
-            foregroundColor: color,
-            disabledForegroundColor: color.withValues(alpha: .7),
-            minimumSize: const Size.fromHeight(52),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null && !iconAtEnd) ...[
-                Icon(icon, size: 20),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (icon != null && iconAtEnd) ...[
-                const SizedBox(width: 8),
-                Icon(icon, size: 20),
-              ],
-            ],
-          ),
-        ),
-      ),
+      child: secondary
+          ? FilledButton.tonal(onPressed: onPressed, style: style, child: content)
+          : FilledButton(onPressed: onPressed, style: style, child: content),
     );
   }
 }

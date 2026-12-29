@@ -62,12 +62,12 @@ class _BookingsTabState extends State<BookingsTab> {
               decoration: InputDecoration(hintText: s['searchHint'], prefixIcon: const Icon(Icons.search)),
               onChanged: (v) => setState(() => _query = v),
             ),
-            BeautyPills(
+            BizPills(
               labels: [s['fAll'], s['fNew'], s['fActive'], s['fDone'], s['fCancelled']],
               selected: _group.index,
               onSelected: (i) => setState(() => _group = BookingGroup.values[i]),
             ),
-            if (all.truncated) BeautyNote(s['truncated'], warning: true),
+            if (all.truncated) BizNote(s['truncated'], warning: true),
             if (found.isEmpty) SizedBox(height: 280, child: ZEmptyState(title: s['nothingFound'])),
             for (final v in found) BookingRow(api: widget.api, visit: v, reload: reload),
           ]);

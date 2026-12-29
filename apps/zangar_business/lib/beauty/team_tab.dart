@@ -43,7 +43,7 @@ class _TeamTabState extends State<TeamTab> {
     return BeautyPage(
       title: s['navTeam'],
       actions: widget.actions,
-      pills: BeautyPills(
+      pills: BizPills(
         labels: [s['fAll'], s['fAvailable'], s['fInvited']],
         selected: _filter,
         onSelected: (i) => setState(() => _filter = i),
@@ -61,15 +61,15 @@ class _TeamTabState extends State<TeamTab> {
           if (team.isEmpty) return BeautyList(children: [add, SizedBox(height: 300, child: ZEmptyState(title: s['noTeam']))]);
           return BeautyList(children: [
             add,
-            BeautyRows(children: [
+            BizRows(children: [
               for (final m in team)
-                BeautyRow(
+                BizRow(
                   key: Key('specialist-${m.id}'),
                   initial: m.name.characters.first,
                   imageUrl: m.photoUrl,
                   title: m.name,
                   subtitle: [s[m.linked ? 'linked' : 'notLinked'], ?ratings.label(m.id)].join(' · '),
-                  trailing: BeautyChip(s[specialistStatus(m).$1], statusColors(context, specialistStatus(m).$2)),
+                  trailing: BizChip(s[specialistStatus(m).$1], statusColors(context, specialistStatus(m).$2)),
                   onTap: () => _open(m),
                 ),
             ]),

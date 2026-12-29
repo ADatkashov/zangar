@@ -172,7 +172,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
         padding: EdgeInsets.zero,
         children: [
           BizHeader(
-            title: s['team'],
+            title: s['v2Specialists'],
             trailing: [
               PopupMenuButton<String>(
                 key: const Key('team-menu'),

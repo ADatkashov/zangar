@@ -64,7 +64,7 @@ class _BeautyPushSectionState extends State<BeautyPushSection> {
     if (status == PushStatus.disabled || status == PushStatus.idle) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: ZSpace.lg),
-      child: BeautyCard(
+      child: BizCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (status == PushStatus.registered)
             SwitchListTile(

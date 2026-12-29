@@ -77,19 +77,19 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
           final (m, week, truncated, ratings) = data;
           final (status, colors) = specialistStatus(m);
           return BeautyList(children: [
-            BeautyRows(children: [
-              BeautyRow(
+            BizRows(children: [
+              BizRow(
                 initial: m.name.characters.first,
                 imageUrl: m.photoUrl,
                 title: m.name,
                 subtitle: [s[m.linked ? 'linked' : 'notLinked'], ?ratings.label(m.id)].join(' · '),
-                trailing: BeautyChip(s[status], statusColors(context, colors)),
+                trailing: BizChip(s[status], statusColors(context, colors)),
               ),
             ]),
             if (!truncated)
               MetricRow([Metric(value: '${week.bookings}', label: s['weekBookings']), Metric(value: '${week.noShows}', label: s['noShows'])]),
-            BeautyRows(children: [
-              BeautyRow(
+            BizRows(children: [
+              BizRow(
                 key: const Key('master-schedule'),
                 icon: Icons.schedule,
                 title: s['masterSchedule'],
@@ -97,7 +97,7 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute<void>(builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: m))),
               ),
-              BeautyRow(
+              BizRow(
                 key: const Key('time-off'),
                 icon: Icons.wb_sunny_outlined,
                 title: s['timeOff'],
@@ -105,24 +105,24 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute<void>(builder: (_) => TimeOffScreen(api: widget.api, specialist: m))),
               ),
-              BeautyRow(
+              BizRow(
                 key: const Key('master-reviews'),
                 icon: Icons.star_outline,
                 title: s['reviews'],
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute<void>(builder: (_) => ReviewsScreen(api: widget.api, specialist: m))),
               ),
-              BeautyRow(
+              BizRow(
                 key: const Key('master-photo'),
                 icon: Icons.photo_camera_outlined,
                 title: s['masterPhoto'],
                 subtitle: s[m.photoUrl == null ? 'notUploaded' : 'uploaded'],
                 onTap: () => _run(() => widget.media.addImage(context, widget.api, ImageTarget.specialist(m.id))),
               ),
-              BeautyRow(key: const Key('rename'), icon: Icons.edit_outlined, title: s['rename'], onTap: () => _rename(m)),
+              BizRow(key: const Key('rename'), icon: Icons.edit_outlined, title: s['rename'], onTap: () => _rename(m)),
             ]),
             if (m.active)
-              BeautyCard(
+              BizCard(
                 padding: EdgeInsets.zero,
                 child: SwitchListTile(
                   key: const Key('available'),

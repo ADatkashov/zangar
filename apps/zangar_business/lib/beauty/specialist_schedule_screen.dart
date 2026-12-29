@@ -79,9 +79,9 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
         load: _load,
         refreshable: false,
         builder: (context, _, _) => BeautyList(children: [
-          BeautyNote(s['ownHoursNote']),
+          BizNote(s['ownHoursNote']),
           for (var d = 1; d <= 7; d++)
-            BeautyCard(
+            BizCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Switch(

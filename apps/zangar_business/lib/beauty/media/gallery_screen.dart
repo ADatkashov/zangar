@@ -93,7 +93,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          BeautyNote(s['photoRules'], icon: Icons.verified_user_outlined),
+          BizNote(s['photoRules'], icon: Icons.verified_user_outlined),
         ]),
       ),
     );

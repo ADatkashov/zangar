@@ -49,11 +49,11 @@ class _BookingPaymentState extends State<BookingPayment> {
     final t = Theme.of(context).textTheme;
     Widget line(String label, String value) => Row(children: [Expanded(child: Text(label)), Text(value, style: t.titleSmall)]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      BeautyCard(
+      BizCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text(s['payment'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-            BeautyChip(s['p_${p.status}'], statusColors(context, p.status)),
+            BizChip(s['p_${p.status}'], statusColors(context, p.status)),
           ]),
           const SizedBox(height: ZSpace.sm),
           if (p.method != null) line(s['method'], s['m_${p.method}']),
@@ -61,7 +61,7 @@ class _BookingPaymentState extends State<BookingPayment> {
           if (p.rejectionReason != null) line(s['reason'], p.rejectionReason!),
         ]),
       ),
-      if (p.status == 'processing') ...[const SizedBox(height: 10), BeautyNote(s['claimNote'], warning: true, icon: Icons.warning_amber)],
+      if (p.status == 'processing') ...[const SizedBox(height: 10), BizNote(s['claimNote'], warning: true, icon: Icons.warning_amber)],
       // Without a method the salon would have to state one; the client picks it first.
       if (p.status != 'succeeded' && p.method != null) ...[
         const SizedBox(height: 10),

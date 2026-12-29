@@ -36,7 +36,7 @@ class _LogoCardState extends State<LogoCard> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    return BeautyCard(
+    return BizCard(
       padding: const EdgeInsets.all(12),
       child: Row(children: [
         Container(
@@ -45,7 +45,7 @@ class _LogoCardState extends State<LogoCard> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-          child: BeautyAvatar(imageUrl: _url, icon: Icons.storefront_outlined),
+          child: BizAvatar(imageUrl: _url, icon: Icons.storefront_outlined),
         ),
         const SizedBox(width: 12),
         Expanded(

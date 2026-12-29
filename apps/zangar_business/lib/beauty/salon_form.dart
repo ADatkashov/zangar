@@ -43,7 +43,7 @@ class _SalonFormState extends State<SalonForm> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (widget.salon.suspended) ...[BeautyNote(s['suspended'], warning: true, icon: Icons.block), const SizedBox(height: 10)],
+            if (widget.salon.suspended) ...[BizNote(s['suspended'], warning: true, icon: Icons.block), const SizedBox(height: 10)],
             if (widget.logo != null) ...[widget.logo!, const SizedBox(height: 10)],
             TextField(
               key: const Key('salon-name'),

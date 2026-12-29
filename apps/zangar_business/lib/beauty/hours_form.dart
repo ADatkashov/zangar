@@ -48,7 +48,7 @@ class _HoursFormState extends State<HoursForm> {
       Expanded(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
-          child: BeautyCard(
+          child: BizCard(
             padding: EdgeInsets.zero,
             child: Column(children: [
               for (var weekday = 1; weekday <= 7; weekday++)

@@ -6,6 +6,7 @@ import '../config.dart';
 import '../orders/models.dart';
 import '../ui/biz_chrome.dart';
 import '../ui/biz_colors.dart';
+import '../ui/biz_kit.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import 'company_profile.dart';
@@ -141,46 +142,20 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
                   const SizedBox(height: ZSpace.lg),
                   Text(s['theme'], style: t.titleMedium),
                   const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(s['themeSystem'], key: const Key('theme-system')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(s['themeLight'], key: const Key('theme-light')),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(s['themeDark'], key: const Key('theme-dark')),
-                      ),
-                    ],
-                    selected: {widget.settings.themeMode},
-                    onSelectionChanged: (v) => widget.settings.setTheme(v.first),
+                  BizSegments(
+                    labels: [s['themeSystem'], s['themeLight'], s['themeDark']],
+                    keys: const [Key('theme-system'), Key('theme-light'), Key('theme-dark')],
+                    selected: const [ThemeMode.system, ThemeMode.light, ThemeMode.dark].indexOf(widget.settings.themeMode),
+                    onSelected: (i) => widget.settings.setTheme(const [ThemeMode.system, ThemeMode.light, ThemeMode.dark][i]),
                   ),
                   const SizedBox(height: ZSpace.lg),
                   Text(s['language'], style: t.titleMedium),
                   const SizedBox(height: ZSpace.sm),
-                  SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: 'kk',
-                        label: Text('Қазақша', key: Key('set-lang-kk')),
-                      ),
-                      ButtonSegment(
-                        value: 'ru',
-                        label: Text('Русский', key: Key('set-lang-ru')),
-                      ),
-                      ButtonSegment(
-                        value: 'en',
-                        label: Text('English', key: Key('set-lang-en')),
-                      ),
-                    ],
-                    selected: {s.lang},
-                    onSelectionChanged: (v) => widget.settings.setLanguage(v.first),
+                  BizSegments(
+                    labels: const ['Қазақша', 'Русский', 'English'],
+                    keys: const [Key('set-lang-kk'), Key('set-lang-ru'), Key('set-lang-en')],
+                    selected: const ['kk', 'ru', 'en'].indexOf(s.lang),
+                    onSelected: (i) => widget.settings.setLanguage(const ['kk', 'ru', 'en'][i]),
                   ),
                   const SizedBox(height: ZSpace.lg),
                   const NavigatorCard(accent: BizColors.brand),
