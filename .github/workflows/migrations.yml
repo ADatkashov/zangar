@@ -16,6 +16,9 @@ on:
       - 'infrastructure/database-dr/seed/**'
       - 'platform/db-routing/build.gradle'
       - 'platform/db-routing/src/main/java/com/zangar/dbrouting/migration/**'
+      - 'infrastructure/database-dr/drill.py'
+      - 'scripts/ci/retry_infra.py'
+      - 'scripts/architecture_quality.py'
       - 'scripts/ci/migrations.py'
       - '.github/workflows/migrations.yml'
   pull_request:
@@ -31,13 +34,16 @@ on:
       - 'infrastructure/database-dr/seed/**'
       - 'platform/db-routing/build.gradle'
       - 'platform/db-routing/src/main/java/com/zangar/dbrouting/migration/**'
+      - 'infrastructure/database-dr/drill.py'
+      - 'scripts/ci/retry_infra.py'
+      - 'scripts/architecture_quality.py'
       - 'scripts/ci/migrations.py'
       - '.github/workflows/migrations.yml'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: migrations-${{ github.event.pull_request.number || github.sha }}
+  group: migrations-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   coordinate:

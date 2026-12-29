@@ -60,7 +60,7 @@ class ParityTest(unittest.TestCase):
     def test_gitleaks_pin_matches_the_github_workflow(self):
         workflow, script = read(".github/workflows/secret-scan.yml"), read(ROOT / "entrypoints/secret-scan.sh")
         version = re.search(r"download/v([\d.]+)/", workflow).group(1)
-        sha = re.search(r'echo "([0-9a-f]{64})  gitleaks', workflow).group(1)
+        sha = re.search(r'echo "([0-9a-f]{64})  (?:\$RUNNER_TEMP/)?gitleaks', workflow).group(1)
         self.assertIn(f"version={version}\n", script)
         self.assertIn(f"sha={sha}\n", script)
 

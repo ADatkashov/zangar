@@ -47,7 +47,7 @@ on:
       - 'Workspaces package'
       - 'Design system'
       - 'Dependency Scan'
-      - 'Flyway migrations'
+      - 'Migrations'
   schedule:
     - cron: '7,22,37,52 * * * *'  # backstop for missed events and API outages
   workflow_dispatch:
@@ -59,7 +59,6 @@ permissions:
   contents: read
   actions: read
   pull-requests: read
-  statuses: write
 concurrency:
   # One evaluation per commit at a time; a queued newer one replaces older queued ones and reads fresh state.
   group: ci-gate-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.run_id }}
@@ -74,6 +73,11 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

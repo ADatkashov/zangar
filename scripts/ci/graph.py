@@ -25,7 +25,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from scripts.required_ci_workflows import load_workflows, path_matches, pull_request_filter, required_workflows  # noqa: E402
+from scripts.required_ci_workflows import event_filter, load_workflows, path_matches, required_workflows  # noqa: E402
 
 APPS = ("client", "business", "pro", "control")
 PLATFORM_DIRS = ("android", "ios", "web", "linux", "macos", "windows")
@@ -391,6 +391,10 @@ def add_contracts(collector):
             for dependency in spec.get("dependencies", []):
                 for path in repo.under(f"services/{dependency}/api"):
                     collector.add(path, f"registry: {service} depends on {dependency}")
+
+
+def pull_request_filter(workflow):
+    return event_filter(workflow, "pull_request")
 
 
 def filtered_workflows(workflows):

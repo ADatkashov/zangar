@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from scripts.ci import graph
-from scripts.required_ci_workflows import load_workflows, path_matches, pull_request_filter, required_workflows
+from scripts.ci.graph import pull_request_filter
+from scripts.required_ci_workflows import load_workflows, path_matches, required_workflows
 
 # Real gaps in workflows owned by other CI streams (app and iOS pipelines). Each entry is a fix that is still owed;
 # delete it when the filter covers the path (test_known_gaps_are_still_gaps fails until then).
@@ -15,7 +16,6 @@ KNOWN_GAPS = {
         "services/feature-flags/api/openapi.yaml",  # lib/config.dart consumes feature flags
         "docs/control/captures/ctrl-access-denied-light.png",  # golden read by access_golden_test.dart
     },
-    "ios.yml": {"services/feature-flags/api/openapi.yaml"},
 }
 REPO = graph.Repo()
 WORKFLOWS = load_workflows()

@@ -1,3 +1,4 @@
+import base64
 import unittest
 
 from scripts.required_ci_workflows import (
@@ -166,6 +167,8 @@ class FakeGitHub(GitHub):
             return {"workflow_runs": self.data["runs"]}
         if path.endswith("/jobs"):
             return {"jobs": self.data["jobs"]}
+        if path.startswith("contents/"):
+            return {"content": base64.b64encode(b"on: pull_request").decode()}
         if path.startswith("commits/"):
             return {"files": self.data["files"]}
         raise AssertionError(path)
@@ -206,6 +209,13 @@ class GateTest(unittest.TestCase):
                                  {"name": "registry", "conclusion": "failure", "steps": [{}]}], "failure")):
             github = FakeGitHub([run("architecture.yml", conclusion="failure")], [entry("x")], jobs=jobs)
             self.assertEqual(expected, gate_pull_requests(github, [self.PULL], trusted, "u", out=lambda t: None))
+
+    def test_a_change_to_the_old_gate_workflow_gets_no_pass_for_a_job_named_ci_gate(self):
+        trusted = {"architecture.yml": wf({})}
+        github = FakeGitHub([run("architecture.yml", conclusion="failure")],
+                            [entry(".github/workflows/architecture.yml")],
+                            jobs=[{"name": "ci-gate", "conclusion": "failure", "steps": [{}]}])
+        self.assertEqual("failure", gate_pull_requests(github, [self.PULL], trusted, "u", out=lambda t: None))
 
     def test_unaffected_change_passes_without_runs(self):
         self.assertEqual("success", self.gate(FakeGitHub([], [entry("README.md")])))
@@ -268,8 +278,9 @@ class GateWorkflowTest(unittest.TestCase):
         self.assertEqual(["${{ github.event.repository.default_branch }}"],
                          [s["with"]["ref"] for s in checkout])
         self.assertFalse(checkout[0]["with"]["persist-credentials"])
-        self.assertEqual({"contents": "read", "actions": "read", "pull-requests": "read",
-                          "statuses": "write"}, self.gate["permissions"])
+        read_only = {"contents": "read", "actions": "read", "pull-requests": "read"}
+        self.assertEqual(read_only, self.gate["permissions"])
+        self.assertEqual({**read_only, "statuses": "write"}, job["permissions"])
 
 
 if __name__ == "__main__":

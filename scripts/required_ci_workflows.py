@@ -254,7 +254,7 @@ def required_for_change(trusted, proposed, files, event="pull_request", truncate
     return sorted(required)
 
 
-def judge_commit(github, sha, required, event):
+def judge_commit(github, sha, required, event, legacy_job=False):
     cache = {}
 
     def failed(run):
@@ -270,7 +270,7 @@ def judge_commit(github, sha, required, event):
     states = evaluate(required, github.runs(sha), sha, event, infrastructure)
     legacy, job_name = LEGACY_GATE
     state, run = states.get(legacy, (None, None))
-    if state == "FAILURE" and [j.get("name") for j in failed(run)] == [job_name]:
+    if legacy_job and state == "FAILURE" and [j.get("name") for j in failed(run)] == [job_name]:
         states[legacy] = ("SUCCESS", run)  # this gate replaces that job; every other job passed
     return states, *aggregate(states)
 
@@ -289,12 +289,15 @@ def gate_pull_requests(github, pulls, trusted, run_url, out=print, publish=True)
         return None
     sha = pulls[0]["head"]["sha"]
     required = set()
+    legacy_job = True
     for pull in pulls:
         files = github.pages(f"pulls/{pull['number']}/files", limit=MAX_FILES // 100)
         truncated = pull.get("changed_files", len(files)) > len(files)
+        # A change that edits the old gate's workflow could name any failing job `ci-gate`: no pass for it.
+        legacy_job &= not truncated and f"{WORKFLOW_DIR}/{LEGACY_GATE[0]}" not in changed_paths(files)
         required |= set(required_for_change(trusted, head_workflows(github, files, sha), files,
                                             truncated=truncated))
-    states, state, description = judge_commit(github, sha, sorted(required), "pull_request")
+    states, state, description = judge_commit(github, sha, sorted(required), "pull_request", legacy_job)
     out(report(f"ci-gate {sha[:8]}", states, state, description))
     if publish:
         github.publish(sha, "ci-gate", state, description, run_url)
