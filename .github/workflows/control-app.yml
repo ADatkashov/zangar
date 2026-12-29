@@ -213,9 +213,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
-          # The distributed APK must still install; launches and theme switches run on the build without Impeller.
+          # The distributed APK must still install; launches and theme switches run on the build without Impeller. The two builds
+          # carry different debug certificates, so the first is removed before the second goes in.
           script: |
             adb install -r apk/app-release.apk
+            adb uninstall kz.zangar.zangar_control
             bash scripts/emulator-smoke.sh smoke/app-release.apk shots kz.zangar.zangar_control
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
