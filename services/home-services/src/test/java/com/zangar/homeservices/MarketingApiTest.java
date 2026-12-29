@@ -391,6 +391,6 @@ class MarketingApiTest extends IntegrationBase {
         // backend-owned events cannot be forged by a client
         mvc.perform(post("/api/v1/me/marketing/events").with(BookingApiTest.as(user, "consumer")).contentType("application/json")
                 .content("{\"name\":\"order_paid\",\"dedupeKey\":\"" + key + "-p\"}")).andExpect(status().is(422)).andExpect(jsonPath("$.code").value("event_not_allowed"));
-        mvc.perform(get("/api/v1/control/marketing/events/catalog").with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(22));
+        mvc.perform(get("/api/v1/control/marketing/events/catalog").with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(42));
     }
 }

@@ -164,6 +164,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/overview
                     GET /marketing/flags
                     GET /marketing/events/catalog
+                    GET /marketing/analytics/funnels
+                    GET /marketing/analytics/retention
+                    GET /marketing/analytics/summary
+                    GET /marketing/analytics/revenue
+                    GET /marketing/analytics/supply-demand
                     GET /marketing/promos
                     GET /marketing/promos/{id}
                     GET /marketing/promos/{id}/redemptions

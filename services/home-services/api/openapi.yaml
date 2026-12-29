@@ -4207,6 +4207,153 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentResults'}}}}
         '404': {description: experiment_not_found}
+  /api/v1/control/marketing/analytics/funnels:
+    get:
+      operationId: controlMarketingFunnels
+      summary: Client, Business and Pro funnels (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, funnels: {type: array, items: {type: object, properties: {key: {type: string}, steps: {type: array, items: {type: object, properties: {key: {type: string}, records: {type: [integer, 'null'], format: int64}, people: {type: [integer, 'null'], format: int64}}}}}}}, unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/retention:
+    get:
+      operationId: controlMarketingRetention
+      summary: Monthly cohorts and retention (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: city, in: query, schema: {type: string}}
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 12, default: 6}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, cohorts: {type: array, items: {type: object, properties: {month: {type: string}, size: {type: [integer, 'null'], format: int64}, months: {type: array, items: {type: object, properties: {offset: {type: integer}, customers: {type: [integer, 'null'], format: int64}, rateBps: {type: [integer, 'null'], format: int64}}}}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/summary:
+    get:
+      operationId: controlMarketingGrowthSummary
+      summary: Repeat rate, time to first order, active customers, unavailable ad metrics (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, repeat: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, repeatCustomers: {type: [integer, 'null'], format: int64}, rateBps: {type: [integer, 'null'], format: int64}}}, timeToFirstOrder: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, medianHours: {type: [integer, 'null'], format: int64}}}, activeCustomers: {type: object, properties: {asOf: {type: string}, daily: {type: [integer, 'null'], format: int64}, weekly: {type: [integer, 'null'], format: int64}, monthly: {type: [integer, 'null'], format: int64}}}, bannerCtrBps: {type: [integer, 'null'], format: int64}, unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/revenue:
+    get:
+      operationId: controlMarketingRevenue
+      summary: Order value, recorded payments and platform revenue, kept apart (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, statedServiceValue: {type: object, properties: {orders: {type: [integer, 'null'], format: int64}, ordersWithoutPrice: {type: [integer, 'null'], format: int64}, valueTenge: {type: [integer, 'null'], format: int64}}}, completedServiceValue: {type: object, properties: {orders: {type: [integer, 'null'], format: int64}, ordersWithoutPrice: {type: [integer, 'null'], format: int64}, valueTenge: {type: [integer, 'null'], format: int64}}}, confirmedPayments: {type: object, properties: {mode: {type: string}, payments: {type: [integer, 'null'], format: int64}, amountTenge: {type: [integer, 'null'], format: int64}, refundedTenge: {type: [integer, 'null'], format: int64}}}, confirmedPaymentsByMode: {type: array, items: {type: object, properties: {mode: {type: string}, payments: {type: [integer, 'null'], format: int64}, amountTenge: {type: [integer, 'null'], format: int64}, refundedTenge: {type: [integer, 'null'], format: int64}}}}, platformRevenueTenge: {type: [integer, 'null'], format: int64}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/supply-demand:
+    get:
+      operationId: controlMarketingSupplyDemand
+      summary: Supply and demand by city (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, cities: {type: array, items: {type: object, properties: {city: {type: string}, activeOffers: {type: integer, format: int64}, partners: {type: integer, format: int64}, activeSpecialists: {type: integer, format: int64}, orders: {type: [integer, 'null'], format: int64}, completedOrders: {type: [integer, 'null'], format: int64}, customers: {type: [integer, 'null'], format: int64}, ordersPerSpecialistX100: {type: [integer, 'null'], format: int64}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/partner/marketing/stats:
+    get:
+      operationId: partnerMarketingStats
+      summary: Own order and customer-acquisition figures (role business; BOOKINGS_READ_ALL, money needs FINANCE_READ)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {from: {type: string}, to: {type: string}, orders: {type: object, properties: {created: {type: integer, format: int64}, completed: {type: integer, format: int64}, cancelled: {type: integer, format: int64}, withPromo: {type: integer, format: int64}}}, acquisition: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, newCustomers: {type: [integer, 'null'], format: int64}, returningCustomers: {type: [integer, 'null'], format: int64}, repeatCustomers: {type: [integer, 'null'], format: int64}, repeatRateBps: {type: [integer, 'null'], format: int64}}}, money: {type: [object, 'null'], properties: {statedServiceValueTenge: {type: integer, format: int64}, ordersWithoutPrice: {type: integer, format: int64}, completedServiceValueTenge: {type: integer, format: int64}, confirmedPayments: {type: integer, format: int64}, confirmedAmountTenge: {type: integer, format: int64}, refundedTenge: {type: integer, format: int64}}}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '422': {description: invalid_period}
+  /api/v1/partner/marketing/promos:
+    get:
+      operationId: partnerMarketingListPromos
+      summary: Own partner-funded promo codes (role business; FINANCE_READ; flag marketing.promo_codes)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MarketingPromo'}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: feature_disabled}
+    post:
+      operationId: partnerMarketingCreatePromo
+      summary: Create a partner-funded code for own services; funding and company are set by the server (role business; OFFERS_WRITE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [code, kind, value, startsAt, endsAt], properties: {code: {type: string, minLength: 3, maxLength: 32}, kind: {type: string, enum: [fixed, percent]}, value: {type: integer, format: int64, minimum: 1}, audienceRule: {type: string, enum: [any, first_order, repeat_order]}, minOrderTenge: {type: [integer, 'null'], format: int64}, maxDiscountTenge: {type: [integer, 'null'], format: int64}, startsAt: {type: string, format: date-time}, endsAt: {type: string, format: date-time}, totalLimit: {type: [integer, 'null']}, perUserLimit: {type: [integer, 'null']}, budgetTenge: {type: [integer, 'null'], format: int64}}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MarketingPromo'}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: feature_disabled}
+        '409': {description: promo_code_exists}
+        '422': {description: invalid_promo | invalid_period}
+  /api/v1/partner/marketing/promos/{id}/deactivate:
+    post:
+      operationId: partnerMarketingDeactivatePromo
+      summary: Deactivate an own partner-funded code (role business; OFFERS_WRITE)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MarketingPromo'}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: promo_not_found | feature_disabled}
+  /api/v1/partner/marketing/promos/{id}/redemptions:
+    get:
+      operationId: partnerMarketingPromoRedemptions
+      summary: Redemptions of an own code, without customer identity (role business; FINANCE_READ)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: promo_not_found | feature_disabled}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog

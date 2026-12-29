@@ -28,6 +28,11 @@ public class MarketingEventService {
         this.salt = salt;
     }
 
+    /** For analytics queries that must join order subjects with event subject hashes inside the database. */
+    public String subjectSalt() {
+        return salt;
+    }
+
     public String hash(String subject) {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest((salt + ":" + subject).getBytes(StandardCharsets.UTF_8));
