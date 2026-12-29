@@ -76,6 +76,11 @@ GRANT SELECT, INSERT, UPDATE ON mkt_push_send TO :runtime_role;
 -- Attribution touches are append-only.
 GRANT SELECT, INSERT ON mkt_attribution_touch TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
+-- Marketing budgets (V93): limits and the emergency stop row are updated; spend, confirmations and the journal are append-only.
+GRANT SELECT, INSERT, UPDATE ON mkt_budget_limit TO :runtime_role;
+GRANT SELECT, UPDATE ON mkt_emergency_stop TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_ad_spend, mkt_spend_confirmation, mkt_budget_journal TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_ad_spend_id_seq, mkt_budget_journal_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
