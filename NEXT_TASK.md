@@ -63,8 +63,11 @@ migration, no deploy). A booking on DEV itself is not verified: there is no salo
 P0.2 in progress (2026-12-29): feature flags use `platform_db` (ADR-024). Owner approved; Terraform Apply run
 52495461348 created Neon `zangar-platform-dev`/`platform_db`/`platform_migrator` and Render `zangar-dev-feature-flags`
 (4 added). Added workflows Feature Flags DB and Feature Flags Deploy; Beauty Deploy now sets `FEATURE_FLAGS_URL`.
-Next: Feature Flags DB (mode=rotate), Feature Flags Deploy. Then Beauty DB and Beauty Deploy with a `main` image, which
-also applies V13 (#1021): coordinate first. Registry migrations already use their own `flyway_history_platform`.
+DEV verified: Feature Flags DB run 52496545369 (V1, grants, password), Deploy run 52496949854 (digest
+`d6f5e7ef…`, https://zangar-dev-feature-flags.onrender.com, readiness UP, anonymous evaluation 401).
+Remaining for P0.2 (needs owner decision): Beauty DB (migrate) and Beauty Deploy with a `main` image, which also
+applies the partitioning migration V13 (#1021) to the DEV Beauty database; Deploy then sets `FEATURE_FLAGS_URL`.
+Not verified: cabinet open and flag toggle from Control. Registry migrations already use `flyway_history_platform`.
 
 ## Client Design V2 — batch 1 (2026-12-28, branch `claude/sharp-clarke-k89wl2`)
 
