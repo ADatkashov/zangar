@@ -1,5 +1,20 @@
 # Next task
 
+## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
+
+In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),
+budgets with owner spend confirmation and Emergency Stop (V93, real budget 0 KZT by default), automation engine (V94),
+partner acquisition CRM and market intelligence (V95), growth analytics and company marketing API, Control screens,
+Almaty launch plans (`docs/marketing/launch/`). Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`.
+Nothing deployed or verified on DEV, no real sending, no advertising provider calls, no money spent.
+Merge order: Home Services V90/V91 belong to PR #1031, so this branch must merge after it (strict Flyway ordering).
+`TABLE_INVENTORY.md` / `DATABASE_ERD.md` are not regenerated (same reason).
+Next action: after #1031 merges, merge main in, regenerate the table inventory, get CI green and merge. Then wave 2:
+AI agent registry and AI Tower contract, mock ad and channel providers, content management, deep links and app-side
+events, Client and Pro screens, Business screens after #1032, Control analytics screens.
+Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
+(see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
 ## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
 
 Owner decision: first PROD release = Home Services + Beauty together, both P0 (`MASTER_STRATEGY.md`). No paid resources

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application.control;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.web.ApiException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -47,7 +48,7 @@ import com.zangar.homeservices.marketing.infrastructure.MoneyAnalyticsRepository
  */
 @Service
 public class GrowthAnalyticsService {
-    private static final ZoneId ALMATY = ZoneId.of("Asia/Almaty");
+    private static final ZoneId ALMATY = WireTime.ZONE;
     private static final List<String> APP_STEPS = List.of("app_open", "service_viewed", "booking_started");
     private static final List<String> START_EVENTS = List.of("app_open", "registration_completed", "login_completed");
 
