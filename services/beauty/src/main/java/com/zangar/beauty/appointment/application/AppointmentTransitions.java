@@ -57,6 +57,12 @@ class AppointmentTransitions {
         return reads.requiredScoped(scope, language, includeReason);
     }
 
+    /** Reads under the row lock, so a check by status or time still holds when the change is applied. */
+    AppointmentView lockedCurrent(AppointmentScope scope) {
+        writes.lock(scope);
+        return reads.requiredScoped(scope, Languages.DEFAULT, false);
+    }
+
     /** A plain business or specialist action: no specialist change, no consumer reason. */
     AppointmentView apply(AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String actorSubject,
                           Integer expectedVersion) {

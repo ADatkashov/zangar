@@ -86,7 +86,7 @@ public class DirectPayments {
     public IntentView claim(String consumer, UUID intentId) {
         // Order before intent, the same lock order as confirm and reject: the booking event needs the order row.
         if (!intents.ownedBy(intentId, consumer)) throw notFound("payment_not_found", "Payment not found");
-        intents.byId(intentId).ifPresent(row -> orders.of(row.orderId(), true));
+        intents.byId(intentId).ifPresent(row -> orders.lockForClaim(row.orderId()));
         IntentRow in = owned(consumer, intentId);
         if ("processing".equals(in.status()) || "succeeded".equals(in.status())) return intents.viewById(intentId);
         if (!"created".equals(in.status())) throw invalidState("This payment is closed");

@@ -66,8 +66,8 @@ class _Loader(yaml.SafeLoader):
 def _mapping(loader, node):
     seen = set()
     for key_node, _ in node.value:
-        key = loader.construct_object(key_node, deep=True)
         if key_node.tag != "tag:yaml.org,2002:merge":
+            key = loader.construct_object(key_node, deep=True)
             if str(key) in seen:
                 loader.duplicates.append(f"duplicate key {str(key)!r} at line {key_node.start_mark.line + 1} "
                                          "(the earlier definition is silently lost)")
@@ -215,7 +215,7 @@ def _ref_name(node):
 
 def _empty():
     return {"types": None, "enum": None, "required": set(), "props": {}, "items": [], "extra": [],
-            "closed": False, "variants": None, "limits": {}, "format": None}
+            "closed": False, "variants": None, "limits": {}, "format": None, "nullable": False}
 
 
 def _narrow(a, b):
@@ -234,6 +234,7 @@ def _merge(into, other):
     into["items"] += other["items"]
     into["extra"] += other["extra"]
     into["closed"] |= other["closed"]
+    into["nullable"] |= other["nullable"]
     into["limits"].update(other["limits"])
     into["format"] = into["format"] or other["format"]
     if other["variants"]:
@@ -283,6 +284,7 @@ def shape(doc, node, stack=()):
             _merge(result, shape(doc, real[0], stack))
         else:
             result["variants"] = {_ref_name(a) or f"#{i}": a for i, a in enumerate(real)}
+    result["nullable"] |= nullable
     if nullable and result["types"] is not None:
         result["types"] = result["types"] | {"null"}
     return result
@@ -302,7 +304,8 @@ def union(doc, described):
         for name, schemas in part["props"].items():
             result["props"].setdefault(name, []).extend(schemas)
         result["items"] += part["items"]
-    if "null" in (described["types"] or ()) and result["types"] is not None:
+    result["nullable"] = described["nullable"] or any(p["nullable"] or "null" in (p["types"] or ()) for p in parts)
+    if result["nullable"] and result["types"] is not None:
         result["types"].add("null")
     result["required"] |= described["required"]
     result["props"].update(described["props"])
@@ -311,6 +314,13 @@ def union(doc, described):
 
 def _child(schemas):
     return schemas[0] if len(schemas) == 1 else Merged(schemas)
+
+
+ANY = {}  # an unconstrained schema
+
+
+def _takes_null(described):
+    return described["nullable"] or "null" in (described["types"] or ())
 
 
 def _accepts(accepting, produced):
@@ -324,6 +334,27 @@ def _accepts(accepting, produced):
 
 def _names(types):
     return "any" if types is None else "|".join(sorted(map(str, types)))
+
+
+def _aligned(old, new):
+    """Renames the new unnamed variants to the old ones they replace, so that reordering changes nothing."""
+    def unnamed(variants):
+        return [name for name in variants if name.startswith("#")]
+
+    def text(schema):
+        return json.dumps(schema, sort_keys=True, default=str)
+
+    pairs, left, free = {}, unnamed(new), unnamed(old)
+    for same in (lambda a, b: text(a) == text(b), lambda a, b: a.get("type") == b.get("type")):
+        for name in list(left):
+            match = next((o for o in free if same(old[o], new[name])), None)
+            if match is not None:
+                pairs[name] = match
+                left.remove(name)
+                free.remove(match)
+    result = {pairs.get(name, name): schema for name, schema in new.items() if name not in left}
+    result.update({f"#new{i}": new[name] for i, name in enumerate(left)})
+    return result
 
 
 class Comparison:
@@ -357,11 +388,21 @@ class Comparison:
         return self.findings
 
     def auth(self, label, old, new):
-        def anonymous(doc, operation):
-            security = operation.get("security", doc.get("security", []))
-            return not security or {} in security
-        if anonymous(self.old, old) and not anonymous(self.new, new):
+        before = old.get("security", self.old.get("security", [])) or [{}]
+        after = new.get("security", self.new.get("security", [])) or [{}]
+        if {} in after:
+            return
+        if {} in before:
             self.add("authentication-now-required", label, "anonymous access removed")
+
+        def satisfies(held, wanted):
+            return all(name in held and set(scopes or []) <= set(held[name] or [])
+                       for name, scopes in wanted.items())
+        # Alternatives: every way a caller could authenticate before must still be accepted.
+        for held in before:
+            if held and not any(satisfies(held, wanted) for wanted in after):
+                detail = " + ".join(f"{name}[{','.join(sorted(scopes or []))}]" for name, scopes in sorted(held.items()))
+                self.add("authentication-requirement-tightened", label, f"{detail} is no longer enough")
 
     def parameters(self, label, old, new):
         for key, param in new.items():
@@ -426,14 +467,25 @@ class Comparison:
         if before["variants"] and after["variants"]:
             self.variants(before, after, where, direction, stack)
         elif after["variants"] and direction != "request":
+            if after["nullable"] and not _takes_null(before):
+                self.add("response-type-changed", where, "may now be null")
             for variant in after["variants"].values():
                 self.schema(old, variant, where, direction, stack)
             return
         elif before["variants"] and direction == "request":
+            if before["nullable"] and after["types"] is not None and not _takes_null(after):
+                self.add("request-type-changed", where, "null is no longer accepted")
             for variant in before["variants"].values():
                 self.schema(variant, new, where, direction, stack)
             return
+        both = before["variants"] and after["variants"]
         before, after = union(self.old, before), union(self.new, after)
+        # with known types the comparison below already sees "null"
+        if both and (before["types"] is None or after["types"] is None):
+            if direction == "request" and before["nullable"] and not after["nullable"]:
+                self.add("request-type-changed", where, "null is no longer accepted")
+            elif direction != "request" and after["nullable"] and not before["nullable"]:
+                self.add("response-type-changed", where, "may now be null")
         if direction == "request":
             self.request_shape(before, after, where)
         else:
@@ -441,12 +493,16 @@ class Comparison:
         for field, schemas in before["props"].items():
             if field in after["props"]:
                 self.schema(_child(schemas), _child(after["props"][field]), f"{where}.{field}", direction, stack)
-        for field, suffix in (("items", "[]"), ("extra", ".*")):
-            if before[field] and after[field]:
-                self.schema(_child(before[field]), _child(after[field]), where + suffix, direction, stack)
+        if before["items"] and after["items"]:
+            self.schema(_child(before["items"]), _child(after["items"]), f"{where}[]", direction, stack)
+        # A map value schema on one side only: the other side takes or returns anything, unless it is closed.
+        if ((before["extra"] or after["extra"]) and (before["extra"] or not before["closed"])
+                and (after["extra"] or not after["closed"])):
+            values = [_child(side["extra"]) if side["extra"] else ANY for side in (before, after)]
+            self.schema(*values, f"{where}.*", direction, stack)
 
     def variants(self, before, after, where, direction, stack):
-        old, new = before["variants"], after["variants"]
+        old, new = before["variants"], _aligned(before["variants"], after["variants"])
         if direction == "request":
             for name in old.keys() - new.keys():
                 self.add("request-variant-removed", where, name)
@@ -551,7 +607,8 @@ def load_allowlist(text, today):
 def _matches(entry, finding):
     pattern = ".*".join(map(re.escape, str(entry["location"]).split("*")))
     return (entry["spec"] == finding["spec"] and entry["rule"] == finding["rule"]
-            and re.fullmatch(pattern, finding["location"]) is not None)
+            and re.fullmatch(pattern, finding["location"]) is not None
+            and ("detail" not in entry or str(entry["detail"]) == finding["detail"]))
 
 
 def apply_allowlist(findings, entries):

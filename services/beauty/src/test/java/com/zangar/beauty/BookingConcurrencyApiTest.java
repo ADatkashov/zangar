@@ -299,6 +299,33 @@ class BookingConcurrencyApiTest extends BookingTestBase {
     }
 
     @Test
+    void timedActionsAreJudgedByTheTimeAtTheMomentOfTheChange() throws Exception {
+        Fixture f = fixture();
+        String[][] actions = {{"salon", "start"}, {"specialist", "start"}, {"salon", "no-show"}};
+        for (int round = 0; round < actions.length; round++) {
+            boolean salon = "salon".equals(actions[round][0]);
+            String action = actions[round][1];
+            String id = booked(f, round);
+            ok(partner(f, id, "confirm"));
+            if (!salon) ok(pro(id, "accept"));
+            jdbc.sql("UPDATE appointment_request SET slot_start = current_timestamp - interval '1 minute', "
+                    + "slot_end = current_timestamp + interval '59 minutes' WHERE id = CAST(:id AS uuid)")
+                    .param("id", id).update();
+            String before = state(id);
+            String later = "UPDATE appointment_request SET slot_start = current_timestamp + interval '%1$d days', "
+                    + "slot_end = current_timestamp + interval '%1$d days 1 hour', version = version + 1 "
+                    + "WHERE id = CAST(? AS uuid)";
+
+            Response response = whileChanging(later.formatted(200 + round), List.of(id),
+                    salon ? partner(f, id, action) : pro(id, action));
+
+            assertThat(response.status()).as(actions[round][0] + " " + action + ": " + response.body()).isEqualTo(409);
+            assertThat(response.body()).contains("no-show".equals(action) ? "invalid_state" : "too_early");
+            assertThat(state(id)).isEqualTo(before);
+        }
+    }
+
+    @Test
     void cancelWindowAppliesToTheStatusAtTheTimeOfCancelling() throws Exception {
         Fixture f = fixture();
         String id = booked(f, 0);
@@ -347,24 +374,24 @@ class BookingConcurrencyApiTest extends BookingTestBase {
         return OffsetDateTime.parse(slot(time)).plusDays(extraDays).toString();
     }
 
-    /**
-     * Another transaction holds the visit and moves it to {@code status}; it commits only once the client's
-     * cancellation is waiting for that row.
-     */
     private Response cancelWhileChanging(String id, String status) throws Exception {
-        String consumer = round(id);
+        return whileChanging("UPDATE appointment_request SET status = ?, version = version + 1 WHERE id = CAST(? AS uuid)",
+                List.of(status, id), cancel(id, round(id)));
+    }
+
+    /** Another transaction holds the visit and changes it; it commits only once the request waits for that row. */
+    private Response whileChanging(String update, List<String> values, MockHttpServletRequestBuilder request)
+            throws Exception {
         var pool = Executors.newSingleThreadExecutor();
         try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
                 POSTGRES.getPassword());
-             var change = connection.prepareStatement(
-                     "UPDATE appointment_request SET status = ?, version = version + 1 WHERE id = CAST(? AS uuid)")) {
+             var change = connection.prepareStatement(update)) {
             connection.setAutoCommit(false);
-            change.setString(1, status);
-            change.setString(2, id);
+            for (int i = 0; i < values.size(); i++) change.setString(i + 1, values.get(i));
             assertThat(change.executeUpdate()).isEqualTo(1);
-            var cancellation = CompletableFuture.supplyAsync(() -> {
+            var pending = CompletableFuture.supplyAsync(() -> {
                 try {
-                    var response = mvc.perform(cancel(id, consumer)).andReturn().getResponse();
+                    var response = mvc.perform(request).andReturn().getResponse();
                     return new Response(response.getStatus(), response.getContentAsString());
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
@@ -373,12 +400,12 @@ class BookingConcurrencyApiTest extends BookingTestBase {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
             while (jdbc.sql("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
                     + "AND wait_event_type = 'Lock'").query(Long.class).single() == 0) {
-                assertThat(cancellation).as("the cancellation must wait for the other change").isNotDone();
+                assertThat(pending).as("the request must wait for the other change").isNotDone();
                 assertThat(System.nanoTime()).isLessThan(deadline);
                 Thread.onSpinWait();
             }
             connection.commit();
-            return cancellation.get(30, TimeUnit.SECONDS);
+            return pending.get(30, TimeUnit.SECONDS);
         } finally {
             pool.shutdownNow();
         }

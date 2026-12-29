@@ -313,6 +313,16 @@ class DirectPaymentConcurrencyTest extends IntegrationBase {
         assertThat(timeline(j, "payment_claimed")).isZero();
     }
 
+    @Test void repeatedClaimQueuedBehindAControlRefundDoesNotDeadlock() throws Exception {
+        JobFlow.Job j = completed(17);
+        UUID intent = claimed(j);
+        send(confirm(j), 200);
+        var replies = Races.queued(LOCK_INTENT, intent, Races.call(mvc, refund(intent, UUID.randomUUID())),
+                Races.call(mvc, post("/api/v1/me/payments/" + intent + "/claim").with(BookingApiTest.as(j.client(), "consumer"))));
+        assertThat(codes(replies)).containsExactly(200, 200);
+        assertThat(returns(intent)).isEqualTo(1);
+    }
+
     @Test void parallelRetriesOfOneControlRefundRequestOneReturn() throws Exception {
         JobFlow.Job j = completed(14);
         UUID intent = claimed(j);

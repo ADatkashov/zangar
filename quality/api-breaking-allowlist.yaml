@@ -3,6 +3,15 @@ entries:
   - spec: services/home-services/api/openapi.yaml
     rule: response-enum-value-added
     location: "*/estimates* *<Estimate>.lines[].kind"
+    detail: '"service"'
+    reason: >-
+      Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
+      The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-enum-value-added
+    location: "*/estimates* *<Estimate>.lines[].kind"
+    detail: '"material"'
     reason: >-
       Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
       The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.

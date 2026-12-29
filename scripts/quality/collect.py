@@ -47,7 +47,8 @@ def _read_attempt(directory, commit):
     failed = any(t['outcome'] == parsers.FAILED for t in tests)
     if exit_code not in (None, 0) and not failed:
         problems.append(f'command exited with {exit_code} without a failed test (build or infrastructure error)')
-    if meta.get('commit') not in (None, commit):
+    same_commit = meta.get('commit') in (None, commit)
+    if not same_commit:
         problems.append(f"result belongs to another commit ({str(meta.get('commit'))[:12]})")
     if meta.get('coverage_expected') and not any((directory / n).is_file() for n in ('jacoco.xml', 'lcov.info')):
         problems.append('expected coverage report is missing')
@@ -56,7 +57,7 @@ def _read_attempt(directory, commit):
         problems.append('no test was executed')
     status = 'failed' if failed else 'error' if problems else 'passed'
     return {'status': status, 'tests': tests, 'problems': problems, 'coverage': coverage,
-            'duration_seconds': round(meta.get('duration_seconds', duration), 1)}
+            'duration_seconds': round(meta.get('duration_seconds', duration), 1), 'same_commit': same_commit}
 
 
 def totals_of(tests):
@@ -72,14 +73,19 @@ def _component(entry, directories, commit):
         return {**base, 'status': 'missing', 'tests': [], 'totals': totals_of([]), 'coverage': None,
                 'duration_seconds': 0, 'problems': ['no result was delivered'], 'attempts': []}
     attempts = [(number, _read_attempt(path, commit)) for number, path in sorted(directories.items())]
-    final = attempts[-1][1]
-    earlier_failed = {t['id'] for _, a in attempts[:-1] for t in a['tests'] if t['outcome'] == parsers.FAILED}
+    final = dict(attempts[-1][1])
+    final.pop('same_commit')
+    # A result of another commit says nothing about this one.
+    earlier_failed = {t['id'] for _, a in attempts[:-1] if a['same_commit'] for t in a['tests']
+                      if t['outcome'] == parsers.FAILED or t.get('first_attempt_failed')}
+    # A failed subtest or class fixture can leave no record in the attempt that passed.
+    gone = sorted(earlier_failed - {t['id'] for t in final['tests']})
     for test in final['tests']:
         if test['id'] in earlier_failed:
             test['first_attempt_failed'] = True
     history = [{'attempt': n, 'status': a['status'], 'problems': a['problems'],
                 'failed': [t['id'] for t in a['tests'] if t['outcome'] == parsers.FAILED]} for n, a in attempts]
-    return {**base, **final, 'totals': totals_of(final['tests']), 'attempts': history}
+    return {**base, **final, 'totals': totals_of(final['tests']), 'attempts': history, 'earlier_only_failures': gone}
 
 
 def _directories(results, name):

@@ -11,7 +11,7 @@ The first layer of ZANGAR quality engineering. Gaps and their priority: [QUALITY
 | Concurrency and idempotency | `*ConcurrencyTest`, `OrderLifecycleRaceTest`, Beauty `BookingConcurrencyApiTest` | PR |
 | API compatibility | `scripts/api_contract.py`, `api-contract.yml` | PR and main, when a contract changes |
 | Flutter unit and widget | `apps/*/test`, `packages/*/test` | PR, path filtered |
-| Full regression with coverage and report | `quality-nightly.yml` | nightly and manual |
+| Configured components (`quality/components.yaml`) with coverage and report | `quality-nightly.yml` | nightly and manual |
 | Release gate | `scripts/quality/gate.py`, `quality/release-gates.yaml` | nightly (informational) |
 
 These are in-process API tests. They do not replace a run of the four apps against DEV.
@@ -20,7 +20,7 @@ These are in-process API tests. They do not replace a run of the four apps again
 
 ```bash
 python -m unittest discover -s tests                 # script and gate tests
-python scripts/api_contract.py --base origin/main    # breaking API changes
+python scripts/api_contract.py --base origin/main --merge-base   # breaking API changes, committed files only
 python -m scripts.quality.run plan                   # components the nightly runs
 python -m scripts.quality.gate --help                # release state from run summaries
 ```

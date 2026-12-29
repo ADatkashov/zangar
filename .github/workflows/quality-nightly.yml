@@ -65,7 +65,8 @@ jobs:
         if: always()
         with:
           name: ${{ steps.name.outputs.slug }}
-          path: quality-results/${{ steps.name.outputs.slug }}
+          # The parent directory: the artifact keeps the component folder, however many artifacts there are.
+          path: quality-results
           retention-days: 14
           if-no-files-found: warn
 
@@ -103,7 +104,8 @@ jobs:
         if: always()
         with:
           name: ${{ steps.name.outputs.slug }}
-          path: quality-results/${{ steps.name.outputs.slug }}
+          # The parent directory: the artifact keeps the component folder, however many artifacts there are.
+          path: quality-results
           retention-days: 14
           if-no-files-found: warn
 
@@ -138,7 +140,8 @@ jobs:
         if: always()
         with:
           name: ${{ steps.name.outputs.slug }}
-          path: quality-results/${{ steps.name.outputs.slug }}
+          # The parent directory: the artifact keeps the component folder, however many artifacts there are.
+          path: quality-results
           retention-days: 14
           if-no-files-found: warn
 
@@ -157,6 +160,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: quality-results
+          merge-multiple: true
       - name: Collect (fails if any component failed or delivered nothing)
         run: |
           mkdir -p quality-report

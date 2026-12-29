@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.quality import collect, parsers, report, unittest_junit
+from scripts.quality import collect, flaky, parsers, report, unittest_junit
 
 COMPONENTS = [{'name': 'backend:x', 'kind': 'gradle', 'required': True},
               {'name': 'app:y', 'kind': 'flutter', 'required': True}]
@@ -44,6 +44,23 @@ class Staged(unittest.TestCase):
 
 
 class ParserTest(Staged):
+    def test_bad_number_is_a_problem_not_a_crash(self):
+        self.stage('backend-x', {'junit/a.xml': JUNIT.replace('time="0.5"', 'time="invalid"')})
+        backend = self.summary()['components'][0]
+        self.assertEqual('error', backend['status'])
+        self.assertTrue(any('unreadable number' in p for p in backend['problems']))
+
+    def test_earlier_attempts_count_only_for_this_commit_and_are_never_forgotten(self):
+        passed = JUNIT.replace('failures="1"', 'failures="0"').replace('tests="3"', 'tests="1"')
+        passed = passed[:passed.index('<testcase classname="A" name="bad"')] + '</testsuite>'
+        self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1, commit='abc')
+        self.stage('backend-x', {'junit/a.xml': passed}, attempt=2, commit='abc')
+        self.assertEqual(['A::bad'], self.summary()['components'][0]['earlier_only_failures'])
+        flaky_tests = [r['test'] for r in flaky.detect([self.summary()])]
+        self.assertEqual(['A::bad'], flaky_tests)
+        self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1, commit='other')
+        self.assertEqual([], self.summary()['components'][0]['earlier_only_failures'])
+
     def test_junit_outcomes_and_escaped_html(self):
         self.stage('backend-x', {'junit/a.xml': JUNIT}, exit_code=1)
         summary = self.summary()

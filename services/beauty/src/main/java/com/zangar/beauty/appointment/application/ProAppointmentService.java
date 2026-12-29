@@ -57,7 +57,7 @@ public class ProAppointmentService {
     @Transactional
     public AppointmentView start(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentView current = transitions.lockedCurrent(scope);
         if (AppointmentTransition.PRO_START.allows(current.status())) {
             VisitTiming.requireDue(current.slotStart().toInstant(), clock.instant(), settings.startEarlyWindow());
         }
@@ -67,7 +67,7 @@ public class ProAppointmentService {
     @Transactional
     public AppointmentView complete(UUID specialistId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.pro(specialistId, id);
-        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentView current = transitions.lockedCurrent(scope);
         if (AppointmentTransition.PRO_COMPLETE.allows(current.status())) {
             VisitTiming.requireDue(current.slotStart().toInstant(), clock.instant(), settings.startEarlyWindow());
         }

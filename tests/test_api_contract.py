@@ -185,6 +185,57 @@ class CompareTest(unittest.TestCase):
                          breaking(lambda d: operation(d).update(security=[{"bearer": []}]), base=base))
 
 
+class ReviewRegressionTest(unittest.TestCase):
+    def secured(self, *requirements):
+        doc = document()
+        operation(doc)["security"] = list(requirements)
+        return doc
+
+    def test_tightened_security_is_breaking_and_an_added_alternative_is_not(self):
+        base = self.secured({"bearer": ["read"]})
+        for tighter in ([{"bearer": ["read"], "key": []}], [{"bearer": ["read", "admin"]}], [{"key": []}]):
+            self.assertEqual(["authentication-requirement-tightened"],
+                             breaking(lambda d: operation(d).update(security=tighter), base=base), tighter)
+        for looser in ([{"bearer": ["read"]}, {"key": []}], [{"bearer": []}], []):
+            self.assertEqual([], breaking(lambda d: operation(d).update(security=looser), base=base), looser)
+
+    def test_merge_keys_are_read(self):
+        doc, duplicates = gate.load("a: &a {x: 1}\nb: {<<: *a, y: 2}\n")
+        self.assertEqual({"x": 1, "y": 2}, doc["b"])
+        self.assertEqual([], duplicates)
+
+    def union_of(self, *variants):
+        doc = document()
+        schema(doc, "Base")["properties"]["value"] = {"oneOf": list(variants)}
+        return doc
+
+    def test_reordered_unnamed_variants_and_lost_or_gained_null(self):
+        text = {"type": "string"}
+        number = {"type": "integer"}
+        swapped = lambda d: schema(d, "Base")["properties"]["value"]["oneOf"].reverse()
+        self.assertEqual([], findings(swapped, base=self.union_of(text, number)))
+        untyped = self.union_of({"properties": {"a": {}}}, {"properties": {"b": {}}})
+        nulled = lambda d: schema(d, "Base")["properties"]["value"]["oneOf"].append({"type": "null"})
+        self.assertEqual(["response-type-changed"], breaking(nulled, base=untyped))
+
+    def test_value_schema_on_one_side_only(self):
+        base = document()
+        schema(base, "Write")["properties"]["map"] = {"type": "object"}
+        restrict = lambda d: schema(d, "Write")["properties"]["map"].update(additionalProperties={"type": "string"})
+        self.assertEqual(["request-type-changed"], breaking(restrict, base=base))
+        base = document()
+        schema(base, "Base")["properties"]["map"] = {"type": "object", "additionalProperties": {"type": "string"}}
+        widen = lambda d: schema(d, "Base")["properties"]["map"].pop("additionalProperties")
+        self.assertEqual(["response-type-changed"], breaking(widen, base=base))
+
+    def test_allowlist_detail_limits_an_entry_to_one_value(self):
+        entry = {"spec": "s", "rule": "r", "location": "l", "reason": "x", "expires": "2027-01-01", "detail": '"a"'}
+        found = [{"spec": "s", "rule": "r", "location": "l", "detail": d, "severity": "breaking"}
+                 for d in ('"a"', '"b"')]
+        gate.apply_allowlist(found, [entry])
+        self.assertEqual([True, False], [f["allowed"] for f in found])
+
+
 class ValidateTest(unittest.TestCase):
     def test_valid(self):
         self.assertEqual([], gate.validate(document()))

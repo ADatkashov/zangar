@@ -44,6 +44,8 @@ def render_html(summary):
               for n, t in _tests(summary, lambda t: t['outcome'] == 'failed')]
     retried = [[escape(n), escape(t['id']), escape(t['outcome'])]
                for n, t in _tests(summary, lambda t: t.get('first_attempt_failed'))]
+    retried += [[escape(c['name']), escape(i), 'no record in the last attempt']
+                for c in summary['components'] for i in c.get('earlier_only_failures', [])]
     skipped = [[escape(n), escape(t['id'])] for n, t in _tests(summary, lambda t: t['outcome'] == 'skipped')]
     problems = [[escape(c['name']), f"attempt {a['attempt']}", escape(p)]
                 for c in summary['components'] for a in c['attempts'] for p in a['problems']]

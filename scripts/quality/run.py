@@ -20,8 +20,8 @@ RETRY = ROOT / 'scripts' / 'ci' / 'retry_infra.py'
 def plan(components, root=ROOT):
     """Matrix per toolchain. A package or app with tests that is not configured is an error."""
     listed = {c['path'] for c in components if c['kind'] in ('flutter', 'dart')}
-    present = {str(p.parent.parent.relative_to(root)) for top in ('apps', 'packages')
-               for p in root.glob(f'{top}/*/test/**/*_test.dart') if p.parent.name == 'test'}
+    present = {f'{top}/{p.relative_to(root).parts[1]}' for top in ('apps', 'packages')
+               for p in root.glob(f'{top}/*/test/**/*_test.dart')}
     if present - listed:
         raise SystemExit(f'tests not covered by quality/components.yaml: {sorted(present - listed)}')
     groups = {'gradle': ('gradle',), 'dart': ('flutter', 'dart'), 'python': ('unittest',)}

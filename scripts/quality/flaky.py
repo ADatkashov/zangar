@@ -25,6 +25,10 @@ def detect(summaries):
                 if test['outcome'] in record:
                     record[test['outcome']] += 1
                 record['first_attempt_failed'] |= bool(test.get('first_attempt_failed'))
+            for test_id in component.get('earlier_only_failures', []):
+                key = (summary['commit'], component['name'], test_id)
+                record = seen.setdefault(key, {'passed': 0, 'failed': 0, 'first_attempt_failed': False})
+                record['first_attempt_failed'] = True
     return [{'commit': commit, 'component': component, 'test': test, 'passed_runs': r['passed'],
              'failed_runs': r['failed'], 'first_attempt_failed': r['first_attempt_failed']}
             for (commit, component, test), r in sorted(seen.items())

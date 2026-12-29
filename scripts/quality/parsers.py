@@ -48,6 +48,15 @@ def _junit_case(case):
     return _test(test_id, PASSED, duration, first_attempt_failed=rerun)
 
 
+def _junit_suite(suite, name, tests, problems):
+    cases = suite.findall('testcase')
+    tests.extend([_junit_case(case) for case in cases])
+    broken = int(suite.get('failures') or 0) + int(suite.get('errors') or 0)
+    seen = sum(1 for c in cases if c.find('failure') is not None or c.find('error') is not None)
+    if broken > seen or int(suite.get('tests') or 0) > len(cases):
+        problems.append(f'{name}: suite counters exceed the listed test cases')
+
+
 def parse_junit(paths):
     tests, problems = [], []
     for path in sorted(map(Path, paths)):
@@ -60,12 +69,10 @@ def parse_junit(paths):
         if not suites:
             problems.append(f'{path.name}: no testsuite element')
         for suite in suites:
-            cases = suite.findall('testcase')
-            tests.extend(_junit_case(case) for case in cases)
-            broken = int(suite.get('failures') or 0) + int(suite.get('errors') or 0)
-            seen = sum(1 for c in cases if c.find('failure') is not None or c.find('error') is not None)
-            if broken > seen or int(suite.get('tests') or 0) > len(cases):
-                problems.append(f'{path.name}: suite counters exceed the listed test cases')
+            try:
+                _junit_suite(suite, path.name, tests, problems)
+            except ValueError as error:
+                problems.append(f'unreadable number in JUnit file {path.name}: {error}')
     return merge_tests(tests), problems
 
 
