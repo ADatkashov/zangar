@@ -159,19 +159,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _error = e.serviceArchived
-            ? s['svcArchivedLocked']
-            : e.scheduleLocked
-            ? s['svcScheduleLocked']
-            : e.invalidHours
-            ? s['svcInvalidHours']
-            : e.cityRequired
-            ? s['svcCityRequired']
-            : e.invalidCity
-            ? s['svcCityRejected']
-            : e.notFound
-            ? s['svcGone']
-            : s['svcSaveFailed'];
+        _error = s[_saveErrorKey(e)];
       });
     } catch (_) {
       if (!mounted) return;
@@ -180,6 +168,16 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         _error = s['svcSaveFailed'];
       });
     }
+  }
+
+  static String _saveErrorKey(ServicesApiException e) {
+    if (e.serviceArchived) return 'svcArchivedLocked';
+    if (e.scheduleLocked) return 'svcScheduleLocked';
+    if (e.invalidHours) return 'svcInvalidHours';
+    if (e.cityRequired) return 'svcCityRequired';
+    if (e.invalidCity) return 'svcCityRejected';
+    if (e.notFound) return 'svcGone';
+    return 'svcSaveFailed';
   }
 
   Future<void> _toggle() async {
