@@ -20,6 +20,11 @@ class PartnerContractsApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
+    @org.junit.jupiter.api.BeforeEach
+    void directoryCity() {
+        ensureCity("jobflow-city");
+    }
+
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 

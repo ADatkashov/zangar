@@ -50,6 +50,22 @@ class FakeServices implements ServicesApi {
     ServiceCategory(id: 'c1', titleRu: 'Электрика', titleKk: 'Электрика', titleEn: 'Electrical'),
   ];
 
+  /// The company city of the fake profile; null makes the wizard ask for one.
+  String? companyCity = 'astana';
+  Object? citiesError;
+  List<CityOption> cityList = const [CityOption('astana', 'Астана'), CityOption('shymkent', 'Шымкент')];
+  final cityLangs = <String>[];
+
+  @override
+  Future<String?> listingCity() async => companyCity;
+
+  @override
+  Future<List<CityOption>> cities(String lang) async {
+    cityLangs.add(lang);
+    if (citiesError != null) throw citiesError!;
+    return cityList;
+  }
+
   @override
   Future<List<OfferService>> list() async {
     if (listError != null) throw listError!;

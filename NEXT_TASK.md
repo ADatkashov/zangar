@@ -34,8 +34,9 @@ Owner decisions (2026-12-29): no backups outside Neon for now; data localisation
 
 Owner decided: moved services/companies do not move order history; unprovable old Home orders and their rows are
 Almaty once (V91); new orders take the service city. Upgrade tests from seeded V86 data. Beauty needs no migration.
-Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Open: Business app `almaty` fallback for a company
-without a city; partner service API accepts a city slug missing from `city` (`docs/database/DOMAIN_OWNERSHIP.md`).
+Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Closed locally: Business no longer assumes `almaty`
+for a company without a city (the owner picks one), and `POST /partner/services` rejects an unknown or inactive city
+(422 `invalid_city`). Open: Beauty has no city directory, so salon registration accepts any well-formed slug.
 
 ## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
 

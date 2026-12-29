@@ -108,7 +108,7 @@ void main() {
       return http.Response(jsonEncode(r.url.path.endsWith('/archive') ? row(archived: true) : row()), 200, headers: {'content-type': 'application/json'});
     }
 
-    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send);
+    final api = HttpServicesApi(baseUrl: 'https://x.test', send: send, companyCity: () async => 'astana');
     final archived = await api.archive('o1');
     expect(archived.archived, isTrue);
     expect(archived.serviceType, ServiceType.both);

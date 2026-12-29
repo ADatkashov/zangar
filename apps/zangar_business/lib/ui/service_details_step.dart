@@ -24,7 +24,11 @@ class ServiceDetailsStep extends StatelessWidget {
     required this.onSlot,
     required this.type,
     required this.onType,
+    this.cityCard,
   });
+
+  /// Present only when the city of the new service has to be asked.
+  final Widget? cityCard;
   final TextEditingController title;
   final TextEditingController summary;
   final TextEditingController master;
@@ -77,6 +81,7 @@ class ServiceDetailsStep extends StatelessWidget {
             child: TextField(key: const Key('svc-summary'), controller: summary, maxLength: 500, maxLines: 3, decoration: InputDecoration(errorText: err('summary', 'svcRequired'))),
           ),
         ]),
+        if (cityCard != null) ...[const SizedBox(height: ZSpace.md), cityCard!],
         const SizedBox(height: ZSpace.md),
         card([
           wizardHeading(context, s['wizParams']),

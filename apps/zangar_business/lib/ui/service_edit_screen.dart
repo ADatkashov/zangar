@@ -165,6 +165,10 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
             ? s['svcScheduleLocked']
             : e.invalidHours
             ? s['svcInvalidHours']
+            : e.cityRequired
+            ? s['svcCityRequired']
+            : e.invalidCity
+            ? s['svcCityRejected']
             : e.notFound
             ? s['svcGone']
             : s['svcSaveFailed'];
