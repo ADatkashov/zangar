@@ -15,7 +15,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: design-package-${{ github.ref }}
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FLUTTER_VERSION: '3.50.1'
