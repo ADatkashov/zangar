@@ -29,6 +29,18 @@ public class AppointmentWriteRepository {
 
     public void insertPending(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
                               ClientContact contact) {
+        insert(id, consumer, key, request, visit, contact, "pending", "app");
+    }
+
+    /** Entered by the salon: confirmed at once, assigned when the master is already chosen. */
+    public void insertFromSalon(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                                ClientContact contact) {
+        insert(id, consumer, key, request, visit, contact, request.specialistId() == null ? "confirmed" : "assigned",
+                "salon");
+    }
+
+    private void insert(UUID id, String consumer, String key, CreateAppointment request, Visit visit,
+                        ClientContact contact, String status, String source) {
         ServiceContext primary = visit.primary();
         jdbc.sql("""
                         INSERT INTO appointment_request (
@@ -36,12 +48,12 @@ public class AppointmentWriteRepository {
                             service_title_ru, service_title_kk, service_title_en, partner_name, city,
                             price_type, price_from_tenge, currency, duration_minutes, buffer_minutes,
                             slot_start, slot_end, status, idempotency_key, request_fingerprint,
-                            client_name, client_phone_masked, client_contact_source)
+                            client_name, client_phone_masked, client_contact_source, source)
                         VALUES (:id, :service, :partner, :specialist, :consumer,
                             :titleRu, :titleKk, :titleEn, :partnerName, :city,
                             :priceType, :price, :currency, :duration, :buffer,
-                            :slot, :slotEnd, 'pending', :key, :fingerprint,
-                            :clientName, :clientPhone, :contactSource)
+                            :slot, :slotEnd, :status, :key, :fingerprint,
+                            :clientName, :clientPhone, :contactSource, :source)
                         """)
                 .param("id", id)
                 .param("service", primary.id())
@@ -61,6 +73,8 @@ public class AppointmentWriteRepository {
                 .param("slot", request.slotStart().withOffsetSameInstant(ZoneOffset.UTC))
                 .param("slotEnd", request.slotStart().plusMinutes(visit.occupiedMinutes()).withOffsetSameInstant(ZoneOffset.UTC))
                 .param("key", key)
+                .param("status", status)
+                .param("source", source)
                 .param("clientName", contact.name())
                 .param("clientPhone", contact.phoneMasked())
                 .param("contactSource", contact.source())

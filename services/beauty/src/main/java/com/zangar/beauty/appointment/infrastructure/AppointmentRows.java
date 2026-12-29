@@ -20,7 +20,7 @@ final class AppointmentRows {
             a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, cc.confirmed_at AS completion_confirmed_at,
             a.consumer_cancel_reason, pt.address_text, pt.latitude, pt.longitude,
             pay.status AS payment_status, pay.method AS payment_method,
-            a.client_name, a.client_phone_masked, a.client_contact_source,
+            a.client_name, a.client_phone_masked, a.client_contact_source, a.source,
             EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed
             """;
 
@@ -72,6 +72,7 @@ final class AppointmentRows {
                 List.of(),
                 contact ? rs.getString("client_name") : null,
                 contact ? rs.getString("client_phone_masked") : null,
-                contact ? rs.getString("client_contact_source") : null);
+                contact ? rs.getString("client_contact_source") : null,
+                rs.getString("source"));
     }
 }

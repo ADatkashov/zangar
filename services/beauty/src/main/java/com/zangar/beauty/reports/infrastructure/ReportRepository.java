@@ -20,7 +20,9 @@ public class ReportRepository {
     /** Visits of the period with their salon-local date and confirmed payment, if any. */
     private static final String VISITS = """
             WITH visits AS (
-                SELECT a.id, a.partner_id, a.specialist_id, a.consumer_subject, a.status, a.price_from_tenge,
+                SELECT a.id, a.partner_id, a.specialist_id, a.status, a.price_from_tenge,
+                       -- A visit the salon entered has no account behind it and is nobody's "client".
+                       CASE WHEN a.source = 'app' THEN a.consumer_subject END AS consumer_subject,
                        a.duration_minutes, (a.slot_start AT TIME ZONE p.timezone)::date AS day,
                        pay.amount_tenge AS paid
                 FROM appointment_request a

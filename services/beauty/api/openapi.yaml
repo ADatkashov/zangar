@@ -857,6 +857,36 @@ paths:
           format: int32
         description: Appointment version the client saw; 409 stale_version if it has changed since
   /api/v1/partner/appointments:
+    post:
+      operationId: beautyPartnerCreateWalkIn
+      description: A visit entered by the salon; confirmed at once, assigned when specialistId is given.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalkInWrite'
+      responses:
+        '201':
+          description: Created, or the same visit on a repeated key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
     get:
       operationId: beautyPartnerAppointments
       security:
@@ -3752,6 +3782,34 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    WalkInWrite:
+      type: object
+      required:
+      - serviceIds
+      - slotStart
+      - clientName
+      properties:
+        serviceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        specialistId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        slotStart:
+          type: string
+          format: date-time
+        clientName:
+          type: string
+          maxLength: 120
+        clientPhone:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
     SpecialistSchedule:
       type: object
       required:
@@ -4220,7 +4278,13 @@ components:
       - clientName
       - clientPhoneMasked
       - clientContactSource
+      - source
       properties:
+        source:
+          type: string
+          enum:
+          - app
+          - salon
         clientName:
           type:
           - string

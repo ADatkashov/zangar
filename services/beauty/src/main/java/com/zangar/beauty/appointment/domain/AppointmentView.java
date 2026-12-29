@@ -38,13 +38,15 @@ public record AppointmentView(
         /** Only the salon and the assigned specialist receive the three contact fields; otherwise null. */
         String clientName,
         String clientPhoneMasked,
-        String clientContactSource) {
+        String clientContactSource,
+        /** {@code app}: booked by the client; {@code salon}: entered by the salon. */
+        String source) {
 
     public AppointmentView withItems(List<AppointmentItem> added) {
         return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
                 specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
-                clientName, clientPhoneMasked, clientContactSource);
+                clientName, clientPhoneMasked, clientContactSource, source);
     }
 }
