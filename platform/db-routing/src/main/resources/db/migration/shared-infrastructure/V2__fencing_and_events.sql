@@ -31,7 +31,7 @@ CREATE TRIGGER zr_fence_change BEFORE INSERT OR UPDATE ON route_fence
 -- Write check. FOR SHARE holds the fence row until commit, so a concurrent fence change waits for every
 -- in-flight writer and every later writer sees the new state. SQLSTATE ZR001 = stale or fenced route.
 CREATE FUNCTION zr_assert_write(p_domain text, p_city uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+LANGUAGE plpgsql SECURITY DEFINER AS $$
 DECLARE
     f route_fence%ROWTYPE;
 BEGIN
@@ -54,12 +54,19 @@ END $$;
 
 -- Read check: a shard that no longer (or does not yet) own the city refuses to serve it.
 CREATE FUNCTION zr_assert_read(p_domain text, p_city uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
     PERFORM 1 FROM route_fence WHERE domain_code = p_domain AND city_id = p_city AND state IN ('OPEN', 'FENCED');
     IF NOT FOUND THEN
         RAISE EXCEPTION 'shard does not own % %', p_domain, p_city USING ERRCODE = 'ZR001';
     END IF;
+END $$;
+
+-- Definer functions resolve names in this schema only; pg_temp is listed last so a caller's objects never shadow it.
+DO $$
+BEGIN
+    EXECUTE format('ALTER FUNCTION zr_assert_write(text, uuid) SET search_path = pg_catalog, %I, pg_temp', current_schema());
+    EXECUTE format('ALTER FUNCTION zr_assert_read(text, uuid) SET search_path = pg_catalog, %I, pg_temp', current_schema());
 END $$;
 
 -- Row trigger: TG_ARGV[0] = domain code, TG_ARGV[1] = city uuid column.

@@ -3,10 +3,17 @@ package com.zangar.dbrouting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.zangar.dbrouting.admin.ShardFence;
+import com.zangar.dbrouting.registry.RegistrySnapshot.PhysicalShard;
 import com.zangar.dbrouting.registry.ShardState;
 import com.zangar.dbrouting.routing.Access;
 import com.zangar.dbrouting.routing.RouteKey;
+import com.zangar.dbrouting.routing.ShardPools;
+import java.sql.SQLException;
+import java.time.Clock;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -98,6 +105,14 @@ class RoutingTest {
     }
 
     @Test
+    void definerFunctionsResolveTemporaryObjectsLast() {
+        var paths = cluster.shard("home-1").sql().queryForList(
+                "SELECT array_to_string(proconfig, ';') FROM pg_proc WHERE prosecdef AND proname LIKE 'zr_%'", String.class);
+        assertThat(paths).hasSize(2).allSatisfy(path -> assertThat(path).startsWith("search_path=pg_catalog, ")
+                .endsWith(", pg_temp"));
+    }
+
+    @Test
     void shardStateFencesEveryCityOnTheShard() {
         RouteKey key = cluster.newRoute("beauty-2");
         Runnable write = () -> app.executor.write(key, () -> app.jdbc.update(
@@ -114,6 +129,104 @@ class RoutingTest {
         }
         app.router.invalidate();
         write.run();
+    }
+
+    @Test
+    void aFailedReopenLeavesCachedRoutesRejected() {
+        RouteKey key = cluster.newRoute("beauty-2");
+        UUID shard = cluster.shard("beauty-2").physicalId();
+        try (var cached = cluster.instance()) {
+            Runnable write = () -> cached.executor.write(key, () -> cached.jdbc.update(
+                    "INSERT INTO appointment VALUES (?, ?, 'x')", UUID.randomUUID(), key.cityId()));
+            write.run();
+            cluster.admin.setShardState(shard, ShardState.MAINTENANCE);
+            var sql = cluster.platformSql;
+            sql.execute("CREATE FUNCTION test_fail_commit() RETURNS trigger LANGUAGE plpgsql AS "
+                    + "$$ BEGIN RAISE EXCEPTION 'commit lost'; END $$");
+            sql.execute("CREATE CONSTRAINT TRIGGER test_fail AFTER UPDATE ON physical_shard DEFERRABLE INITIALLY "
+                    + "DEFERRED FOR EACH ROW EXECUTE FUNCTION test_fail_commit()");
+            try {
+                assertThatThrownBy(() -> cluster.admin.setShardState(shard, ShardState.ACTIVE))
+                        .hasStackTraceContaining("commit lost");
+                assertThatThrownBy(write::run).isInstanceOf(RoutingException.StaleRoute.class);
+            } finally {
+                sql.execute("DROP TRIGGER test_fail ON physical_shard");
+                sql.execute("DROP FUNCTION test_fail_commit()");
+                // Closing again must work although the shard fence is ahead of the platform.
+                cluster.admin.setShardState(shard, ShardState.MAINTENANCE);
+                cluster.admin.setShardState(shard, ShardState.ACTIVE);
+            }
+        }
+    }
+
+    @Test
+    void anUnreachableShardCanOnlyBeMarkedUnavailable() {
+        RouteKey key = cluster.newRoute("beauty-2");
+        UUID shard = cluster.shard("beauty-2").physicalId();
+        String state = "SELECT state FROM physical_shard WHERE id = ?";
+        Cluster.pause(cluster.shard("beauty-2").container());
+        try {
+            assertThatThrownBy(() -> cluster.admin.setShardState(shard, ShardState.MAINTENANCE))
+                    .isInstanceOf(DataAccessException.class);
+            assertThat(cluster.platformSql.queryForObject(state, String.class, shard)).isEqualTo("ACTIVE");
+            assertThat(cluster.admin.setShardState(shard, ShardState.UNAVAILABLE)).isFalse();
+            assertThat(cluster.platformSql.queryForObject(state, String.class, shard)).isEqualTo("UNAVAILABLE");
+        } finally {
+            Cluster.unpause(cluster.shard("beauty-2").container());
+        }
+        try {
+            assertThat(cluster.admin.setShardState(shard, ShardState.UNAVAILABLE)).isTrue();
+            assertThat(cluster.shard("beauty-2").sql().queryForObject(
+                    "SELECT state FROM route_fence WHERE city_id = ?", String.class, key.cityId()))
+                    .isEqualTo("FENCED");
+        } finally {
+            cluster.admin.setShardState(shard, ShardState.ACTIVE);
+        }
+    }
+
+    @Test
+    void replacingAPoolKeepsBorrowedConnectionsAndSurvivesAFailedBuild() throws SQLException {
+        var shard = app.router.resolve(cluster.newRoute("home-1"), Access.READ).shard();
+        try (var pools = new ShardPools(Cluster.SECRETS, ShardPools.Settings.defaults(), Clock.systemUTC());
+             var borrowed = pools.connection(shard)) {
+            var resized = copy(shard, shard.passwordRef(), shard.poolMaxSize() + 1);
+            try (var next = pools.connection(resized)) {
+                assertThat(next.isValid(2)).isTrue();
+            }
+            assertThat(borrowed.isValid(2)).isTrue();
+            assertThatThrownBy(() -> pools.connection(copy(shard, "env:MISSING", shard.poolMaxSize())))
+                    .isInstanceOf(RuntimeException.class);
+            try (var after = pools.connection(resized)) {
+                assertThat(after.isValid(2)).isTrue();
+            }
+        }
+    }
+
+    private static PhysicalShard copy(PhysicalShard shard, String passwordRef, int poolMaxSize) {
+        return new PhysicalShard(shard.id(), shard.domain(), shard.code(), shard.jdbcUrl(), shard.usernameRef(),
+                passwordRef, poolMaxSize, shard.state());
+    }
+
+    @Test
+    void rollbackNeverHoldsTheFenceRowWhileWaitingForWriters() throws Exception {
+        RouteKey key = cluster.newRoute("home-1");
+        var shard = cluster.shard("home-1");
+        try (var writer = shard.admin().getConnection(); var executor = Executors.newSingleThreadExecutor()) {
+            writer.setAutoCommit(false);
+            String where = "'" + key.domain() + "', '" + key.cityId() + "'";
+            writer.createStatement().execute("SELECT pg_advisory_xact_lock_shared(zr_fence_key(" + where + "))");
+            var abandon = executor.submit(() -> ShardFence.abandon(shard.admin(), key.domain(), key.cityId(), 2));
+            String waiting = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted";
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (shard.sql().queryForObject(waiting, Integer.class) == 0) {
+                assertThat(System.nanoTime()).isLessThan(deadline);
+                Thread.sleep(10);
+            }
+            writer.createStatement().execute("SELECT 1 FROM route_fence WHERE city_id = '" + key.cityId()
+                    + "' FOR SHARE");
+            writer.commit();
+            abandon.get(10, TimeUnit.SECONDS);
+        }
     }
 
     @Test

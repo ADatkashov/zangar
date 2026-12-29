@@ -1545,7 +1545,7 @@ tables:
       target_schema: public
       placement: shard-local
       shard_key: city_id
-      shard_key_source: partner.partner_id -> partner.city
+      shard_key_source: partner.city
       partition_key: none
       dependencies: []
       migration: split
@@ -1714,12 +1714,13 @@ tables:
       current_schema: public
       target_database: beauty_db
       target_schema: public
-      placement: global
-      shard_key: none
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: 'none: per-user cursor over appointment_event.id'
       partition_key: none
       dependencies: []
-      migration: stay
-      note: 'per-user cursor over appointment_event: one per shard once sharded'
+      migration: add-city-key
+      note: 'one cursor per shard: city_id must join the primary key'
   feature-flags:
     feature_flag:
       domain: feature_flags

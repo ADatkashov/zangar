@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
@@ -45,6 +46,8 @@ public class PartitionMaintenance {
         // -1 until the first successful check, so a maintenance that never worked is visible to the alert.
         this.coverage = gauges("zangar.partitions.months.ahead", -1);
         this.defaultRows = gauges("zangar.partitions.default.rows", 0);
+        // Registered at zero: increase() in the alert cannot see the first failure of a series that did not exist.
+        List.of("create", "status").forEach(this::failures);
     }
 
     private Map<String, AtomicLong> gauges(String name, long initial) {
@@ -72,11 +75,15 @@ public class PartitionMaintenance {
         });
     }
 
+    private Counter failures(String operation) {
+        return meters.counter("zangar.partitions.failures", "operation", operation);
+    }
+
     private void attempt(String operation, java.util.function.Supplier<Object> work) {
         try {
             work.get();
         } catch (RuntimeException e) {
-            meters.counter("zangar.partitions.failures", "operation", operation).increment();
+            failures(operation).increment();
             log.warn("partition maintenance failed: operation={} error={}", operation, e.getClass().getSimpleName());
         }
     }

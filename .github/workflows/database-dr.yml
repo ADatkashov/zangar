@@ -14,6 +14,7 @@ on:
       - '.github/workflows/database-dr.yml'
       - 'services/home-services/src/main/resources/db/migration/**'
       - 'services/home-services/src/main/resources/ops/**'
+      - 'services/home-services/ops/check-runtime-grants.sql'
       - 'services/beauty/src/main/resources/db/migration/**'
       - 'services/beauty/src/main/resources/ops/**'
       - 'services/feature-flags/src/main/resources/db/migration/**'

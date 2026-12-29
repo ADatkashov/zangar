@@ -9,6 +9,7 @@ databases read through psql (read-only catalog queries). Output is deterministic
 """
 import argparse
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -42,7 +43,12 @@ select coalesce(json_object_agg(c.relname, json_build_object(
                    'columns', (select json_agg(a.attname order by a.attnum) from pg_attribute a
                                where a.attrelid = k.conrelid and a.attnum = any(k.conkey)),
                    'nullable', (select bool_or(not a.attnotnull) from pg_attribute a
-                                where a.attrelid = k.conrelid and a.attnum = any(k.conkey))
+                                where a.attrelid = k.conrelid and a.attnum = any(k.conkey)),
+                   'unique', exists (select 1 from pg_index x
+                                     where x.indrelid = k.conrelid and x.indisunique and x.indpred is null
+                                       and x.indexprs is null
+                                       and (select bool_and(x.indkey[i] = any(k.conkey))
+                                            from generate_series(0, x.indnkeyatts - 1) i))
                  ) order by k.conname), '[]'::json)
           from pg_constraint k join pg_class p on p.oid = k.confrelid
           where k.conrelid = c.oid and k.contype = 'f' and k.conparentid = 0)
@@ -87,6 +93,10 @@ def drift(tables, catalog):
         live = sorted({fk["parent"] for fk in catalog[name]["fks"]} - {name})
         if live != tables[name]["dependencies"]:
             problems.append(f"dependencies of {name}: file {tables[name]['dependencies']}, database {live}")
+    for name, entry in sorted(tables.items()):
+        for table, column in re.findall(r"([a-z_]+)\.([a-z_]+)", entry.get("shard_key_source", "")):
+            if table in catalog and column not in {c[0] for c in catalog[table]["columns"]}:
+                problems.append(f"shard key source of {name}: no column {table}.{column}")
     return problems
 
 
@@ -205,7 +215,9 @@ def _diagram(owned, catalog):
         lines += _mermaid_entity(name, catalog[name])
         for fk in catalog[name]["fks"]:
             left = "|o" if fk["nullable"] else "||"
-            lines.append(f"    {fk['parent']} {left}--o{{ {name} : \"{', '.join(fk['columns'])}\"")
+            # A unique foreign key allows at most one child row per parent.
+            right = "o|" if fk["unique"] else "o{"
+            lines.append(f"    {fk['parent']} {left}--{right} {name} : \"{', '.join(fk['columns'])}\"")
     return lines + ["```", ""]
 
 

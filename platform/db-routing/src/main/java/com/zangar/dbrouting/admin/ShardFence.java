@@ -3,6 +3,8 @@ package com.zangar.dbrouting.admin;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Maintains {@code route_fence} rows on a shard. Each change waits for in-flight writers to finish. */
 public final class ShardFence {
@@ -25,9 +27,15 @@ public final class ShardFence {
 
     /** Closes a destination that will not take ownership; keeps whatever version the row has. */
     public static void abandon(DataSource shard, String domain, UUID cityId, long version) {
-        new JdbcTemplate(shard).update("""
-                UPDATE route_fence SET state = 'MOVED', migration_id = NULL, routing_version = ?,
-                    updated_at = current_timestamp
-                WHERE domain_code = ? AND city_id = ? AND routing_version <= ?""", version, domain, cityId, version);
+        JdbcTemplate jdbc = new JdbcTemplate(shard);
+        new TransactionTemplate(new DataSourceTransactionManager(shard)).executeWithoutResult(tx -> {
+            // Same lock order as writers (advisory, then row); a plain UPDATE would take the row first.
+            jdbc.query("SELECT pg_advisory_xact_lock(zr_fence_key(?, ?))", rs -> { }, domain, cityId);
+            jdbc.update("""
+                    UPDATE route_fence SET state = 'MOVED', migration_id = NULL, routing_version = ?,
+                        updated_at = current_timestamp
+                    WHERE domain_code = ? AND city_id = ? AND routing_version <= ?""",
+                    version, domain, cityId, version);
+        });
     }
 }

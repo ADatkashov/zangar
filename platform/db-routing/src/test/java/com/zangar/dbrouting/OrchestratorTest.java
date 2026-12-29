@@ -84,7 +84,8 @@ class OrchestratorTest {
         var second = fresh("home", "home-2");
         var reports = broken.migrate(List.of(first, second));
         assertThat(reports).extracting(TargetReport::status).containsExactly(Status.FAILED, Status.SKIPPED);
-        assertThat(reports.getFirst().migrations()).as("shared part was applied").hasSize(1);
+        assertThat(reports.getFirst().migrations()).as("shared part and the domain V1 were committed")
+                .containsExactly("flyway_history_shared:2 fencing and events", "flyway_history_home:1 ok");
         assertThat(tableExists(second, "route_fence")).isFalse();
 
         Files.writeString(dir.resolve("V2__boom.sql"), "SELECT 1;");

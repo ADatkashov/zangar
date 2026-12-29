@@ -64,7 +64,7 @@ ORDER BY b.created_at DESC, b.id;
 
 При пересечении старого и нового инстанса во время деплоя: home 2 × (5+1) = 12 > 10. Серверный `max_connections` при 0.25 CU — [112](https://neon.com/docs/manage/computes), ограничивает именно роль.
 
-Исправление: `ALTER ROLE home_services_app CONNECTION LIMIT 15;` или `spring.datasource.hikari.minimum-idle: 1`.
+Исправление: поднять лимит роли (`ALTER ROLE home_services_app CONNECTION LIMIT 15;`) или уменьшить потолок пула (`DB_POOL_SIZE=4`: 2 × (4+1) = 10, без запаса). `spring.datasource.hikari.minimum-idle: 1` — только смягчение: простаивающих соединений меньше, но под нагрузкой пул по-прежнему растёт до `maximumPoolSize`.
 
 ### P5. Medium. Один поток планировщика. Конфигурация проверена, задержки не замерялись
 

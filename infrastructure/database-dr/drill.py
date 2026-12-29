@@ -33,7 +33,10 @@ class Domain:
         resources = ROOT / "services" / service / "src/main/resources"
         self.migrations = resources / "db/migration"
         self.grants = resources / "ops/runtime-grants.sql"
+        # Home Services keeps its verifier next to its other CI scripts, outside the application resources.
         self.check_grants = resources / "ops/check-runtime-grants.sql"
+        if not self.check_grants.is_file():
+            self.check_grants = ROOT / "services" / service / "ops/check-runtime-grants.sql"
         self.seed = HERE / "seed" / f"{key}.sql"
         self.canary, self.probes, self.bad_migration, self.bad_update = canary, probes, bad_migration, bad_update
 
@@ -200,19 +203,23 @@ class Drill:
         target = self.work / "inputs" / d.key
         shutil.copytree(d.migrations, target / "migration")
         d.migrations = target / "migration"
+        check(not d.grants.is_file() or d.check_grants.is_file(), f"{d.db}: runtime grants without a grant verifier")
         for attribute in ("grants", "check_grants"):
             path = getattr(d, attribute)
             if path.is_file():
                 setattr(d, attribute, Path(shutil.copy(path, target / path.name)))
 
     def cleanup(self):
-        for name in self.containers:
-            run(["docker", "rm", "-f", "-v", name], ok=False)
-        for name in self.volumes:
-            run(["docker", "volume", "rm", "-f", name], ok=False)
+        """Attempt every removal; return the ones that failed so leftovers never pass silently."""
+        commands = [["docker", "rm", "-f", "-v", name] for name in self.containers]
+        commands += [["docker", "volume", "rm", "-f", name] for name in self.volumes]
         if self.network:
-            run(["docker", "network", "rm", self.network], ok=False)
+            commands.append(["docker", "network", "rm", self.network])
+        failures = [" ".join(command) for command in commands if run(command, ok=False).returncode]
         shutil.rmtree(self.work, ignore_errors=True)  # includes the throwaway key and the encrypted artifacts
+        if self.work.exists():
+            failures.append(f"remove {self.work}")
+        return failures
 
     # -- roles, schema, data --------------------------------------------------------------------------------------------
     def create_roles(self, pg):
@@ -552,7 +559,9 @@ def main(argv=None):
     except DrillError as exc:
         error = str(exc)
     finally:
-        drill.cleanup()
+        leftovers = drill.cleanup()
+        if leftovers:
+            error = "; ".join(filter(None, [error, "cleanup failed: " + ", ".join(leftovers)]))
     drill.report(error)
     return 1 if error else 0
 

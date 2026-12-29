@@ -269,6 +269,11 @@ CREATE TRIGGER booking_event_keep_referenced AFTER DELETE OR UPDATE OF id ON boo
     FOR EACH ROW EXECUTE FUNCTION booking_event_keep_referenced();
 CREATE TRIGGER booking_event_keep_referenced_truncate BEFORE TRUNCATE ON booking_event
     FOR EACH STATEMENT EXECUTE FUNCTION booking_event_keep_referenced();
+-- Statement triggers are not inherited: a TRUNCATE of one partition needs the same guard on that partition.
+CREATE TRIGGER booking_event_keep_referenced_truncate BEFORE TRUNCATE ON booking_event_history
+    FOR EACH STATEMENT EXECUTE FUNCTION booking_event_keep_referenced();
+CREATE TRIGGER booking_event_keep_referenced_truncate BEFORE TRUNCATE ON booking_event_default
+    FOR EACH STATEMENT EXECUTE FUNCTION booking_event_keep_referenced();
 REVOKE ALL ON FUNCTION notification_seen_event_exists() FROM PUBLIC;
 REVOKE ALL ON FUNCTION booking_event_keep_referenced() FROM PUBLIC;
 
@@ -322,6 +327,9 @@ BEGIN
                 -- Statement triggers are not inherited by partitions: keep TRUNCATE forbidden on each one.
                 EXECUTE format('CREATE TRIGGER control_audit_log_no_truncate BEFORE TRUNCATE ON public.%I '
                                'FOR EACH STATEMENT EXECUTE FUNCTION control_audit_log_immutable()', child);
+            ELSIF p_parent = 'booking_event' THEN
+                EXECUTE format('CREATE TRIGGER booking_event_keep_referenced_truncate BEFORE TRUNCATE ON public.%I '
+                               'FOR EACH STATEMENT EXECUTE FUNCTION booking_event_keep_referenced()', child);
             END IF;
             created := created + 1;
         EXCEPTION WHEN check_violation THEN

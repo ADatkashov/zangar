@@ -138,16 +138,20 @@ class EventsTest {
         }
         var published = new ConcurrentLinkedQueue<UUID>();
         var bothHolding = new CountDownLatch(2);
+        var serialized = new java.util.concurrent.atomic.AtomicBoolean();
         OutboxRelay.Publisher publisher = event -> {
             published.add(event.id());
             bothHolding.countDown();
-            bothHolding.await(10, TimeUnit.SECONDS);
+            if (!bothHolding.await(10, TimeUnit.SECONDS)) {
+                serialized.set(true);
+            }
         };
         try (var pool = Executors.newFixedThreadPool(2)) {
             var first = pool.submit(() -> relay(publisher, 3).drain());
             var second = pool.submit(() -> relay(publisher, 3).drain());
             assertThat(first.get(30, TimeUnit.SECONDS) + second.get(30, TimeUnit.SECONDS)).isEqualTo(20);
         }
+        assertThat(serialized).as("both relays held rows at the same time").isFalse();
         assertThat(published).hasSize(20).doesNotHaveDuplicates();
     }
 }

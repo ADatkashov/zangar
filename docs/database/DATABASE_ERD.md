@@ -103,12 +103,12 @@ erDiagram
     completion_confirmation {
         uuid appointment_id PK, FK
     }
-    appointment_request ||--o{ completion_confirmation : "appointment_id"
+    appointment_request ||--o| completion_confirmation : "appointment_id"
     review {
         uuid id PK
         uuid appointment_id FK
     }
-    appointment_request ||--o{ review : "appointment_id"
+    appointment_request ||--o| review : "appointment_id"
     specialist_time_off {
         uuid id PK
         uuid specialist_id FK
@@ -236,7 +236,7 @@ erDiagram
     appointment_payment {
         uuid appointment_id PK, FK
     }
-    appointment_request ||--o{ appointment_payment : "appointment_id"
+    appointment_request ||--o| appointment_payment : "appointment_id"
     appointment_payment_event {
         bigint id PK
         uuid appointment_id FK
@@ -414,7 +414,7 @@ erDiagram
         uuid idempotency_key PK
         uuid dispute_id FK
     }
-    dispute ||--o{ control_dispute_decision : "dispute_id"
+    dispute ||--o| control_dispute_decision : "dispute_id"
     dispute {
         uuid id PK
         uuid booking_id FK
@@ -534,7 +534,7 @@ erDiagram
     order_work_note {
         uuid booking_id PK, FK
     }
-    booking_request ||--o{ order_work_note : "booking_id"
+    booking_request ||--o| order_work_note : "booking_id"
 ```
 
 ### home-services: marketing
@@ -690,7 +690,7 @@ erDiagram
         uuid partner_id FK
     }
     city |o--o{ business_application : "city"
-    partner |o--o{ business_application : "partner_id"
+    partner |o--o| business_application : "partner_id"
     business_application_event {
         uuid id PK
         uuid application_id FK
@@ -741,7 +741,7 @@ erDiagram
     completion_confirmation {
         uuid booking_id PK, FK
     }
-    booking_request ||--o{ completion_confirmation : "booking_id"
+    booking_request ||--o| completion_confirmation : "booking_id"
     control_order_action {
         text actor_subject PK
         text idempotency_key PK
@@ -801,7 +801,7 @@ erDiagram
         uuid partner_id FK
     }
     partner ||--o{ payment_collector : "partner_id"
-    specialist ||--o{ payment_collector : "specialist_id"
+    specialist ||--o| payment_collector : "specialist_id"
     payment_event {
         uuid id PK
         uuid intent_id FK
@@ -877,7 +877,7 @@ erDiagram
         uuid id PK
         uuid booking_id FK
     }
-    booking_request ||--o{ review : "booking_id"
+    booking_request ||--o| review : "booking_id"
     review_complaint {
         uuid id PK
         uuid review_id FK
@@ -938,7 +938,7 @@ erDiagram
         uuid id PK
         uuid specialist_id FK
     }
-    specialist ||--o{ specialist_connection_request : "specialist_id"
+    specialist ||--o| specialist_connection_request : "specialist_id"
     specialist_document {
         uuid id PK
         uuid specialist_id FK
@@ -983,7 +983,7 @@ erDiagram
         uuid booking_id PK, FK
         uuid specialist_id FK
     }
-    booking_request ||--o{ specialist_location : "booking_id"
+    booking_request ||--o| specialist_location : "booking_id"
     specialist ||--o{ specialist_location : "specialist_id"
 ```
 

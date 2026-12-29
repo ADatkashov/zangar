@@ -25,6 +25,7 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -34,6 +35,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * DML-only runtime role. Ordered: later tests change the partition layout.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+// Needs a disposable cluster of its own (roles, an empty database): skipped when the tests run against an external one.
+@DisabledIfEnvironmentVariable(named = "ZANGAR_TEST_DB_URL", matches = ".*")
 class PartitioningTest {
     static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:17");
     static final List<String> TABLES = List.of("booking_event", "control_audit_log", "mkt_campaign_event", "realtime_event");
@@ -199,7 +202,10 @@ class PartitioningTest {
         }
         assertSqlState("23503", "DELETE FROM booking_event WHERE id = " + seen);
         assertSqlState("23503", "UPDATE booking_event SET id = 888888 WHERE id = " + seen);
-        assertSqlState("23503", "TRUNCATE booking_event");
+        for (String table : List.of("booking_event", "booking_event_history", "booking_event_default",
+                "booking_event" + suffix(NOW.plusMonths(1)))) {
+            assertSqlState("23503", "TRUNCATE " + table);
+        }
         // Moving a seen event to another partition keeps its id and is not a deletion.
         migrator("UPDATE booking_event SET created_at = now() + interval '2 months' WHERE id = " + seen);
         migrator("DELETE FROM booking_event WHERE id = " + unseen);
@@ -232,11 +238,13 @@ class PartitioningTest {
             assertThat(meters.get("zangar.partitions.default.rows").tag("table", t).gauge().value()).isZero();
             assertThat(number("SELECT count(*) FROM pg_class WHERE relname = '" + t + suffix(NOW.plusMonths(5)) + "'")).isOne();
         }
-        assertThat(meters.find("zangar.partitions.failures").counters()).isEmpty();
+        assertThat(meters.find("zangar.partitions.failures").counters()).hasSize(3)
+                .allSatisfy(counter -> assertThat(counter.count()).isZero());
         // Triggers are inherited by partitions created at run time.
         migrator("INSERT INTO booking_event (booking_id, actor_role, actor_subject, action, to_status, created_at) VALUES ('"
                 + BOOKING + "', 'business', 'b', 'reschedule', 'confirmed', now() + interval '5 months')");
         assertThat(number("SELECT count(*) FROM notification_outbox WHERE action = 'reschedule'")).isOne();
+        assertSqlState("23503", "TRUNCATE booking_event" + suffix(NOW.plusMonths(5)));
         assertThatThrownBy(() -> migrator("TRUNCATE control_audit_log" + suffix(NOW.plusMonths(5)))).hasMessageContaining("append-only");
     }
 

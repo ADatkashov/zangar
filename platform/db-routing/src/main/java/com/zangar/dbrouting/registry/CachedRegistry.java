@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,9 +27,13 @@ public final class CachedRegistry {
     private final Clock clock;
     private final ReentrantLock refreshing = new ReentrantLock();
 
+    /** Bumped by {@link #invalidate()}; a view or a backoff from an older value no longer counts. */
+    private final AtomicLong invalidations = new AtomicLong();
+
     private volatile View view;
     private volatile boolean degraded;
     private Instant retryAfter = Instant.MIN;
+    private long failedAt;
 
     public CachedRegistry(RegistrySource source, Duration ttl, Duration maxStaleness, Clock clock) {
         this.source = source;
@@ -40,7 +45,8 @@ public final class CachedRegistry {
     private record Key(String domain, UUID cityId) { }
 
     private record View(RegistrySnapshot snapshot, Map<Key, RegistrySnapshot.Route> routes,
-                        Map<UUID, RegistrySnapshot.PhysicalShard> shards, Instant confirmedAt, Instant expiresAt) { }
+                        Map<UUID, RegistrySnapshot.PhysicalShard> shards, Instant confirmedAt, Instant expiresAt,
+                        long generation) { }
 
     public record Lookup(RegistrySnapshot.Route route, RegistrySnapshot.PhysicalShard shard) { }
 
@@ -62,19 +68,9 @@ public final class CachedRegistry {
         return new Lookup(route, shard);
     }
 
-    /** Called when a shard reports the cached route as stale: the next lookup reloads. */
+    /** Called when a shard reports the cached route as stale: the next lookup reloads. Never waits for I/O. */
     public void invalidate() {
-        refreshing.lock();
-        try {
-            retryAfter = Instant.MIN;
-            View current = view;
-            if (current != null) {
-                view = new View(current.snapshot(), current.routes(), current.shards(), current.confirmedAt(),
-                        Instant.MIN);
-            }
-        } finally {
-            refreshing.unlock();
-        }
+        invalidations.incrementAndGet();
     }
 
     public boolean degraded() { return degraded; }
@@ -86,7 +82,7 @@ public final class CachedRegistry {
 
     private View current(boolean force) {
         View current = view;
-        if (!force && current != null && clock.instant().isBefore(current.expiresAt())) {
+        if (!force && current != null && fresh(current, clock.instant())) {
             return current;
         }
         return refresh(force);
@@ -96,7 +92,7 @@ public final class CachedRegistry {
         View cached = view;
         if (!refreshing.tryLock()) {
             // A slow source must not stall traffic that a usable cached snapshot can serve.
-            if (!force && cached != null && !cached.expiresAt().equals(Instant.MIN)
+            if (!force && cached != null && cached.generation() == invalidations.get()
                     && !clock.instant().isAfter(cached.confirmedAt().plus(maxStaleness))) {
                 return cached;
             }
@@ -109,41 +105,50 @@ public final class CachedRegistry {
         }
     }
 
+    private boolean fresh(View candidate, Instant now) {
+        return candidate.generation() == invalidations.get() && now.isBefore(candidate.expiresAt());
+    }
+
     private View refreshLocked(boolean force) {
         Instant now = clock.instant();
         View current = view;
-        if (!force && current != null && now.isBefore(current.expiresAt())) {
+        // Read before the source call, so an invalidation that arrives during it is not lost.
+        long generation = invalidations.get();
+        if (!force && current != null && fresh(current, now)) {
             return current;
         }
         Exception failure = null;
-        if (now.isBefore(retryAfter)) {
+        if (generation == failedAt && now.isBefore(retryAfter)) {
             failure = new IllegalStateException("registry source failed recently");
         } else {
             try {
-                view = load(current, now);
+                view = load(current, now, generation);
                 degraded = false;
                 return view;
             } catch (RuntimeException e) {
                 failure = e;
                 degraded = true;
-                retryAfter = now.plus(ttl.dividedBy(2));
+                retryAfter = clock.instant().plus(ttl.dividedBy(2));
+                failedAt = generation;
                 LOG.warn("registry refresh failed: {}", e.toString());
             }
         }
         if (current == null) {
             throw new RoutingException.RegistryUnavailable("no registry snapshot was ever loaded", failure);
         }
-        if (now.isAfter(current.confirmedAt().plus(maxStaleness))) {
+        // The failed fetch may itself have taken long: measure against the current time.
+        if (clock.instant().isAfter(current.confirmedAt().plus(maxStaleness))) {
             throw new RoutingException.RegistryUnavailable("cached registry exceeded max staleness", failure);
         }
         return current;
     }
 
-    private View load(View current, Instant now) {
+    private View load(View current, Instant now, long generation) {
         if (current != null) {
             OptionalLong latest = source.currentVersion();
             if (latest.isPresent() && latest.getAsLong() == current.snapshot().version()) {
-                return new View(current.snapshot(), current.routes(), current.shards(), now, now.plus(ttl));
+                return new View(current.snapshot(), current.routes(), current.shards(), now, now.plus(ttl),
+                        generation);
             }
         }
         RegistrySnapshot snapshot = source.load();
@@ -163,6 +168,6 @@ public final class CachedRegistry {
         }
         Map<UUID, RegistrySnapshot.PhysicalShard> shards = new HashMap<>();
         snapshot.shards().forEach(shard -> shards.put(shard.id(), shard));
-        return new View(snapshot, routes, shards, now, now.plus(ttl));
+        return new View(snapshot, routes, shards, now, now.plus(ttl), generation);
     }
 }

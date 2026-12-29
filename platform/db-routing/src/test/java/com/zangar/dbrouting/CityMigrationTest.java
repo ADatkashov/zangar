@@ -3,11 +3,16 @@ package com.zangar.dbrouting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.zangar.dbrouting.admin.ShardConnector;
 import com.zangar.dbrouting.events.Event;
 import com.zangar.dbrouting.events.IdempotentConsumer;
 import com.zangar.dbrouting.rebalance.CityMigrator;
 import com.zangar.dbrouting.rebalance.TablePlan;
+import com.zangar.dbrouting.registry.ShardState;
 import com.zangar.dbrouting.routing.RouteKey;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -17,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -231,6 +237,147 @@ class CityMigrationTest {
         assertThatThrownBy(() -> migrator(s -> { }).migrate(request(key, "beauty-1", false, false)))
                 .hasMessageContaining("belongs to domain beauty");
         assertThat(cluster.routingVersion(key)).isEqualTo(1);
+    }
+
+    @Test
+    void aStaleRequestCannotTouchACityThatAlreadyMoved() {
+        RouteKey key = cluster.newRoute("home-1");
+        var calls = new AtomicInteger();
+        try (var app = cluster.instance()) {
+            app.book(key, "before");
+            // Another migration wins between the stale request's plan and its journal entry.
+            ShardConnector overtaken = shard -> {
+                if (calls.incrementAndGet() == 2) {
+                    migrator(s -> { }).migrate(request(key, "home-2", false, false));
+                    app.router.invalidate();
+                    app.book(key, "after the other switch");
+                }
+                return cluster.connector.connect(shard);
+            };
+            assertThatThrownBy(() -> new CityMigrator(cluster.platform, overtaken)
+                    .migrate(request(key, "home-2", false, true))).hasMessageContaining("route changed");
+            app.book(key, "still writable");
+            assertThat(cluster.count("home-2", "booking", key.cityId())).isEqualTo(3);
+        }
+    }
+
+    @Test
+    void cutoverNeedsAnActiveTargetAndHoldsItsStateUntilDone() throws InterruptedException {
+        UUID target = cluster.shard("home-2").physicalId();
+        RouteKey refused = cluster.newRoute("home-1");
+        try {
+            assertThatThrownBy(() -> migrator(step -> {
+                if (step == CityMigrator.Step.VERIFIED) {
+                    cluster.admin.setShardState(target, ShardState.DRAINING);
+                }
+            }).migrate(request(refused, "home-2", false, false))).hasMessageContaining("DRAINING");
+        } finally {
+            cluster.admin.setShardState(target, ShardState.ACTIVE);
+        }
+
+        RouteKey key = cluster.newRoute("home-1");
+        var verified = new AtomicBoolean();
+        var overlapped = new AtomicBoolean();
+        var maintenance = new Thread(() -> cluster.admin.setShardState(target, ShardState.MAINTENANCE));
+        ShardConnector connector = shard -> intercept(cluster.connector.connect(shard), () -> {
+            if (shard.code().equals("home-1") && verified.compareAndSet(true, false)) {
+                maintenance.start();
+                sleep(1000);
+                overlapped.set(!maintenance.isAlive());
+            }
+        });
+        try {
+            new CityMigrator(cluster.platform, connector,
+                    step -> verified.set(step == CityMigrator.Step.VERIFIED))
+                    .migrate(request(key, "home-2", false, false));
+            maintenance.join(30_000);
+            assertThat(overlapped).as("maintenance waited for the cutover").isFalse();
+            assertThat(cluster.shard("home-2").sql().queryForObject(
+                    "SELECT state FROM route_fence WHERE city_id = ?", String.class, key.cityId()))
+                    .isEqualTo("FENCED");
+        } finally {
+            maintenance.join(30_000);
+            cluster.admin.setShardState(target, ShardState.ACTIVE);
+        }
+    }
+
+    @Test
+    void aRetainedChildCanMoveToAnotherParentDuringTheCopy() {
+        RouteKey key = cluster.newRoute("home-1");
+        try (var app = cluster.instance()) {
+            UUID old = app.book(key, "a");
+            migrator(step -> {
+                if (step == CityMigrator.Step.INITIAL_COPY) {
+                    UUID next = app.book(key, "b");
+                    app.executor.write(key, () -> {
+                        app.jdbc.update("UPDATE booking_line SET booking_id = ? WHERE booking_id = ?", next, old);
+                        return app.jdbc.update("DELETE FROM booking WHERE id = ?", old);
+                    });
+                }
+            }).migrate(request(key, "home-2", false, false));
+            assertThat(cluster.count("home-2", "booking", key.cityId())).isOne();
+            assertThat(cluster.count("home-2", "booking_line", key.cityId())).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void preflightRefusesASequenceThatOnlyTheTargetHas() {
+        RouteKey key = cluster.newRoute("home-1");
+        cluster.shard("home-1").sql().execute("CREATE TABLE numbered (id bigint PRIMARY KEY, city_id uuid)");
+        cluster.shard("home-2").sql().execute("CREATE TABLE numbered (id bigserial PRIMARY KEY, city_id uuid)");
+        try {
+            var tables = new java.util.ArrayList<>(Cluster.HOME_PLAN.tables());
+            tables.add(new TablePlan.Table("numbered", "city_id = ?"));
+            assertThatThrownBy(() -> migrator(s -> { }).migrate(new CityMigrator.Request(
+                    new TablePlan("home", tables), key.cityId(), cluster.shard("home-2").logicalId(), true, false)))
+                    .hasMessageContaining("sequence");
+        } finally {
+            for (String shard : List.of("home-1", "home-2")) {
+                cluster.shard(shard).sql().execute("DROP TABLE numbered");
+            }
+        }
+    }
+
+    @Test
+    void aFailedSessionSetupReturnsTheConnection() {
+        RouteKey key = cluster.newRoute("home-1");
+        var open = new AtomicInteger();
+        ShardConnector failing = shard -> proxy(DataSource.class, (method, args) -> {
+            open.incrementAndGet();
+            return proxy(Connection.class, (call, callArgs) -> {
+                if (call.equals("close")) {
+                    open.decrementAndGet();
+                    return null;
+                }
+                throw new SQLException("session setup failed");
+            });
+        });
+        assertThatThrownBy(() -> new CityMigrator(cluster.platform, failing)
+                .migrate(request(key, "home-2", true, false))).hasMessageContaining("session setup failed");
+        assertThat(open).hasValue(0);
+    }
+
+    @FunctionalInterface
+    private interface Call {
+        Object apply(String method, Object[] args) throws Throwable;
+    }
+
+    private static <T> T proxy(Class<T> type, Call call) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type},
+                (self, method, args) -> method.getName().equals("equals") ? self == args[0]
+                        : call.apply(method.getName(), args)));
+    }
+
+    private static DataSource intercept(DataSource real, Runnable beforeConnect) {
+        return proxy(DataSource.class, (method, args) -> switch (method) {
+            case "getConnection" -> {
+                beforeConnect.run();
+                yield real.getConnection();
+            }
+            // Spring keys its connection binding on the data source.
+            case "hashCode" -> real.hashCode();
+            default -> real.toString();
+        });
     }
 
     private static void sleep(long millis) {

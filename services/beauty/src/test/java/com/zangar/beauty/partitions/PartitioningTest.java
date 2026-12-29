@@ -186,7 +186,8 @@ class PartitioningTest {
             for (var r : results) r.get();
         }
         new PartitionMaintenance(jdbc, meters, 6).maintain();
-        assertThat(meters.find("zangar.partitions.failures").counters()).isEmpty();
+        assertThat(meters.find("zangar.partitions.failures").counters()).hasSize(2)
+                .allSatisfy(counter -> assertThat(counter.count()).isZero());
         for (String t : TABLES) {
             assertThat(number("SELECT count(*) FROM pg_inherits WHERE inhparent = '" + t + "'::regclass")).isEqualTo(8); // history, default, 6
             assertThat(text("SELECT months_ahead::text FROM partition_status() WHERE parent = '" + t + "'")).isEqualTo("6");

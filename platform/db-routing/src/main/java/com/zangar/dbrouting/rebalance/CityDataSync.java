@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +17,8 @@ import javax.sql.DataSource;
  * writes to the target. Rows of one table are held in memory, so very large cities need batching first.
  */
 final class CityDataSync {
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
+
     private final DataSource source;
     private final DataSource target;
     private final List<TablePlan.Table> tables;
@@ -48,10 +51,7 @@ final class CityDataSync {
                 } else if (!a.equals(b)) {
                     problems.add(table.name() + " differs between source and target");
                 }
-                if (!strings(from, "SELECT attname FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = "
-                        + "a.attrelid AND d.adnum = a.attnum WHERE a.attrelid = to_regclass('" + table.name()
-                        + "') AND a.attnum > 0 AND NOT a.attisdropped AND (a.attidentity <> '' OR "
-                        + "pg_get_expr(d.adbin, d.adrelid) LIKE 'nextval(%')").isEmpty()) {
+                if (usesSequence(from, table.name()) || usesSequence(to, table.name())) {
                     problems.add(table.name() + " uses a per-database sequence; ids would collide after the move");
                 }
             }
@@ -80,23 +80,52 @@ final class CityDataSync {
                 wanted.add(rows(from, table, shape));
                 present.add(rows(to, table, shape));
             }
-            for (int i = tables.size() - 1; i >= 0; i--) {
-                for (var entry : present.get(i).entrySet()) {
-                    if (!wanted.get(i).containsKey(entry.getKey())) {
-                        delete(to, tables.get(i).name(), shapes.get(i), entry.getValue().json());
-                    }
-                }
-            }
-            for (int i = 0; i < tables.size(); i++) {
-                for (var entry : wanted.get(i).entrySet()) {
-                    Row existing = present.get(i).get(entry.getKey());
-                    if (existing == null || !existing.hash().equals(entry.getValue().hash())) {
-                        upsert(to, tables.get(i).name(), shapes.get(i), entry.getValue().json());
-                    }
-                }
-            }
+            apply(to, shapes, wanted, present);
             to.commit();
             from.rollback();
+        }
+    }
+
+    /**
+     * Stale rows go first so their unique values are free. If a retained row still references a parent that
+     * is going away, the difference is applied the other way round, so it is repointed before the delete.
+     */
+    private void apply(Connection to, List<Shape> shapes, List<Map<String, Row>> wanted,
+                       List<Map<String, Row>> present) throws SQLException {
+        Savepoint start = to.setSavepoint();
+        try {
+            deleteStale(to, shapes, wanted, present);
+            upsertChanged(to, shapes, wanted, present);
+        } catch (SQLException e) {
+            if (!FOREIGN_KEY_VIOLATION.equals(e.getSQLState())) {
+                throw e;
+            }
+            to.rollback(start);
+            upsertChanged(to, shapes, wanted, present);
+            deleteStale(to, shapes, wanted, present);
+        }
+    }
+
+    private void deleteStale(Connection to, List<Shape> shapes, List<Map<String, Row>> wanted,
+                             List<Map<String, Row>> present) throws SQLException {
+        for (int i = tables.size() - 1; i >= 0; i--) {
+            for (var entry : present.get(i).entrySet()) {
+                if (!wanted.get(i).containsKey(entry.getKey())) {
+                    delete(to, tables.get(i).name(), shapes.get(i), entry.getValue().json());
+                }
+            }
+        }
+    }
+
+    private void upsertChanged(Connection to, List<Shape> shapes, List<Map<String, Row>> wanted,
+                               List<Map<String, Row>> present) throws SQLException {
+        for (int i = 0; i < tables.size(); i++) {
+            for (var entry : wanted.get(i).entrySet()) {
+                Row existing = present.get(i).get(entry.getKey());
+                if (existing == null || !existing.hash().equals(entry.getValue().hash())) {
+                    upsert(to, tables.get(i).name(), shapes.get(i), entry.getValue().json());
+                }
+            }
         }
     }
 
@@ -126,8 +155,22 @@ final class CityDataSync {
                         + " set_config('zr.migration', ?, false)")) {
             statement.setString(1, migrationId == null ? "" : migrationId.toString());
             statement.execute();
+            return connection;
+        } catch (SQLException | RuntimeException e) {
+            try {
+                connection.close();
+            } catch (SQLException secondary) {
+                e.addSuppressed(secondary);
+            }
+            throw e;
         }
-        return connection;
+    }
+
+    private static boolean usesSequence(Connection connection, String table) throws SQLException {
+        return !strings(connection, "SELECT attname FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = "
+                + "a.attrelid AND d.adnum = a.attnum WHERE a.attrelid = to_regclass('" + table
+                + "') AND a.attnum > 0 AND NOT a.attisdropped AND (a.attidentity <> '' OR "
+                + "pg_get_expr(d.adbin, d.adrelid) LIKE 'nextval(%')").isEmpty();
     }
 
     private Map<String, Row> rows(Connection connection, TablePlan.Table table, Shape shape) throws SQLException {

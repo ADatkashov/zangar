@@ -1,15 +1,18 @@
 """Offline: the table ownership file must match the tables the service migrations create."""
+import importlib.util
 import re
+import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
-from scripts.db_inventory import OWNERSHIP, classify_fk, drift
+from scripts.db_inventory import OWNERSHIP, _diagram, classify_fk, drift
 
 ROOT = Path(__file__).resolve().parents[1]
 # The lookahead rejects the schema of a generated name such as format('CREATE TABLE public.%I', ...).
-NAME = r'(?:public\.)?"?([a-z_][a-z0-9_]*)(?![a-z0-9_.])"?'
+NAME = r'(?:(?:"public"|public)\.)?"?([a-z_][a-z0-9_]*)(?![a-z0-9_.]|"\.)"?'
 STATEMENT = re.compile(
     rf"\bCREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?{NAME}(?P<partition>\s+PARTITION\s+OF\b)?"
     rf"|\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?P<dropped>{NAME}(?:\s*,\s*{NAME})*)"
@@ -105,6 +108,16 @@ class ParserTest(unittest.TestCase):
         """)
         self.assertEqual({"event"}, tables)
 
+    def test_quoted_schema(self):
+        tables = apply_sql(set(), """
+            CREATE TABLE "public"."new_table"(id int);
+            CREATE TABLE public."other"(id int);
+            CREATE TABLE "public".plain(id int);
+            EXECUTE format('CREATE TABLE "public".%I (id int)', p);
+            DROP TABLE "public"."other";
+        """)
+        self.assertEqual({"new_table", "plain"}, tables)
+
     def test_drop_and_rename(self):
         tables = apply_sql(set(), "CREATE TABLE a (i int); CREATE TABLE b (i int); CREATE TABLE c (i int);"
                                   "DROP TABLE IF EXISTS a, b; ALTER TABLE c RENAME TO d;"
@@ -138,6 +151,49 @@ class BoundaryTest(unittest.TestCase):
         catalog = {"a": {"fks": [{"parent": "b"}]}, "b": {"fks": []}, "new": {"fks": []}}
         tables = {"a": {"dependencies": []}, "b": {"dependencies": []}, "gone": {"dependencies": []}}
         self.assertEqual(3, len(drift(tables, catalog)))
+
+    def test_drift_reports_a_shard_key_source_column_that_does_not_exist(self):
+        catalog = {"partner": {"fks": [], "columns": [["id", "uuid", False], ["city", "text", False]]}}
+        tables = {"partner": {"dependencies": [], "shard_key_source": "partner.partner_id -> partner.city"}}
+        self.assertEqual(["shard key source of partner: no column partner.partner_id"], drift(tables, catalog))
+
+
+class ErdTest(unittest.TestCase):
+    def test_unique_foreign_key_is_at_most_one_child(self):
+        def fk(column, unique):
+            return {"parent": "appointment", "columns": [column], "nullable": False, "unique": unique}
+
+        catalog = {"child": {"columns": [["a_id", "uuid", False], ["b_id", "uuid", False]], "pk": ["a_id"],
+                             "fks": [fk("a_id", True), fk("b_id", False)]}}
+        diagram = "\n".join(_diagram(["child"], catalog))
+        self.assertIn('appointment ||--o| child : "a_id"', diagram)
+        self.assertIn('appointment ||--o{ child : "b_id"', diagram)
+
+
+class DrillTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("dr_drill", ROOT / "infrastructure/database-dr/drill.py")
+        cls.drill = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.drill)
+
+    def test_every_domain_with_grants_has_its_verifier(self):
+        for domain in self.drill.DOMAINS:
+            if domain.grants.is_file():
+                with self.subTest(domain=domain.key):
+                    self.assertTrue(domain.check_grants.is_file())
+
+    def test_cleanup_failures_fail_the_run(self):
+        def execute(drill, _):
+            drill.containers, drill.volumes = ["c1", "c2"], ["v1"]
+
+        failed = subprocess.CompletedProcess([], 1)
+        with mock.patch.object(self.drill, "run", return_value=failed) as run, \
+                mock.patch.object(self.drill.Drill, "execute", execute), \
+                mock.patch.object(self.drill.Drill, "report") as report:
+            self.assertEqual(1, self.drill.main([]))
+        self.assertEqual(3, run.call_count)
+        self.assertIn("volume rm -f v1", report.call_args.args[0])
 
 
 if __name__ == "__main__":

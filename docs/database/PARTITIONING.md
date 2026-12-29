@@ -73,6 +73,17 @@ BEGIN;
 SET LOCAL lock_timeout = '10s';
 ALTER TABLE booking_event DETACH PARTITION booking_event_default;
 SELECT partition_ensure_months('booking_event', 12);
+-- Функция создаёт только текущий и будущие месяцы; прошедшие месяцы из default создаются здесь.
+DO $$
+DECLARE m timestamp;
+BEGIN
+    FOR m IN SELECT DISTINCT date_trunc('month', created_at AT TIME ZONE 'UTC') FROM booking_event_default
+             WHERE created_at < date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' LOOP
+        EXECUTE format('CREATE TABLE %I PARTITION OF booking_event FOR VALUES FROM (%L) TO (%L)',
+                       'booking_event_y' || to_char(m, 'YYYY"m"MM'), m AT TIME ZONE 'UTC',
+                       (m + interval '1 month') AT TIME ZONE 'UTC');
+    END LOOP;
+END $$;
 ALTER TABLE booking_event DISABLE TRIGGER USER;
 INSERT INTO booking_event SELECT * FROM booking_event_default;
 ALTER TABLE booking_event ENABLE TRIGGER USER;

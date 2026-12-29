@@ -61,7 +61,11 @@ public final class CityMigrator {
             event(move.id(), Step.PREFLIGHT, "dry run, rows to move: " + rows);
             return new Result(move.id(), Step.PREFLIGHT, rows, version(domain, request.cityId()));
         }
-        journalStart(move, "COPYING");
+        // Preflight ran unlocked: claim the city only if it still lives on the source.
+        transaction.executeWithoutResult(tx -> {
+            requireActiveOnSource(move, lockRoute(domain, move.city()));
+            journalStart(move, "COPYING");
+        });
         try {
             event(move.id(), Step.PREFLIGHT, "rows to move: " + rows);
             listener.accept(Step.PREFLIGHT);
@@ -178,9 +182,7 @@ public final class CityMigrator {
         transaction.executeWithoutResult(tx -> {
             var route = lockRoute(move.domain(), move.city());
             requireStatus(move, "COPYING");
-            if (!move.sourceLogical().equals(route.get("logical_shard_id")) || !"ACTIVE".equals(route.get("state"))) {
-                throw new RoutingException("the route changed during the migration");
-            }
+            requireActiveOnSource(move, route);
             long next = ((Number) route.get("routing_version")).longValue() + 1;
             // Returns only after every transaction that already passed the fence check has ended.
             ShardFence.set(move.source(), move.domain(), move.city(), next, ShardFence.State.FENCED, move.id());
@@ -197,9 +199,7 @@ public final class CityMigrator {
             if (!"MIGRATING".equals(route.get("state"))) {
                 throw new RoutingException("the route changed during the migration");
             }
-            if (!shardOf(move.targetLogical()).state().writable()) {
-                throw new RoutingException("the target shard stopped accepting writes during the migration");
-            }
+            requireActiveTarget(move);
             long next = ((Number) route.get("routing_version")).longValue() + 1;
             // Source first: no moment exists in which both shards accept writes. Nobody can learn `next`
             // before the platform transaction commits.
@@ -225,6 +225,21 @@ public final class CityMigrator {
         } catch (RuntimeException secondary) {
             // Stays FAILED or in progress: writes stay rejected until an operator runs rollback().
             failure.addSuppressed(secondary);
+        }
+    }
+
+    private void requireActiveOnSource(Move move, Map<String, Object> route) {
+        if (!move.sourceLogical().equals(route.get("logical_shard_id")) || !"ACTIVE".equals(route.get("state"))) {
+            throw new RoutingException("the route changed during the migration");
+        }
+    }
+
+    /** The share lock makes a concurrent shard state change wait for the cutover, then see the new city. */
+    private void requireActiveTarget(Move move) {
+        String state = jdbc.queryForObject("SELECT p.state FROM physical_shard p JOIN logical_shard l "
+                + "ON l.physical_shard_id = p.id WHERE l.id = ? FOR SHARE OF p", String.class, move.targetLogical());
+        if (!ShardState.ACTIVE.name().equals(state)) {
+            throw new RoutingException("the target shard stopped accepting new cities during the migration: " + state);
         }
     }
 

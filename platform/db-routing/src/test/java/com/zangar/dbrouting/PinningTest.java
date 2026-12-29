@@ -3,6 +3,9 @@ package com.zangar.dbrouting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.zangar.dbrouting.events.Event;
+import com.zangar.dbrouting.events.Outbox;
+import com.zangar.dbrouting.rebalance.CityMigrator;
 import com.zangar.dbrouting.routing.Access;
 import com.zangar.dbrouting.routing.ResolvedShard;
 import com.zangar.dbrouting.routing.RouteContext;
@@ -20,6 +23,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class PinningTest {
     private static Cluster cluster;
@@ -89,6 +93,35 @@ class PinningTest {
         })).isInstanceOf(RoutingException.RouteContextViolation.class);
         assertThat(cluster.count("home-1", "booking", first.cityId())).isZero();
         assertThat(cluster.count("home-2", "booking", second.cityId())).isZero();
+    }
+
+    @Test
+    void joiningNeedsTheSameDataSource() {
+        RouteKey key = cluster.newRoute("home-1");
+        try (var other = cluster.instance()) {
+            var event = new Event(UUID.randomUUID(), "home", key.cityId(), "t", "1", "{}");
+            assertThatThrownBy(() -> app.executor.write(key, () -> other.book(key, "nested")))
+                    .isInstanceOf(RoutingException.RouteContextViolation.class);
+            assertThatThrownBy(() -> app.executor.write(key, () -> {
+                // Binds the other data source to the thread; that must not look like participation.
+                other.jdbc.queryForObject("SELECT 1", Integer.class);
+                new Outbox(other.dataSource).append(event);
+                return null;
+            })).isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(cluster.count("home-1", "booking", key.cityId())).isZero();
+        assertThat(cluster.count("home-1", "event_outbox", key.cityId())).isZero();
+    }
+
+    @Test
+    void aJoinedReadStillChecksTheFence() {
+        RouteKey key = cluster.newRoute("home-1");
+        ResolvedShard old = app.router.resolve(key, Access.READ);
+        new CityMigrator(cluster.platform, cluster.connector).migrate(new CityMigrator.Request(
+                Cluster.HOME_PLAN, key.cityId(), cluster.shard("home-2").logicalId(), false, false));
+        var transaction = new TransactionTemplate(spring.getBean(PlatformTransactionManager.class));
+        assertThatThrownBy(() -> RouteContext.run(old, () -> transaction.executeWithoutResult(
+                tx -> app.executor.read(key, () -> 1)))).isInstanceOf(RoutingException.StaleRoute.class);
     }
 
     @Test

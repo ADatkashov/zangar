@@ -11,8 +11,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * One Hikari pool per physical shard. A failed shard is failed fast for a cool-down period and never
@@ -30,6 +32,8 @@ public final class ShardPools implements AutoCloseable {
     private final Clock clock;
     private final Map<UUID, Pool> pools = new ConcurrentHashMap<>();
     private final Map<UUID, Instant> downUntil = new ConcurrentHashMap<>();
+    /** Replaced pools that still have borrowed connections. */
+    private final Queue<HikariDataSource> retired = new ConcurrentLinkedQueue<>();
 
     private record Pool(PhysicalShard config, HikariDataSource dataSource) { }
 
@@ -44,13 +48,27 @@ public final class ShardPools implements AutoCloseable {
         if (until != null && clock.instant().isBefore(until)) {
             throw new RoutingException.ShardUnavailable("shard " + shard.code() + " is cooling down", null);
         }
+        HikariDataSource dataSource = pool(shard);
         try {
-            Connection connection = pool(shard).getConnection();
+            Connection connection = dataSource.getConnection();
             downUntil.remove(shard.id());
             return connection;
         } catch (SQLException e) {
+            if (dataSource.isClosed()) {
+                // Replaced and drained between the lookup and the checkout.
+                return connection(shard);
+            }
+            if (exhausted(dataSource)) {
+                // Every connection is in use: this caller fails, but the shard is busy, not down.
+                throw new RoutingException.ShardUnavailable("shard " + shard.code() + " has no free connection", e);
+            }
             throw unreachable(shard, e);
         }
+    }
+
+    private static boolean exhausted(HikariDataSource dataSource) {
+        var pool = dataSource.getHikariPoolMXBean();
+        return pool != null && pool.getActiveConnections() >= dataSource.getMaximumPoolSize();
     }
 
     /** Starts the cool-down of this shard only; also used when a pooled connection turns out to be dead. */
@@ -74,15 +92,36 @@ public final class ShardPools implements AutoCloseable {
     }
 
     private HikariDataSource pool(PhysicalShard shard) {
+        retired.removeIf(ShardPools::closeIfDrained);
         return pools.compute(shard.id(), (id, existing) -> {
             if (existing != null && sameConnectionSettings(existing.config(), shard)) {
                 return existing;
             }
+            // Build first: if this fails, the existing pool stays usable.
+            Pool replacement = new Pool(shard, create(shard));
             if (existing != null) {
-                existing.dataSource().close();
+                retire(existing.dataSource());
             }
-            return new Pool(shard, create(shard));
+            return replacement;
         }).dataSource();
+    }
+
+    /** Closes idle connections now and borrowed ones on return, without interrupting their transactions. */
+    private void retire(HikariDataSource dataSource) {
+        var pool = dataSource.getHikariPoolMXBean();
+        if (pool != null) {
+            pool.softEvictConnections();
+        }
+        retired.add(dataSource);
+    }
+
+    private static boolean closeIfDrained(HikariDataSource dataSource) {
+        var pool = dataSource.getHikariPoolMXBean();
+        if (pool != null && pool.getActiveConnections() > 0) {
+            return false;
+        }
+        dataSource.close();
+        return true;
     }
 
     private static boolean sameConnectionSettings(PhysicalShard a, PhysicalShard b) {
@@ -110,5 +149,7 @@ public final class ShardPools implements AutoCloseable {
     public void close() {
         pools.values().forEach(pool -> pool.dataSource().close());
         pools.clear();
+        retired.forEach(HikariDataSource::close);
+        retired.clear();
     }
 }

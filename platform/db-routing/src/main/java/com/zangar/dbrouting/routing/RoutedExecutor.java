@@ -1,6 +1,7 @@
 package com.zangar.dbrouting.routing;
 
 import com.zangar.dbrouting.RoutingException;
+import com.zangar.dbrouting.TransactionParticipation;
 import java.sql.SQLException;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
@@ -21,6 +22,7 @@ public final class RoutedExecutor {
     private final ShardRouter router;
     private final TransactionTemplate transaction;
     private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
 
     public RoutedExecutor(ShardRouter router, DataSource routingDataSource) {
         this(router, routingDataSource, new DataSourceTransactionManager(routingDataSource));
@@ -30,6 +32,7 @@ public final class RoutedExecutor {
         this.router = router;
         this.transaction = new TransactionTemplate(manager);
         this.jdbc = new JdbcTemplate(routingDataSource);
+        this.dataSource = routingDataSource;
     }
 
     public <T> T write(RouteKey key, Supplier<T> work) {
@@ -43,19 +46,30 @@ public final class RoutedExecutor {
     private <T> T execute(RouteKey key, Access access, Supplier<T> work) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             // Joining is allowed for the same key only; resolving again could move the pinned version.
-            if (!RouteContext.required().key().equals(key)) {
+            ResolvedShard pinned = RouteContext.required();
+            if (!pinned.key().equals(key)) {
                 throw new RoutingException.RouteContextViolation("the route cannot change inside a transaction");
             }
-            return work.get();
+            if (!TransactionParticipation.includes(dataSource)) {
+                throw new RoutingException.RouteContextViolation("the active transaction uses another data source");
+            }
+            return fenced(pinned, () -> checked(key, access, work));
         }
         ResolvedShard route = router.resolve(key, access);
+        return fenced(route,
+                () -> RouteContext.call(route, () -> transaction.execute(tx -> checked(key, access, work))));
+    }
+
+    private <T> T checked(RouteKey key, Access access, Supplier<T> work) {
+        if (access == Access.READ) {
+            jdbc.query("SELECT zr_assert_read(?, ?)", rs -> { }, key.domain(), key.cityId());
+        }
+        return work.get();
+    }
+
+    private <T> T fenced(ResolvedShard route, Supplier<T> operation) {
         try {
-            return RouteContext.call(route, () -> transaction.execute(tx -> {
-                if (access == Access.READ) {
-                    jdbc.query("SELECT zr_assert_read(?, ?)", rs -> { }, key.domain(), key.cityId());
-                }
-                return work.get();
-            }));
+            return operation.get();
         } catch (RuntimeException e) {
             if (fenceRejected(e)) {
                 router.invalidate();

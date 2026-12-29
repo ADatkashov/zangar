@@ -71,7 +71,10 @@ public final class SnapshotRegistrySource implements RegistrySource {
                 throw e;
             }
             LOG.warn("registry fetch failed, starting from the last known good snapshot: {}", e.toString());
-            return codec.decode(read(lastKnownGood));
+            RegistrySnapshot fallback = codec.decode(read(lastKnownGood));
+            // From now on a failed fetch is reported, so the cache's staleness limit applies to the fallback.
+            loaded = true;
+            return fallback;
         }
     }
 
@@ -80,7 +83,7 @@ public final class SnapshotRegistrySource implements RegistrySource {
             return;
         }
         try {
-            if (Files.exists(lastKnownGood) && codec.decode(read(lastKnownGood)).version() > snapshot.version()) {
+            if (Files.exists(lastKnownGood) && storedVersion() > snapshot.version()) {
                 return;
             }
             Path temporary = lastKnownGood.resolveSibling(lastKnownGood.getFileName() + ".tmp");
@@ -88,6 +91,16 @@ public final class SnapshotRegistrySource implements RegistrySource {
             Files.move(temporary, lastKnownGood, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException | RuntimeException e) {
             LOG.warn("could not store the last known good snapshot: {}", e.toString());
+        }
+    }
+
+    /** A stored copy that no longer verifies is replaceable. */
+    private long storedVersion() {
+        try {
+            return codec.decode(read(lastKnownGood)).version();
+        } catch (RuntimeException e) {
+            LOG.warn("replacing an unreadable last known good snapshot: {}", e.toString());
+            return Long.MIN_VALUE;
         }
     }
 

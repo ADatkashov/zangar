@@ -7,10 +7,10 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
-| beauty_db | 4 | 19 | 1 | 24 |
+| beauty_db | 3 | 20 | 1 | 24 |
 | home_db | 34 | 54 | 11 | 99 |
 | platform_db | 17 | 0 | 4 | 21 |
-| total | 55 | 73 | 16 | 144 |
+| total | 54 | 74 | 16 | 144 |
 
 ## beauty (27 tables, database `zangar_beauty`)
 
@@ -28,7 +28,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
 | notification_outbox | notifications | beauty_db | shard-local | notification_outbox.appointment_id -> appointment_request.city | none | 12 | appointment_request, notification_device | add-city-key |
 | notification_preference | notifications | platform_db | global | - | none | 4 | - | move-to-platform |
-| partner | partner | beauty_db | shard-local | partner.partner_id -> partner.city | none | 13 | - | split |
+| partner | partner | beauty_db | shard-local | partner.city | none | 13 | - | split |
 | partner_member | partner | beauty_db | shard-local | partner_member.partner_id -> partner.city | none | 3 | partner | split |
 | partner_schedule | partner | beauty_db | shard-local | partner_schedule.partner_id -> partner.city | none | 4 | partner | add-city-key |
 | pro_role_grant | partner | beauty_db | shard-local | pro_role_grant.specialist_id -> specialist.partner_id -> partner.city | none | 7 | specialist | add-city-key |
@@ -42,7 +42,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | specialist_invite | partner | beauty_db | shard-local | specialist_invite.specialist_id -> specialist.partner_id -> partner.city | none | 10 | specialist | add-city-key |
 | specialist_invite_failure | partner | beauty_db | global | - | none | 3 | - | stay |
 | specialist_time_off | appointment | beauty_db | shard-local | specialist_time_off.partner_id -> partner.city | none | 7 | partner, specialist | add-city-key |
-| user_notification_state | notifications | beauty_db | global | - | none | 3 | - | stay |
+| user_notification_state | notifications | beauty_db | shard-local | none: per-user cursor over appointment_event.id | none | 3 | - | add-city-key |
 
 ### beauty: mixed tables and notes
 
@@ -54,7 +54,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `notification_preference`: duplicated in home-services
 - `service_metadata`: template table, no reader or writer
 - `specialist`: UNIQUE(subject) holds per shard only; a subject directory is required
-- `user_notification_state`: per-user cursor over appointment_event: one per shard once sharded
+- `user_notification_state`: one cursor per shard: city_id must join the primary key
 
 ## feature-flags (2 tables, database `zangar_feature_flags`)
 

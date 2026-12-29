@@ -106,16 +106,67 @@ class RegistrySourceTest {
         registry.lookup("home", key.cityId());
         clock.advance(Duration.ofSeconds(2));
         try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var slow = pool.submit(() -> registry.lookup("home", key.cityId()));
-            assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-            var fast = pool.submit(() -> registry.lookup("home", key.cityId()));
             try {
+                var slow = pool.submit(() -> registry.lookup("home", key.cityId()));
+                assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                var fast = pool.submit(() -> registry.lookup("home", key.cityId()));
                 assertThat(fast.get(5, java.util.concurrent.TimeUnit.SECONDS).shard().code()).isEqualTo("home-1");
+                pool.submit(registry::invalidate).get(5, java.util.concurrent.TimeUnit.SECONDS);
+                release.countDown();
+                slow.get(5, java.util.concurrent.TimeUnit.SECONDS);
             } finally {
                 release.countDown();
             }
-            slow.get(5, java.util.concurrent.TimeUnit.SECONDS);
         }
+        int before = loads.get();
+        registry.lookup("home", key.cityId());
+        assertThat(loads.get()).as("an invalidation during a refresh survives it").isEqualTo(before + 1);
+    }
+
+    @Test
+    void stalenessIsMeasuredAfterTheFailedFetch() {
+        RouteKey key = cluster.newRoute("home-1");
+        RegistrySnapshot snapshot = export("home");
+        MutableClock clock = new MutableClock();
+        var down = new java.util.concurrent.atomic.AtomicBoolean();
+        var registry = new CachedRegistry(() -> {
+            if (down.get()) {
+                clock.advance(Duration.ofMinutes(10));
+                throw new IllegalStateException("timed out");
+            }
+            return snapshot;
+        }, Duration.ofSeconds(1), Duration.ofMinutes(5), clock);
+        registry.lookup("home", key.cityId());
+        down.set(true);
+        clock.advance(Duration.ofSeconds(2));
+        assertThatThrownBy(() -> registry.lookup("home", key.cityId()))
+                .isInstanceOf(RoutingException.RegistryUnavailable.class);
+    }
+
+    @Test
+    void theStartupFallbackIsUsedOnceAndABadCopyIsReplaced(@TempDir Path dir) throws IOException {
+        cluster.newRoute("home-1");
+        String document = CODEC.encode(export("home"));
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/routes", exchange -> {
+            byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/routes");
+        Path lastKnownGood = dir.resolve("lkg.json");
+        try {
+            Files.writeString(lastKnownGood, "not a snapshot");
+            SnapshotRegistrySource.http(uri, Duration.ofSeconds(2), CODEC, lastKnownGood).load();
+            assertThat(Files.readString(lastKnownGood)).isEqualTo(document);
+        } finally {
+            server.stop(0);
+        }
+        var restarted = SnapshotRegistrySource.http(uri, Duration.ofSeconds(2), CODEC, lastKnownGood);
+        restarted.load();
+        assertThatThrownBy(restarted::load).isInstanceOf(RuntimeException.class);
     }
 
     @Test

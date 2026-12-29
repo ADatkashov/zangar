@@ -124,7 +124,12 @@ public final class MigrationOrchestrator {
                     for (MigrationInfo info : flyway.info().pending()) {
                         pending.add(describe(part, info));
                     }
-                    flyway.migrate();
+                    try {
+                        flyway.migrate();
+                    } catch (RuntimeException e) {
+                        addCommitted(applied, flyway, part, pending, e);
+                        throw e;
+                    }
                     applied.addAll(pending);
                     if (SHARED_HISTORY.equals(part.historyTable())) {
                         new JdbcTemplate(target.dataSource()).update("INSERT INTO zr_database_identity "
@@ -138,6 +143,20 @@ public final class MigrationOrchestrator {
             }
         } catch (SQLException | RuntimeException e) {
             return new TargetReport(target.name(), TargetReport.Status.FAILED, applied, e.getMessage());
+        }
+    }
+
+    /** A failed run may still have committed earlier migrations; the history says which. */
+    private static void addCommitted(List<String> applied, Flyway flyway, Part part, List<String> pending,
+                                     RuntimeException failure) {
+        try {
+            for (MigrationInfo info : flyway.info().applied()) {
+                if (!info.getState().isFailed() && pending.contains(describe(part, info))) {
+                    applied.add(describe(part, info));
+                }
+            }
+        } catch (RuntimeException secondary) {
+            failure.addSuppressed(secondary);
         }
     }
 
