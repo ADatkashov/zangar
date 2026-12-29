@@ -97,7 +97,7 @@ class BeautyHomeTab extends StatelessWidget {
                       ),
                     ]),
                   ]),
-                  if (salon.suspended) ...[gap(), BeautyNote(s['suspendedSalon'], warning: true)],
+                  if (salon.suspended) ...[gap(), BeautyNote(s['suspended'], warning: true)],
                   if (data.visits.truncated) ...[gap(), BeautyNote(s['truncated'], warning: true)],
                   SectionTitle(s['today']),
                   gap(),
