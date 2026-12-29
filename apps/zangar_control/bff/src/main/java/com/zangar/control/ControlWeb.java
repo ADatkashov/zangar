@@ -59,7 +59,7 @@ public class ControlWeb {
                 .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
                         ControlAccess.scrapeAllowed(decoder, context.getRequest().getHeader("Authorization"))))
                 .requestMatchers("/actuator/**").denyAll()
-                .requestMatchers("/api/**", "/control/session", "/ws").authenticated()
+                .requestMatchers("/api/**", "/beauty/**", "/flags/**", "/control/session", "/ws").authenticated()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

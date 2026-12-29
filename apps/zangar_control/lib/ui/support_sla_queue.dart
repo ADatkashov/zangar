@@ -8,6 +8,7 @@ import '../support/support_sla_api.dart';
 import 'access_denied_screen.dart';
 import 'kpi_tiles.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 import 'support_labels.dart';
 import 'support_reply_screen.dart';
 import 'support_triage.dart';
@@ -46,6 +47,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
   // Exactly one segment is active: all | open | answered | overdue | unassigned | mine.
   String _segment = 'open';
   String? _priority;
+  bool _moreOpen = false;
   String _query = '';
 
   @override
@@ -232,10 +234,24 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
       },
       child: ListView(
         key: const Key('support-sla-list'),
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.md),
         children: [
-          _statsBlock(s),
-          const SizedBox(height: ZSpace.md),
+          V2SearchRow(
+            search: TextField(
+              key: const Key('support-search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (v) {
+                _query = v;
+                _load();
+              },
+              decoration: InputDecoration(hintText: s['supSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+            ),
+            toggleKey: const Key('sup-filters-toggle'),
+            open: _moreOpen,
+            onToggle: () => setState(() => _moreOpen = !_moreOpen),
+            filtered: _priority != null,
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -255,22 +271,8 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
               ],
             ),
           ),
-          const SizedBox(height: ZSpace.sm),
-          TextField(
-            key: const Key('support-search'),
-            controller: _search,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (v) {
-              _query = v;
-              _load();
-            },
-            decoration: InputDecoration(
-              hintText: s['supSearchHint'],
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: ZSpace.xs),
+          if (_moreOpen) ...[
+            const SizedBox(height: ZSpace.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -293,6 +295,9 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
               ],
             ),
           ),
+            const SizedBox(height: ZSpace.sm),
+            _statsBlock(s),
+          ],
           const SizedBox(height: ZSpace.md),
           if (_loading && _items.isEmpty)
             for (var i = 0; i < 3; i++)
@@ -310,10 +315,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
             )
           else ...[
             for (final i in _items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.md),
-                child: _row(s, i),
-              ),
+              _row(s, i),
             Text(
               '${s['supShown']}: ${_items.length} / $_total',
               key: const Key('support-shown'),
@@ -412,57 +414,37 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final sla = slaText(s, i);
-    return ZCard(
+    final muted = t.bodySmall?.copyWith(color: z.muted);
+    return V2Row(
       key: Key('support-${i.id}'),
       onTap: () => _open(i),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(categoryLabel(s, i.category), style: t.titleMedium),
-              ZStatusBadge(
-                kind: priorityKind(i.priority),
-                label: priorityLabel(s, i.priority),
-              ),
-              ZStatusBadge(
-                kind: i.status == 'answered'
-                    ? ZStatusKind.confirmed
-                    : ZStatusKind.pending,
-                label: i.status == 'answered'
-                    ? s['supStAnswered']
-                    : s['supStOpen'],
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.xs),
-          Text(i.message, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: ZSpace.xs),
-          Text(
-            [
-              if ((i.orderNumber ?? '').isNotEmpty) i.orderNumber!,
-              i.assigneeName ??
-                  (i.assigneeSubject == null
-                      ? s['supUnassigned']
-                      : i.assigneeSubject!),
-              formatWhen(s.lang, i.createdAt),
-            ].join(' · '),
-            style: t.bodySmall?.copyWith(color: z.muted),
-          ),
-          if (sla != null)
-            Text(
-              sla,
-              key: Key('sla-${i.id}'),
-              style: t.bodySmall?.copyWith(
-                color: i.overdue ? z.danger : z.muted,
-                fontWeight: FontWeight.w600,
-              ),
+      leading: const IconTile(icon: Icons.chat_bubble_outline),
+      title: categoryLabel(s, i.category),
+      subtitle: i.message,
+      footer: [
+        Text(
+          [
+            if ((i.orderNumber ?? '').isNotEmpty) i.orderNumber!,
+            i.assigneeName ?? (i.assigneeSubject == null ? s['supUnassigned'] : i.assigneeSubject!),
+            formatWhen(s.lang, i.createdAt),
+          ].join(' · '),
+          style: muted,
+        ),
+        if (sla != null)
+          Text(sla, key: Key('sla-${i.id}'), style: muted?.copyWith(color: i.overdue ? z.danger : z.muted, fontWeight: FontWeight.w600)),
+        Wrap(
+          spacing: ZSpace.xs,
+          runSpacing: ZSpace.xs,
+          children: [
+            ZStatusBadge(kind: priorityKind(i.priority), label: priorityLabel(s, i.priority)),
+            ZStatusBadge(
+              kind: i.status == 'answered' ? ZStatusKind.confirmed : ZStatusKind.pending,
+              label: i.status == 'answered' ? s['supStAnswered'] : s['supStOpen'],
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
+      trailing: const RowChevron(),
     );
   }
 }
