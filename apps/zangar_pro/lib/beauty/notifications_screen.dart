@@ -25,7 +25,7 @@ class BeautyNotificationsScreen extends StatelessWidget {
         return BeautyList(
           children: [
             if (feed.unread > 0) ...[
-              BeautyButton(
+              V2Button(
                 key: const Key('read-all'),
                 label: s['readAll'],
                 soft: true,
@@ -35,7 +35,7 @@ class BeautyNotificationsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
             ],
-            if (feed.items.isEmpty) BeautyEmpty(s['notificationsEmpty']),
+            if (feed.items.isEmpty) V2Empty(s['notificationsEmpty']),
             for (final n in feed.items) _row(context, s, n),
           ],
         );
@@ -50,7 +50,7 @@ class BeautyNotificationsScreen extends StatelessWidget {
       _ => 'ntf_generic',
     };
     final z = ZangarColors.of(context);
-    return BeautyItem(
+    return V2Item(
       key: Key('notice-${n.id}'),
       icon: Icons.notifications_none,
       title: '${s[key]} · #${n.number}',

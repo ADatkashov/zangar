@@ -19,7 +19,7 @@ class WeekChart extends StatelessWidget {
     final sums = [
       for (var i = 0; i < 7; i++) paidSum(visitsOn(visits, DateTime(monday.year, monday.month, monday.day + i))),
     ];
-    return BeautyCard(
+    return V2Card(
       child: WeekBars(
         sums: sums,
         total: price(s, false, sums.fold(0, (a, b) => a + b)),

@@ -35,7 +35,7 @@ class BeautyReviewsScreen extends StatelessWidget {
         return BeautyList(
           children: [
             if (published.isNotEmpty) _Summary(published),
-            if (reviews.isEmpty) BeautyEmpty(s['reviewsEmpty']) else BeautySection(s['latestReviews']),
+            if (reviews.isEmpty) V2Empty(s['reviewsEmpty']) else V2Section(s['latestReviews']),
             for (final r in reviews) _Review(r),
           ],
         );
@@ -55,7 +55,7 @@ class _Summary extends StatelessWidget {
     final s = BeautyStrings.of(context);
     final mean = published.fold(0, (sum, r) => sum + r.rating) / published.length;
     final soft = TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .76));
-    return BeautyHero(
+    return V2Hero(
       colors: ZHomeColors.light.bannerGradient,
       child: SizedBox(
         width: double.infinity,
@@ -87,13 +87,13 @@ class _Review extends StatelessWidget {
     final z = ZangarColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: BeautyCard(
+      child: V2Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const BeautyIconTile(Icons.content_cut),
+                const V2IconTile(Icons.content_cut),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -118,7 +118,7 @@ class _Review extends StatelessWidget {
               const SizedBox(height: 8),
               Text(review.comment!, style: TextStyle(fontSize: 13, color: z.ink, height: 1.4)),
             ],
-            if (!review.published) ...[const SizedBox(height: 6), BeautyChip(s['unpublished'], z.neutral)],
+            if (!review.published) ...[const SizedBox(height: 6), V2Chip(s['unpublished'], z.neutral)],
           ],
         ),
       ),

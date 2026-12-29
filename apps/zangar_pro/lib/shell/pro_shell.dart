@@ -6,7 +6,6 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
-import '../ui/pro_chrome.dart';
 import '../ui/income_screen.dart';
 import '../ui/jobs_screen.dart';
 
@@ -15,6 +14,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
+import '../ui/schedule_format.dart' show formatWeekdayName;
+import '../ui/v2.dart';
 import 'app_settings.dart';
 import 'profile_screen.dart';
 
@@ -41,6 +42,9 @@ class ProShell extends StatefulWidget {
 }
 
 class _ProShellState extends State<ProShell> {
+  /// Header titles by tab; Home shows the brand instead.
+  static const _titles = ['tabHome', 'tabOrders', 'tabCalendar', 'incomeTitle', 'tabProfile'];
+
   int _tab = 0;
   int _unread = 0;
   String _scheduleMode = 'day';
@@ -172,33 +176,18 @@ class _ProShellState extends State<ProShell> {
           appBar: _accountPage
               ? null
               : AppBar(
-                  // Reference 10 header: four-square brand mark + ZANGAR + PRO pill, bell with a red dot.
-                  toolbarHeight: 58,
+                  toolbarHeight: 66,
                   titleSpacing: 16,
-                  title: const ProBrandRow(),
+                  title: _tab == 0 ? const _HomeBrand() : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis),
                   actions: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        IconButton(
-                          key: const Key('open-notifications'),
-                          tooltip: s['notificationsTitle'],
-                          onPressed: _openNotifications,
-                          iconSize: 30,
-                          icon: const Icon(Icons.notifications_none_outlined),
-                        ),
-                        if (_unread > 0)
-                          const Positioned(
-                            top: 8,
-                            right: 9,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(color: ProPalette.badgeRed, shape: BoxShape.circle),
-                              child: SizedBox(width: 11, height: 11),
-                            ),
-                          ),
-                      ],
+                    V2IconButton(
+                      key: const Key('open-notifications'),
+                      icon: Icons.notifications_none_outlined,
+                      label: s['notificationsTitle'],
+                      dot: _unread > 0,
+                      onPressed: _openNotifications,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                   ],
                 ),
           // Empty unless the account also has the Beauty domain.
@@ -239,4 +228,48 @@ class _DomainFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SafeArea(top: false, child: ProDomainSwitch());
+}
+
+/// «ZANGAR Pro» and today's date over the home tab.
+class _HomeBrand extends StatelessWidget {
+  const _HomeBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final s = Strings.of(context);
+    final now = CityTime.now();
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            label: 'ZANGAR PRO',
+            child: ExcludeSemantics(
+              child: Text.rich(
+                TextSpan(
+                  text: 'ZANGAR ',
+                  style: TextStyle(color: z.ink, letterSpacing: 1.4),
+                  children: [
+                    TextSpan(
+                      text: 'Pro',
+                      style: TextStyle(color: z.primary, letterSpacing: 0, fontSize: 17),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Text(
+            '${formatWeekdayName(s.lang, now.weekday)}, ${formatDayLong(s.lang, now)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500, color: z.muted),
+          ),
+        ],
+      ),
+    );
+  }
 }

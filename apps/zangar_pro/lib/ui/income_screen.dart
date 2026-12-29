@@ -120,11 +120,6 @@ class _IncomeScreenState extends State<IncomeScreen> {
       ),
     );
     return [
-      Text(
-        s['incomeTitle'],
-        style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
-      ),
-      const SizedBox(height: 12),
       _Hero(total: month.fold(0, (a, o) => a + o.amount), month: monthLabel(s.lang, now)),
       heading(s['incomeOverview']),
       Row(

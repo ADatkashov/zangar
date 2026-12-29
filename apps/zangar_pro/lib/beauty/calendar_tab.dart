@@ -46,7 +46,7 @@ class _BeautyCalendarTabState extends State<BeautyCalendarTab> {
 
   Widget _monthRow(BeautyStrings s) => Row(
     children: [
-      Expanded(child: BeautyHeading(monthLabel(s.lang, _day))),
+      Expanded(child: V2Heading(monthLabel(s.lang, _day))),
       IconButton(
         key: const Key('week-prev'),
         tooltip: s['prevWeek'],
@@ -70,8 +70,8 @@ class _BeautyCalendarTabState extends State<BeautyCalendarTab> {
   List<Widget> _dayList(BeautyStrings s, List<Appointment> all) {
     final visits = visitsOn(all, _day);
     return [
-      BeautySection(s['visitsOnDay'].replaceAll('{d}', formatDayLong(s.lang, _day))),
-      if (visits.isEmpty) BeautyEmpty(s['noVisitsDay']),
+      V2Section(s['visitsOnDay'].replaceAll('{d}', formatDayLong(s.lang, _day))),
+      if (visits.isEmpty) V2Empty(s['noVisitsDay']),
       for (final v in visits) _TimelineRow(beauty: widget.beauty, visit: v),
     ];
   }
@@ -81,10 +81,10 @@ class _BeautyCalendarTabState extends State<BeautyCalendarTab> {
     for (final d in days) {
       final visits = visitsOn(all, d);
       if (visits.isEmpty) continue;
-      out.add(BeautySection(dayLabel(s.lang, d)));
+      out.add(V2Section(dayLabel(s.lang, d)));
       out.addAll([for (final v in visits) _TimelineRow(beauty: widget.beauty, visit: v)]);
     }
-    return out.isEmpty ? [const SizedBox(height: 14), BeautyEmpty(s['noVisitsWeek'])] : out;
+    return out.isEmpty ? [const SizedBox(height: 14), V2Empty(s['noVisitsWeek'])] : out;
   }
 }
 
@@ -113,7 +113,7 @@ class _TimelineRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: BeautyCard(
+            child: V2Card(
               key: Key('block-${visit.id}'),
               padding: EdgeInsets.zero,
               onTap: () => openVisit(context, beauty, visit.id),
@@ -132,7 +132,7 @@ class _TimelineRow extends StatelessWidget {
                       ),
                       Text([?client, '${clock(visit.start)}–${clock(visit.end)}'].join(' · '), style: small),
                       const SizedBox(height: 6),
-                      BeautyChip(s.status(visit.status), visitColors(context, visit.status)),
+                      V2Chip(s.status(visit.status), visitColors(context, visit.status)),
                     ],
                   ),
                 ),

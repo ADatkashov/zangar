@@ -54,26 +54,26 @@ class BeautyHomeTab extends StatelessWidget {
     final work = (fresh.isNotEmpty ? fresh : current).take(2).toList();
     return BeautyList(
       children: [
-        if (data.me.restricted) ...[BeautyNote(s['restricted']), const SizedBox(height: 10)],
+        if (data.me.restricted) ...[V2Note(s['restricted']), const SizedBox(height: 10)],
         AvailabilityHero(beauty: beauty, me: data.me, onChanged: reload),
-        BeautySection(s['today']),
+        V2Section(s['today']),
         _metrics(s, data.visits, today, current.length, fresh.length),
-        BeautySection(
+        V2Section(
           s[fresh.isNotEmpty ? 'nextVisit' : 'currentWork'],
           link: s['seeAll'],
           linkKey: const Key('see-all'),
           onLink: () => openTab(1),
         ),
-        if (work.isEmpty) BeautyEmpty(s['noVisitsYet']),
+        if (work.isEmpty) V2Empty(s['noVisitsYet']),
         for (final v in work) VisitCard(beauty: beauty, visit: v),
-        BeautySection(s['quick']),
+        V2Section(s['quick']),
         _quick(context, s),
-        BeautySection(s['myWeek'], link: s['more'], onLink: () => openTab(3)),
+        V2Section(s['myWeek'], link: s['more'], onLink: () => openTab(3)),
         WeekChart(data.visits),
         if (ahead.isNotEmpty) ...[
-          BeautySection(s['upcomingTime']),
+          V2Section(s['upcomingTime']),
           for (final v in ahead.take(3))
-            BeautyItem(
+            V2Item(
               key: Key('upcoming-${v.id}'),
               title: '${clock(v.start)} · ${v.fullTitle}',
               subtitle: '${dayLabel(s.lang, v.start)} · ${s.status(v.status)}',
@@ -86,16 +86,16 @@ class BeautyHomeTab extends StatelessWidget {
 
   Widget _metrics(BeautyStrings s, List<Appointment> visits, DateTime today, int active, int fresh) {
     final todays = visitsOn(visits, today);
-    return BeautyMetricGrid([
-      BeautyMetric(
+    return V2MetricGrid([
+      V2Metric(
         label: s['kpiPaid'],
         value: price(s, false, paidSum(todays)),
         hint: s['kpiPaidHint'],
         icon: Icons.account_balance_wallet_outlined,
       ),
-      BeautyMetric(label: s['kpiActive'], value: '$active', hint: s['kpiActiveHint'], icon: Icons.assignment_outlined),
-      BeautyMetric(label: s['kpiNew'], value: '$fresh', hint: s['kpiNewHint'], icon: Icons.schedule),
-      BeautyMetric(
+      V2Metric(label: s['kpiActive'], value: '$active', hint: s['kpiActiveHint'], icon: Icons.assignment_outlined),
+      V2Metric(label: s['kpiNew'], value: '$fresh', hint: s['kpiNewHint'], icon: Icons.schedule),
+      V2Metric(
         label: s['kpiDone'],
         value: '${todays.where((v) => v.status == 'completed').length}',
         hint: s['kpiDoneHint'],
@@ -116,7 +116,7 @@ class BeautyHomeTab extends StatelessWidget {
         ].indexed) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: BeautyCard(
+            child: V2Card(
               key: Key(key),
               onTap: action,
               child: Column(

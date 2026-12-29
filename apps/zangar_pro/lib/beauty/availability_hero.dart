@@ -33,7 +33,7 @@ class _AvailabilityHeroState extends State<AvailabilityHero> {
     final s = BeautyStrings.of(context);
     final on = _pending ?? widget.me.available;
     final soft = Colors.white.withValues(alpha: .76);
-    return BeautyHero(
+    return V2Hero(
       colors: on
           ? const [ProPalette.onlineDeep, ProPalette.online, ProPalette.onlineLight]
           : ZHomeColors.light.bannerGradient,

@@ -25,11 +25,11 @@ class BeautyScheduleScreen extends StatelessWidget {
           final s = BeautyStrings.of(context);
           return BeautyList(
             children: [
-              if (salon.hours.isEmpty) BeautyEmpty(s['scheduleEmpty']),
+              if (salon.hours.isEmpty) V2Empty(s['scheduleEmpty']),
               if (salon.hours.isNotEmpty)
                 for (var day = 1; day <= 7; day++) _row(s, salon.hours, day),
-              if (salon.address != null) BeautyItem(icon: Icons.place_outlined, title: salon.address!),
-              BeautyNote(s['scheduleNote']),
+              if (salon.address != null) V2Item(icon: Icons.place_outlined, title: salon.address!),
+              V2Note(s['scheduleNote']),
             ],
           );
         },
@@ -39,7 +39,7 @@ class BeautyScheduleScreen extends StatelessWidget {
 
   Widget _row(BeautyStrings s, List<WorkingDay> hours, int day) {
     final open = hours.where((h) => h.weekday == day);
-    return BeautyItem(
+    return V2Item(
       key: Key('hours-$day'),
       title: formatWeekdayName(s.lang, day),
       subtitle: open.isEmpty ? s['dayOff'] : open.map((h) => '${h.start}–${h.end}').join(', '),

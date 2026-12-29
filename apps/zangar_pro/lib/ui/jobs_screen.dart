@@ -151,6 +151,8 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final header = <Widget>[
+      // Inside the shell the title is in the app header; a standalone host has its own.
+      if (widget.onSignOut != null)
       Padding(
         padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
         child: Row(
@@ -171,8 +173,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
             ),
-            if (widget.onSignOut != null)
-              IconButton(
+            IconButton(
                 key: const Key('sign-out'),
                 tooltip: s['signOut'],
                 onPressed: widget.onSignOut,
@@ -413,7 +414,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     if (jobs.isEmpty) {
       // Refs 81-83: title, segments and the state; search returns with a filter.
       return _state(
-        _filter.isActive ? header : header.sublist(0, 3),
+        _filter.isActive ? header : header.sublist(0, widget.onSignOut != null ? 3 : 2),
         JobsEmptyState(
           segment: _seg,
           filterActive: _filter.isActive,

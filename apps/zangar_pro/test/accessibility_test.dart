@@ -353,11 +353,8 @@ void main() {
           const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
         );
       await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
-      expect(
-        t.getSemantics(find.text('Day schedule')),
-        _heading('Day schedule'),
-      );
-      _expectOrder(_spoken(t), ['Day schedule', 'Day', 'Week', 'Month', 'Today']);
+      // Design V2: the screen title is in the app header, the screen starts at its mode switch.
+      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', 'Today']);
       expect(find.byTooltip('Previous day'), findsOneWidget);
       expect(find.byTooltip('Next day'), findsOneWidget);
       // Time first, then the card of that job.

@@ -219,26 +219,8 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
 
   Widget _page(Strings s, ZangarColors z, Widget body) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 58, title: const ProBrandRow(), centerTitle: false),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
-            child: Row(
-              children: [
-                BackButton(key: const Key('ntf-back')),
-                Expanded(
-                  child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.2,
-                    child: Text(s['notificationsTitle'], style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: body),
-        ],
-      ),
+      appBar: proSubAppBar(context, s['notificationsTitle'], backKey: const Key('ntf-back')),
+      body: body,
     );
   }
 

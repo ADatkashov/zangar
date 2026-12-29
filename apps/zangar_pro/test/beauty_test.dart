@@ -170,7 +170,7 @@ void main() {
       expect(find.text('Вы на линии'), findsOneWidget);
       expect(find.text(ProKit.money(7000)), findsWidgets); // the one paid visit of today
       expect(find.byKey(const Key('visit-1')), findsOneWidget); // the new one comes first
-      expect(find.byKey(const Key('beauty-unread')), findsOneWidget);
+      expect(find.byKey(const Key('header-unread')), findsOneWidget);
       await _tap(t, 'beauty-availability');
       expect(fake.log, contains('PUT /api/v1/pro/availability'));
       expect(fake.available, isFalse);

@@ -51,36 +51,36 @@ class BeautyProfileTab extends StatelessWidget {
               if (r.published) r,
           ],
         ),
-        BeautySection(s['manage']),
-        BeautyItem(
+        V2Section(s['manage']),
+        V2Item(
           key: const Key('beauty-finances'),
           icon: Icons.account_balance_wallet_outlined,
           title: s['finances'],
           subtitle: s['financesHint'],
           onTap: openIncome,
         ),
-        BeautyItem(
+        V2Item(
           key: const Key('beauty-reviews'),
           icon: Icons.star_outline,
           title: s['reviews'],
           subtitle: s['reviewsHint'],
           onTap: () => _push(context, BeautyReviewsScreen(beauty: beauty)),
         ),
-        BeautyItem(
+        V2Item(
           key: const Key('beauty-schedule'),
           icon: Icons.schedule,
           title: s['mySchedule'],
           subtitle: data.me.partnerName,
           onTap: () => _push(context, BeautyScheduleScreen(beauty: beauty, partnerId: data.me.partnerId)),
         ),
-        BeautyItem(
+        V2Item(
           key: const Key('beauty-security'),
           icon: Icons.shield_outlined,
           title: s['security'],
           subtitle: s['securityHint'],
           onTap: () => _push(context, const ProfileSecurityScreen()),
         ),
-        BeautyItem(
+        V2Item(
           key: const Key('beauty-settings'),
           icon: Icons.settings_outlined,
           title: s['settingsTitle'],
@@ -102,10 +102,10 @@ class _Header extends StatelessWidget {
     final s = BeautyStrings.of(context);
     final z = ZangarColors.of(context);
     final muted = TextStyle(fontSize: 12, color: z.muted);
-    return BeautyCard(
+    return V2Card(
       child: Row(
         children: [
-          BeautyAvatar(me.name, size: 56),
+          V2Avatar(me.name, size: 56),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -125,7 +125,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          if (me.verified) ...[const SizedBox(width: 8), BeautyChip(s['verified'], z.success)],
+          if (me.verified) ...[const SizedBox(width: 8), V2Chip(s['verified'], z.success)],
         ],
       ),
     );

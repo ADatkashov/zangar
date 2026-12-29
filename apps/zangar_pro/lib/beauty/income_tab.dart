@@ -37,27 +37,27 @@ class BeautyIncomeTab extends StatelessWidget {
     return BeautyList(
       children: [
         _hero(s, now, paidSum(paid)),
-        BeautySection(s['finance']),
-        BeautyMetricGrid([
-          BeautyMetric(
+        V2Section(s['finance']),
+        V2MetricGrid([
+          V2Metric(
             label: s['operations'],
             value: '${paid.length}',
             hint: s['operationsHint'],
             icon: Icons.account_balance_wallet_outlined,
           ),
-          BeautyMetric(
+          V2Metric(
             label: s['kpiDone'],
             value: '${month.where((v) => v.status == 'completed').length}',
             hint: monthLabel(s.lang, now),
             icon: Icons.check,
           ),
         ]),
-        BeautySection(s['dynamics']),
+        V2Section(s['dynamics']),
         WeekChart(all),
-        BeautySection(s['operationList']),
-        if (paid.isEmpty) BeautyEmpty(s['operationsEmpty']),
+        V2Section(s['operationList']),
+        if (paid.isEmpty) V2Empty(s['operationsEmpty']),
         for (final v in paid)
-          BeautyItem(
+          V2Item(
             key: Key('operation-${v.id}'),
             icon: Icons.receipt_long_outlined,
             title: v.fullTitle,
@@ -65,14 +65,14 @@ class BeautyIncomeTab extends StatelessWidget {
             onTap: () => openVisit(context, beauty, v.id),
           ),
         const SizedBox(height: 4),
-        BeautyNote(s['notReward']),
+        V2Note(s['notReward']),
       ],
     );
   }
 
   Widget _hero(BeautyStrings s, DateTime now, int total) {
     final soft = TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .76));
-    return BeautyHero(
+    return V2Hero(
       colors: ZHomeColors.light.bannerGradient,
       child: SizedBox(
         width: double.infinity,

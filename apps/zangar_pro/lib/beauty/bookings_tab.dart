@@ -64,7 +64,7 @@ class _BeautyBookingsTabState extends State<BeautyBookingsTab> {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [for (final key in bookingFilters.keys) _chip(context, key, s[key])]),
         ),
-        if (visits.isEmpty) BeautyEmpty(s[all.isEmpty ? 'noVisitsYet' : 'nothingFound']),
+        if (visits.isEmpty) V2Empty(s[all.isEmpty ? 'noVisitsYet' : 'nothingFound']),
         for (final v in visits) VisitCard(beauty: widget.beauty, visit: v),
       ],
     );

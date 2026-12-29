@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'pro_navigation.dart' show ProBackTile;
 import 'pro_palette.dart';
 
 
@@ -95,7 +96,7 @@ class ProPushHeader extends StatelessWidget {
                 key: const Key('pro-back'),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                icon: Icon(Icons.arrow_back, size: 28, color: z.ink),
+                icon: const ProBackTile(),
               ),
             ),
           ),

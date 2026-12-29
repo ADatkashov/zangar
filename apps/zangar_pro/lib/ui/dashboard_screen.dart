@@ -266,14 +266,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         padding: const EdgeInsets.fromLTRB(16, 4, 16, ZSpace.md),
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 6),
-            child: Text(
-              s['tabHome'],
-              style: heading.copyWith(fontSize: 34, height: 1.2),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Padding(
             padding: const EdgeInsets.only(left: 9),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,

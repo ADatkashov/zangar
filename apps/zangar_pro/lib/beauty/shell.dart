@@ -179,8 +179,8 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(17, 10, 17, 10),
       child: Row(
         children: [
-          Expanded(child: title == null ? _brand(context, s) : BeautyHeading(title!, size: 23)),
-          BeautyIconButton(
+          Expanded(child: title == null ? _brand(context, s) : V2Heading(title!, size: 23)),
+          V2IconButton(
             key: const Key('beauty-bell'),
             icon: Icons.notifications_none_outlined,
             label: s['notifications'],

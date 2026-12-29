@@ -1,50 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'pro_brand.dart';
 
-/// Sub-screen header of the references: the brand lockup row on top, then back arrow + 22 px title
-/// (and an optional muted subtitle) - the same composition the job-details screen draws.
+/// The soft tile with a chevron that every back button of Pro shows (Design V2).
+class ProBackTile extends StatelessWidget {
+  const ProBackTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(14)),
+      child: Icon(
+        Icons.chevron_left,
+        size: 24,
+        color: z.primary,
+        semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+      ),
+    );
+  }
+}
+
+/// Header of a pushed screen (Design V2): back tile, title and an optional muted subtitle.
 AppBar proSubAppBar(BuildContext context, String title, {String? subtitle, Key? backKey}) {
   final z = ZangarColors.of(context);
   return AppBar(
-    toolbarHeight: subtitle == null ? 108 : 128,
+    toolbarHeight: subtitle == null ? 64 : 84,
     automaticallyImplyLeading: false,
-    titleSpacing: 0,
-    title: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(padding: EdgeInsets.only(left: 16), child: ProBrandRow()),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            BackButton(
-              key: backKey,
-              style: const ButtonStyle(iconSize: WidgetStatePropertyAll(28)),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-              ),
-            ),
-          ],
-        ),
-        if (subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 52, right: 16),
-            child: Text(
-              subtitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: z.muted),
-            ),
+    leading: BackButton(key: backKey),
+    title: subtitle == null
+        ? Text(title, maxLines: 2, overflow: TextOverflow.ellipsis)
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: z.muted)),
+            ],
           ),
-      ],
-    ),
   );
 }

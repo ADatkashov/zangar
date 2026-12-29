@@ -33,12 +33,12 @@ class VisitCard extends StatelessWidget {
     final client = beauty.api.clientOf(visit.id)?.name;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: BeautyCard(
+      child: V2Card(
         key: Key('visit-${visit.id}'),
         onTap: () => openVisit(context, beauty, visit.id),
         child: Row(
           children: [
-            const BeautyIconTile(Icons.content_cut),
+            const V2IconTile(Icons.content_cut),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -47,7 +47,7 @@ class VisitCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: Text('#${visit.number}', style: small)),
-                      BeautyChip(s.status(visit.status), visitColors(context, visit.status)),
+                      V2Chip(s.status(visit.status), visitColors(context, visit.status)),
                     ],
                   ),
                   Text(

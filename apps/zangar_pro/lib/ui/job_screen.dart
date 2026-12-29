@@ -377,26 +377,10 @@ class _JobScreenState extends State<JobScreen> {
     final actions = _job.nextActions;
     final hasRejected = _estimates.any((e) => e.status == EstimateStatus.rejected);
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 58, automaticallyImplyLeading: false, titleSpacing: 16, title: const ProBrandRow()),
+      appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
-          Row(
-            children: [
-              const BackButton(
-                key: Key('job-back'),
-                style: ButtonStyle(iconSize: WidgetStatePropertyAll(28)),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Semantics(header: true, child: Text(
-                  _title(s),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                )),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
           if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
           if (JobActiveSummary.covers(_job.status))
             JobActiveSummary(

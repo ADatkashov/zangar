@@ -73,7 +73,6 @@ class ProfileSecurityScreen extends StatelessWidget {
     // reference is the local app lock. Nothing is faked.
     return ProfileGreenScaffold(
       title: s['securityScreenTitle'],
-      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
@@ -117,7 +116,6 @@ class ProfileDevicesScreen extends StatelessWidget {
     final s = Strings.of(context);
     return ProfileGreenScaffold(
       title: s['devicesTitle'],
-      light: true,
       body: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [

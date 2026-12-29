@@ -32,7 +32,7 @@ class BeautySettingsScreen extends StatelessWidget {
         body: BeautyList(
           children: [
             if (PushSettingsScreen.available()) ...[BeautyPushCard(beauty: beauty), const SizedBox(height: 8)],
-            BeautyItem(
+            V2Item(
               key: const Key('beauty-language'),
               icon: Icons.language_rounded,
               title: s['language'],
@@ -43,13 +43,13 @@ class BeautySettingsScreen extends StatelessWidget {
               },
               onTap: () => showProfileLanguageSheet(context, settings),
             ),
-            BeautyItem(
+            V2Item(
               key: const Key('beauty-theme'),
               icon: Icons.dark_mode_outlined,
               title: s['theme'],
               onTap: () => showProfileThemeSheet(context, settings),
             ),
-            BeautyItem(
+            V2Item(
               key: const Key('beauty-sign-out'),
               icon: Icons.logout,
               title: s['signOut'],
@@ -108,7 +108,7 @@ class _BeautyPushCardState extends State<BeautyPushCard> {
     final on = _on;
     final service = PushService.active;
     if (on == null || service == null) return const SizedBox.shrink();
-    return BeautyCard(
+    return V2Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

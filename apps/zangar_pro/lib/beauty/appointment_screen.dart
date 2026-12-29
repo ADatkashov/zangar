@@ -96,7 +96,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
         changes: _changes,
         builder: (context, data, _) => Column(
           children: [
-            BeautyBackHeader('#${data.visit.number}'),
+            V2BackHeader('#${data.visit.number}'),
             Expanded(child: _Content(data: data)),
             _Actions(visit: data.visit, busy: _busy, onAct: (v, a) => _act(context, v, a)),
           ],
@@ -119,13 +119,13 @@ class _Content extends StatelessWidget {
     return BeautyList(
       children: [
         _Summary(data: data),
-        if (step >= 0) ...[BeautySection(s['progress']), _Stepper(current: step)],
-        BeautySection(s['inSalon']),
-        BeautyItem(icon: Icons.storefront_outlined, title: data.salon, subtitle: data.address),
+        if (step >= 0) ...[V2Section(s['progress']), _Stepper(current: step)],
+        V2Section(s['inSalon']),
+        V2Item(icon: Icons.storefront_outlined, title: data.salon, subtitle: data.address),
         for (final item in _items(v)) _item(s, z, item),
         const SizedBox(height: 4),
-        if (v.status == 'assigned' || v.status == 'accepted') BeautyNote(s['declineHint']),
-        if (Appointment.closed.contains(v.status)) BeautyNote(s['closed_${v.status}']),
+        if (v.status == 'assigned' || v.status == 'accepted') V2Note(s['declineHint']),
+        if (Appointment.closed.contains(v.status)) V2Note(s['closed_${v.status}']),
       ],
     );
   }
@@ -134,7 +134,7 @@ class _Content extends StatelessWidget {
   static List<VisitItem> _items(Appointment v) =>
       v.items.isNotEmpty ? v.items : [VisitItem(v.serviceId, v.title, v.priceFrom, v.price, v.minutes, 0)];
 
-  Widget _item(BeautyStrings s, ZangarColors z, VisitItem i) => BeautyItem(
+  Widget _item(BeautyStrings s, ZangarColors z, VisitItem i) => V2Item(
     icon: Icons.content_cut,
     title: i.title,
     subtitle: [
@@ -160,13 +160,13 @@ class _Summary extends StatelessWidget {
     final v = data.visit;
     final muted = TextStyle(fontSize: 12, color: z.muted);
     final line = Divider(height: 20, color: z.outline);
-    return BeautyCard(
+    return V2Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              BeautyChip(v.status == 'assigned' ? s['waitingYou'] : s.status(v.status), visitColors(context, v.status)),
+              V2Chip(v.status == 'assigned' ? s['waitingYou'] : s.status(v.status), visitColors(context, v.status)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -202,7 +202,7 @@ class _Summary extends StatelessWidget {
   Widget _client(BeautyStrings s, ZangarColors z, ProClient client) => Row(
     key: const Key('client'),
     children: [
-      BeautyAvatar(client.name ?? s['client']),
+      V2Avatar(client.name ?? s['client']),
       const SizedBox(width: 10),
       Expanded(
         child: Column(
@@ -229,7 +229,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final labels = [s['stepNew'], s['stepConfirmed'], s['stepWork'], s['stepFinished']];
-    return BeautyCard(child: Column(children: [for (final (i, label) in labels.indexed) _row(context, s, i, label)]));
+    return V2Card(child: Column(children: [for (final (i, label) in labels.indexed) _row(context, s, i, label)]));
   }
 
   Widget _row(BuildContext context, BeautyStrings s, int i, String label) {
@@ -296,10 +296,10 @@ class _Actions extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            BeautyButton(key: Key('act-$action'), label: label, onPressed: busy ? null : () => onAct(visit, action)),
+            V2Button(key: Key('act-$action'), label: label, onPressed: busy ? null : () => onAct(visit, action)),
             if (visit.status == 'assigned' || visit.status == 'accepted') ...[
               const SizedBox(height: 8),
-              BeautyButton(
+              V2Button(
                 key: const Key('act-decline'),
                 label: s['declineVisit'],
                 soft: true,

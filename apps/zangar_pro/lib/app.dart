@@ -23,6 +23,7 @@ import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
+import 'ui/pro_navigation.dart' show ProBackTile;
 import 'ui/job_chat_route.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
@@ -50,7 +51,14 @@ ZangarColors _proColors(ZHomeColors v, ZangarColors base, {required Color onPrim
 
 ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
   scaffoldBackgroundColor: z.background,
-  appBarTheme: base.appBarTheme.copyWith(backgroundColor: z.background),
+  // Design V2 header: a left-aligned heavy title and the back button in a soft tile.
+  appBarTheme: base.appBarTheme.copyWith(
+    backgroundColor: z.background,
+    centerTitle: false,
+    titleSpacing: 12,
+    titleTextStyle: TextStyle(fontFamily: 'Manrope', fontSize: 21, fontWeight: FontWeight.w800, color: z.ink),
+  ),
+  actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const ProBackTile()),
   colorScheme: base.colorScheme.copyWith(
     primary: z.primary,
     onPrimary: z.onPrimary,
