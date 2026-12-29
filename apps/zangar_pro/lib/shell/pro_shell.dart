@@ -2,6 +2,7 @@ import '../ui/notifications_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
 import '../ui/pro_chrome.dart';
@@ -141,6 +142,7 @@ class _ProShellState extends State<ProShell> {
     if (_restricted) {
       return root(
         Scaffold(
+          bottomNavigationBar: const _DomainFooter(),
           body: RestrictedState(
             api: widget.api,
             onRetry: () => setState(() {
@@ -198,8 +200,9 @@ class _ProShellState extends State<ProShell> {
               const SizedBox(width: 8),
             ],
           ),
-          body: body,
-          bottomNavigationBar: _accountPage ? null : ProBottomNav(
+          // Empty unless the account also has the Beauty domain.
+          body: Column(children: [if (!_accountPage) const ProDomainSwitch(), Expanded(child: body)]),
+          bottomNavigationBar: _accountPage ? const _DomainFooter() : ProBottomNav(
             selected: _tab,
             onSelected: _select,
             items: [
@@ -233,4 +236,12 @@ class _ProShellState extends State<ProShell> {
       ),
     );
   }
+}
+
+/// The domain switch under the full-screen account pages, which have no header or tab bar; empty for one domain.
+class _DomainFooter extends StatelessWidget {
+  const _DomainFooter();
+
+  @override
+  Widget build(BuildContext context) => const SafeArea(top: false, child: ProDomainSwitch());
 }

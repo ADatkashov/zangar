@@ -22,4 +22,7 @@ class AppConfig {
   static Uri? warmUpProbe() => issuer.isEmpty ? null : Uri.parse('$issuer/.well-known/openid-configuration');
 
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
+
+  /// Empty in builds without the Beauty domain: the app is then Home Services only.
+  static const beautyUrl = String.fromEnvironment('ZANGAR_BEAUTY_URL');
 }

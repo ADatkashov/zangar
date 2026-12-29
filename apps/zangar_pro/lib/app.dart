@@ -13,6 +13,10 @@ import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/pro_auth.dart';
+import 'beauty/appointment_screen.dart';
+import 'beauty/notifications_screen.dart';
+import 'beauty/shell.dart';
+import 'beauty/workspaces.dart';
 import 'jobs/jobs_api.dart';
 import 'location/location_sharing.dart';
 import 'shell/app_settings.dart';
@@ -129,7 +133,12 @@ class ProApp extends StatefulWidget {
     this.realtime,
     this.sharing,
     this.chat,
+    this.beauty,
   });
+
+  /// The Beauty domain; null in builds without its URL (the app is then exactly the Home Services app).
+  final BeautyWorkspace? beauty;
+
   /// Order chat with the client (null in tests that do not use it: the job screen then has no chat entry).
   final ChatServices? chat;
 
@@ -167,6 +176,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
+  ProWorkspaces? _workspaces;
 
   /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
   PushMessage? _pendingPush;
@@ -187,6 +197,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     widget.push
       ?..onOpen = _openFromPush
       ..onForeground = (m) {
+        if (m.domain == 'beauty') widget.beauty?.changes.bump();
         if (m.action == orderMessageAction) widget.chat?.poke();
       }
       ..suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
@@ -200,6 +211,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
+    _workspaces?.dispose();
     super.dispose();
   }
 
@@ -223,6 +235,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
       // Signed out or expired: no pushed screen (job, form, notifications) may stay above the sign-in page.
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.chat?.clear()); // private messages never stay for the next account
+      unawaited(_workspaces?.controller.reset());
+      widget.beauty?.forget();
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
     }
     _phase = phase;
@@ -236,6 +250,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     }
     final nav = _navigator.currentState;
     if (nav == null) return;
+    final beauty = widget.beauty;
+    if (m.domain == 'beauty' && beauty != null) return _openBeauty(nav, beauty, m.targetId);
     final chat = widget.chat;
     final jobId = m.bookingId;
     if (m.action == orderMessageAction && jobId != null && chat != null) {
@@ -250,6 +266,41 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
         ))
         .whenComplete(() => _notificationsOpen = false);
+  }
+
+  /// A Beauty push names the visit; it is read fresh from the server.
+  void _openBeauty(NavigatorState nav, BeautyWorkspace beauty, String? visit) {
+    nav.popUntil((r) => r.isFirst);
+    unawaited(nav.push(MaterialPageRoute<void>(
+      builder: (_) => visit == null
+          ? BeautyNotificationsScreen(beauty: beauty)
+          : BeautyAppointmentScreen(beauty: beauty, id: visit),
+    )));
+    beauty.changes.bump();
+  }
+
+  Widget _homeServices() => ProShell(
+        api: widget.api,
+        settings: _settings,
+        onSignOut: widget.auth.signOut,
+        autoRefreshInterval: const Duration(seconds: 45),
+      );
+
+  /// With Beauty the signed-in home is one of the two domains; without it the Home Services shell alone.
+  Widget _signedIn() {
+    final beauty = widget.beauty;
+    if (beauty == null) return _homeServices();
+    final workspaces = _workspaces ??= ProWorkspaces(
+      beauty: beauty,
+      home: _homeServices,
+      beautyShell: (_) => BeautyProShell(
+        beauty: beauty,
+        settings: _settings,
+        onSignOut: widget.auth.signOut,
+        autoRefreshInterval: const Duration(seconds: 45),
+      ),
+    );
+    return workspaces.build(widget.auth.signOut);
   }
 
   @override
@@ -277,12 +328,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {
             ProAuthPhase.restoring => const SplashScreen(),
-            ProAuthPhase.signedIn => ProShell(
-              api: widget.api,
-              settings: _settings,
-              onSignOut: auth.signOut,
-              autoRefreshInterval: const Duration(seconds: 45),
-            ),
+            ProAuthPhase.signedIn => _signedIn(),
             _ => SignInScreen(auth: auth, settings: _settings),
           },
         ),

@@ -49,3 +49,11 @@ String formatWeekRange(String lang, DateTime first, DateTime last) {
 
 /// «3 заказа»: plural form by locale (see [StringsPlural.plural]).
 String formatOrdersCount(Strings s, int n) => s.plural('ordersCount', n);
+
+/// Full weekday name alone (Monday = 1).
+String formatWeekdayName(String lang, int weekday) =>
+    (lang == 'kk'
+        ? _weekdaysLongKk
+        : lang == 'en'
+        ? _weekdaysLongEn
+        : _weekdaysLongRu)[weekday - 1];
