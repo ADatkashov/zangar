@@ -7,48 +7,26 @@ columns are shown; a box without columns belongs to another module.
 
 | class | meaning | FKs |
 |---|---|---|
-| cross-database | parent lives in another database: blocker | 3 |
-| cross-shard | global or replicated on one side, not on the other: blocker | 6 |
+| cross-database | parent lives in another database: blocker | 0 |
+| cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 117 |
-| total |  | 137 |
+| local | stays a database foreign key | 135 |
+| total |  | 146 |
 
-**Blockers (cross-database + cross-shard): 9.**
+**Blockers (cross-database + cross-shard): 0.**
 
 ### Cross-module dependency matrix of the blockers
 
-Rows reference columns (number of foreign keys). Only pairs listed here cross a boundary.
-
-| child module | parent module | FKs |
-|---|---|---|
-| beauty:notifications | beauty:notifications | 1 |
-| home-services:catalog | home-services:marketing | 1 |
-| home-services:disputes | home-services:disputes | 2 |
-| home-services:marketing | home-services:booking | 1 |
-| home-services:notifications | home-services:notifications | 1 |
-| home-services:onboarding | home-services:partners | 1 |
-| home-services:partners | home-services:specialists | 1 |
-| home-services:support | home-services:booking | 1 |
+None.
 
 ### cross-database
 
-| service | child (columns) | parent | child target | parent target |
-|---|---|---|---|---|
-| beauty | notification_outbox (device_id) | notification_device | beauty_db / shard-local | platform_db / global |
-| home-services | business_application (partner_id) | partner | platform_db / global | home_db / reference-replicated |
-| home-services | notification_outbox (device_id) | notification_device | home_db / shard-local | platform_db / global |
+None.
 
 ### cross-shard
 
-| service | child (columns) | parent | child target | parent target |
-|---|---|---|---|---|
-| home-services | home_banner (campaign_id) | mkt_campaign | home_db / reference-replicated | home_db / global |
-| home-services | mkt_promo_redemption (order_id) | booking_request | home_db / global | home_db / shard-local |
-| home-services | partner_member (specialist_id) | specialist | home_db / reference-replicated | home_db / shard-local |
-| home-services | support_request (booking_id) | booking_request | home_db / global | home_db / shard-local |
-| home-services | thread_photo (dispute_id) | dispute | home_db / global | home_db / shard-local |
-| home-services | thread_photo (dispute_message_id) | dispute_message | home_db / global | home_db / shard-local |
+None.
 
 ### replica-required
 
@@ -70,6 +48,22 @@ Rows reference columns (number of foreign keys). Only pairs listed here cross a 
 | home-services | offer_specialist (specialist_id) | specialist | home_db / shard-local | home_db / shard-local |
 | home-services | order_chat_message (specialist_id) | specialist | home_db / shard-local | home_db / shard-local |
 | home-services | specialist_location (specialist_id) | specialist | home_db / shard-local | home_db / shard-local |
+
+## References without a foreign key
+
+Validated by the application; orphans are reported by `cross_boundary_orphans()`.
+
+| service | child | parent |
+|---|---|---|
+| beauty | notification_outbox | notification_device |
+| home-services | business_application | partner |
+| home-services | home_banner | mkt_campaign |
+| home-services | mkt_promo_redemption | booking_request |
+| home-services | notification_outbox | notification_device |
+| home-services | partner_member | specialist |
+| home-services | support_request | booking_request |
+| home-services | thread_photo | dispute |
+| home-services | thread_photo | dispute_message |
 
 ## beauty
 
@@ -109,6 +103,21 @@ erDiagram
         uuid appointment_id FK
     }
     appointment_request ||--o| review : "appointment_id"
+    specialist_break {
+        uuid specialist_id PK, FK
+        uuid partner_id FK
+        smallint weekday PK
+        time_without_time_zone start_time PK
+    }
+    partner ||--o{ specialist_break : "partner_id"
+    specialist ||--o{ specialist_break : "specialist_id, partner_id"
+    specialist_schedule {
+        uuid specialist_id PK, FK
+        uuid partner_id FK
+        smallint weekday PK
+    }
+    partner ||--o{ specialist_schedule : "partner_id"
+    specialist ||--o{ specialist_schedule : "specialist_id, partner_id"
     specialist_time_off {
         uuid id PK
         uuid specialist_id FK
@@ -158,10 +167,8 @@ erDiagram
     notification_outbox {
         uuid id PK
         uuid appointment_id FK
-        uuid device_id FK
     }
     appointment_request ||--o{ notification_outbox : "appointment_id"
-    notification_device ||--o{ notification_outbox : "device_id"
     notification_preference {
         text subject PK
         text app PK
@@ -345,9 +352,7 @@ erDiagram
 erDiagram
     home_banner {
         uuid id PK
-        uuid campaign_id FK
     }
-    mkt_campaign |o--o{ home_banner : "campaign_id"
     offer_addon {
         uuid id PK
         uuid offer_id FK
@@ -427,12 +432,8 @@ erDiagram
     dispute ||--o{ dispute_message : "dispute_id"
     thread_photo {
         uuid id PK
-        uuid dispute_id FK
-        uuid dispute_message_id FK
         uuid support_message_id FK
     }
-    dispute |o--o{ thread_photo : "dispute_id"
-    dispute_message |o--o{ thread_photo : "dispute_message_id"
     support_message |o--o{ thread_photo : "support_message_id"
 ```
 
@@ -541,6 +542,13 @@ erDiagram
 
 ```mermaid
 erDiagram
+    mkt_ad_spend {
+        bigint id PK
+        uuid campaign_id FK
+        bigint corrects_id FK
+    }
+    mkt_campaign |o--o{ mkt_ad_spend : "campaign_id"
+    mkt_ad_spend |o--o{ mkt_ad_spend : "corrects_id"
     mkt_ai_approval {
         uuid id PK
         uuid run_id FK
@@ -564,6 +572,38 @@ erDiagram
         uuid campaign_id FK
     }
     mkt_campaign |o--o{ mkt_attribution_touch : "campaign_id"
+    mkt_automation {
+        uuid id PK
+    }
+    mkt_automation_control {
+        smallint id PK
+    }
+    mkt_automation_job {
+        uuid id PK
+        uuid automation_id FK
+        integer version FK
+    }
+    mkt_automation_version ||--o{ mkt_automation_job : "automation_id, version"
+    mkt_automation_run {
+        uuid id PK
+        uuid automation_id FK
+    }
+    mkt_automation ||--o{ mkt_automation_run : "automation_id"
+    mkt_automation_version {
+        uuid automation_id PK, FK
+        integer version PK
+    }
+    mkt_automation ||--o{ mkt_automation_version : "automation_id"
+    mkt_budget_journal {
+        bigint id PK
+        uuid campaign_id FK
+    }
+    mkt_campaign |o--o{ mkt_budget_journal : "campaign_id"
+    mkt_budget_limit {
+        text scope PK
+        text scope_key PK
+        date month PK
+    }
     mkt_campaign {
         uuid id PK
         uuid partner_id FK
@@ -575,6 +615,9 @@ erDiagram
         timestamp_with_time_zone created_at PK
     }
     mkt_campaign ||--o{ mkt_campaign_event : "campaign_id"
+    mkt_competitor {
+        uuid id PK
+    }
     mkt_consent {
         text subject PK
         text channel PK
@@ -584,6 +627,9 @@ erDiagram
     }
     mkt_delivery_pref {
         text subject PK
+    }
+    mkt_emergency_stop {
+        smallint id PK
     }
     mkt_event {
         bigint id PK
@@ -603,6 +649,13 @@ erDiagram
     mkt_feature_flag {
         text flag_key PK
     }
+    mkt_followup_task {
+        uuid id PK
+        uuid automation_id FK
+        uuid job_id FK
+    }
+    mkt_automation ||--o{ mkt_followup_task : "automation_id"
+    mkt_automation_job ||--o| mkt_followup_task : "job_id"
     mkt_ledger_entry {
         bigint id PK
         uuid promo_id FK
@@ -610,6 +663,28 @@ erDiagram
     }
     mkt_promo_code ||--o{ mkt_ledger_entry : "promo_id"
     mkt_promo_redemption ||--o{ mkt_ledger_entry : "redemption_id"
+    mkt_market_observation {
+        uuid id PK
+        uuid competitor_id FK
+        text city FK
+    }
+    city |o--o{ mkt_market_observation : "city"
+    mkt_competitor |o--o{ mkt_market_observation : "competitor_id"
+    mkt_partner_contact_event {
+        bigint id PK
+        uuid lead_id FK
+    }
+    mkt_partner_lead ||--o{ mkt_partner_contact_event : "lead_id"
+    mkt_partner_lead {
+        uuid id PK
+        text city FK
+    }
+    city ||--o{ mkt_partner_lead : "city"
+    mkt_partner_stage_event {
+        bigint id PK
+        uuid lead_id FK
+    }
+    mkt_partner_lead ||--o{ mkt_partner_stage_event : "lead_id"
     mkt_promo_code {
         uuid id PK
         uuid partner_id FK
@@ -620,9 +695,7 @@ erDiagram
     mkt_promo_redemption {
         uuid id PK
         uuid promo_id FK
-        uuid order_id FK
     }
-    booking_request ||--o{ mkt_promo_redemption : "order_id"
     mkt_promo_code ||--o{ mkt_promo_redemption : "promo_id"
     mkt_push_send {
         uuid campaign_id PK, FK
@@ -648,6 +721,11 @@ erDiagram
     mkt_segment {
         uuid id PK
     }
+    mkt_spend_confirmation {
+        uuid id PK
+        uuid campaign_id FK
+    }
+    mkt_campaign ||--o{ mkt_spend_confirmation : "campaign_id"
 ```
 
 ### home-services: notifications
@@ -663,9 +741,7 @@ erDiagram
     }
     notification_outbox {
         uuid id PK
-        uuid device_id FK
     }
-    notification_device ||--o{ notification_outbox : "device_id"
     notification_preference {
         text subject PK
         text app PK
@@ -687,10 +763,8 @@ erDiagram
     business_application {
         uuid id PK
         text city FK
-        uuid partner_id FK
     }
     city |o--o{ business_application : "city"
-    partner |o--o| business_application : "partner_id"
     business_application_event {
         uuid id PK
         uuid application_id FK
@@ -763,11 +837,9 @@ erDiagram
         text subject PK
         uuid partner_id FK
         uuid invite_id FK
-        uuid specialist_id FK
     }
     partner_member_invite |o--o{ partner_member : "invite_id"
     partner ||--o{ partner_member : "partner_id"
-    specialist |o--o{ partner_member : "specialist_id"
     partner_member_audit {
         bigint id PK
         uuid partner_id FK
@@ -967,9 +1039,7 @@ erDiagram
     support_request ||--o{ support_message : "support_id"
     support_request {
         uuid id PK
-        uuid booking_id FK
     }
-    booking_request |o--o{ support_request : "booking_id"
     support_sla_policy {
         text priority PK
     }

@@ -7,13 +7,30 @@ budgets with owner spend confirmation and Emergency Stop (V93, real budget 0 KZT
 partner acquisition CRM and market intelligence (V95), growth analytics and company marketing API, Control screens,
 Almaty launch plans (`docs/marketing/launch/`). Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`.
 Nothing deployed or verified on DEV, no real sending, no advertising provider calls, no money spent.
-Merge order: Home Services V90/V91 belong to PR #1031, so this branch must merge after it (strict Flyway ordering).
-`TABLE_INVENTORY.md` / `DATABASE_ERD.md` are not regenerated (same reason).
-#1032 is merged and already in this branch. Next action: after #1031 merges, merge main in, regenerate the table inventory, get CI green and merge. Then wave 2:
-AI agent registry and AI Tower contract, mock ad and channel providers, content management, deep links and app-side
-events, Client, Pro and Business screens, Control analytics screens.
+#1031 (Home Services V90/V91) and #1032 are merged and already in this branch.
+Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry and AI Tower contract, mock ad and channel
+providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
+
+Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails
+closed) over the registry API, plus `GET /control/shard-registry/migrations` and an off-by-default BFF pass-through.
+Grants scripts now include `shard_migration`. No design reference; captures use test fixtures. Local evidence: feature
+flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
+deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FLAGS_URL` on the Control web
+service. Open: metrics and alerts of stage 8 are not part of this change.
+
+## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
+
+The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`
+(ADR-024 amendment). Local evidence on PostgreSQL: Feature Flags 28 tests, routing library 44 tests, DR drill passed.
+The Docker image was not built (only its build layout was checked with Gradle); CI must build it. Nothing applied or
+deployed, no registry data, no service wired to the router. Order for DEV later: new image digest, then Feature Flags DB
+workflow, then deploy. Open owner decisions: who may read the registry (`ZANGAR_REGISTRY_READERS`, empty); how domain
+services receive snapshots (HTTP endpoint and service authentication); signing keys (per domain, later asymmetric); how
+countries, cities and shards get registered; whether to rename the service. Global entities are not moved (rest of stage 5).
 
 ## Integration package, PR #1032 (2026-12-29)
 
@@ -22,7 +39,7 @@ Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job
 Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
 Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
 migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
-`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V16-V19.
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream uses Beauty V23 and above; V16-V19 stay unused (V20-V22 are on main).
 
 ## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
 
@@ -52,12 +69,28 @@ operator permission model; Control app does not yet hide actions the operator la
 
 Owner decisions (2026-12-29): no backups outside Neon for now; data localisation is deferred while the system is DEV only.
 
+## Database platform: city decision for old orders (2026-12-29, local, not pushed)
+
+Owner decided: moved services/companies do not move order history; unprovable old Home orders and their rows are
+Almaty once (V91); new orders take the service city. Upgrade tests from seeded V86 data. Beauty needs no migration.
+Not deployed; DEV counts unknown (V91 prints them as a NOTICE). Closed locally: Business no longer assumes `almaty`
+for a company without a city (the owner picks one), and `POST /partner/services` rejects an unknown or inactive city
+(422 `invalid_city`). Open: Beauty has no city directory, so salon registration accepts any well-formed slug.
+
+## Database platform, stage 4: cross-boundary keys (2026-12-29, local, not pushed)
+
+Home Services V90 and Beauty V23 drop the 9 foreign keys that cross a future database or shard boundary; application
+checks, `cross_boundary_orphans()`, restore scripts and upgrade tests from seeded V89/V15 are in place. Builds on the
+stage 3 branch. Not deployed. Details: `docs/database/CROSS_SHARD_TRANSACTIONS.md`. Open owner decisions: keep the
+device purge trigger until stage 5; local `city` replica; rule for the 6 specialist/order co-location keys.
+
 ## Database platform, stage 3: city_id (2026-12-29, local branch `city-id`)
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
 `city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
-add them later (strict ordering). Beauty V16+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
-Next action: merge, run the report on DEV after the migration, decide the unresolved rows before any NOT NULL.
+add them later (strict ordering). Beauty V20-V22 belong to the Beauty integration; V23+ to the database stream. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
+orders get Almaty (V91); new orders take the service city, never a default.
 
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * Upgrade of a seeded V86 database to V89 (city_id), with a non-superuser migration role and a DML-only runtime role.
+ * Upgrade of a seeded V86 database through V89 (city_id) and V91 (owner decision for unprovable old orders), with a non-superuser migration role and a DML-only runtime role.
  * Ordered: the tests build on each other.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -30,25 +30,48 @@ class CityKeyMigrationTest {
     static final String ALMATY = java.util.UUID.nameUUIDFromBytes(
             "zangar:city:almaty".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
 
-    /** Three old orders: point outside the city, service edited by Control afterwards, edited but the point confirms it. */
-    static final String AMBIGUOUS = """
+    /**
+     * Old orders. 31: point outside the service's city; 32 and 34: no point and the service edited by Control afterwards
+     * (34 is an Astana service); 33: edited, but the point confirms Almaty; 35: an untouched Astana service; 36: the same
+     * service with a point just outside its box, so the unchanged service still proves Astana.
+     */
+    static final String OLD_ORDERS = """
             INSERT INTO service_offer (id, partner_id, city, title, summary, price_from, master_name)
-            VALUES ('00000001-0000-0000-0000-000000000022', '00000001-0000-0000-0000-000000000001', 'almaty', 't2', 's', 1000, 'm');
+            SELECT ('00000001-0000-0000-0000-0000000000' || v.id)::uuid, '00000001-0000-0000-0000-000000000001', v.city, 't', 's', 1000, 'm'
+            FROM (VALUES ('22', 'almaty'), ('23', 'astana'), ('24', 'astana')) v(id, city);
             INSERT INTO booking_request (id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, status,
                     idempotency_key, slot_minutes, latitude, longitude, created_at)
             SELECT ('00000001-0000-0000-0000-0000000000' || v.id)::uuid, ('00000001-0000-0000-0000-0000000000' || v.offer)::uuid,
                    '00000001-0000-0000-0000-000000000001', 'old-' || v.id, now() + v.d * interval '1 hour', 's', '1',
                    'completed', 'idem-old-' || v.id, 60, v.lat, v.lon, now() - interval '1 day'
-            FROM (VALUES ('31', '02', 1, 51.1::float8, 71.4::float8), ('32', '22', 2, NULL, NULL), ('33', '22', 3, 43.25, 76.9))
+            FROM (VALUES ('31', '02', 1, 51.1::float8, 71.4::float8), ('32', '22', 2, NULL, NULL), ('33', '22', 3, 43.25, 76.9),
+                         ('34', '23', 4, NULL, NULL), ('35', '24', 5, NULL, NULL), ('36', '24', 6, 50.93, 71.35))
                  v(id, offer, d, lat, lon);
             INSERT INTO control_configuration_event (actor_subject, action, resource_id)
-            VALUES ('op', 'service.update', '00000001-0000-0000-0000-000000000022');
+            VALUES ('op', 'service.update', '00000001-0000-0000-0000-000000000022'),
+                   ('op', 'service.update', '00000001-0000-0000-0000-000000000023');
             INSERT INTO booking_event (booking_id, actor_role, actor_subject, action, to_status)
-            VALUES ('00000001-0000-0000-0000-000000000032', 'business', 'b', 'confirm', 'confirmed');
-            -- A specialist of a company that never chose a city.
+            VALUES ('00000001-0000-0000-0000-000000000034', 'business', 'b', 'confirm', 'confirmed');
+            INSERT INTO dispute (id, booking_id, consumer_subject, reason, description)
+            VALUES ('00000001-0000-0000-0000-000000000051', '00000001-0000-0000-0000-000000000034', 'old-34', 'other', 'd');
+            INSERT INTO dispute_message (id, dispute_id, author_role, author_subject, body)
+            VALUES (gen_random_uuid(), '00000001-0000-0000-0000-000000000051', 'consumer', 'old-34', 'hello');
+            INSERT INTO payment_intent (id, order_id, consumer_subject, provider, amount_tenge, status)
+            VALUES ('00000001-0000-0000-0000-000000000081', '00000001-0000-0000-0000-000000000034', 'old-34', 'mock', 100, 'created');
+            INSERT INTO payment_event (id, intent_id, type)
+            VALUES (gen_random_uuid(), '00000001-0000-0000-0000-000000000081', 'created');
+            -- A specialist of a company that never chose a city: not an order, so the decision does not cover it.
             INSERT INTO partner (id, name) VALUES ('00000001-0000-0000-0000-000000000041', 'no city');
             INSERT INTO specialist (id, partner_id, name) VALUES ('00000001-0000-0000-0000-000000000042', '00000001-0000-0000-0000-000000000041', 'x');
             """;
+    static final String ASTANA = java.util.UUID.nameUUIDFromBytes(
+            "zangar:city:astana".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+    /** A child and its parent disagree. Orders are excluded: they keep the city they were made in. */
+    static final String MISMATCHES = "SELECT coalesce(sum(differs), 0) FROM city_key_report() WHERE table_name <> 'booking_request'";
+
+    static final String DETERMINED = "SELECT string_agg(id::text || city_id::text, ',' ORDER BY id) FROM booking_request "
+            + "WHERE id::text NOT SIMILAR TO '00000001-%(31|32|34)'";
+    static String determined;
 
     @BeforeAll
     static void upgrade() throws Exception {
@@ -61,8 +84,12 @@ class CityKeyMigrationTest {
         }
         flyway("86");
         migrator(seed(1));
-        migrator(AMBIGUOUS);
+        migrator(OLD_ORDERS);
         flyway("89");
+        assertThat(text("SELECT string_agg(right(id::text, 2), ',' ORDER BY id) FROM booking_request WHERE city_id IS NULL"))
+                .isEqualTo("31,32,34,36");
+        determined = text(DETERMINED);
+        flyway("91");
     }
 
     @AfterAll
@@ -71,15 +98,26 @@ class CityKeyMigrationTest {
     }
 
     @Test @Order(1)
-    void historyIsFilledAndOnlyUnknownCitiesStayEmpty() throws Exception {
-        // Unattached photo: no order yet. Two old orders are ambiguous, and so is everything below them.
-        // The specialist of the company without a city (and its auto-created connection request) cannot be derived.
-        assertThat(report("without_city")).isEqualTo(Map.of("booking_request", 2L, "booking_event", 1L, "order_photo", 1L,
-                "specialist", 1L, "specialist_connection_request", 1L, "realtime_event", realtimeWithoutCity()));
-        assertThat(report("differs")).isEmpty();
-        assertThat(text("SELECT string_agg(right(id::text, 2), ',' ORDER BY id) FROM booking_request WHERE city_id IS NULL"))
-                .isEqualTo("31,32");
-        assertThat(text("SELECT city_id::text FROM booking_request WHERE id::text LIKE '00000001-%33'")).isEqualTo(ALMATY);
+    void unprovableOldOrdersAndTheirRowsAreAlmatyAndProvenOnesAreUnchanged() throws Exception {
+        // Left without a city: nothing that belongs to an order.
+        assertThat(report("without_city")).isEqualTo(Map.of("order_photo", 1L, "specialist", 1L,
+                "specialist_connection_request", 1L, "realtime_event", realtimeWithoutCity()));
+        assertThat(number("SELECT count(*) FROM realtime_event WHERE booking_id IS NOT NULL AND city_id IS NULL")).isZero();
+        for (String id : List.of("31", "32", "33", "34")) {
+            assertThat(orderCity("00000001-0000-0000-0000-0000000000" + id)).as(id).isEqualTo(ALMATY);
+        }
+        assertThat(orderCity("00000001-0000-0000-0000-000000000035")).isEqualTo(ASTANA);
+        assertThat(orderCity("00000001-0000-0000-0000-000000000036")).isEqualTo(ASTANA);
+        // Nothing determined before V91 changed; 36 joins them, resolved by its unchanged service.
+        assertThat(text(DETERMINED)).isEqualTo(determined + ",00000001-0000-0000-0000-000000000036" + ASTANA);
+        for (String rows : List.of("booking_event WHERE booking_id::text LIKE '%34'", "dispute WHERE id::text LIKE '00000001-%51'",
+                "dispute_message WHERE dispute_id::text LIKE '00000001-%51'", "payment_intent WHERE id::text LIKE '00000001-%81'",
+                "payment_event WHERE intent_id::text LIKE '00000001-%81'")) {
+            assertThat(text("SELECT string_agg(DISTINCT city_id::text, ',') FROM " + rows)).as(rows).isEqualTo(ALMATY);
+        }
+        assertThat(number(MISMATCHES)).isZero();
+        // The one order that differs from its service is the Astana service's order assigned by the decision.
+        assertThat(report("differs")).isEqualTo(Map.of("booking_request", 1L));
     }
 
     @Test @Order(2)
@@ -105,8 +143,9 @@ class CityKeyMigrationTest {
         assertThat(after).isEqualTo(before);
         assertThat(number("SELECT count(*) FROM city_key_report() WHERE total = 0")).isZero();
         // Rows without an order (membership, availability and similar signals) have no city by design.
-        assertThat(number("SELECT count(*) FROM realtime_event WHERE booking_id IS NOT NULL AND city_id IS NULL"
-                + " AND booking_id::text NOT LIKE '00000001-%32'")).isZero();
+        assertThat(number("SELECT count(*) FROM realtime_event WHERE booking_id IS NOT NULL AND city_id IS NULL")).isZero();
+        assertThat(orderCity("00000002-0000-0000-0000-000000000004")).isEqualTo(ALMATY);
+        assertThat(number(MISMATCHES)).isZero();
     }
 
     @Test @Order(3)
@@ -121,23 +160,48 @@ class CityKeyMigrationTest {
                 "specialist_schedule", "payment_collector")) {
             assertThat(number("SELECT count(*) FROM " + table + " WHERE city_id = '" + astana + "'")).as(table).isOne();
         }
-        assertThat(text("SELECT city_id::text FROM booking_request WHERE id = '00000002-0000-0000-0000-000000000004'"))
-                .isEqualTo(ALMATY);
+        assertThat(orderCity("00000002-0000-0000-0000-000000000004")).isEqualTo(ALMATY);
+        assertThat(number(MISMATCHES)).isZero();
     }
 
+    /** As the runtime role: the city of a new order is the city of its service, including after the service moved. */
     @Test @Order(4)
-    void backfillIsOwnerOnlyRepeatableAndResolvesChildrenAfterAManualDecision() throws Exception {
+    void newOrdersTakeTheCityOfTheirService() throws Exception {
+        try (var c = app(); var s = c.createStatement()) {
+            s.execute(newOrder("61", "00000001-0000-0000-0000-000000000024"));
+            s.execute(newOrder("62", "00000002-0000-0000-0000-000000000002"));
+            s.execute(newOrder("63", "00000001-0000-0000-0000-000000000002"));
+            s.execute("INSERT INTO booking_event (booking_id, actor_role, actor_subject, action, to_status) "
+                    + "VALUES ('00000003-0000-0000-0000-000000000061', 'business', 'b', 'confirm', 'confirmed')");
+        }
+        assertThat(orderCity("00000003-0000-0000-0000-000000000061")).isEqualTo(ASTANA);
+        assertThat(orderCity("00000003-0000-0000-0000-000000000062")).isEqualTo(ASTANA);
+        assertThat(orderCity("00000003-0000-0000-0000-000000000063")).isEqualTo(ALMATY);
+        assertThat(text("SELECT city_id::text FROM booking_event WHERE booking_id::text LIKE '00000003-%61'")).isEqualTo(ASTANA);
+        assertThat(number(MISMATCHES)).isZero();
+    }
+
+    @Test @Order(5)
+    void backfillIsOwnerOnlyAndRepeatableAndGuardsStayOn() throws Exception {
         assertThatThrownBy(() -> {
             try (var c = app(); var s = c.createStatement()) {
                 s.execute("SELECT city_key_backfill()");
             }
         }).isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("42501"));
         assertThat(number("SELECT city_key_backfill()")).isZero();
-        migrator("UPDATE booking_request SET city_id = city_id_of('almaty') WHERE id = '00000001-0000-0000-0000-000000000032'");
-        assertThat(number("SELECT city_key_backfill()")).isPositive();
-        assertThat(report("without_city")).doesNotContainKey("booking_event");
         // Append-only guards are on again after the backfill.
         assertThatThrownBy(() -> migrator("UPDATE payment_event SET type = 'x'")).hasMessageContaining("append-only");
+    }
+
+    static String newOrder(String id, String offer) {
+        return "INSERT INTO booking_request (id, offer_id, partner_id, consumer_subject, slot_start, street, apartment, status, "
+                + "idempotency_key, slot_minutes) SELECT '00000003-0000-0000-0000-0000000000" + id + "', id, partner_id, 'new-"
+                + id + "', now() + interval '" + id + " hours', 's', '1', 'pending', 'idem-new-" + id + "', 60 "
+                + "FROM service_offer WHERE id = '" + offer + "'";
+    }
+
+    static String orderCity(String id) throws SQLException {
+        return text("SELECT city_id::text FROM booking_request WHERE id = '" + id + "'");
     }
 
     static long realtimeWithoutCity() throws Exception {

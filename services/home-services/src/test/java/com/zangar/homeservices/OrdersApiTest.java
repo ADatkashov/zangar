@@ -51,6 +51,11 @@ class OrdersApiTest extends IntegrationBase {
         }
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void directoryCity() {
+        ensureCity("orders-city");
+    }
+
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
     @Autowired com.zangar.homeservices.booking.application.BookingExpiry bookings;

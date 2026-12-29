@@ -27,6 +27,11 @@ data is small and a move is cheap. Physical shards are added only when measureme
    consistency between shards.
 8. Payments stay with the domain that owns the order; `payment_db` is a later decision.
 
+## Amendment 2026-12-29: owner of the shard registry
+`services/feature-flags`, already the only service connected to `platform_db`, also owns the registry schema, its
+migrations and the signed snapshots; the schema and snapshot format stay in `platform/db-routing`, compiled into the
+service. A separate registry service would be a second owner of the same database. Renaming the service is open.
+
 ## Alternatives
 - One database with schemas per domain: simpler joins, but one failure and one migration lifecycle for everything. Rejected.
 - A database per city: isolation, but operations and connection cost grow with every city. Rejected; the logical/physical split

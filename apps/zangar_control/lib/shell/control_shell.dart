@@ -6,6 +6,7 @@ import '../disputes/disputes_api.dart';
 import '../home/home_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
+import '../registry/shard_registry_api.dart';
 import '../account/account_security_api.dart';
 import '../marketing/banners_api.dart';
 import '../reviews/reviews_api.dart';
@@ -13,6 +14,7 @@ import '../support/support_api.dart';
 import 'section_stack.dart';
 import 'section_back.dart';
 import 'unsaved_guard.dart';
+import '../ui/infrastructure/database_infrastructure_screen.dart';
 import '../admin/access.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
@@ -43,6 +45,7 @@ class ControlShell extends StatefulWidget implements HomeServicesBackends {
     this.accountSecurity,
     this.access,
     this.home,
+    this.registry,
     required this.settings,
     required this.onSignOut,
     this.flags, this.domains = const [],
@@ -75,6 +78,9 @@ class ControlShell extends StatefulWidget implements HomeServicesBackends {
   /// Client Home management; the section shows an honest blocked state when absent.
   @override
   final HomeManagementApi? home;
+
+  /// Read-only shard registry; the section exists only for an operator whose profile is loaded.
+  final ShardRegistryApi? registry;
 
   /// Own-account sessions/credentials in settings; the card is skipped when absent.
   @override
@@ -142,8 +148,14 @@ class _ControlShellState extends State<ControlShell> {
     _disputesSegment = segment;
   });
 
+  /// Fails closed: hidden until an active operator's permissions are known. Whether this operator may read the
+  /// registry is decided by the registry service itself; its refusal is shown on the screen.
+  bool get _showInfrastructure => widget.registry != null && (widget.access?.can(Perm.ordersRead) ?? false);
+
   bool _isVisible(ControlSection section) => section == ControlSection.flags
       ? widget.flags?.available ?? false
+      : section == ControlSection.infrastructure
+      ? _showInfrastructure
       : _domain != null
       ? section == ControlSection.settings || _domain!.covers(section)
       : section.isVisible(
@@ -158,7 +170,8 @@ class _ControlShellState extends State<ControlShell> {
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
 
-  bool get _covered => _domain != null && _section != ControlSection.settings && _section != ControlSection.flags;
+  bool get _covered => _domain != null && _section != ControlSection.settings && _section != ControlSection.flags &&
+      _section != ControlSection.infrastructure;
 
   String _label(Strings s, ControlSection section) => s[_domain?.labelKey(section) ?? section.labelKey];
 
@@ -169,6 +182,12 @@ class _ControlShellState extends State<ControlShell> {
       final flags = widget.flags;
       if (flags == null) return const SizedBox.shrink();
       return FlagsScreen(flags: flags, canChange: widget.access?.can(Perm.adminsManage) ?? false);
+    }
+    // Platform-wide, like the flags: the same screen in every direction.
+    if (section == ControlSection.infrastructure) {
+      return _showInfrastructure
+          ? DatabaseInfrastructureScreen(key: const Key('section-infrastructure'), api: widget.registry!)
+          : const SizedBox.shrink();
     }
     final domain = _domain;
     if (domain != null && section != ControlSection.settings) {

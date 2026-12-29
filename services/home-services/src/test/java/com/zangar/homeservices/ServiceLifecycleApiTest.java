@@ -37,7 +37,9 @@ class ServiceLifecycleApiTest extends IntegrationBase {
 
     /** A catalog city key is letters and dashes only. */
     private static String city(String prefix) {
-        return prefix + "-" + BookingApiTest.uid().chars().limit(8).mapToObj(c -> String.valueOf((char) ('a' + c % 26))).collect(java.util.stream.Collectors.joining());
+        String slug = prefix + "-" + BookingApiTest.uid().chars().limit(8).mapToObj(c -> String.valueOf((char) ('a' + c % 26))).collect(java.util.stream.Collectors.joining());
+        ensureCity(slug);
+        return slug;
     }
 
     private String partner() throws Exception {

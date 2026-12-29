@@ -1,0 +1,13 @@
+# One-shot snapshot export: SPRING_PROFILES_ACTIVE=registry-export, runtime (read only) database credentials.
+spring:
+  main:
+    web-application-type: none
+  datasource:
+    hikari:
+      maximum-pool-size: 1
+zangar:
+  registry:
+    export:
+      domain: ${REGISTRY_DOMAIN}
+      signing-key: ${REGISTRY_SIGNING_KEY}
+      file: ${REGISTRY_SNAPSHOT_FILE}

@@ -1,0 +1,9 @@
+*
+!platform/db-routing/settings.gradle
+!platform/db-routing/build.gradle
+!platform/db-routing/src
+!services/feature-flags/gradlew
+!services/feature-flags/settings.gradle
+!services/feature-flags/build.gradle
+!services/feature-flags/gradle
+!services/feature-flags/src

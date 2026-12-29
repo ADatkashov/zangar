@@ -80,6 +80,7 @@ public final class PushWorker {
         if (claim == null) return false;
         Recipient recipient = outbox.recipient(claim.id()).orElse(null);
         String status = "suppressed";
+        if (recipient == null && outbox.discardOrphan(claim.id())) return true;
         if (recipient != null && PushTemplates.silent(PushTemplates.HOME,recipient.app(),recipient.action())) {
             recipient = null; // internal step, never shown to this audience
         }

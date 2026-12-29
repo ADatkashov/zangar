@@ -140,6 +140,16 @@ public class NotificationOutboxRepository {
                 .optional();
     }
 
+    /**
+     * {@code device_id} has no foreign key (ADR-024): a delivery queued while its device was being removed is deleted,
+     * not kept with the person's subject. True when such a row was removed.
+     */
+    public boolean discardOrphan(UUID claimId) {
+        return db.sql("DELETE FROM notification_outbox o WHERE o.id=:id "
+                        + "AND NOT EXISTS (SELECT 1 FROM notification_device d WHERE d.id=o.device_id)")
+                .param("id",claimId).update() == 1;
+    }
+
     /** A concurrent refresh must never revoke a fresh token. */
     public void deleteDevice(UUID deviceId, String token) {
         db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")

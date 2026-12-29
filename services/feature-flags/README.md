@@ -20,6 +20,11 @@ CI fixture that previously lived in this directory (`src/Main.java` + `build.sh`
   unreachable or the flag is off, partner endpoints answer `403 feature_disabled`.
   Readiness of consuming services must never depend on this service.
 
+Since ADR-024 this service also owns the shard registry in `platform_db` (`docs/database/SHARD_REGISTRY.md`): read-only
+Control endpoints under `/api/v1/control/shard-registry` for subjects listed in `ZANGAR_REGISTRY_READERS`, and a
+`registry-export` profile that writes a signed per-domain snapshot. It compiles `platform/db-routing`, so the Docker
+build context is the repository root: `docker build -f services/feature-flags/Dockerfile .`
+
 Configuration is environment-only (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `OIDC_ISSUER`,
 `OIDC_AUDIENCE`, `OIDC_JWK_SET_URI`, `OIDC_ALLOWED_CLIENTS`, `PORT`). The runtime profile
 never migrates; use `SPRING_PROFILES_ACTIVE=migrate` with `MIGRATION_USER`/`MIGRATION_PASSWORD`
