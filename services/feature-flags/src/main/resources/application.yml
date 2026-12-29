@@ -27,6 +27,9 @@ zangar:
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  registry:
+    # Token subjects allowed to read the shard registry in Control; empty means nobody.
+    reader-subjects: ${ZANGAR_REGISTRY_READERS:}
 management:
   endpoints:
     web:

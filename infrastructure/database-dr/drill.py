@@ -26,7 +26,7 @@ FLYWAY_IMAGE = "flyway/flyway:11-alpine@sha256:df06535dfd6559ae5f0628c4761013dfa
 
 
 class Domain:
-    def __init__(self, key, service, role_prefix, canary, probes, bad_migration, bad_update):
+    def __init__(self, key, service, role_prefix, canary, probes, bad_migration, bad_update, extra=None):
         self.key, self.service = key, service
         self.db = f"zangar_{key}"
         self.migrator, self.app = f"{role_prefix}_migrator", f"{role_prefix}_app"
@@ -38,6 +38,8 @@ class Domain:
         if not self.check_grants.is_file():
             self.check_grants = ROOT / "services" / service / "ops/check-runtime-grants.sql"
         self.seed = HERE / "seed" / f"{key}.sql"
+        # A second migration set of the same database with its own history table: (directory, table).
+        self.extra = (ROOT / extra[0], extra[1]) if extra else None
         self.canary, self.probes, self.bad_migration, self.bad_update = canary, probes, bad_migration, bad_update
 
     def present(self):
@@ -65,7 +67,9 @@ DOMAINS = [
            probes=[("23514", "INSERT INTO feature_flag (flag_key) VALUES ('BAD KEY')"),
                    ("23505", "INSERT INTO feature_flag SELECT * FROM feature_flag LIMIT 1")],
            bad_migration="UPDATE feature_flag SET enabled = NOT enabled; DELETE FROM feature_flag_audit; CREATE TABLE drill_junk (x int);",
-           bad_update="UPDATE feature_flag SET enabled = true"),
+           bad_update="UPDATE feature_flag SET enabled = true",
+           # platform_db also holds the shard registry, migrated by the same job from the routing library.
+           extra=("platform/db-routing/src/main/resources/zangar-routing/db/migration/platform", "flyway_history_platform")),
     # Planned: no service or migrations exist yet. It joins the drill automatically when migrations appear.
     Domain("platform", "platform", "platform",
            canary="CREATE TABLE drill_canary_{tag} (x int)", probes=[],
@@ -203,6 +207,10 @@ class Drill:
         target = self.work / "inputs" / d.key
         shutil.copytree(d.migrations, target / "migration")
         d.migrations = target / "migration"
+        if d.extra:
+            self.migration_counts[d.db] += len(list(d.extra[0].glob("V*.sql")))
+            shutil.copytree(d.extra[0], target / "extra")
+            d.extra = (target / "extra", d.extra[1])
         check(not d.grants.is_file() or d.check_grants.is_file(), f"{d.db}: runtime grants without a grant verifier")
         for attribute in ("grants", "check_grants"):
             path = getattr(d, attribute)
@@ -235,10 +243,16 @@ class Drill:
         pg.psql("postgres", f"REVOKE ALL ON DATABASE {name} FROM PUBLIC; GRANT CONNECT ON DATABASE {name} TO {d.app}")
 
     def flyway(self, pg, d, db, command, migrations=None, ok=True):
-        return run(["docker", "run", "--rm", "--network", self.network, "-e", "FLYWAY_PASSWORD",
-                    "-v", f"{migrations or d.migrations}:/flyway/sql:ro", FLYWAY_IMAGE,
-                    f"-url=jdbc:postgresql://{pg.name}:5432/{db}", f"-user={d.migrator}", command],
-                   env={"FLYWAY_PASSWORD": self.password}, ok=ok)
+        def one(directory, *options):
+            return run(["docker", "run", "--rm", "--network", self.network, "-e", "FLYWAY_PASSWORD",
+                        "-v", f"{directory}:/flyway/sql:ro", FLYWAY_IMAGE,
+                        f"-url=jdbc:postgresql://{pg.name}:5432/{db}", f"-user={d.migrator}", *options, command],
+                       env={"FLYWAY_PASSWORD": self.password}, ok=ok)
+
+        result = one(migrations or d.migrations)
+        if d.extra and not migrations:
+            one(d.extra[0], f"-table={d.extra[1]}", "-baselineOnMigrate=true", "-baselineVersion=0")
+        return result
 
     def migrate(self, d):
         self.create_database(self.source, d, d.db)

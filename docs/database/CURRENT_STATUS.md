@@ -19,4 +19,8 @@ PostgreSQL 17 (`CityKeyMigrationTest`). Не развёрнуто; отчёт п
 PostgreSQL 17 (`CrossBoundaryMigrationTest`), включая восстановление ограничений. Не развёрнуто. Подробности:
 [CROSS_SHARD_TRANSACTIONS.md](CROSS_SHARD_TRANSACTIONS.md).
 
+Этап 5, первая часть (реестр шардов и его владелец `services/feature-flags`, `SHARD_REGISTRY.md`): в ветке, проверено на
+локальных PostgreSQL (28 тестов сервиса, 44 библиотеки, DR-репетиция). Данных в реестре нет, глобальные сущности не
+перенесены, сервисы к маршрутизатору не подключены.
+
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.

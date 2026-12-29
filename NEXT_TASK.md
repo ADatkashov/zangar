@@ -1,5 +1,15 @@
 # Next task
 
+## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
+
+The registry schema of `platform/db-routing` is now part of `platform_db`, migrated and served by `services/feature-flags`
+(ADR-024 amendment). Local evidence on PostgreSQL: Feature Flags 28 tests, routing library 44 tests, DR drill passed.
+The Docker image was not built (only its build layout was checked with Gradle); CI must build it. Nothing applied or
+deployed, no registry data, no service wired to the router. Order for DEV later: new image digest, then Feature Flags DB
+workflow, then deploy. Open owner decisions: who may read the registry (`ZANGAR_REGISTRY_READERS`, empty); how domain
+services receive snapshots (HTTP endpoint and service authentication); signing keys (per domain, later asymmetric); how
+countries, cities and shards get registered; whether to rename the service. Global entities are not moved (rest of stage 5).
+
 ## Control operator permissions (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
 Home Services Control operations now check the operator permission of ADR-016 (new `PARTNERS_MANAGE`, super_admin only),
