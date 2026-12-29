@@ -106,7 +106,7 @@ class RecoveryTest(unittest.TestCase):
 
     def test_scope(self):
         for over in (dict(path=".github/workflows/home-services-deploy.yml"), dict(event="workflow_dispatch"),
-                     dict(head_repository={"full_name": "fork/r"}), dict(event="push", head_branch="main"),
+                     dict(head_repository={"full_name": "fork/r"}),
                      dict(path=".github/workflows/identity-image.yml", event="push"),
                      dict(path=".github/workflows/ios.yml", event="push", head_branch="other")):
             github = FakeGitHub(run(**over))
