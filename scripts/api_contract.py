@@ -261,7 +261,7 @@ def shape(doc, node, stack=()):
         own["types"] = set(declared if isinstance(declared, list) else [declared])
     values = [node["const"]] if "const" in node else node.get("enum")
     if values is not None:
-        own["enum"] = {json.dumps(v, sort_keys=True, default=str) for v in values if v is not None}
+        own["enum"] = {json.dumps(v, sort_keys=True, default=str) for v in values}
     own["required"] = set(node.get("required") or [])
     own["props"] = {name: [sub] for name, sub in (node.get("properties") or {}).items()}
     if isinstance(node.get("items"), dict):
@@ -320,7 +320,11 @@ ANY = {}  # an unconstrained schema
 
 
 def _takes_null(described):
-    return described["nullable"] or "null" in (described["types"] or ())
+    if described["nullable"] or "null" in (described["types"] or ()):
+        return True
+    # a schema that names no type, values or variants is unconstrained
+    return (described["types"] is None and not described["variants"]
+            and (described["enum"] is None or "null" in described["enum"]))
 
 
 def _accepts(accepting, produced):
@@ -365,6 +369,13 @@ def _aligned(old, new):
     return {pairs.get(n, f"#new{n[1:]}" if n.startswith("#") else n): schema for n, schema in new.items()}
 
 
+def _transport(doc, name):
+    """How a credential of this scheme is sent; documentation may change freely."""
+    declared = ((doc.get("components") or {}).get("securitySchemes") or {}).get(name)
+    scheme = deref(doc, declared) or {}
+    return [str(scheme.get(k, "")).lower() for k in ("type", "scheme", "in", "name", "openIdConnectUrl")]
+
+
 class Comparison:
     def __init__(self, spec, old, new):
         self.spec, self.old, self.new = spec, old, new
@@ -405,6 +416,7 @@ class Comparison:
 
         def satisfies(held, wanted):
             return all(name in held and set(scopes or []) <= set(held[name] or [])
+                       and _transport(self.old, name) == _transport(self.new, name)
                        for name, scopes in wanted.items())
         # Alternatives: every way a caller could authenticate before must still be accepted.
         for held in before:
@@ -490,19 +502,24 @@ class Comparison:
         before, after = union(self.old, before), union(self.new, after)
         # with known types the comparison below already sees "null"
         if both and (before["types"] is None or after["types"] is None):
-            if direction == "request" and before["nullable"] and not after["nullable"]:
+            if direction == "request" and before["nullable"] and not _takes_null(after):
                 self.add("request-type-changed", where, "null is no longer accepted")
-            elif direction != "request" and after["nullable"] and not before["nullable"]:
+            elif direction != "request" and after["nullable"] and not _takes_null(before):
                 self.add("response-type-changed", where, "may now be null")
         if direction == "request":
             self.request_shape(before, after, where)
         else:
             self.response_shape(before, after, where, direction)
-        for field, schemas in before["props"].items():
-            if field in after["props"]:
-                self.schema(_child(schemas), _child(after["props"][field]), f"{where}.{field}", direction, stack)
-        if before["items"] and after["items"]:
-            self.schema(_child(before["items"]), _child(after["items"]), f"{where}[]", direction, stack)
+        # A name one side does not declare follows that side's map value schema, if it has one.
+        for field in [*before["props"], *(f for f in after["props"] if f not in before["props"])]:
+            values = [side["props"].get(field) or side["extra"] for side in (before, after)]
+            if all(values):
+                self.schema(*map(_child, values), f"{where}.{field}", direction, stack)
+        # Items on one side only: an array on the other side takes or returns any item.
+        if (before["items"] or after["items"]) and all(
+                side["items"] or side["types"] is None or "array" in side["types"] for side in (before, after)):
+            values = [_child(side["items"]) if side["items"] else ANY for side in (before, after)]
+            self.schema(*values, f"{where}[]", direction, stack)
         # A map value schema on one side only: the other side takes or returns anything, unless it is closed.
         if ((before["extra"] or after["extra"]) and (before["extra"] or not before["closed"])
                 and (after["extra"] or not after["closed"])):

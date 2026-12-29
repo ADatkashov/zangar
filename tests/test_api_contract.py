@@ -199,6 +199,14 @@ class ReviewRegressionTest(unittest.TestCase):
         for looser in ([{"bearer": ["read"]}, {"key": []}], [{"bearer": []}], []):
             self.assertEqual([], breaking(lambda d: operation(d).update(security=looser), base=base), looser)
 
+    def test_a_redefined_security_scheme_is_not_enough(self):
+        base = self.secured({"bearer": []})
+        base.setdefault("components", {})["securitySchemes"] = {"bearer": {"type": "http", "scheme": "bearer"}}
+        scheme = lambda d: d["components"]["securitySchemes"]["bearer"]
+        self.assertEqual(["authentication-requirement-tightened"],
+                         breaking(lambda d: scheme(d).update(scheme="basic"), base=base))
+        self.assertEqual([], findings(lambda d: scheme(d).update(description="JWT"), base=base))
+
     def test_merge_keys_are_read(self):
         doc, duplicates = gate.load("a: &a {x: 1}\nb: {<<: *a, y: 2}\n")
         self.assertEqual({"x": 1, "y": 2}, doc["b"])
@@ -214,7 +222,7 @@ class ReviewRegressionTest(unittest.TestCase):
         number = {"type": "integer"}
         swapped = lambda d: schema(d, "Base")["properties"]["value"]["oneOf"].reverse()
         self.assertEqual([], findings(swapped, base=self.union_of(text, number)))
-        untyped = self.union_of({"properties": {"a": {}}}, {"properties": {"b": {}}})
+        untyped = self.union_of({"const": "a"}, {"const": "b"})
         nulled = lambda d: schema(d, "Base")["properties"]["value"]["oneOf"].append({"type": "null"})
         self.assertEqual(["response-type-changed"], breaking(nulled, base=untyped))
 
@@ -237,6 +245,30 @@ class ReviewRegressionTest(unittest.TestCase):
         def change(d):
             schema(d, "Base")["properties"]["value"]["oneOf"].reverse()
         self.assertEqual([], findings(change, base=self.union_of(first, second)))
+
+    def test_null_in_enums_and_unconstrained_schemas(self):
+        def value(declared):
+            doc = document()
+            schema(doc, "Base")["properties"]["value"] = declared
+            return doc
+
+        def to(declared):
+            return lambda d: schema(d, "Base")["properties"].update(value=declared)
+        self.assertEqual(["response-enum-value-added"], breaking(to({"enum": ["a", None]}), base=value({"enum": ["a"]})))
+        narrowed = to({"oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "null"}]})
+        self.assertEqual([], [f for f in breaking(narrowed, base=value({})) if f == "response-type-changed"])
+
+    def test_array_items_on_one_side_only(self):
+        doc = document()
+        schema(doc, "Base")["properties"]["value"] = {"type": "array", "items": {"type": "string"}}
+        any_item = lambda d: schema(d, "Base")["properties"]["value"].pop("items")
+        self.assertIn("response-type-changed", breaking(any_item, base=doc))
+
+    def test_property_added_over_a_map_value_schema(self):
+        doc = document()
+        schema(doc, "Base")["properties"]["value"] = {"type": "object", "additionalProperties": {"type": "integer"}}
+        named = lambda d: schema(d, "Base")["properties"]["value"].update(properties={"x": {"type": "string"}})
+        self.assertIn("response-type-changed", breaking(named, base=doc))
 
     def test_value_schema_on_one_side_only(self):
         base = document()

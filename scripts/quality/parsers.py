@@ -50,7 +50,13 @@ def _junit_case(case):
 
 def _junit_suite(suite, name, tests, problems):
     cases = suite.findall('testcase')
-    tests.extend([_junit_case(case) for case in cases])
+    for case in cases:
+        try:
+            float(case.get('time') or 0)
+        except ValueError as error:
+            problems.append(f'unreadable number in JUnit file {name}: {error}')
+            del case.attrib['time']  # the outcome is still evidence
+        tests.append(_junit_case(case))
     broken = int(suite.get('failures') or 0) + int(suite.get('errors') or 0)
     seen = sum(1 for c in cases if c.find('failure') is not None or c.find('error') is not None)
     if broken > seen or int(suite.get('tests') or 0) > len(cases):

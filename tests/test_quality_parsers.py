@@ -47,7 +47,8 @@ class ParserTest(Staged):
     def test_bad_number_is_a_problem_not_a_crash(self):
         self.stage('backend-x', {'junit/a.xml': JUNIT.replace('time="0.5"', 'time="invalid"')})
         backend = self.summary()['components'][0]
-        self.assertEqual('error', backend['status'])
+        self.assertEqual('failed', backend['status'])  # the other cases' outcomes survive
+        self.assertEqual(3, len(backend['tests']))
         self.assertTrue(any('unreadable number' in p for p in backend['problems']))
 
     def test_earlier_attempts_count_only_for_this_commit_and_are_never_forgotten(self):
