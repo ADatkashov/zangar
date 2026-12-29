@@ -1,5 +1,13 @@
 # Next task
 
+## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
+
+Owner decision: first PROD release = Home Services + Beauty together, both P0 (`MASTER_STRATEGY.md`). No paid resources
+without budget approval. DB platform work (ADR-024, routing, partitioning) belongs to the database stream: Beauty does
+not change its migrations, ADR or routing.
+In progress: shared `packages/zangar_beauty_api`, new Client references (`design/beauty/client/owner-2026-12-29/`,
+`design/home-services/client/owner-2026-12-29/`), parallel streams Backend, Client, Business, Pro, Control in worktrees.
+
 ## Database platform, stage 1 (2026-12-29, branch `claude/zealous-davinci-dkx1ic`)
 
 Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.

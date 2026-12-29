@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../shell/app_settings.dart';
 import '../ui/biz_chrome.dart';
-import 'beauty_api.dart';
 import 'beauty_strings.dart';
 import 'bookings_tab.dart';
 import 'finance_tab.dart';

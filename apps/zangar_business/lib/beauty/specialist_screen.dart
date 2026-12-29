@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../shell/ref_card.dart';
-import 'beauty_api.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'invite_card.dart';
-import 'salon.dart';
 import 'text_prompt.dart';
 import 'time_off_screen.dart';
 

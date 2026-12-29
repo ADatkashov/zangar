@@ -42,6 +42,8 @@ dependencies:
   url_launcher: ^6.3.2
   zangar_app_lock:
     path: ../../packages/zangar_app_lock
+  zangar_beauty_api:
+    path: ../../packages/zangar_beauty_api
   zangar_device:
     path: ../../packages/zangar_device
   zangar_design:
