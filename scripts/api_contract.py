@@ -336,25 +336,32 @@ def _names(types):
     return "any" if types is None else "|".join(sorted(map(str, types)))
 
 
+DOCUMENTATION = ("description", "title", "example", "examples")
+
+
+def _facts(node, path=()):
+    """What a schema says, as a set of (path, value), without its documentation."""
+    if isinstance(node, dict):
+        return set().union(*(_facts(v, path + (str(k),)) for k, v in node.items() if k not in DOCUMENTATION), set())
+    if isinstance(node, list):
+        return set().union(*(_facts(v, path) for v in node), set())
+    return {(path, str(node))}
+
+
 def _aligned(old, new):
-    """Renames the new unnamed variants to the old ones they replace, so that reordering changes nothing."""
-    def unnamed(variants):
-        return [name for name in variants if name.startswith("#")]
+    """Renames the new unnamed variants to the old ones they are most alike, so that their order does not matter."""
+    def likeness(a, b):
+        first, second = _facts(a), _facts(b)
+        return len(first & second) / len(first | second) if first | second else 1
 
-    def text(schema):
-        return json.dumps(schema, sort_keys=True, default=str)
-
-    pairs, left, free = {}, unnamed(new), unnamed(old)
-    for same in (lambda a, b: text(a) == text(b), lambda a, b: a.get("type") == b.get("type")):
-        for name in list(left):
-            match = next((o for o in free if same(old[o], new[name])), None)
-            if match is not None:
-                pairs[name] = match
-                left.remove(name)
-                free.remove(match)
-    result = {pairs.get(name, name): schema for name, schema in new.items() if name not in left}
-    result.update({f"#new{i}": new[name] for i, name in enumerate(left)})
-    return result
+    candidates = sorted(((likeness(old[o], new[n]), o, n) for o in old for n in new
+                         if o.startswith("#") and n.startswith("#") and old[o].get("type") == new[n].get("type")),
+                        key=lambda c: -c[0])
+    pairs = {}
+    for _, o, n in candidates:
+        if n not in pairs and o not in pairs.values():
+            pairs[n] = o
+    return {pairs.get(n, f"#new{n[1:]}" if n.startswith("#") else n): schema for n, schema in new.items()}
 
 
 class Comparison:

@@ -218,6 +218,18 @@ class ReviewRegressionTest(unittest.TestCase):
         nulled = lambda d: schema(d, "Base")["properties"]["value"]["oneOf"].append({"type": "null"})
         self.assertEqual(["response-type-changed"], breaking(nulled, base=untyped))
 
+    def test_reordered_variants_of_one_type_with_compatible_edits(self):
+        card = {"type": "object", "properties": {"pan": {"type": "string"}}}
+        cash = {"type": "object", "properties": {"amount": {"type": "integer"}}}
+
+        def change(d):
+            variants = schema(d, "Base")["properties"]["value"]["oneOf"]
+            variants.reverse()
+            for variant in variants:
+                variant["description"] = "documented"
+            variants[0]["properties"]["note"] = {"type": "string"}
+        self.assertEqual([], findings(change, base=self.union_of(card, cash)))
+
     def test_value_schema_on_one_side_only(self):
         base = document()
         schema(base, "Write")["properties"]["map"] = {"type": "object"}
