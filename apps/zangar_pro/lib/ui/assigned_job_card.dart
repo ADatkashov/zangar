@@ -173,55 +173,6 @@ class AssignedJobCard extends StatelessWidget {
           tapKey: const Key('job-map-open'),
         ),
         const SizedBox(height: 8),
-        InkWell(
-          key: const Key('job-map-strip'),
-          borderRadius: BorderRadius.circular(14),
-          onTap: openMap,
-          child: Container(
-            height: 80,
-            decoration: BoxDecoration(
-              color: ProPalette.tile(dark),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Icon(Icons.location_on, color: z.primary, size: 44),
-                ),
-                Positioned(
-                  right: 10,
-                  bottom: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: z.card,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.map_outlined, color: z.primary, size: 16),
-                        const SizedBox(width: 6),
-                        Text(
-                          s['openOnMap'],
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: z.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
         JobMapButtons(job: job),
         if (job.note != null && job.note!.trim().isNotEmpty) _JobNote(job.note!),
       ],

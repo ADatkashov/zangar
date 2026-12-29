@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'pro_palette.dart';
 
 /// Local midnight of [d].
 DateTime scheduleDay(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -106,12 +105,11 @@ class ScheduleModeSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF242A30) : const Color(0xFFE9E9EB),
-        borderRadius: BorderRadius.circular(999),
+        color: z.primaryContainer,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
@@ -121,17 +119,15 @@ class ScheduleModeSwitch extends StatelessWidget {
                 button: true,
                 selected: mode == e.key,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => onChanged(e.key),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 42),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
-                      color: mode == e.key
-                          ? ProPalette.forest
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
+                      color: mode == e.key ? z.card : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     // large text shrinks to fit: «Расписание» must never be cut
                     child: FittedBox(
@@ -143,7 +139,7 @@ class ScheduleModeSwitch extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: mode == e.key ? Colors.white : z.ink,
+                          color: mode == e.key ? z.primary : z.muted,
                         ),
                       ),
                     ),

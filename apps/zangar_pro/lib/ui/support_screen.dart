@@ -166,9 +166,8 @@ class _SupportScreenState extends State<SupportScreen> {
       return ZEmptyState(
         key: const Key('support-empty'),
         title: s['noRequestsTitle'],
+        // The create button is pinned below; no second one here.
         message: s['noRequestsBody'],
-        actionLabel: s['newRequest'],
-        onAction: _create,
       );
     }
     final visible = requests.where((r) {

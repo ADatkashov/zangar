@@ -39,6 +39,7 @@ class ProfileMenuRow extends StatelessWidget {
     required this.icon,
     required this.label,
     this.subtitle,
+    this.subtitleLines = 1,
     this.value,
     this.pill,
     this.onTap,
@@ -48,6 +49,7 @@ class ProfileMenuRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? subtitle;
+  final int subtitleLines;
   final String? value;
   final Widget? pill;
   final VoidCallback? onTap;
@@ -86,7 +88,7 @@ class ProfileMenuRow extends StatelessWidget {
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          maxLines: 1,
+                          maxLines: subtitleLines,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,

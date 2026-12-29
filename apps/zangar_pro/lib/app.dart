@@ -36,7 +36,8 @@ ZangarColors _proColors(ZHomeColors v, ZangarColors base, {required Color onPrim
   ink: v.ink,
   muted: v.hint,
   outline: v.cardBorder,
-  skeleton: base.skeleton,
+  // Soft violet instead of the beige base tone (chips, tracks, placeholders).
+  skeleton: v.accentSoft,
   primary: v.accent,
   onPrimary: onPrimary,
   primaryContainer: v.accentSoft,
