@@ -32,7 +32,8 @@ class CityKeyMigrationTest {
 
     /**
      * Old orders. 31: point outside the service's city; 32 and 34: no point and the service edited by Control afterwards
-     * (34 is an Astana service); 33: edited, but the point confirms Almaty; 35: an untouched Astana service.
+     * (34 is an Astana service); 33: edited, but the point confirms Almaty; 35: an untouched Astana service; 36: the same
+     * service with a point just outside its box, so the unchanged service still proves Astana.
      */
     static final String OLD_ORDERS = """
             INSERT INTO service_offer (id, partner_id, city, title, summary, price_from, master_name)
@@ -44,7 +45,7 @@ class CityKeyMigrationTest {
                    '00000001-0000-0000-0000-000000000001', 'old-' || v.id, now() + v.d * interval '1 hour', 's', '1',
                    'completed', 'idem-old-' || v.id, 60, v.lat, v.lon, now() - interval '1 day'
             FROM (VALUES ('31', '02', 1, 51.1::float8, 71.4::float8), ('32', '22', 2, NULL, NULL), ('33', '22', 3, 43.25, 76.9),
-                         ('34', '23', 4, NULL, NULL), ('35', '24', 5, NULL, NULL))
+                         ('34', '23', 4, NULL, NULL), ('35', '24', 5, NULL, NULL), ('36', '24', 6, 50.93, 71.35))
                  v(id, offer, d, lat, lon);
             INSERT INTO control_configuration_event (actor_subject, action, resource_id)
             VALUES ('op', 'service.update', '00000001-0000-0000-0000-000000000022'),
@@ -86,7 +87,7 @@ class CityKeyMigrationTest {
         migrator(OLD_ORDERS);
         flyway("89");
         assertThat(text("SELECT string_agg(right(id::text, 2), ',' ORDER BY id) FROM booking_request WHERE city_id IS NULL"))
-                .isEqualTo("31,32,34");
+                .isEqualTo("31,32,34,36");
         determined = text(DETERMINED);
         flyway("91");
     }
@@ -106,7 +107,9 @@ class CityKeyMigrationTest {
             assertThat(orderCity("00000001-0000-0000-0000-0000000000" + id)).as(id).isEqualTo(ALMATY);
         }
         assertThat(orderCity("00000001-0000-0000-0000-000000000035")).isEqualTo(ASTANA);
-        assertThat(text(DETERMINED)).isEqualTo(determined);
+        assertThat(orderCity("00000001-0000-0000-0000-000000000036")).isEqualTo(ASTANA);
+        // Nothing determined before V91 changed; 36 joins them, resolved by its unchanged service.
+        assertThat(text(DETERMINED)).isEqualTo(determined + ",00000001-0000-0000-0000-000000000036" + ASTANA);
         for (String rows : List.of("booking_event WHERE booking_id::text LIKE '%34'", "dispute WHERE id::text LIKE '00000001-%51'",
                 "dispute_message WHERE dispute_id::text LIKE '00000001-%51'", "payment_intent WHERE id::text LIKE '00000001-%81'",
                 "payment_event WHERE intent_id::text LIKE '00000001-%81'")) {
