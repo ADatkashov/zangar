@@ -159,6 +159,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
     } else if (phase != ControlAuthPhase.signedIn && _phase == ControlAuthPhase.signedIn) {
+      // Signed out, expired or revoked: no loaded screen or dialog may stay above the sign-in page.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       widget.access?.reset();
     }

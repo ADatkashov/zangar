@@ -207,6 +207,8 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       unawaited(_loadAccess());
       _replayPendingPush();
     } else if (phase != BizAuthPhase.signedIn && _phase == BizAuthPhase.signedIn) {
+      // Signed out or expired: no pushed screen or dialog may stay above the sign-in page.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
       _permissions = PartnerPermissions.open;
       unawaited(_workspaces?.reset());
