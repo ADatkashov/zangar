@@ -38,6 +38,8 @@ public final class ShardRules {
         FAN,
         /** A report computed on the primary over the rows of every shard, see {@link ShardUnion}. */
         UNION,
+        /** The payment named by the provider reference of a signed callback's body. */
+        WEBHOOK,
         /** Repeated on every shard; returns nothing. */
         EACH,
         /** Not available while several shards exist. */

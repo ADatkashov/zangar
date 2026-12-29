@@ -29,7 +29,7 @@ GET /api/v1/partner/booking-requests/{id}/problem-photos company
 GET /api/v1/partner/booking-requests/{id}/problem-photos/{photoId}/view company
 POST /api/v1/partner/booking-requests/{id}/reschedule company
 GET /api/v1/services/{id}/slots id:offer:id
-POST /api/v1/booking-requests body:offer:serviceId
+POST /api/v1/booking-requests body:offer:serviceId:photos=order_photo
 GET /api/v1/booking-requests fan:sort=createdAt-,id;limit=100
 GET /api/v1/booking-requests/{id} id:booking:id
 POST /api/v1/booking-requests/{id}/cancel id:booking:id
@@ -400,7 +400,7 @@ GET /api/v1/control/payments/payouts/{partnerId}/legs id:partner:partnerId
 GET /api/v1/control/payments/{intentId}/settlement id:intent:intentId
 GET /api/v1/pro/jobs/{id}/payment pro
 POST /api/v1/pro/jobs/{id}/payment/confirm pro
-POST /api/v1/payments/webhooks/{provider} refuse
+POST /api/v1/payments/webhooks/{provider} webhook
 POST /api/v1/me/profile/avatar primary
 POST /api/v1/me/profile/avatar/{id}/confirm primary
 DELETE /api/v1/me/profile/avatar primary
@@ -412,7 +412,7 @@ GET /api/v1/realtime/events primary
 GET /api/v1/partner/booking-requests/{id}/review company
 POST /api/v1/partner/reviews/{id}/complaints company
 GET /api/v1/me/reviews fan
-POST /api/v1/booking-requests/{id}/review id:booking:id
+POST /api/v1/booking-requests/{id}/review id:booking:id:photos=review_photo
 GET /api/v1/booking-requests/{id}/review id:booking:id
 POST /api/v1/me/review-photos primary
 POST /api/v1/me/review-photos/{id}/confirm id:reviewphoto:id
@@ -487,8 +487,8 @@ PUT /api/v1/pro/support-requests/{id} primary
 GET /api/v1/pro/support-requests/{id} primary
 GET /api/v1/pro/support-requests/{id}/messages primary
 POST /api/v1/pro/support-requests/{id}/messages primary
-POST /api/v1/pro/jobs/{id}/reschedule-request pro
-POST /api/v1/pro/jobs/{id}/problem pro
+POST /api/v1/pro/jobs/{id}/reschedule-request primary
+POST /api/v1/pro/jobs/{id}/problem primary
 GET /api/v1/control/system/status primary
 GET /api/v1/partner/booking-requests/{id}/master-location company
 GET /api/v1/booking-requests/{id}/master-location id:booking:id

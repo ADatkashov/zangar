@@ -1,5 +1,6 @@
 package com.zangar.homeservices.notifications.application;
 
+import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.notifications.application.DeviceModels.Device;
 import com.zangar.homeservices.notifications.application.DeviceModels.Preferences;
 import com.zangar.homeservices.notifications.infrastructure.DeviceRepository;
@@ -16,7 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeviceService {
     private final DeviceRepository devices;
 
-    DeviceService(DeviceRepository devices) { this.devices = devices; }
+    private final Shards shards;
+
+    DeviceService(DeviceRepository devices, Shards shards) {
+        this.devices = devices;
+        this.shards = shards;
+    }
+
+    /** The specialist row lives on the shard of the company's city; devices are written on the primary. */
+    private boolean isWorkingSpecialist(String subject) {
+        return shards.several()
+                ? shards.find("SELECT 1 FROM specialist WHERE subject = ? AND active AND NOT restricted", subject)
+                        .isPresent()
+                : devices.isWorkingSpecialist(subject);
+    }
 
     private String owner(Authentication auth, String app, boolean requireMembership) {
         Jwt jwt = (Jwt) auth.getPrincipal();
@@ -27,7 +41,7 @@ public class DeviceService {
                 || auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_" + role))
                 || ("control".equals(app) && !jwt.getAudience().contains("zangar-control-api"))
                 || (requireMembership && "business".equals(app) && !devices.isPartnerMember(subject))
-                || (requireMembership && "pro".equals(app) && !devices.isWorkingSpecialist(subject))) {
+                || (requireMembership && "pro".equals(app) && !isWorkingSpecialist(subject))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "invalid_app", "Application access denied");
         }
         return subject;

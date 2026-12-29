@@ -3,12 +3,12 @@
 ## Database platform: Home Services request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
 
 One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
-(`routing/endpoints.txt`, unclassified fails closed), merged lists, stale moved rows hidden by RLS (V94), jobs and
-realtime per shard, account deletion across shards. `ShardedApiTest` passes on two PostgreSQL 17; home-services 562
-tests, 0 failed, 1 skipped. Not routed (503 with several shards): payment webhooks and the Control analytics, clients,
-reconciliation and export endpoints. Open: retained source copies keep a deleted user's city rows; limits of routed
-endpoints are listed in `docs/database/SHARD_ROUTING.md`. A real Home city move still needs these closed and an owner
-decision. Next: route the refused endpoints (payment webhooks first).
+(`routing/endpoints.txt`, unclassified fails closed), merged lists, Control reports over the gathered rows of all
+shards (V95), payment callbacks routed by provider reference, stale moved rows hidden by RLS (V94), jobs and realtime
+per shard, account deletion across shards. `ShardedApiTest` and `ShardedJobsTest` pass on two PostgreSQL 17;
+home-services 563 tests, 0 failed, 1 skipped. Open: retained source copies keep a deleted user's city rows; reports
+copy whole tables per request (row limit, not load tested); limits are listed in `docs/database/SHARD_ROUTING.md`.
+Next: owner decision before any real city move.
 
 ## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
 
