@@ -147,6 +147,12 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     PUT /verticals/{code}
                     """},
             {"MARKETING_READ", """
+                    GET /marketing/budgets
+                    GET /marketing/budgets/journal
+                    GET /marketing/spend
+                    GET /marketing/campaigns/{id}/spend-gate
+                    GET /marketing/calendar
+                    GET /marketing/emergency-stop
                     GET /marketing/ai/approvals
                     GET /marketing/ai/approvals/{id}
                     GET /marketing/ai/settings
@@ -202,6 +208,15 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/ai/approvals/{id}/decision
                     POST /marketing/campaigns/{id}/approve
                     POST /marketing/campaigns/{id}/reject
+                    """},
+            {"MARKETING_BUDGET", """
+                    PUT /marketing/budgets
+                    POST /marketing/spend
+                    POST /marketing/emergency-stop/engage
+                    """},
+            {"MARKETING_SPEND_CONFIRM", """
+                    POST /marketing/campaigns/{id}/spend-confirmation
+                    POST /marketing/emergency-stop/release
                     """},
             {"DISPUTES_RESOLVE", """
                     POST /dispute-cases/{id}/decision
@@ -323,7 +338,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
             "GET /analytics/reports/export", "?type=orders&from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z",
             "GET /geo/coverage", "?city=almaty",
             "DELETE /home/sections", "?city=almaty",
-            "GET /finance/export", "?kind=payments");
+            "GET /finance/export", "?kind=payments",
+            "GET /marketing/calendar", "?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z");
     /** Bodies that pass bean validation, for the same reason. */
     private static final Map<String, String> BODIES = bodies();
 
@@ -370,6 +386,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/campaigns/{id}/approve", "{}");
         b.put("POST /marketing/campaigns/{id}/reject", "{}");
         b.put("POST /marketing/campaigns/{id}/actions/{action}", "{}");
+        b.put("PUT /marketing/budgets", "{\"scope\":\"global\",\"month\":\"2027-06\",\"amountTenge\":0}");
+        b.put("POST /marketing/spend", "{\"amountTenge\":1,\"sourceNote\":\"matrix\",\"idempotencyKey\":\"matrix-key-1\"}");
+        b.put("POST /marketing/campaigns/{id}/spend-confirmation", "{\"amountTenge\":1}");
+        b.put("POST /marketing/emergency-stop/engage", "{\"reason\":\"matrix check\"}");
+        b.put("POST /marketing/emergency-stop/release", "{\"reason\":\"matrix check\"}");
         b.put("POST /marketing/experiments", "{\"key\":\"matrix\",\"name\":\"m\",\"variants\":[]}");
         b.put("PUT /marketing/flags/{key}", "{\"enabled\":false}");
         b.put("POST /marketing/promos", "{\"code\":\"MATRIX1\",\"kind\":\"fixed\",\"value\":1,\"startsAt\":\"2026-01-01T00:00:00Z\",\"endsAt\":\"2026-02-01T00:00:00Z\"}");

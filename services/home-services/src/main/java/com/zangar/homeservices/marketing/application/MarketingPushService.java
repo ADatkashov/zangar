@@ -30,7 +30,7 @@ import com.zangar.homeservices.marketing.infrastructure.PushRepository;
  * Sends an approved, active push campaign to its segment. Safety rules, all enforced here on the server:
  * flag marketing.push, campaign approved and ACTIVE inside its window, recipients only with push consent, quiet hours and the
  * weekly cap respected (deferred, not dropped), at-most-once per person via mkt_push_send, texts only from the approved
- * campaign creative (never generated at send time). Not transactional on purpose: no database transaction spans provider I/O.
+ * campaign creative (never generated at send time). The marketing emergency stop blocks and interrupts dispatch. Not transactional on purpose: no database transaction spans provider I/O.
  */
 @Service
 public class MarketingPushService {
@@ -51,9 +51,11 @@ public class MarketingPushService {
     private final ObjectProvider<PushProvider> provider;
     private final Clock clock;
     private final ObjectMapper mapper;
+    private final SpendGate gate;
 
     MarketingPushService(PushRepository repository, MarketingFlags flags, SegmentService segments, ConsentService consents,
-                         ObjectProvider<PushProvider> provider, Clock clock, ObjectMapper mapper) {
+                         ObjectProvider<PushProvider> provider, Clock clock, ObjectMapper mapper,
+                         SpendGate gate) {
         this.repository = repository;
         this.flags = flags;
         this.segments = segments;
@@ -61,10 +63,12 @@ public class MarketingPushService {
         this.provider = provider;
         this.clock = clock;
         this.mapper = mapper;
+        this.gate = gate;
     }
 
     public DispatchResult dispatch(UUID campaignId, int batch) {
         flags.require(FLAG);
+        if (gate.emergencyStopped()) throw new ApiException(HttpStatus.CONFLICT, "emergency_stop", "The marketing emergency stop is engaged");
         PushProvider push = provider.getIfAvailable();
         if (push == null) throw new ApiException(HttpStatus.CONFLICT, "push_provider_unavailable", "Push delivery is not enabled in this environment");
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -73,7 +77,8 @@ public class MarketingPushService {
         int considered = 0, sent = 0, failed = 0, noDevice = 0, handled = 0, quiet = 0, cap = 0;
         // Recipients already handled for this campaign are excluded in SQL; deferred ones (quiet hours, cap) stay eligible next time.
         for (String subject : segments.pushAudience(message.segmentId(), MAX_BATCH * 10, campaignId)) {
-            if (considered >= limit) break;
+            // Re-read per recipient so a stop engaged during a long batch takes effect.
+            if (considered >= limit || gate.emergencyStopped()) break;
             Outcome outcome = deliver(push, campaignId, subject, message, now);
             switch (outcome) {
                 case SENT -> { considered++; sent++; }

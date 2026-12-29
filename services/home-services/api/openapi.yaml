@@ -3921,6 +3921,89 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
         '404': {description: "support_request_not_found | photo_not_found"}
+  /api/v1/control/marketing/budgets:
+    get:
+      operationId: controlMarketingBudgets
+      summary: Monthly budgets in KZT, plan vs actual, alerts and linear forecast (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: month, in: query, required: false, schema: {type: string, description: 'YYYY-MM, default the current month'}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {month: {type: string}, currency: {type: string}, emergencyStop: {type: boolean}, adsPaidEnabled: {type: boolean}, lines: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alerts: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alertThresholdsPercent: {type: array, items: {type: integer}}, forecastMethod: {type: string}, forecastUnavailableReason: {type: string, nullable: true}}}}}}
+        '422': {description: "invalid_budget"}
+    put:
+      operationId: controlMarketingSetBudget
+      summary: Set one monthly limit; journaled (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [scope, month, amountTenge], properties: {scope: {type: string, enum: [global, city, service, channel, campaign]}, key: {type: string, maxLength: 40}, month: {type: string}, amountTenge: {type: integer, format: int64, minimum: 0}, note: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {month: {type: string}, currency: {type: string}, emergencyStop: {type: boolean}, adsPaidEnabled: {type: boolean}, lines: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alerts: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alertThresholdsPercent: {type: array, items: {type: integer}}, forecastMethod: {type: string}, forecastUnavailableReason: {type: string, nullable: true}}}}}}
+        '404': {description: "campaign_not_found"}
+        '422': {description: "invalid_budget"}
+  /api/v1/control/marketing/budgets/journal:
+    get:
+      operationId: controlMarketingBudgetJournal
+      summary: Append-only journal of budget changes, confirmations and emergency stop switches (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, action: {type: string}, scope: {type: string, nullable: true}, key: {type: string, nullable: true}, month: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, oldAmountTenge: {type: integer, format: int64, nullable: true}, newAmountTenge: {type: integer, format: int64, nullable: true}, note: {type: string, nullable: true}, actor: {type: string}, at: {type: string}}}}}}}
+  /api/v1/control/marketing/spend:
+    get:
+      operationId: controlMarketingSpend
+      summary: Real advertising spend entries of one month (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: month, in: query, required: false, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid, nullable: true}, city: {type: string, nullable: true}, service: {type: string, nullable: true}, source: {type: string, enum: [manual, provider]}, sourceNote: {type: string}, correctsId: {type: integer, format: int64, nullable: true}, createdBy: {type: string}, createdAt: {type: string}}}}}}}
+    post:
+      operationId: controlMarketingRecordSpend
+      summary: Record spend or a correction; append-only and idempotent (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [amountTenge, sourceNote, idempotencyKey], properties: {spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid}, city: {type: string}, service: {type: string}, sourceNote: {type: string, minLength: 3, maxLength: 300}, idempotencyKey: {type: string, minLength: 8, maxLength: 100}, correctsId: {type: integer, format: int64}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: integer, format: int64}, spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid, nullable: true}, city: {type: string, nullable: true}, service: {type: string, nullable: true}, source: {type: string, enum: [manual, provider]}, sourceNote: {type: string}, correctsId: {type: integer, format: int64, nullable: true}, createdBy: {type: string}, createdAt: {type: string}}}}}}
+        '409': {description: "idempotency_conflict"}
+        '422': {description: "invalid_spend"}
+  /api/v1/control/marketing/campaigns/{id}/spend-gate:
+    get:
+      operationId: controlMarketingSpendGate
+      summary: Whether the campaign may be launched or resumed now, with every blocker (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid}, paid: {type: boolean}, allowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, confirmation: {type: object, nullable: true, properties: {id: {type: string, format: uuid}, campaignId: {type: string, format: uuid}, amountTenge: {type: integer, format: int64}, note: {type: string, nullable: true}, confirmedBy: {type: string}, confirmedAt: {type: string}}}}}}}}
+        '404': {description: "campaign_not_found"}
+  /api/v1/control/marketing/campaigns/{id}/spend-confirmation:
+    post:
+      operationId: controlMarketingConfirmSpend
+      summary: Owner confirmation of the spend of the current campaign version; idempotent (role control AND audience zangar-control-api; permission MARKETING_SPEND_CONFIRM)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [amountTenge], properties: {amountTenge: {type: integer, format: int64, minimum: 1}, note: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid}, paid: {type: boolean}, allowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, confirmation: {type: object, nullable: true, properties: {id: {type: string, format: uuid}, campaignId: {type: string, format: uuid}, amountTenge: {type: integer, format: int64}, note: {type: string, nullable: true}, confirmedBy: {type: string}, confirmedAt: {type: string}}}}}}}}
+        '404': {description: "campaign_not_found"}
+        '409': {description: "not_paid_channel | invalid_state | amount_mismatch"}
+  /api/v1/control/marketing/calendar:
+    get:
+      operationId: controlMarketingCalendar
+      summary: Campaigns, promo codes and banners with a publication window (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: from, in: query, required: true, schema: {type: string, format: date-time}}, {name: to, in: query, required: true, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {from: {type: string}, to: {type: string}, truncated: {type: boolean}, items: {type: array, items: {type: object, properties: {type: {type: string, enum: [campaign, promo_code, banner]}, id: {type: string, format: uuid}, title: {type: string}, startsAt: {type: string, nullable: true}, endsAt: {type: string, nullable: true}, status: {type: string}, channel: {type: string, nullable: true}}}}}}}}}
+        '422': {description: "invalid_period"}
+  /api/v1/control/marketing/emergency-stop:
+    get:
+      operationId: controlMarketingEmergencyStop
+      summary: State of the marketing emergency stop (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/emergency-stop/engage:
+    post:
+      operationId: controlMarketingEngageEmergencyStop
+      summary: Pause active paid campaigns and block launches and marketing push (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/emergency-stop/release:
+    post:
+      operationId: controlMarketingReleaseEmergencyStop
+      summary: Release the emergency stop; resumes nothing by itself (role control AND audience zangar-control-api; permission MARKETING_SPEND_CONFIRM)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
   /api/v1/control/marketing/overview:
     get:
       operationId: controlMarketingOverview
