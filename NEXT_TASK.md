@@ -9,11 +9,29 @@ Almaty launch plans (`docs/marketing/launch/`). Status per area: `docs/marketing
 Nothing deployed or verified on DEV, no real sending, no advertising provider calls, no money spent.
 Merge order: Home Services V90/V91 belong to PR #1031, so this branch must merge after it (strict Flyway ordering).
 `TABLE_INVENTORY.md` / `DATABASE_ERD.md` are not regenerated (same reason).
-Next action: after #1031 merges, merge main in, regenerate the table inventory, get CI green and merge. Then wave 2:
+#1032 is merged and already in this branch. Next action: after #1031 merges, merge main in, regenerate the table inventory, get CI green and merge. Then wave 2:
 AI agent registry and AI Tower contract, mock ad and channel providers, content management, deep links and app-side
-events, Client and Pro screens, Business screens after #1032, Control analytics screens.
+events, Client, Pro and Business screens, Control analytics screens.
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## Integration package, PR #1032 (2026-12-29)
+
+Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
+Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job did not exit (schedulers).
+Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
+Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
+migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V16-V19.
+
+## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
+
+Feature-flags V2 seeds `beauty.enabled` and `home_services.enabled` (on); both are evaluated anonymously; Home Services
+enforces its switch for new business only (ADR-023 amendment, `docs/beauty/RUNBOOKS.md`). Committed locally, not pushed,
+not deployed. Flag writes now need a subject in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS`; Feature Flags Deploy copies it
+from Home Services DEV. Tests locally: feature-flags 25, beauty 169, home-services 569 (1 skipped), repository 206, all
+passing. The Home Services test context cache is capped (`spring.properties`): the suite filled the 512 MB test heap. Next action: review and merge, then Feature Flags Image, DB (`migrate`), Deploy,
+then Beauty and Home Services Deploy (their workflows set `FEATURE_FLAGS_URL`), then verify an off/on toggle on DEV.
 
 ## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
 

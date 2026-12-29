@@ -30,6 +30,9 @@ Future<void> loadShotFonts() async {
   final d = Platform.environment['ZANGAR_DESIGN_FONTS'];
   await _font('Inter', '$d/Inter-Variable.ttf');
   await _font('Manrope', '$d/Manrope-Variable.ttf');
+  // The shared Design V2 widgets name the fonts with their package.
+  await _font('packages/zangar_design/Inter', '$d/Inter-Variable.ttf');
+  await _font('packages/zangar_design/Manrope', '$d/Manrope-Variable.ttf');
 }
 
 /// Renders [screen] in the Pro theme at [logical] size x dpr 2 (reference

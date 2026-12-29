@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/control_theme.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 /// Opt-in design captures: set ZANGAR_SHOTS (output dir), ZANGAR_FONTS
@@ -56,8 +57,8 @@ Future<void> captureScreen(
         locale: locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: zangarLightTheme(),
-        darkTheme: zangarDarkTheme(),
+        theme: controlTheme(zangarLightTheme()),
+        darkTheme: controlTheme(zangarDarkTheme()),
         themeMode: mode,
         home: screen,
       ),

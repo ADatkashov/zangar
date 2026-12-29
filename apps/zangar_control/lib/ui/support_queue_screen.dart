@@ -9,6 +9,7 @@ import '../support/support_sla_api.dart';
 import 'support_sla_queue.dart';
 import 'access_denied_screen.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 
 import 'support_labels.dart';
 import 'support_request_list.dart';
@@ -46,6 +47,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
   bool _loading = true;
   String _segment = 'all';
   String? _category;
+  bool _moreOpen = false;
   String _query = '';
   final _search = TextEditingController();
 
@@ -132,6 +134,8 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The V2 shell already names the section.
+          if (!ShellTitle.above(context))
           Padding(
             padding: const EdgeInsets.fromLTRB(
               ZSpace.md,
@@ -227,6 +231,22 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        V2SearchRow(
+          search: TextField(
+            key: const Key('support-search'),
+            controller: _search,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(hintText: s['supSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
+          ),
+          toggleKey: const Key('sup-filters-toggle'),
+          open: _moreOpen,
+          onToggle: () => setState(() => _moreOpen = !_moreOpen),
+          filtered: _category != null,
+          trailing: [
+            if (ShellTitle.above(context))
+              IconButton(key: const Key('support-refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+          ],
+        ),
         SizedBox(
           height: 50,
           child: SingleChildScrollView(
@@ -256,27 +276,12 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            0,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        if (_moreOpen)
+          V2MorePanel(
             children: [
-              TextField(
-                key: const Key('support-search'),
-                controller: _search,
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(
-                  hintText: s['supSearchHint'],
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: ZSpace.xs),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs),
+                child:
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -304,9 +309,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
+              ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             ZSpace.md,
@@ -323,6 +326,8 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
                 ?.copyWith(color: ZangarColors.of(context).muted),
           ),
         ),
+            ],
+          ),
         Expanded(
           child: visible.isEmpty
               ? ZEmptyState(

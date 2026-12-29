@@ -8,8 +8,8 @@ import '../kpi_tiles.dart';
 import '../localization/loc.dart';
 import '../strings.dart';
 import '../table/table_kit.dart';
-import '../table/table_strings.dart';
 import 'ops_parts.dart';
+import '../v2_list.dart';
 import 'payment_card.dart';
 import 'server_list.dart';
 import '../control_palette.dart';
@@ -90,22 +90,21 @@ class _PaymentsViewState extends State<PaymentsView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              child: V2Hero(
+                key: const Key('kpi-fin-sum'),
+                label: widget.direct ? l['pay.kpi.confirmed'] : s['finPaidIn'],
+                value: formatTenge(sum?.capturedTenge),
+                note: [
+                  _range == null ? s['finAllTime'] : '${formatWhen(s.lang, _range!.start)} – ${formatWhen(s.lang, _range!.end)}',
+                  if (widget.direct) l['pay.mode.direct'],
+                ].join(' · '),
+              ),
+            ),
             KpiGrid(
               tiles: [
-                kpi(
-                  'kpi-fin-total',
-                  s['finTotal'],
-                  sum == null ? '—' : '${sum.payments}',
-                  Icons.account_balance_wallet_outlined,
-                  controlViolet,
-                ),
-                kpi(
-                  'kpi-fin-sum',
-                  widget.direct ? l['pay.kpi.confirmed'] : s['finPaidIn'],
-                  formatTenge(sum?.capturedTenge),
-                  Icons.payments_outlined,
-                  controlGreen,
-                ),
+                kpi('kpi-fin-total', s['finTotal'], sum == null ? '—' : '${sum.payments}', Icons.account_balance_wallet_outlined, controlViolet),
                 if (widget.direct)
                   kpi(
                     'kpi-fin-awaiting',
@@ -175,28 +174,25 @@ class _PaymentsViewState extends State<PaymentsView> {
           ),
         ],
       ),
-      body: (context, page) => LayoutBuilder(
-        builder: (context, c) =>
-            c.maxWidth >= 700 &&
-                MediaQuery.textScalerOf(context).scale(16) <= 20
-            ? _table(context, s, page.items)
-            : Column(
-                children: [
-                  for (final p in page.items)
-                    OpsRow(
-                      key: Key('payment-${p.intentId}'),
-                      title: '${p.orderNumber} · ${p.serviceTitle}',
-                      trailing: formatTenge(p.amountTenge),
-                      lines: [
-                        p.partnerName,
-                        if (p.mode == 'direct') _directLine(l, p),
-                        formatWhen(s.lang, p.createdAt.toLocal()),
-                      ],
-                      badge: _badge(l, p),
-                      onTap: () => _open(p),
-                    ),
-                ],
-              ),
+      // Control Design V2: one card per operation at every width; the full record opens on tap.
+      body: (context, page) => Column(
+        children: [
+          for (final p in page.items)
+            V2Row(
+              key: Key('payment-${p.intentId}'),
+              leading: const IconTile(icon: Icons.receipt_long_outlined),
+              title: '${p.orderNumber} · ${p.serviceTitle}',
+              subtitle: [
+                formatTenge(p.amountTenge),
+                if (!widget.direct) '${s['finThCommission']} ${formatTenge(p.commissionTenge)}',
+                p.partnerName,
+                if (p.mode == 'direct') _directLine(l, p),
+                formatWhen(s.lang, p.createdAt.toLocal()),
+              ].where((x) => x.isNotEmpty).join(' · '),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [_badge(l, p), const RowChevron()]),
+              onTap: () => _open(p),
+            ),
+        ],
       ),
     );
   }
@@ -210,51 +206,4 @@ class _PaymentsViewState extends State<PaymentsView> {
     if (p.method != null) methodLabel(l, p.method!),
     if (p.openReturns > 0) '${l['pay.openReturns']}: ${p.openReturns}',
   ].join(' · ');
-
-  Widget _table(BuildContext context, Strings s, List<FinancePayment> items) {
-    final ts = TableStrings.of(context);
-    final z = ZangarColors.of(context);
-    return ZTable(
-      key: const Key('fin-table'),
-      bordered: false,
-      columns: [
-        ZColumn(ts['when'], 18),
-        ZColumn(ts['opType'], 18),
-        ZColumn(ts['order'], 22),
-        ZColumn(ts['parties'], 24),
-        ZColumn(s['finThAmount'], 14),
-        ZColumn(widget.direct ? Loc.of(context)['pay.filter.method'] : s['finThCommission'], widget.direct ? 16 : 12),
-        ZColumn(s['catThStatus'], widget.direct ? 26 : 16),
-        const ZColumn('', 6),
-      ],
-      rows: [
-        for (final p in items)
-          ZRow(
-            key: Key('payment-${p.intentId}'),
-            onTap: () => _open(p),
-            cells: [
-              CellText(formatWhen(s.lang, p.createdAt.toLocal())),
-              Row(
-                children: [
-                  Icon(Icons.credit_card, size: 18, color: z.muted),
-                  const SizedBox(width: ZSpace.xs),
-                  Flexible(child: CellText(ts['opPayment'])),
-                ],
-              ),
-              CellText(p.orderNumber, sub: p.serviceTitle, strong: true, color: z.primary),
-              CellText('${ts['client']} → ${p.partnerName}'),
-              CellText(formatTenge(p.amountTenge), strong: true),
-              widget.direct
-                  ? CellText(
-                      p.method == null ? '—' : methodLabel(Loc.of(context), p.method!),
-                      sub: p.openReturns > 0 ? '${Loc.of(context)['pay.openShort']}: ${p.openReturns}' : null,
-                    )
-                  : CellText(formatTenge(p.commissionTenge)),
-              _badge(Loc.of(context), p),
-              RowMenu(id: 'payment-menu-${p.intentId}', onOpen: () => _open(p)),
-            ],
-          ),
-      ],
-    );
-  }
 }

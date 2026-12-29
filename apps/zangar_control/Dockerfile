@@ -9,6 +9,7 @@ WORKDIR /src
 COPY services/home-services/gradle/wrapper/ services/home-services/gradle/wrapper/
 COPY services/home-services/gradlew services/home-services/gradlew
 COPY packages/zangar_app_lock/ packages/zangar_app_lock/
+COPY packages/zangar_beauty_api/ packages/zangar_beauty_api/
 COPY packages/zangar_design/ packages/zangar_design/
 COPY packages/zangar_device/ packages/zangar_device/
 COPY packages/zangar_identity/ packages/zangar_identity/

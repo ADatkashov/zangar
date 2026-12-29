@@ -33,3 +33,14 @@ GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
 -- functions only add future partitions of an allowlist and report coverage. Grants on the parent tables cover partitions.
 GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_role;
 GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;
+-- V21: specialists' own weekly hours and breaks are replaced as a whole. Skipped on a schema that predates them; the
+-- role name goes through a setting because psql does not substitute variables inside a DO body.
+SET zangar.grant_role = :runtime_role;
+DO $$
+BEGIN
+  IF to_regclass('public.specialist_schedule') IS NOT NULL THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_schedule, specialist_break TO %I',
+                   current_setting('zangar.grant_role'));
+  END IF;
+END
+$$;

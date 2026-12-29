@@ -171,7 +171,7 @@ void main() {
       addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await shell(t);
       await tab(t, 'tab-disputes-support');
-      showDialog<void>(context: t.element(find.byKey(const Key('tab-disputes-support'))), builder: (_) => const AlertDialog(key: Key('dlg'), title: Text('x')));
+      showDialog<void>(context: t.element(find.byKey(const Key('dispute-d1'))), builder: (_) => const AlertDialog(key: Key('dlg'), title: Text('x')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('dlg')), findsOneWidget);
       await t.binding.handlePopRoute();

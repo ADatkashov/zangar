@@ -144,6 +144,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   int _count(JobSegment seg) => (_jobs ?? const <Job>[]).where((j) => seg.includes(j.status)).length;
 
   late final TextEditingController _search = TextEditingController();
+  static const _searchRow = ValueKey('jobs-search-row');
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +152,8 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final header = <Widget>[
+      // Inside the shell the title is in the app header; a standalone host has its own.
+      if (widget.onSignOut != null)
       Padding(
         padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
         child: Row(
@@ -171,8 +174,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
             ),
-            if (widget.onSignOut != null)
-              IconButton(
+            IconButton(
                 key: const Key('sign-out'),
                 tooltip: s['signOut'],
                 onPressed: widget.onSignOut,
@@ -182,28 +184,9 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         ),
       ),
       const SizedBox(height: 8),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final seg in JobSegment.values) ...[
-                JobSegmentChip(
-                  label: segLabel(s, seg),
-                  labelKey: Key('seg-${seg.name}'),
-                  count: _count(seg),
-                  selected: _seg == seg,
-                  onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 14),
-      Padding(
+      KeyedSubtree(
+        key: _searchRow,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Row(
           children: [
@@ -262,6 +245,28 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               ),
             ),
           ],
+        ),
+      ),
+      ),
+      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final seg in JobSegment.values) ...[
+                JobSegmentChip(
+                  label: segLabel(s, seg),
+                  labelKey: Key('seg-${seg.name}'),
+                  count: _count(seg),
+                  selected: _seg == seg,
+                  onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ],
+          ),
         ),
       ),
       if (_seg != JobSegment.all)
@@ -411,9 +416,9 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     }
     final jobs = _filter.select(_jobs ?? const <Job>[], _seg);
     if (jobs.isEmpty) {
-      // Refs 81-83: title, segments and the state; search returns with a filter.
+      // Refs 81-83: segments and the state; search returns with a filter.
       return _state(
-        _filter.isActive ? header : header.sublist(0, 3),
+        _filter.isActive ? header : [for (final w in header.take(widget.onSignOut != null ? 5 : 4)) if (w.key != _searchRow) w],
         JobsEmptyState(
           segment: _seg,
           filterActive: _filter.isActive,

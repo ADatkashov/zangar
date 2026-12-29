@@ -84,16 +84,8 @@ class CreateRequestScreenState extends State<CreateRequestScreen> {
     // file attachments have no Pro contract fields and are not faked.
     final labelStyle = t.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
-      backgroundColor: z.card,
       appBar: AppBar(
-        backgroundColor: z.card,
-        title: Text(
-          s['createRequestTitle'],
-          style: t.titleMedium?.copyWith(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        title: Text(s['createRequestTitle']),
       ),
       body: SafeArea(
         child: Column(

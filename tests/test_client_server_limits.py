@@ -57,6 +57,8 @@ def beauty(path, name):
 
 BEAUTY_SERVICE = "catalog/domain/ServiceWrite.java"
 BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
+BEAUTY_CREATE = "partner/application/PartnerCreate.java"
+BEAUTY_ADMINS = "operators/api/control/AdminsController.java"
 
 
 def at_most(rule):
@@ -139,6 +141,9 @@ APPS = {
         beauty(BEAUTY_SERVICE, "ServiceWrite.descriptionEn")],
     "apps/zangar_business/lib/beauty/time_off_sheet.dart": [
         beauty("appointment/api/business/BusinessAppointmentController.java", "TimeOffWrite.reason")],
+    "apps/zangar_business/lib/beauty/walk_in_screen.dart": [
+        beauty("appointment/api/business/WalkInController.java", "WalkInWrite.clientName"),
+        beauty("appointment/api/business/WalkInController.java", "WalkInWrite.clientPhone")],
     "apps/zangar_business/lib/onboarding/onboarding_fields.dart": [
         F(ONBOARDING, "Representative.firstName"), F(ONBOARDING, "Representative.lastName"),
         F(ONBOARDING, "Representative.patronymic"), F(ONBOARDING, "Representative.email"),
@@ -199,6 +204,15 @@ APPS = {
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
+    "apps/zangar_control/lib/beauty/beauty_invite_dialog.dart": [
+        beauty(BEAUTY_ADMINS, "InviteOperator.subject"), beauty(BEAUTY_ADMINS, "InviteOperator.displayName")],
+    "apps/zangar_control/lib/beauty/beauty_kit.dart": [
+        beauty("oversight/api/control/ModerationController.java", "Suspension.reason")],
+    "apps/zangar_control/lib/beauty/beauty_salon_form.dart": [
+        beauty(BEAUTY_CREATE, "PartnerCreate.name"),
+        lambda: int(re.search(r"\{1,(\d+)\}", (BEAUTY / BEAUTY_CREATE).read_text()).group(1)) + 1,
+        beauty(BEAUTY_CREATE, "PartnerCreate.addressText"), beauty(BEAUTY_CREATE, "PartnerCreate.timezone"),
+        beauty(BEAUTY_CREATE, "PartnerCreate.memberSubject")],
     "apps/zangar_control/lib/home/home_models.dart": [
         J("home/domain/HomeRules.java", r"MAX_LIMIT = (\d+);"),
         F(HOME, "CollectionInput.titleRu"), F(HOME, "CollectionInput.serviceIds")],
@@ -278,6 +292,9 @@ APPS = {
     "apps/zangar_control/lib/ui/specialist_requests_view.dart": [query],
     "apps/zangar_control/lib/ui/specialist_services_view.dart": [query],
     "apps/zangar_control/lib/ui/support_reply_screen.dart": [support_reply],
+    "apps/zangar_pro/lib/beauty/invite.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
+    # The income screen asks one payment per order, so it reads only this many of the newest.
+    "apps/zangar_pro/lib/ui/income_screen.dart": [ui(40)],
     "apps/zangar_pro/lib/jobs/estimate_line.dart": [
         F(JOB, "EstimateLineInput.qty"), F(JOB, "EstimateLineInput.unitPriceTenge"), F(JOB, "ProposeEstimate.amountTenge")],
     "apps/zangar_pro/lib/jobs/photo_io.dart": [
@@ -294,6 +311,8 @@ APPS = {
     "packages/zangar_chat/lib/src/state/chat_controller.dart": [F("orderchat/application/ChatViews.java", "NewMessage.body")],
     "packages/zangar_design/lib/src/checkout/address_fields.dart": [
         F(BOOKING, "CreateBooking.apartment"), F(BOOKING, "CreateBooking.addressComment")],
+    # At most this many pages of the specialist's appointments are followed.
+    "packages/zangar_beauty_api/lib/src/pro_api.dart": [ui(10)],
 }
 
 # Control counts a list that is as long as the server's cap as "at least that many".

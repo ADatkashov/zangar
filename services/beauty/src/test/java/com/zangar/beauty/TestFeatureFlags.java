@@ -1,5 +1,7 @@
 package com.zangar.beauty;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -13,10 +15,12 @@ import com.zangar.beauty.featureflags.application.FeatureFlagProvider;
 @TestConfiguration
 public class TestFeatureFlags {
     static final AtomicBoolean ENABLED = new AtomicBoolean(true);
+    /** Keys switched off on their own. */
+    static final Set<String> DISABLED = ConcurrentHashMap.newKeySet();
 
     @Bean
     @Primary
     FeatureFlagProvider testFeatureFlags() {
-        return (key, bearerToken) -> ENABLED.get();
+        return (key, bearerToken) -> ENABLED.get() && !DISABLED.contains(key);
     }
 }

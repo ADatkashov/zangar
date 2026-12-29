@@ -438,11 +438,13 @@ void registerWorkspaceCaptures() {
       bool narrow = false,
       ui.FakeApi? api,
       String? secondKey,
+      ThemeMode mode = ThemeMode.light,
     }) async {
       await captureScreen(
         t,
         name,
         shell(api ?? tripApi()),
+        mode: mode,
         logical: narrow ? const Size(369, 800) : const Size(512, 768),
         settle: (t) async {
           await t.pumpAndSettle();
@@ -484,6 +486,9 @@ void registerWorkspaceCaptures() {
     await profileTap('pro69', 'profile-spec', api: specApi);
     await profileTap('pro73', 'profile-security');
     await profileTap('pro76help', 'profile-help');
+    await profileTap('pro70_dark', 'profile-app-settings', mode: ThemeMode.dark);
+    await profileTap('pro73_dark', 'profile-security', mode: ThemeMode.dark);
+    await profileTap('pro76help_dark', 'profile-help', mode: ThemeMode.dark);
     await profileTap('pro80', 'sign-out', narrow: true);
     await profileTap('pro71', 'profile-language', narrow: true);
     await profileTap('pro72', 'profile-theme', narrow: true);

@@ -4,6 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../payments/payment_models.dart';
 import '../payments/payments_api.dart';
 import 'biz_chrome.dart';
+import 'biz_hero.dart';
+import 'biz_kit.dart';
 import 'order_payment_section.dart';
 import 'payment_settings_screen.dart';
 import 'payment_widgets.dart';
@@ -159,7 +161,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
     if (settings != null && settings.mode == 'online' && widget.onlineBuilder != null) return widget.onlineBuilder!(context);
     return Scaffold(
       appBar: BizAppBar(
-        title: Text(s['payHubTitle']),
+        title: Text(s['v2Finance']),
         actions: [
           if (settings != null)
             IconButton(
@@ -187,17 +189,23 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
       key: const Key('pay-hub'),
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.xl),
       children: [
-        PayCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PayRow(s['payCommission'], s['payCommissionZero'], strong: true),
-              PayNote(s['payDirectNote']),
-              PayNote(s['payReceipt'], icon: Icons.receipt_long_outlined),
-            ],
-          ),
-        ),
-        const SizedBox(height: ZSpace.md),
+        if (data != null) ...[
+          BizHero(key: const Key('pay-received'), gradient: moneyHeroGradient, children: [
+            Text(s['v2Income'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
+            Text(formatPrice(data.receivedTenge), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            Text(s['v2DirectPayments'], style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12)),
+          ]),
+          SectionTitle(s['v2FinanceOverview']),
+          const SizedBox(height: ZSpace.sm),
+          MetricRow([
+            Metric(key: const Key('pay-operations'), label: s['v2Operations'], value: '${data.total}', icon: Icons.receipt_long_outlined),
+            Metric(label: s['v2Commission'], value: s['payCommissionZero'], icon: Icons.check),
+          ]),
+          const SizedBox(height: 10),
+          _tiles(s, data),
+          SectionTitle(s['v2Operations']),
+          const SizedBox(height: ZSpace.sm),
+        ],
         OutlinedButton.icon(
           key: const Key('pay-period'),
           icon: const Icon(Icons.date_range),
@@ -217,7 +225,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
             child: Text(s['payPeriodAll']),
           ),
         const SizedBox(height: ZSpace.md),
-        if (data != null) ...[_tiles(s, data), const SizedBox(height: ZSpace.md)],
         // Ref 16: one scrollable row of filters.
         SingleChildScrollView(
           key: const Key('pay-filters'),
@@ -253,52 +260,17 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
           if (data != null && _items.length < data.total)
             TextButton(key: const Key('pay-more'), onPressed: _loading ? null : () => _load(more: true), child: Text(s['payMore'])),
         ],
+        const SizedBox(height: ZSpace.sm),
+        BizNote('${s['payDirectNote']}\n${s['payReceipt']}'),
       ],
     );
   }
 
-  /// Ref-14 pastel tiles; stacked when the width or text size leaves no room for a row.
-  Widget _tiles(Strings s, PaymentsPage data) {
-    final z = ZangarColors.of(context);
-    final tiles = [
-      _tile('pay-received', Icons.check_circle_outline, formatPrice(data.receivedTenge), s['payReceived'], z.success),
-      _tile('pay-awaiting', Icons.schedule, '${data.awaitingConfirmation}', s['payAwaiting'], z.pending),
-      _tile('pay-returned', Icons.undo, formatPrice(data.returnedTenge), s['payReturnedTotal'], ZStatusColors(fg: payAccent(context), bg: payTint(context))),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) => box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 340
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (final tile in tiles) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: tile)],
-            )
-          : IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < tiles.length; i++) ...[if (i > 0) const SizedBox(width: ZSpace.sm), Expanded(child: tiles[i])],
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _tile(String key, IconData icon, String value, String label, ZStatusColors colors) {
-    final t = Theme.of(context).textTheme;
-    return Container(
-      key: Key(key),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: colors.bg, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: colors.fg),
-          const SizedBox(height: ZSpace.sm),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
-          Text(label, style: t.bodySmall),
-        ],
-      ),
-    );
-  }
+  /// Awaiting and returned amounts; received is the hero.
+  Widget _tiles(Strings s, PaymentsPage data) => MetricRow([
+        Metric(key: const Key('pay-awaiting'), label: s['payAwaiting'], value: '${data.awaitingConfirmation}', icon: Icons.schedule),
+        Metric(key: const Key('pay-returned'), label: s['payReturnedTotal'], value: formatPrice(data.returnedTenge), icon: Icons.undo),
+      ]);
 
   Widget _row(Strings s, PaymentListItem item) {
     final t = Theme.of(context).textTheme;

@@ -13,54 +13,53 @@ import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/pro_auth.dart';
+import 'beauty/appointment_screen.dart';
+import 'beauty/notifications_screen.dart';
+import 'beauty/shell.dart';
+import 'beauty/workspaces.dart';
 import 'jobs/jobs_api.dart';
 import 'location/location_sharing.dart';
 import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'shell/pro_shell.dart';
 import 'shell/splash.dart';
+import 'ui/pro_navigation.dart' show ProBackTile;
 import 'ui/job_chat_route.dart';
 import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/pro_live_host.dart';
-import 'ui/pro_palette.dart';
 
-/// Pro accent from the owner's design references: emerald `#047857` instead of the shared
-/// design-system indigo primary (same app-local pattern as Business). Only this app recolors;
-/// shared tokens and the other apps keep their themes. Pairs are AA: `#047857` on white is
-/// ~5.2:1; the dark primary is a light emerald on the dark ground.
-ZangarColors _proColors(
-  ZangarColors base, {
-  required Color primary,
-  required Color onPrimary,
-  required Color primaryContainer,
-  required Color onPrimaryContainer,
-  Color? background,
-}) => ZangarColors(
-  background: background ?? base.background,
-  card: base.card,
-  ink: base.ink,
-  muted: base.muted,
-  outline: base.outline,
-  skeleton: base.skeleton,
-  primary: primary,
+/// Design V2 colours of Pro over the shared tokens (same app-local pattern as Business): only this app is recoloured.
+ZangarColors _proColors(ZHomeColors v, ZangarColors base, {required Color onPrimary}) => ZangarColors(
+  background: v.page,
+  card: v.card,
+  ink: v.ink,
+  muted: v.hint,
+  outline: v.cardBorder,
+  // Soft violet instead of the beige base tone (chips, tracks, placeholders).
+  skeleton: v.accentSoft,
+  primary: v.accent,
   onPrimary: onPrimary,
-  primaryContainer: primaryContainer,
-  onPrimaryContainer: onPrimaryContainer,
+  primaryContainer: v.accentSoft,
+  onPrimaryContainer: v.accent,
   danger: base.danger,
   onDanger: base.onDanger,
   pending: base.pending,
-  confirmed: ZStatusColors(
-    fg: onPrimaryContainer == primary ? primary : onPrimaryContainer,
-    bg: primaryContainer,
-  ),
+  confirmed: ZStatusColors(fg: v.accent, bg: v.accentSoft),
   success: base.success,
-  neutral: base.neutral,
+  neutral: ZStatusColors(fg: v.hint, bg: v.accentSoft),
 );
 
 ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
   scaffoldBackgroundColor: z.background,
-  appBarTheme: base.appBarTheme.copyWith(backgroundColor: z.background),
+  // Design V2 header: a left-aligned heavy title and the back button in a soft tile.
+  appBarTheme: base.appBarTheme.copyWith(
+    backgroundColor: z.background,
+    centerTitle: false,
+    titleSpacing: 12,
+    titleTextStyle: TextStyle(fontFamily: 'Manrope', fontSize: 21, fontWeight: FontWeight.w800, color: z.ink),
+  ),
+  actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const ProBackTile()),
   colorScheme: base.colorScheme.copyWith(
     primary: z.primary,
     onPrimary: z.onPrimary,
@@ -90,31 +89,13 @@ ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
   ),
 );
 
-/// Light theme for ZANGAR Pro: shared layout/typography, emerald accent (#047857 on #FAF7F2 ground).
-ThemeData proLightTheme() => _proTheme(
-  zangarLightTheme(),
-  _proColors(
-    ZangarColors.light,
-    primary: ProPalette.emerald,
-    onPrimary: const Color(0xFFFFFFFF),
-    primaryContainer: const Color(0xFFD1FAE5),
-    onPrimaryContainer: ProPalette.emeraldDeep,
-    // warm pink-cream ground sampled from the references (#FDF5F2 / #FEF5F0)
-    background: const Color(0xFFFDF6F2),
-  ),
-);
+/// Light theme for ZANGAR Pro.
+ThemeData proLightTheme() =>
+    _proTheme(zangarLightTheme(), _proColors(ZHomeColors.light, ZangarColors.light, onPrimary: ZHomeColors.light.card));
 
-/// Dark theme for ZANGAR Pro: light emerald primary on the shared dark ground.
-ThemeData proDarkTheme() => _proTheme(
-  zangarDarkTheme(),
-  _proColors(
-    ZangarColors.dark,
-    primary: ProPalette.emeraldMint,
-    onPrimary: const Color(0xFF022C22),
-    primaryContainer: const Color(0xFF064E3B),
-    onPrimaryContainer: const Color(0xFFA7F3D0),
-  ),
-);
+/// Dark theme for ZANGAR Pro.
+ThemeData proDarkTheme() =>
+    _proTheme(zangarDarkTheme(), _proColors(ZHomeColors.dark, ZangarColors.dark, onPrimary: ZHomeColors.dark.page));
 
 class ProApp extends StatefulWidget {
   const ProApp({
@@ -129,7 +110,12 @@ class ProApp extends StatefulWidget {
     this.realtime,
     this.sharing,
     this.chat,
+    this.beauty,
   });
+
+  /// The Beauty domain; null in builds without its URL (the app is then exactly the Home Services app).
+  final BeautyWorkspace? beauty;
+
   /// Order chat with the client (null in tests that do not use it: the job screen then has no chat entry).
   final ChatServices? chat;
 
@@ -167,6 +153,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   void Function()? _disposeRecovery;
   final _navigator = GlobalKey<NavigatorState>();
   ProAuthPhase? _phase;
+  ProWorkspaces? _workspaces;
 
   /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
   PushMessage? _pendingPush;
@@ -187,6 +174,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     widget.push
       ?..onOpen = _openFromPush
       ..onForeground = (m) {
+        if (m.domain == 'beauty') widget.beauty?.changes.bump();
         if (m.action == orderMessageAction) widget.chat?.poke();
       }
       ..suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
@@ -200,6 +188,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     _disposeRecovery?.call();
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuth);
+    _workspaces?.dispose();
     super.dispose();
   }
 
@@ -223,6 +212,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
       // Signed out or expired: no pushed screen (job, form, notifications) may stay above the sign-in page.
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.chat?.clear()); // private messages never stay for the next account
+      unawaited(_workspaces?.controller.reset());
+      widget.beauty?.forget();
       unawaited(widget.push?.beforeSignOut()); // explicit sign-out already revoked; expiry still invalidates the FCM token
     }
     _phase = phase;
@@ -236,6 +227,8 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     }
     final nav = _navigator.currentState;
     if (nav == null) return;
+    final beauty = widget.beauty;
+    if (m.domain == 'beauty' && beauty != null) return _openBeauty(nav, beauty, m.targetId);
     final chat = widget.chat;
     final jobId = m.bookingId;
     if (m.action == orderMessageAction && jobId != null && chat != null) {
@@ -250,6 +243,41 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
         ))
         .whenComplete(() => _notificationsOpen = false);
+  }
+
+  /// A Beauty push names the visit; it is read fresh from the server.
+  void _openBeauty(NavigatorState nav, BeautyWorkspace beauty, String? visit) {
+    nav.popUntil((r) => r.isFirst);
+    unawaited(nav.push(MaterialPageRoute<void>(
+      builder: (_) => visit == null
+          ? BeautyNotificationsScreen(beauty: beauty)
+          : BeautyAppointmentScreen(beauty: beauty, id: visit),
+    )));
+    beauty.changes.bump();
+  }
+
+  Widget _homeServices() => ProShell(
+        api: widget.api,
+        settings: _settings,
+        onSignOut: widget.auth.signOut,
+        autoRefreshInterval: const Duration(seconds: 45),
+      );
+
+  /// With Beauty the signed-in home is one of the two domains; without it the Home Services shell alone.
+  Widget _signedIn() {
+    final beauty = widget.beauty;
+    if (beauty == null) return _homeServices();
+    final workspaces = _workspaces ??= ProWorkspaces(
+      beauty: beauty,
+      home: _homeServices,
+      beautyShell: (_) => BeautyProShell(
+        beauty: beauty,
+        settings: _settings,
+        onSignOut: widget.auth.signOut,
+        autoRefreshInterval: const Duration(seconds: 45),
+      ),
+    );
+    return workspaces.build(widget.auth.signOut);
   }
 
   @override
@@ -277,12 +305,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
           listenable: auth,
           builder: (context, _) => switch (auth.phase) {
             ProAuthPhase.restoring => const SplashScreen(),
-            ProAuthPhase.signedIn => ProShell(
-              api: widget.api,
-              settings: _settings,
-              onSignOut: auth.signOut,
-              autoRefreshInterval: const Duration(seconds: 45),
-            ),
+            ProAuthPhase.signedIn => _signedIn(),
             _ => SignInScreen(auth: auth, settings: _settings),
           },
         ),

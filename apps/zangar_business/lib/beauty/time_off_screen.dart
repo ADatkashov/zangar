@@ -46,7 +46,7 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
       title: s['timeOff'],
       subtitle: widget.specialist.name,
       bottom: FilledButton.icon(key: const Key('add-time-off'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addTimeOff'])),
-      pills: BeautyPills(
+      pills: BizPills(
         labels: [s['future'], s['past']],
         selected: _past ? 1 : 0,
         onSelected: (i) => setState(() => _past = i == 1),
@@ -59,9 +59,9 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
           final shown = all.where((o) => o.to.isBefore(now) == _past).toList()..sort((a, b) => a.from.compareTo(b.from));
           if (shown.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noTimeOff']))]);
           return BeautyList(children: [
-            BeautyRows(children: [
+            BizRows(children: [
               for (final off in shown)
-                BeautyRow(
+                BizRow(
                   icon: Icons.block,
                   title: _range(context, off),
                   subtitle: off.reason,

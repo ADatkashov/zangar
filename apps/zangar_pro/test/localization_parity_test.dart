@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_pro/beauty/strings.dart';
 import 'package:zangar_pro/ui/plural.dart';
 import 'package:zangar_pro/ui/strings.dart';
 
@@ -70,12 +71,30 @@ void main() {
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
       if (f.path.contains('/localization/')) continue;
+      // The Beauty workspace has its own table.
+      final table = f.path.startsWith('lib/beauty/') ? BeautyStrings.table['ru']! : ru;
       for (final m in use.allMatches(f.readAsStringSync())) {
         final k = m.group(1)!;
-        if (!ru.containsKey(k)) missing.add('$k (${f.path})');
+        if (!table.containsKey(k)) missing.add('$k (${f.path})');
       }
     }
     expect(missing, isEmpty);
+  });
+
+  test('Beauty: RU, KK and EN define the same non-empty keys with the same placeholders', () {
+    final ph = RegExp(r'\{\w+\}');
+    final tables = BeautyStrings.table;
+    for (final lang in ['kk', 'en']) {
+      expect(tables[lang]!.keys.toSet(), tables['ru']!.keys.toSet(), reason: lang);
+    }
+    for (final k in tables['ru']!.keys) {
+      Set<String> of(String l) => ph.allMatches(tables[l]![k]!).map((m) => m.group(0)!).toSet();
+      for (final l in ['ru', 'kk', 'en']) {
+        expect(tables[l]![k]!.trim(), isNotEmpty, reason: '$l $k');
+        expect(of(l), of('ru'), reason: '$l $k');
+      }
+    }
+    expect([for (final p in tables['en']!.entries) if (_cyr.hasMatch(p.value)) p.key], isEmpty);
   });
 
   group('plural forms', () {

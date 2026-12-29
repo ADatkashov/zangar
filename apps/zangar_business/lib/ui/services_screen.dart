@@ -188,8 +188,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
   }
 
   Widget _header(Strings s) => BizHeader(
-    title: s['svcMy'],
-    subtitle: s['svcManage'],
+    title: s['v2Catalog'],
     trailing: [
       IconButton(
         key: const Key('open-categories'),
@@ -204,13 +203,13 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
                 );
                 if (mounted) await _load();
               },
-        icon: const Icon(Icons.category_outlined, color: Colors.white),
+        icon: const Icon(Icons.category_outlined),
       ),
       IconButton(
         key: const Key('refresh-services'),
         tooltip: s['refresh'],
         onPressed: _busy ? null : _load,
-        icon: const Icon(Icons.refresh, color: Colors.white),
+        icon: const Icon(Icons.refresh),
       ),
     ],
     bottom: BizSearchField(
@@ -309,6 +308,18 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
               slivers: [
                 SliverToBoxAdapter(child: _header(s)),
                 const SliverToBoxAdapter(child: SizedBox(height: ZSpace.sm)),
+                if (PartnerAccessScope.of(context).canWriteOffers)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+                      child: FilledButton.icon(
+                        key: const Key('add-service'),
+                        onPressed: _busy ? null : () => _edit(),
+                        icon: const Icon(Icons.add),
+                        label: Text(s['svcAdd']),
+                      ),
+                    ),
+                  ),
                 if (offers.isNotEmpty)
                   SliverToBoxAdapter(child: _filterChips(s, offers)),
                 const SliverToBoxAdapter(child: SizedBox(height: ZSpace.sm)),
@@ -375,24 +386,6 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
                   ),
                 const SliverToBoxAdapter(child: SizedBox(height: ZSpace.md)),
               ],
-            ),
-          ),
-        ),
-        if (PartnerAccessScope.of(context).canWriteOffers)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.xs,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('add-service'),
-              onPressed: _busy ? null : () => _edit(),
-              icon: const Icon(Icons.add),
-              label: Text(s['svcAdd']),
             ),
           ),
         ),

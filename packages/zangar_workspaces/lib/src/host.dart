@@ -35,6 +35,22 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
     unawaited(widget.controller.load());
   }
 
+  Widget _ready(BuildContext context) {
+    final controller = widget.controller;
+    return Column(children: [
+      if (controller.unchecked) WorkspaceUncheckedBanner(onRetry: () => unawaited(controller.refresh())),
+      Expanded(
+        // Keyed by domain: a switch starts the other module from scratch.
+        key: ValueKey(controller.current.domain),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: controller.unchecked,
+          child: Builder(builder: controller.current.builder),
+        ),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) => WorkspaceScope(
         controller: widget.controller,
@@ -43,13 +59,7 @@ class _WorkspaceHostState extends State<WorkspaceHost> {
           builder: (context, _) => switch (widget.controller.status) {
             WorkspaceStatus.loading =>
               widget.loading?.call(context) ?? const Scaffold(body: Center(child: CircularProgressIndicator())),
-            WorkspaceStatus.unavailable =>
-              WorkspaceUnavailable(onRetry: () => unawaited(widget.controller.refresh()), onSignOut: widget.onSignOut),
-            // Keyed by domain: a switch starts the other module from scratch.
-            WorkspaceStatus.ready => KeyedSubtree(
-                key: ValueKey(widget.controller.current.domain),
-                child: Builder(builder: widget.controller.current.builder),
-              ),
+            WorkspaceStatus.ready => _ready(context),
           },
         ),
       );

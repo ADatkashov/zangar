@@ -211,6 +211,8 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
 
   Widget _dashboard(Strings s) {
     final summary = _summary;
+    // The hero scrolls within a bound so a short screen or large text keeps the list reachable.
+    final cap = MediaQuery.sizeOf(context).height * 0.36;
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -248,7 +250,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
               ),
             ),
           if (summary != null)
-            ReviewSummaryStrip(summary: summary, wide: _desktop),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: cap),
+              child: SingleChildScrollView(child: ReviewSummaryStrip(summary: summary, wide: _desktop)),
+            ),
         ],
       ),
     );

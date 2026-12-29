@@ -18,7 +18,7 @@ class RestrictedState extends StatelessWidget {
   final JobsApi api;
   final VoidCallback onRetry;
 
-  static const _emerald = ProPalette.emerald;
+  static const _emerald = ProPalette.accent;
   static const _orange = ProPalette.amber;
 
   Future<void> _openSupport(BuildContext context) => Navigator.of(context).push(
@@ -31,7 +31,7 @@ class RestrictedState extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final mint = dark ? const Color(0xFF123528) : const Color(0xFFDFF3EA);
+    final mint = dark ? const Color(0xFF322947) : const Color(0xFFEFEDF9);
     final peach = dark ? const Color(0xFF3A2C1C) : const Color(0xFFFDEBD3);
     return ProAccountPage(
       key: const Key('account-restricted'),
@@ -42,7 +42,7 @@ class RestrictedState extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ZangarSparkleMark(size: 40, colors: [ProPalette.emeraldMint, ProPalette.emeraldMid, ProPalette.emerald]),
+              const ZangarSparkleMark(size: 40, colors: [ProPalette.accentDark, ProPalette.accentMid, ProPalette.accent]),
               const SizedBox(width: ZSpace.sm),
               Text(
                 'ZANGAR',
@@ -117,7 +117,7 @@ class RestrictedState extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 34, color: dark ? ProPalette.emeraldMint : _emerald),
+              Icon(Icons.info_outline, size: 34, color: dark ? ProPalette.accentDark : _emerald),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

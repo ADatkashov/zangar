@@ -5,7 +5,7 @@ import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/team_stats_screen.dart';
 
 import 'support/shot.dart';
-import 'order_fixtures.dart' show FakeApi;
+import 'order_fixtures.dart' show FakeApi, order;
 
 FakeApi referenceTeam() {
   const people = [
@@ -13,7 +13,11 @@ FakeApi referenceTeam() {
     ('Айдар Нурланов', 'Электрик', 24, 4.8),
     ('Динара Касымова', 'Клининг', 18, 4.8),
   ];
-  final api = FakeApi([], team: [
+  final now = DateTime.now();
+  final api = FakeApi([
+    for (final (index, title) in ['Замена смесителя', 'Замена смесителя', 'Установка розетки'].indexed)
+      order(OrderStatus.completed, id: 'p$index', title: title, slot: DateTime(now.year, now.month, now.day - 1, 10)),
+  ], team: [
     for (final (index, p) in people.indexed)
       Specialist(id: 's$index', name: p.$1, specialtyRu: p.$2, linked: true, active: true),
   ]);

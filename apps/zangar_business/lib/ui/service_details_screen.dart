@@ -188,6 +188,14 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
     return Image.network(url, width: 84, height: 84, fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback());
   }
 
+  Widget _coverAndFacts(BuildContext context, Widget facts) {
+    final cover = ClipRRect(borderRadius: BorderRadius.circular(16), child: _cover(120));
+    if (MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 240) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [cover, const SizedBox(height: ZSpace.md), facts]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [cover, const SizedBox(width: ZSpace.md), Expanded(child: facts)]);
+  }
+
   Widget _row(Strings s, IconData icon, String title, String value, Key editKey) {
     final theme = Theme.of(context);
     final colors = ZangarColors.of(context);
@@ -264,13 +272,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(16), child: _cover(120)),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
+              // A narrow screen with large text puts the cover above the facts.
+              _coverAndFacts(
+                context,
+                Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
@@ -280,7 +285,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(live ? Icons.check_circle : Icons.info_outline, size: 14, color: live ? BizColors.success : colors.muted),
                             const SizedBox(width: 4),
-                            Text(
+                            Flexible(
+                              child: Text(
                               _offer.archived
                                   ? s['svcStatusArchived']
                                   : _offer.awaitsModeration
@@ -291,6 +297,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
                                   ? s['svcPublishedPill']
                                   : s['svcInactive'],
                               style: theme.textTheme.bodySmall?.copyWith(color: live ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
+                            ),
                             ),
                           ]),
                         ),
@@ -308,8 +315,6 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
                         Text(formatPrice(_offer.priceFrom), key: const Key('svc-details-price'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                       ],
                     ),
-                  ),
-                ],
               ),
               const SizedBox(height: ZSpace.md),
               SingleChildScrollView(
@@ -328,10 +333,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
                         key: const Key('svc-details-add-photo'),
                         borderRadius: BorderRadius.circular(14),
                         onTap: _busy ? null : _openEdit,
-                        child: SizedBox(
-                          width: 84,
-                          height: 84,
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 84, minHeight: 84),
+                          child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                             const Icon(Icons.add, color: BizColors.brand, size: 26),
                             Text(s['svcPhotosAdd'], textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w600)),
                           ]),

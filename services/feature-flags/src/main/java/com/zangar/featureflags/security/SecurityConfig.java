@@ -1,6 +1,7 @@
 package com.zangar.featureflags.security;
 
 import tools.jackson.databind.ObjectMapper;
+import com.zangar.featureflags.flags.domain.PublicFlags;
 import com.zangar.featureflags.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Collection;
@@ -8,6 +9,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -45,6 +47,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> {
                 a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
+                // Guests have no token: exactly the direction switches, GET only (see PublicFlags).
+                a.requestMatchers(HttpMethod.GET,
+                        PublicFlags.KEYS.stream().map(key -> "/api/v1/feature-flags/" + key).toArray(String[]::new))
+                    .permitAll();
                 a.requestMatchers("/api/v1/control/**")
                     .access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
                 .anyRequest().authenticated();

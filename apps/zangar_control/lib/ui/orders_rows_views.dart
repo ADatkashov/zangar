@@ -5,9 +5,9 @@ import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import 'amount_format.dart';
 import 'localization/wire_strings.dart';
-import 'order_parts.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
+import 'v2_list.dart';
 import 'control_palette.dart';
 
 extension OrderRowView on OrderRowDto {
@@ -85,7 +85,7 @@ class OrderProblemMark extends StatelessWidget {
 
 String orderClientLabel(WireStrings w, OrderRowDto row) => row.clientName ?? w['ordClientNone'];
 
-/// Narrow layout: one card per order with the client and the problem marker.
+/// Narrow layout (Control Design V2): tile, number, service, client and time, price; status and specialist at the right.
 class OrderRowsCards extends StatelessWidget {
   const OrderRowsCards({super.key, required this.rows, required this.onOpen});
   final List<OrderRowDto> rows;
@@ -97,6 +97,7 @@ class OrderRowsCards extends StatelessWidget {
     final w = WireStrings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final muted = t.bodySmall?.copyWith(color: z.muted);
     return ListView(
       key: const Key('orders-list'),
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xl),
@@ -107,37 +108,35 @@ class OrderRowsCards extends StatelessWidget {
             child: ZCard(
               key: Key('order-${o.id}'),
               onTap: () => onOpen(o),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: ZSpace.sm,
-                    runSpacing: ZSpace.xs,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(child: Text(o.serviceTitle, style: t.titleMedium)),
-                          if (o.problem) ...[const SizedBox(width: 6), OrderProblemMark(row: o)],
-                        ],
-                      ),
-                      ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                    ],
+                  const IconTile(icon: Icons.build_outlined),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text((o.orderNumber ?? '').isEmpty ? o.partnerName : o.orderNumber!, style: muted),
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(o.serviceTitle, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                            if (o.problem) OrderProblemMark(row: o),
+                          ],
+                        ),
+                        Text(
+                          '${orderClientLabel(w, o)} · ${_slotLabel(o.slot)}',
+                          key: Key('order-client-${o.id}'),
+                          style: muted,
+                        ),
+                        Text(o.priceLabel, style: t.titleSmall?.copyWith(color: z.primary, fontWeight: FontWeight.w800)),
+                        ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                        if (o.specialistName != null) Text(o.specialistName!, style: muted),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: ZSpace.xs),
-                  Text(
-                    '${(o.orderNumber ?? '').isEmpty ? o.partnerName : '${o.orderNumber} · ${o.partnerName}'} · ${_slotLabel(o.slot)}',
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                  Text(
-                    '${w['ordThClient']}: ${orderClientLabel(w, o)}',
-                    key: Key('order-client-${o.id}'),
-                    style: t.bodyMedium?.copyWith(color: o.clientName == null ? z.muted : null),
-                  ),
-                  if (o.address.isNotEmpty) Text(o.address, style: t.bodyMedium?.copyWith(color: z.muted)),
-                  Text(o.priceLabel, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -147,7 +146,7 @@ class OrderRowsCards extends StatelessWidget {
   }
 }
 
-/// Wide layout (from 960 px): the reference table with the Client column and a problem marker beside the number.
+/// Wide layout (from 960 px): the table card of Control Design V2 — number, service and client, specialist, time, status, sum.
 class OrderRowsTable extends StatelessWidget {
   const OrderRowsTable({super.key, required this.rows, required this.onOpen});
   final List<OrderRowDto> rows;
@@ -159,138 +158,102 @@ class OrderRowsTable extends StatelessWidget {
     final w = WireStrings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    Widget cell(String text, int flex, {TextAlign align = TextAlign.start, FontWeight? weight, Color? color}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        textAlign: align,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: t.bodyMedium?.copyWith(fontWeight: weight, color: color),
-      ),
-    );
+    final muted = t.bodySmall?.copyWith(color: z.muted);
+    Widget line(String text, {TextStyle? style, Key? key}) =>
+        Text(text, key: key, maxLines: 1, overflow: TextOverflow.ellipsis, style: style ?? t.bodyMedium);
     Widget head(String text, int flex, {TextAlign align = TextAlign.start}) => Expanded(
       flex: flex,
-      child: Text(text, textAlign: align, style: t.bodySmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600)),
+      child: Text(text, textAlign: align, style: muted?.copyWith(fontWeight: FontWeight.w600)),
     );
     return ListView(
       key: const Key('orders-list'),
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xl),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.sm),
-          child: Row(
+        ZCard(
+          child: Column(
             children: [
-              head(s['ordersThNumber'], 15),
-              head(s['ordersThService'], 22),
-              head(w['ordThClient'], 16),
-              head(s['ordersThCompany'], 16),
-              head(s['ordersThAddress'], 24),
-              head(s['ordersThSpecialist'], 18),
-              head(s['ordersThStatus'], 18),
-              head(s['ordersThTime'], 17),
-              head(s['ordersThSum'], 12, align: TextAlign.right),
-              const SizedBox(width: 28),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final o in rows)
-          InkWell(
-            key: Key('order-${o.id}'),
-            onTap: () => onOpen(o),
-            child: Container(
-              color: o.problem ? z.danger.withValues(alpha: 0.05) : null,
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 15,
+              Padding(
+                padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                child: Row(
+                  children: [
+                    head(s['ordersThNumber'], 16),
+                    head('${s['ordersThService']} / ${w['ordThClient']}', 30),
+                    head(s['ordersThSpecialist'], 22),
+                    head(s['ordersThTime'], 18),
+                    head(s['ordersThStatus'], 20),
+                    head(s['ordersThSum'], 13, align: TextAlign.right),
+                  ],
+                ),
+              ),
+              for (final o in rows) ...[
+                const Divider(height: 1),
+                InkWell(
+                  key: Key('order-${o.id}'),
+                  onTap: () => onOpen(o),
+                  child: Container(
+                    color: o.problem ? z.danger.withValues(alpha: 0.05) : null,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
                       children: [
-                        if (o.problem) ...[OrderProblemMark(row: o), const SizedBox(width: 4)],
-                        Flexible(
-                          child: Text(
-                            (o.orderNumber ?? '').isEmpty ? '—' : o.orderNumber!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        Expanded(
+                          flex: 16,
+                          child: Row(
+                            children: [
+                              if (o.problem) ...[OrderProblemMark(row: o), const SizedBox(width: 4)],
+                              Flexible(child: line((o.orderNumber ?? '').isEmpty ? '—' : o.orderNumber!)),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  cell(o.serviceTitle, 22),
-                  Expanded(
-                    flex: 16,
-                    child: Text(
-                      orderClientLabel(w, o),
-                      key: Key('order-client-${o.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyMedium?.copyWith(color: o.clientName == null ? z.muted : null),
-                    ),
-                  ),
-                  cell(o.partnerName, 16),
-                  Expanded(
-                    flex: 24,
-                    child: Row(
-                      children: [
-                        Icon(Icons.location_on_outlined, size: 15, color: z.muted),
-                        const SizedBox(width: 4),
-                        Expanded(child: Text(o.address.isEmpty ? '—' : o.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 18,
-                    child: Row(
-                      children: [
-                        OrderInitialAvatar(name: o.specialistName, radius: 13, fontSize: 11),
-                        const SizedBox(width: 8),
                         Expanded(
+                          flex: 30,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(o.specialistName ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
+                              line(o.serviceTitle),
+                              line(orderClientLabel(w, o), key: Key('order-client-${o.id}'), style: muted),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 22,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              line(o.specialistName ?? '—'),
                               if (o.specialistRating != null) SpecialistRating(rating: o.specialistRating!),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 18,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 17,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_slotLabel(o.slot), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-                        if (orderTimeHint(w, o, CityTime.now()) case final hint?)
-                          Text(
-                            hint,
-                            key: Key('order-hint-${o.id}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.bodySmall?.copyWith(color: o.problem ? z.danger : z.muted),
+                        Expanded(
+                          flex: 18,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              line(_slotLabel(o.slot)),
+                              if (orderTimeHint(w, o, CityTime.now()) case final hint?)
+                                line(hint, key: Key('order-hint-${o.id}'), style: muted?.copyWith(color: o.problem ? z.danger : z.muted)),
+                            ],
                           ),
+                        ),
+                        Expanded(
+                          flex: 20,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 13,
+                          child: Text(o.priceLabel, textAlign: TextAlign.right, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        ),
                       ],
                     ),
                   ),
-                  cell(o.priceLabel, 12, align: TextAlign.right, weight: FontWeight.w600),
-                  SizedBox(width: 28, child: Icon(Icons.chevron_right, size: 18, color: z.muted)),
-                ],
-              ),
-            ),
+                ),
+              ],
+            ],
           ),
-        const Divider(height: 1),
+        ),
       ],
     );
   }
