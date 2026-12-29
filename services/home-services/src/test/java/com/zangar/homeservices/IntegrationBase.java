@@ -7,10 +7,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 abstract class IntegrationBase {
     /**
      * CI uses a Testcontainers PostgreSQL. A developer without Docker may point ZANGAR_TEST_DB_URL/USER/PASSWORD at a
-     * throw-away local PostgreSQL 16 instead; tests only create uniquely named data and never drop anything.
+     * throw-away local PostgreSQL 17 instead; tests only create uniquely named data and never drop anything.
      */
     static final String EXTERNAL_URL = System.getenv("ZANGAR_TEST_DB_URL");
-    static final PostgreSQLContainer<?> POSTGRES = EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:16") : null;
+    static final PostgreSQLContainer<?> POSTGRES = EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:17") : null;
     static { if (POSTGRES != null) POSTGRES.start(); }
 
     static String dbUrl() { return POSTGRES != null ? POSTGRES.getJdbcUrl() : EXTERNAL_URL; }

@@ -131,5 +131,14 @@ BEGIN
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime Flyway history privileges';
   END IF;
+
+  IF NOT has_function_privilege(app, 'partition_ensure_months(text, integer)', 'EXECUTE') OR
+     NOT has_function_privilege(app, 'partition_status()', 'EXECUTE') OR
+     EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'partition\_%' AND a.grantee = 0) OR
+     EXISTS (SELECT 1 FROM pg_inherits i, pg_class c WHERE c.oid = i.inhrelid AND c.relnamespace = 'public'::regnamespace
+             AND c.relkind = 'r' AND has_table_privilege(app, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on partitions or partition functions';
+  END IF;
 END
 $$;

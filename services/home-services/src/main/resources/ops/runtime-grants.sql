@@ -146,3 +146,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_location TO :runtime_role;
 -- Verticals of the super app: Control edits the seeded rows (no new codes, no deletes) and replaces their city list.
 GRANT SELECT, UPDATE ON vertical TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON vertical_city TO :runtime_role;
+-- Partition maintenance (history tables are partitioned by month): the runtime role has no DDL; these SECURITY DEFINER
+-- functions only add future partitions of an allowlist and report coverage. Grants on the parent tables cover partitions.
+GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_role;
+GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;
+-- Optional realtime_event retention (OFF by default in the application).
+GRANT EXECUTE ON FUNCTION partition_drop_expired(text, integer) TO :runtime_role;

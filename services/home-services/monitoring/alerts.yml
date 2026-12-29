@@ -20,3 +20,19 @@ groups:
         expr: increase(zangar_realtime_rejected_total{reason=~"unauthorized|forbidden"}[10m]) > 100
         labels: {severity: warning}
         annotations: {summary: "Many refused realtime connections or frames"}
+  - name: home-services-partitions
+    rules:
+      - alert: PartitionCoverageLow
+        expr: min by (table) (zangar_partitions_months_ahead{job=~".*home-services.*"}) < 2
+        for: 2h
+        labels: {severity: warning}
+        annotations: {summary: "Less than two future months of partitions for {{ $labels.table }}"}
+      - alert: PartitionDefaultNotEmpty
+        expr: max by (table) (zangar_partitions_default_rows{job=~".*home-services.*"}) > 0
+        for: 1h
+        labels: {severity: warning}
+        annotations: {summary: "Rows in the default partition of {{ $labels.table }}; see docs/database/PARTITIONING.md"}
+      - alert: PartitionMaintenanceFailing
+        expr: increase(zangar_partitions_failures_total{job=~".*home-services.*"}[3h]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Partition maintenance fails; check grants and logs"}

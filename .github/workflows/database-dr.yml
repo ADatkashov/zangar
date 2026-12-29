@@ -1,0 +1,48 @@
+name: Database DR drill (disposable PostgreSQL)
+# Backup, encrypted restore and point-in-time recovery drill for the business databases, entirely on throw-away PostgreSQL
+# containers on the runner with synthetic data. No secrets, no Neon, no external database. Keycloak has its own identity-dr.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: Synthetic data multiplier (1..200)
+        type: string
+        default: '1'
+  pull_request:
+    paths:
+      - 'infrastructure/database-dr/**'
+      - '.github/workflows/database-dr.yml'
+      - 'services/home-services/src/main/resources/db/migration/**'
+      - 'services/home-services/src/main/resources/ops/**'
+      - 'services/home-services/ops/check-runtime-grants.sql'
+      - 'services/beauty/src/main/resources/db/migration/**'
+      - 'services/beauty/src/main/resources/ops/**'
+      - 'services/feature-flags/src/main/resources/db/migration/**'
+      - 'services/feature-flags/src/main/resources/ops/**'
+      - 'services/platform/src/main/resources/db/migration/**'
+      - 'services/platform/src/main/resources/ops/**'
+permissions:
+  contents: read
+concurrency:
+  group: database-dr-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SCALE: ${{ inputs.scale || '1' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+      - name: Backup, restore and PITR drill
+        run: python3 infrastructure/database-dr/drill.py --scale "$SCALE" --report-dir "$RUNNER_TEMP/dr-report"
+      - name: Keep the timing report (counts and checksums only; no data, keys or dumps)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: database-dr-report
+          path: ${{ runner.temp }}/dr-report/report.json
+          if-no-files-found: ignore
+          retention-days: 30

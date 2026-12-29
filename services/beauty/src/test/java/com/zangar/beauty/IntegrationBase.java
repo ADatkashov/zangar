@@ -7,7 +7,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 /** Shared PostgreSQL container for integration tests. Imports the enabled-by-default flag stub (ADR-023). */
 @Import(TestFeatureFlags.class)
 abstract class IntegrationBase {
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
     static { POSTGRES.start(); }
 
     static void props(DynamicPropertyRegistry r) {
