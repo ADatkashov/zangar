@@ -39,7 +39,7 @@ class ProAccountPage extends StatelessWidget {
     final z = ZangarColors.of(context);
     final t = Theme.of(context).textTheme;
     return Container(
-      color: dark ? Theme.of(context).scaffoldBackgroundColor : ProPalette.cream,
+      color: dark ? Theme.of(context).scaffoldBackgroundColor : ProPalette.page,
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(

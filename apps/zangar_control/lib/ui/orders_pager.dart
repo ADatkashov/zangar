@@ -96,15 +96,17 @@ class OrdersPager extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
                               decoration: BoxDecoration(
                                 color: p == page ? controlViolet : null,
                                 border: Border.all(color: p == page ? controlViolet : z.outline),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Text(
-                                '${p + 1}',
-                                style: t.bodySmall?.copyWith(color: p == page ? Colors.white : null),
+                              // Centred without stretching: an alignment on the box would take the whole row.
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Text('${p + 1}', style: t.bodySmall?.copyWith(color: p == page ? Colors.white : null)),
                               ),
                             ),
                           ),

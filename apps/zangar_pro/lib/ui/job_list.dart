@@ -113,7 +113,7 @@ class JobSegmentChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? const Color(0xFF07784F) : z.card,
+        color: selected ? const Color(0xFF4C32BF) : z.card,
         shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : z.outline.withValues(alpha: 0.6))),
         child: InkWell(
           customBorder: const StadiumBorder(),

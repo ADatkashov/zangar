@@ -29,7 +29,7 @@ public class ControlFeatureFlagController {
     }
 
     @PutMapping("/api/v1/control/feature-flags/{key}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize("hasAuthority('ROLE_control') and @flagWriters.allows(authentication)")
     FlagView setEnabled(@PathVariable String key, @Valid @RequestBody FlagWrite body,
                         @AuthenticationPrincipal Jwt jwt) {
         return flags.setEnabled(key, body.enabled(), jwt.getSubject());

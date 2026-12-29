@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_control/shell/control_section.dart';
 
 void main() {
-  test('all 14 sections have unique keys and labels', () {
-    expect(ControlSection.values, hasLength(15));
-    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(15));
-    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(15));
+  test('all sections have unique keys and labels', () {
+    expect(ControlSection.values, hasLength(20));
+    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(20));
+    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(20));
   });
 
   test(
@@ -18,14 +18,15 @@ void main() {
               hasOrders: orders,
               hasCatalog: catalog,
               showAdmins: admins,
+              hasModeration: orders,
             );
             expect(
               ControlSection.primaryMobile.where(visible).map((s) => s.key),
               [
                 'tab-overview',
-                'tab-business',
                 if (orders) 'tab-orders',
-                'tab-disputes-support',
+                if (orders) 'tab-moderation',
+                if (catalog) 'tab-clients',
               ],
             );
             expect(visible(ControlSection.clients), catalog);

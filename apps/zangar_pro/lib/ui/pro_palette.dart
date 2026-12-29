@@ -1,43 +1,55 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Pro design-reference palette (owner JPEGs in design/home-services/pro). App-local on purpose:
-/// shared tokens and the other apps keep their themes.
+/// Pro colours of Design V2 (design/home-services/pro/v2): indigo accent on a cool ground, green kept for
+/// «online» and success. The values are those of the V2 tokens in `zangar_design` (`ZHomeColors`), repeated here
+/// because the widgets need them as constants. App-local: shared tokens and the other apps keep their themes.
 class ProPalette {
   const ProPalette._();
 
-  static const cream = Color(0xFFFBF6EF);
-  static const emerald = Color(0xFF047857);
-  static const emeraldBright = Color(0xFF0A8A5C);
-  static const tileLight = Color(0xFFE7F4EA);
-  static const tileDark = Color(0xFF173325);
-  static const navIndicatorLight = Color(0xFFD7F2E1);
-  static const navIndicatorDark = Color(0xFF14412E);
-  static const switchTrack = Color(0xFF41C95A);
-  static const badgeRed = Color(0xFFFF3B30);
+  static const page = Color(0xFFF8F7FC);
+  static const ink = Color(0xFF201C31);
+  static const muted = Color(0xFF625C72);
+  static const line = Color(0xFFE7E4EE);
 
-  /// Darker and lighter steps of the emerald ramp (header gradients, dark-theme accents).
-  static const emeraldDeep = Color(0xFF065F46);
-  static const emeraldMid = Color(0xFF059669);
-  static const emeraldMint = Color(0xFF34D399);
+  static const accent = Color(0xFF4C32BF);
+  static const accentBright = Color(0xFF5B40CF);
+  static const accentDeep = Color(0xFF34217F);
+  static const accentMid = Color(0xFF6244C9);
+  static const accentDark = Color(0xFFB9A9FF);
+  static const accentDarkOn = Color(0xFF171522);
+
+  static const soft = Color(0xFFEFEDF9);
+  static const softDark = Color(0xFF322947);
+
+  static const tileLight = soft;
+  static const tileDark = softDark;
+  static const navIndicatorLight = soft;
+  static const navIndicatorDark = softDark;
+  static const tileMint = soft;
+  static const tileSelected = Color(0xFFE6E2F7);
+  static const tileSoft = Color(0xFFE6E2F7);
+
+  /// «On the line», success and switches that are on.
+  static const onlineDeep = Color(0xFF115B46);
+  static const online = Color(0xFF167550);
+  static const onlineLight = Color(0xFF177A55);
+  static const switchTrack = Color(0xFF38A47F);
+
+  static const badgeRed = Color(0xFFD92D4A);
 
   /// Fill of the solid action buttons.
-  static const action = Color(0xFF028156);
+  static const action = accent;
 
   /// Selected day and accents of the schedule screens.
-  static const forest = Color(0xFF007048);
-
-  /// Light mint surfaces.
-  static const tileMint = Color(0xFFE3F6EB);
-  static const tileSelected = Color(0xFFDDF4E6);
-  static const tileSoft = Color(0xFFD9F2E4);
+  static const forest = accent;
 
   /// Rating stars and warnings.
   static const amber = Color(0xFFF59E0B);
 
-  static const dangerTintLight = Color(0xFFFDE6E4);
-  static const dangerTintDark = Color(0xFF3A1A20);
-  static const weekendRed = Color(0xFFD33B33);
-  static const alertRed = Color(0xFFD92D20);
+  static const dangerTintLight = Color(0xFFFDE9EE);
+  static const dangerTintDark = Color(0xFF4D293B);
+  static const weekendRed = Color(0xFFB64659);
+  static const alertRed = Color(0xFFB64659);
 
   static Color tile(bool dark) => dark ? tileDark : tileLight;
 }

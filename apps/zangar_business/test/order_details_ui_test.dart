@@ -142,6 +142,8 @@ void main() {
     await pump(t, api);
     await openCard(t, 'o1');
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('feedback-failed')), 200);
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('feedback-failed')), findsOneWidget);
     api.feedbackError = null;
     await t.ensureVisible(find.byKey(const Key('feedback-retry')));

@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
-import 'order_parts.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
 
-/// Ref 016 stepper derived from the audit events (times stay empty until the event exists).
+/// Statuses a visit goes through; `pending` and `confirmed` are both the new order.
+const _steps = ['pending', 'assigned', 'accepted', 'en_route', 'arrived', 'in_progress', 'completed'];
+
+/// The numbered vertical progress of Control Design V2, derived from the status and the audit events. A time appears
+/// only where the event exists. A cancelled or declined order has no current step.
 class OrderStepper extends StatelessWidget {
   const OrderStepper({super.key, required this.order, required this.events});
 
@@ -19,121 +22,68 @@ class OrderStepper extends StatelessWidget {
     final o = order;
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    DateTime? firstAt(Set<String> statuses) {
+    final current = o.status == 'confirmed' ? 0 : _steps.indexOf(o.status);
+    // A closed order keeps only what its events say happened.
+    DateTime? at(int i) {
+      if (i == 0) return o.createdAt;
       for (final e in events) {
-        if (statuses.contains(e.toStatus)) return e.at;
+        if (e.toStatus == _steps[i]) return e.at;
       }
       return null;
     }
 
-    final steps = <(String, DateTime?, bool)>[
-      (s['odCreated'], o.createdAt, true),
-      (
-        orderStatusLabel(s, 'assigned'),
-        firstAt({'assigned'}),
-        firstAt({
-              'assigned',
-              'accepted',
-              'en_route',
-              'arrived',
-              'in_progress',
-              'completed',
-            }) !=
-            null,
-      ),
-      (
-        orderStatusLabel(s, 'in_progress'),
-        firstAt({'accepted', 'en_route', 'arrived', 'in_progress'}),
-        firstAt({
-              'accepted',
-              'en_route',
-              'arrived',
-              'in_progress',
-              'completed',
-            }) !=
-            null,
-      ),
-      (
-        orderStatusLabel(s, 'completed'),
-        firstAt({'completed'}),
-        o.status == 'completed',
-      ),
-    ];
-    final currentIndex = o.status == 'completed'
-        ? 3
-        : const {
-            'accepted',
-            'en_route',
-            'arrived',
-            'in_progress',
-          }.contains(o.status)
-        ? 2
-        : const {'assigned'}.contains(o.status)
-        ? 1
-        : 0;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Column(
       children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          Expanded(
-            child: Column(
+        for (var i = 0; i < _steps.length; i++)
+          IntrinsicHeight(
+            key: Key('step-${_steps[i]}'),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < currentIndex || steps[i].$2 != null
-                        ? orderAccent
-                        : Colors.transparent,
-                    border: Border.all(
-                      color: i <= currentIndex ? orderAccent : z.outline,
-                      width: 2,
+                Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: i <= current || at(i) != null ? z.primary : z.primaryContainer,
+                      child: Text(
+                        '${i + 1}',
+                        textScaler: TextScaler.noScaling,
+                        style: t.bodySmall?.copyWith(
+                          color: i <= current || at(i) != null ? Theme.of(context).colorScheme.onPrimary : z.muted,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (i < _steps.length - 1) Expanded(child: Container(width: 2, color: z.outline)),
+                  ],
+                ),
+                const SizedBox(width: ZSpace.sm),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          i == 0 ? s['odCreated'] : orderStatusLabel(s, _steps[i]),
+                          style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          switch (at(i)) {
+                            final d? => '${two(d.day)}.${two(d.month)}, ${two(d.hour)}:${two(d.minute)}',
+                            null when i == current => s['odStepCurrent'],
+                            null => current < 0 || i < current ? '—' : s['odStepWaiting'],
+                          },
+                          style: t.bodySmall?.copyWith(color: z.muted),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Icon(
-                    i < currentIndex ||
-                            (i == currentIndex && steps[i].$2 != null)
-                        ? Icons.check
-                        : (i == currentIndex
-                              ? Icons.play_arrow
-                              : Icons.circle_outlined),
-                    size: 16,
-                    color: Colors.white,
-                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  steps[i].$1,
-                  textAlign: TextAlign.center,
-                  style: t.bodySmall?.copyWith(
-                    fontWeight: i == currentIndex
-                        ? FontWeight.w700
-                        : FontWeight.normal,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (steps[i].$2 != null)
-                  Text(
-                    '${steps[i].$2!.day.toString().padLeft(2, '0')}.${steps[i].$2!.month.toString().padLeft(2, '0')}, ${steps[i].$2!.hour.toString().padLeft(2, '0')}:${steps[i].$2!.minute.toString().padLeft(2, '0')}',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodySmall?.copyWith(color: z.muted),
-                  ),
               ],
             ),
           ),
-          if (i < steps.length - 1)
-            Expanded(
-              child: Container(
-                height: 2,
-                margin: const EdgeInsets.only(top: 14),
-                color: i < currentIndex ? orderAccent : z.outline,
-              ),
-            ),
-        ],
       ],
     );
   }

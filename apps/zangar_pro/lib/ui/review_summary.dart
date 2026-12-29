@@ -6,6 +6,7 @@ import 'plural.dart';
 import 'pro_chrome.dart';
 import 'review_card.dart';
 import 'strings.dart';
+import 'v2.dart';
 
 /// «4,9»: the server average as the mocks print it.
 String averageText(double value) =>
@@ -27,7 +28,6 @@ class ReviewSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
     final average = averageText(me.ratingAvg!);
     final figures = IntrinsicHeight(
       child: Row(
@@ -42,7 +42,7 @@ class ReviewSummaryCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(average, style: _figure(z)),
+                    Text(average, style: _figure()),
                     const SizedBox(width: 4),
                     const Icon(Icons.star, size: 24, color: reviewStarColor),
                   ],
@@ -51,21 +51,22 @@ class ReviewSummaryCard extends StatelessWidget {
               ),
             ),
           ),
-          VerticalDivider(width: 6, color: z.outline),
+          const VerticalDivider(width: 6, color: Colors.white24),
           Expanded(
             flex: 3,
             child: _cell(
               context,
-              Text('${me.publishedReviews}', style: _figure(z)),
+              Text('${me.publishedReviews}', style: _figure()),
               s.plural('reviewsLower', me.publishedReviews),
             ),
           ),
         ],
       ),
     );
-    return ZCard(
+    // Design V2: the reviews page is headed by the violet rating hero.
+    return V2Hero(
       key: const Key('rating-summary'),
-      padding: const EdgeInsets.fromLTRB(6, 12, 8, 12),
+      colors: const [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
       child: LayoutBuilder(
         builder: (context, box) {
           final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -91,16 +92,15 @@ class ReviewSummaryCard extends StatelessWidget {
     );
   }
 
-  TextStyle _figure(ZangarColors z) => TextStyle(
+  TextStyle _figure() => const TextStyle(
     fontFamily: 'Manrope',
     fontSize: 26,
     fontWeight: FontWeight.w800,
-    color: z.ink,
+    color: Colors.white,
     height: 1.1,
   );
 
   Widget _cell(BuildContext context, Widget value, String caption) {
-    final z = ZangarColors.of(context);
     return MergeSemantics(
       child: Column(
         children: [
@@ -112,7 +112,7 @@ class ReviewSummaryCard extends StatelessWidget {
               caption,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontSize: 11.5,
-                color: z.muted,
+                color: Colors.white.withValues(alpha: .8),
               ),
             ),
           ),
@@ -123,11 +123,9 @@ class ReviewSummaryCard extends StatelessWidget {
 
   Widget _ratingLink(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = dark ? z.ink : z.primary;
+    const color = Colors.white;
     return Material(
-      color: ProPalette.tile(dark),
+      color: Colors.white.withValues(alpha: .16),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         key: const Key('my-rating'),
@@ -147,7 +145,7 @@ class ReviewSummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: z.ink,
+                    color: color,
                   ),
                 ),
               ),

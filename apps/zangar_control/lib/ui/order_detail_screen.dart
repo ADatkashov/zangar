@@ -18,7 +18,7 @@ import 'order_estimate_tab.dart';
 import 'order_master_location.dart';
 import 'order_overview_tab.dart';
 import 'order_payment_tab.dart';
-import 'order_presentation.dart';
+import 'order_summary_card.dart';
 import 'strings.dart';
 import 'wired/derive.dart';
 
@@ -242,7 +242,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OrderSummaryStrip(order: o),
+          OrderSummaryCard(
+            order: o,
+            extras: _extras,
+            onChat: _actions == null ? null : () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'messages')),
+          ),
           if (_actions != null)
             OrderActionsBar(
               orderId: o.id,
@@ -310,71 +314,4 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           : OrderMasterLocation(key: ValueKey('master-$_manual'), orderId: o.id, api: _master),
     ),
   };
-}
-
-/// Order number, creation time, status, sum and company at the top of the details.
-class OrderSummaryStrip extends StatelessWidget {
-  const OrderSummaryStrip({super.key, required this.order});
-
-  final ControlOrder order;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final o = order;
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-      child: ZCard(
-        key: const Key('detail-summary'),
-        child: Wrap(
-          spacing: ZSpace.lg,
-          runSpacing: ZSpace.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  // The AppBar already carries "Заказ <number>"; the strip leads with the service.
-                  o.serviceTitle,
-                  key: const Key('detail-summary-title'),
-                  style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  '${s['odCreated']}: ${orderTimestamp(s, o.createdAt)}',
-                  style: t.bodySmall?.copyWith(color: z.muted),
-                ),
-              ],
-            ),
-            ZStatusBadge(
-              kind: orderStatusKind(o.status),
-              label: orderStatusLabel(s, o.status),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s['odSum'], style: t.bodySmall?.copyWith(color: z.muted)),
-                Text(
-                  orderPrice(s, o),
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s['odCompany'],
-                  style: t.bodySmall?.copyWith(color: z.muted),
-                ),
-                Text(o.partnerName, style: t.bodyMedium),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

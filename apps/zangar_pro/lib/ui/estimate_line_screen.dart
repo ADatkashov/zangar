@@ -92,7 +92,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
             size: 48,
             circle: true,
             iconSize: 30,
-            color: dark ? ProKit.mintDark : const Color(0xFFD5EFDF),
+            color: dark ? ProKit.mintDark : const Color(0xFFE6E2F7),
           ),
           const SizedBox(width: 16),
           Expanded(

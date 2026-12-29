@@ -1,5 +1,9 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.domain.SlotQuery;
+import com.zangar.beauty.appointment.domain.WorkingWindow;
+import java.util.HashMap;
+import java.util.Map;
 import com.zangar.beauty.appointment.domain.BookingPolicy;
 import com.zangar.beauty.appointment.domain.Interval;
 import com.zangar.beauty.appointment.domain.Occupancy;
@@ -35,8 +39,10 @@ public class SlotsService {
     private final SlotRepository repository;
     private final OccupancyRepository occupancies;
     private final Clock clock;
+    private final BookingSettings settings;
 
-    public SlotsService(SlotRepository repository, OccupancyRepository occupancies, Clock clock) {
+    public SlotsService(SlotRepository repository, OccupancyRepository occupancies, Clock clock, BookingSettings settings) {
+        this.settings = settings;
         this.repository = repository;
         this.occupancies = occupancies;
         this.clock = clock;
@@ -68,39 +74,89 @@ public class SlotsService {
                 .orElse(List.of());
     }
 
+    /** Time zone of a booked visit that may still be moved. */
+    public ZoneId rescheduleZone(UUID partnerId, List<UUID> serviceIds) {
+        return repository.rescheduleZone(partnerId, serviceIds).map(ZoneId::of)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
+    }
+
+    /** Slots of one day for a consumer: nothing closer than the minimum lead time is offered. */
     @Transactional(readOnly = true)
-    public List<SlotView> slots(List<UUID> serviceIds, UUID specialistId, LocalDate date) {
+    public List<SlotView> slots(List<UUID> serviceIds, UUID specialistId, LocalDate date, boolean consumerLead) {
         Visit visit = loadVisit(serviceIds);
         if (specialistId != null) requireSpecialist(visit.partnerId(), specialistId);
-        if (!BookingPolicy.withinBookingWindow(date, LocalDate.now(clock.withZone(visit.zone())))) {
+        return day(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), specialistId, null), date,
+                consumerLead ? settings.minLead() : Duration.ZERO);
+    }
+
+    /** Slots of one day; the excluded appointment does not occupy anything. */
+    @Transactional(readOnly = true)
+    public List<SlotView> day(SlotQuery query, LocalDate date, Duration lead) {
+        if (!BookingPolicy.withinBookingWindow(date, LocalDate.now(clock.withZone(query.zone())))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The date is outside the booking window");
         }
-        List<Instant> starts = grid(visit.partnerId(), visit.occupiedMinutes(), visit.zone(), date);
+        List<Instant> starts = grid(query.partnerId(), query.occupiedMinutes(), query.zone(), date);
         if (starts.isEmpty()) return List.of();
-        Instant now = clock.instant();
-        Occupancy occupancy = occupancy(visit.partnerId(),
-                interval(starts.getFirst(), visit.occupiedMinutes()).start(),
-                interval(starts.getLast(), visit.occupiedMinutes()).end(), null);
+        Instant earliest = clock.instant().plus(lead);
+        Occupancy occupancy = occupancy(query.partnerId(),
+                interval(starts.getFirst(), query.occupiedMinutes()).start(),
+                interval(starts.getLast(), query.occupiedMinutes()).end(), query.excludeAppointmentId());
         List<SlotView> out = new ArrayList<>();
         for (Instant start : starts) {
-            boolean available = start.isAfter(now)
-                    && occupancy.canTake(interval(start, visit.occupiedMinutes()), specialistId);
+            boolean available = start.isAfter(earliest)
+                    && occupancy.canTake(interval(start, query.occupiedMinutes()), query.specialistId());
             out.add(new SlotView(start.atOffset(ZoneOffset.UTC), available));
         }
         return out;
     }
 
+    /**
+     * The earliest bookable start within the booking window for "any master" (key null) and for each listed
+     * master, computed from one occupancy read.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, Instant> nextFree(UUID partnerId, ZoneId zone, int occupiedMinutes, List<UUID> specialistIds,
+                                       boolean includeAny) {
+        Map<Integer, WorkingWindow> week = repository.weeks(List.of(partnerId)).getOrDefault(partnerId, Map.of());
+        Map<UUID, Instant> found = new HashMap<>();
+        List<UUID> open = new ArrayList<>(specialistIds);
+        if (includeAny) open.add(null);
+        if (week.isEmpty() || open.isEmpty()) return found;
+        Instant earliest = clock.instant().plus(settings.minLead());
+        LocalDate today = LocalDate.now(clock.withZone(zone));
+        LocalDate last = BookingPolicy.lastBookableDay(today);
+        Occupancy occupancy = occupancy(partnerId, today.atStartOfDay(zone).toInstant(),
+                last.plusDays(1).atStartOfDay(zone).toInstant(), null);
+        for (LocalDate date = today; !date.isAfter(last) && !open.isEmpty(); date = date.plusDays(1)) {
+            WorkingWindow window = week.get(date.getDayOfWeek().getValue());
+            if (window == null) continue;
+            for (Instant start : BookingPolicy.grid(occupiedMinutes, zone, date, window)) {
+                if (!start.isAfter(earliest)) continue;
+                Interval interval = interval(start, occupiedMinutes);
+                open.removeIf(master -> {
+                    if (!occupancy.canTake(interval, master)) return false;
+                    found.put(master, start);
+                    return true;
+                });
+                if (open.isEmpty()) break;
+            }
+        }
+        return found;
+    }
+
     /** The slot must be offered by the salon and still have room; call under the salon lock. */
-    public void validateSlot(UUID partnerId, ZoneId zone, int occupiedMinutes, UUID specialistId, Instant start,
-                             UUID excludeAppointmentId) {
+    public void validateSlot(SlotQuery query, Instant start, Duration lead) {
+        ZoneId zone = query.zone();
         LocalDate day = start.atZone(zone).toLocalDate();
-        if (!start.isAfter(clock.instant()) || !BookingPolicy.withinBookingWindow(day, LocalDate.now(clock.withZone(zone)))
-                || !grid(partnerId, occupiedMinutes, zone, day).contains(start)) {
+        if (!start.isAfter(clock.instant().plus(lead))
+                || !BookingPolicy.withinBookingWindow(day, LocalDate.now(clock.withZone(zone)))
+                || !grid(query.partnerId(), query.occupiedMinutes(), zone, day).contains(start)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_slot", "The slot is not offered by this service");
         }
-        if (specialistId != null) requireSpecialist(partnerId, specialistId);
-        Interval interval = interval(start, occupiedMinutes);
-        if (!occupancy(partnerId, interval.start(), interval.end(), excludeAppointmentId).canTake(interval, specialistId)) {
+        if (query.specialistId() != null) requireSpecialist(query.partnerId(), query.specialistId());
+        Interval interval = interval(start, query.occupiedMinutes());
+        if (!occupancy(query.partnerId(), interval.start(), interval.end(), query.excludeAppointmentId())
+                .canTake(interval, query.specialistId())) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
     }

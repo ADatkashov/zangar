@@ -15,7 +15,7 @@ class SplashScreen extends StatelessWidget {
     final light = Theme.of(context).brightness == Brightness.light;
     return Scaffold(
       key: const Key('splash'),
-      backgroundColor: light ? const Color(0xFFFBF6F0) : null,
+      backgroundColor: light ? const Color(0xFFF8F7FC) : null,
       body: LayoutBuilder(
         builder: (context, c) {
           final w = c.maxWidth.clamp(0, 520).toDouble();
@@ -45,7 +45,7 @@ class SplashScreen extends StatelessWidget {
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: ProPalette.emeraldBright.withValues(alpha: 0.6),
+                      color: ProPalette.accentBright.withValues(alpha: 0.6),
                       semanticsLabel: 'ZANGAR PRO',
                     ),
                   ),

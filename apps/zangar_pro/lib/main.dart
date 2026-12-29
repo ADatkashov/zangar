@@ -11,6 +11,8 @@ import 'app.dart';
 import 'auth/keystore_store.dart';
 import 'auth/pro_auth.dart';
 import 'auth/web_auth_browser.dart';
+import 'beauty/push.dart';
+import 'beauty/workspaces.dart';
 import 'config.dart';
 import 'jobs/chat_services.dart';
 import 'jobs/location_api.dart';
@@ -28,6 +30,14 @@ Future<void> main() async {
   final settings = AppSettings(store: store);
   session.language = () => appLanguage(settings.locale?.languageCode);
   await settings.load(); // local keystore read only
+  final beauty = AppConfig.beautyUrl.isEmpty
+      ? null
+      : BeautyWorkspace.http(
+          beautyUrl: AppConfig.beautyUrl,
+          homeServicesUrl: AppConfig.homeServicesUrl,
+          send: diag.instrument(session.send),
+          store: store,
+        );
   // Push is optional: without a google-services.json in the build it stays off and the app keeps its 45 s polling.
   late final PushService push;
   late final LocationSharing sharing;
@@ -42,7 +52,14 @@ Future<void> main() async {
     app: PushApp.pro,
     enabled: true,
     transport: FirebaseTransport(onFirebaseReady: diag.restore),
-    api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
+    api: beauty == null
+        ? PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send))
+        : ProPushApi(
+            baseUrl: AppConfig.homeServicesUrl,
+            send: diag.instrument(session.send),
+            beauty: beauty.pushApi,
+            hasBeauty: () => beauty.isSpecialist,
+          ),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
@@ -61,7 +78,7 @@ Future<void> main() async {
   await lock.start();
   final chat = proChatServices(serviceUrl: AppConfig.homeServicesUrl, session: session, store: store);
   runApp(
-    ProApp(chat: chat, lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
+    ProApp(beauty: beauty, chat: chat, lock: lock, auth: auth, api: api, settings: settings, push: push, realtime: realtime, sharing: sharing),
   );
   await lock.whenUnlocked();
   await diag.measure(obs.Operation.auth, () => auth.bootstrap());

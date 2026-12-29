@@ -1,5 +1,7 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
 import com.zangar.beauty.appointment.domain.ServiceContext;
 import com.zangar.beauty.appointment.domain.SpecialistCandidate;
 import com.zangar.beauty.appointment.domain.WorkingWindow;
@@ -65,6 +67,35 @@ public class SlotRepository {
                 .param("weekday", weekday)
                 .query((rs, i) -> new WorkingWindow(rs.getTime("start_time").toLocalTime(), rs.getTime("end_time").toLocalTime()))
                 .optional();
+    }
+
+    /**
+     * Time zone for moving an existing visit: the salon and every booked service must not be withdrawn by
+     * moderation. A service the salon merely stopped offering does not block the move.
+     */
+    public Optional<String> rescheduleZone(UUID partnerId, List<UUID> serviceIds) {
+        return jdbc.sql("""
+                        SELECT p.timezone FROM partner p
+                        WHERE p.id = :partner AND p.active AND p.suspended_at IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM service_offer o WHERE o.id IN (:services) AND o.suspended_at IS NOT NULL)
+                        """)
+                .param("partner", partnerId)
+                .param("services", serviceIds)
+                .query(String.class)
+                .optional();
+    }
+
+    /** Live visits of one consumer that have not ended yet. */
+    public int liveBookings(String consumer, Instant now) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM appointment_request
+                        WHERE consumer_subject = :consumer
+                          AND status IN ('pending','confirmed','assigned','accepted','in_progress') AND slot_end > :now
+                        """)
+                .param("consumer", consumer)
+                .param("now", now.atOffset(ZoneOffset.UTC))
+                .query(Integer.class)
+                .single();
     }
 
     /** Weekly working windows by ISO weekday of several salons. */

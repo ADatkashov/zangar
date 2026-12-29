@@ -4,12 +4,16 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'media/beauty_media.dart';
+import 'reviews_screen.dart';
 import 'specialist_screen.dart';
 import 'text_prompt.dart';
 
 class TeamTab extends StatefulWidget {
-  const TeamTab({super.key, required this.api});
+  const TeamTab({super.key, required this.api, this.media = const BeautyMedia(), this.actions});
   final BeautyApi api;
+  final BeautyMedia media;
+  final List<Widget>? actions;
 
   @override
   State<TeamTab> createState() => _TeamTabState();
@@ -20,7 +24,7 @@ class _TeamTabState extends State<TeamTab> {
   int _revision = 0;
 
   Future<void> _open(Specialist m) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SpecialistScreen(api: widget.api, id: m.id)));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SpecialistScreen(api: widget.api, id: m.id, media: widget.media)));
     if (mounted) setState(() => _revision++);
   }
 
@@ -38,29 +42,34 @@ class _TeamTabState extends State<TeamTab> {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['navTeam'],
-      pills: BeautyPills(
+      actions: widget.actions,
+      pills: BizPills(
         labels: [s['fAll'], s['fAvailable'], s['fInvited']],
         selected: _filter,
         onSelected: (i) => setState(() => _filter = i),
       ),
-      bottom: FilledButton.icon(key: const Key('add-master'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addMaster'])),
-      body: BeautyLoad<List<Specialist>>(
+      body: BeautyLoad<(List<Specialist>, ReviewSummaries)>(
         key: ValueKey(_revision),
-        load: widget.api.specialists,
-        builder: (context, all, _) {
+        load: () async => (await widget.api.specialists(), await ReviewSummaries.load(widget.api)),
+        builder: (context, data, _) {
+          final (all, ratings) = data;
           final team = all
               .where((m) => switch (_filter) { 1 => m.active && m.available, 2 => m.invited, _ => true })
               .toList();
-          if (team.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noTeam']))]);
+          final add = FilledButton.icon(
+              key: const Key('add-master'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addMaster']));
+          if (team.isEmpty) return BeautyList(children: [add, SizedBox(height: 300, child: ZEmptyState(title: s['noTeam']))]);
           return BeautyList(children: [
-            BeautyRows(children: [
+            add,
+            BizRows(children: [
               for (final m in team)
-                BeautyRow(
+                BizRow(
                   key: Key('specialist-${m.id}'),
                   initial: m.name.characters.first,
+                  imageUrl: m.photoUrl,
                   title: m.name,
-                  subtitle: s[m.linked ? 'linked' : 'notLinked'],
-                  trailing: BeautyChip(s[specialistStatus(m).$1], statusColors(context, specialistStatus(m).$2)),
+                  subtitle: [s[m.linked ? 'linked' : 'notLinked'], ?ratings.label(m.id)].join(' · '),
+                  trailing: BizChip(s[specialistStatus(m).$1], statusColors(context, specialistStatus(m).$2)),
                   onTap: () => _open(m),
                 ),
             ]),
