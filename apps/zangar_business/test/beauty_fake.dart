@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:zangar_business/beauty/beauty_api.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 /// The Beauty service as the app sees it: canned JSON per path, and a log of what was sent.

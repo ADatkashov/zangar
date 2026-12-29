@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/ref_card.dart';
-import 'appointment.dart';
-import 'beauty_api.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_row.dart';
 import 'hours_screen.dart';
-import 'salon.dart';
 import 'services_screen.dart';
 
 class BeautyHomeTab extends StatelessWidget {

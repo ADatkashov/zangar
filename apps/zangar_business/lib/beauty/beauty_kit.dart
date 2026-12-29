@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/ref_card.dart';
 import '../ui/biz_chrome.dart';
 import '../ui/price_format.dart';
-import 'beauty_api.dart';
 import 'beauty_strings.dart';
 
 /// Violet reference header over a body; [pills] sit inside the header, [bottom] is a pinned action area.

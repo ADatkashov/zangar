@@ -6,7 +6,7 @@ Approved strategy baseline: MASTER_STRATEGY.md. Current execution checkpoint: NE
 4. Food and Commerce: Food, Shopping, Groceries, Flowers & Gifts.
 5. Entertainment: Events, Leisure.
 6. Education and Health.
-For each product: design, implementation, unit/integration/contract tests, E2E, DEV deployment, real-device acceptance, readiness review, backend-controlled activation. Commercial launch order is separate and evidence-driven. Validate partner supply and demand early. No dates or launch commitments implied.
+For each product: design, implementation, unit/integration/contract tests, E2E, DEV deployment, real-device acceptance, readiness review, backend-controlled activation. Commercial launch order is separate and evidence-driven, except the first Production release: Home Services and Beauty launch together, both P0 (owner decision 2026-12-29, MASTER_STRATEGY.md). Validate partner supply and demand early. No dates or launch commitments implied.
 
 Payment milestone for every vertical — verify ADR 013 before PSP activation.
 

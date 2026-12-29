@@ -1,0 +1,7 @@
+/// Models and transport of the ZANGAR Beauty service, shared by the four apps.
+library;
+
+export 'src/appointment.dart';
+export 'src/core.dart';
+export 'src/partner_api.dart';
+export 'src/salon.dart';

@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'appointment.dart';
-import 'beauty_api.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
-import 'salon.dart';
 
 /// Picks an active, available specialist. The server has no free-at-this-time list; it refuses a busy one.
 Future<String?> showMasterSheet(BuildContext context, BeautyApi api, Appointment visit) => showModalBottomSheet<String>(

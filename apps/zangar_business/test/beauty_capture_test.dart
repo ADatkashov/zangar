@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_business/beauty/beauty_shell.dart';
 import 'package:zangar_business/beauty/booking_screen.dart';
-import 'package:zangar_business/beauty/salon.dart';
 import 'package:zangar_business/beauty/hours_screen.dart';
 import 'package:zangar_business/beauty/reviews_screen.dart';
 import 'package:zangar_business/beauty/salon_screen.dart';

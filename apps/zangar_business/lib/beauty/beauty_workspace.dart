@@ -1,9 +1,9 @@
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_identity/zangar_identity.dart' show SecureStore;
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../orders/orders_api.dart' show AuthorizedSend;
-import 'beauty_api.dart';
 
 /// Everything the app needs to offer the Beauty workspace; null in builds without `ZANGAR_BEAUTY_URL`.
 class BeautyWorkspace {
