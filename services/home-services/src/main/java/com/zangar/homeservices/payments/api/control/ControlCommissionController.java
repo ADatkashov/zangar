@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 class ControlCommissionController {
+    private static final String FINANCE_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'FINANCE_READ')";
+    private static final String FINANCE_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'FINANCE_WRITE')";
+
     private final ControlCommissionRules rules;
     private final FinanceReport reports;
 
@@ -30,13 +33,13 @@ class ControlCommissionController {
     }
 
     @GetMapping("/control/payments/totals")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     FinanceStatement.Totals totals() {
         return reports.totals();
     }
 
     @GetMapping("/control/payments/report")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     FinanceStatement.View report(@RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to,
                                  @RequestParam(required=false) UUID partnerId, @RequestParam(required=false) String city,
                                  @RequestParam(required=false) UUID categoryId, @RequestParam(required=false) String status) {
@@ -44,13 +47,13 @@ class ControlCommissionController {
     }
 
     @GetMapping("/control/payments/rules")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_READ)
     List<CommissionRule.Revision> rules() {
         return rules.history();
     }
 
     @PostMapping("/control/payments/rules")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(FINANCE_WRITE)
     CommissionRule.Revision append(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CommissionRule.Input input) {
         return rules.append(input, jwt);
     }

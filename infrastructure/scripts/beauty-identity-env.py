@@ -4,11 +4,12 @@
 Sources (nothing comes from Git or GitHub inputs):
   * Identity admin user/password and admin edge secret: env vars of the Render service zangar-identity-dev;
   * KC_ROLE_CLIENT_SECRET and KC_PRO_ROLE_ID: read from Keycloak's admin API (realm zangar-dev);
-  * ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS: the env var of the same name on zangar-dev-home-services, copied as is.
+  * ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS: the env var of the same name on zangar-dev-home-services, copied as is, or
+    (dev-test-operator) the subject of the synthetic DEV Control test account, looked up in Keycloak.
 Every value is masked for the runner and never printed or written to a file. Everything is read and verified before the first write;
 only zangar-dev-beauty is written and redeployed (its current live image, by digest).
 
-Env: RENDER_API_KEY, BOOTSTRAP_MODE = copy-from-home-services (default) | skip, GITHUB_ENV (receives PUBLIC_URL)."""
+Env: RENDER_API_KEY, BOOTSTRAP_MODE = copy-from-home-services (default) | dev-test-operator | skip, GITHUB_ENV (receives PUBLIC_URL)."""
 import importlib.util
 import json
 import os
@@ -27,6 +28,8 @@ HOME_SERVICES = "zangar-dev-home-services"
 IDENTITY = "zangar-identity-dev"
 IMAGE = "ghcr.io/adatkashov/zangar-beauty"
 BOOTSTRAP = "ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS"
+# The synthetic DEV Control account of services/home-services/ops/dev_device_fixtures.py (a test keeps them equal).
+TEST_OPERATOR, TEST_OPERATOR_PHONE = "zangar-demo-control", "+77019990004"
 API = "https://api.render.com/v1"
 
 
@@ -119,6 +122,14 @@ class Keycloak:
     def pro_role_id(self):
         return self.admin.get("/admin/realms/%s/roles/pro" % REALM).get("id", "")
 
+    def test_operator_subject(self):
+        """Subject of the DEV Control test account; empty unless it exists, is enabled and carries the fixture phone."""
+        query = urllib.parse.urlencode({"username": TEST_OPERATOR, "exact": "true"})
+        found = self.admin.get("/admin/realms/%s/users?%s" % (REALM, query))
+        account = found[0] if len(found) == 1 else {}
+        phone = account.get("attributes", {}).get("phone_number")
+        return account.get("id", "") if account.get("enabled") and phone == [TEST_OPERATOR_PHONE] else ""
+
     def verify_client(self, secret):
         """The same client_credentials call Beauty makes (realm token endpoint). Only the status is reported."""
         form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": ROLE_CLIENT, "client_secret": secret}).encode()
@@ -151,7 +162,7 @@ def live_image(render, sid):
 
 
 def run(render, keycloak_factory, bootstrap_mode, sleep=time.sleep):
-    if bootstrap_mode not in ("copy-from-home-services", "skip"):
+    if bootstrap_mode not in ("copy-from-home-services", "dev-test-operator", "skip"):
         fail("unknown bootstrap mode")
     services = {name: render.service(name) for name in (BEAUTY, IDENTITY, HOME_SERVICES)}
     for name, svc in services.items():
@@ -184,6 +195,8 @@ def run(render, keycloak_factory, bootstrap_mode, sleep=time.sleep):
     role_id = require(kc.pro_role_id(), "id of realm role pro")
     kc.verify_client(secret)
     print("client_credentials check for %s OK" % ROLE_CLIENT)
+    if bootstrap_mode == "dev-test-operator":
+        wanted[BOOTSTRAP] = require(kc.test_operator_subject(), "DEV Control test account")
 
     wanted.update(KC_BASE_URL=identity_url, KC_REALM=REALM, KC_ROLE_CLIENT_ID=ROLE_CLIENT,
                   KC_ROLE_CLIENT_SECRET=secret, KC_PRO_ROLE_ID=role_id, KC_EDGE_SECRET=edge)

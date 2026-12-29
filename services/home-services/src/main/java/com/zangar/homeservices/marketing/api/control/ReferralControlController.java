@@ -28,6 +28,9 @@ import com.zangar.homeservices.marketing.application.control.ReferralAdminServic
 /** Control referral program configuration, review, revocation and reconciliation. */
 @RestController
 class ReferralControlController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record ProgramBody(@Min(0) long referrerRewardTenge, @Min(0) long refereeRewardTenge, @Min(0) long minOrderTenge,
                        @Min(1) @Max(1000) int maxRewardedPerReferrer, @Min(1) @Max(365) int rewardValidDays) {}
 
@@ -44,32 +47,32 @@ class ReferralControlController {
     }
 
     @GetMapping("/api/v1/control/marketing/referral/program")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Program program() {
         return referrals.program();
     }
 
     @PutMapping("/api/v1/control/marketing/referral/program")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Program updateProgram(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody ProgramBody b) {
         return admin.updateProgram(actor, new ProgramInput(b.referrerRewardTenge(),
                 b.refereeRewardTenge(), b.minOrderTenge(), b.maxRewardedPerReferrer(), b.rewardValidDays()));
     }
 
     @GetMapping("/api/v1/control/marketing/referrals")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ReferralView> list(@RequestParam(required = false) String status) {
         return referrals.list(status);
     }
 
     @PostMapping("/api/v1/control/marketing/referrals/qualify")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Map<String, String> qualify(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody QualifyBody b) {
         return Map.of("result", admin.qualify(actor, b.orderId()));
     }
 
     @PostMapping("/api/v1/control/marketing/referrals/{id}/revoke")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ReferralView revoke(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody RevokeBody b) {
         return admin.revoke(actor, id, b.reason());
     }

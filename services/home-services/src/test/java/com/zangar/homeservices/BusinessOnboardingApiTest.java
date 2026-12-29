@@ -73,7 +73,8 @@ class BusinessOnboardingApiTest extends IntegrationBase {
         String second = token("zangar-business", List.of("consumer"), "zangar-api");
         String wrongClient = token("zangar-client", List.of("consumer"), "zangar-api");
         String badAudience = token("zangar-control", List.of("control"), "zangar-api");
-        String control = token("zangar-control", List.of("control"), "zangar-api", "zangar-control-api");
+        // The reviewer is the bootstrap operator: deciding applications needs PARTNERS_MANAGE (ADR-016).
+        String control = token("ctl", "zangar-control", List.of("control"), "zangar-api", "zangar-control-api");
 
         mvc.perform(get(APP)).andExpect(status().isUnauthorized());
         mvc.perform(get(APP).header("Authorization", wrongClient)).andExpect(status().isForbidden());
@@ -184,8 +185,12 @@ class BusinessOnboardingApiTest extends IntegrationBase {
     }
 
     private String token(String client, List<String> roles, String... audiences) {
+        return token(UUID.randomUUID().toString(), client, roles, audiences);
+    }
+
+    private String token(String subject, String client, List<String> roles, String... audiences) {
         String value = UUID.randomUUID().toString();
-        Jwt token = Jwt.withTokenValue(value).header("alg", "RS256").subject(UUID.randomUUID().toString())
+        Jwt token = Jwt.withTokenValue(value).header("alg", "RS256").subject(subject)
                 .audience(List.of(audiences)).claim("azp", client).claim("roles", roles)
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
         when(jwtDecoder.decode(value)).thenReturn(token);

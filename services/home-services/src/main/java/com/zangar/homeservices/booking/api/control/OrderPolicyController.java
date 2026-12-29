@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/settings/orders")
 class OrderPolicyController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record PolicyBody(@NotNull @Min(15) @Max(240) Integer decisionWindowMinutes,
                       @NotNull @Min(0) @Max(2880) Integer minLeadMinutes,
                       @NotNull @Min(0) Integer version) {}
@@ -30,7 +32,7 @@ class OrderPolicyController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Policy get() {
         return policy.policy();
     }

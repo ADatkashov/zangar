@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlCatalogMediaController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+
     private final ControlCatalogMediaService service;
 
     ControlCatalogMediaController(ControlCatalogMediaService service) {
@@ -22,26 +24,26 @@ class ControlCatalogMediaController {
     }
 
     @PostMapping("/control/banners/{id}/image")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ImageUpload bannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         return service.bannerUpload(id, spec);
     }
 
     @PostMapping("/control/banners/{id}/image/confirm")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> confirmBannerImage(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmBanner(actor, id, spec);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/control/categories/{id}/image")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ImageUpload categoryImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         return service.categoryUpload(id, spec);
     }
 
     @PostMapping("/control/categories/{id}/image/confirm")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> confirmCategoryImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmCategory(id, spec);
         return ResponseEntity.noContent().build();
@@ -49,7 +51,7 @@ class ControlCatalogMediaController {
 
     /** Control curates which services lead the Home "popular" list. Idempotent. */
     @PutMapping("/control/services/{id}/featured")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> setFeatured(@PathVariable UUID id, @Valid @RequestBody Featured body) {
         service.setFeatured(id, body.featured());
         return ResponseEntity.noContent().build();
@@ -57,7 +59,7 @@ class ControlCatalogMediaController {
 
     /** Only Control can mark a specialist's profile as verified. Idempotent. */
     @PutMapping("/control/specialists/{id}/verification")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> verify(@PathVariable UUID id, @Valid @RequestBody Verification body) {
         service.verify(id, body.verified());
         return ResponseEntity.noContent().build();
@@ -69,7 +71,7 @@ class ControlCatalogMediaController {
      * from the company's own deactivation (active=false).
      */
     @PutMapping("/control/specialists/{id}/restriction")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> restrict(@PathVariable UUID id, @Valid @RequestBody Restriction body) {
         service.restrict(id, body.restricted());
         return ResponseEntity.noContent().build();

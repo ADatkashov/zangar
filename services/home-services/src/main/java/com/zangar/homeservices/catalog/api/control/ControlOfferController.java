@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlOfferController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
 
     private final ControlOfferService service;
@@ -26,21 +28,21 @@ class ControlOfferController {
     }
 
     @GetMapping("/control/categories")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<CategoryView> controlCategories() { return service.controlCategories(); }
 
     @PostMapping("/control/categories")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(body));
     }
 
     @PutMapping("/control/categories/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(id, body); }
 
     @GetMapping("/control/services")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlServiceView> controlServices() { return service.controlServices(); }
 
     @PostMapping("/control/services/{id}/activate")

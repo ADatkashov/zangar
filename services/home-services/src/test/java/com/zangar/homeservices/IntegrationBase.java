@@ -17,8 +17,22 @@ abstract class IntegrationBase {
     static String dbUser() { return POSTGRES != null ? POSTGRES.getUsername() : System.getenv("ZANGAR_TEST_DB_USER"); }
     static String dbPassword() { return POSTGRES != null ? POSTGRES.getPassword() : System.getenv("ZANGAR_TEST_DB_PASSWORD"); }
 
+    /** A new empty database on the same server, for a test whose writes must not leak into the other tests. */
+    static String isolatedDatabase(String prefix) {
+        String name = prefix + "_" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try (var connection = java.sql.DriverManager.getConnection(dbUrl(), dbUser(), dbPassword());
+             var statement = connection.createStatement()) {
+            statement.execute("CREATE DATABASE " + name);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException("Cannot create the test database", e);
+        }
+        return dbUrl().replaceFirst("(//[^/]+/)[^?]+", "$1" + name);
+    }
+
     static void props(DynamicPropertyRegistry r) {
         r.add("DB_URL", IntegrationBase::dbUrl);
+        // BookingApiTest.control() signs in as "ctl": the operator every flow test uses, with every permission (ADR-016).
+        r.add("zangar.control.bootstrap-super-admins", () -> "ctl");
         r.add("DB_USER", IntegrationBase::dbUser);
         r.add("DB_PASSWORD", IntegrationBase::dbPassword);
         r.add("OIDC_ISSUER", () -> "https://issuer.test");
