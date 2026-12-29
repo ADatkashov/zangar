@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
-import '../ui/biz_chrome.dart';
 import '../ui/price_format.dart';
 import 'beauty_strings.dart';
+import 'beauty_v2.dart';
 
-/// Violet reference header over a body; [pills] sit inside the header, [bottom] is a pinned action area.
+export 'beauty_v2.dart';
+
+/// A V2 header over a body; [pills] sit under it, [bottom] is a pinned action area. A root screen also carries the
+/// domain control.
 class BeautyPage extends StatelessWidget {
   const BeautyPage({super.key, required this.title, required this.body, this.subtitle, this.pills, this.bottom, this.actions});
   final String title;
@@ -22,12 +24,11 @@ class BeautyPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BizHeader(
+            BeautyHeader(
               title: title,
               subtitle: subtitle,
-              leftTitle: true,
-              bottom: pills,
-              trailing: actions,
+              pills: pills,
+              actions: actions,
               onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null,
             ),
             Expanded(child: body),
@@ -39,28 +40,6 @@ class BeautyPage extends StatelessWidget {
           ],
         ),
       );
-}
-
-/// The header of a tab whose title arrives with its data.
-class BeautyPageHeader extends StatelessWidget {
-  const BeautyPageHeader({super.key, required this.title, this.subtitle, this.pills, this.actions});
-  final List<Widget>? actions;
-  final String title;
-  final String? subtitle;
-  final Widget? pills;
-
-  @override
-  Widget build(BuildContext context) => BizHeader(title: title, subtitle: subtitle, leftTitle: true, bottom: pills, trailing: actions);
-}
-
-/// The header of a pushed screen that lays out its own body.
-class BeautyPageHeaderBack extends StatelessWidget {
-  const BeautyPageHeaderBack({super.key, required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) =>
-      BizHeader(title: title, leftTitle: true, onBack: () => Navigator.of(context).maybePop());
 }
 
 /// Loads once, shows skeleton, error or offline, and keeps the last data while reloading.
@@ -182,83 +161,6 @@ Future<bool> beautyConfirm(BuildContext context, {required String title, require
       false;
 }
 
-/// Pills inside the violet header: the chosen one is white.
-class BeautyPills extends StatelessWidget {
-  const BeautyPills({super.key, required this.labels, required this.selected, required this.onSelected});
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final (i, label) in labels.indexed)
-            Padding(
-              padding: const EdgeInsets.only(right: ZSpace.sm),
-              child: Semantics(
-                selected: i == selected,
-                button: true,
-                child: InkWell(
-                  key: Key('pill-$i'),
-                  borderRadius: BorderRadius.circular(99),
-                  onTap: () => onSelected(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: i == selected ? Colors.white : Colors.white.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(label,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, color: i == selected ? const Color(0xFF5C2DB5) : Colors.white)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      );
-}
-
-/// Equal segments inside the violet header: the chosen one is white.
-class BeautySegments extends StatelessWidget {
-  const BeautySegments({super.key, required this.labels, required this.selected, required this.onSelected});
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          for (final (i, label) in labels.indexed)
-            Expanded(
-              child: Semantics(
-                selected: i == selected,
-                button: true,
-                child: InkWell(
-                  key: Key('segment-$i'),
-                  borderRadius: BorderRadius.circular(11),
-                  onTap: () => onSelected(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-                    decoration: BoxDecoration(color: i == selected ? Colors.white : null, borderRadius: BorderRadius.circular(11)),
-                    child: Text(label,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700, color: i == selected ? const Color(0xFF5C2DB5) : Colors.white)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      );
-}
-
 class BeautyChip extends StatelessWidget {
   const BeautyChip(this.label, this.colors, {super.key});
   final String label;
@@ -283,24 +185,16 @@ ZStatusColors statusColors(BuildContext context, String status) {
   };
 }
 
-/// A card of rows with thin dividers (menus, lists).
+/// Rows as separate cards, as in the V2 lists.
 class BeautyRows extends StatelessWidget {
   const BeautyRows({super.key, required this.children});
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return RefCard(
-      padding: EdgeInsets.zero,
-      child: Column(children: [
-        for (final (i, child) in children.indexed) ...[
-          if (i > 0) Divider(height: 1, indent: ZSpace.md, endIndent: ZSpace.md, color: z.outline.withValues(alpha: .6)),
-          child,
-        ],
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, child) in children.indexed)
+          Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : ZSpace.sm), child: BeautyCard(padding: EdgeInsets.zero, child: child)),
+      ]);
 }
 
 /// Icon tile, title, subtitle and a trailing widget (a chevron when it opens something).
@@ -322,9 +216,9 @@ class BeautyRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(beautyRadius),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
         child: Row(children: [
           if (icon != null || initial != null) ...[
             Container(
@@ -332,7 +226,8 @@ class BeautyRow extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
+              // People are round, things are rounded squares.
+              decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(initial == null ? 14 : 20)),
               child: BeautyAvatar(imageUrl: imageUrl, icon: icon, initial: initial),
             ),
             const SizedBox(width: 12),

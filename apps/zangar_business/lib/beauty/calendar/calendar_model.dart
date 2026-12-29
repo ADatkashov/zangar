@@ -1,7 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
-enum CalendarView { day, week, month }
+enum CalendarView { agenda, masters, month }
+
+/// The status chips of the bookings list.
+enum BookingGroup {
+  all({}),
+  fresh({'pending'}),
+  active({'confirmed', 'assigned', 'accepted', 'in_progress'}),
+  done({'completed', 'no_show'}),
+  cancelled({'cancelled', 'declined'});
+
+  const BookingGroup(this.statuses);
+  final Set<String> statuses;
+}
 
 /// What the user narrowed the calendar to; empty means everything.
 class BookingFilter {
@@ -42,11 +54,21 @@ List<Appointment> onDay(Iterable<Appointment> all, DateTime day, BookingFilter f
 int busyCount(Iterable<Appointment> all, DateTime day, BookingFilter filter) =>
     onDay(all, day, filter).where(occupies).length;
 
-/// History and search: newest first; an empty query lists what has already passed.
-List<Appointment> searchBookings(List<Appointment> all, String query, DateTime now) {
+/// Open bookings first (soonest first), then the closed ones (newest first).
+List<Appointment> searchBookings(List<Appointment> all, String query, BookingGroup group, BookingFilter filter) {
   final q = query.trim().toLowerCase();
-  final found = all.where((a) => q.isEmpty
-      ? a.start.isBefore(now) || Appointment.closed.contains(a.status)
-      : [a.number, a.fullTitle, a.specialistName ?? ''].any((t) => t.toLowerCase().contains(q)));
-  return found.toList()..sort((a, b) => b.start.compareTo(a.start));
+  final found = [
+    for (final a in all)
+      if ((group == BookingGroup.all || group.statuses.contains(a.status)) &&
+          filter.matches(a) &&
+          (q.isEmpty ||
+              [a.number, a.fullTitle, a.specialistName ?? '', a.clientName ?? ''].any((t) => t.toLowerCase().contains(q))))
+        a
+  ];
+  int closed(Appointment a) => Appointment.closed.contains(a.status) ? 1 : 0;
+  return found
+    ..sort((a, b) {
+      if (closed(a) != closed(b)) return closed(a) - closed(b);
+      return closed(a) == 0 ? a.start.compareTo(b.start) : b.start.compareTo(a.start);
+    });
 }

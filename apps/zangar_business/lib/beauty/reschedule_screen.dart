@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
@@ -60,7 +59,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, 0),
-          child: RefCard(
+          child: BeautyCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s['now'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
               Text('${day(context, v.start)} · ${clock(v.start)}–${clock(v.end)}',

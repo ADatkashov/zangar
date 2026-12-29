@@ -17,8 +17,11 @@ DateTimeRange periodRange(Period period, DateTime now, [DateTimeRange? custom]) 
   };
 }
 
-class MasterTotal {
-  MasterTotal(this.name);
+enum Bucket { day, week, month }
+
+/// Bookings and confirmed money of one specialist or service.
+class Total {
+  Total(this.name);
   final String name;
   int bookings = 0;
   int paid = 0;
@@ -36,14 +39,20 @@ class MoneyStats {
       if (a.status == 'no_show') noShows++;
       if (a.status != 'cancelled' && a.status != 'declined') bookings++;
       final id = a.specialistId;
-      final master = id == null ? null : masters.putIfAbsent(id, () => MasterTotal(a.specialistName ?? ''));
-      if (master != null && a.status != 'cancelled' && a.status != 'declined') master.bookings++;
+      final master = id == null ? null : masters.putIfAbsent(id, () => Total(a.specialistName ?? ''));
+      final service = services.putIfAbsent(a.fullTitle, () => Total(a.fullTitle));
+      if (a.status != 'cancelled' && a.status != 'declined') {
+        master?.bookings++;
+        service.bookings++;
+      }
+      if (a.status == 'completed') completed++;
       if (const {'processing', 'succeeded', 'disputed'}.contains(a.paymentStatus)) payments.add(a);
       if (a.paymentStatus == 'processing') toCheck += a.price;
       if (a.paymentStatus != 'succeeded') continue;
       paid += a.price;
       paidCount++;
       master?.paid += a.price;
+      service.paid += a.price;
       final method = a.paymentMethod;
       if (method != null) byMethod[method] = (byMethod[method] ?? 0) + a.price;
     }
@@ -60,18 +69,27 @@ class MoneyStats {
   int toCheck = 0;
   final payments = <Appointment>[];
   final byMethod = <String, int>{};
-  final masters = <String, MasterTotal>{};
+  final masters = <String, Total>{};
+  final services = <String, Total>{};
+  int completed = 0;
+
+  Bucket get bucketSize {
+    final days = range.duration.inDays;
+    return days < 8 ? Bucket.day : (days > 62 ? Bucket.month : Bucket.week);
+  }
 
   int get average => paidCount == 0 ? 0 : (paid / paidCount).round();
   int percent(int part) => total == 0 ? 0 : (part * 100 / total).round();
 
-  /// Confirmed money by week of the range, or by month when the range is long.
+  /// Confirmed money by day, week or month of the range.
   List<(DateTime, DateTime, int)> buckets() {
-    final monthly = range.duration.inDays > 62;
+    final size = bucketSize;
     final result = <(DateTime, DateTime, int)>[];
     var from = range.start;
     while (!from.isAfter(range.end)) {
-      final next = monthly ? DateTime(from.year, from.month + 1) : DateUtils.addDaysToDate(from, 7);
+      final next = size == Bucket.month
+          ? DateTime(from.year, from.month + 1)
+          : DateUtils.addDaysToDate(from, size == Bucket.day ? 1 : 7);
       var to = DateUtils.addDaysToDate(next, -1);
       if (to.isAfter(range.end)) to = range.end;
       var sum = 0;

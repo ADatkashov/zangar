@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../beauty_strings.dart';
+import '../beauty_v2.dart';
 import 'notifications_screen.dart';
 
 /// The header bell with the unread dot. A feed that does not load leaves a plain bell.
@@ -34,19 +35,20 @@ class _NotificationBellState extends State<NotificationBell> {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => SoftIconButton(
         key: const Key('bell'),
+        icon: Icons.notifications_none,
         tooltip: BeautyStrings.of(context)['notifications'],
         onPressed: () async {
           await Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => SalonNotificationsScreen(api: widget.api)));
           await _load();
         },
-        icon: Badge(
+        badge: Badge(
           key: const Key('bell-badge'),
           isLabelVisible: _unread > 0,
           label: Text('$_unread'),
-          child: const Icon(Icons.notifications_none, color: Colors.white),
+          child: const Icon(Icons.notifications_none),
         ),
       );
 }

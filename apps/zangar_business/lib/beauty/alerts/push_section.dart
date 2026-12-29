@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
-import '../../shell/ref_card.dart';
+import '../beauty_v2.dart';
 import '../beauty_strings.dart';
 
 /// Salon push on this phone: nothing in a build without push, a button until permitted, then the server switch.
@@ -64,7 +64,7 @@ class _BeautyPushSectionState extends State<BeautyPushSection> {
     if (status == PushStatus.disabled || status == PushStatus.idle) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: ZSpace.lg),
-      child: RefCard(
+      child: BeautyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (status == PushStatus.registered)
             SwitchListTile(

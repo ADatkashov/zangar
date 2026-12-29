@@ -36,24 +36,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
     return BeautyPage(
       title: s['services'],
-      bottom: FilledButton.icon(
-        key: const Key('add-service'),
-        onPressed: () => _edit(null),
-        icon: const Icon(Icons.add),
-        label: Text(s['addService']),
-      ),
       body: BeautyLoad<(List<SalonService>, List<Category>)>(
         key: ValueKey(_revision),
         load: () => _load(s.lang),
         builder: (context, data, _) {
           final (services, categories) = data;
-          if (services.isEmpty) return BeautyList(children: [SizedBox(height: 360, child: ZEmptyState(title: s['noServices']))]);
+          final add = FilledButton.icon(
+              key: const Key('add-service'), onPressed: () => _edit(null), icon: const Icon(Icons.add), label: Text(s['addService']));
+          if (services.isEmpty) return BeautyList(children: [add, SizedBox(height: 360, child: ZEmptyState(title: s['noServices']))]);
           final used = [for (final c in categories) if (services.any((x) => x.categoryId == c.id)) c];
           final category = used.any((c) => c.id == _category) ? _category : null;
           return BeautyList(children: [
+            add,
             if (used.length > 1)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -77,18 +73,16 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   key: Key('service-${service.id}'),
                   icon: Icons.content_cut,
                   title: service.title,
-                  subtitle:
-                      '${service.minutes} ${s['min']}${service.buffer > 0 ? ' · ${s['buffer']} ${service.buffer}' : ''}',
+                  subtitle: [
+                    '${service.minutes} ${s['min']}',
+                    if (service.buffer > 0) '${s['buffer']} ${service.buffer}',
+                    service.priceFrom ? '${s['from']} ${money(service.price)}' : money(service.price),
+                  ].join(' · '),
                   onTap: () => _edit(service),
-                  trailing: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(service.priceFrom ? '${s['from']} ${money(service.price)}' : money(service.price),
-                        style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    service.suspended
-                        ? BeautyChip(s['blocked'], statusColors(context, 'disputed'))
-                        : BeautyChip(s[service.active ? 'active' : 'hidden'],
-                            statusColors(context, service.active ? 'succeeded' : 'none')),
-                  ]),
+                  trailing: service.suspended
+                      ? BeautyChip(s['blocked'], statusColors(context, 'disputed'))
+                      : BeautyChip(s[service.active ? 'active' : 'hidden'],
+                          statusColors(context, service.active ? 'succeeded' : 'none')),
                 ),
             ]),
           ]);

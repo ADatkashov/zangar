@@ -2,13 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart' show CityTime;
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'invite_card.dart';
 import 'media/beauty_media.dart';
 import 'money/money_model.dart';
-import 'money/period_page.dart';
 import 'reviews_screen.dart';
 import 'text_prompt.dart';
 import 'time_off_screen.dart';
@@ -88,7 +86,7 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
               ),
             ]),
             if (!truncated)
-              StatRow([StatTile('${week.bookings}', s['weekBookings']), StatTile('${week.noShows}', s['noShows'])]),
+              MetricRow([Metric(value: '${week.bookings}', label: s['weekBookings']), Metric(value: '${week.noShows}', label: s['noShows'])]),
             BeautyRows(children: [
               BeautyRow(
                 key: const Key('time-off'),
@@ -115,7 +113,7 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
               BeautyRow(key: const Key('rename'), icon: Icons.edit_outlined, title: s['rename'], onTap: () => _rename(m)),
             ]),
             if (m.active)
-              RefCard(
+              BeautyCard(
                 padding: EdgeInsets.zero,
                 child: SwitchListTile(
                   key: const Key('available'),

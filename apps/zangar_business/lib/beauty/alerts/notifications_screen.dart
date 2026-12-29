@@ -43,14 +43,6 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['notifications'],
-      actions: [
-        TextButton(
-          key: const Key('read-all'),
-          style: TextButton.styleFrom(foregroundColor: Colors.white),
-          onPressed: _readAll,
-          child: Text(s['readAll']),
-        ),
-      ],
       body: BeautyLoad<BeautyFeed>(
         key: ValueKey(_revision),
         load: widget.api.notifications,
@@ -59,6 +51,7 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
             return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noNotifications']))]);
           }
           return BeautyList(children: [
+            FilledButton.tonal(key: const Key('read-all'), onPressed: _readAll, child: Text(s['readAll'])),
             BeautyRows(children: [
               for (final item in feed.items)
                 BeautyRow(
@@ -66,7 +59,9 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
                   icon: _icons[item.action] ?? Icons.event_note_outlined,
                   title: '${s[_icons.containsKey(item.action) ? 'n_${item.action}' : 'n_other']} · ${item.number}',
                   subtitle: '${item.title} · ${day(context, item.at)}, ${clock(item.at)}',
-                  trailing: item.read ? null : BeautyChip(s['newOne'], statusColors(context, 'confirmed')),
+                  trailing: item.read
+                      ? null
+                      : Icon(Icons.circle, size: 8, color: Theme.of(context).colorScheme.primary, semanticLabel: s['newOne']),
                   onTap: () => _open(item),
                 ),
             ]),

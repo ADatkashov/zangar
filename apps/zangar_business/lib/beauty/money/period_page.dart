@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
-import '../../shell/ref_card.dart';
 import 'money_model.dart';
 import 'period_sheet.dart';
 
@@ -63,34 +62,3 @@ class _PeriodPageState extends State<PeriodPage> {
   }
 }
 
-/// A number over its label.
-class StatTile extends StatelessWidget {
-  const StatTile(this.value, this.label, {super.key});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return RefCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        Text(label, style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-      ]),
-    );
-  }
-}
-
-/// Equal-height tiles in one row.
-class StatRow extends StatelessWidget {
-  const StatRow(this.tiles, {super.key});
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, tile) in tiles.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: tile)],
-        ]),
-      );
-}

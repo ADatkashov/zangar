@@ -14,9 +14,7 @@ class WeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final names = BeautyStrings.of(context)['weekdays'].split(' ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Row(children: [
+    return Row(children: [
         for (var i = 0; i < 7; i++)
           Expanded(
             child: Padding(
@@ -32,8 +30,7 @@ class WeekStrip extends StatelessWidget {
               ),
             ),
           ),
-      ]),
-    );
+      ]);
   }
 
   static String _countText(int n) => n == 0 ? '—' : '$n';
@@ -54,7 +51,6 @@ class MonthGrid extends StatelessWidget {
     final names = s['weekdays'].split(' ');
     final days = range.duration.inDays + 1;
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: ZSpace.md),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(color: z.card, border: Border.all(color: z.outline), borderRadius: BorderRadius.circular(ZSpace.radius)),
       child: Column(children: [

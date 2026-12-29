@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../access/partner_access.dart';
@@ -56,7 +58,7 @@ class _HomeShellState extends State<HomeShell> {
       child: Scaffold(
       // Only the selected tab is built: every switch reloads from the server, so the queue and the team never show stale data.
       body: switch (_tab) {
-        0 => OverviewScreen(
+        0 => _withDomains(context, OverviewScreen(
             api: widget.api,
             services: widget.services,
             openQueue: () => _select(1),
@@ -66,7 +68,7 @@ class _HomeShellState extends State<HomeShell> {
             openNotifications: () => _openNotifications(s),
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             autoRefreshInterval: widget.autoRefreshInterval,
-          ),
+          )),
         1 => QueueScreen(key: const Key('tab-body-queue'), api: widget.api, autoRefreshInterval: widget.autoRefreshInterval),
         2 => ServicesScreen(key: const Key('tab-body-services'), api: widget.services),
         3 => TeamScreen(key: const Key('tab-body-team'), api: widget.api, services: widget.services),
@@ -99,6 +101,15 @@ class _HomeShellState extends State<HomeShell> {
       ),
       ),
     );
+  }
+
+  /// The domain control above Home, only for an owner of two domains (Design V2).
+  Widget _withDomains(BuildContext context, Widget home) {
+    if (WorkspaceScope.switchable(context) == null) return home;
+    return Column(children: [
+      const SafeArea(bottom: false, child: WorkspaceSegments(padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm))),
+      Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: home)),
+    ]);
   }
 
   Future<void> _openDisputes() async {

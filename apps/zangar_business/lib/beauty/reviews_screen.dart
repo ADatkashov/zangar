@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
@@ -66,17 +65,15 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           if (reviews.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noReviews']))]);
           return BeautyList(children: [
             if (_published && all.length < BeautyApi.listCap)
-              RefCard(
-                key: const Key('rating-summary'),
-                child: Row(children: [
-                  Text(ReviewSummaries.average(reviews).toStringAsFixed(1),
-                      style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(width: ZSpace.sm),
-                  Text('${reviews.length} ${s['ratingCount']}', style: t.bodySmall?.copyWith(color: z.muted)),
-                ]),
-              ),
+              BeautyHero(key: const Key('rating-summary'), gradient: moneyHeroGradient, children: [
+                Text('${s['avgRating']} · ${s['ratingCount']}: ${reviews.length}',
+                    style: TextStyle(color: Colors.white.withValues(alpha: .75))),
+                Text('${ReviewSummaries.average(reviews).toStringAsFixed(1)} / 5',
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                Text('★' * ReviewSummaries.average(reviews).round(), style: const TextStyle(fontSize: 18)),
+              ]),
             for (final r in reviews)
-              RefCard(
+              BeautyCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(

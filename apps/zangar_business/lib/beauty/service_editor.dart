@@ -47,7 +47,7 @@ class _ServiceEditorState extends State<ServiceEditor> {
     final s = BeautyStrings.of(context);
     return Scaffold(
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        BeautyPageHeaderBack(title: s['service']),
+        BeautyHeader(title: s['service'], onBack: () => Navigator.of(context).maybePop()),
         Expanded(
           child: BeautyLoad<ServiceDraft>(
             load: () => _load(s.lang),

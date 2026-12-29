@@ -48,7 +48,6 @@ class _TeamTabState extends State<TeamTab> {
         selected: _filter,
         onSelected: (i) => setState(() => _filter = i),
       ),
-      bottom: FilledButton.icon(key: const Key('add-master'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addMaster'])),
       body: BeautyLoad<(List<Specialist>, ReviewSummaries)>(
         key: ValueKey(_revision),
         load: () async => (await widget.api.specialists(), await ReviewSummaries.load(widget.api)),
@@ -57,8 +56,11 @@ class _TeamTabState extends State<TeamTab> {
           final team = all
               .where((m) => switch (_filter) { 1 => m.active && m.available, 2 => m.invited, _ => true })
               .toList();
-          if (team.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noTeam']))]);
+          final add = FilledButton.icon(
+              key: const Key('add-master'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addMaster']));
+          if (team.isEmpty) return BeautyList(children: [add, SizedBox(height: 300, child: ZEmptyState(title: s['noTeam']))]);
           return BeautyList(children: [
+            add,
             BeautyRows(children: [
               for (final m in team)
                 BeautyRow(

@@ -4,13 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
-import '../booking_row.dart';
 import '../booking_screen.dart';
 import '../time_off_sheet.dart';
+import 'agenda.dart';
 import 'calendar_model.dart';
 import 'day_grid.dart';
-import 'filters_sheet.dart';
-import 'history_screen.dart';
 import 'period_views.dart';
 
 class _Data {
@@ -21,19 +19,20 @@ class _Data {
   final Map<String, List<TimeOff>> away;
 }
 
-/// Bookings as a calendar: day (by specialist), week and month, with filters and history.
+/// The calendar: the day's timeline, the day by specialist, or the month.
 class CalendarTab extends StatefulWidget {
-  const CalendarTab({super.key, required this.api});
+  const CalendarTab({super.key, required this.api, this.actions = const []});
   final BeautyApi api;
+  final List<Widget> actions;
 
   @override
   State<CalendarTab> createState() => _CalendarTabState();
 }
 
 class _CalendarTabState extends State<CalendarTab> {
-  CalendarView _view = CalendarView.day;
+  CalendarView _view = CalendarView.agenda;
   DateTime _day = DateUtils.dateOnly(CityTime.now());
-  BookingFilter _filter = const BookingFilter();
+  String? _master;
   int _revision = 0;
   _Data? _data;
 
@@ -44,28 +43,21 @@ class _CalendarTabState extends State<CalendarTab> {
       widget.api.specialists(),
       widget.api.schedule(),
     ]);
-    final masters = [for (final m in results[1] as List<Specialist>) if (m.active) m];
+    final visits = results[0] as AppointmentList;
+    final all = results[1] as List<Specialist>;
+    final hours = results[2] as List<WorkingDay>;
+    final masters = [for (final m in all) if (m.active) m];
     final away = await Future.wait([for (final m in masters) widget.api.timeOffs(m.id)]);
-    return _data = _Data(results[0] as AppointmentList, masters, results[2] as List<WorkingDay>,
-        {for (final (i, m) in masters.indexed) m.id: away[i]});
+    return _data = _Data(visits, masters, hours, {for (final (i, m) in masters.indexed) m.id: away[i]});
   }
 
   void _step(int by) => setState(() {
-        _day = _view == CalendarView.month
-            ? DateTime(_day.year, _day.month + by)
-            : DateUtils.addDaysToDate(_day, by * (_view == CalendarView.week ? 7 : 1));
+        _day = _view == CalendarView.month ? DateTime(_day.year, _day.month + by) : DateUtils.addDaysToDate(_day, by * 7);
       });
 
-  Future<void> _push(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  Future<void> _open(String id) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: widget.api, id: id)));
     if (mounted) setState(() => _revision++);
-  }
-
-  Future<void> _filters() async {
-    final services = await widget.api.services().catchError((Object _) => <SalonService>[]);
-    if (!mounted) return;
-    final chosen = await showFilters(context, current: _filter, masters: _data?.masters ?? const [], services: services);
-    if (chosen != null && mounted) setState(() => _filter = chosen);
   }
 
   Future<void> _block() async {
@@ -75,165 +67,121 @@ class _CalendarTabState extends State<CalendarTab> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => TimeOffSheet(api: widget.api, masters: masters, day: _day),
+      builder: (_) => TimeOffSheet(api: widget.api, specialistId: _master, masters: masters, day: _day),
     );
     if ((added ?? false) && mounted) setState(() => _revision++);
   }
+
+  String _viewName(BeautyStrings s, CalendarView view) => switch (view) {
+        CalendarView.agenda => s['agenda'],
+        CalendarView.masters => s['byMaster'],
+        CalendarView.month => s['month'],
+      };
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final range = viewRange(_view, _day);
-    Widget action(String key, IconData icon, String tooltip, VoidCallback onTap) => IconButton(
-          key: Key(key),
-          tooltip: tooltip,
-          onPressed: onTap,
-          icon: Badge(isLabelVisible: key == 'calendar-filters' && !_filter.isEmpty, child: Icon(icon, color: Colors.white)),
-        );
     return BeautyPage(
-      title: s['navBookings'],
-      actions: [
-        action('calendar-history', Icons.search, s['history'], () => _push(HistoryScreen(api: widget.api))),
-        action('calendar-filters', Icons.tune, s['filters'], _filters),
-      ],
-      pills: BeautySegments(
-        labels: [s['day'], s['week'], s['month']],
-        selected: _view.index,
-        onSelected: (i) => setState(() => _view = CalendarView.values[i]),
-      ),
+      title: s['navCalendar'],
+      actions: widget.actions,
       body: BeautyLoad<_Data>(
         key: ValueKey('${range.start}-${range.end}-$_revision'),
         load: _load,
-        builder: (context, data, reload) => Stack(children: [
-          Positioned.fill(child: _body(context, s, data, reload)),
-          if (_view == CalendarView.day && data.masters.isNotEmpty)
-            Positioned(
-              right: ZSpace.md,
-              bottom: ZSpace.md,
-              child: FloatingActionButton.extended(
-                key: const Key('block-time'),
-                heroTag: null,
-                onPressed: _block,
-                icon: const Icon(Icons.block),
-                label: Text(s['blockTime']),
-              ),
-            ),
-        ]),
+        builder: (context, data, _) => _body(context, s, data),
       ),
     );
   }
 
-  Widget _body(BuildContext context, BeautyStrings s, _Data data, Future<void> Function() reload) {
-    final t = Theme.of(context).textTheme;
-    final visits = data.visits.items;
+  Widget _body(BuildContext context, BeautyStrings s, _Data data) {
     final material = MaterialLocalizations.of(context);
-    final selected = onDay(visits, _day, _filter);
-    final range = viewRange(_view, _day);
-    int count(DateTime d) => busyCount(visits, d, _filter);
-    final chips = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xs),
-      child: Row(children: [
-        for (final (id, name) in [(null, s['fAll']), for (final m in data.masters) (m.id, m.name.split(' ').first)])
-          Padding(
-            padding: const EdgeInsets.only(right: ZSpace.sm),
-            child: ChoiceChip(
-              key: Key('chip-${id ?? 'all'}'),
-              label: Text(name),
-              showCheckmark: false,
-              selected: id == null ? _filter.masters.isEmpty : _filter.masters.contains(id),
-              onSelected: (_) => setState(() => _filter = BookingFilter(
-                  status: _filter.status, serviceId: _filter.serviceId, masters: id == null ? const {} : {id})),
-            ),
-          ),
-      ]),
-    );
-    Widget stepper(String title, Widget? trailing) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
-          child: Row(children: [
-            IconButton(key: const Key('calendar-prev'), tooltip: s['previous'], onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left)),
-            Expanded(
-              child: Text(title,
-                  textAlign: trailing == null ? TextAlign.center : TextAlign.start,
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            ),
-            ?trailing,
-            IconButton(key: const Key('calendar-next'), tooltip: s['next'], onPressed: () => _step(1), icon: const Icon(Icons.chevron_right)),
-          ]),
-        );
-    final dayTitle = capitalized(material.formatMediumDate(_day));
-    final note = data.visits.truncated
-        ? Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: BeautyNote(s['truncated'], warning: true))
-        : null;
-    final rows = [
-      if (selected.isEmpty) SizedBox(height: 200, child: ZEmptyState(title: s['noBookings'])),
-      for (final v in selected)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, 10),
-          child: BookingRow(api: widget.api, visit: v, reload: reload),
-        ),
-    ];
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    final filter = BookingFilter(masters: {?_master});
+    final visits = data.visits.items;
+    int count(DateTime d) => busyCount(visits, d, filter);
+    final drawn = onDay(visits, _day, filter).where(occupies).toList();
+    final shown = [for (final m in data.masters) if (_master == null || m.id == _master) m];
+    final end = DateUtils.addDaysToDate(_day, 1);
+    List<TimeOff> awayOf(String id) =>
+        [for (final off in data.away[id] ?? const <TimeOff>[]) if (off.from.isBefore(end) && off.to.isAfter(_day)) off];
 
-    switch (_view) {
-      case CalendarView.day:
-        final drawn = selected.where((v) => occupies(v) || _filter.status != null).toList();
-        final shown = [
-          for (final m in data.masters)
-            if (_filter.masters.isEmpty || _filter.masters.contains(m.id)) m
-        ];
-        final known = {for (final m in data.masters) m.id};
-        final loose = drawn.where((v) => !known.contains(v.specialistId)).toList();
-        final start = _day, end = DateUtils.addDaysToDate(_day, 1);
-        final columns = [
-          if (loose.isNotEmpty) DayColumn(null, s['unassigned'], loose, const []),
-          for (final m in shown)
-            DayColumn(m.id, m.name.split(' ').first, drawn.where((v) => v.specialistId == m.id).toList(), [
-              for (final off in data.away[m.id] ?? const <TimeOff>[])
-                if (off.from.isBefore(end) && off.to.isAfter(start)) off,
-            ]),
-        ];
-        final hours = data.hours.where((h) => h.weekday == _day.weekday).firstOrNull;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          chips,
-          stepper(dayTitle, BeautyChip('${count(_day)} ${s['bookingsCount']}', statusColors(context, 'none'))),
-          ?note,
-          if (hours == null) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 4), child: Text(s['dayOff'])),
-          Expanded(
-            child: columns.isEmpty
-                ? ListView(children: rows)
-                : DayGrid(
-                    day: _day,
-                    columns: columns,
-                    hours: hours,
-                    now: CityTime.now(),
-                    open: (v) => _push(BookingScreen(api: widget.api, id: v.id)),
-                  ),
+    final monthRow = Row(children: [
+      IconButton(key: const Key('calendar-prev'), tooltip: s['previous'], onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left)),
+      Expanded(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(capitalized(material.formatMonthYear(_day)), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        ),
+      ),
+      IconButton(key: const Key('calendar-next'), tooltip: s['next'], onPressed: () => _step(1), icon: const Icon(Icons.chevron_right)),
+      PopupMenuButton<CalendarView>(
+        key: const Key('calendar-view'),
+        initialValue: _view,
+        onSelected: (v) => setState(() => _view = v),
+        itemBuilder: (_) => [
+          for (final v in CalendarView.values)
+            PopupMenuItem(key: Key('view-${v.name}'), value: v, child: Text(_viewName(s, v))),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [
+            BeautyChip(_viewName(s, _view), ZStatusColors(fg: z.primary, bg: z.primaryContainer)),
+            Icon(Icons.expand_more, size: 18, color: z.primary),
+          ]),
+        ),
+      ),
+    ]);
+
+    final head = <Widget>[
+      monthRow,
+      if (_view == CalendarView.month)
+        MonthGrid(range: viewRange(_view, _day), selected: _day, count: count, onSelect: (d) => setState(() => _day = d))
+      else
+        WeekStrip(from: weekStart(_day), selected: _day, count: count, onSelect: (d) => setState(() => _day = d)),
+      if (data.masters.length > 1)
+        BeautyPills(
+          labels: [s['fAll'], for (final m in data.masters) m.name.split(' ').first],
+          selected: data.masters.indexWhere((m) => m.id == _master) + 1,
+          onSelected: (i) => setState(() => _master = i == 0 ? null : data.masters[i - 1].id),
+        ),
+      if (data.visits.truncated) BeautyNote(s['truncated'], warning: true),
+      SectionTitle('${s['dayBookings']} ${material.formatShortMonthDay(_day)}'),
+      if (data.hours.every((h) => h.weekday != _day.weekday)) Text(s['dayOff'], style: t.bodySmall?.copyWith(color: z.muted)),
+    ];
+    final blockButton = data.masters.isEmpty
+        ? null
+        : FilledButton.tonalIcon(key: const Key('block-time'), onPressed: _block, icon: const Icon(Icons.block), label: Text(s['addBreak']));
+
+    if (_view == CalendarView.masters) {
+      final known = {for (final m in data.masters) m.id};
+      final loose = drawn.where((v) => !known.contains(v.specialistId)).toList();
+      final columns = [
+        if (loose.isNotEmpty) DayColumn(null, s['unassigned'], loose, const []),
+        for (final m in shown)
+          DayColumn(m.id, m.name.split(' ').first, drawn.where((v) => v.specialistId == m.id).toList(), awayOf(m.id)),
+      ];
+      return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.symmetric(vertical: ZSpace.sm), children: [
+        for (final w in head) Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm), child: w),
+        if (columns.isNotEmpty)
+          DayGrid(
+            day: _day,
+            columns: columns,
+            hours: data.hours.where((h) => h.weekday == _day.weekday).firstOrNull,
+            now: CityTime.now(),
+            open: (v) => _open(v.id),
           ),
-        ]);
-      case CalendarView.week:
-        return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-          chips,
-          stepper('${material.formatShortMonthDay(range.start)} – ${material.formatShortMonthDay(range.end)}', null),
-          WeekStrip(from: range.start, selected: _day, count: count, onSelect: (d) => setState(() => _day = d)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
-            child: Text(dayTitle, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          ?note,
-          ...rows,
-        ]);
-      case CalendarView.month:
-        return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-          stepper(capitalized(material.formatMonthYear(_day)), null),
-          // A new month keeps the selection inside it, so picking a neighbour day turns the page.
-          MonthGrid(range: range, selected: _day, count: count, onSelect: (d) => setState(() => _day = d)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
-            child: Text('$dayTitle · ${count(_day)} ${s['bookingsCount']}', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          ?note,
-          ...rows,
-        ]);
+        if (blockButton != null) Padding(padding: const EdgeInsets.all(ZSpace.md), child: blockButton),
+      ]);
     }
+    return BeautyList(children: [
+      ...head,
+      Agenda(
+        visits: drawn,
+        away: [for (final m in shown) for (final off in awayOf(m.id)) (m.name, off)],
+        open: (v) => _open(v.id),
+      ),
+      ?blockButton,
+    ]);
   }
 }

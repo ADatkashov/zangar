@@ -32,23 +32,25 @@ class BeautyApi {
   static const listCap = 200;
   static const _maxPages = 50;
 
-  /// Appointments of the salon, narrowed to [from]..[to] (city dates) by a server that filters; an older server ignores
-  /// the dates and answers one plain list. A paged `{items, nextCursor}` answer is followed to its end.
+  /// Appointments of the salon between [from] and [to] (city dates), page after page. A server without ranges or pages
+  /// ignores the parameters and repeats its one list; the answer is then marked truncated when that list is full.
   Future<AppointmentList> appointmentList({DateTime? from, DateTime? to}) async {
-    final items = <Appointment>[];
-    String? cursor;
+    final items = <String, Appointment>{};
     for (var page = 0; page < _maxPages; page++) {
-      final result = await _t.call('GET', '/partner/appointments',
-          query: {'from': from == null ? null : _date(from), 'to': to == null ? null : _date(to), 'cursor': cursor});
-      final paged = result is Map<String, dynamic> ? result : null;
-      final rows = paged == null ? result : paged['items'];
-      if (rows is! List) throw const BeautyException('invalid_response');
-      items.addAll([for (final row in rows) Appointment.fromJson(row as Map<String, dynamic>)]);
-      if (paged == null) return AppointmentList(items, truncated: rows.length >= listCap);
-      cursor = paged['nextCursor'] as String?;
-      if (cursor == null) return AppointmentList(items);
+      final rows = await _t.list('/partner/appointments', Appointment.fromJson, query: {
+        'from': from == null ? null : _date(from),
+        'to': to == null ? null : _date(to),
+        'page': page,
+        'size': listCap,
+      });
+      final before = items.length;
+      for (final a in rows) {
+        items[a.id] = a;
+      }
+      if (rows.length < listCap) return AppointmentList([...items.values]);
+      if (items.length == before) break;
     }
-    return AppointmentList(items, truncated: true);
+    return AppointmentList([...items.values], truncated: true);
   }
 
   static String _date(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';

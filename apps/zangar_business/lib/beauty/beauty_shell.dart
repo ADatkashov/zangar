@@ -8,10 +8,10 @@ import 'alerts/bell.dart';
 import 'alerts/notifications_screen.dart';
 import 'beauty_strings.dart';
 import 'booking_screen.dart';
+import 'calendar/bookings_tab.dart';
 import 'calendar/calendar_tab.dart';
 import 'home_tab.dart';
 import 'media/beauty_media.dart';
-import 'money/finance_tab.dart';
 import 'more_tab.dart';
 import 'team_tab.dart';
 
@@ -69,22 +69,27 @@ class _BeautyShellState extends State<BeautyShell> {
       child: Scaffold(
         body: switch (_tab) {
           0 => BeautyHomeTab(api: widget.api, openBookings: () => _select(1), actions: [NotificationBell(api: widget.api)]),
-          1 => CalendarTab(api: widget.api),
-          2 => TeamTab(api: widget.api, media: widget.media, actions: [NotificationBell(api: widget.api)]),
-          3 => FinanceTab(api: widget.api, actions: [NotificationBell(api: widget.api)]),
+          1 => BookingsTab(api: widget.api, actions: [NotificationBell(api: widget.api)]),
+          2 => CalendarTab(api: widget.api, actions: [NotificationBell(api: widget.api)]),
+          3 => TeamTab(api: widget.api, media: widget.media, actions: [NotificationBell(api: widget.api)]),
           _ => MoreTab(
-              api: widget.api, settings: widget.settings, onSignOut: widget.onSignOut, media: widget.media, push: widget.push),
+              api: widget.api,
+              settings: widget.settings,
+              onSignOut: widget.onSignOut,
+              media: widget.media,
+              push: widget.push,
+              actions: [NotificationBell(api: widget.api)]),
         },
         bottomNavigationBar: BizNavFrame(
           child: NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: _select,
             destinations: [
-              NavigationDestination(key: const Key('beauty-tab-home'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['navHome']),
-              NavigationDestination(key: const Key('beauty-tab-bookings'), icon: const Icon(Icons.calendar_today_outlined), selectedIcon: const Icon(Icons.calendar_today), label: s['navBookings']),
-              NavigationDestination(key: const Key('beauty-tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['navTeam']),
-              NavigationDestination(key: const Key('beauty-tab-finance'), icon: const Icon(Icons.account_balance_wallet_outlined), selectedIcon: const Icon(Icons.account_balance_wallet), label: s['navFinance']),
-              NavigationDestination(key: const Key('beauty-tab-more'), icon: const Icon(Icons.more_horiz), label: s['navMore']),
+              NavigationDestination(key: const Key('beauty-tab-home'), icon: const Icon(Icons.home_outlined), label: s['navToday']),
+              NavigationDestination(key: const Key('beauty-tab-bookings'), icon: const Icon(Icons.assignment_outlined), label: s['navRecords']),
+              NavigationDestination(key: const Key('beauty-tab-calendar'), icon: const Icon(Icons.calendar_today_outlined), label: s['navCalendar']),
+              NavigationDestination(key: const Key('beauty-tab-team'), icon: const Icon(Icons.group_outlined), label: s['navTeam']),
+              NavigationDestination(key: const Key('beauty-tab-more'), icon: const Icon(Icons.person_outline), label: s['navProfile']),
             ],
           ),
         ),

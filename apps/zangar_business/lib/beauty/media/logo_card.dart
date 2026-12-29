@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../../shell/ref_card.dart';
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'beauty_media.dart';
@@ -37,7 +36,7 @@ class _LogoCardState extends State<LogoCard> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    return RefCard(
+    return BeautyCard(
       padding: const EdgeInsets.all(12),
       child: Row(children: [
         Container(

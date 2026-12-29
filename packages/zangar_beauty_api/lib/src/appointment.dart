@@ -13,7 +13,7 @@ class VisitItem {
       j['priceType'] == 'from', j['priceFromTenge'] as int, j['durationMinutes'] as int, j['bufferMinutes'] as int);
 }
 
-/// A salon appointment. It carries no client identity (an open privacy decision).
+/// A salon appointment. The client's name and masked phone are present only when the server sends them.
 class Appointment {
   const Appointment({
     required this.id,
@@ -34,7 +34,12 @@ class Appointment {
     required this.paymentMethod,
     required this.reviewed,
     required this.items,
+    this.clientName,
+    this.clientPhoneMasked,
   });
+
+  final String? clientName;
+  final String? clientPhoneMasked;
 
   final String id;
   final String number;
@@ -80,6 +85,8 @@ class Appointment {
         paymentMethod: j['paymentMethod'] as String?,
         reviewed: j['reviewed'] == true,
         items: [for (final i in j['items'] as List? ?? const []) VisitItem.fromJson(i as Map<String, dynamic>)],
+        clientName: j['clientName'] as String?,
+        clientPhoneMasked: j['clientPhoneMasked'] as String?,
       );
 }
 

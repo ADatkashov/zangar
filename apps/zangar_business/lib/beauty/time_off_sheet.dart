@@ -84,7 +84,7 @@ class _TimeOffSheetState extends State<TimeOffSheet> {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s[widget.day == null ? 'addTimeOff' : 'blockTime'],
+          Text(s[widget.day == null ? 'addTimeOff' : 'addBreak'],
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           if (widget.masters.isNotEmpty) ...[
             const SizedBox(height: ZSpace.sm),

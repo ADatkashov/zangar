@@ -10,7 +10,7 @@ class BeautyStrings {
   static BeautyStrings of(BuildContext context) => BeautyStrings(Localizations.localeOf(context).languageCode);
 
   String operator [](String key) {
-    final row = table[key] ?? beautyStringsMore[key];
+    final row = table[key];
     if (row == null) return key;
     return row[lang == 'kk' ? 1 : lang == 'en' ? 2 : 0];
   }
@@ -19,6 +19,8 @@ class BeautyStrings {
   String error(String code) => table.containsKey('e_$code') ? this['e_$code'] : this['errorBody'];
 
   static const table = <String, List<String>>{
+    ...beautyStringsMore,
+    ...beautyStringsV2,
     'navHome': ['Главная', 'Басты', 'Home'],
     'navBookings': ['Записи', 'Жазбалар', 'Bookings'],
     'navTeam': ['Команда', 'Команда', 'Team'],
