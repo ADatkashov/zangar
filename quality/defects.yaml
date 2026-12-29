@@ -109,3 +109,81 @@ defects:
   test: tests/test_api_contract.py
   owner: quality
   status: FIXED
+- id: QA-0008
+  severity: P2
+  application: business
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client reports a direct payment while the business confirms the same order.
+  expected: Both succeed
+  actual: 'Deadlock: confirm answered 500 and the payment stayed processing.'
+  test: DirectPaymentConcurrencyTest
+  owner: quality
+  status: FIXED
+- id: QA-0009
+  severity: P3
+  application: client
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Client cancels a created payment while the business confirms.
+  expected: The cancelled attempt is not revived
+  actual: The cancelled intent ended succeeded.
+  test: DirectPaymentConcurrencyTest
+  owner: quality
+  status: FIXED
+- id: QA-0010
+  severity: P3
+  application: control
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: Two parallel Control refunds with one Idempotency-Key.
+  expected: One audit row
+  actual: Two audit rows; money moved once.
+  test: DirectPaymentConcurrencyTest
+  owner: quality
+  status: FIXED
+- id: QA-0011
+  severity: P3
+  application: client
+  service: home-services
+  module: booking
+  environment: local
+  commit: 1cf3d8f5
+  steps: Business confirms while the client cancels a pending order.
+  expected: History records confirmed>cancelled
+  actual: History recorded pending>cancelled.
+  test: OrderLifecycleRaceTest
+  owner: quality
+  status: FIXED
+- id: QA-0012
+  severity: P3
+  application: control
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1cf3d8f5
+  steps: POST /api/v1/control/payments/{intentId}/refund (the older endpoint). Found by reading the code.
+  expected: A Control audit row and a mandatory Idempotency-Key, as on the finance endpoint
+  actual: No Control audit row; the key is optional. Intent not confirmed.
+  test: ''
+  owner: home-services
+  status: NEW
+- id: QA-0013
+  severity: P2
+  application: client
+  service: home-services
+  module: booking
+  environment: local
+  commit: 1cf3d8f5
+  steps: Business confirms a pending order while the client reschedules it.
+  expected: The order stays confirmed with the new time
+  actual: Both answered 200 and the order went back to pending.
+  test: OrderLifecycleRaceTest
+  owner: quality
+  status: FIXED

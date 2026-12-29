@@ -1,5 +1,14 @@
 # Next task
 
+## Quality platform, first layer (2026-12-29, branch `claude/practical-wozniak-46l1bt`)
+
+Added: API breaking-change gate, nightly quality report with flaky tracking, defect register and release gate,
+Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
+direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
+`docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
+Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
+Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
 ## Integration package, PR #1032 (2026-12-29)
 
 Merged into `claude/intelligent-goodall-pdmoqr`: Beauty backend (V20-V22), direction switches, Beauty and Home Services
