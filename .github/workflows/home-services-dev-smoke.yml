@@ -42,7 +42,7 @@ jobs:
           [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$hs" ] || { echo "::error::Identity or Home Services (free) service not found"; exit 1; }
           export SID=$sid
           edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
-          { echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
+          { echo "SID=$sid"; echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "HS_URL=$hs"; echo "DEV_EDGE_SECRET=$edge"
             echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
             python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "identity=$kc home-services=$hs"

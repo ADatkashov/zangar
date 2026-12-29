@@ -16,7 +16,11 @@ public final class BookingPolicy {
     private BookingPolicy() {}
 
     public static boolean withinBookingWindow(LocalDate day, LocalDate today) {
-        return !day.isBefore(today) && !day.isAfter(today.plusDays(HORIZON_DAYS));
+        return !day.isBefore(today) && !day.isAfter(lastBookableDay(today));
+    }
+
+    public static LocalDate lastBookableDay(LocalDate today) {
+        return today.plusDays(HORIZON_DAYS);
     }
 
     /** Slot starts on the grid whose occupied time (duration and buffer) fits the working window. */

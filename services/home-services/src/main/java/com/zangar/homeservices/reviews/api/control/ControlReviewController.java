@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class ControlReviewController {
+    private static final String DISPUTES_RESOLVE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final ReviewModerationService service;
 
     ControlReviewController(ReviewModerationService service) {
@@ -25,13 +28,13 @@ class ControlReviewController {
     }
 
     @GetMapping("/control/reviews/summary")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ReviewSummary reviewSummary() {
         return service.summary();
     }
 
     @GetMapping("/control/reviews")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<ControlReview> controlReviews(@RequestParam(required = false) Boolean published,
                                        @RequestParam(required = false) Integer rating,
                                        @RequestParam(defaultValue = "") String q,
@@ -45,7 +48,7 @@ class ControlReviewController {
     }
 
     @GetMapping("/control/reviews/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ControlReviewDetail controlReview(@PathVariable UUID id) {
         return service.detail(id);
     }
@@ -53,7 +56,7 @@ class ControlReviewController {
     record Publication(@NotNull Boolean published, @jakarta.validation.constraints.Size(max = 300) String reason) {}
 
     @PutMapping("/control/reviews/{id}/publication")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     ResponseEntity<Void> publishReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                        @Valid @RequestBody Publication publication) {
         service.publish(jwt.getSubject(), id, publication.published(), publication.reason());
@@ -61,7 +64,7 @@ class ControlReviewController {
     }
 
     @GetMapping("/control/reviews/{id}/photos/{photoId}/view")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     ResponseEntity<PhotoViewUrl> controlReviewPhoto(@PathVariable UUID id, @PathVariable UUID photoId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(service.photo(id, photoId));

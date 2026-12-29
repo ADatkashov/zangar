@@ -15,8 +15,10 @@ public class ControlOrderListRepository {
     private static final String OPEN_DISPUTE = "EXISTS (SELECT 1 FROM dispute d WHERE d.booking_id = b.id AND d.status = 'open')";
     private static final String OVERDUE = "(b.status IN ('pending','confirmed','assigned','accepted','en_route') "
             + "AND b.slot_start < current_timestamp - interval '2 hours')";
-    private static final String FROM = " FROM booking_request b JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id "
+    private static final String JOINS = " JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id "
             + "LEFT JOIN specialist sp ON sp.id = b.specialist_id LEFT JOIN user_profile up ON up.subject = b.consumer_subject";
+    private static final String FROM = " FROM booking_request b" + JOINS;
+    private static final String NEWEST_FIRST = " ORDER BY b.created_at DESC, b.id";
     /** Status groups behind the monitoring tabs; together they cover every status once. */
     private static final Map<String, String> GROUPS = Map.of(
             "new", "b.status IN ('pending','confirmed')",
@@ -24,9 +26,15 @@ public class ControlOrderListRepository {
             "in_work", "b.status IN ('en_route','arrived','in_progress')",
             "completed", "b.status = 'completed'",
             "cancelled", "b.status IN ('declined','cancelled')");
-    /** The order reached the given final state on the current Asia/Almaty day (by its history event). */
-    private static final String TODAY = "EXISTS (SELECT 1 FROM booking_event e WHERE e.booking_id = b.id AND e.to_status = b.status "
-            + "AND (e.created_at AT TIME ZONE 'Asia/Almaty')::date = (current_timestamp AT TIME ZONE 'Asia/Almaty')::date)";
+    /** For aggregates over all orders: the open disputes are read once, not once per order. */
+    private static final String HAS_OPEN_DISPUTE = "b.id IN (SELECT d.booking_id FROM dispute d WHERE d.status = 'open')";
+    private static final String DAY_START = "(date_trunc('day', current_timestamp AT TIME ZONE 'Asia/Almaty') AT TIME ZONE 'Asia/Almaty')";
+    /**
+     * The order reached its current state on the current Asia/Almaty day (by its history event). Read once for all
+     * orders; the {@code created_at} range uses its index and prunes partitions.
+     */
+    private static final String TODAY = "(b.id, b.status) IN (SELECT e.booking_id, e.to_status FROM booking_event e WHERE e.created_at >= "
+            + DAY_START + " AND e.created_at < " + DAY_START + " + interval '1 day')";
     private static final String RATING = "SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request rb "
             + "JOIN review r ON r.booking_id = rb.id AND r.published WHERE rb.specialist_id = b.specialist_id";
     private static final String SCOPE = " WHERE (CAST(:city AS text) IS NULL OR o.city = :city)"
@@ -51,12 +59,13 @@ public class ControlOrderListRepository {
     }
 
     public List<OrderRow> items(String group, String st, String c, UUID offerId, UUID specialistId, OffsetDateTime from, OffsetDateTime to, Boolean problem, String text, int page, int size) {
-        String where = where(group);
-        return jdbc.sql("SELECT b.id, b.order_number, b.status, o.title, o.id, o.city, o.category_id, p.name, b.specialist_id, sp.name, "
-                        + "up.display_name, b.consumer_subject, b.slot_start, b.created_at, b.street, b.apartment, b.latitude, b.longitude, "
-                        + "b.price_from, b.currency, " + OPEN_DISPUTE + ", " + OVERDUE + ", rt.rating, coalesce(rt.n, 0)" + FROM
-                        + " LEFT JOIN LATERAL (" + RATING + ") rt ON true" + where
-                        + " ORDER BY b.created_at DESC, b.id LIMIT :limit OFFSET :offset")
+        // The ids of the page come first, so the rating and the flags are computed for the shown rows only.
+        String ids = "SELECT b.id" + FROM + where(group) + NEWEST_FIRST + " LIMIT :limit OFFSET :offset";
+        return jdbc.sql("WITH page AS (" + ids + ") SELECT b.id, b.order_number, b.status, o.title, o.id, o.city, o.category_id, p.name, "
+                        + "b.specialist_id, sp.name, up.display_name, b.consumer_subject, b.slot_start, b.created_at, b.street, b.apartment, "
+                        + "b.latitude, b.longitude, b.price_from, b.currency, " + OPEN_DISPUTE + ", " + OVERDUE + ", rt.rating, coalesce(rt.n, 0)"
+                        + " FROM page JOIN booking_request b ON b.id = page.id" + JOINS
+                        + " LEFT JOIN LATERAL (" + RATING + ") rt ON true" + NEWEST_FIRST)
                 .param("st", st).param("city", c).param("offer", offerId).param("spec", specialistId).param("from", from).param("to", to)
                 .param("prob", problem).param("q", text).param("limit", size).param("offset", (page - 1) * size)
                 .query((rs, n) -> {
@@ -74,7 +83,7 @@ public class ControlOrderListRepository {
     /** Matching orders and how many of them have a problem. */
     public long[] counts(String group, String st, String c, UUID offerId, UUID specialistId, OffsetDateTime from, OffsetDateTime to, Boolean problem, String text) {
         String where = where(group);
-        return jdbc.sql("SELECT count(*), count(*) FILTER (WHERE " + OPEN_DISPUTE + " OR " + OVERDUE + ")" + FROM + where)
+        return jdbc.sql("SELECT count(*), count(*) FILTER (WHERE " + HAS_OPEN_DISPUTE + " OR " + OVERDUE + ")" + FROM + where)
                 .param("st", st).param("city", c).param("offer", offerId).param("spec", specialistId).param("from", from).param("to", to)
                 .param("prob", problem).param("q", text).query((rs, n) -> new long[]{rs.getLong(1), rs.getLong(2)}).single();
     }
@@ -84,7 +93,7 @@ public class ControlOrderListRepository {
         for (String key : new String[]{"new", "assigned", "in_work", "completed", "cancelled"}) {
             sql.append(", count(*) FILTER (WHERE ").append(GROUPS.get(key)).append(')');
         }
-        sql.append(", count(*) FILTER (WHERE ").append(OPEN_DISPUTE).append(" OR ").append(OVERDUE).append(')')
+        sql.append(", count(*) FILTER (WHERE ").append(HAS_OPEN_DISPUTE).append(" OR ").append(OVERDUE).append(')')
                 .append(", count(*) FILTER (WHERE ").append(GROUPS.get("completed")).append(" AND ").append(TODAY).append(')')
                 .append(", count(*) FILTER (WHERE ").append(GROUPS.get("cancelled")).append(" AND ").append(TODAY).append(')')
                 .append(FROM).append(SCOPE);

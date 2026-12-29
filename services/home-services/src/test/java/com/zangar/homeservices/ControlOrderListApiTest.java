@@ -71,4 +71,28 @@ class ControlOrderListApiTest extends IntegrationBase {
                 .param("s", support).param("r", j.id().toString()).query(Long.class).single()).isEqualTo(1L);
         mvc.perform(get("/api/v1/control/orders/" + UUID.randomUUID() + "/details").with(OperatorRbacTest.operator(support))).andExpect(status().isNotFound());
     }
+
+    @Test void countsTodaysFinishedOrdersByTheAlmatyDayAndKeepsPageOrder() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job today = flow.jobAtArrived(29);
+        JobFlow.Job yesterday = flow.jobAtArrived(30);
+        jdbc.sql("UPDATE booking_request SET status = 'completed' WHERE id IN (:a, :b)").param("a", today.id()).param("b", yesterday.id()).update();
+        String event = "INSERT INTO booking_event(booking_id, actor_role, actor_subject, action, to_status, created_at) VALUES"
+                + " (:b, 'system', 'system', 'complete', 'completed', (date_trunc('day', now() AT TIME ZONE 'Asia/Almaty')"
+                + " AT TIME ZONE 'Asia/Almaty') + CAST(:shift AS interval))";
+        jdbc.sql(event).param("b", today.id()).param("shift", "0 seconds").update();
+        jdbc.sql(event).param("b", yesterday.id()).param("shift", "-1 second").update();
+        for (var expected : java.util.Map.of(today, 1, yesterday, 0).entrySet()) {
+            String number = jdbc.sql("SELECT order_number FROM booking_request WHERE id = :b").param("b", expected.getKey().id()).query(String.class).single();
+            mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("q", number))
+                    .andExpect(jsonPath("$.summary.completed").value(1)).andExpect(jsonPath("$.summary.completedToday").value(expected.getValue()));
+        }
+        // Newest first: the later order is on the first page, the earlier one on a following page.
+        java.util.List<String> newest = jdbc.sql("SELECT id::text FROM booking_request ORDER BY created_at DESC, id LIMIT 3").query(String.class).list();
+        mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("size", "3"))
+                .andExpect(jsonPath("$.items[0].id").value(newest.get(0))).andExpect(jsonPath("$.items[1].id").value(newest.get(1)))
+                .andExpect(jsonPath("$.items[2].id").value(newest.get(2)));
+        mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("size", "1").param("page", "2"))
+                .andExpect(jsonPath("$.items[0].id").value(newest.get(1)));
+    }
 }

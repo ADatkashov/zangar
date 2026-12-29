@@ -11,4 +11,8 @@
 | Реестр, маршрутизатор, оркестратор Flyway, перенос города | В ветке: `platform/db-routing`, 30 тестов на пяти PostgreSQL 17. К сервисам не подключён |
 | Репетиция backup и restore | В ветке: `infrastructure/database-dr`, локально прошла на синтетических данных. Neon, объектное хранилище и `platform_db` не проверены |
 
+Этап 3 (`city_id`): миграции Home Services V89 и Beauty V15 проверены обновлением заполненной базы V86/V13 на
+PostgreSQL 17 (`CityKeyMigrationTest`). Не развёрнуто; отчёт по данным DEV не выполнялся. Подробности:
+[DOMAIN_OWNERSHIP.md](DOMAIN_OWNERSHIP.md), раздел «Ключ города».
+
 Ничего из перечисленного не развёрнуто. Физических шардов и `platform_db` не существует.

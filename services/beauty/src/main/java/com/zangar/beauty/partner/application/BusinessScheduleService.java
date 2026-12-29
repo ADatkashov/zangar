@@ -1,5 +1,7 @@
 package com.zangar.beauty.partner.application;
 
+import com.zangar.beauty.appointment.domain.WorkingDay;
+import com.zangar.beauty.appointment.application.SpecialistCommitments;
 import com.zangar.beauty.partner.domain.ScheduleDay;
 import com.zangar.beauty.partner.domain.SchedulePolicy;
 import com.zangar.beauty.partner.infrastructure.ScheduleRepository;
@@ -15,7 +17,10 @@ public class BusinessScheduleService {
     private final ScheduleRepository schedules;
     private final TenantAccess tenants;
 
-    public BusinessScheduleService(ScheduleRepository schedules, TenantAccess tenants) {
+    private final SpecialistCommitments commitments;
+
+    public BusinessScheduleService(ScheduleRepository schedules, TenantAccess tenants, SpecialistCommitments commitments) {
+        this.commitments = commitments;
         this.schedules = schedules;
         this.tenants = tenants;
     }
@@ -29,6 +34,8 @@ public class BusinessScheduleService {
     public void replace(Jwt jwt, ScheduleWrite body) {
         TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
         SchedulePolicy.requireValid(body.days());
+        commitments.requireWithinSchedule(partner.id(), body.days().stream()
+                .map(day -> new WorkingDay(day.weekday(), day.startTime(), day.endTime())).toList());
         schedules.replace(partner.id(), body.days());
     }
 }

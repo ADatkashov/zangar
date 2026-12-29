@@ -1,5 +1,11 @@
 package com.zangar.beauty.appointment.api.business;
 
+import com.zangar.beauty.appointment.application.RescheduleSlotsService;
+import com.zangar.beauty.appointment.domain.SlotView;
+import com.zangar.beauty.appointment.domain.ListWindow;
+import com.zangar.beauty.appointment.api.shared.ListResponses;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
 import com.zangar.beauty.appointment.application.BusinessAppointmentService;
 import com.zangar.beauty.appointment.application.SpecialistTimeOffService;
@@ -32,8 +38,11 @@ public class BusinessAppointmentController {
     private final SpecialistTimeOffService timeOff;
     private final AppointmentReviewService reviews;
     private final TenantAccess tenants;
+    private final RescheduleSlotsService rescheduling;
 
-    public BusinessAppointmentController(BusinessAppointmentService appointments, SpecialistTimeOffService timeOff, AppointmentReviewService reviews, TenantAccess tenants) {
+    public BusinessAppointmentController(BusinessAppointmentService appointments, SpecialistTimeOffService timeOff,
+                                         AppointmentReviewService reviews, TenantAccess tenants, RescheduleSlotsService rescheduling) {
+        this.rescheduling = rescheduling;
         this.appointments = appointments;
         this.timeOff = timeOff;
         this.reviews = reviews;
@@ -50,16 +59,30 @@ public class BusinessAppointmentController {
 
     @GetMapping("/api/v1/partner/appointments")
     @PreAuthorize("hasAuthority('ROLE_business')")
-    List<AppointmentView> list(
+    ResponseEntity<List<AppointmentView>> list(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) String status) {
-        return appointments.appointments(tenants.partnerOf(jwt).id(), status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "200") int size) {
+        return ListResponses.of(appointments.appointments(tenants.partnerOf(jwt).id(), status, new ListWindow(from, to, page, size)));
     }
 
     @GetMapping("/api/v1/partner/appointments/{id}")
     @PreAuthorize("hasAuthority('ROLE_business')")
     AppointmentView detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return appointments.appointment(tenants.partnerOf(jwt).id(), id);
+    }
+
+    @GetMapping("/api/v1/partner/appointments/{id}/reschedule-slots")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<SlotView> rescheduleSlots(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) UUID specialistId) {
+        return rescheduling.partnerSlots(tenants.partnerOf(jwt).id(), id, date, specialistId);
     }
 
     @GetMapping("/api/v1/partner/appointments/{id}/review")
