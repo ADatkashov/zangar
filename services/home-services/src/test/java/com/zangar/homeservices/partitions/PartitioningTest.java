@@ -60,8 +60,9 @@ class PartitioningTest {
             s.execute("GRANT CONNECT ON DATABASE " + PG.getDatabaseName() + " TO svc_app");
         }
         flyway("85");
-        // The grants as the previous release had them: no partition functions yet.
-        migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_")).collect(Collectors.joining("\n")));
+        // The grants as the previous release had them: no partition functions or Security & Trust tables (V96) yet.
+        migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_") && !l.matches(".*(security_|risk_|fraud_).*"))
+                .collect(Collectors.joining("\n")));
         seed();
         before = snapshot();
         structureBefore = structure();
@@ -120,6 +121,8 @@ class PartitioningTest {
                 + " LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum WHERE a.attname <> 'city_id' AND c.relname IN " + in
                 + " UNION ALL SELECT c.relname || ' constraint ' || k.conname || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k"
                 + " JOIN pg_class c ON c.oid = k.conrelid WHERE c.relname IN " + in + " AND k.contype IN ('c', 'f')"
+                // Extended after the conversion, by V96.
+                + " AND k.conname <> 'control_audit_log_target_type_check'"
                 + " UNION ALL SELECT replace(indexdef, ' ON ONLY ', ' ON ') FROM pg_indexes WHERE tablename IN " + in + " AND indexname NOT LIKE '%pkey'"
                 // Added after the conversion, by V88.
                 + " AND indexname NOT IN ('idx_booking_event_auto_decline', 'idx_booking_event_created')"

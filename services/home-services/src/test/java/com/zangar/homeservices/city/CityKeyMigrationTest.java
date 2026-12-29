@@ -122,6 +122,8 @@ class CityKeyMigrationTest {
 
     @Test @Order(2)
     void previousReleaseWritesAsRuntimeRoleGetTheirCity() throws Exception {
+        // The grants file always describes the newest schema, and a deployment applies it after every migration.
+        flyway("latest");
         migrator(script("runtime-grants.sql"));
         var before = report("without_city");
         // Documents are written by identity intake, not by this service's runtime role: everything else runs as that role.

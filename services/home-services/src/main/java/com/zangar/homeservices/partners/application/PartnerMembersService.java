@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.partners.application.PartnerDtos.Member;
 import com.zangar.homeservices.partners.domain.Membership;
 import com.zangar.homeservices.partners.domain.PartnerRole;
@@ -23,7 +24,10 @@ public class PartnerMembersService {
     private final PartnerMemberRepository members;
     private final PartnerAuditRepository audit;
 
-    PartnerMembersService(PartnerAccess access, PartnerMemberRepository members, PartnerAuditRepository audit) {
+    private final SecurityEvents events;
+
+    PartnerMembersService(PartnerAccess access, PartnerMemberRepository members, PartnerAuditRepository audit, SecurityEvents events) {
+        this.events = events;
         this.access = access;
         this.members = members;
         this.audit = audit;
@@ -61,6 +65,28 @@ public class PartnerMembersService {
         }
         audit.record(partner, subject, "ROLE_CHANGED", id, role.name());
         return members.member(id);
+    }
+
+    /** Removes another member of the caller's business: their access ends with the next request. */
+    @Transactional
+    public void remove(String subject, String id) {
+        var partner = access.require(subject, Permission.MEMBERS_MANAGE);
+        if (id.equals(subject)) {
+            throw new ApiException(HttpStatus.CONFLICT, "self_removal_forbidden", "You cannot remove yourself");
+        }
+        String role = members.role(partner, id).orElseThrow(PartnerMembersService::noSuchMember);
+        try {
+            if (members.remove(partner, id) == 0) throw noSuchMember();
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
+        }
+        audit.record(partner, subject, "MEMBER_REMOVED", id, role);
+        events.record(SecurityEvents.Event.of(SecurityEvents.Type.COMPANY_MEMBER_REMOVED, "company.member_remove",
+                "partner_member", id).inCityOf(partner));
+    }
+
+    private static ApiException noSuchMember() {
+        return new ApiException(HttpStatus.NOT_FOUND, "member_not_found", "No such member");
     }
 
     /** Links a member account to one of the business's own specialists (or unlinks with null). OWNER only. */

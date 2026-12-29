@@ -1,5 +1,6 @@
 package com.zangar.homeservices.specialists.application.control;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequest;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequestPage;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.SpecialistService;
@@ -24,7 +25,10 @@ public class ControlSpecialistService {
     private final ControlSpecialistRepository repo;
     private final ControlEventLog audit;
 
-    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit) {
+    private final SecurityEvents events;
+
+    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit, SecurityEvents events) {
+        this.events = events;
         this.repo = repo;
         this.audit = audit;
     }
@@ -61,10 +65,16 @@ public class ControlSpecialistService {
         repo.decide(id, decision, note, !"in_review".equals(decision), actor.getSubject());
         if ("approved".equals(decision)) {
             repo.approve(specialist);
+            report(SecurityEvents.Type.SPECIALIST_VERIFIED, specialist);
         } else if ("rejected".equals(decision)) {
             repo.restrict(specialist);
+            report(SecurityEvents.Type.SPECIALIST_RESTRICTED, specialist);
         }
         audit.record(actor, "specialist_request." + decision, id);
+    }
+
+    private void report(SecurityEvents.Type type, UUID specialist) {
+        events.record(SecurityEvents.Event.of(type, "specialist_request.decide", "specialist", specialist).inCityOf(specialist));
     }
 
     @Transactional(readOnly = true)

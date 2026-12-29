@@ -1,5 +1,6 @@
 package com.zangar.homeservices.account.application;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.account.domain.IdentityAdminClient.Credential;
 import com.zangar.homeservices.account.domain.IdentityAdminClient.Session;
@@ -17,8 +18,11 @@ import org.springframework.stereotype.Service;
 public class AccountSecurityService {
     private final IdentityAdminClient identities;
 
-    AccountSecurityService(IdentityAdminClient identities) {
+    private final SecurityEvents events;
+
+    AccountSecurityService(IdentityAdminClient identities, SecurityEvents events) {
         this.identities = identities;
+        this.events = events;
     }
 
     public record SessionView(String id, String ipAddress, String startedAt, String lastAccessAt, List<String> clients, boolean current) {}
@@ -38,18 +42,27 @@ public class AccountSecurityService {
 
     public void deleteSession(String me, UUID sessionId) {
         identities.deleteSession(me, sessionId.toString());
+        revoked("session.revoke", me);
     }
 
     /** Ends every session except {@code sid}. */
     public void deleteOtherSessions(String me, String sid) {
+        boolean any = false;
         for (Session s : identities.sessions(me)) {
             if (s.id().equals(sid)) continue;
             try {
                 identities.deleteSession(me, s.id());
+                any = true;
             } catch (ApiException e) {
                 if (!"session_not_found".equals(e.code())) throw e; // it ended by itself: carry on with the rest
             }
+            }
         }
+        if (any) revoked("session.revoke_others", me);
+    }
+
+    private void revoked(String action, String me) {
+        events.record(SecurityEvents.Event.of(SecurityEvents.Type.SESSION_REVOKED, action, "account", me));
     }
 
     public List<CredentialView> credentials(String me) {

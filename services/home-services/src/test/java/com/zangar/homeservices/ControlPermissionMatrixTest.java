@@ -302,6 +302,24 @@ class ControlPermissionMatrixTest extends IntegrationBase {
             {"CHAT_REVIEW", """
                     GET /orders/{id}/chat
                     """},
+            {"SECURITY_READ", """
+                    GET /security/summary
+                    GET /security/events
+                    GET /security/incidents
+                    GET /security/incidents/{id}
+                    GET /security/fraud-cases
+                    GET /security/fraud-cases/{id}
+                    GET /security/rules
+                    GET /security/rules/{key}/history
+                    """},
+            {"SECURITY_MANAGE", """
+                    POST /security/incidents
+                    PUT /security/incidents/{id}/assignment
+                    PUT /security/incidents/{id}/severity
+                    POST /security/incidents/{id}/status
+                    POST /security/fraud-cases/{id}/decision
+                    PUT /security/rules/{key}
+                    """},
             {"FINANCE_READ+ANALYTICS_READ", """
                     GET /dashboard/insights
                     """},
@@ -404,6 +422,12 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /support-requests/{id}/reply", "{\"reply\":\"matrix\"}");
         b.put("POST /support-requests/{id}/messages", "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"body\":\"matrix\"}");
         b.put("PUT /verticals/{code}", "{\"enabled\":false,\"sortOrder\":0,\"cities\":[],\"titleRu\":\"a\",\"titleKk\":\"a\",\"titleEn\":\"a\",\"subtitleRu\":\"a\",\"subtitleKk\":\"a\",\"subtitleEn\":\"a\",\"icon\":\"x\"}");
+        b.put("POST /security/incidents", "{\"title\":\"m\",\"category\":\"OTHER\",\"severity\":\"P3\",\"reason\":\"matrix check\"}");
+        b.put("PUT /security/incidents/{id}/assignment", "{\"reason\":\"matrix check\",\"version\":1}");
+        b.put("PUT /security/incidents/{id}/severity", "{\"severity\":\"P2\",\"reason\":\"matrix check\",\"version\":1}");
+        b.put("POST /security/incidents/{id}/status", "{\"status\":\"TRIAGED\",\"reason\":\"matrix check\",\"version\":1}");
+        b.put("POST /security/fraud-cases/{id}/decision", "{\"decision\":\"CONFIRMED\",\"reason\":\"matrix check\"}");
+        b.put("PUT /security/rules/{key}", "{\"mode\":\"MONITOR_ONLY\",\"threshold\":5,\"windowMinutes\":60,\"reason\":\"matrix check\",\"version\":1}");
         return b;
     }
 

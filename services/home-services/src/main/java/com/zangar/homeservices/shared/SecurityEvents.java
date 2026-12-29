@@ -1,0 +1,55 @@
+package com.zangar.homeservices.shared;
+
+import java.util.UUID;
+
+/**
+ * Where modules report security-relevant facts. Implemented by the trust module; recording never fails the caller and
+ * joins the caller's transaction, so an event exists only when the action it describes was committed. Pass ids and
+ * codes only: never personal data, tokens or free text.
+ */
+public interface SecurityEvents {
+
+    void record(Event event);
+
+    /** What happened. {@code denied} events can be triggered at will by a caller and are bounded per actor and minute. */
+    enum Type {
+        ACCESS_DENIED("MEDIUM", true), WRITE_RATE_LIMITED("LOW", true),
+        SESSION_REVOKED("INFO", false), ACCOUNT_DELETION_REQUESTED("LOW", false),
+        OPERATOR_INVITED("HIGH", false), OPERATOR_ROLE_CHANGED("HIGH", false),
+        OPERATOR_DEACTIVATED("MEDIUM", false), OPERATOR_ACTIVATED("HIGH", false),
+        SPECIALIST_VERIFIED("INFO", false), SPECIALIST_UNVERIFIED("LOW", false),
+        SPECIALIST_RESTRICTED("MEDIUM", false), SPECIALIST_UNRESTRICTED("LOW", false),
+        COMPANY_MEMBER_REMOVED("MEDIUM", false),
+        INCIDENT_CREATED("MEDIUM", false), INCIDENT_CHANGED("INFO", false),
+        FRAUD_CASE_OPENED("MEDIUM", false), FRAUD_CASE_DECIDED("INFO", false),
+        RISK_RULE_CHANGED("MEDIUM", false);
+
+        private final String severity;
+        private final boolean denied;
+
+        Type(String severity, boolean denied) {
+            this.severity = severity;
+            this.denied = denied;
+        }
+
+        public String severity() { return severity; }
+
+        public boolean denied() { return denied; }
+    }
+
+    /**
+     * {@code actor} null means the authenticated caller of the current request (nothing is recorded without one).
+     * {@code cityRef} is the id of a city, partner or specialist whose city the event belongs to.
+     */
+    record Event(Type type, String actor, String action, String resourceType, String resourceId, String reasonCode,
+                 UUID cityRef) {
+
+        public static Event of(Type type, String action, String resourceType, Object resourceId) {
+            return new Event(type, null, action, resourceType, resourceId == null ? null : resourceId.toString(), null, null);
+        }
+
+        public Event inCityOf(UUID ref) {
+            return new Event(type, actor, action, resourceType, resourceId, reasonCode, ref);
+        }
+    }
+}
