@@ -19,6 +19,7 @@ import 'orders_pager.dart';
 import 'orders_segments.dart';
 import 'control_tabs.dart';
 import 'orders_toolbar.dart';
+import 'v2_list.dart';
 import 'strings.dart';
 
 export 'order_detail_screen.dart' show OrderDetailScreen;
@@ -160,7 +161,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           ),
           if (_filtersOpen && all != null)
-            OrdersMorePanel(
+            V2MorePanel(
               children: [
                 OrdersKpiStrip(orders: all, problemIds: problemIds, now: now),
                 OrdersFilterBar(

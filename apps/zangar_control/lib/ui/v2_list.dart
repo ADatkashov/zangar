@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'strings.dart';
+
 /// List rows and review cards of Control Design V2.
 
 /// Soft rounded square behind a row icon.
@@ -34,26 +36,34 @@ class V2Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
     return Padding(
       padding: const EdgeInsets.only(bottom: ZSpace.sm),
       child: ZCard(
         onTap: onTap,
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (subtitle != null)
-                    Text(subtitle!, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-                ],
-              ),
-            ),
-            if (trailing != null) ...[const SizedBox(width: ZSpace.sm), trailing!],
-          ],
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            // A narrow phone or large text puts the pill under the texts instead of squeezing them.
+            final under = trailing != null && (largeText || bounds.maxWidth < 300);
+            return Row(
+              children: [
+                leading,
+                const SizedBox(width: ZSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      if (subtitle != null)
+                        Text(subtitle!, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      if (under) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: trailing),
+                    ],
+                  ),
+                ),
+                if (trailing != null && !under) ...[const SizedBox(width: ZSpace.sm), trailing!],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -136,4 +146,61 @@ class SoftButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Search of a V2 list with the button that opens counters and filters, and the list's own actions.
+class V2SearchRow extends StatelessWidget {
+  const V2SearchRow({
+    super.key,
+    required this.search,
+    this.toggleKey,
+    this.open = false,
+    this.onToggle,
+    this.filtered = false,
+    this.trailing = const [],
+  });
+
+  final Widget search;
+  final Key? toggleKey;
+  final bool open;
+
+  /// Null hides the button.
+  final VoidCallback? onToggle;
+
+  /// A filter is set: the button says so even while the panel is closed.
+  final bool filtered;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs),
+    child: Row(
+      children: [
+        Expanded(child: search),
+        if (onToggle != null)
+          IconButton(
+            key: toggleKey,
+            tooltip: Strings.of(context)['ordFilters'],
+            isSelected: open,
+            onPressed: onToggle,
+            icon: Badge(isLabelVisible: filtered, child: const Icon(Icons.tune)),
+          ),
+        ...trailing,
+      ],
+    ),
+  );
+}
+
+/// The opened panel of counters and filters; it scrolls instead of pushing the list off a short screen.
+class V2MorePanel extends StatelessWidget {
+  const V2MorePanel({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+    child: SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
 }

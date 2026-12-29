@@ -40,6 +40,8 @@ void main() {
     final api = FakeClients()
       ..items = [const ClientRow(subject: 'u1', displayName: 'A', orders: 1, firstOrderAt: null, lastOrderAt: null)];
     await _pump(t, ClientsScreen(api: api, access: access));
+    await t.tap(find.byKey(const Key('clients-filters-toggle')));
+    await t.pumpAndSettle();
     for (final k in ['total', 'active', 'blocked', 'new']) {
       final r = t.getRect(find.byKey(Key('kpi-clients-$k')));
       expect(r.left, greaterThanOrEqualTo(0), reason: k);
@@ -54,6 +56,8 @@ void main() {
     final api = FakeClients()
       ..items = [const ClientRow(subject: 'u1', displayName: 'A', orders: 1, firstOrderAt: null, lastOrderAt: null)];
     await _pump(t, ClientsScreen(api: api));
+    await t.tap(find.byKey(const Key('clients-filters-toggle')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('kpi-clients-blocked')), findsNothing);
   });
 

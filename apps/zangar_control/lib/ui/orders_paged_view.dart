@@ -19,6 +19,7 @@ import 'orders_pager.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
 import 'orders_toolbar.dart';
+import 'v2_list.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'strings.dart';
 
@@ -284,7 +285,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
           child: OrdersMonitorTabs(data: _data, selected: _selectedSegment, filtered: _filters.active, onSelect: _segment),
         ),
         if (_filtersOpen)
-          OrdersMorePanel(
+          V2MorePanel(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),

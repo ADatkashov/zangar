@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
+import 'v2_list.dart';
 
 /// Search of Control Design V2 with the list/map switch and the button that opens counters and extra filters.
 class OrdersToolbar extends StatelessWidget {
@@ -36,37 +36,16 @@ class OrdersToolbar extends StatelessWidget {
       icon: Icon(icon),
       selectedIcon: Icon(selected),
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs),
-      child: Row(
-        children: [
-          Expanded(child: search ?? const SizedBox.shrink()),
-          if (!mapView)
-            IconButton(
-              key: const Key('orders-filters-toggle'),
-              tooltip: s['ordFilters'],
-              isSelected: filtersOpen,
-              onPressed: onFilters,
-              icon: Badge(isLabelVisible: filtered, child: const Icon(Icons.tune)),
-            ),
-          view('ord-view-list', 'ordViewList', false, Icons.view_list_outlined, Icons.view_list),
-          view('ord-view-map', 'ordViewMap', true, Icons.map_outlined, Icons.map),
-        ],
-      ),
+    return V2SearchRow(
+      search: search ?? const SizedBox.shrink(),
+      toggleKey: const Key('orders-filters-toggle'),
+      open: filtersOpen,
+      onToggle: mapView ? null : onFilters,
+      filtered: filtered,
+      trailing: [
+        view('ord-view-list', 'ordViewList', false, Icons.view_list_outlined, Icons.view_list),
+        view('ord-view-map', 'ordViewMap', true, Icons.map_outlined, Icons.map),
+      ],
     );
   }
-}
-
-/// The opened panel of counters and filters; it scrolls instead of pushing the list off a short screen.
-class OrdersMorePanel extends StatelessWidget {
-  const OrdersMorePanel({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
-    child: SingleChildScrollView(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-    ),
-  );
 }

@@ -9,7 +9,8 @@ import 'client_card/client_card_screen.dart';
 import 'clients_kpi.dart';
 import 'localization/admin_strings.dart';
 import 'strings.dart';
-import 'control_palette.dart';
+import 'v2_list.dart';
+import '../shell/shell_layout.dart';
 import '../net/server_caps.dart';
 
 /// Clients list (ref 130) over `GET /control/clients`: customers who placed orders,
@@ -64,6 +65,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   bool _loading = true;
   String _query = '';
   int _page = 0;
+  bool _filtersOpen = false;
   static const _size = 10;
   String _status = 'filterAll';
   String _sort = 'cliThLast';
@@ -277,6 +279,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
             )
             .length;
     final header = <Widget>[
+      // The V2 shell already names the section; refresh then sits beside the search.
+      if (!ShellTitle.above(context))
       Padding(
         padding: const EdgeInsets.fromLTRB(
           ZSpace.md,
@@ -315,61 +319,23 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ],
         ),
       ),
-      if (all != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-          child: ClientKpis(
-            total: !_remote && all.length >= ServerCaps.clients ? '≥${all.length}' : '${_result?.total ?? all.length}',
-            active: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$activeCount',
-            recent: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$newCount',
-            blocked: widget.access?.clients?.blockedTotal,
-          ),
+      V2SearchRow(
+        search: TextField(
+          key: const Key('clients-search'),
+          controller: _search,
+          maxLength: 128,
+          onChanged: (v) => _change(() {
+            _query = v;
+            _page = 0;
+          }, delay: true),
+          decoration: InputDecoration(counterText: '', hintText: s['cliSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
         ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.md,
-          ZSpace.sm,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('clients-search'),
-                controller: _search,
-                maxLength: 128,
-                onChanged: (v) => _change(() {
-                  _query = v;
-                  _page = 0;
-                }, delay: true),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: s['cliSearchHint'],
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            menu(
-              'clients-status',
-              'cliThStatus',
-              _status,
-              ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'],
-              Icons.filter_list,
-              (v) => _status = v,
-            ),
-            const SizedBox(width: 8),
-            menu(
-              'clients-sort',
-              'cliSort',
-              _sort,
-              ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'],
-              Icons.sort,
-              (v) => _sort = v,
-            ),
-            if (_query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast')
+        toggleKey: const Key('clients-filters-toggle'),
+        open: _filtersOpen,
+        onToggle: () => setState(() => _filtersOpen = !_filtersOpen),
+        filtered: _status != 'filterAll' || _sort != 'cliThLast',
+        trailing: [
+          if (_query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast')
             IconButton(
               key: const Key('clients-reset'),
               tooltip: s['catReset'],
@@ -382,9 +348,36 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 _page = 0;
               }),
             ),
+          if (ShellTitle.above(context))
+            IconButton(key: const Key('clients-refresh'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      if (_filtersOpen)
+        V2MorePanel(
+          children: [
+            if (all != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
+                child: ClientKpis(
+                  total: !_remote && all.length >= ServerCaps.clients ? '≥${all.length}' : '${_result?.total ?? all.length}',
+                  active: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$activeCount',
+                  recent: '${!_remote && all.length >= ServerCaps.clients ? '≥' : ''}$newCount',
+                  blocked: widget.access?.clients?.blockedTotal,
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(ZSpace.md),
+              child: Wrap(
+                spacing: ZSpace.xs,
+                runSpacing: ZSpace.xs,
+                children: [
+                  menu('clients-status', 'cliThStatus', _status, ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7'], Icons.filter_list, (v) => _status = v),
+                  menu('clients-sort', 'cliSort', _sort, ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient'], Icons.sort, (v) => _sort = v),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
     ];
     final pager = matched > _size
         ? Row(
@@ -475,251 +468,42 @@ class _ClientsScreenState extends State<ClientsScreen> {
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: LayoutBuilder(
-        builder: (context, bounds) {
-          final wide =
-              bounds.maxWidth >= 700 &&
-              MediaQuery.textScalerOf(context).scale(16) <= 20;
-          return KeyedSubtree(
-            key: ValueKey((_page, _query, _sort, _status)),
-            child: wide ? _table(s, visible, now) : _cards(s, visible, now),
-          );
-        },
-      ),
+      child: KeyedSubtree(key: ValueKey((_page, _query, _sort, _status)), child: _cards(s, visible, now)),
     );
   }
 
   String _name(ClientRow c, Strings s) => (c.displayName ?? '').trim().isEmpty
       ? s['clientNoName']
       : c.displayName!.trim();
-  String _initials(ClientRow c) {
-    final name = (c.displayName ?? '').trim();
-    if (name.isEmpty) return '?';
-    final parts = name
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    return (parts.first.substring(0, 1) +
-            (parts.length > 1 ? parts[1].substring(0, 1) : ''))
-        .toUpperCase();
-  }
-
+  /// Control Design V2: person tile, name, number of orders and a chevron; a pill only for what needs attention.
   Widget _cards(Strings s, List<ClientRow> items, DateTime now) {
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return ListView.separated(
       key: const Key('clients-list'),
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.md),
       itemCount: items.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
+      separatorBuilder: (_, _) => const SizedBox.shrink(), // the rows carry their own gap
       itemBuilder: (context, i) {
         if (i == items.length) {
-          return Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('clients-shown'),
-            style: t.bodySmall,
-          );
+          return Text('${s['ordersShown']}: ${items.length}', key: const Key('clients-shown'), style: t.bodySmall);
         }
         final c = items[i];
         final badge = _badge(s, c, now);
-        return ZCard(
+        return V2Row(
           key: Key('client-${c.subject}'),
           onTap: _open(c),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 21,
-                    backgroundColor: controlViolet
-                        .withValues(alpha: 0.14),
-                    child: Text(
-                      _initials(c),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: controlViolet,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _name(c, s),
-                          style: t.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          [
-                            if (c.lastOrderAt != null)
-                              '${s['clientLast']}: ${formatWhen(s.lang, c.lastOrderAt!)}',
-                            '${s['cliThOrders']}: ${c.orders}',
-                          ].join(' · '),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ZStatusBadge(kind: badge.$1, label: badge.$2),
-              ),
-            ],
+          leading: const IconTile(icon: Icons.person_outline),
+          title: _name(c, s),
+          subtitle: [
+            '${c.orders} ${s['cliOrdersUnit']}',
+            if (c.lastOrderAt != null) '${s['clientLast']}: ${formatWhen(s.lang, c.lastOrderAt!)}',
+          ].join(' · '),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [ZStatusBadge(kind: badge.$1, label: badge.$2), const RowChevron()],
           ),
         );
       },
-    );
-  }
-
-  Widget _table(Strings s, List<ClientRow> items, DateTime now) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    Widget head(String text, int flex) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    Widget cell(String text, int flex, {FontWeight? weight}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: weight),
-      ),
-    );
-    return ListView(
-      key: const Key('clients-table'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: .07),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZSpace.sm,
-            vertical: 12,
-          ),
-          child: Row(
-            children: [
-              head(s['cliThClient'], 34),
-              head(s['cliThFirst'], 20),
-              head(s['cliThOrders'], 14),
-              head(s['cliThLast'], 22),
-              head(s['cliThStatus'], 18),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        for (final c in items)
-          InkWell(
-            key: Key('client-${c.subject}'),
-            onTap: _open(c),
-            child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZSpace.sm,
-              vertical: 10,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 34,
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: controlViolet
-                            .withValues(alpha: 0.14),
-                        child: Text(
-                          _initials(c),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: controlViolet,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name(c, s),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            Text(
-                              c.subject.length > 12
-                                  ? '${c.subject.substring(0, 8)}…'
-                                  : c.subject,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                cell(
-                  c.firstOrderAt == null
-                      ? '—'
-                      : formatWhen(s.lang, c.firstOrderAt!),
-                  20,
-                ),
-                cell('${c.orders}', 14, weight: FontWeight.w600),
-                cell(
-                  c.lastOrderAt == null
-                      ? '—'
-                      : formatWhen(s.lang, c.lastOrderAt!),
-                  22,
-                ),
-                Expanded(
-                  flex: 18,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ZStatusBadge(
-                      kind: _badge(s, c, now).$1,
-                      label: _badge(s, c, now).$2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.only(top: ZSpace.sm),
-          child: Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('clients-shown'),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ],
     );
   }
 }

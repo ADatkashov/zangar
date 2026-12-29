@@ -102,6 +102,8 @@ void main() {
     final api = FakePartners();
     final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api, orders);
+    await t.tap(find.byKey(const Key('sp-filters-toggle')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('kpi-sp-total')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
