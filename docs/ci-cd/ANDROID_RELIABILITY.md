@@ -12,9 +12,12 @@ State on 2026-12-29. The root cause is **not proven**.
   (job 162771818376; host memory was free, no crash dump was left).
 - The failure is intermittent: the same settings on main also pass.
 
-## Current measure (hypothesis)
-`control-app.yml` pins emulator 36.2.12 (`emulator-build: 14214601`) with the graphics options main already used.
-One green run does not prove it; watch the `emulator_disconnected` signature in the CI metrics report.
+- Emulator 36.2.12 (`emulator-build: 14214601`) died too, at the fourth step (job 162785474882), so neither the
+  emulator release nor the graphics options tried so far fix it. Both changes were reverted.
+
+## Open hypothesis
+In the two runs with evidence a `screencap` was in flight when the process died (its file is empty). A temporary
+workflow compares guest `screencap`, the emulator console screenshot and guest-side GL.
 
 ## What the smoke checks
 Light start, dark start of a stopped app, then a switch to light and back to dark under the running app. A failure writes
@@ -22,6 +25,5 @@ Light start, dark start of a stopped app, then a switch to light and back to dar
 
 ## If it fails again
 1. Read `emulator-diagnostics.txt`: "none: the emulator process is gone" means the host process died, not the app.
-2. Next experiment: 36.1.9 (`emulator-build: 13823996`); then run the smoke without Impeller to separate the
-   guest renderer from the emulator.
+2. Compare variants with repeats before changing the smoke; one green run proves nothing here.
 3. Do not remove the theme switch check to get a green run.

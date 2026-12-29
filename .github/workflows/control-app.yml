@@ -192,9 +192,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          # Emulator 37.3.10 has died mid-run with swiftshader (with and without Vulkan) and with swangle_indirect,
-          # so the previous release line is pinned (36.2.12). See docs/ci-cd/ANDROID_RELIABILITY.md.
-          emulator-build: 14214601
+          # The default (SwiftShader through Vulkan) hangs the emulator right after the switch to dark mode; same
+          # options as dev-business-onboarding-capture.yml.
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/emulator-smoke.sh apk/app-release.apk shots kz.zangar.zangar_control
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
