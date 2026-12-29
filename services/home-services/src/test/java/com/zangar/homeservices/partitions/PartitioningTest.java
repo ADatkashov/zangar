@@ -60,8 +60,8 @@ class PartitioningTest {
             s.execute("GRANT CONNECT ON DATABASE " + PG.getDatabaseName() + " TO svc_app");
         }
         flyway("85");
-        // The grants as the previous release had them: no partition functions yet.
-        migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_")).collect(Collectors.joining("\n")));
+        // The grants as the previous release had them: no partition functions or newer marketing tables yet.
+        migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_") && !l.matches(NEWER_MARKETING_TABLES)).collect(Collectors.joining("\n")));
         seed();
         before = snapshot();
         structureBefore = structure();
@@ -73,6 +73,10 @@ class PartitioningTest {
     static void stop() {
         PG.stop();
     }
+
+    /** Grant lines of the marketing tables added by V93 to V95. */
+    static final String NEWER_MARKETING_TABLES =
+            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup).*";
 
     static void flyway(String target) {
         Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target)
