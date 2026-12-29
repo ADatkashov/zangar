@@ -17,6 +17,8 @@ import 'orders_map_view.dart';
 import 'orders_paged_view.dart';
 import 'orders_pager.dart';
 import 'orders_segments.dart';
+import 'control_tabs.dart';
+import 'orders_toolbar.dart';
 import 'strings.dart';
 
 export 'order_detail_screen.dart' show OrderDetailScreen;
@@ -40,6 +42,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String _segment = 'all';
   String _query = '';
   bool _mapView = false;
+  bool _filtersOpen = false;
   OrderFilters _filters = const OrderFilters();
   int _page = 0;
   int _pageSize = orderPageSizes.first;
@@ -125,84 +128,50 @@ class _OrdersScreenState extends State<OrdersScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OrdersHeader(onRefresh: _load),
-          if (all != null)
-            OrdersKpiStrip(orders: all, problemIds: problemIds, now: now),
-          SizedBox(
-            height: 54,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.md,
-                vertical: ZSpace.xs,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    key: const Key('ord-view-list'),
-                    tooltip: s['ordViewList'],
-                    isSelected: !_mapView,
-                    onPressed: () => setState(() => _mapView = false),
-                    icon: const Icon(Icons.view_list_outlined),
-                    selectedIcon: const Icon(Icons.view_list),
-                  ),
-                  IconButton(
-                    key: const Key('ord-view-map'),
-                    tooltip: s['ordViewMap'],
-                    isSelected: _mapView,
-                    onPressed: () => setState(() => _mapView = true),
-                    icon: const Icon(Icons.map_outlined),
-                    selectedIcon: const Icon(Icons.map),
-                  ),
-                  const SizedBox(width: ZSpace.xs),
-                  for (final (id, labelKey) in orderSegments)
-                    Padding(
-                      padding: const EdgeInsets.only(right: ZSpace.xs),
-                      child: ChoiceChip(
-                        key: Key('seg-$id'),
-                        label: Text(
-                          '${s[labelKey]} (${all == null ? 0 : orderSegmentCount(id, all, problemIds)})',
-                        ),
-                        selected: _segment == id,
-                        onSelected: (_) => setState(() {
-                          _segment = id;
-                          _page = 0;
-                        }),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              0,
-              ZSpace.md,
-              ZSpace.sm,
-            ),
-            child: TextField(
+          OrdersToolbar(
+            search: _mapView ? null : TextField(
               key: const Key('orders-search'),
               controller: _search,
               onChanged: (v) => setState(() {
                 _query = v;
                 _page = 0;
               }),
-              decoration: InputDecoration(
-                hintText: s['ordersSearchHint'],
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-              ),
+              decoration: InputDecoration(hintText: s['ordersSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
             ),
+            mapView: _mapView,
+            onView: (map) => setState(() => _mapView = map),
+            filtersOpen: _filtersOpen,
+            onFilters: () => setState(() => _filtersOpen = !_filtersOpen),
+            filtered: _filters.city != null || _filters.service != null || _filters.status != null,
           ),
-          if (all != null)
-            OrdersFilterBar(
-              orders: all,
-              filters: _filters,
-              onChanged: (f) => setState(() {
-                _filters = f;
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+            child: UnderlineTabs(
+              keyPrefix: 'seg-',
+              selected: _segment,
+              onSelect: (id) => setState(() {
+                _segment = id;
                 _page = 0;
               }),
+              items: [
+                for (final (id, labelKey) in orderSegments)
+                  TabItem(id, s[labelKey], count: all == null ? 0 : orderSegmentCount(id, all, problemIds)),
+              ],
+            ),
+          ),
+          if (_filtersOpen && all != null)
+            OrdersMorePanel(
+              children: [
+                OrdersKpiStrip(orders: all, problemIds: problemIds, now: now),
+                OrdersFilterBar(
+                  orders: all,
+                  filters: _filters,
+                  onChanged: (f) => setState(() {
+                    _filters = f;
+                    _page = 0;
+                  }),
+                ),
+              ],
             ),
           Expanded(
             child: _failed
@@ -239,7 +208,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         child: RefreshIndicator(
                           onRefresh: _load,
                           child: LayoutBuilder(
-                            builder: (context, bounds) => bounds.maxWidth >= 960
+                            builder: (context, bounds) => bounds.maxWidth >= 880
                                 ? OrdersTable(orders: pageItems, onOpen: _open)
                                 : OrdersCardList(
                                     orders: pageItems,

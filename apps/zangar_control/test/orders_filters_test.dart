@@ -81,9 +81,10 @@ void main() {
       await t.tap(find.byKey(const Key('orders-next')));
       await t.pumpAndSettle();
       expect(find.text('Страница 2 / 2'), findsOneWidget);
-      // Segments and list/map toggle share one row.
+      // Control Design V2: the search row with the list/map toggle sits above the segments, which stay in one row.
       final seg = t.getTopLeft(find.byKey(const Key('seg-all'))).dy;
-      expect(t.getTopLeft(find.byKey(const Key('ord-view-list'))).dy, seg);
+      expect(t.getTopLeft(find.byKey(const Key('ord-view-list'))).dy, lessThan(seg));
+      expect(t.getTopLeft(find.byKey(const Key('seg-problems'))).dy, seg);
       // Refresh reloads from the server.
       final before = api.calls.length;
       await t.tap(find.byKey(const Key('orders-refresh')));
@@ -111,6 +112,8 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('Барлығы: 2'), findsOneWidget);
+    await t.tap(find.byKey(const Key('orders-filters-toggle')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('filter-service')));
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник').last);

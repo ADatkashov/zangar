@@ -18,7 +18,7 @@ import 'support/notice_fakes.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi, dispute;
-import 'wiring_screens_test.dart' show FakeRequests;
+import 'wiring_screens_test.dart' show FakePage, FakeRequests;
 
 /// Captures at the content size of the Control Design V2 prototype (desktop app frame and a phone).
 const _desk = Size(1193, 862);
@@ -45,6 +45,7 @@ Widget _app() {
   access.load();
   return ControlBackends(
     specialistRequests: FakeRequests(),
+    ordersPage: FakePage(),
     child: ListenableBuilder(
       listenable: access,
       builder: (context, _) => ControlShell(

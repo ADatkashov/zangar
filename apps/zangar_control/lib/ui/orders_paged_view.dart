@@ -18,6 +18,7 @@ import 'orders_map_view.dart';
 import 'orders_pager.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
+import 'orders_toolbar.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'strings.dart';
 
@@ -46,6 +47,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   int _size = orderPageSizes.first;
   int _generation = 0;
   bool _mapView = false;
+  bool _filtersOpen = false;
   bool _opening = false;
   Timer? _debounce;
   Future<List<ControlOrder>>? _legacy;
@@ -232,7 +234,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
           child: RefreshIndicator(
             onRefresh: () => _load(reload: true),
             child: LayoutBuilder(
-              builder: (context, bounds) => bounds.maxWidth >= 960
+              builder: (context, bounds) => bounds.maxWidth >= 880
                   ? OrderRowsTable(rows: data.items, onOpen: _open)
                   : OrderRowsCards(rows: data.items, onOpen: _open),
             ),
@@ -256,28 +258,6 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
-  Widget _viewSwitch(Strings s) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      IconButton(
-        key: const Key('ord-view-list'),
-        tooltip: s['ordViewList'],
-        isSelected: !_mapView,
-        onPressed: () => setState(() => _mapView = false),
-        icon: const Icon(Icons.view_list_outlined),
-        selectedIcon: const Icon(Icons.view_list),
-      ),
-      IconButton(
-        key: const Key('ord-view-map'),
-        tooltip: s['ordViewMap'],
-        isSelected: _mapView,
-        onPressed: () => setState(() => _mapView = true),
-        icon: const Icon(Icons.map_outlined),
-        selectedIcon: const Icon(Icons.map),
-      ),
-    ],
-  );
-
   Widget _searchField(WireStrings w) => TextField(
     key: const Key('orders-search'),
     controller: _search,
@@ -286,42 +266,33 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     decoration: InputDecoration(hintText: w['ordSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true, counterText: ''),
   );
 
-  /// Header, tiles, tabs and filters. The map view has its own filter panel, so it only keeps the header.
-  List<Widget> _head(Strings s, WireStrings w, {required bool wide}) {
-    final filters = OrdersServerFilterBar(
-      filters: _filters,
-      onChanged: _apply,
-      cities: _cities,
-      services: _services,
-      padding: wide ? EdgeInsets.zero : const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-    );
-    const side = EdgeInsets.symmetric(horizontal: ZSpace.md);
+  /// Header, search, tabs and (when opened) counters and filters. The map view has its own filter panel.
+  List<Widget> _head(Strings s, WireStrings w) {
     return [
-      OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt, actions: [_viewSwitch(s)]),
+      OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
+      OrdersToolbar(
+        search: _mapView ? null : _searchField(w),
+        mapView: _mapView,
+        onView: (map) => setState(() => _mapView = map),
+        filtersOpen: _filtersOpen,
+        onFilters: () => setState(() => _filtersOpen = !_filtersOpen),
+        filtered: _filters.city != null || _filters.offerId != null || _filters.range != null || _filters.status != null,
+      ),
       if (!_mapView) ...[
         Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-          child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs),
           child: OrdersMonitorTabs(data: _data, selected: _selectedSegment, filtered: _filters.active, onSelect: _segment),
         ),
-        if (wide)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-            child: Row(
-              children: [
-                Expanded(child: _searchField(w)),
-                const SizedBox(width: ZSpace.sm),
-                Flexible(flex: 2, child: filters),
-              ],
-            ),
-          )
-        else ...[
-          Padding(padding: side.copyWith(bottom: ZSpace.sm), child: _searchField(w)),
-          filters,
-        ],
+        if (_filtersOpen)
+          OrdersMorePanel(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
+                child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
+              ),
+              OrdersServerFilterBar(filters: _filters, onChanged: _apply, cities: _cities, services: _services),
+            ],
+          ),
       ],
       if (_opening) const LinearProgressIndicator(minHeight: 2),
     ];
@@ -338,14 +309,13 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, bounds) {
-          final wide = bounds.maxWidth >= 1100;
           // Short or large-text screens: the head scrolls away with the list instead of squeezing it.
           final scrollAll = !_mapView && (bounds.maxHeight < 800 || MediaQuery.textScalerOf(context).scale(16) > 22);
           if (scrollAll) {
             return NestedScrollView(
               headerSliverBuilder: (context, _) => [
                 SliverToBoxAdapter(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _head(s, w, wide: wide)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _head(s, w)),
                 ),
               ],
               body: _body(s, w),
@@ -353,7 +323,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [..._head(s, w, wide: wide), Expanded(child: _body(s, w))],
+            children: [..._head(s, w), Expanded(child: _body(s, w))],
           );
         },
       ),
