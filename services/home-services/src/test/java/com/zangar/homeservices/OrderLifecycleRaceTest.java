@@ -45,6 +45,7 @@ class OrderLifecycleRaceTest extends IntegrationBase {
 
     /** A company with one specialist and one offer, plus a push device for each of the three people. */
     private Order supplier() throws Exception {
+        ensureCity("race-city");
         String uid = BookingApiTest.uid();
         String biz = "biz-" + uid, pro = "pro-" + uid, client = "c-" + uid;
         UUID partner = idOf(send(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
