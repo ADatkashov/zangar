@@ -64,4 +64,23 @@ class WriteRateLimitFilterTest {
         }
         assertThat(chain.get()).isEqualTo(10);
     }
+
+    @Test void requestsOverTheCallerBudgetDoNotConsumeTheGlobalCeiling() throws Exception {
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 2, 3);
+        for (int i = 0; i < 20; i++) {
+            filter.doFilter(write("/api/v1/me/notifications/read", "noisy"), new MockHttpServletResponse(), pass);
+        }
+        filter.doFilter(write("/api/v1/me/notifications/read", "quiet"), new MockHttpServletResponse(), pass);
+        assertThat(chain.get()).isEqualTo(3);
+    }
+
+    @Test void anAuthenticatedCallerKeepsOneBudgetAcrossTokens() throws Exception {
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 2, 0);
+        for (int i = 0; i < 3; i++) {
+            var req = write("/api/v1/me/notifications/read", "token-" + i);
+            req.setUserPrincipal(() -> "subject-1");
+            filter.doFilter(req, new MockHttpServletResponse(), pass);
+        }
+        assertThat(chain.get()).isEqualTo(2);
+    }
 }

@@ -60,8 +60,11 @@ public class PartnerInvitationRepository {
                 .param("now", now).param("id", id).param("p", partner).update();
     }
 
-    public String role(UUID id) {
-        return db.sql("SELECT role FROM partner_member_invite WHERE id = :id").param("id", id).query(String.class).single();
+    /** The role of the business's own not yet accepted or revoked invitation. */
+    public java.util.Optional<String> openRole(UUID partner, UUID id) {
+        return db.sql("SELECT role FROM partner_member_invite WHERE id = :id AND partner_id = :p "
+                        + "AND accepted_at IS NULL AND revoked_at IS NULL")
+                .param("id", id).param("p", partner).query(String.class).optional();
     }
 
     public boolean hasOwnApplication(String subject) {
