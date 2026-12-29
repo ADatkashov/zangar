@@ -245,6 +245,9 @@ APPS = {
     "apps/zangar_control/lib/ui/specialist_requests_view.dart": [query],
     "apps/zangar_control/lib/ui/specialist_services_view.dart": [query],
     "apps/zangar_control/lib/ui/support_reply_screen.dart": [support_reply],
+    "apps/zangar_pro/lib/beauty/invite.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
+    # The income screen asks one payment per order, so it reads only this many of the newest.
+    "apps/zangar_pro/lib/ui/income_screen.dart": [ui(40)],
     "apps/zangar_pro/lib/jobs/estimate_line.dart": [
         F(JOB, "EstimateLineInput.qty"), F(JOB, "EstimateLineInput.unitPriceTenge"), F(JOB, "ProposeEstimate.amountTenge")],
     "apps/zangar_pro/lib/jobs/photo_io.dart": [
@@ -261,6 +264,8 @@ APPS = {
     "packages/zangar_chat/lib/src/state/chat_controller.dart": [F("orderchat/application/ChatViews.java", "NewMessage.body")],
     "packages/zangar_design/lib/src/checkout/address_fields.dart": [
         F(BOOKING, "CreateBooking.apartment"), F(BOOKING, "CreateBooking.addressComment")],
+    # At most this many pages of the specialist's appointments are followed.
+    "packages/zangar_beauty_api/lib/src/pro_api.dart": [ui(10)],
 }
 
 # Control counts a list that is as long as the server's cap as "at least that many".

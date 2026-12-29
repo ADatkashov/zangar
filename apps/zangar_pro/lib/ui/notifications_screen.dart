@@ -9,6 +9,7 @@ import 'job_screen.dart';
 import 'load_error_state.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
+import 'v2.dart';
 
 enum _Cat { all, orders, schedule, system }
 
@@ -117,7 +118,6 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final feed = _feed;
     Widget body;
     if (_failed && feed == null) {
@@ -199,7 +199,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
                   child: Text(r, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: z.muted)),
                 )
               else
-                _card(context, s, z, dark, r as FeedItem),
+                _card(context, s, z, r as FeedItem),
           ],
         ),
       );
@@ -241,7 +241,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     }
   }
 
-  Widget _card(BuildContext context, Strings s, ZangarColors z, bool dark, FeedItem n) {
+  Widget _card(BuildContext context, Strings s, ZangarColors z, FeedItem n) {
     final unread = !n.read || _unreadHere.contains(n.id);
     final cat = _catOf(n);
     return Padding(
@@ -249,9 +249,9 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       child: Container(
         key: Key('notification-${n.id}'),
         decoration: BoxDecoration(
-          color: unread ? (dark ? ProPalette.tileDark : ProPalette.tileSelected) : z.card,
+          color: unread ? z.primaryContainer : z.card,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
+          border: Border.all(color: z.outline),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -261,12 +261,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
             child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? ProPalette.tileDark : ProPalette.tileMint),
-              child: Icon(_icon(cat == _Cat.all ? _Cat.orders : cat), color: ProPalette.accent, size: 24),
-            ),
+            V2IconTile(_icon(cat == _Cat.all ? _Cat.orders : cat)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -309,7 +304,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               children: [
                 Text(hhmmOf(n.at), style: TextStyle(fontSize: 13.5, color: z.muted)),
                 const SizedBox(height: 8),
-                if (unread) Container(width: 9, height: 9, decoration: const BoxDecoration(color: ProPalette.accent, shape: BoxShape.circle)),
+                if (unread) Container(width: 9, height: 9, decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle)),
               ],
             ),
           ],

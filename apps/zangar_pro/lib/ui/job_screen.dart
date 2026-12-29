@@ -423,8 +423,8 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
-          if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
           JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
+          if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
