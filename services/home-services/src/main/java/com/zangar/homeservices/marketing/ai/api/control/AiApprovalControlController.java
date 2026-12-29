@@ -27,6 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/control/marketing/ai/approvals")
 class AiApprovalControlController {
+    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record RequestBodyDto(@NotNull UUID campaignId, @Size(max = 1000) String rationale, @Size(min = 8, max = 100) String idempotencyKey) {}
 
     record DecisionBody(@NotBlank @Pattern(regexp = "approve|reject|cancel") String decision, @Size(max = 300) String note) {}
@@ -40,32 +43,32 @@ class AiApprovalControlController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<Approval> list(@RequestParam(required = false) @Pattern(regexp = "[A-Z_]{4,20}") String status) {
         return approvals.list(status);
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     Approval request(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody RequestBodyDto b) {
         return admin.request(actor, b.campaignId(), b.rationale(), b.idempotencyKey());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Approval get(@PathVariable UUID id) {
         return approvals.get(id);
     }
 
     @PostMapping("/{id}/decision")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Approval decide(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody DecisionBody b) {
         return admin.decide(actor, id, b.decision(), b.note());
     }
 
     @PostMapping("/{id}/execute")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(CATALOG_WRITE)
     Approval execute(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return admin.execute(actor, id);
     }

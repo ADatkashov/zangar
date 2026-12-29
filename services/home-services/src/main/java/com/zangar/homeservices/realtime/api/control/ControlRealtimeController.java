@@ -10,12 +10,14 @@ import org.springframework.web.bind.annotation.RestController;
 /** Missed signals for Control; under /control so the control audience is required and the web BFF forwards it. */
 @RestController
 class ControlRealtimeController {
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     private final RealtimeReplay replay;
 
     ControlRealtimeController(RealtimeReplay replay) { this.replay = replay; }
 
     @GetMapping("/api/v1/control/realtime/events")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     RealtimeReplay.Page events(Authentication authentication, @RequestParam(required = false) String cursor) {
         return replay.since(authentication, cursor);
     }

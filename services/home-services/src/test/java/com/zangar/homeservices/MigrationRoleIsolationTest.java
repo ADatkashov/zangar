@@ -43,7 +43,8 @@ class MigrationRoleIsolationTest {
             s.execute("REVOKE ALL ON DATABASE " + dbName + " FROM PUBLIC");
             s.execute("GRANT CONNECT ON DATABASE " + dbName + " TO svc_migrator, svc_app");
         }
-        Flyway.configure().dataSource(url, "svc_migrator", "mig").load().migrate();
+        Flyway.configure().dataSource(url, "svc_migrator", "mig")
+                .configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).load().migrate();
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement()) {
             // Explicit grants; never default privileges. History table is intentionally not granted.
             s.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON service_metadata TO svc_app");

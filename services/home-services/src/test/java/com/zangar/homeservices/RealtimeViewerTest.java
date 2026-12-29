@@ -46,6 +46,12 @@ class RealtimeViewerTest {
         assertThat(finance.sees(event("order", null, null, null))).isFalse();
     }
 
+    @Test void aControlSessionWithoutAnOperatorAssignmentHearsNothing() {
+        var unassigned = Viewer.control("u", Set.of());
+        assertThat(unassigned.sees(event("chat", null, null, "ANY"))).isFalse();
+        assertThat(unassigned.sees(event("order", null, null, "ORDERS_READ"))).isFalse();
+    }
+
     @Test void aDirectSignalIsForThatPersonInThoseAppsOnly() {
         var read = event("notification", "me", "client", null);
         assertThat(Viewer.client("me").sees(read)).isTrue();

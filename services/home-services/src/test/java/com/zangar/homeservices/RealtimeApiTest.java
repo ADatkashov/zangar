@@ -89,9 +89,8 @@ class RealtimeApiTest extends IntegrationBase {
              var pro = StompProbe.live(port, StompProbe.token(done.pro(), "pro", "pro"))) {
             JobFlow.Job order = pendingAfterArrived(done, client);
             for (var probe : List.of(mine, business, operator)) {
-                JsonNode signal = probe.next("order");
+                JsonNode signal = probe.nextOrder(order.id().toString());
                 assertThat(signal).isNotNull();
-                assertThat(signal.get("bookingId").asString()).isEqualTo(order.id().toString());
                 assertThat(signal.get("action").asString()).isEqualTo("create");
                 // Signals carry keys only: nothing about the person or the address.
                 assertThat(signal.toString()).doesNotContain(client, "Абая", order.business());

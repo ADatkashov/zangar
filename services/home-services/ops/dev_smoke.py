@@ -1,16 +1,18 @@
 """REAL end-to-end smoke of Home Services on DEV (Render Free + Neon Free + shared Keycloak). Not mocked.
 Flow: consumer A (phone OTP, fake SMS) -> catalog + slots (Asia/Almaty) -> POST booking (pending) -> same Idempotency-Key again (no duplicate)
--> consumer B on the same slot (409 slot_taken) -> partner (admin-provisioned `business` user, onboarded by a temporary `control` user) confirms
+-> consumer B on the same slot (409 slot_taken) -> partner (admin-provisioned `business` user, onboarded by the DEV Control fixture operator, ADR-016) confirms
 -> consumer A sees `confirmed`. Also: 401 without a token, 403 for a consumer on partner endpoints, 409 on a repeated decision.
-Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the end.
-Env: HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
+Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the end; the fixture operator is not (it must
+exist and hold the grant: device fixtures + operator grant).
+Env: SID RENDER_API_KEY HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
 import uuid
 import datetime as dt, json, os, secrets, sys, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
-import dev_realtime  # noqa: E402  (same directory as this script)
+import dev_curated  # noqa: E402  (same directory as this script)
+import dev_realtime  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
 HS = os.environ["HS_URL"].rstrip("/")
@@ -144,12 +146,13 @@ def main():
     partner = kc.create_user("hs-partner", roles=("business",))
     p = kc.tokens("zangar-business", partner)["access_token"]
     claims = kc.verify(p)
-    ctrl = kc.create_user("hs-control", roles=("control",))   # DEV Control signs in by phone/SMS since #134
+    c = dev_curated.control_token(kc)   # permitted operator: the persistent fixture account, never deleted here
+    unassigned = kc.create_user("hs-control", roles=("control",))   # Control role but no operator row: must be refused
     pro = kc.create_user("hs-pro", roles=("pro",))
-    created_users = [partner, ctrl, pro]
+    created_users = [partner, unassigned, pro]
     my_offers = []   # IDs of the offers created by THIS run: the only ones deactivated at the end
     try:
-        c = kc.tokens("zangar-control", ctrl)["access_token"]
+        u = kc.tokens("zangar-control", unassigned)["access_token"]
         cclaims = kc.verify(c, audience="zangar-control-api")   # the Control token must carry the Control audience (ADR-008)
         expect("control" in (cclaims.get("roles") or []), "control token must hold the control role")
         s, _e = call("POST", "/api/v1/control/partners", a, {"name": "x", "memberSubject": "x"}); expect(s == 403, f"consumer token on control API must be 403, got {s}")
@@ -185,7 +188,7 @@ def main():
         step("slots", day=str(day), count=len(slots), first=slots[0]["start"])
 
         # --- consumer A creates, retries, B collides ----------------------------------------------------------------
-        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "pro": pt})
+        crew = dev_realtime.Crew(HS, call, {"client": a, "stranger": b, "business": p, "control": c, "unassigned": u, "pro": pt})
         step("realtime_connected", roles=sorted(crew.probes))
         key = "dev-" + secrets.token_hex(8)
         req = {"serviceId": sid, "slot": slot, "street": "Abay Ave 1", "apartment": "12"}

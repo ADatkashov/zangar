@@ -25,6 +25,9 @@ import com.zangar.homeservices.marketing.domain.MarketingFeatures.Flag;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class MarketingConfigControlController {
+    private static final String ADMINS_MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')";
+    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+
     record FlagBody(@NotNull Boolean enabled) {}
 
     record EventDefinitionView(String name, int version, String source, List<String> properties) {}
@@ -40,25 +43,25 @@ class MarketingConfigControlController {
     }
 
     @GetMapping("/overview")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     Overview overview(@RequestParam(required = false) OffsetDateTime from, @RequestParam(required = false) OffsetDateTime to) {
         return overview.overview(from, to);
     }
 
     @GetMapping("/flags")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<Flag> flags() {
         return flags.list();
     }
 
     @PutMapping("/flags/{key}")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ADMINS_MANAGE)
     Flag setFlag(@AuthenticationPrincipal Jwt actor, @PathVariable String key, @Valid @RequestBody FlagBody body) {
         return admin.set(actor, key, body.enabled());
     }
 
     @GetMapping("/events/catalog")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(ORDERS_READ)
     List<EventDefinitionView> eventCatalog() {
         return MarketingEvents.all().stream()
                 .map(d -> new EventDefinitionView(d.name(), d.version(), d.source(), d.allowedProps().stream().sorted().toList())).toList();

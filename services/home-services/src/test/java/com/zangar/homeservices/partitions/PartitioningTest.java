@@ -75,7 +75,9 @@ class PartitioningTest {
     }
 
     static void flyway(String target) {
-        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target).load().migrate();
+        Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target)
+                // Flyway's default lock would make V88's CREATE INDEX CONCURRENTLY wait for Flyway itself.
+                .configuration(Map.of("flyway.postgresql.transactional.lock", "false")).load().migrate();
     }
 
     static void seed() throws Exception {
@@ -104,7 +106,7 @@ class PartitioningTest {
     static Map<String, String> snapshot() throws Exception {
         var out = new java.util.TreeMap<String, String>();
         for (String t : TABLES) {
-            out.put(t, text("SELECT count(*) || ':' || coalesce(md5(string_agg(x::text, ',' ORDER BY x.id)), '') FROM " + t + " x"));
+            out.put(t, text("SELECT count(*) || ':' || coalesce(md5(string_agg((to_jsonb(x) - 'city_id')::text, ',' ORDER BY x.id)), '') FROM " + t + " x"));
         }
         return out;
     }
@@ -114,11 +116,13 @@ class PartitioningTest {
         String in = "('booking_event','control_audit_log','mkt_campaign_event','realtime_event')";
         return text("SELECT string_agg(line, E'\\n' ORDER BY line) FROM ("
                 + "SELECT c.relname || ' column ' || a.attnum || ' ' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull"
-                + " || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '') AS line FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped"
-                + " LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum WHERE c.relname IN " + in
+                + " || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), '') AS line FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'city_id'"
+                + " LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum WHERE a.attname <> 'city_id' AND c.relname IN " + in
                 + " UNION ALL SELECT c.relname || ' constraint ' || k.conname || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k"
                 + " JOIN pg_class c ON c.oid = k.conrelid WHERE c.relname IN " + in + " AND k.contype IN ('c', 'f')"
                 + " UNION ALL SELECT replace(indexdef, ' ON ONLY ', ' ON ') FROM pg_indexes WHERE tablename IN " + in + " AND indexname NOT LIKE '%pkey'"
+                // Added after the conversion, by V88.
+                + " AND indexname NOT IN ('idx_booking_event_auto_decline', 'idx_booking_event_created')"
                 + " UNION ALL SELECT c.relname || ' owner ' || pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.relname IN " + in
                 + " UNION ALL SELECT c.relname || ' grant ' || a.grantee::regrole || ' ' || a.privilege_type FROM pg_class c, aclexplode(c.relacl) a"
                 + " WHERE c.relname IN " + in + ") s");

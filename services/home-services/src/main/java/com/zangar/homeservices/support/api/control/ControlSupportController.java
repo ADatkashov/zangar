@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control")
 class ControlSupportController {
+    private static final String DISPUTES_RESOLVE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
+
     record ReplyInput(@NotBlank @Size(max = 1000) String reply) {}
 
     private static final String NOTES = "hasAuthority('ROLE_control') and @operators.can(authentication, 'DISPUTES_RESOLVE')";
@@ -41,7 +43,7 @@ class ControlSupportController {
     }
 
     @GetMapping("/support/queue")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     QueuePage queue(@AuthenticationPrincipal Jwt actor, @RequestParam(required = false) String status, @RequestParam(required = false) String priority,
                     @RequestParam(required = false) String assignee, @RequestParam(required = false) Boolean overdue,
                     @RequestParam(required = false) String category,
@@ -50,19 +52,19 @@ class ControlSupportController {
     }
 
     @GetMapping("/support/sla")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     Sla sla(@RequestParam(defaultValue = "30") int days) {
         return service.sla(days);
     }
 
     @PutMapping("/support-requests/{id}/assignment")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     QueueItem assign(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody AssignmentInput body) {
         return service.assign(actor, id, body.assigneeSubject());
     }
 
     @PutMapping("/support-requests/{id}/priority")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     QueueItem priority(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody PriorityInput body) {
         return service.setPriority(actor, id, body.priority());
     }
@@ -81,26 +83,26 @@ class ControlSupportController {
     }
 
     @GetMapping("/support-requests")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     List<ControlSupportView> queue(@RequestParam(required = false) @Pattern(regexp = "open|answered") String status) { return service.controlQueue(status); }
 
     @PostMapping("/support-requests/{id}/reply")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     SupportView reply(@PathVariable UUID id, @Valid @RequestBody ReplyInput in) { return service.reply(id, in.reply()); }
 
     @GetMapping("/support-requests/{id}/messages")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     List<ThreadMessageView> controlMessages(@PathVariable UUID id) { return requests.controlMessages(id); }
 
     @PostMapping("/support-requests/{id}/messages")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     ResponseEntity<ThreadMessageView> controlPostMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ThreadMessageInput in) {
         var r = requests.postMessage(jwt.getSubject(), "control", id, in);
         return ResponseEntity.status(r.created() ? HttpStatus.CREATED : HttpStatus.OK).body(r.view());
     }
 
     @GetMapping("/support-requests/{id}/photos/{photoId}/view")
-    @PreAuthorize("hasAuthority('ROLE_control')")
+    @PreAuthorize(DISPUTES_RESOLVE)
     PhotoViewUrl controlPhotoUrl(@PathVariable UUID id, @PathVariable UUID photoId) {
         return photos.controlPhotoUrl(id, photoId);
     }
