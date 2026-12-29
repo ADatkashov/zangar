@@ -1,4 +1,4 @@
-# TEMPORARY: can the shipped release APK be launched with Impeller off?
+# TEMPORARY: does the shipped release APK (Impeller on) survive on other Android system images?
 # Remove before #1039 is merged.
 name: Emulator experiment
 on:
@@ -10,13 +10,14 @@ permissions:
   contents: read
 jobs:
   smoke:
-    name: launch-flag ${{ matrix.attempt }}
+    name: api ${{ matrix.api }} attempt ${{ matrix.attempt }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
+        api: [33, 35]
         attempt: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,10 +34,6 @@ jobs:
           script = pathlib.Path("scripts/emulator-smoke.sh").read_text()
           start, end = script.index("night no 3-switched-to-light"), script.index("retry shell cmd uimode night no\n")
           script = script[:start] + "for round in 1 2 3; do\n" + script[start:end] + "done\n" + script[end:]
-          script += 'if grep -q "Using the Impeller" "$OUT/logcat-live.txt"; then echo "::error::Impeller was still on"; exit 1; fi\n'
-          old = 'retry shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null'
-          assert old in script
-          script = script.replace(old, 'retry shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PKG/.MainActivity" --ez enable-impeller false >/dev/null')
           pathlib.Path("experiment.sh").write_text(script)
           PY
           bash -n experiment.sh
@@ -47,7 +44,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -56,6 +53,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: experiment-launch-flag-${{ matrix.attempt }}
+          name: experiment-api-${{ matrix.api }}-${{ matrix.attempt }}
           path: shots
           retention-days: 7
