@@ -5,7 +5,7 @@
 Owner request: multi-domain, geo-sharded database platform (ADR-024, `docs/database/`). State: `docs/database/CURRENT_STATUS.md`.
 In the branch: ADR-024, table ownership of 144 tables with its test, performance audit, partitioning
 (Home Services V86, Beauty V13), `platform/db-routing`. Also: backup/restore drill (`infrastructure/database-dr`, synthetic data only; no scheduled off-provider backups exist). Nothing deployed, no infrastructure changed.
-DEV: Beauty role `beauty_app` lacks USAGE on `appointment_event_id_seq`; re-run the Beauty grants step after merge.
+DEV: the missing Beauty sequence grant was fixed by #1023 and applied (see P0.1 below). V86/V13 need a new image before the next DB run: the new grants files require the new functions.
 Next action: finish stage 1 on this branch, then stage 2 (audit findings of high severity, security first).
 
 ## Feature flags platform service (2026-12-28, branch `feat/feature-flags-platform`)
