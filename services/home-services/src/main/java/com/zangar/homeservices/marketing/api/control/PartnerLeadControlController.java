@@ -49,7 +49,7 @@ class PartnerLeadControlController {
             @Pattern(regexp = SUBJECT) String managerSubject,
             @Size(max = 120) String organisationName,
             @NotBlank @Size(max = 120) String contactName,
-            @Pattern(regexp = "^\\+?[0-9 ()-]{7,20}$") String contactPhone,
+            @Pattern(regexp = "^(?=.{7,20}$)(?=(?:[^0-9]*[0-9]){5})\\+?[0-9 ()-]+$") String contactPhone,
             @Email @Size(min = 3, max = 254) String contactEmail,
             @NotBlank @Size(max = 500) String consentNote,
             @Size(max = 200) String nextAction,

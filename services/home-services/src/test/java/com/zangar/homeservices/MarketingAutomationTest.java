@@ -191,7 +191,8 @@ class MarketingAutomationTest extends IntegrationBase {
         long audits = jdbc.sql("SELECT count(*) FROM control_configuration_event").query(Long.class).single();
         JsonNode dry = call(post(AUTO + "/" + id + "/dry-run"), 200);
         assertThat(dry.get("matched").asInt()).isEqualTo(12);
-        assertThat(dry.get("pushConsented").asInt()).isEqualTo(11);
+        // 11 of 12 consented: showing it would reveal that exactly one person refused.
+        assertThat(dry.hasNonNull("pushConsented")).isFalse();
         assertThat(dry.toString()).doesNotContain("auto-");
         assertThat(SENT).isEmpty();
         assertThat(jobs(id)).isZero();
@@ -342,6 +343,8 @@ class MarketingAutomationTest extends IntegrationBase {
         call(post(AUTO + "/" + segmentCampaign + "/publish"), 409);
         // An automation campaign can never be broadcast.
         call(post(CTL + "/campaigns/" + ok + "/push/dispatch"), 409);
+        UUID both = campaign("{\"automation\":true,\"segmentId\":\"" + UUID.randomUUID() + "\"}");
+        call(post(CTL + "/campaigns/" + both + "/push/dispatch"), 409);
     }
 
     @Test void everyAvailableTriggerEvaluatesAndOrderTriggersUseRealOrders() throws Exception {

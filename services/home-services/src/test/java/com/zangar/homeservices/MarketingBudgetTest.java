@@ -197,6 +197,8 @@ class MarketingBudgetTest extends IntegrationBase {
         call(post(MKT + "/spend"), correction, 200);
         call(post(MKT + "/spend"), correction, 200);
         call(post(MKT + "/spend"), correction.replace("-20000", "-90000").replace("key-02", "key-03"), 422);
+        call(post(MKT + "/spend"), correction.replace("-20000", "0").replace("key-02", "key-04"), 422);
+        call(post(MKT + "/spend"), entry.replace("invoice 1", "a  ").replace("key-01", "key-05"), 422);
         assertThat(count("mkt_ad_spend")).isEqualTo(2);
         assertThat(call(get(MKT + "/budgets"), null, 200).get("alerts"))
                 .anySatisfy(a -> assertThat(a.get("alert").asText()).isEqualTo("warning"));

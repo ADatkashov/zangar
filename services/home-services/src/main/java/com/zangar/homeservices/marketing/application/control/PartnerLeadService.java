@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application.control;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.Lead;
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadDetail;
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadFilter;
@@ -16,8 +17,8 @@ import com.zangar.homeservices.marketing.infrastructure.PartnerLeadRepository;
 import com.zangar.homeservices.web.ApiException;
 import com.zangar.homeservices.web.ControlPage;
 import com.zangar.homeservices.web.ControlQuery;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -31,9 +32,11 @@ public class PartnerLeadService {
     private final PartnerHistoryRepository history;
     private final PartnerActivityRepository activity;
     private final MarketingAuditService audit;
+    private final Clock clock;
 
     PartnerLeadService(PartnerLeadRepository leads, PartnerHistoryRepository history, PartnerActivityRepository activity,
-            MarketingAuditService audit) {
+            MarketingAuditService audit, Clock clock) {
+        this.clock = clock;
         this.leads = leads;
         this.history = history;
         this.activity = activity;
@@ -165,8 +168,8 @@ public class PartnerLeadService {
         return in.managerSubject() == null ? fallback : in.managerSubject();
     }
 
-    private static LocalDate retention(LocalDate requested) {
-        LocalDate date = PartnerLeadRules.retention(requested, LocalDate.now(ZoneOffset.UTC));
+    private LocalDate retention(LocalDate requested) {
+        LocalDate date = PartnerLeadRules.retention(requested, LocalDate.now(clock.withZone(WireTime.ZONE)));
         if (date == null) throw invalid("invalid_retention", "The retention date must be in the future and within the maximum");
         return date;
     }

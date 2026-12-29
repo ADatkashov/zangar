@@ -53,9 +53,11 @@ public class SpendAdminService {
     @Transactional
     public SpendEntry record(Jwt actor, SpendInput in) {
         budgets.lockStopExclusive();
-        SpendInput entry = in.correctsId() == null ? fresh(in) : correction(in);
+        // The key is looked up before validation: a retry must return the stored entry even if the campaign changed since.
         var existing = spend.byIdempotencyKey(in.idempotencyKey());
-        if (existing.isPresent()) return replay(existing.get(), entry);
+        if (existing.isPresent()) return replay(existing.get(), in);
+        if (in.sourceNote() == null || in.sourceNote().strip().length() < 3) throw invalid("The source note needs at least 3 characters");
+        SpendInput entry = in.correctsId() == null ? fresh(in) : correction(in);
         if (entry.correctsId() != null && spend.net(entry.correctsId()) + entry.amountTenge() < 0) {
             throw invalid("Corrections cannot make an entry negative");
         }
@@ -64,19 +66,29 @@ public class SpendAdminService {
         return spend.find(id).orElseThrow();
     }
 
+    /** A correction takes its dimensions from the original, and a campaign entry may leave them to be derived. */
     private static SpendEntry replay(SpendEntry stored, SpendInput in) {
-        boolean same = stored.amountTenge() == in.amountTenge() && stored.spentOn().equals(in.spentOn().toString())
-                && Objects.equals(stored.correctsId(), in.correctsId()) && stored.channel().equals(in.channel())
-                && Objects.equals(stored.campaignId(), in.campaignId()) && Objects.equals(stored.city(), in.city())
-                && Objects.equals(stored.service(), in.service());
+        boolean same = stored.amountTenge() == in.amountTenge() && Objects.equals(stored.correctsId(), in.correctsId());
+        if (same && in.correctsId() == null) {
+            boolean derived = in.campaignId() != null;
+            same = in.spentOn() != null && stored.spentOn().equals(in.spentOn().toString())
+                    && Objects.equals(stored.campaignId(), in.campaignId())
+                    && sameOrDerived(in.channel(), stored.channel(), derived)
+                    && sameOrDerived(in.city(), stored.city(), derived) && sameOrDerived(in.service(), stored.service(), derived);
+        }
         if (!same) throw new ApiException(HttpStatus.CONFLICT, "idempotency_conflict", "The key was used for another entry");
         return stored;
+    }
+
+    private static boolean sameOrDerived(String given, String stored, boolean derived) {
+        return (derived && given == null) || Objects.equals(given, stored);
     }
 
     /** A correction takes its date and dimensions from the original entry, so it lands in the same budgets. */
     private SpendInput correction(SpendInput in) {
         SpendEntry original = spend.find(in.correctsId()).filter(e -> e.correctsId() == null)
                 .orElseThrow(() -> invalid("Only an original entry can be corrected"));
+        if (in.amountTenge() == 0) throw invalid("A correction cannot be zero");
         return new SpendInput(LocalDate.parse(original.spentOn()), in.amountTenge(), original.channel(), original.campaignId(),
                 original.city(), original.service(), in.sourceNote(), in.idempotencyKey(), in.correctsId());
     }

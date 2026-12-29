@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application.control;
 
+import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.marketing.application.MarketModels.Competitor;
 import com.zangar.homeservices.marketing.application.MarketModels.CompetitorInput;
 import com.zangar.homeservices.marketing.application.MarketModels.MarketReport;
@@ -12,8 +13,8 @@ import com.zangar.homeservices.marketing.infrastructure.PartnerLeadRepository;
 import com.zangar.homeservices.web.ApiException;
 import com.zangar.homeservices.web.ControlPage;
 import com.zangar.homeservices.web.ControlQuery;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -29,8 +30,11 @@ public class MarketIntelligenceService {
     private final MarketIntelRepository repository;
     private final PartnerLeadRepository cities;
     private final MarketingAuditService audit;
+    private final Clock clock;
 
-    MarketIntelligenceService(MarketIntelRepository repository, PartnerLeadRepository cities, MarketingAuditService audit) {
+    MarketIntelligenceService(MarketIntelRepository repository, PartnerLeadRepository cities, MarketingAuditService audit,
+            Clock clock) {
+        this.clock = clock;
         this.repository = repository;
         this.cities = cities;
         this.audit = audit;
@@ -127,7 +131,7 @@ public class MarketIntelligenceService {
 
     private void check(ObservationInput in) {
         String violation = MarketObservationRules.violation(in.category(), in.kind(), in.origin(), in.sourceUrl(),
-                in.retrievedOn(), LocalDate.now(ZoneOffset.UTC));
+                in.retrievedOn(), LocalDate.now(clock.withZone(WireTime.ZONE)));
         if (violation != null) throw invalid(violation);
         if (in.competitorId() != null && repository.competitor(in.competitorId()).isEmpty()) throw invalid("unknown_competitor");
         if (in.city() != null && !cities.cityExists(in.city())) throw invalid("unknown_city");

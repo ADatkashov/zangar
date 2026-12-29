@@ -129,11 +129,14 @@ public class AutomationService {
         boolean consumer = q.trigger().subject() == AutomationTrigger.SubjectType.CONSUMER;
         int min = consumer ? SegmentService.MIN_COHORT : 0;
         if (counts.matched() < min) return new Preview(null, null, null, true, min, action);
-        return new Preview(counts.matched(), hide(counts.alreadyEnrolled(), min), consumer ? hide(counts.pushConsented(), min) : null, false, min, action);
+        return new Preview(counts.matched(), hide(counts.alreadyEnrolled(), counts.matched(), min),
+                consumer ? hide(counts.pushConsented(), counts.matched(), min) : null, false, min, action);
     }
 
-    private static Long hide(long n, int min) {
-        return n > 0 && n < min ? null : n;
+    /** Withheld when the part, or the rest of the matched group, describes fewer than {@code min} people. */
+    private static Long hide(long n, long matched, int min) {
+        long rest = matched - n;
+        return (n > 0 && n < min) || (rest > 0 && rest < min) ? null : n;
     }
 
     private OffsetDateTime now() {

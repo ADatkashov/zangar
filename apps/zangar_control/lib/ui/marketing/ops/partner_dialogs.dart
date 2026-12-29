@@ -46,7 +46,10 @@ class _StageDialogState extends State<StageDialog> {
       opsSelect('stage-to', l['mo.status'], null, {
         for (final s in leadStages)
           if (s != widget.current) s: l['mo.stage.$s'],
-      }, (v) => setState(() => _stage = v)),
+      }, (v) => setState(() {
+        _stage = v;
+        _reason = null; // the reason dropdown starts empty again
+      })),
       if (_stage == 'LOST')
         opsSelect('stage-reason', l['mo.lead.lostReason'], null, {for (final r in leadLostReasons) r: l['mo.lost.$r']}, (v) => setState(() => _reason = v)),
     ], ready ? () => Navigator.pop(context, (_stage!, _stage == 'LOST' ? _reason : null)) : null);

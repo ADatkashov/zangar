@@ -161,6 +161,7 @@ public class MarketingPushService {
         if (forAutomation) {
             if (!automation(audience)) throw invalid("Campaign is not marked for automation");
         } else {
+            if (automation(audience)) throw invalid("An automation campaign is sent only by its automation");
             segmentId = segmentOf(audience);
         }
         JsonNode creative = mapper.readTree(c.creative());

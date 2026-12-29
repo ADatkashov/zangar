@@ -42,7 +42,7 @@ The marketing platform (ADR-014) has its own permissions instead of borrowing CA
 | MARKETING_SPEND_CONFIRM (owner confirmation of spend) | yes | - | - | - | - | - | - |
 | PARTNER_LEADS | yes | - | - | - | yes | yes | - |
 
-Existing roles keep the marketing access they had. The three new roles see no orders, clients or finance.
+Existing roles keep the marketing access they had. The three new roles see no orders, clients or finance. Home banners belong to the Marketing section, so they use MARKETING_READ and MARKETING_WRITE (every role that could read or write them still can).
 
 ## Rollout
 PR 1 (this ADR, V63, core guard, `GET /control/me`), PR 2 (admins + audit endpoints), PR 3 (clients, ADR-017, V64). Existing Home Services Control endpoints were moved to `@operators.can(...)` on 2026-12-29 with allowed/denied tests. Follow-up: extend the Flutter shell to hide sections and actions from `GET /control/me`.

@@ -61,7 +61,6 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /booking-requests/{id}/events
                     GET /events
                     GET /settings/orders
-                    GET /banners
                     GET /services/{id}
                     GET /services/{id}/attributes
                     GET /categories
@@ -113,13 +112,9 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /verticals
                     """},
             {"CATALOG_WRITE", """
-                    POST /banners
-                    PUT /banners/{id}
                     POST /services
                     PUT /services/{id}
                     PUT /services/{id}/attributes
-                    POST /banners/{id}/image
-                    POST /banners/{id}/image/confirm
                     POST /categories/{id}/image
                     POST /categories/{id}/image/confirm
                     PUT /services/{id}/featured
@@ -147,6 +142,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     PUT /verticals/{code}
                     """},
             {"MARKETING_READ", """
+                    GET /banners
                     GET /marketing/budgets
                     GET /marketing/budgets/journal
                     GET /marketing/spend
@@ -195,6 +191,10 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/automations/tasks
                     """},
             {"MARKETING_WRITE", """
+                    POST /banners
+                    PUT /banners/{id}
+                    POST /banners/{id}/image
+                    POST /banners/{id}/image/confirm
                     POST /marketing/ai/approvals
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan

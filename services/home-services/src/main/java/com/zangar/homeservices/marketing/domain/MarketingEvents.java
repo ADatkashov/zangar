@@ -91,10 +91,15 @@ public final class MarketingEvents {
         java.util.LinkedHashMap<String, Object> out = new java.util.LinkedHashMap<>();
         props.forEach((k, v) -> {
             if (def.allowedProps().contains(k) && (v instanceof Number || v instanceof Boolean
-                    || (v instanceof String s && CODE.matcher(s).matches() && !LONG_NUMBER.matcher(s).matches()))) {
+                    || (v instanceof String s && CODE.matcher(s).matches() && !LONG_NUMBER.matcher(s).matches() && !phoneLike(s)))) {
                 out.put(k, v);
             }
         });
         return out;
+    }
+
+    /** Digits split by separators, such as a phone number; a plain date has only eight digits. */
+    private static boolean phoneLike(String value) {
+        return value.matches("[+0-9._ -]+") && value.chars().filter(Character::isDigit).count() >= 9;
     }
 }

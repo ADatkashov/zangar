@@ -145,7 +145,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
-    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.catalogWrite);
+    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.marketingWrite);
     final q = _query.trim().toLowerCase();
     final visible = [
       for (final b in all ?? const <ControlBanner>[])
@@ -176,7 +176,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
                   onPressed: () => _openPromo(null),
                   icon: const Icon(Icons.add),
                 )
-              else if (!_bannersTab)
+              else if (!_bannersTab || !AccessScope.can(context, Perm.marketingWrite))
                 const SizedBox.shrink()
               else if (MediaQuery.sizeOf(context).width < 700)
                 IconButton.filled(

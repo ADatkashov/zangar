@@ -82,5 +82,6 @@ class MarketingDomainTest {
         var def = MarketingEvents.find("banner_clicked");
         Map<String, Object> clean = MarketingEvents.sanitize(def, Map.of("banner", "b1", "phone", "+7700", "variant", "A", "slot", Map.of("x", 1)));
         assertThat(clean).containsOnlyKeys("banner", "variant");
+        assertThat(MarketingEvents.sanitize(def, Map.of("banner", "8-701-123-45-67", "variant", "2026-12-29"))).containsOnlyKeys("variant");
     }
 }
