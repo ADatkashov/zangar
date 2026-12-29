@@ -43,6 +43,8 @@ BEGIN
      NOT has_table_privilege(app, 'specialist_time_off', 'SELECT,INSERT,UPDATE,DELETE') OR
      has_table_privilege(app, 'specialist_time_off', 'TRUNCATE,REFERENCES,TRIGGER') OR
      NOT has_sequence_privilege(app, 'appointment_number_seq', 'USAGE') OR
+     NOT has_sequence_privilege(app, 'appointment_event_id_seq', 'USAGE') OR
+     has_sequence_privilege(app, 'appointment_event_id_seq', 'SELECT,UPDATE') OR
      has_sequence_privilege(app, 'appointment_number_seq', 'SELECT,UPDATE') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on appointment tables';
   END IF;
