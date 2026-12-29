@@ -56,7 +56,6 @@ public class AccountSecurityService {
             } catch (ApiException e) {
                 if (!"session_not_found".equals(e.code())) throw e; // it ended by itself: carry on with the rest
             }
-            }
         }
         if (any) revoked("session.revoke_others", me);
     }

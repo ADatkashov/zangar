@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Instant;
 import java.util.List;
@@ -21,7 +22,7 @@ class AccountSecuritySessionsTest {
         doThrow(new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "Session not found"))
                 .when(identities).deleteSession("me", "gone");
 
-        new AccountSecurityService(identities).deleteOtherSessions("me", "current");
+        new AccountSecurityService(identities, mock(SecurityEvents.class)).deleteOtherSessions("me", "current");
 
         verify(identities).deleteSession("me", "live");
     }

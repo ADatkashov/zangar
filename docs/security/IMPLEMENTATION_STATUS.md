@@ -8,7 +8,7 @@ Nothing here is PRODUCTION_READY.
 | Security audit | LOCALLY_VERIFIED | `SECURITY_AUDIT.md`; static review, no DEV testing |
 | Hardening batch 1 | LOCALLY_VERIFIED | Home Services 547 tests, 0 failures, 1 skipped; identity package, BFF, feature flags, Beauty, template and repository tests green; Client, Business, Control analyze and tests green |
 | Java dependency scan | IMPLEMENTED | `.github/workflows/dependency-scan.yml`; same scan run locally, 0 findings |
-| Security events, incidents, monitor-only fraud rules (backend) | LOCALLY_VERIFIED | Home Services 557 tests, 0 failures, 1 skipped; API in `services/home-services/SECURITY_TRUST_API.md`; not deployed; no event retention yet |
+| Security events, incidents, monitor-only fraud rules (backend) | LOCALLY_VERIFIED | Home Services 605 tests, 0 failures, 1 skipped; API in `services/home-services/SECURITY_TRUST_API.md`; not deployed; no event retention yet |
 | Company member removal (backend) | LOCALLY_VERIFIED | Same suite; no Business app screen yet |
 | Security documentation | IMPLEMENTED | Threat model, authorization matrix, identity, data privacy, incident response, test matrix; runbooks not exercised |
 | Security policies (versioned, approval, rollback) | NOT_STARTED | Only risk rules are versioned |

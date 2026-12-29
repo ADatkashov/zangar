@@ -97,7 +97,10 @@ class CrossBoundaryMigrationTest {
 
     @Test @Order(2)
     void previousReleaseDeviceRemovalStillRemovesItsDeliveries() throws Exception {
-        migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql")).replace(":runtime_role", "svc_app"));
+        // This database stops at V90: leave out the grants on tables that later migrations create.
+        migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql"))
+                .replaceAll("(?m)^GRANT [^;]*\\b(security_event|security_incident|fraud_case)\\b[^;]*;", "")
+                .replace(":runtime_role", "svc_app"));
         try (var c = DriverManager.getConnection(PG.getJdbcUrl(), "svc_app", "app"); var s = c.createStatement()) {
             s.execute("INSERT INTO notification_device (id, subject, app, installation_id, token, locale) VALUES "
                     + "('" + ID + "b1', 'gone', 'client', gen_random_uuid(), 'token-gone-0123456789-0123456789', 'ru')");

@@ -1,5 +1,12 @@
 # Next task
 
+## Security & Trust, backend slice (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). This branch adds security events, incidents, monitor-only fraud rules,
+company member removal (V96) and `docs/security/`. Home Services 605 tests locally, 0 failures, 1 skipped.
+**Merge only after PR #1034**: V96 must not reach main before its V92-V95. Next: Control "Security & Trust" screens,
+Business member removal, event retention, verification, moderation and privacy requests.
+
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
 Audit and status: `docs/security/`. Fixed the findings listed in `SECURITY_AUDIT.md` (apps session handling, Home
