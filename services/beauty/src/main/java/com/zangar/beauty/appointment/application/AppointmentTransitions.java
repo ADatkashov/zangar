@@ -68,14 +68,17 @@ class AppointmentTransitions {
             AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String to,
             String actorSubject, UUID specialistId, String consumerReason, boolean setConsumerReason,
             String language, boolean includeReason, Integer expectedVersion) {
-        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
-        if (!transition.allows(current.status())) throw AppointmentLifecycle.invalidState();
+        // Read again under the row lock: the history must record the status this change really replaced.
+        writes.lock(scope);
+        AppointmentView locked = reads.requiredScoped(scope, language, includeReason);
+        AppointmentLifecycle.requireVersion(locked.version(), expectedVersion);
+        if (!transition.allows(locked.status())) throw AppointmentLifecycle.invalidState();
         String actorRole = transition.actorRole();
         if (writes.changeStatus(scope, transition.from(), to, specialistId, transition.clearsSpecialist(),
                 consumerReason, setConsumerReason, actorRole, expectedVersion) == 0) {
             throw lost(expectedVersion);
         }
-        writes.addEvent(current.id(), actorRole, actorSubject, transition.action(), current.status(), to,
+        writes.addEvent(locked.id(), actorRole, actorSubject, transition.action(), locked.status(), to,
                 setConsumerReason ? consumerReason : null);
         return reads.requiredScoped(scope, language, includeReason);
     }

@@ -56,6 +56,11 @@ public class SlotsService {
         return Visit.of(services);
     }
 
+    /** One account's new bookings, across salons. Take it after {@link #lockSalon}. */
+    public void lockConsumer(String consumer) {
+        repository.lockConsumer(consumer);
+    }
+
     public void lockSalon(UUID partnerId) {
         repository.lockSalon(partnerId);
     }

@@ -82,6 +82,7 @@ public class ClientAppointmentService {
         if (existing.isPresent()) return replayOf(consumer, key, existing.get(), request);
         visit = slots.loadVisit(request.serviceIds()); // a service or salon may have been suspended before the lock
 
+        slots.lockConsumer(consumer);
         requireBelowLimit(consumer);
         slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
                 request.slotStart().toInstant(), settings.minLead());
@@ -116,6 +117,7 @@ public class ClientAppointmentService {
     @Transactional
     public AppointmentView cancel(String consumer, UUID id, String reason, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.consumer(consumer, id);
+        writes.lock(scope); // the cancel window depends on the status, which must not change under us
         AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, true);
         requireMayChange(current, AppointmentTransition.CONSUMER_CANCEL.allows(current.status()));
         return transitions.apply(scope, current, AppointmentTransition.CONSUMER_CANCEL, AppointmentTransition.CONSUMER_CANCEL.to(),
