@@ -32,7 +32,7 @@ void registerWorkspaceCaptures() {
     );
   });
 
-  for (final tab in ['overview', 'queue', 'services', 'team', 'profile']) {
+  for (final tab in ['overview', 'queue', 'calendar', 'team', 'profile']) {
     testWidgets('capture tab $tab', skip: !shotsEnabled, (t) async {
       await captureScreen(
         t,

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import '../ui/biz_hero.dart';
 
 /// Averages of the published reviews per specialist. The server returns at most [BeautyApi.listCap] reviews, so a full
 /// list may be cut and no average is shown then; a failed read shows none either.
@@ -65,7 +66,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           if (reviews.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noReviews']))]);
           return BeautyList(children: [
             if (_published && all.length < BeautyApi.listCap)
-              BeautyHero(key: const Key('rating-summary'), gradient: moneyHeroGradient, children: [
+              BizHero(key: const Key('rating-summary'), gradient: moneyHeroGradient, children: [
                 Text('${s['avgRating']} · ${s['ratingCount']}: ${reviews.length}',
                     style: TextStyle(color: Colors.white.withValues(alpha: .75))),
                 Text('${ReviewSummaries.average(reviews).toStringAsFixed(1)} / 5',

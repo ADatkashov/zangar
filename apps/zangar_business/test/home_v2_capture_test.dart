@@ -33,7 +33,7 @@ void main() {
         order(OrderStatus.confirmed, id: 'n2', title: 'Замена розетки', number: 'HS-1025', slot: at(0, 19)),
         order(OrderStatus.inProgress, id: 'n3', sp: 'sp1', title: 'Генеральная уборка', number: 'HS-1026', slot: at(0, 14)),
         order(OrderStatus.completed, id: 'n4', sp: 'sp1', title: 'Чистка кондиционера', number: 'HS-1023', slot: at(0, 9)),
-      ]);
+      ])..feedbackData = OrderFeedback(review: OrderReview(rating: 5, comment: 'Всё отлично, спасибо за работу!', createdAt: at(-1, 12)));
   final screens = <String, List<String>>{
     'dashboard': [],
     'orders': ['tab-queue'],

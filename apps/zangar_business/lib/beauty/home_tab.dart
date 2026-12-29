@@ -9,6 +9,7 @@ import 'hours_screen.dart';
 import 'money/finance_screen.dart';
 import 'money/money_model.dart';
 import 'services_screen.dart';
+import '../ui/biz_hero.dart';
 
 const _active = {'confirmed', 'assigned', 'accepted', 'in_progress'};
 
@@ -72,7 +73,7 @@ class BeautyHomeTab extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  BeautyHero(gradient: beautyHeroGradient, children: [
+                  BizHero(gradient: beautyHeroGradient, children: [
                     Row(children: [
                       Expanded(child: Text(s['yourBusiness'], style: TextStyle(color: Colors.white.withValues(alpha: .75)))),
                       const Icon(Icons.content_cut, color: Colors.white, size: 30),

@@ -9,6 +9,7 @@ import 'analytics_screen.dart';
 import 'bars.dart';
 import 'money_model.dart';
 import 'period_page.dart';
+import '../../ui/biz_hero.dart';
 
 /// Direct payments of the salon's visits in a period. Totals are computed from the bookings themselves.
 class FinanceScreen extends StatelessWidget {
@@ -23,7 +24,7 @@ class FinanceScreen extends StatelessWidget {
       title: s['finance'],
       periods: const [Period.today, Period.week, Period.month, Period.custom],
       builder: (context, stats, report, reload) => [
-        BeautyHero(gradient: moneyHeroGradient, children: [
+        BizHero(gradient: moneyHeroGradient, children: [
           Text(s['confirmedPayments'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
           Text(money(report?.received ?? stats.paid), key: const Key('paid-total'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           Text(s['directPayment'], style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .75))),

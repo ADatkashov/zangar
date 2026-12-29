@@ -3,7 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import 'biz_chrome.dart';
-import 'biz_colors.dart';
 import 'strings.dart';
 
 class OrderHeader extends StatelessWidget {
@@ -13,11 +12,10 @@ class OrderHeader extends StatelessWidget {
   final Map<int, String> stepTimes;
   final VoidCallback onReschedule;
 
-  /// Violet reference header (ref 18): wordmark row, order title, lifecycle stepper.
+  /// Design V2 header: back, order title, reschedule menu and the lifecycle stepper card.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     // Refs 24/30: in-execution and cancelled orders carry their own header
     // title with the order number as a subtitle.
     final inExecution = switch (order.status) {
@@ -34,77 +32,33 @@ class OrderHeader extends StatelessWidget {
     final closed = order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
     final title =
         specialTitle ?? (order.orderNumber.isNotEmpty ? '${s['orderDetails']} №${order.orderNumber}' : s['orderDetails']);
-    return ZIosStatusBarOnDark(child: Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [BizColors.violetDeep, BizColors.brand, BizColors.violetSoft],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          // Ref 30: without a stepper the summary card follows the subtitle closely.
-          padding: EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, closed ? ZSpace.xs : ZSpace.md),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  BackButton(color: Colors.white, onPressed: () => Navigator.of(context).maybePop()),
-                  const SizedBox(width: ZSpace.xs),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: MediaQuery.withNoTextScaling(child: const BizBrand()),
-                      ),
-                    ),
-                  ),
-                  if (order.canReschedule)
-                    PopupMenuButton<String>(
-                      key: const Key('order-menu'),
-                      tooltip: s['reschedule'],
-                      icon: const Icon(Icons.more_horiz, color: Colors.white),
-                      enabled: !busy,
-                      onSelected: (_) => onReschedule(),
-                      itemBuilder: (context) => [PopupMenuItem(value: 'reschedule', child: Text(s['reschedule']))],
-                    ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-              if (specialTitle != null && order.orderNumber.isNotEmpty) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  '${s['orderWord']} №${order.orderNumber}',
-                  textAlign: TextAlign.center,
-                  style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
-                ),
-              ],
-              // Ref 30: a cancelled/declined order has no lifecycle to show, the header stays title-only.
-              // Ref 24: during execution the stepper is a card in the body.
-              if (!closed && !inExecution) ...[
-                const SizedBox(height: ZSpace.md),
-                _stepper(context, s),
-              ],
-            ],
+    return BizHeader(
+      title: title,
+      subtitle: specialTitle != null && order.orderNumber.isNotEmpty ? '${s['orderWord']} №${order.orderNumber}' : null,
+      onBack: () => Navigator.of(context).maybePop(),
+      trailing: [
+        if (order.canReschedule)
+          PopupMenuButton<String>(
+            key: const Key('order-menu'),
+            tooltip: s['reschedule'],
+            icon: const Icon(Icons.more_horiz),
+            enabled: !busy,
+            onSelected: (_) => onReschedule(),
+            itemBuilder: (context) => [PopupMenuItem(value: 'reschedule', child: Text(s['reschedule']))],
           ),
-        ),
+      ],
+      // A closed order has no lifecycle to show; during execution the stepper is a card in the body.
+      bottom: closed || inExecution ? null : Card(
+        margin: EdgeInsets.zero,
+        child: Padding(padding: const EdgeInsets.all(ZSpace.sm + ZSpace.xs), child: _stepper(context, s)),
       ),
-    ));
+    );
   }
 
   Widget _stepper(BuildContext context, Strings s) {
     final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final primary = Theme.of(context).colorScheme.primary;
     final labels = [s['stepCreated'], s['stepInWork'], s['stepExecution'], s['stepDone']];
     final current = switch (order.status) {
       OrderStatus.pending || OrderStatus.confirmed || OrderStatus.declined || OrderStatus.cancelled => 0,
@@ -126,8 +80,8 @@ class OrderHeader extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: (done || i <= current) && !(muted && i == current) ? Colors.white : const Color(0xFF6F2CEA),
-                    border: Border.all(color: Colors.white.withValues(alpha: muted ? 0.35 : 0.9), width: 2),
+                    color: (done || i <= current) && !(muted && i == current) ? primary : z.primaryContainer,
+                    border: Border.all(color: i <= current || done ? primary : z.outline, width: 2),
                   ),
                   child: Icon(
                     done || i < current || i == 0
@@ -136,7 +90,7 @@ class OrderHeader extends StatelessWidget {
                         ? Icons.play_arrow
                         : null,
                     size: 16,
-                    color: BizColors.brand,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
                 const SizedBox(height: ZSpace.xs),
@@ -147,12 +101,12 @@ class OrderHeader extends StatelessWidget {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: t.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: muted ? 0.5 : (i <= current || done ? 1 : 0.65)),
+                    color: !muted && (i <= current || done) ? z.ink : z.muted,
                     fontWeight: i == current || done ? FontWeight.w700 : null,
                   ),
                 ),
                 if (stepTimes[i] != null)
-                  Text(stepTimes[i]!, style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+                  Text(stepTimes[i]!, style: t.bodySmall?.copyWith(color: z.muted)),
               ],
             ),
           ),
@@ -166,7 +120,7 @@ class OrderHeader extends StatelessWidget {
             top: 14,
             left: c.maxWidth / 8,
             right: c.maxWidth / 8,
-            child: Container(height: 2, color: Colors.white.withValues(alpha: muted ? 0.3 : 0.7)),
+            child: Container(height: 2, color: z.outline),
           ),
           row,
         ],
