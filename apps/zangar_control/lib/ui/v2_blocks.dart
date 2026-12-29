@@ -3,6 +3,29 @@ import 'package:zangar_design/zangar_design.dart';
 
 /// Dashboard blocks of Control Design V2, shared by the directions.
 
+/// The "ZANGAR Control" wordmark of the V2 header and sidebar.
+class ControlWordmark extends StatelessWidget {
+  const ControlWordmark({super.key, this.color, this.accent, this.style});
+  final Color? color;
+  final Color? accent;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    final base = style ?? Theme.of(context).textTheme.titleLarge;
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: 'ZANGAR ', style: TextStyle(color: color ?? z.ink, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
+        TextSpan(text: 'Control', style: TextStyle(color: accent ?? z.primary, fontWeight: FontWeight.w700)),
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: base,
+    );
+  }
+}
+
 /// The direction card at the top of a dashboard: gradient, name, the count of visits or orders in progress and the
 /// way to their registry.
 class DirectionHero extends StatelessWidget {

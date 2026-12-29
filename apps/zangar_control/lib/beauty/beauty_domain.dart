@@ -3,6 +3,7 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../shell/control_domain.dart';
 import '../shell/control_section.dart';
+import 'beauty_analytics_screen.dart';
 import 'beauty_appointments_screen.dart';
 import 'beauty_categories_screen.dart';
 import 'beauty_cities.dart';
@@ -77,7 +78,7 @@ class BeautyDomain extends ControlDomain {
   bool covers(ControlSection section) {
     if (me == null) return error != null && section == ControlSection.overview;
     return switch (section) {
-      ControlSection.overview => can(BeautyPerm.analyticsRead),
+      ControlSection.overview || ControlSection.analytics => can(BeautyPerm.analyticsRead),
       ControlSection.business || ControlSection.orders || ControlSection.reviews => can(BeautyPerm.ordersRead),
       ControlSection.catalog => me!.permissions.isNotEmpty,
       ControlSection.admins => can(BeautyPerm.adminsManage) || can(BeautyPerm.auditRead),
@@ -128,6 +129,7 @@ class BeautyDomain extends ControlDomain {
           canModerate: can(BeautyPerm.catalogWrite),
           canAudit: can(BeautyPerm.auditRead),
         ),
+      ControlSection.analytics => BeautyAnalyticsScreen(key: const Key('beauty-analytics'), api: api, cities: cities),
       ControlSection.orders => BeautyAppointmentsScreen(key: const Key('beauty-appointments'), api: api),
       ControlSection.reviews => BeautyReviewsScreen(
           key: const Key('beauty-reviews'),

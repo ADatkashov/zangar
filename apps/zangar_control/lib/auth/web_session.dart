@@ -12,7 +12,7 @@ class ControlWebSession {
   }
 
   /// What the BFF forwards: Home Services as is, other services under their own prefix.
-  static const _gatewayPrefixes = ['/api/v1/', '/beauty/api/v1/'];
+  static const _gatewayPrefixes = ['/api/v1/', '/beauty/api/v1/', '/flags/api/v1/'];
 
   final Uri origin;
   final void Function(String) navigate;

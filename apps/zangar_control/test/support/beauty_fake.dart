@@ -71,6 +71,7 @@ class FakeBeauty {
       final items = rows ? list : const [];
       return _json({'total': items.length, 'items': items, 'hasNext': false, 'bootstrapSubjects': <String>[]}, 200);
     }
+    if (path == '/control/analytics') return _json(_analytics(), 200);
     if (path == '/control/summary') return _json(_summary(), 200);
     if (path == '/catalog/categories') {
       return _json([
@@ -162,6 +163,32 @@ class FakeBeauty {
         'specialistName': 'Test Master',
         'published': reviewPublished,
         'createdAt': '2026-12-28T12:00:00Z',
+      };
+
+  Map<String, Object?> _analytics() => {
+        'from': '2026-12-23',
+        'to': '2026-12-29',
+        'city': null,
+        'currency': 'KZT',
+        'uniqueClients': 4,
+        'returningClients': 1,
+        'days': [
+          for (var i = 0; i < 7; i++)
+            {
+              'date': '2026-12-${23 + i}',
+              'appointments': i % 3,
+              'completed': i % 2,
+              'cancelled': i == 1 ? 1 : 0,
+              'declined': 0,
+              'noShow': 0,
+              'receivedTenge': i * 1000,
+            },
+        ],
+        'topSalons': rows
+            ? [
+                {'partnerId': 's1', 'name': 'Test Salon', 'appointments': 6, 'completed': 3, 'receivedTenge': 16000},
+              ]
+            : const [],
       };
 
   Map<String, Object?> _summary() => {

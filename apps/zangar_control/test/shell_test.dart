@@ -53,10 +53,10 @@ Future<FakeApi> shell(WidgetTester t, {Size size = const Size(400, 800), double 
 }
 
 /// The dashboard list is lazy: blocks below the direction card are built once scrolled to.
-Future<void> reveal(WidgetTester t, String key) async {
+Future<void> reveal(WidgetTester t, String key, {double delta = 200}) async {
   await t.scrollUntilVisible(
     find.byKey(Key(key)),
-    200,
+    delta,
     scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
   );
   await t.pumpAndSettle();
@@ -114,19 +114,16 @@ void main() {
     await shell(t, disputes: api);
     final disputes = find.byKey(const Key('overview-disputes'));
     final support = find.byKey(const Key('overview-support'));
-    await reveal(t, 'overview-support');
+    await reveal(t, 'overview-disputes');
     expect(find.descendant(of: disputes, matching: find.text('≥200')), findsOneWidget);
     api.listError = StateError('offline');
 
-    await t.scrollUntilVisible(
-      find.byKey(const Key('overview-refresh')),
-      -200,
-      scrollable: find.descendant(of: find.byKey(const Key('overview-scroll')), matching: find.byType(Scrollable)).first,
-    );
+    await reveal(t, 'overview-refresh', delta: -200);
     await t.tap(find.byKey(const Key('overview-refresh')));
     await t.pumpAndSettle();
-    await reveal(t, 'overview-support');
+    await reveal(t, 'overview-disputes');
     expect(find.descendant(of: disputes, matching: find.text('Не удалось загрузить')), findsOneWidget);
+    await reveal(t, 'overview-support');
     expect(find.descendant(of: support, matching: find.text('0')), findsOneWidget);
   });
 
@@ -236,10 +233,12 @@ void main() {
     expect(find.byKey(const Key('dash-dynamics')), findsOneWidget);
     expect(find.byKey(const Key('dash-statuses')), findsOneWidget);
     await reveal(t, 'dash-latest');
+    await reveal(t, 'period-month', delta: -200);
     expect(find.text('Все заказы'), findsOneWidget);
     await t.tap(find.byKey(const Key('period-month')));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+    await reveal(t, 'dash-latest');
     await t.tap(find.text('Все заказы'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('section-orders')), findsOneWidget);

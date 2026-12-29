@@ -193,4 +193,16 @@ void main() {
       }
     });
   }
+
+  testWidgets('analytics reads the period and city from the platform figures', (t) async {
+    final fake = FakeBeauty();
+    await beautyShell(t, fake);
+    await openBeauty(t, 'tab-analytics');
+    expect(find.byKey(const Key('beauty-day-bars')), findsOneWidget);
+    expect(find.byKey(const Key('beauty-top-s1')), findsOneWidget);
+    await tapKey(t, 'beauty-analytics-30');
+    final last = fake.calls.lastWhere((c) => c.$2.path.endsWith('/control/analytics')).$2;
+    expect(DateTime.parse(last.queryParameters['to']!).difference(DateTime.parse(last.queryParameters['from']!)).inDays, 29);
+    expect(last.queryParameters.containsKey('city'), isFalse);
+  });
 }

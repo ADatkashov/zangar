@@ -272,6 +272,53 @@ class ControlAuditEntry {
       CityTime.parse(j['createdAt'] as String));
 }
 
+/// One salon-local day of `GET /control/analytics`; money is what salons confirmed as received.
+class BeautyDayFigures {
+  const BeautyDayFigures(this.date, this.appointments, this.completed, this.cancelled, this.declined, this.noShow, this.received);
+  final DateTime date;
+  final int appointments;
+  final int completed;
+  final int cancelled;
+  final int declined;
+  final int noShow;
+  final int received;
+
+  static BeautyDayFigures fromJson(Map<String, dynamic> j) => BeautyDayFigures(
+      DateTime.parse(j['date'] as String),
+      j['appointments'] as int,
+      j['completed'] as int,
+      j['cancelled'] as int,
+      j['declined'] as int,
+      j['noShow'] as int,
+      j['receivedTenge'] as int);
+}
+
+class BeautySalonFigures {
+  const BeautySalonFigures(this.id, this.name, this.appointments, this.completed, this.received);
+  final String id;
+  final String name;
+  final int appointments;
+  final int completed;
+  final int received;
+
+  static BeautySalonFigures fromJson(Map<String, dynamic> j) => BeautySalonFigures(j['partnerId'] as String,
+      j['name'] as String, j['appointments'] as int, j['completed'] as int, j['receivedTenge'] as int);
+}
+
+/// Platform figures of a period; clients are only counted, never identified.
+class BeautyPlatformAnalytics {
+  const BeautyPlatformAnalytics(this.uniqueClients, this.returningClients, this.days, this.topSalons);
+  final int uniqueClients;
+  final int returningClients;
+  final List<BeautyDayFigures> days;
+  final List<BeautySalonFigures> topSalons;
+
+  static BeautyPlatformAnalytics fromJson(Map<String, dynamic> j) => BeautyPlatformAnalytics(
+      j['uniqueClients'] as int, j['returningClients'] as int,
+      [for (final d in j['days'] as List) BeautyDayFigures.fromJson(d as Map<String, dynamic>)],
+      [for (final s in j['topSalons'] as List) BeautySalonFigures.fromJson(s as Map<String, dynamic>)]);
+}
+
 /// What can be suspended and restored; the name is the path segment.
 enum BeautyModerated { partners, specialists, services }
 
@@ -286,6 +333,10 @@ class BeautyControlApi {
 
   Future<ControlSummary> summary({DateTime? from, DateTime? to}) async => ControlSummary.fromJson(
       await _t.object('GET', '/control/summary', query: {'from': _day(from), 'to': _day(to)}));
+
+  Future<BeautyPlatformAnalytics> analytics({DateTime? from, DateTime? to, String? city}) async =>
+      BeautyPlatformAnalytics.fromJson(
+          await _t.object('GET', '/control/analytics', query: {'from': _day(from), 'to': _day(to), 'city': city}));
 
   Future<BeautyPageOf<ControlSalon>> salons({String query = '', bool? suspended, int page = 0, int size = 20}) async =>
       BeautyPageOf.fromJson(

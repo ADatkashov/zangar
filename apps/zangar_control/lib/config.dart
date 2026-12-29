@@ -20,4 +20,7 @@ class AppConfig {
   /// Beauty service origin of the phone build; empty (the default) means no Beauty direction. The web console does
   /// not use it: its BFF holds the upstream address.
   static const beautyUrl = String.fromEnvironment('ZANGAR_BEAUTY_URL');
+
+  /// Feature-flags service origin of the phone build; empty means no Feature Flags section. Web uses the BFF.
+  static const flagsUrl = String.fromEnvironment('ZANGAR_FLAGS_URL');
 }

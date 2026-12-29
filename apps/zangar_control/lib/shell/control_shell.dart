@@ -16,9 +16,12 @@ import 'unsaved_guard.dart';
 import '../admin/access.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
+import '../flags/flags_screen.dart';
+import '../flags/platform_flags.dart';
 import 'control_domain.dart';
 import 'control_section.dart';
 import 'control_sidebar.dart';
+import 'header_brand.dart';
 import 'home_services_router.dart';
 import '../ui/control_palette.dart';
 
@@ -38,7 +41,7 @@ class ControlShell extends StatefulWidget {
     this.home,
     required this.settings,
     required this.onSignOut,
-    this.domains = const [],
+    this.flags, this.domains = const [],
   });
   final DisputesApi api;
   final PartnersApi partners;
@@ -66,6 +69,9 @@ class ControlShell extends StatefulWidget {
   final ControlAccess? access; // `GET /control/me`: hides Administrators and the client card without permission
   final AppSettings settings;
   final VoidCallback onSignOut;
+
+  /// Platform feature flags; null or unavailable hides the section.
+  final PlatformFlags? flags;
 
   /// Other business directions; empty (or none available) keeps the console Home Services only.
   final List<ControlDomain> domains;
@@ -119,7 +125,9 @@ class _ControlShellState extends State<ControlShell> {
     _disputesSegment = segment;
   });
 
-  bool _isVisible(ControlSection section) => _domain != null
+  bool _isVisible(ControlSection section) => section == ControlSection.flags
+      ? widget.flags?.available ?? false
+      : _domain != null
       ? section == ControlSection.settings || _domain!.covers(section)
       : section.isVisible(
           hasOrders: widget.orders != null,
@@ -129,13 +137,18 @@ class _ControlShellState extends State<ControlShell> {
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
 
-  bool get _covered => _domain != null && _section != ControlSection.settings;
+  bool get _covered => _domain != null && _section != ControlSection.settings && _section != ControlSection.flags;
 
   String _label(Strings s, ControlSection section) => s[_domain?.labelKey(section) ?? section.labelKey];
 
   String _title(Strings s) => s[_covered ? _domain!.titleKey(_section) : _section.labelKey];
 
   Widget _body(Strings s, ControlSection section) {
+    if (section == ControlSection.flags) {
+      final flags = widget.flags;
+      if (flags == null) return const SizedBox.shrink();
+      return FlagsScreen(flags: flags, canChange: widget.access?.can(Perm.adminsManage) ?? false);
+    }
     final domain = _domain;
     if (domain != null && section != ControlSection.settings) {
       return domain.covers(section) ? domain.body(section, go: _select) : const SizedBox.shrink();
@@ -176,7 +189,7 @@ class _ControlShellState extends State<ControlShell> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: _section == ControlSection.overview ? const HeaderBrand() : Text(
               _title(s),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -241,7 +254,7 @@ class _ControlShellState extends State<ControlShell> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge(widget.domains),
+        listenable: Listenable.merge([...widget.domains, ?widget.flags]),
         builder: (context, _) {
           final available = [for (final d in widget.domains) if (d.available) d];
           // A direction that disappeared (sign-out, revoked access) falls back to Home Services.

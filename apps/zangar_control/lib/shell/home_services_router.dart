@@ -70,6 +70,8 @@ class HomeServicesRouter {
             (id: section.name, label: s[section.labelKey], icon: section.icon, onTap: () => go(section)),
       ],
     ),
+    // Platform-wide, so the shell builds it itself for every direction.
+    ControlSection.flags => const SizedBox.shrink(),
     ControlSection.clients => ClientsScreen(
       key: const Key('section-clients'),
       api: shell.catalog!,

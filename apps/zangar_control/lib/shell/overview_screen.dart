@@ -280,6 +280,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
             ),
           ),
         const SizedBox(height: ZSpace.md),
+        Text(s['dashIndicators'], style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: ZSpace.sm),
         FutureBuilder<List<ControlOrder>?>(
           future: _data.orders,
           builder: (context, snapshot) => OverviewKpis(

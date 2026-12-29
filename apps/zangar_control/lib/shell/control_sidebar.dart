@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
+import '../ui/v2_blocks.dart';
 import 'control_section.dart';
 
 /// Deep-violet sidebar of Control Design V2. Kept app-local: shared-package tokens stay untouched.
@@ -54,44 +55,24 @@ class ControlSidebar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: CustomPaint(
-                      painter: ZangarMarkPainter(Colors.white),
-                      size: const Size(38, 38),
-                    ),
-                  ),
-                  if (!collapsed) ...[
-                    const SizedBox(width: 12),
+                  if (collapsed)
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: CustomPaint(painter: ZangarMarkPainter(Colors.white), size: const Size(38, 38)),
+                    )
+                  else
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ZANGAR',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
-                                ),
-                          ),
-                          Text(
-                            'Control',
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: Colors.white70),
-                          ),
-                        ],
+                      child: ControlWordmark(
+                        color: Colors.white,
+                        accent: Colors.white70,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),

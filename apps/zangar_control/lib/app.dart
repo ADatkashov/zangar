@@ -15,6 +15,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/control_auth.dart';
 import 'disputes/disputes_api.dart';
+import 'flags/platform_flags.dart';
 import 'catalog/catalog_api.dart';
 import 'home/home_api.dart';
 import 'orders/orders_api.dart';
@@ -40,7 +41,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const []});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const [], this.flags});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -76,6 +77,9 @@ class ControlApp extends StatefulWidget {
 
   /// Business directions besides Home Services; each loads after sign-in and forgets on sign-out.
   final List<ControlDomain> domains;
+
+  /// Platform feature flags; loaded and forgotten with the session, like a direction.
+  final PlatformFlags? flags;
 
   /// Live updates; null in tests: screens then refresh only on the operator's request.
   final RealtimeClient? realtime;
@@ -163,6 +167,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       for (final domain in widget.domains) {
         unawaited(domain.load());
       }
+      unawaited(widget.flags?.load());
       unawaited(maybeOfferAppLock(widget.lock, _navigator));
       final pending = _pending.take();
       if (pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openDestination(pending)));
@@ -172,6 +177,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       for (final domain in widget.domains) {
         domain.reset();
       }
+      widget.flags?.reset();
     }
     _phase = phase;
   }
@@ -206,7 +212,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains)),
+          ControlAuthPhase.signedIn => ControlBackends(ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),

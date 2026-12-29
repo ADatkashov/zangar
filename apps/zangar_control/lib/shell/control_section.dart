@@ -67,6 +67,7 @@ enum ControlSection {
     Icons.admin_panel_settings_outlined,
     Icons.admin_panel_settings,
   ),
+  flags('tab-flags', 'tabFlags', Icons.flag_outlined, Icons.flag),
   settings(
     'tab-settings',
     'tabSettings',

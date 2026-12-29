@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/orders_api.dart';
 import '../ui/strings.dart';
 import 'overview_stats.dart';
-import '../ui/control_palette.dart';
 import '../net/server_caps.dart';
 
 class OverviewKpis extends StatelessWidget {
@@ -57,16 +56,6 @@ class OverviewKpis extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: controlViolet.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 19, color: controlViolet),
-              ),
-              const SizedBox(width: ZSpace.sm),
               Expanded(
                 child: Text(
                   label,
@@ -76,6 +65,7 @@ class OverviewKpis extends StatelessWidget {
                   maxLines: 2,
                 ),
               ),
+              Icon(icon, size: 18, color: ZangarColors.of(context).primary),
             ],
           ),
           const SizedBox(height: ZSpace.sm),

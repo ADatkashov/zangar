@@ -11,13 +11,16 @@ import '../ui/v2_blocks.dart';
 import 'beauty_appointment_screen.dart';
 import 'beauty_appointments_screen.dart';
 import 'beauty_kit.dart';
+import 'beauty_metrics.dart';
 import 'beauty_theme.dart';
 
 /// Statuses of a visit that is still ahead or going on.
 const _activeStatuses = ['pending', 'confirmed', 'assigned', 'accepted', 'in_progress'];
 
-/// Design V2 dashboard of the direction, on what `GET /control/summary` and the appointment registry return. There is
-/// no daily series, so the weekly chart of the reference is absent.
+/// What the dashboard reads: the period summary, visits waiting for their salon and the last week by day.
+typedef _Overview = (ControlSummary, List<ControlAppointment>, List<BeautyDayFigures>?);
+
+/// Design V2 dashboard of the direction. The weekly chart is left out when the analytics cannot be read.
 class BeautyOverviewScreen extends StatefulWidget {
   const BeautyOverviewScreen({
     super.key,
@@ -38,24 +41,31 @@ class BeautyOverviewScreen extends StatefulWidget {
 class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
   int _days = 7;
 
-  Future<(ControlSummary, List<ControlAppointment>)> _load() async {
+  Future<_Overview> _load() async {
     final now = CityTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final summary = await widget.api.summary(from: today.subtract(Duration(days: _days - 1)), to: today);
     final waiting = widget.canReadOrders
         ? (await widget.api.appointments(status: 'pending', size: 3)).items
         : const <ControlAppointment>[];
-    return (summary, waiting);
+    List<BeautyDayFigures>? week;
+    try {
+      week = (await widget.api.analytics(from: today.subtract(const Duration(days: 6)), to: today)).days;
+    } on BeautyException {
+      week = null; // The chart is secondary: the figures above must not disappear with it.
+    }
+    return (summary, waiting, week);
   }
 
   @override
-  Widget build(BuildContext context) => BeautyLoad<(ControlSummary, List<ControlAppointment>)>(
+  Widget build(BuildContext context) => BeautyLoad<_Overview>(
         version: _days,
         load: _load,
-        builder: (context, data, _) => _page(context, data.$1, data.$2),
+        builder: (context, data, _) => _page(context, data.$1, data.$2, data.$3),
       );
 
-  Widget _page(BuildContext context, ControlSummary data, List<ControlAppointment> waiting) {
+  Widget _page(
+      BuildContext context, ControlSummary data, List<ControlAppointment> waiting, List<BeautyDayFigures>? week) {
     final s = Strings.of(context);
     final active = _activeStatuses.fold(0, (n, status) => n + (data.byStatus[status] ?? 0));
     final attention = _Attention(data: data, waiting: waiting, api: widget.api, go: widget.go, orders: widget.canReadOrders);
@@ -82,7 +92,7 @@ class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
           subtitle: s['beautyOverviewNote'],
           icon: Icons.content_cut,
           colors: controlBeautyHero,
-          count: '${groupAmount(active)} ${s['beautyHeroActive']}',
+          count: '${s['beautyHeroActive']}: ${groupAmount(active)}',
           actionKey: const Key('beauty-hero-appointments'),
           actionLabel: s['beautyNavAppointments'],
           onAction: widget.canReadOrders ? () => widget.go(ControlSection.orders) : null,
@@ -101,16 +111,21 @@ class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
           ],
         ),
         const SizedBox(height: ZSpace.sm),
-        _Metrics(children: [
-          _Metric('revenue', s['beautyRevenue'], formatTenge(data.revenue), Icons.payments_outlined,
+        BeautyMetrics(children: [
+          BeautyMetric('revenue', s['beautyRevenue'], formatTenge(data.revenue), Icons.payments_outlined,
               '${s['beautyPaid']}: ${data.confirmedPayments}'),
-          _Metric('active', s['beautyActiveVisits'], groupAmount(active), Icons.assignment_outlined, s['beautyByVisitDate']),
-          _Metric('new', s['beautyNewVisits'], groupAmount(data.byStatus['pending'] ?? 0), Icons.schedule,
+          BeautyMetric('active', s['beautyActiveVisits'], groupAmount(active), Icons.assignment_outlined, s['beautyByVisitDate']),
+          BeautyMetric('new', s['beautyNewVisits'], groupAmount(data.byStatus['pending'] ?? 0), Icons.schedule,
               s['beautyStatus_pending']),
-          _Metric('done', s['beautyDoneVisits'], groupAmount(data.byStatus['completed'] ?? 0), Icons.check,
+          BeautyMetric('done', s['beautyDoneVisits'], groupAmount(data.byStatus['completed'] ?? 0), Icons.check,
               '${s['beautyStatus_no_show']}: ${data.byStatus['no_show'] ?? 0}'),
         ]),
         const SizedBox(height: ZSpace.md),
+        if (week != null) ...[
+          _heading(context, s['beautyWeek']),
+          BeautyDayBars(days: week),
+          const SizedBox(height: ZSpace.md),
+        ],
         if (isCompactWidth(context)) ...[
           attention,
           const SizedBox(height: ZSpace.md),
@@ -127,53 +142,6 @@ class _BeautyOverviewScreenState extends State<BeautyOverviewScreen> {
       ],
     );
   }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.id, this.label, this.value, this.icon, this.note);
-  final String id;
-  final String label;
-  final String value;
-  final IconData icon;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) => ZCard(
-        key: Key('beauty-kpi-$id'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle(context))),
-                Icon(icon, size: 16, color: ZangarColors.of(context).primary),
-              ],
-            ),
-            const SizedBox(height: ZSpace.xs),
-            Text(value, maxLines: 1, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: mutedStyle(context)),
-          ],
-        ),
-      );
-}
-
-/// Four in a row on desktop, two by two on phones.
-class _Metrics extends StatelessWidget {
-  const _Metrics({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, bounds) {
-          final columns = bounds.maxWidth >= 640 ? 4 : 2;
-          final width = (bounds.maxWidth - ZSpace.sm * (columns - 1)) / columns;
-          return Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
-            children: [for (final child in children) SizedBox(width: width, child: child)],
-          );
-        },
-      );
 }
 
 Widget _heading(BuildContext context, String text) => Padding(

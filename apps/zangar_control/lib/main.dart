@@ -33,6 +33,8 @@ import 'config.dart';
 import 'shell/app_settings.dart';
 import 'shell/navigator_store.dart';
 import 'disputes/disputes_api.dart';
+import 'flags/flags_api.dart';
+import 'flags/platform_flags.dart';
 import 'catalog/catalog_api.dart';
 import 'home/home_api.dart';
 import 'orders/orders_api.dart';
@@ -55,6 +57,7 @@ Future<void> main() async {
   MapsLauncher? maps; // web console: web maps only, nothing to remember
   RealtimeToken? realtimeToken; // web console: the BFF holds the token
   BeautyControlApi? beauty; // null: this build has no Beauty direction
+  FlagsApi? flags; // null: this build has no feature-flags service
   if (kIsWeb) {
     final web = ControlWebSession(Uri.base, (location) => navigate(location));
     auth = ControlAuth.web(web);
@@ -63,6 +66,7 @@ Future<void> main() async {
     baseUrl = Uri.base.origin;
     // The BFF answers 404 here when it has no Beauty upstream; the direction then stays hidden.
     beauty = BeautyControlApi(baseUrl: '$baseUrl/beauty', send: send);
+    flags = FlagsApi(baseUrl: '$baseUrl/flags', send: send);
   } else {
     final store = KeystoreStore();
     final session = IdentitySession(config: AppConfig.identity(), store: store, browser: WebAuthBrowser());
@@ -89,6 +93,9 @@ Future<void> main() async {
     if (AppConfig.beautyUrl.isNotEmpty) {
       beauty = BeautyControlApi(baseUrl: AppConfig.beautyUrl, send: diag.instrument(isolatedSend(session.accessToken)));
     }
+    if (AppConfig.flagsUrl.isNotEmpty) {
+      flags = FlagsApi(baseUrl: AppConfig.flagsUrl, send: diag.instrument(isolatedSend(session.accessToken)));
+    }
     // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
     lock = AppLock(session: session, store: store);
     await lock.start();
@@ -112,6 +119,7 @@ Future<void> main() async {
         if (beauty != null)
           BeautyDomain(beauty, cities: (lang) async => [for (final c in await catalog.cities(lang)) (c.slug, c.name)]),
       ],
+      flags: flags == null ? null : PlatformFlags(flags),
       applications: applications,
       auth: auth,
       api: api,

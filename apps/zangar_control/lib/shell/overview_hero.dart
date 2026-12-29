@@ -26,7 +26,7 @@ class HomeHero extends StatelessWidget {
       subtitle: s['dashHeroSubtitle'],
       icon: Icons.handyman_outlined,
       colors: controlHomeHero,
-      count: open == null ? null : '$open$more ${s['dashHeroActive']}',
+      count: open == null ? null : '${s['dashHeroActive']}: $open$more',
       actionKey: const Key('overview-hero-orders'),
       actionLabel: s['tabOrders'],
       onAction: onOrders,

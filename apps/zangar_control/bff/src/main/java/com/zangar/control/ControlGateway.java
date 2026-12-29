@@ -26,12 +26,17 @@ class ControlGateway {
     private static final int MAX_BODY_BYTES = 1_048_576;
     /** Beauty has the same `/api/v1/control/**` paths as Home Services, so its requests carry this prefix here. */
     private static final String BEAUTY = "/beauty";
+    /** The platform feature-flags service, the third upstream. */
+    private static final String FLAGS = "/flags";
+    private static final String FLAGS_PATHS = "/flags/api/v1/control/feature-flags(/[a-z0-9_-]+([.][a-z0-9_-]+)*)?";
     private static final String HOME_PATHS = "/api/v1/(control/[a-zA-Z0-9_/-]+|me/security/[a-zA-Z0-9_/-]+|cities)";
     private static final String BEAUTY_PATHS = "/beauty/api/v1/(control/[a-zA-Z0-9_/-]+|catalog/categories)";
 
     private final String backend;
     /** Null when no Beauty service is configured: its paths then answer 404. */
     private final String beautyBackend;
+    /** Null when no feature-flags service is configured, as for Beauty. */
+    private final String flagsBackend;
     private final ControlAccess access;
     private final HttpClient client;
 
@@ -47,10 +52,12 @@ class ControlGateway {
     }
 
     ControlGateway(HttpClient client, @Value("${control.backend}") String backend,
-            @Value("${control.beauty-backend:}") String beautyBackend, JwtDecoder decoder) {
+            @Value("${control.beauty-backend:}") String beautyBackend,
+            @Value("${control.flags-backend:}") String flagsBackend, JwtDecoder decoder) {
         this.client = client;
         this.backend = ControlWeb.https(backend, true);
         this.beautyBackend = beautyBackend.isBlank() ? null : ControlWeb.https(beautyBackend, true);
+        this.flagsBackend = flagsBackend.isBlank() ? null : ControlWeb.https(flagsBackend, true);
         this.access = new ControlAccess(decoder);
     }
 
@@ -81,6 +88,19 @@ class ControlGateway {
         if (!path.matches(BEAUTY_PATHS)) return ResponseEntity.badRequest().build();
         ResponseEntity<byte[]> answer = relay(request, authorized, beautyBackend, path.substring(BEAUTY.length()));
         // A 401 would make the browser drop the whole console session; Beauty refusing the token is its own failure.
+        if (answer.getStatusCode().value() == 401) return ResponseEntity.status(502).build();
+        return answer;
+    }
+
+    /** Listing and switching only; the flag service authorizes the token itself and audits every change. */
+    @RequestMapping(value = {"/flags/api/v1/control/**"}, method = {RequestMethod.GET, RequestMethod.PUT})
+    ResponseEntity<byte[]> forwardFlags(HttpServletRequest request,
+            @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {
+        if (!access.allowed(authorized)) return ResponseEntity.status(403).build();
+        if (flagsBackend == null) return ResponseEntity.notFound().build();
+        String path = request.getRequestURI();
+        if (!path.matches(FLAGS_PATHS)) return ResponseEntity.badRequest().build();
+        ResponseEntity<byte[]> answer = relay(request, authorized, flagsBackend, path.substring(FLAGS.length()));
         if (answer.getStatusCode().value() == 401) return ResponseEntity.status(502).build();
         return answer;
     }

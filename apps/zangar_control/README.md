@@ -31,6 +31,9 @@ no path), `ZANGAR_ISSUER` (Keycloak realm) and `ZANGAR_HOME_SERVICES_URL`
 BFF relays `/beauty/api/v1/control/**` and `/beauty/api/v1/catalog/categories` with
 the same session, CSRF and token checks; without it those paths answer 404 and the
 console has no Beauty direction. Android builds take the same value as a dart-define.
+`ZANGAR_FLAGS_URL` (feature-flags service base) is optional in the same way: with it
+the BFF relays `GET`/`PUT` of `/flags/api/v1/control/feature-flags` and the console
+shows Feature Flags. That service must accept the `zangar-control-web` party.
 The Beauty service must accept the `zangar-control-web` authorized party. Inject `CONTROL_WEB_OIDC_SECRET` at server runtime from a
 secret manager. Keep it out of Flutter, source control, logs and artifacts.
 
