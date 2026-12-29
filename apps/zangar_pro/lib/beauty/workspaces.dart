@@ -71,7 +71,9 @@ class ProMeProbe implements MembershipProbe {
       final body = jsonDecode(utf8.decode(response.bodyBytes));
       if (body is! Map) return MembershipResult.unknown;
       if (response.statusCode == 200) return MembershipResult(Membership.member, name: body['partnerName'] as String?);
-      if (response.statusCode == 403 && body['code'] == 'not_a_specialist') return MembershipResult.notMember;
+      // A switched-off direction has no specialists to offer: hide it instead of holding the app on a retry.
+      final code = response.statusCode == 403 ? body['code'] : null;
+      if (code == 'not_a_specialist' || code == 'feature_disabled') return MembershipResult.notMember;
       return MembershipResult.unknown;
     } on Object {
       return MembershipResult.unknown;

@@ -25,6 +25,13 @@ class BeautyStrings {
   static const table = <String, Map<String, String>>{'ru': _ru, 'kk': _kk, 'en': _en};
 
   static const _ru = <String, String>{
+    'contactTyped': 'Контакт введён салоном и не проверен',
+    'salonEntry': 'Запись оформлена салоном',
+    'timeOff': 'Отсутствие',
+    'breakLabel': 'перерыв',
+    'scheduleOwnNote': 'Ваш график ведёт салон. Изменения вносятся в ZANGAR Business.',
+    'err_too_early': 'Ещё рано: время визита не наступило',
+    'err_feature_disabled': 'Красота сейчас отключена',
     'today': 'Сегодня',
     'tabCalendar': 'Календарь',
     'tabIncome': 'Доход',
@@ -143,8 +150,7 @@ class BeautyStrings {
     'publishedMany': '{n} опубликованных',
     'noRating': 'Отзывов пока нет',
     'dayOff': 'Выходной',
-    'scheduleNote':
-        'Часы работы салона. Изменить их может только салон; личный график и отпуска мастера пока не ведутся.',
+    'scheduleNote': 'Часы работы салона: личный график для вас не задан. Изменяет его салон.',
     'scheduleEmpty': 'Салон ещё не указал часы работы',
     'reviewsEmpty': 'Отзывы клиентов появятся после первых визитов',
     'unpublished': 'Не опубликован',
@@ -184,6 +190,13 @@ class BeautyStrings {
   };
 
   static const _kk = <String, String>{
+    'contactTyped': 'Байланысты салон енгізген, тексерілмеген',
+    'salonEntry': 'Жазбаны салон рәсімдеген',
+    'timeOff': 'Болмайтын уақыт',
+    'breakLabel': 'үзіліс',
+    'scheduleOwnNote': 'Кестеңізді салон жүргізеді. Өзгерістер ZANGAR Business-те енгізіледі.',
+    'err_too_early': 'Әлі ерте: визит уақыты келген жоқ',
+    'err_feature_disabled': 'Сұлулық бағыты қазір өшірулі',
     'today': 'Бүгін',
     'tabCalendar': 'Күнтізбе',
     'tabIncome': 'Табыс',
@@ -302,7 +315,7 @@ class BeautyStrings {
     'publishedMany': '{n} жарияланған',
     'noRating': 'Әзірге пікір жоқ',
     'dayOff': 'Демалыс',
-    'scheduleNote': 'Салонның жұмыс сағаттары. Оны тек салон өзгерте алады; шебердің жеке кестесі мен демалысы әзірге жүргізілмейді.',
+    'scheduleNote': 'Салонның жұмыс сағаттары: сізге жеке кесте берілмеген. Оны салон өзгертеді.',
     'scheduleEmpty': 'Салон жұмыс сағаттарын әлі көрсетпеген',
     'reviewsEmpty': 'Клиент пікірлері алғашқы визиттерден кейін пайда болады',
     'unpublished': 'Жарияланбаған',
@@ -342,6 +355,13 @@ class BeautyStrings {
   };
 
   static const _en = <String, String>{
+    'contactTyped': 'Contact typed by the salon, not verified',
+    'salonEntry': 'Booked by the salon',
+    'timeOff': 'Time off',
+    'breakLabel': 'break',
+    'scheduleOwnNote': 'The salon keeps your schedule. It is changed in ZANGAR Business.',
+    'err_too_early': 'Too early: the visit time has not come',
+    'err_feature_disabled': 'Beauty is switched off at the moment',
     'today': 'Today',
     'tabCalendar': 'Calendar',
     'tabIncome': 'Income',
@@ -459,8 +479,7 @@ class BeautyStrings {
     'publishedMany': '{n} published',
     'noRating': 'No reviews yet',
     'dayOff': 'Day off',
-    'scheduleNote':
-        'The salon’s working hours. Only the salon can change them; personal shifts and time off are not tracked yet.',
+    'scheduleNote': 'The salon’s opening hours: no personal schedule is set for you. The salon changes it.',
     'scheduleEmpty': 'The salon has not set its hours yet',
     'reviewsEmpty': 'Client reviews appear after the first visits',
     'unpublished': 'Not published',

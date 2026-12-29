@@ -286,6 +286,53 @@ void main() {
       expect(find.text('#BT-2041'), findsOneWidget);
     });
 
+    test('the appointment list reads every page and starts two months back', () async {
+      final fake = FakeBeauty()..pageSize = 1;
+      final visits = await fake.api.appointments();
+      expect(visits.map((v) => v.id), ['4', '3', '1', '2']);
+      final asked = fake.log.where((l) => l.startsWith('GET /api/v1/pro/appointments')).toList();
+      expect(asked, hasLength(4));
+      expect(asked.first, contains('from='));
+      expect(asked.last, contains('page=3'));
+    });
+
+    testWidgets('the schedule shows own hours, breaks and time off', (t) async {
+      final soon = FakeBeauty.at(3, 9), later = FakeBeauty.at(4, 18);
+      final fake = FakeBeauty()
+        ..ownDays = [
+          {'weekday': 1, 'startTime': '11:00:00', 'endTime': '15:00:00'},
+        ]
+        ..ownBreaks = [
+          {'weekday': 1, 'startTime': '13:00', 'endTime': '13:30'},
+        ]
+        ..timeOff = [
+          {'id': 'o1', 'specialistId': 'm1', 'startsAt': soon, 'endsAt': later, 'reason': 'Отпуск'},
+        ];
+      await _boot(t, fake.workspace());
+      await _tap(t, 'beauty-tab-profile');
+      await _tap(t, 'beauty-schedule');
+      expect(find.text('11:00–15:00 · перерыв 13:00–13:30'), findsOneWidget);
+      expect(find.text('Выходной'), findsNWidgets(6));
+      expect(find.byKey(const Key('time-off-o1')), findsOneWidget);
+    });
+
+    testWidgets('a start before the visit time is refused in words', (t) async {
+      final fake = FakeBeauty()..refusals['POST /api/v1/pro/appointments/2/start'] = (409, 'too_early');
+      await _boot(t, fake.workspace());
+      await _tap(t, 'beauty-tab-bookings');
+      await _tap(t, 'visit-2');
+      await _tap(t, 'act-start');
+      expect(find.text('Ещё рано: время визита не наступило'), findsOneWidget);
+    });
+
+    test('a switched-off direction is not a membership to wait for', () async {
+      final probe = ProMeProbe(
+        url: Uri.parse('http://beauty/api/v1/pro/me'),
+        send: (_) async => http.Response('{"code":"feature_disabled"}', 403),
+      );
+      expect((await probe.check()).membership, Membership.notMember);
+    });
+
     testWidgets('no connection offers a retry that loads', (t) async {
       final fake = FakeBeauty()..offline = true;
       await _boot(t, fake.workspace());

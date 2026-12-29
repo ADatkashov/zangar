@@ -25,11 +25,22 @@ class _BeautyCalendarTabState extends State<BeautyCalendarTab> {
   void _shift(int weeks) => setState(() => _day = DateTime(_day.year, _day.month, _day.day + 7 * weeks));
 
   @override
-  Widget build(BuildContext context) => BeautyLoad<List<Appointment>>(
-    load: widget.beauty.api.appointments,
-    changes: widget.beauty.changes,
-    builder: (context, all, _) => _body(context, all),
-  );
+  Widget build(BuildContext context) {
+    // A week before the default history window is read on its own.
+    final monday = weekStart(_day);
+    final now = CityTime.now();
+    final floor = DateTime(now.year, now.month, now.day - BeautyProApi.historyDays);
+    final from = monday.isBefore(floor) ? monday : null;
+    return BeautyLoad<List<Appointment>>(
+      key: ValueKey(from),
+      load: () => widget.beauty.api.appointments(
+        from: from,
+        to: from == null ? null : DateTime(from.year, from.month, from.day + 6),
+      ),
+      changes: widget.beauty.changes,
+      builder: (context, all, _) => _body(context, all),
+    );
+  }
 
   Widget _body(BuildContext context, List<Appointment> all) {
     final s = BeautyStrings.of(context);

@@ -102,15 +102,78 @@ class ProFeed {
 /// Who the visit is for. The server names the client only on appointments assigned to the signed-in specialist, with
 /// the phone already masked.
 class ProClient {
-  const ProClient(this.name, this.phoneMasked);
+  const ProClient(this.name, this.phoneMasked, {this.typedBySalon = false, this.salonEntry = false});
   final String? name;
   final String? phoneMasked;
 
-  /// Null when the answer carries neither field.
+  /// The contact was typed by the salon and nobody verified it (`clientContactSource: salon`).
+  final bool typedBySalon;
+
+  /// The salon entered the visit itself (`source: salon`).
+  final bool salonEntry;
+
+  /// Null when the answer carries none of these.
   static ProClient? fromJson(Map<String, dynamic> j) {
     final name = j['clientName'] as String?, phone = j['clientPhoneMasked'] as String?;
-    return name == null && phone == null ? null : ProClient(name, phone);
+    final typed = j['clientContactSource'] == 'salon', entry = j['source'] == 'salon';
+    if (name == null && phone == null && !entry) return null;
+    return ProClient(name, phone, typedBySalon: typed, salonEntry: entry);
   }
+}
+
+/// A weekly interval of the specialist's own hours or breaks.
+class ProInterval {
+  const ProInterval(this.weekday, this.start, this.end);
+  final int weekday;
+  final String start;
+  final String end;
+
+  static ProInterval fromJson(Map<String, dynamic> j) => ProInterval(
+    (j['weekday'] as num).toInt(),
+    (j['startTime'] as String).substring(0, 5),
+    (j['endTime'] as String).substring(0, 5),
+  );
+}
+
+class ProTimeOff {
+  const ProTimeOff(this.id, this.start, this.end, this.reason);
+  final String id;
+  final DateTime start;
+  final DateTime end;
+  final String? reason;
+
+  static ProTimeOff fromJson(Map<String, dynamic> j) => ProTimeOff(
+    j['id'] as String,
+    CityTime.parse(j['startsAt'] as String),
+    CityTime.parse(j['endsAt'] as String),
+    j['reason'] as String?,
+  );
+}
+
+/// The specialist's own schedule, edited by the salon (`GET /pro/schedule`). Empty [days] means the salon's hours.
+class ProSchedule {
+  const ProSchedule(this.days, this.breaks, this.timeOff);
+  final List<ProInterval> days;
+  final List<ProInterval> breaks;
+  final List<ProTimeOff> timeOff;
+
+  static ProSchedule fromJson(Map<String, dynamic> j) => ProSchedule(
+    [for (final d in j['days'] as List) ProInterval.fromJson(d as Map<String, dynamic>)],
+    [for (final d in j['breaks'] as List) ProInterval.fromJson(d as Map<String, dynamic>)],
+    [for (final d in j['timeOff'] as List) ProTimeOff.fromJson(d as Map<String, dynamic>)],
+  );
+}
+
+/// What a salon invitation code led to (`POST /pro/invite/accept`).
+class ProInvitation {
+  const ProInvitation(this.partnerName, this.roleGranted);
+  final String partnerName;
+
+  /// False while the sign-in does not yet carry the specialist role.
+  final bool roleGranted;
+
+  static ProInvitation fromJson(Map<String, dynamic> j) =>
+      ProInvitation(j['partnerName'] as String, j['proRole'] == 'granted');
 }
 
 /// The specialist side of the Beauty service (`/api/v1/pro/*`).
@@ -139,8 +202,39 @@ class BeautyProApi {
     return visit;
   }
 
-  /// Assigned, accepted, running and finished visits of this specialist (the server caps the list at 200, oldest first).
-  Future<List<Appointment>> appointments() => _t.list('/pro/appointments', _visit);
+  /// How far back the default list reaches: the current and the previous month.
+  static const historyDays = 62;
+  static const _pageSize = 200;
+  static const _maxPages = 10;
+
+  /// The specialist's visits from [from] (by default [historyDays] ago) to [to] inclusive (by default no end), oldest
+  /// first. Every page is read, so upcoming visits are never cut off by older ones.
+  Future<List<Appointment>> appointments({DateTime? from, DateTime? to}) async {
+    final now = CityTime.now();
+    final start = from ?? DateTime(now.year, now.month, now.day - historyDays);
+    final visits = <Appointment>[];
+    var more = true;
+    for (var page = 0; more && page < _maxPages; page++) {
+      more = false;
+      final result = await _t.call(
+        'GET',
+        '/pro/appointments',
+        query: {'from': _date(start), 'to': to == null ? null : _date(to), 'page': page, 'size': _pageSize},
+        onHeaders: (h) => more = h['x-has-next'] == 'true',
+      );
+      if (result is! List) throw const BeautyException('invalid_response');
+      visits.addAll([for (final v in result) _visit(v as Map<String, dynamic>)]);
+    }
+    return visits;
+  }
+
+  static String _date(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<ProSchedule> schedule() async => ProSchedule.fromJson(await _t.object('GET', '/pro/schedule'));
+
+  Future<ProInvitation> acceptInvite(String code) async =>
+      ProInvitation.fromJson(await _t.object('POST', '/pro/invite/accept', body: {'code': code}));
 
   Future<Appointment> appointment(String id) async => _visit(await _t.object('GET', '/pro/appointments/$id'));
 

@@ -35,6 +35,15 @@ class FakeBeauty {
   /// "METHOD /path" to the refusal the server answers with.
   final refusals = <String, (int, String)>{};
   final log = <String>[];
+
+  /// The specialist's own hours; empty means the salon's.
+  List<Map<String, Object?>> ownDays = [];
+  List<Map<String, Object?>> ownBreaks = [];
+  List<Map<String, Object?>> timeOff = [];
+
+  /// Page size of the appointment list; small values make the client page through it.
+  int pageSize = 200;
+  String proRole = 'granted';
   final statuses = {'1': 'assigned', '2': 'accepted', '3': 'completed', '4': 'no_show'};
   int unread = 1;
 
@@ -124,7 +133,9 @@ class FakeBeauty {
         'restricted': false,
       },
       'PUT /api/v1/pro/availability' => _setAvailable(request),
-      'GET /api/v1/pro/appointments' => _byStart(),
+      'GET /api/v1/pro/appointments' => _page(request),
+      'GET /api/v1/pro/schedule' => {'days': ownDays, 'breaks': ownBreaks, 'timeOff': timeOff},
+      'POST /api/v1/pro/invite/accept' => {'partnerName': 'Студия «Лаванда»', 'proRole': proRole},
       'GET /api/v1/pro/reviews' => [
         if (!empty) ...[
           {
@@ -202,6 +213,11 @@ class FakeBeauty {
         if (statuses[id] != 'confirmed') visit(id),
   ]..sort((a, b) => (a['slotStart']! as String).compareTo(b['slotStart']! as String));
 
+  List<Map<String, Object?>> _page(http.Request request) {
+    final page = int.parse(request.url.queryParameters['page'] ?? '0');
+    return _byStart().skip(page * pageSize).take(pageSize).toList();
+  }
+
   Object _setAvailable(http.Request request) {
     available = (jsonDecode(request.body) as Map)['available'] as bool;
     return const <String, Object?>{};
@@ -221,6 +237,12 @@ class FakeBeauty {
     if (refusal != null) return http.Response(jsonEncode({'code': refusal.$2}), refusal.$1);
     final body = _answer(request.method, request.url.path, request);
     if (body == null) return http.Response('{"code":"not_found"}', 404);
-    return http.Response.bytes(utf8.encode(jsonEncode(body)), 200, headers: {'content-type': 'application/json'});
+    final page = int.parse(request.url.queryParameters['page'] ?? '0');
+    final more = request.url.path == '/api/v1/pro/appointments' && _byStart().length > (page + 1) * pageSize;
+    return http.Response.bytes(
+      utf8.encode(jsonEncode(body)),
+      200,
+      headers: {'content-type': 'application/json', 'x-has-next': '$more'},
+    );
   }
 }

@@ -213,6 +213,8 @@ class _Summary extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w700, color: z.ink),
             ),
             Text([s['client'], ?client.phoneMasked].join(' · '), style: TextStyle(fontSize: 12, color: z.muted)),
+            if (client.typedBySalon) Text(s['contactTyped'], style: TextStyle(fontSize: 11.5, color: z.muted)),
+            if (client.salonEntry) Text(s['salonEntry'], style: TextStyle(fontSize: 11.5, color: z.muted)),
           ],
         ),
       ),
