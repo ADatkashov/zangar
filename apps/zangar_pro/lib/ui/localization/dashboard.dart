@@ -1,4 +1,5 @@
 const dashboardRu = <String, String>{
+  'manageSection': 'Управление',
   'onTheLine': 'Вы на линии',
   'readyToWork': 'Готовы к работе',
   'todaySection': 'Сегодня',
@@ -26,6 +27,7 @@ const dashboardRu = <String, String>{
 };
 
 const dashboardKk = <String, String>{
+  'manageSection': 'Басқару',
   'onTheLine': 'Сіз желідесіз',
   'readyToWork': 'Жұмысқа дайынсыз',
   'todaySection': 'Бүгін',
@@ -53,6 +55,7 @@ const dashboardKk = <String, String>{
 };
 
 const dashboardEn = <String, String>{
+  'manageSection': 'Management',
   'onTheLine': 'You are online',
   'readyToWork': 'Ready to work',
   'todaySection': 'Today',

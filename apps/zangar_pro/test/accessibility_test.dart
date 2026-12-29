@@ -406,8 +406,8 @@ void main() {
           ),
         ),
       );
+      // Design V2: the title is in the app header; the card starts with the name.
       _expectOrder(_spoken(t), [
-        'Profile',
         'Master',
         'Company',
         'Rating 4.8 out of 5',

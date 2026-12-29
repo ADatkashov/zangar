@@ -147,211 +147,200 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _body(Strings s, TextTheme t, ProMe? me) {
     return ListenableBuilder(
       listenable: widget.settings,
-      builder: (context, _) => Column(
+      builder: (context, _) => ListView(
+        key: const Key('profile'),
+        padding: const EdgeInsets.all(ZSpace.md),
         children: [
           ProfileHeaderBand(
             me: me,
             onOpenData: () => _push(ProfileMyDataScreen(api: widget.api)),
           ),
-          Expanded(
-            child: ListView(
-              key: const Key('profile'),
-              padding: const EdgeInsets.all(ZSpace.md),
-              children: [
-                ProfileMenuCard(
-                  children: [
-                    ProfileMenuRow(
-                      key: const Key('profile-data'),
-                      icon: Icons.person_outline,
-                      label: s['myData'],
-                      onTap: () => _push(ProfileMyDataScreen(api: widget.api)),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-spec'),
-                      icon: Icons.work_outline,
-                      label: s['specializationsPlural'],
-                      subtitle: me?.specialtyFor(s.lang),
-                      onTap: () =>
-                          _push(ProfileSpecializationScreen(api: widget.api)),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-verification'),
-                      icon: Icons.verified_user_outlined,
-                      label: s['verificationTitle'],
-                      pill: ProfileVerifiedPill(me: me),
-                      onTap: () => _push(const ProfileSecurityScreen()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                ProfileMenuCard(
-                  children: [
-                    ProfileMenuRow(
-                      key: const Key('profile-schedule'),
-                      icon: Icons.calendar_month_outlined,
-                      label: s['myScheduleRow'],
-                      value: _todayJobs == null ? null : _todayJobsLabel(s),
-                      onTap: _openWorkSchedule,
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-notifications'),
-                      icon: Icons.notifications_outlined,
-                      label: s['notificationsTitle'],
-                      onTap: _openNotifications,
-                    ),
-                    if (PushSettingsScreen.available())
-                      ProfileMenuRow(
-                        key: const Key('profile-notification-settings'),
-                        icon: Icons.tune,
-                        label: pushSettingsTitle(s.lang),
-                        onTap: () => _push(
-                          PushSettingsScreen(
-                            service: PushService.active!,
-                            languageCode: s.lang,
-                          ),
-                        ),
-                      ),
-                    ProfileMenuRow(
-                      key: const Key('profile-language'),
-                      icon: Icons.language_rounded,
-                      label: s['language'],
-                      value: switch (s.lang) {
-                        'kk' => 'Қазақша',
-                        'en' => 'English',
-                        _ => 'Русский',
-                      },
-                      onTap: () =>
-                          showProfileLanguageSheet(context, widget.settings),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-theme'),
-                      icon: Icons.dark_mode_outlined,
-                      label: s['themeAppRow'],
-                      value: switch (widget.settings.themeMode) {
-                        ThemeMode.light => s['themeLight'],
-                        ThemeMode.dark => s['themeDark'],
-                        ThemeMode.system => s['themeSystem'],
-                      },
-                      onTap: () =>
-                          showProfileThemeSheet(context, widget.settings),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                ProfileMenuCard(
-                  children: [
-                    ProfileMenuRow(
-                      key: const Key('profile-app-settings'),
-                      icon: Icons.settings_outlined,
-                      label: s['appSettingsTitle'],
-                      onTap: () => _push(
-                        ProfileAppSettingsScreen(
-                          settings: widget.settings,
-                          api: widget.api,
-                          onSignOut: widget.onSignOut,
-                        ),
-                      ),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-security'),
-                      icon: Icons.shield_outlined,
-                      label: s['securityTitle'],
-                      onTap: () => _push(const ProfileSecurityScreen()),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-company'),
-                      icon: Icons.business_outlined,
-                      label: s['companyInfo'],
-                      onTap: () => _push(ProfileCompanyScreen(api: widget.api)),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-reviews'),
-                      icon: Icons.star_outline,
-                      label: s['reviewsTitle'],
-                      onTap: () => _push(ReviewsScreen(api: widget.api)),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-disputes'),
-                      icon: Icons.gavel_outlined,
-                      label: s['disputesTitle'],
-                      onTap: () => _push(DisputesScreen(api: widget.api)),
-                    ),
-                    ProfileMenuRow(
-                      key: const Key('profile-support'),
-                      icon: Icons.support_agent_outlined,
-                      label: s['supportRequestsTitle'],
-                      onTap: () => _push(SupportScreen(api: widget.api)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                ProfileMenuCard(
-                  children: [
-                    ProfileMenuRow(
-                      key: const Key('profile-help'),
-                      icon: Icons.help_outline,
-                      label: s['helpTitle'],
-                      onTap: () => _push(ProfileHelpScreen(api: widget.api)),
-                    ),
-                    if (BeautyInviteScope.offered(context) case final invite?)
-                      ProfileMenuRow(
-                        key: const Key('profile-beauty-invite'),
-                        icon: Icons.content_cut,
-                        label: BeautyStrings.of(context)['inviteTitle'],
-                        onTap: () => invite.open(context),
-                      ),
-                    ProfileMenuRow(
-                      key: const Key('profile-about'),
-                      icon: Icons.description_outlined,
-                      label: s['aboutApp'],
-                      value: s['versionLabel'].replaceAll(
-                        '{v}',
-                        AppConfig.version,
-                      ),
-                      onTap: () => showProfileAbout(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.lg),
-                ProfileRefCard(
-                  padding: EdgeInsets.zero,
-                  child: InkWell(
-                    key: const Key('sign-out'),
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: _signOut,
-                    child: Padding(
-                      padding: const EdgeInsets.all(ZSpace.md),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.logout,
-                            color: ProPalette.alertRed,
-                            size: 22,
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(
-                            child: Text(
-                              s['signOut'],
-                              style: t.titleMedium?.copyWith(
-                                color: ProPalette.alertRed,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+          ProfileMenuCard(
+            children: [
+              ProfileMenuRow(
+                key: const Key('profile-data'),
+                icon: Icons.person_outline,
+                label: s['myData'],
+                onTap: () => _push(ProfileMyDataScreen(api: widget.api)),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-spec'),
+                icon: Icons.work_outline,
+                label: s['specializationsPlural'],
+                subtitle: me?.specialtyFor(s.lang),
+                onTap: () =>
+                    _push(ProfileSpecializationScreen(api: widget.api)),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-verification'),
+                icon: Icons.verified_user_outlined,
+                label: s['verificationTitle'],
+                pill: ProfileVerifiedPill(me: me),
+                onTap: () => _push(const ProfileSecurityScreen()),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+          ProfileMenuCard(
+            children: [
+              ProfileMenuRow(
+                key: const Key('profile-schedule'),
+                icon: Icons.calendar_month_outlined,
+                label: s['myScheduleRow'],
+                value: _todayJobs == null ? null : _todayJobsLabel(s),
+                onTap: _openWorkSchedule,
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-notifications'),
+                icon: Icons.notifications_outlined,
+                label: s['notificationsTitle'],
+                onTap: _openNotifications,
+              ),
+              if (PushSettingsScreen.available())
+                ProfileMenuRow(
+                  key: const Key('profile-notification-settings'),
+                  icon: Icons.tune,
+                  label: pushSettingsTitle(s.lang),
+                  onTap: () => _push(
+                    PushSettingsScreen(
+                      service: PushService.active!,
+                      languageCode: s.lang,
                     ),
                   ),
                 ),
-                const SizedBox(height: ZSpace.lg),
-                if (AppConfig.environmentLabel.isNotEmpty)
-                  Text(
-                    '${s['environment']}: ${AppConfig.environmentLabel}',
-                    style: t.bodySmall,
+              ProfileMenuRow(
+                key: const Key('profile-language'),
+                icon: Icons.language_rounded,
+                label: s['language'],
+                value: switch (s.lang) {
+                  'kk' => 'Қазақша',
+                  'en' => 'English',
+                  _ => 'Русский',
+                },
+                onTap: () => showProfileLanguageSheet(context, widget.settings),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-theme'),
+                icon: Icons.dark_mode_outlined,
+                label: s['themeAppRow'],
+                value: switch (widget.settings.themeMode) {
+                  ThemeMode.light => s['themeLight'],
+                  ThemeMode.dark => s['themeDark'],
+                  ThemeMode.system => s['themeSystem'],
+                },
+                onTap: () => showProfileThemeSheet(context, widget.settings),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+          ProfileMenuCard(
+            children: [
+              ProfileMenuRow(
+                key: const Key('profile-app-settings'),
+                icon: Icons.settings_outlined,
+                label: s['appSettingsTitle'],
+                onTap: () => _push(
+                  ProfileAppSettingsScreen(
+                    settings: widget.settings,
+                    api: widget.api,
+                    onSignOut: widget.onSignOut,
                   ),
-              ],
+                ),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-security'),
+                icon: Icons.shield_outlined,
+                label: s['securityTitle'],
+                onTap: () => _push(const ProfileSecurityScreen()),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-company'),
+                icon: Icons.business_outlined,
+                label: s['companyInfo'],
+                onTap: () => _push(ProfileCompanyScreen(api: widget.api)),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-reviews'),
+                icon: Icons.star_outline,
+                label: s['reviewsTitle'],
+                onTap: () => _push(ReviewsScreen(api: widget.api)),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-disputes'),
+                icon: Icons.gavel_outlined,
+                label: s['disputesTitle'],
+                onTap: () => _push(DisputesScreen(api: widget.api)),
+              ),
+              ProfileMenuRow(
+                key: const Key('profile-support'),
+                icon: Icons.support_agent_outlined,
+                label: s['supportRequestsTitle'],
+                onTap: () => _push(SupportScreen(api: widget.api)),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.md),
+          ProfileMenuCard(
+            children: [
+              ProfileMenuRow(
+                key: const Key('profile-help'),
+                icon: Icons.help_outline,
+                label: s['helpTitle'],
+                onTap: () => _push(ProfileHelpScreen(api: widget.api)),
+              ),
+              if (BeautyInviteScope.offered(context) case final invite?)
+                ProfileMenuRow(
+                  key: const Key('profile-beauty-invite'),
+                  icon: Icons.content_cut,
+                  label: BeautyStrings.of(context)['inviteTitle'],
+                  onTap: () => invite.open(context),
+                ),
+              ProfileMenuRow(
+                key: const Key('profile-about'),
+                icon: Icons.description_outlined,
+                label: s['aboutApp'],
+                value: s['versionLabel'].replaceAll('{v}', AppConfig.version),
+                onTap: () => showProfileAbout(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: ZSpace.lg),
+          ProfileRefCard(
+            padding: EdgeInsets.zero,
+            child: InkWell(
+              key: const Key('sign-out'),
+              borderRadius: BorderRadius.circular(20),
+              onTap: _signOut,
+              child: Padding(
+                padding: const EdgeInsets.all(ZSpace.md),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.logout,
+                      color: ProPalette.alertRed,
+                      size: 22,
+                    ),
+                    const SizedBox(width: ZSpace.sm),
+                    Expanded(
+                      child: Text(
+                        s['signOut'],
+                        style: t.titleMedium?.copyWith(
+                          color: ProPalette.alertRed,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
+          const SizedBox(height: ZSpace.lg),
+          if (AppConfig.environmentLabel.isNotEmpty)
+            Text(
+              '${s['environment']}: ${AppConfig.environmentLabel}',
+              style: t.bodySmall,
+            ),
         ],
       ),
     );
