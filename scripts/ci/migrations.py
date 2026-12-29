@@ -35,18 +35,21 @@ DATABASES = {
         "database": "zangar_home_services", "migrator": "home_services_migrator", "app": "home_services_app",
         "bootstrap": "services/home-services/ops/bootstrap-role.sql",
         "ops": "services/home-services/src/main/resources/ops",
+        "check_grants": "services/home-services/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/home_services.sql", "domain": "home", "shards": 2},
     "beauty": {
         "service": "services/beauty", "modules": ["services/beauty", REGISTRY],
         "database": "zangar_beauty", "migrator": "beauty_migrator", "app": "beauty_app",
         "bootstrap": "infrastructure/scripts/beauty-bootstrap-role.sql",
         "ops": "services/beauty/src/main/resources/ops",
+        "check_grants": "services/beauty/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/beauty.sql", "domain": "beauty", "shards": 2},
     "feature-flags": {
         "service": "services/feature-flags", "modules": ["services/feature-flags", REGISTRY],
         "database": "platform_db", "migrator": "platform_migrator", "app": "flags_app",
         "bootstrap": "infrastructure/scripts/beauty-bootstrap-role.sql",
         "ops": "services/feature-flags/src/main/resources/ops",
+        "check_grants": "services/feature-flags/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/feature_flags.sql", "registry": True},
 }
 ALWAYS_AFFECTS_ALL = ("scripts/ci/migrations.py", ".github/workflows/migrations.yml")
@@ -224,7 +227,7 @@ def open_pulls(repo):
 
 def inputs(spec, path):
     """Does a changed file influence the migrated schema or grants of this database?"""
-    if path in (spec["bootstrap"], spec["seed"]):
+    if path in (spec["bootstrap"], spec["seed"], spec["check_grants"]):
         return True
     if any((m := parse(path)) and m["module"] == module for module in spec["modules"]):
         return True
@@ -325,7 +328,7 @@ class Server:
         app, migrator = self.spec["app"], self.spec["migrator"]
         self.psql(database, (ops / "runtime-grants.sql").read_text(), user=migrator, runtime_role=app)
         self.psql("postgres", f"ALTER ROLE {app} LOGIN")
-        self.psql(database, (ops / "check-runtime-grants.sql").read_text(), user=migrator, runtime_role=app)
+        self.psql(database, (root / self.spec["check_grants"]).read_text(), user=migrator, runtime_role=app)
 
     def fingerprint(self, database):
         done = subprocess.run(["docker", "exec", self.name, "pg_dump", "-U", "postgres", "--schema-only", database],
