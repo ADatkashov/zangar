@@ -40,6 +40,13 @@ class WorkflowSecurityTest(unittest.TestCase):
                         bad.append(f"{path.name}: {expression.strip()}")
         self.assertEqual([], bad, "pass the value through `env:` and use the shell variable")
 
+    def test_variables_that_replaced_an_interpolation_are_defined(self):
+        for name, variable in (("identity-realm-apply", "RESET_CONFIRM"), ("identity-deploy", "SCHEMA_COMPATIBILITY"),
+                               ("home-services-deploy", "SCHEMA_COMPATIBILITY"), ("identity-image-audit", "DIGEST")):
+            text = Path(f".github/workflows/{name}.yml").read_text()
+            self.assertIn(f"${variable}", text, name)
+            self.assertRegex(text, rf"(?m)^\s+{variable}: \$\{{\{{ inputs\.", name)
+
     def test_deploy_and_database_jobs_accept_only_images_signed_from_main_or_a_release_tag(self):
         bad = []
         for path in WORKFLOWS:

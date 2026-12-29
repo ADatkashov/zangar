@@ -11,7 +11,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -36,10 +40,14 @@ class RevokeOnSessionEndTest {
                     .redirectUri("https://control.test/cb").authorizationUri("https://id.test/a")
                     .tokenUri("https://id.test/t").build();
             var session = new MockHttpSession();
-            session.setAttribute(RevokeOnSessionEnd.CLIENTS, Map.of("control", new OAuth2AuthorizedClient(registration,
+            // Stored the way the running application stores it, so a changed attribute name fails here.
+            var request = new MockHttpServletRequest();
+            request.setSession(session);
+            new HttpSessionOAuth2AuthorizedClientRepository().saveAuthorizedClient(new OAuth2AuthorizedClient(registration,
                     "operator",
                     new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, "a", Instant.now(), Instant.now().plusSeconds(60)),
-                    new OAuth2RefreshToken("r-token", Instant.now()))));
+                    new OAuth2RefreshToken("r-token", Instant.now())), new TestingAuthenticationToken("operator", null),
+                    request, new MockHttpServletResponse());
 
             listener.sessionDestroyed(new HttpSessionEvent(session));
             listener.sessionDestroyed(new HttpSessionEvent(new MockHttpSession())); // never signed in: nothing to end

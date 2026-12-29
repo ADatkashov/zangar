@@ -36,16 +36,17 @@ public class RealtimeSessions {
     }
 
     /**
-     * A new socket; false when it must be closed at once: the instance is full, or too many sockets are still waiting to
-     * sign in (anonymous sockets get a small share so that they cannot use up the whole capacity).
+     * A new socket; false when it must be closed at once because the instance is full. Sockets still waiting to sign in
+     * share a small pool in which the newest wins: idle anonymous sockets are pushed out instead of locking others out.
      */
     public synchronized boolean open(String id, Runnable close) {
+        List<RealtimeSession> waiting = sessions.values().stream().filter(s -> s.authentication() == null).toList();
+        if (waiting.size() >= properties.maxUnauthenticatedSessions()) {
+            waiting.stream().min(java.util.Comparator.comparing(RealtimeSession::openedAt))
+                    .ifPresent(oldest -> drop(oldest, "unauthenticated_capacity"));
+        }
         if (sessions.size() >= properties.maxSessions()) {
             reject("capacity");
-            return false;
-        }
-        if (sessions.values().stream().filter(s -> s.authentication() == null).count() >= properties.maxUnauthenticatedSessions()) {
-            reject("unauthenticated_capacity");
             return false;
         }
         sessions.put(id, new RealtimeSession(id, clock.instant(), close));
