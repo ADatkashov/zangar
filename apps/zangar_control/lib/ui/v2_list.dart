@@ -25,12 +25,15 @@ class IconTile extends StatelessWidget {
 
 /// A bordered list card: leading tile or avatar, bold title, muted line and a trailing mark.
 class V2Row extends StatelessWidget {
-  const V2Row({super.key, required this.leading, required this.title, this.subtitle, this.trailing, this.onTap});
+  const V2Row({super.key, required this.leading, required this.title, this.subtitle, this.trailing, this.onTap, this.footer = const []});
   final Widget leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Further lines under the subtitle, such as a deadline.
+  final List<Widget> footer;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +59,7 @@ class V2Row extends StatelessWidget {
                       Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
                       if (subtitle != null)
                         Text(subtitle!, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ...footer,
                       if (under) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: trailing),
                     ],
                   ),
