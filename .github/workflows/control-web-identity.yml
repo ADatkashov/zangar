@@ -3,10 +3,17 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - scripts/control/**
-      - .github/workflows/control-web-identity.yml
+      - 'scripts/control/**'
+      - '.github/workflows/control-web-identity.yml'
+      - 'platform/identity/scripts/kc_realm.py'
+      - 'platform/identity/scripts/render_env.py'
+      - 'platform/identity/keycloak/realms/**'
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   policy:
     runs-on: ubuntu-latest

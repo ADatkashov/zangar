@@ -2,12 +2,16 @@ name: Feature Flags
 on:
   push:
     branches: [main]
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   feature-flags:
     runs-on: ubuntu-latest
