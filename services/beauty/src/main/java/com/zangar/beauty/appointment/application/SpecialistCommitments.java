@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.domain.WorkingDay;
 import com.zangar.beauty.appointment.domain.Interval;
 import com.zangar.beauty.appointment.infrastructure.CommitmentRepository;
 import com.zangar.beauty.appointment.infrastructure.OccupancyRepository;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class SpecialistCommitments {
     private static final Duration NEIGHBOURHOOD = Duration.ofDays(1);
+    /** Longer than any bookable date, so every future booking is covered. */
+    private static final Duration BOOKING_HORIZON = Duration.ofDays(366);
 
     private final CommitmentRepository commitments;
     private final OccupancyRepository occupancies;
@@ -46,6 +49,25 @@ public class SpecialistCommitments {
                 .canBlock(new Interval(start, to), specialistId);
         if (!coverable) {
             throw conflict("Bookings without a chosen specialist need this specialist at this time");
+        }
+    }
+
+    /** Refuses when any live or upcoming booking needs the specialist. */
+    public void requireNoUpcoming(UUID partnerId, UUID specialistId) {
+        Instant now = clock.instant();
+        requireFree(partnerId, specialistId, now, now.plus(BOOKING_HORIZON));
+    }
+
+    /**
+     * Refuses a new weekly schedule that would leave an upcoming booking, its buffer included, outside working
+     * hours. Bookings already outside the current hours do not block further edits.
+     */
+    public void requireWithinSchedule(UUID partnerId, List<WorkingDay> days) {
+        slots.lockSalon(partnerId);
+        List<String> stranded = commitments.strandedBySchedule(partnerId, clock.instant(), days);
+        if (!stranded.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "schedule_conflicts_bookings",
+                    "Upcoming bookings would fall outside working hours: " + String.join(", ", stranded));
         }
     }
 

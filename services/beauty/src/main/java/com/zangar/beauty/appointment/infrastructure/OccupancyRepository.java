@@ -22,8 +22,11 @@ import org.springframework.stereotype.Repository;
 public class OccupancyRepository {
     private final JdbcClient jdbc;
 
-    OccupancyRepository(JdbcClient jdbc) {
+    private final SpecialistScheduleRepository schedules;
+
+    OccupancyRepository(JdbcClient jdbc, SpecialistScheduleRepository schedules) {
         this.jdbc = jdbc;
+        this.schedules = schedules;
     }
 
     private static final class Salon {
@@ -40,6 +43,7 @@ public class OccupancyRepository {
         masters(salons);
         visits(salons, from, to, excludeAppointmentId);
         timeOff(salons, from, to);
+        offHours(salons, from, to);
         Map<UUID, Occupancy> result = new HashMap<>();
         salons.forEach((id, salon) -> result.put(id, new Occupancy(salon.masters, salon.busy, salon.unassigned)));
         return result;
@@ -89,6 +93,15 @@ public class OccupancyRepository {
                         .computeIfAbsent(rs.getObject("specialist_id", UUID.class), id -> new ArrayList<>())
                         .add(interval(rs, "starts_at", "ends_at")))
                 .list();
+    }
+
+    /** Time outside a specialist's own hours occupies them like any block. */
+    private void offHours(Map<UUID, Salon> salons, Instant from, Instant to) {
+        for (var week : schedules.weeks(salons.keySet())) {
+            var off = week.hours().offTimes(week.zone(), from.atZone(week.zone()).toLocalDate(),
+                    to.atZone(week.zone()).toLocalDate());
+            salons.get(week.partnerId()).busy.computeIfAbsent(week.specialistId(), id -> new ArrayList<>()).addAll(off);
+        }
     }
 
     private static Interval interval(ResultSet rs, String start, String end) throws SQLException {

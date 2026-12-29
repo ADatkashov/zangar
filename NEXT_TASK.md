@@ -1,5 +1,14 @@
 # Next task
 
+## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
+
+Feature-flags V2 seeds `beauty.enabled` and `home_services.enabled` (on); both are evaluated anonymously; Home Services
+enforces its switch for new business only (ADR-023 amendment, `docs/beauty/RUNBOOKS.md`). Committed locally, not pushed,
+not deployed. Flag writes now need a subject in `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS`; Feature Flags Deploy copies it
+from Home Services DEV. Tests locally: feature-flags 25, beauty 169, home-services 569 (1 skipped), repository 206, all
+passing. The Home Services test context cache is capped (`spring.properties`): the suite filled the 512 MB test heap. Next action: review and merge, then Feature Flags Image, DB (`migrate`), Deploy,
+then Beauty and Home Services Deploy (their workflows set `FEATURE_FLAGS_URL`), then verify an off/on toggle on DEV.
+
 ## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
 
 Owner decision: first PROD release = Home Services + Beauty together, both P0 (`MASTER_STRATEGY.md`). No paid resources
