@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Proves runtime-role least privilege against real PostgreSQL: DML only, no DDL, no Flyway history access. */
 class MigrationRoleIsolationTest {
-    static final PostgreSQLContainer<?> PG = IntegrationBase.EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:16") : null;
+    static final PostgreSQLContainer<?> PG = IntegrationBase.EXTERNAL_URL == null ? new PostgreSQLContainer<>("postgres:17") : null;
     static String url;
     static String adminUser;
     static String adminPassword;
@@ -129,7 +129,7 @@ class MigrationRoleIsolationTest {
     @Test void everyServiceTableIsReadableByTheRuntimeRole() throws Exception {
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
              // by oid, so the planner cannot evaluate the privilege check on catalog rows outside the filter
-             var rs = s.executeQuery("SELECT t.relname FROM pg_class t WHERE t.relnamespace = 'public'::regnamespace AND t.relkind = 'r' "
+             var rs = s.executeQuery("SELECT t.relname FROM pg_class t WHERE t.relnamespace = 'public'::regnamespace AND t.relkind IN ('r', 'p') AND NOT t.relispartition "
                      + "AND t.relname NOT IN ('flyway_schema_history', 'service_metadata', 'later_table') "
                      + "AND NOT has_table_privilege('svc_app', t.oid, 'SELECT') ORDER BY 1")) {
             var missing = new java.util.ArrayList<String>();

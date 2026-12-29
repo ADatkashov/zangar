@@ -14,7 +14,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 /** Proves runtime-role least privilege against real PostgreSQL: DML only, no DDL, no Flyway history access. */
 class MigrationRoleIsolationTest {
-    static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:16");
+    static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:17");
     static String url;
 
     static Connection as(String user, String pass) throws SQLException {

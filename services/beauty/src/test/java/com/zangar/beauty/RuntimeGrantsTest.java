@@ -18,7 +18,7 @@ class RuntimeGrantsTest {
 
     @Test
     void grantsPassTheCheck() throws Exception {
-        try (var postgres = new PostgreSQLContainer<>("postgres:16")) {
+        try (var postgres = new PostgreSQLContainer<>("postgres:17")) {
             postgres.start();
             Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()).load().migrate();
             try (var connection = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

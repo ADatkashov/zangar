@@ -47,7 +47,7 @@ jobs:
           docker network create zbeauty
           trap 'docker rm -f zbeauty-pg zbeauty-app >/dev/null 2>&1 || true; docker network rm zbeauty >/dev/null 2>&1 || true' EXIT
           pw=$(openssl rand -hex 16); echo "::add-mask::$pw"
-          docker run -d --name zbeauty-pg --network zbeauty -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=beauty postgres:16
+          docker run -d --name zbeauty-pg --network zbeauty -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=beauty postgres:17
           for i in $(seq 1 30); do docker exec zbeauty-pg pg_isready -U postgres -d beauty && break; sleep 1; done
           sleep 2
           url=jdbc:postgresql://zbeauty-pg:5432/beauty

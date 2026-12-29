@@ -12,6 +12,8 @@ GRANT SELECT, INSERT, UPDATE ON appointment_request TO :runtime_role;
 GRANT SELECT, INSERT ON appointment_event TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_time_off TO :runtime_role;
 GRANT USAGE ON SEQUENCE appointment_number_seq TO :runtime_role;
+-- The id sequence of appointment_event (bigserial): without it the runtime role cannot record any appointment event.
+GRANT USAGE ON SEQUENCE appointment_event_id_seq TO :runtime_role;
 GRANT SELECT, INSERT ON completion_confirmation TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON review TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON user_notification_state TO :runtime_role;
@@ -27,3 +29,7 @@ GRANT USAGE ON SEQUENCE appointment_payment_event_id_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON control_operator TO :runtime_role;
 GRANT SELECT, INSERT ON control_audit_log TO :runtime_role;
 GRANT USAGE ON SEQUENCE control_audit_log_id_seq TO :runtime_role;
+-- Partition maintenance (history tables are partitioned by month): the runtime role has no DDL; these SECURITY DEFINER
+-- functions only add future partitions of an allowlist and report coverage. Grants on the parent tables cover partitions.
+GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_role;
+GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;

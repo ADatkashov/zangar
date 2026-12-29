@@ -1,0 +1,18 @@
+# Prometheus alert rules of Beauty. Not loaded anywhere yet: no scraper is deployed.
+groups:
+  - name: beauty-partitions
+    rules:
+      - alert: PartitionCoverageLow
+        expr: min by (table) (zangar_partitions_months_ahead{job=~".*beauty.*"}) < 2
+        for: 2h
+        labels: {severity: warning}
+        annotations: {summary: "Less than two future months of partitions for {{ $labels.table }}"}
+      - alert: PartitionDefaultNotEmpty
+        expr: max by (table) (zangar_partitions_default_rows{job=~".*beauty.*"}) > 0
+        for: 1h
+        labels: {severity: warning}
+        annotations: {summary: "Rows in the default partition of {{ $labels.table }}; see docs/database/PARTITIONING.md"}
+      - alert: PartitionMaintenanceFailing
+        expr: increase(zangar_partitions_failures_total{job=~".*beauty.*"}[3h]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Partition maintenance fails; check grants and logs"}

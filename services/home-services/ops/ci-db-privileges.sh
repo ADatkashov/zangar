@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify a live-role upgrade from V2 and runtime grants on real PostgreSQL 16.
+# Verify a live-role upgrade from V2 and runtime grants on real PostgreSQL 17.
 # Usage: ops/ci-db-privileges.sh <image>
 set -euo pipefail
 img=${1:?image}; here=$(cd "$(dirname "$0")" && pwd)
@@ -7,7 +7,7 @@ net=zhs-priv; pg=zhs-priv-pg
 docker network create $net >/dev/null
 trap 'docker rm -f $pg >/dev/null 2>&1 || true; docker network rm $net >/dev/null 2>&1 || true' EXIT
 sup=$(openssl rand -hex 16); mig=$(openssl rand -hex 16); echo "::add-mask::$sup"; echo "::add-mask::$mig"
-docker run -d --name $pg --network $net -p 127.0.0.1:55433:5432 -e POSTGRES_PASSWORD="$sup" postgres:16 >/dev/null
+docker run -d --name $pg --network $net -p 127.0.0.1:55433:5432 -e POSTGRES_PASSWORD="$sup" postgres:17 >/dev/null
 for i in $(seq 1 40); do docker exec $pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done; sleep 2
 docker exec $pg psql -U postgres -v ON_ERROR_STOP=1 -q \
   -c "CREATE ROLE home_services_migrator LOGIN CREATEROLE PASSWORD '$mig'" \

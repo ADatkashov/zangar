@@ -21,6 +21,13 @@ logging:
     format:
       console: ecs
 zangar:
+  partitions:
+    # Monthly history partitions (docs/database/PARTITIONING.md). The migration creates three months ahead.
+    enabled: true
+    months-ahead: ${ZANGAR_PARTITIONS_MONTHS_AHEAD:3}
+    interval: ${ZANGAR_PARTITIONS_INTERVAL:PT1H}
+    # OFF (0) by default. Only realtime transport partitions can ever be dropped; audit and business history never.
+    realtime-retention-months: ${ZANGAR_PARTITIONS_REALTIME_RETENTION_MONTHS:0}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE}

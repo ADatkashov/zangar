@@ -9,8 +9,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 |---|---|---|---|---|
 | beauty_db | 4 | 19 | 1 | 24 |
 | home_db | 34 | 54 | 11 | 99 |
-| platform_db | 15 | 0 | 4 | 19 |
-| zangar_feature_flags | 2 | 0 | 0 | 2 |
+| platform_db | 17 | 0 | 4 | 21 |
 | total | 55 | 73 | 16 | 144 |
 
 ## beauty (27 tables, database `zangar_beauty`)
@@ -61,8 +60,8 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
-| feature_flag | flags | zangar_feature_flags | global | - | none | 4 | - | stay |
-| feature_flag_audit | flags | zangar_feature_flags | global | - | none | 6 | - | stay |
+| feature_flag | flags | platform_db | global | - | none | 4 | - | move-to-platform |
+| feature_flag_audit | flags | platform_db | global | - | none | 6 | - | move-to-platform |
 
 ### feature-flags: mixed tables and notes
 

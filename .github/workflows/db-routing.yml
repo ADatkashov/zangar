@@ -1,0 +1,40 @@
+name: DB Routing
+on:
+  push:
+    branches: [main]
+    paths: ['platform/db-routing/**', '.github/workflows/db-routing.yml', 'scripts/ci/retry_infra.py']
+  pull_request:
+    paths: ['platform/db-routing/**', '.github/workflows/db-routing.yml', 'scripts/ci/retry_infra.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  db-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: platform/db-routing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build and multi-instance PostgreSQL 17 tests (platform, two home shards, two beauty shards)
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon build
+      - name: Publish test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob('build/test-results/test/*.xml'):
+              r = ET.parse(p).getroot()
+              t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
+          print(f"### DB routing tests\n\ntests={t} failures={f} errors={e} skipped={s}")
+          if t == 0:
+              raise SystemExit("no tests ran")
+          PY
