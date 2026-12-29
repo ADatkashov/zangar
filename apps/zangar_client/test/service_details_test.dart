@@ -61,7 +61,7 @@ void main() {
   testWidgets('shows the real data of the service: price, rating, benefits, included works and master', (t) async {
     final b = await _open(t);
     expect(find.byKey(const Key('service-details')), findsOneWidget);
-    expect(find.text('Детали услуги'), findsOneWidget);
+    expect(find.bySemanticsLabel('Детали услуги'), findsOneWidget);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
     expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);

@@ -10,6 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'verticals/vertical_module.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/auth_controller.dart';
@@ -59,6 +60,7 @@ class ZangarApp extends StatefulWidget {
     this.support,
     this.notifications,
     this.push,
+    this.verticals,
     this.home,
     this.details,
     this.checkout,
@@ -92,6 +94,9 @@ class ZangarApp extends StatefulWidget {
 
   /// Firebase push (null in tests and in builds without Firebase options: the app keeps polling).
   final PushService? push;
+
+  /// The directions of the super app this build ships besides Home Services.
+  final VerticalRegistry? verticals;
 
   /// Home screen data. Defaults to [api] when it implements [HomeApi] (the real backend does), else the honest "not connected" state.
   final HomeApi? home;
@@ -144,6 +149,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   late final AddressBook _addresses = widget.addresses ?? AddressBook();
   late final UserProfile _profile = widget.profile ?? UserProfile();
   late final SupportCenter _support = widget.support ?? SupportCenter();
+  late final _verticals = orNoVerticals(widget.verticals);
   late final NotificationCenter _notifications = widget.notifications ?? NotificationCenter();
   late final HomeController _home = HomeController(
     widget.home ?? (widget.api is HomeApi ? widget.api as HomeApi : const NotConnectedBackend()),
@@ -182,6 +188,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     if (push != null) {
       push.onForeground = (m) {
         _notifications.load();
+        _refreshVerticals();
         if (m.action == orderMessageAction) widget.chat?.poke();
       };
       push.suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
@@ -196,14 +203,22 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && widget.controller.phase == SignInPhase.signedIn) {
       unawaited(widget.push?.resume());
       _notifications.load();
+      _refreshVerticals();
     }
   }
+
+  /// Re-reads the signed-in client's data of the other directions (their badges, visits and favourites).
+  void _refreshVerticals() => unawaited(_verticals.refresh(
+        appLanguage(_settings.locale?.languageCode),
+        signedIn: widget.controller.phase == SignInPhase.signedIn,
+      ));
 
   /// A tapped push carries ids only: open the order it names (the server decides what the order screen shows), else the feed.
   void _openFromPush(PushMessage m) {
     _notifications.load();
     final nav = _navigator.currentState;
     if (nav == null) return;
+    if (_verticals.openPush(nav, m)) return _refreshVerticals();
     final id = m.bookingId;
     final chat = widget.chat;
     if (m.action == orderMessageAction && id != null && chat != null) {
@@ -231,6 +246,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onAuth);
     _orders.dispose();
+    _verticals.dispose();
     super.dispose();
   }
 
@@ -250,6 +266,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _addresses.sync();
       _profile.load();
       _notifications.load();
+      _refreshVerticals();
       unawaited(widget.push?.signedIn());
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
@@ -259,6 +276,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _orders.clear(); // nor this account's orders
       _profile.clear();
       _notifications.clear();
+      _verticals.signedOut();
       _support.clear();
       unawaited(widget.chat?.clear()); // private messages never stay for the next account
       unawaited(widget.push?.beforeSignOut()); // explicit logout already revoked; expiry still invalidates the FCM token
@@ -315,7 +333,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
               uploader: _uploader,
               location: widget.location ?? const SystemLocationSource(),
               mapBuilder: widget.mapBuilder ?? kundeAddressMap,
-              child: ZIosAdaptations(child: child!),
+              child: _verticals.provide(ZIosAdaptations(child: child!)),
                 ),
               ),
             ),

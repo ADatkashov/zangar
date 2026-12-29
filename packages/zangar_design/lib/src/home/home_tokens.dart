@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../v2_tokens.dart';
+
 /// Colours of the Client screens, from the Client Design V2 tokens (design/home-services/client/v2/).
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
 @immutable
 class ZHomeColors {
   static const favorite = Color(0xFFE11D48);
+
+  /// V2 primary action: a flat indigo fill with white text, the same in light and dark.
+  static const primary = ZV2.primary;
 
   const ZHomeColors({
     required this.page,

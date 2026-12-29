@@ -16,11 +16,22 @@ class AppConfig {
   static const version = String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '1.0.0');
 
   /// `zangar-client`, redirect `zangar://callback` (exactly as registered in the realm, no wildcard).
-  static IdentityConfig identity() => IdentityConfig.forApp(IdentityApp.client, issuer: issuer);
+  /// Name and phone scopes: a salon sees the client's name and masked phone for the client's own bookings.
+  static const scopes = ['openid', 'zangar-profile', 'zangar-phone'];
+
+  static IdentityConfig identity() => IdentityConfig(
+        issuer: issuer,
+        clientId: IdentityApp.client.clientId,
+        redirectUri: '${IdentityApp.client.redirectScheme}://callback',
+        scopes: scopes,
+      );
 
   /// Home Services origin, from `--dart-define=ZANGAR_HOME_SERVICES_URL=https://...` (CI passes the
   /// DEV origin explicitly; the deployed URL is printed by the Home Services Deploy workflow).
   /// Empty in an unconfigured build — API calls then fail honestly instead of hitting DEV.
+  /// Beauty service origin; empty (the default) means this build has no Beauty direction.
+  static const beautyUrl = String.fromEnvironment('ZANGAR_BEAUTY_URL');
+
   static const homeServicesUrl = String.fromEnvironment('ZANGAR_HOME_SERVICES_URL');
 
   /// Public OIDC discovery document: used to wake the free-tier Identity service before opening the browser.

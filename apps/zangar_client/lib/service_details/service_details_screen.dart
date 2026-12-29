@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../verticals/direction_closed.dart';
 import '../auth/auth_guard.dart';
 import '../shell/scope.dart';
 import '../checkout/details_screen.dart';
@@ -140,7 +141,12 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             return SafeArea(
               bottom: false,
               child: Column(children: [
-                ZServiceDetailsHeader(
+                Expanded(
+                  child: Stack(children: [
+                    // Without data the header keeps its own row; over the photo it floats.
+                    Positioned.fill(child: Padding(padding: EdgeInsets.only(top: d == null ? u(112) : 0), child: _body(context, s, ctl, d, u))),
+                    Positioned(left: 0, right: 0, top: 0, child: ZServiceDetailsHeader(
+                  floating: d != null,
                   title: s['detailsTitle'],
                   favorite: ctl.favorite,
                   backLabel: s['detailsBack'],
@@ -151,10 +157,13 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                       ? null
                       : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(); }),
                   onShare: d == null ? null : () => _share(s, d),
+                )),
+                  ]),
                 ),
-                Expanded(child: _body(context, s, ctl, d, u)),
                 ZServiceOrderBar(
                   label: s['detailsOrder'],
+                  price: d == null ? null : _priceText(s, d.price),
+                  priceCaption: d?.price.type == PriceType.fixed ? s['detailsFixedPrice'] : null,
                   busy: _ordering,
                   onPressed: d != null && d.orderAvailable
                       ? () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: () => _order(s, d))
@@ -172,11 +181,11 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final c = ZHomeColors.of(context);
     if (d == null) {
       if (ctl.notFound) return _Message(key: const Key('details-not-found'), title: s['detailsNotFound'], body: null, retry: null);
+      if (isDirectionClosed(ctl.error)) return const Center(child: DirectionClosedCard());
       if (ctl.error != null) return _Message(key: const Key('details-error'), title: s['detailsLoadFailed'], body: s['detailsLoadFailedBody'], retry: ctl.refresh, retryLabel: s['retry']);
       return const _Skeleton(key: Key('details-skeleton'));
     }
     final lang = s.lang;
-    final price = _priceText(s, d.price);
     final benefits = [
       for (final b in d.benefits)
         switch (b.type) {
@@ -193,9 +202,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       child: ListView(
         key: const Key('details-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(u(26), u(8), u(26), u(32)),
+        padding: EdgeInsets.only(bottom: u(32)),
         children: [
-          ZServiceGallery(
+          ZServiceHero(gallery: ZServiceGallery(
+            fullBleed: true,
             count: photos.length,
             placeholderLabel: s['detailsPhotoFailed'],
             onPageChanged: (i) => _prefetch(d, i),
@@ -207,7 +217,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               placeholder: (_, _) => ColoredBox(color: c.tile),
               errorWidget: (_, _, _) => ColoredBox(color: c.tile, child: Center(child: Icon(Icons.broken_image_outlined, size: u(72), color: c.hint, semanticLabel: s['detailsPhotoFailed']))),
             ),
-          ),
+          )),
+          Padding(padding: EdgeInsets.symmetric(horizontal: u(26)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (!d.orderAvailable) ...[
             SizedBox(height: u(20)),
             Container(
@@ -220,7 +231,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           ZServiceInfoCard(
             title: d.title,
             description: d.description,
-            price: price,
+            price: null,
+            badges: [?d.categoryTitle, if (d.price.type == PriceType.fixed) s['detailsFixedPrice']],
             rating: ZServiceRating(
               rating: d.rating == null ? null : ratingLabel(lang, d.rating!),
               reviews: d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount),
@@ -228,6 +240,8 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             ),
             footer: benefits.isEmpty ? null : ZBenefitsRow(items: benefits),
           ),
+          SizedBox(height: u(16)),
+          ZServiceNote(title: s['detailsPayNote'], body: s['detailsPayNoteBody']),
           if (d.included.isNotEmpty) ...[
             SizedBox(height: u(16)),
             ZIncludedCard(title: s['detailsIncluded'], items: [for (final w in d.included) w.title]),
@@ -253,6 +267,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               onTap: null,
             ),
           ],
+          ])),
         ],
       ),
     );

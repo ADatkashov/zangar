@@ -1,0 +1,112 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
+import 'package:zangar_push/zangar_push.dart';
+
+import '../checkout/location.dart';
+import '../orders/orders_models.dart' show OrdersTab;
+import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
+import 'appointment_card.dart';
+import 'appointment_screen.dart';
+import 'beauty_store.dart';
+import 'beauty_text.dart';
+import 'catalog_screen.dart';
+import 'favorites_view.dart';
+import 'hide_contact_row.dart';
+import 'invite_row.dart';
+
+/// The Beauty direction as the shell sees it.
+class BeautyModule extends VerticalModule {
+  BeautyModule(ClientBeautyApi api, {LocationSource location = const SystemLocationSource()}) : store = BeautyStore(api, location: location) {
+    store.addListener(notifyListeners);
+    unawaited(store.loadStatus());
+  }
+
+  @override
+  bool get available => store.enabled;
+
+  static const domain = 'beauty';
+
+  final BeautyStore store;
+
+  @override
+  String get code => domain;
+
+  @override
+  String label(Strings s) => s['beOrderBeauty'];
+
+  @override
+  bool get ordersLoading => store.loading;
+  @override
+  bool get ordersFailed => store.failed;
+
+  @override
+  int get activeOrders => store.appointments.where((a) => BeautyStore.tabOf(a.visit.status) == OrdersTab.active).length;
+
+  @override
+  Future<void> refresh(String lang, {required bool signedIn}) => store.refresh(lang, signedIn: signedIn);
+
+  @override
+  List<VerticalOrder> orders(BuildContext context, OrdersTab tab) => [
+        for (final a in store.appointments)
+          if (BeautyStore.tabOf(a.visit.status) == tab) VerticalOrder(at: a.visit.start, card: BeautyOrderCard(store: store, appointment: a)),
+      ];
+
+  @override
+  bool get hasMoreOrders => store.hasMore;
+
+  @override
+  Future<void> loadMoreOrders() => store.loadMore();
+
+  @override
+  int get unread => store.feed.unread;
+
+  @override
+  List<VerticalNotice> notices(Strings s) => [
+        for (final n in store.feed.items)
+          VerticalNotice(
+            id: 'beauty-${n.id}',
+            at: n.at,
+            read: n.read,
+            title: n.title,
+            body: '${n.number} · ${noticeText(s, n)}',
+            open: (context) => openAppointment(Navigator.of(context), store, n.appointmentId),
+          ),
+      ];
+
+  @override
+  Future<void> markNoticesRead() => store.markNoticesRead();
+
+  @override
+  void openCatalog(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BeautyCatalogScreen(store: store)));
+  }
+
+  @override
+  String favoritesLabel(Strings s) => s['beFavTab'].replaceAll('{n}', '${store.favoriteSalons?.length ?? 0}');
+
+  @override
+  Widget favorites(BuildContext context) => BeautyFavoritesView(store: store);
+
+  @override
+  List<Widget> profileRows(BuildContext context) => [InviteRow(store: store), HideContactRow(store: store)];
+
+  @override
+  bool openPush(NavigatorState navigator, PushMessage message) {
+    final id = message.targetId;
+    if (message.domain != domain || id == null || id.isEmpty) return false;
+    openAppointment(navigator, store, id);
+    return true;
+  }
+
+  @override
+  void signedOut() => store.signedOut();
+
+  @override
+  void dispose() {
+    store.removeListener(notifyListeners);
+    super.dispose();
+  }
+}

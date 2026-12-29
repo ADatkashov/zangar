@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../home/home_tokens.dart';
 
-const _gradientColors = [Color(0xFF4100DF), Color(0xFF692BFF)];
 
 /// Pinned bottom bar for a checkout step: the brand gradient button (same look as the service order button).
 class ZCheckoutBar extends StatelessWidget {
@@ -45,16 +44,12 @@ class ZCheckoutBar extends StatelessWidget {
                   color: Colors.transparent,
                   child: Ink(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: enabled
-                            ? _gradientColors
-                            : [c.dotIdle, c.dotIdle],
-                      ),
-                      borderRadius: BorderRadius.circular(u(48)),
+                      color: enabled ? ZHomeColors.primary : c.dotIdle,
+                      borderRadius: BorderRadius.circular(u(28)),
                     ),
                     child: InkWell(
                       key: const Key('checkout-next'),
-                      borderRadius: BorderRadius.circular(u(48)),
+                      borderRadius: BorderRadius.circular(u(28)),
                       onTap: enabled ? onPressed : null,
                       child: Container(
                         constraints: BoxConstraints(minHeight: u(92)),
@@ -117,10 +112,10 @@ class ZSoftButton extends StatelessWidget {
       label: label,
       child: Material(
         color: c.accentSoft,
-        borderRadius: BorderRadius.circular(u(48)),
+        borderRadius: BorderRadius.circular(u(28)),
         child: InkWell(
           key: buttonKey,
-          borderRadius: BorderRadius.circular(u(48)),
+          borderRadius: BorderRadius.circular(u(28)),
           onTap: onPressed,
           child: Container(
             constraints: BoxConstraints(minHeight: u(92)),

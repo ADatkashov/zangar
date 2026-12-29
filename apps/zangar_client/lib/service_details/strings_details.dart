@@ -1,6 +1,9 @@
 /// RU/KK/EN copy of the service details screen. KK is written by the team and not yet reviewed by a native speaker.
 const detailsStrings = <String, Map<String, String>>{
   'ru': {
+    'detailsFixedPrice': 'Фикс. цена',
+    'detailsPayNote': 'Оплата после работы · 0% комиссии',
+    'detailsPayNoteBody': 'Цена не изменится без вашего согласия',
     'detailsTitle': 'Детали услуги',
     'detailsBack': 'Назад',
     'detailsShare': 'Поделиться',
@@ -25,6 +28,9 @@ const detailsStrings = <String, Map<String, String>>{
     'detailsNoExperience': 'Опыт менее года',
   },
   'kk': {
+    'detailsFixedPrice': 'Бекітілген баға',
+    'detailsPayNote': 'Жұмыстан кейін төлеу · 0% комиссия',
+    'detailsPayNoteBody': 'Баға сіздің келісіміңізсіз өзгермейді',
     'detailsTitle': 'Қызмет мәліметтері',
     'detailsBack': 'Артқа',
     'detailsShare': 'Бөлісу',
@@ -49,6 +55,9 @@ const detailsStrings = <String, Map<String, String>>{
     'detailsNoExperience': 'Тәжірибесі бір жылға жетпейді',
   },
   'en': {
+    'detailsFixedPrice': 'Fixed price',
+    'detailsPayNote': 'Pay after the work · 0% commission',
+    'detailsPayNoteBody': 'The price will not change without your consent',
     'detailsTitle': 'Service details',
     'detailsBack': 'Back',
     'detailsShare': 'Share',

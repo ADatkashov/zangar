@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../home/home_tokens.dart';
+import '../home/page_header.dart';
 import '../service/service_components.dart';
 
 /// Back arrow and the title of a checkout step.
@@ -10,13 +11,13 @@ class ZCheckoutHeader extends StatelessWidget {
     required this.title,
     required this.backLabel,
     required this.onBack,
-    this.centerTitle = false,
+    this.centerTitle = true,
   });
   final String title;
   final String backLabel;
   final VoidCallback? onBack;
 
-  /// Center the title between the back button and an equal spacer (confirmation-style headers).
+  /// The V2 header centres the title; false keeps it next to the back button.
   final bool centerTitle;
 
   @override
@@ -24,44 +25,22 @@ class ZCheckoutHeader extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(14), u(14), u(37), u(8)),
+      padding: EdgeInsets.fromLTRB(u(37), u(14), u(37), u(8)),
       child: Row(
         children: [
-          Semantics(
-            button: true,
-            label: backLabel,
-            child: InkWell(
-              key: const Key('checkout-back'),
-              customBorder: const CircleBorder(),
-              onTap: onBack,
-              child: SizedBox(
-                // 48dp floor: u(96) shrinks below the Android tap-target minimum on narrow phones.
-                width: u(96) < 48 ? 48 : u(96),
-                height: u(96) < 48 ? 48 : u(96),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: u(54),
-                  color: c.accent,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: u(6)),
+          ZBackButton(label: backLabel, onBack: onBack),
+          SizedBox(width: u(16)),
           Expanded(
             child: Text(
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: centerTitle ? TextAlign.center : TextAlign.start,
-              style: zHomeText(
-                size: u(42),
-                weight: FontWeight.w800,
-                color: c.ink,
-                height: 1.15,
-              ),
+              style: zHomeText(size: u(42), weight: FontWeight.w800, color: c.ink, height: 1.15),
             ),
           ),
-          if (centerTitle) SizedBox(width: u(96)),
+          // Balances the back button, so a centred title sits in the middle of the screen.
+          if (centerTitle) SizedBox(width: ZBackButton.side(context) + u(16)),
         ],
       ),
     );

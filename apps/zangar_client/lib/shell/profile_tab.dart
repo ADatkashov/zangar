@@ -26,6 +26,7 @@ import 'notifications_screen.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
 import 'user_profile.dart';
+import '../verticals/vertical_module.dart';
 
 export 'logout_confirmation.dart';
 
@@ -90,33 +91,36 @@ class _ProfileTabState extends State<ProfileTab> {
                     return ProfileIdentity(profile: profile, onPhoto: () => showAvatarSheet(context, profile), onTap: () => _push(context, EditProfileScreen(profile: profile)));
                   },
                 ),
-                SizedBox(height: p(32)),
-                // Wallet and ZANGAR Plus of the reference have no backend yet, so they are not shown; promo codes are not
-                // applied to payments yet, so their tile is not shown either (docs/production/client/BLOCKERS.md).
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(child: _QuickTile(key: const Key('menu-favorites'), icon: Icons.favorite_border_rounded, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context))))),
-                    SizedBox(width: p(11)),
-                    Expanded(child: _QuickTile(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen()))),
-                    SizedBox(width: p(11)),
-                    // Saved cards exist only in online mode; direct mode keeps the history of what was paid.
-                    Expanded(
-                      child: PaymentConfigBuilder(
-                        api: paymentsApiOf(context),
-                        builder: (context, config) => _QuickTile(
-                          key: const Key('menu-payments'),
-                          icon: config.savedCards ? Icons.credit_card_outlined : Icons.receipt_long_outlined,
-                          label: config.savedCards ? s['paymentMethods'] : s['paymentHistory'],
-                          onTap: () => _push(context, config.savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
-                        ),
-                      ),
-                    ),
-                  ]),
+                SizedBox(height: p(22)),
+                RefGradientButton(
+                  buttonKey: const Key('profile-edit'),
+                  label: s['profileEditTitle'],
+                  onPressed: () => _push(context, EditProfileScreen(profile: ShellScope.of(context).profile)),
                 ),
-                SizedBox(height: p(34)),
+                SizedBox(height: p(28)),
+                for (final m in VerticalScope.of(context).modules) ...m.profileRows(context),
+                _SectionTitle(s['profileMyData']),
+                // Wallet and ZANGAR Plus of the reference have no backend yet, so they are not shown; promo codes are not
+                // applied to payments yet, so their row is not shown either (docs/production/client/BLOCKERS.md).
                 AccountCard(children: [
+                  AccountRow(key: const Key('menu-favorites'), icon: Icons.favorite_border_rounded, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context)))),
+                  AccountRow(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen())),
                   if (widget.onOpenOrders != null) AccountRow(key: const Key('menu-orders'), icon: Icons.event_note_outlined, label: s['orTitle'], onTap: widget.onOpenOrders!),
+                  // Saved cards exist only in online mode; direct mode keeps the history of what was paid.
+                  PaymentConfigBuilder(
+                    api: paymentsApiOf(context),
+                    builder: (context, config) => AccountRow(
+                      key: const Key('menu-payments'),
+                      icon: config.savedCards ? Icons.credit_card_outlined : Icons.receipt_long_outlined,
+                      label: config.savedCards ? s['paymentMethods'] : s['paymentHistory'],
+                      onTap: () => _push(context, config.savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
+                    ),
+                  ),
                   AccountRow(key: const Key('menu-reviews'), icon: Icons.star_border_rounded, label: s['accReviews'], onTap: () => _push(context, MyReviewsScreen(api: accountApiOf(context)))),
+                ]),
+                SizedBox(height: p(28)),
+                _SectionTitle(s['supportSection']),
+                AccountCard(children: [
                   AccountRow(key: const Key('menu-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => _push(context, const SupportScreen())),
                 ]),
               ],
@@ -150,7 +154,7 @@ class _ProfileTitleBar extends StatelessWidget {
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen())),
           icon: Stack(clipBehavior: Clip.none, children: [
             Icon(Icons.notifications_none_rounded, size: p(56), color: c.ink),
-            if (scope.notifications.unread > 0) Positioned(right: 1, top: 0, child: Container(width: p(18), height: p(18), decoration: BoxDecoration(color: c.badge, shape: BoxShape.circle))),
+            if (scope.notifications.unread + VerticalScope.of(context).unread > 0) Positioned(right: 1, top: 0, child: Container(width: p(18), height: p(18), decoration: BoxDecoration(color: c.badge, shape: BoxShape.circle))),
           ]),
         ),
       ),
@@ -159,31 +163,15 @@ class _ProfileTitleBar extends StatelessWidget {
   }
 }
 
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({super.key, required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
 
   @override
-  Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    double p(double v) => accountPx(context, v);
-    return RefCard(
-      onTap: onTap,
-      radius: p(32),
-      color: accountCardColor(context),
-      padding: EdgeInsets.fromLTRB(p(8), p(36), p(8), p(24)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: p(145)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: p(60), color: c.accent),
-          SizedBox(height: p(20)),
-          Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: zHomeText(size: p(29), weight: FontWeight.w700, color: c.ink, height: 1.15)),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: accountPx(context, 16)),
+        child: Semantics(header: true, child: Text(title, style: zHomeText(size: accountPx(context, 36), weight: FontWeight.w800, color: ZHomeColors.of(context).ink))),
+      );
 }
 
 Widget Function(PaymentIntent) _payScreen(PaymentsApi api) => (p) => paymentScreenFor(api, p);

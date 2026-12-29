@@ -22,3 +22,4 @@ export 'src/notifications_view.dart';
 export 'src/states.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';
+export 'src/v2_tokens.dart';

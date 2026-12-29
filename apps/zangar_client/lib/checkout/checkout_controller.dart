@@ -638,7 +638,7 @@ class CheckoutController extends ChangeNotifier {
       submitState = SubmitState.slotTaken;
       unawaited(loadSlots());
     } on BookingApiException catch (e) {
-      submitState = (e.status == 409 || e.status == 422 || e.status == 400 || e.status == 404) ? SubmitState.rejected : SubmitState.failed;
+      submitState = refusedSubmitState(e);
       if (e.code == 'slot_taken') {
         submitState = SubmitState.slotTaken;
         unawaited(loadSlots());

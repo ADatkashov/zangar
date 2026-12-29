@@ -8,7 +8,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-REQUIRED = ("PROD_IDENTITY_ISSUER", "PROD_HOME_SERVICES_URL", "PROD_KUNDE_WEB_URL",
+REQUIRED = ("PROD_IDENTITY_ISSUER", "PROD_HOME_SERVICES_URL", "PROD_BEAUTY_URL", "PROD_KUNDE_WEB_URL",
             "PROD_KUNDE_SEARCH_URL", "PROD_KUNDE_ROUTING_URL", "PROD_KUNDE_TILE_URL")
 # `dev` as a whole label/segment: foo-dev.onrender.com, dev.example.kz, /realms/zangar-dev
 DEV_MARKER = re.compile(r"(^|[^a-z])dev([^a-z]|$)", re.I)

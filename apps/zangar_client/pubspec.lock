@@ -329,19 +329,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.4.0"
-  fixnum:
-    dependency: transitive
-    description:
-      name: fixnum
-      sha256: b6dc7065e46c974bc7c5f143080a6764ec7a4be6da1285ececdc37be96de53be
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.1"
   firebase_performance:
     dependency: transitive
     description:
       name: firebase_performance
-      sha256: "c451f186bc2a8ea823004840d1468b005ef4c9d83c5472bda025d5f61b0847a7"
+      sha256: c451f186bc2a8ea823004840d1468b005ef4c9d83c5472bda025d5f61b0847a7
       url: "https://pub.dev"
     source: hosted
     version: "0.12.3"
@@ -357,10 +349,18 @@ packages:
     dependency: transitive
     description:
       name: firebase_performance_web
-      sha256: "d667f4a7e4f755c7ab0c8fb9a89e2265c103915cf526d1c375c5a8297953b9a0"
+      sha256: d667f4a7e4f755c7ab0c8fb9a89e2265c103915cf526d1c375c5a8297953b9a0
       url: "https://pub.dev"
     source: hosted
     version: "0.1.11+16"
+  fixnum:
+    dependency: transitive
+    description:
+      name: fixnum
+      sha256: b6dc7065e46c974bc7c5f143080a6764ec7a4be6da1285ececdc37be96de53be
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.1"
   flutter:
     dependency: "direct main"
     description: flutter
@@ -1330,6 +1330,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  zangar_beauty_api:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_beauty_api"
+      relative: true
+    source: path
+    version: "0.1.0"
   zangar_calendar:
     dependency: "direct main"
     description:
@@ -1372,17 +1379,17 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
-  zangar_phone_signin:
-    dependency: "direct main"
-    description:
-      path: "../../packages/zangar_phone_signin"
-      relative: true
-    source: path
-    version: "0.1.0"
   zangar_observability:
     dependency: "direct main"
     description:
       path: "../../packages/zangar_observability"
+      relative: true
+    source: path
+    version: "0.1.0"
+  zangar_phone_signin:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zangar_phone_signin"
       relative: true
     source: path
     version: "0.1.0"

@@ -126,7 +126,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [Color(0xFF5B21D6), Color(0xFF4F2BE3)]),
+                  color: ZV2.primary,
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Text(s['welcomeNext'], style: zHomeText(size: 16, weight: FontWeight.w600, color: Colors.white)),
