@@ -22,8 +22,7 @@ if not best:
     sys.exit("no iPhone simulator available")
 print(best[1])')
 
-xcrun simctl boot "$udid"
-trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
+# `bootstatus -b` boots the device when needed; it stays booted for the next app of the job.
 xcrun simctl bootstatus "$udid" -b
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl install "$udid" "$app"
