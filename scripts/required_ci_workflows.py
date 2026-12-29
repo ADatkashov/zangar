@@ -25,6 +25,7 @@ import yaml
 
 WORKFLOW_DIR = ".github/workflows"
 LEGACY_GATE = ("architecture.yml", "ci-gate")  # the old polling job, still present on older commits
+FILTER_LIMIT = 300  # GitHub path filters only look at this many changed files
 MAX_FILES = 3000  # the pull request files API stops here; beyond it everything is required
 BLOCKING = ("FAILURE", "INFRASTRUCTURE_FAILURE", "TIMED_OUT", "CANCELLED", "SKIPPED")
 WAITING = ("IN_PROGRESS", "QUEUED", "MISSING")
@@ -223,6 +224,10 @@ def changed_paths(files):
     return paths
 
 
+class InvalidWorkflow(ValueError):
+    pass
+
+
 def head_workflows(github, files, head_sha):
     """Workflow files the change adds or edits, as data (safe_load only, never executed)."""
     changed = {}
@@ -232,7 +237,13 @@ def head_workflows(github, files, head_sha):
         if directory != WORKFLOW_DIR or not name.endswith(".yml") or entry.get("status") == "removed":
             continue
         body = github.call(f"contents/{path}", fields={"ref": head_sha})
-        changed[name] = yaml.safe_load(base64.b64decode(body["content"]))
+        try:
+            workflow = yaml.safe_load(base64.b64decode(body["content"]))
+        except yaml.YAMLError:
+            workflow = None
+        if not isinstance(workflow, dict):
+            raise InvalidWorkflow(name)
+        changed[name] = workflow
     return changed
 
 
@@ -241,8 +252,9 @@ def required_for_change(trusted, proposed, files, event="pull_request", truncate
 
     A workflow the change deletes is no longer required.
     """
-    removed = {e["filename"].rsplit("/", 1)[-1] for e in files
-               if e.get("status") == "removed" and e["filename"].startswith(WORKFLOW_DIR + "/")}
+    gone = [e["filename"] for e in files if e.get("status") == "removed"]
+    gone += [e["previous_filename"] for e in files if e.get("status") == "renamed" and e.get("previous_filename")]
+    removed = {path.rsplit("/", 1)[-1] for path in gone if path.startswith(WORKFLOW_DIR + "/")}
     paths = changed_paths(files)
     required = set()
     for workflows in (trusted, {**trusted, **proposed}):
@@ -295,9 +307,17 @@ def gate_pull_requests(github, pulls, trusted, run_url, out=print, publish=True)
         truncated = pull.get("changed_files", len(files)) > len(files)
         # A change that edits the old gate's workflow could name any failing job `ci-gate`: no pass for it.
         legacy_job &= not truncated and f"{WORKFLOW_DIR}/{LEGACY_GATE[0]}" not in changed_paths(files)
-        required |= set(required_for_change(trusted, head_workflows(github, files, sha), files,
-                                            truncated=truncated))
+        try:
+            proposed = head_workflows(github, files, sha)
+        except InvalidWorkflow as error:
+            out(f"### ci-gate {sha[:8]}: failure\ninvalid workflow file {error}\n")
+            if publish:
+                github.publish(sha, "ci-gate", "failure", f"invalid workflow file: {error}"[:140], run_url)
+            return "failure"
+        required |= set(required_for_change(trusted, proposed, files, truncated=truncated))
     states, state, description = judge_commit(github, sha, sorted(required), "pull_request", legacy_job)
+    if state == "pending" and any(p.get("changed_files", 0) > FILTER_LIMIT for p in pulls):
+        description = f"over {FILTER_LIMIT} files, GitHub may skip workflows (split the PR). {description}"[:140]
     out(report(f"ci-gate {sha[:8]}", states, state, description))
     if publish:
         github.publish(sha, "ci-gate", state, description, run_url)
@@ -307,6 +327,11 @@ def gate_pull_requests(github, pulls, trusted, run_url, out=print, publish=True)
 def gate_main_commit(github, sha, trusted, run_url, out=print, publish=True):
     files = github.call(f"commits/{sha}", fields={"per_page": 300})["files"]
     required = required_for_change(trusted, {}, files, event="push", truncated=len(files) >= 300)
+    # A push of several commits is filtered on all of them, the head commit's files are not: every push run
+    # GitHub did start for this SHA must pass too.
+    started = {workflow_file(r) for r in github.runs(sha)
+               if r.get("event") == "push" and r.get("head_branch") == "main"}
+    required = sorted(set(required) | (started & set(trusted)))
     states, state, description = judge_commit(github, sha, required, "push")
     out(report(f"main-gate {sha[:8]}", states, state, description))
     if publish:
@@ -353,6 +378,8 @@ def main(argv=None, github=None):
         groups = {}
         for pull in open_pulls(github):
             groups.setdefault(pull["head"]["sha"], []).append(pull)
+        # Backstop for a lost completion event on main.
+        gate_main_commit(github, github.call("commits/main")["sha"], trusted, args.run_url, **options)
     else:
         pulls = open_pulls(github, args.head_sha, args.pr)
         groups = {pulls[0]["head"]["sha"]: pulls} if pulls else {}

@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import time
+from urllib.parse import quote
 
 from scripts.ci import classify, metrics_github
 
@@ -61,9 +62,11 @@ def scope_refusal(run, repo):
 
 def stale_refusal(github, run):
     """A newer run or commit makes this one irrelevant."""
-    latest = github.get(f"actions/workflows/{workflow_file(run)}/runs?branch={run['head_branch']}"
+    latest = github.get(f"actions/workflows/{workflow_file(run)}/runs?branch={quote(run['head_branch'], safe='')}"
                         f"&event={run['event']}&per_page=1")["workflow_runs"]
-    if latest and latest[0]["id"] != run["id"] and latest[0]["created_at"] > run["created_at"]:
+    if not latest:
+        return "cannot confirm that this is the newest run of its branch"
+    if latest[0]["id"] != run["id"] and latest[0]["created_at"] > run["created_at"]:
         return "superseded by a newer run of the same workflow and branch"
     return None
 

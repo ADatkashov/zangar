@@ -55,6 +55,13 @@ class ClassifyTest(unittest.TestCase):
         result = classify.classify("Analyze and test", "Unit and widget tests", GRADLE_429 + "\n" + FLUTTER_FAIL)
         self.assertEqual(("TEST", False, True), (result.cls, result.retryable, result.mixed))
 
+    def test_noise_a_retry_overcame_does_not_make_a_later_failure_retryable(self):
+        noise = "toomanyrequests: rate limit\n"
+        later = "\n".join(["ok"] * 80) + "\n##[error]Process completed with exit code 1."
+        self.assertFalse(classify.classify("Build and scan", "Build and test", noise + later).retryable)
+        gradle = noise + "* What went wrong:\nExecution failed for task ':checkstyleMain'.\n* Try:\n" + later
+        self.assertFalse(classify.classify("Build and scan", "Build and test", gradle).retryable)
+
     def test_rate_limited_dependency_download_is_retried(self):
         result = classify.classify("Build and scan", "Build (pinned base digest)", GRADLE_429)
         self.assertEqual(("DEPENDENCY", True), (result.cls, result.retryable))

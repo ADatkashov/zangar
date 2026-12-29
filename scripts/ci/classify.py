@@ -48,11 +48,13 @@ class Signature:
     step: str = ""  # when set, the failed step name must match
 
 
+TAIL = 60
+
 # Findings about the code, configuration or security. Any one of these blocks a retry. First match wins.
 BLOCKING = (
     Signature("gitleaks_finding", "SECURITY", r"leaks found: [1-9]"),
     Signature("flutter_tests_failed", "TEST", r"Some tests failed\.|^\d\d:\d\d \+\d+( ~\d+)? -\d+: .*\[E\]"),
-    Signature("gradle_tests_failed", "TEST", r"\d+ tests? completed, [1-9]\d* failed|^\s*\S+Test > .+ FAILED|> Task :test FAILED"),
+    Signature("gradle_tests_failed", "TEST", r"\d+ tests? completed, [1-9]\d* failed|^\s*\S+Tests? > .+ FAILED|> Task :test FAILED"),
     Signature("python_tests_failed", "TEST", r"^(FAIL|ERROR): test\w* \(|^FAILED \((failures|errors)="),
     Signature("app_crash", "TEST", r"##\[error\](fatal exception in logcat|app process is not running)"),
     Signature("e2e_assertion", "TEST", r"^AssertionError: "),
@@ -162,6 +164,23 @@ def _first(signatures, lines, step):
     return None
 
 
+def failure_context(lines):
+    """Where a transient cause may be read from: Gradle's "What went wrong" blocks, else the lines just before
+    the first error. Noise that an earlier retry already overcame must not make a later failure retryable."""
+    blocks, inside = [], False
+    for line in lines:
+        if line.startswith("* What went wrong:"):
+            inside = True
+        elif line.startswith(("* Try:", "* Exception is:")):
+            inside = False
+        elif inside:
+            blocks.append(line)
+    if blocks:
+        return blocks
+    error = next((i for i, line in enumerate(lines) if line.startswith("##[error]")), None)
+    return lines if error is None else lines[max(0, error - TAIL):error + 5]
+
+
 def classify(job_name, failed_step="", log="", annotations=(), conclusion="failure", steps=1):
     if job_name in AGGREGATE_JOBS:
         return Result("UNKNOWN", "aggregate_gate", False, aggregate=True)
@@ -172,7 +191,7 @@ def classify(job_name, failed_step="", log="", annotations=(), conclusion="failu
         return Result("RUNNER_CAPACITY", "runner_not_acquired", True, "GitHub annotation: " + NOT_ACQUIRED)
     lines = clean_log(log)
     blocking = _first(BLOCKING, lines, failed_step)
-    transient = _first(TRANSIENT, lines, failed_step)
+    transient = _first(TRANSIENT, failure_context(lines), failed_step)
     if blocking:
         signature, line = blocking
         return Result(signature.cls, signature.id, False, sanitize(line), mixed=bool(transient))

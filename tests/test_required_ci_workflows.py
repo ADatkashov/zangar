@@ -217,6 +217,26 @@ class GateTest(unittest.TestCase):
                             jobs=[{"name": "ci-gate", "conclusion": "failure", "steps": [{}]}])
         self.assertEqual("failure", gate_pull_requests(github, [self.PULL], trusted, "u", out=lambda t: None))
 
+    def test_main_gate_judges_every_push_run_started_for_the_commit(self):
+        trusted = {"a.yml": {True: {"push": {"branches": ["main"], "paths": ["src/**"]}}}}
+        github = FakeGitHub([{**run(event="push", conclusion="failure"), "head_branch": "main"}], [entry("docs/x.md")],
+                            jobs=[{"name": "t", "conclusion": "failure", "steps": [{}]}])
+        self.assertEqual("failure", gate_main_commit(github, SHA, trusted, "url", out=lambda t: None))
+
+    def test_a_renamed_workflow_is_not_required_under_its_old_name(self):
+        renamed = entry(".github/workflows/b.yml", "renamed", previous_filename=".github/workflows/a.yml")
+        trusted = {"a.yml": wf({"paths": [".github/workflows/a.yml"]})}
+        self.assertNotIn("a.yml", required_for_change(trusted, {}, [renamed]))
+
+    def test_an_unreadable_workflow_fails_its_change_and_nothing_else(self):
+        class Broken(FakeGitHub):
+            def call(self, path, *args, **kwargs):
+                if path.startswith("contents/"):
+                    return {"content": base64.b64encode(b"a: [").decode()}
+                return super().call(path, *args, **kwargs)
+
+        self.assertEqual("failure", self.gate(Broken([], [entry(".github/workflows/x.yml")])))
+
     def test_unaffected_change_passes_without_runs(self):
         self.assertEqual("success", self.gate(FakeGitHub([], [entry("README.md")])))
 
