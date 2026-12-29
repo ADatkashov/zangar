@@ -44,6 +44,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> {
                 a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
+                a.requestMatchers("/actuator/**").denyAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
                 a.requestMatchers("/api/v1/control/**")
                     .access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))

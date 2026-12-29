@@ -73,6 +73,16 @@ class FeatureFlagsApiTest extends IntegrationBase {
     }
 
     @Test
+    void consumerTokenCannotReadMetricsOrOtherActuatorPaths() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/prometheus")
+                        .with(as("consumer", "consumer")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/actuator/env")
+                        .with(as("monitor", "metrics-reader")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Test
     void anonymousIsUnauthorized() throws Exception {
         mvc.perform(get("/api/v1/feature-flags/beauty.partner_cabinet"))
                 .andExpect(status().isUnauthorized())
