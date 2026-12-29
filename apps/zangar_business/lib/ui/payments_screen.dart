@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../payments/payment_models.dart';
 import '../payments/payments_api.dart';
 import 'biz_chrome.dart';
+import 'biz_hero.dart';
 import 'order_payment_section.dart';
 import 'payment_settings_screen.dart';
 import 'payment_widgets.dart';
@@ -187,6 +188,13 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
       key: const Key('pay-hub'),
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.xl),
       children: [
+        if (data != null) ...[
+          BizHero(key: const Key('pay-received'), gradient: moneyHeroGradient, children: [
+            Text(s['payReceived'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
+            Text(formatPrice(data.receivedTenge), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: ZSpace.md),
+        ],
         PayCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,11 +265,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
     );
   }
 
-  /// Ref-14 pastel tiles; stacked when the width or text size leaves no room for a row.
+  /// Awaiting and returned tiles (received is the hero); stacked when the width or text size leaves no room for a row.
   Widget _tiles(Strings s, PaymentsPage data) {
     final z = ZangarColors.of(context);
     final tiles = [
-      _tile('pay-received', Icons.check_circle_outline, formatPrice(data.receivedTenge), s['payReceived'], z.success),
       _tile('pay-awaiting', Icons.schedule, '${data.awaitingConfirmation}', s['payAwaiting'], z.pending),
       _tile('pay-returned', Icons.undo, formatPrice(data.returnedTenge), s['payReturnedTotal'], ZStatusColors(fg: payAccent(context), bg: payTint(context))),
     ];

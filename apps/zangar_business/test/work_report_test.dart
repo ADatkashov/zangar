@@ -185,7 +185,9 @@ void main() {
     await t.pump();
     expect(find.descendant(of: find.byKey(const Key('estimate-edit-total')), matching: find.textContaining('21')), findsOneWidget);
     await t.enterText(find.byKey(const Key('edit-line-title-1')), '');
-    await t.drag(find.byKey(const Key('estimate-edit-form')), const Offset(0, -900));
+    FocusManager.instance.primaryFocus?.unfocus(); // a selection handle must not take the scroll
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('estimate-edit-save')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('estimate-edit-save')));
     await t.pump();

@@ -42,6 +42,7 @@ class WorkspaceController extends ChangeNotifier {
   Map<WorkspaceDomain, String?> _members = {};
   int _generation = 0;
   bool _disposed = false;
+  WorkspaceDomain? _wanted;
 
   WorkspaceStatus get status => _status;
 
@@ -108,7 +109,8 @@ class WorkspaceController extends ChangeNotifier {
       _notify();
       return;
     }
-    final choice = _selected ?? remembered.choice;
+    final choice = members.containsKey(_wanted) ? _wanted : _selected ?? remembered.choice;
+    if (members.containsKey(_wanted)) _wanted = null;
     final selected = members.containsKey(choice)
         ? choice!
         : results.first.membership == Membership.notMember && members.isNotEmpty
@@ -126,10 +128,18 @@ class WorkspaceController extends ChangeNotifier {
     await _write(domain, _members);
   }
 
+  /// Opens [domain] for a link or a tapped notification: now when the membership is known, otherwise as soon as a
+  /// membership check confirms it. A domain the user does not belong to is never opened.
+  Future<void> open(WorkspaceDomain domain) async {
+    if (_members.containsKey(domain)) return select(domain);
+    _wanted = domain;
+  }
+
   /// Sign-out: nothing of the previous account survives.
   Future<void> reset() async {
     _generation++;
     _selected = null;
+    _wanted = null;
     _members = {};
     _status = WorkspaceStatus.loading;
     _notify();

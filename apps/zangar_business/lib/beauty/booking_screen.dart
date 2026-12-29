@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_actions.dart';
 import 'booking_payment.dart';
+import 'booking_progress.dart';
 
 /// One booking: summary, specialist, services, payment, review and the actions its status allows.
 class BookingScreen extends StatefulWidget {
@@ -60,30 +60,29 @@ class _BookingScreenState extends State<BookingScreen> {
     final t = Theme.of(context).textTheme;
     final muted = ZangarColors.of(context).muted;
     return BeautyList(children: [
-      RefCard(
+      BeautyCard(
+        padding: const EdgeInsets.all(ZSpace.md),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('№ ${v.number}', style: t.titleSmall)),
             BeautyChip(s['s_${v.status}'], statusColors(context, v.status)),
+            Expanded(
+              child: Text('${day(context, v.start)} · ${clock(v.start)}',
+                  textAlign: TextAlign.end, style: t.bodySmall?.copyWith(color: muted)),
+            ),
           ]),
           const SizedBox(height: ZSpace.sm),
-          Text(v.fullTitle, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          Text('${day(context, v.start)} · ${clock(v.start)}–${clock(v.end)} · ${v.minutes} ${s['min']}',
+          Text(v.fullTitle, style: t.titleLarge?.copyWith(fontSize: 23, fontWeight: FontWeight.w800)),
+          Text('${v.number} · ${clock(v.start)}–${clock(v.end)} · ${v.minutes} ${s['min']}',
               style: t.bodyMedium?.copyWith(color: muted)),
-          const SizedBox(height: ZSpace.sm),
+          const Divider(height: ZSpace.lg),
           Row(children: [
             Expanded(child: Text(s['price'], style: t.bodyMedium?.copyWith(color: muted))),
             Text(visitPrice(s, v.priceFrom, v.price), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ]),
+          const Divider(height: ZSpace.lg),
+          _Person(v),
         ]),
       ),
-      BeautyRows(children: [
-        BeautyRow(
-          initial: v.specialistName?.characters.first ?? '?',
-          title: v.specialistName ?? s['noMaster'],
-          subtitle: v.specialistId == null ? s['anyMaster'] : s['master'],
-        ),
-      ]),
       BeautyRows(children: [
         for (final item in v.items)
           BeautyRow(
@@ -105,6 +104,43 @@ class _BookingScreenState extends State<BookingScreen> {
         ]),
       if (v.status == 'pending') BeautyNote(s['confirmAssigns']),
       BookingActions(api: widget.api, visit: v, changed: _changed),
+      if (bookingSteps.contains(v.status)) ...[SectionTitle(s['progress']), BookingProgress(v.status)],
+    ]);
+  }
+}
+
+/// Who the visit is for, when the server says, and who does it.
+class _Person extends StatelessWidget {
+  const _Person(this.visit);
+  final Appointment visit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = BeautyStrings.of(context);
+    final t = Theme.of(context).textTheme;
+    final z = ZangarColors.of(context);
+    final client = visit.clientName;
+    final master = visit.specialistName ?? s['noMaster'];
+    final muted = t.bodySmall?.copyWith(color: z.muted);
+    return Row(children: [
+      CircleAvatar(
+        backgroundColor: z.primaryContainer,
+        foregroundColor: z.primary,
+        child: Text((client ?? visit.specialistName ?? '?').characters.first),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(client ?? master, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+              client != null
+                  ? '${s['client']} · $master'
+                  : (visit.specialistId == null ? s['anyMaster'] : s['master']),
+              style: muted),
+          if (visit.clientPhoneMasked != null) Text(visit.clientPhoneMasked!, style: muted),
+          if (visit.clientContactSource == 'salon') Text(s['unverified'], key: const Key('client-unverified'), style: muted),
+        ]),
+      ),
     ]);
   }
 }

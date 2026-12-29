@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
@@ -49,7 +48,7 @@ class _HoursFormState extends State<HoursForm> {
       Expanded(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
-          child: RefCard(
+          child: BeautyCard(
             padding: EdgeInsets.zero,
             child: Column(children: [
               for (var weekday = 1; weekday <= 7; weekday++)

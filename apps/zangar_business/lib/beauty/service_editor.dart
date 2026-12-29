@@ -4,13 +4,16 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'media/beauty_media.dart';
+import 'media/gallery_screen.dart';
 import 'service_form.dart';
 
 /// Create or edit one service. The partner list carries Russian texts only, so the KK and EN ones are read from the
 /// catalog; a hidden service is not there and the form says that saving empty fields clears them.
 class ServiceEditor extends StatefulWidget {
-  const ServiceEditor({super.key, required this.api, this.service});
+  const ServiceEditor({super.key, required this.api, this.service, this.media = const BeautyMedia()});
   final BeautyApi api;
+  final BeautyMedia media;
   final SalonService? service;
 
   @override
@@ -44,13 +47,25 @@ class _ServiceEditorState extends State<ServiceEditor> {
     final s = BeautyStrings.of(context);
     return Scaffold(
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        BeautyPageHeaderBack(title: s['service']),
+        BeautyHeader(title: s['service'], onBack: () => Navigator.of(context).maybePop()),
         Expanded(
           child: BeautyLoad<ServiceDraft>(
             load: () => _load(s.lang),
             refreshable: false,
             builder: (context, draft, _) => ServiceForm(
               draft: draft,
+              // Photos belong to a saved service; a new one gets the row after the first save.
+              photos: widget.service == null
+                  ? null
+                  : BeautyRows(children: [
+                      BeautyRow(
+                        key: const Key('service-photos'),
+                        icon: Icons.image_outlined,
+                        title: s['photos'],
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => GalleryScreen(api: widget.api, service: widget.service!, media: widget.media))),
+                      ),
+                    ]),
               save: (body) async {
                 final ok = await beautyRun(context, () => widget.api.saveService(widget.service?.id, body));
                 if (ok && context.mounted) Navigator.of(context).pop(true);

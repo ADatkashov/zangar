@@ -21,37 +21,39 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('business themes use the violet accent #7025EF (light) with AA text pairs', () {
+  test('business themes use the Design V2 accent #4C32BF (light) with AA text pairs', () {
     final light = businessLightTheme();
     final dark = businessDarkTheme();
-    expect(light.colorScheme.primary, const Color(0xFF7025EF));
-    expect(light.extension<ZangarColors>()!.primary, const Color(0xFF7025EF));
-    expect(light.extension<ZangarColors>()!.confirmed.fg, const Color(0xFF7025EF));
+    expect(light.colorScheme.primary, const Color(0xFF4C32BF));
+    expect(light.extension<ZangarColors>()!.primary, const Color(0xFF4C32BF));
+    expect(light.extension<ZangarColors>()!.confirmed.fg, const Color(0xFF4C32BF));
     expect(_contrast(light.colorScheme.primary, light.colorScheme.surface), greaterThanOrEqualTo(4.5));
     expect(_contrast(light.colorScheme.onPrimaryContainer, light.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
     expect(dark.colorScheme.primary, const Color(0xFFC4B5FD));
     expect(_contrast(dark.colorScheme.primary, dark.scaffoldBackgroundColor), greaterThanOrEqualTo(4.5));
     expect(_contrast(dark.colorScheme.onPrimaryContainer, dark.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
   });
-  testWidgets('shell: five tabs Главная/Заказы/Услуги/Команда/Профиль in order', (t) async {
+  testWidgets('shell: five tabs Сегодня/Заказы/Календарь/Команда/Профиль in order', (t) async {
     await pump(t, FakeApi([]), openQueue: false);
-    for (final label in ['Главная', 'Заказы', 'Услуги', 'Команда', 'Профиль']) {
+    for (final label in ['Сегодня', 'Заказы', 'Календарь', 'Команда', 'Профиль']) {
       expect(
         find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
         findsOneWidget,
         reason: label,
       );
     }
-    for (final key in ['tab-overview', 'tab-queue', 'tab-services', 'tab-team', 'tab-profile']) {
+    for (final key in ['tab-overview', 'tab-queue', 'tab-calendar', 'tab-team', 'tab-profile']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    // Услуги opens the services tab (add-service entry lives there).
-    await t.tap(find.byKey(const Key('tab-services')));
+    // Design V2 keeps services and prices under Profile.
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open-services')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('add-service')), findsOneWidget);
   });
 
-  testWidgets('overview: ref-11 hero, quick actions and KPI tiles from real lists', (t) async {
+  testWidgets('overview: Design V2 hero, quick actions and KPI tiles from real lists', (t) async {
     final api = FakeApi([
       namedOrder(OrderStatus.pending, 'new', 'Электрик'),
       namedOrder(OrderStatus.confirmed, 'unassigned', 'Сантехник'),
@@ -65,24 +67,23 @@ void main() {
       refundedTenge: 0,
     );
     await pump(t, api, openQueue: false, size: const Size(400, 1200));
-    expect(find.text('Добро пожаловать!'), findsOneWidget);
-    expect(find.text('Добавить\nуслугу'), findsOneWidget);
-    expect(find.text('График\nработы'), findsOneWidget);
-    expect(find.text('Специалисты'), findsWidgets);
-    expect(find.text('Аналитика'), findsOneWidget);
+    expect(find.text('Ваш бизнес'), findsOneWidget);
+    for (final label in ['Добавить услугу', 'График работы', 'Специалисты', 'Аналитика']) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
     for (final key in ['qa-add-service', 'qa-schedule', 'qa-team', 'qa-today']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    // KPI tiles (reference 11): new = pending, in work = open not pending,
-    // waiting = confirmed without a specialist, revenue = the settlement-ledger sum.
-    expect(find.text('Новых заказов'), findsOneWidget);
-    expect(find.text('В работе'), findsWidgets);
-    expect(find.text('Ожидают'), findsOneWidget);
-    expect(find.text('Выручка'), findsOneWidget);
+    // New = pending, active = open not pending, revenue = the settlement-ledger sum.
+    for (final label in ['Выручка', 'Активные', 'Новые', 'Завершены', 'Требуют внимания']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
-    expect(find.text('Обзор за сегодня'), findsOneWidget);
-    expect(find.text('Развивайте бизнес в ZANGAR'), findsOneWidget);
-    expect(find.text('Последние заказы'), findsWidgets);
+    // The pending and the unassigned confirmed order both need attention.
+    expect(find.byKey(const Key('overview-order-new')), findsOneWidget);
+    expect(find.byKey(const Key('overview-order-unassigned')), findsOneWidget);
+    expect(find.byKey(const Key('overview-order-done')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('qa-team')));
     await t.tap(find.byKey(const Key('qa-team')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('add-specialist')), findsOneWidget);
@@ -116,14 +117,14 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(api.listCalls, 1);
-    expect(find.text('Добро пожаловать!'), findsOneWidget);
+    expect(find.text('Ваш бизнес'), findsOneWidget);
 
     api.orders = [namedOrder(OrderStatus.completed, 'new', 'Уборка', number: 'Z-100001')];
     await t.pump(const Duration(seconds: 5));
     await t.pump();
     await t.pump();
     expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
-    expect(find.text('Добро пожаловать!'), findsOneWidget, reason: 'no skeleton/error flash during silent reload');
+    expect(find.text('Ваш бизнес'), findsOneWidget, reason: 'no skeleton/error flash during silent reload');
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });

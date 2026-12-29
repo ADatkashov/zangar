@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import '../shell/app_settings.dart';
+import 'alerts/push_section.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
-/// Theme and language of the app (shared with the other workspace).
+/// Theme and language of the app (shared with the other workspace), and salon push.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.settings});
+  const SettingsScreen({super.key, required this.settings, this.push});
+  final PushService? push;
   final AppSettings settings;
 
   @override
@@ -44,6 +47,7 @@ class SettingsScreen extends StatelessWidget {
             selected: {s.lang},
             onSelectionChanged: (v) => settings.setLanguage(v.first),
           ),
+          if (push != null) BeautyPushSection(push: push!),
         ]),
       ),
     );

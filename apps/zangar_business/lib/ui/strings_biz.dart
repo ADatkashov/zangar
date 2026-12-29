@@ -1,6 +1,9 @@
+import 'localization/design_v2.dart';
+
 /// Strings added by the pixel-perfect design audit (RU/KK/EN); looked up after the main table.
 const bizStrings = <String, Map<String, String>>{
   'ru': {
+    ...designV2Ru,
     'wizDurationApprox': 'Примерная длительность',
     'wizExecutor': 'Исполнитель и часы',
     'wizShownInCategory': 'Услуга будет отображаться клиентам в выбранной категории «{name}».',
@@ -94,6 +97,7 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Выберите категорию, чтобы продолжить.',
   },
   'kk': {
+    ...designV2Kk,
     'wizDurationApprox': 'Болжамды ұзақтығы',
     'wizExecutor': 'Орындаушы және уақыт',
     'wizShownInCategory': 'Қызмет клиенттерге таңдалған «{name}» санатында көрсетіледі.',
@@ -187,6 +191,7 @@ const bizStrings = <String, Map<String, String>>{
     'wizPickCategoryFirst': 'Жалғастыру үшін санатты таңдаңыз.',
   },
   'en': {
+    ...designV2En,
     'wizDurationApprox': 'Approximate duration',
     'wizExecutor': 'Specialist and hours',
     'wizShownInCategory': 'Clients will see the service in the selected category "{name}".',

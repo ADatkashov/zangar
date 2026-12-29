@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 class QueueFilterPill extends StatelessWidget {
   const QueueFilterPill({
@@ -15,15 +16,16 @@ class QueueFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? const Color(0xFF5B21D9) : Colors.white;
+    final z = ZangarColors.of(context);
+    final fg = selected ? Theme.of(context).colorScheme.onPrimary : z.ink;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Semantics(
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? Colors.white : Colors.white.withValues(alpha: .16),
-          borderRadius: BorderRadius.circular(22),
+          color: selected ? z.primary : z.card,
+          shape: StadiumBorder(side: BorderSide(color: selected ? z.primary : z.outline)),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: onTap,
@@ -43,9 +45,7 @@ class QueueFilterPill extends StatelessWidget {
                   const SizedBox(width: 6),
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFEDE3FE)
-                          : Colors.white.withValues(alpha: .18),
+                      color: selected ? fg.withValues(alpha: .2) : z.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Padding(

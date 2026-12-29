@@ -2,56 +2,64 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_screen.dart';
 
-/// Time, service, master, status and price of one booking; opens it and reloads the list afterwards.
+/// The V2 booking card; opens the booking and reloads the list afterwards. The client line appears only when the server
+/// sends the client's name.
 class BookingRow extends StatelessWidget {
-  const BookingRow({super.key, required this.api, required this.visit, required this.reload, this.showDate = false});
+  const BookingRow({super.key, required this.api, required this.visit, required this.reload});
   final BeautyApi api;
   final Appointment visit;
   final Future<void> Function() reload;
-  final bool showDate;
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final t = Theme.of(context).textTheme;
-    final muted = ZangarColors.of(context).muted;
-    return RefCard(
+    final z = ZangarColors.of(context);
+    final muted = t.bodySmall?.copyWith(color: z.muted);
+    final when = '${clock(visit.start)} · ${MaterialLocalizations.of(context).formatShortMonthDay(visit.start)}';
+    return BeautyCard(
       padding: EdgeInsets.zero,
       child: InkWell(
         key: Key('booking-${visit.id}'),
-        borderRadius: BorderRadius.circular(20),
         onTap: () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: api, id: visit.id)));
           await reload();
         },
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 68,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(clock(visit.start), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                Text(showDate ? MaterialLocalizations.of(context).formatShortMonthDay(visit.start) : '${visit.minutes} ${s['min']}',
-                    style: t.bodySmall?.copyWith(color: muted)),
-              ]),
+          padding: const EdgeInsets.all(13),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(14)),
+              child: Icon(Icons.content_cut, color: z.primary, size: 20),
             ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(visit.fullTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(visit.specialistName ?? s['noMaster'], style: t.bodySmall?.copyWith(color: muted)),
+                Row(children: [
+                  Expanded(child: Text(visit.number, style: muted)),
+                  BeautyChip(s['s_${visit.status}'], statusColors(context, visit.status)),
+                ]),
+                Text(visit.fullTitle,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                Text([?visit.clientName, when].join(' · '), style: muted),
+                const SizedBox(height: ZSpace.xs),
+                Row(children: [
+                  Text(visitPrice(s, visit.priceFrom, visit.price),
+                      style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: z.primary)),
+                  const SizedBox(width: ZSpace.sm),
+                  Expanded(
+                    child: Text(visit.specialistName ?? s['noMaster'],
+                        textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                  ),
+                ]),
               ]),
             ),
-            const SizedBox(width: ZSpace.sm),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              BeautyChip(s['s_${visit.status}'], statusColors(context, visit.status)),
-              const SizedBox(height: 6),
-              Text(visitPrice(s, visit.priceFrom, visit.price), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            ]),
           ]),
         ),
       ),

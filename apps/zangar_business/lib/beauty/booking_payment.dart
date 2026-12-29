@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'text_prompt.dart';
@@ -50,7 +49,7 @@ class _BookingPaymentState extends State<BookingPayment> {
     final t = Theme.of(context).textTheme;
     Widget line(String label, String value) => Row(children: [Expanded(child: Text(label)), Text(value, style: t.titleSmall)]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      RefCard(
+      BeautyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text(s['payment'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),

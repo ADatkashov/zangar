@@ -95,6 +95,23 @@ void main() {
     expect(next.current.domain, WorkspaceDomain.beauty);
   });
 
+  test('a link opens its domain before or after the check, and never a foreign one', () async {
+    final early = controller();
+    await early.open(WorkspaceDomain.beauty);
+    await early.load();
+    expect(early.current.domain, WorkspaceDomain.beauty);
+    await early.select(WorkspaceDomain.homeServices);
+    await early.refresh();
+    expect(early.current.domain, WorkspaceDomain.homeServices, reason: 'the link is used once');
+
+    store.values.clear();
+    beauty.result = MembershipResult.notMember;
+    final foreign = controller();
+    await foreign.open(WorkspaceDomain.beauty);
+    await foreign.load();
+    expect(foreign.current.domain, WorkspaceDomain.homeServices);
+  });
+
   test('a network failure never removes a membership', () async {
     final c = controller();
     await c.load();

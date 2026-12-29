@@ -109,7 +109,9 @@ class TimeOff {
 }
 
 class SalonReview {
-  const SalonReview(this.rating, this.comment, this.serviceTitle, this.specialistName, this.published, this.createdAt);
+  const SalonReview(this.rating, this.comment, this.serviceTitle, this.specialistName, this.published, this.createdAt,
+      {this.specialistId});
+  final String? specialistId;
   final int rating;
   final String? comment;
   final String serviceTitle;
@@ -119,5 +121,34 @@ class SalonReview {
 
   static SalonReview fromJson(Map<String, dynamic> j) => SalonReview(j['rating'] as int, j['comment'] as String?,
       j['serviceTitle'] as String, j['specialistName'] as String?, j['published'] == true,
-      CityTime.parse(j['createdAt'] as String));
+      CityTime.parse(j['createdAt'] as String),
+      specialistId: j['specialistId'] as String?);
+}
+
+/// Where an image goes: the salon logo, a specialist's photo or a service gallery.
+class ImageTarget {
+  const ImageTarget.logo() : path = '/logo';
+  const ImageTarget.specialist(String id) : path = '/specialists/$id/photo';
+  const ImageTarget.gallery(String serviceId) : path = '/services/$serviceId/gallery';
+  final String path;
+}
+
+/// [uploadUrl] is a credential: never log or store it.
+class ImageTicket {
+  const ImageTicket(this.uploadUrl, this.revision);
+  final String uploadUrl;
+  final String revision;
+
+  static ImageTicket fromJson(Map<String, dynamic> j) => ImageTicket(j['uploadUrl'] as String, j['revision'] as String);
+}
+
+class GalleryImage {
+  const GalleryImage(this.id, this.url, this.order, this.available);
+  final String id;
+  final String url;
+  final int order;
+  final bool available;
+
+  static GalleryImage fromJson(Map<String, dynamic> j) =>
+      GalleryImage(j['id'] as String, j['url'] as String, j['order'] as int? ?? 0, j['available'] != false);
 }

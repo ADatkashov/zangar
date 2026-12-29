@@ -9,7 +9,10 @@ import 'package:zangar_business/beauty/salon_screen.dart';
 import 'package:zangar_business/beauty/services_screen.dart';
 import 'package:zangar_business/beauty/specialist_screen.dart';
 import 'package:zangar_business/beauty/time_off_screen.dart';
+import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
+import 'package:zangar_business/beauty/walk_in_screen.dart';
 import 'package:zangar_business/shell/app_settings.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import 'beauty_fake.dart';
@@ -17,8 +20,24 @@ import 'support/shot.dart';
 
 const _phone = Size(390, 844);
 
+/// The fake bookings start tomorrow; on a Sunday the strip has no tomorrow and the selected day stays.
+final _tomorrow = 'week-day-${CityTime.now().weekday % 7}';
+
+/// Client fields are filled so the captures show the layout of a server that sends them.
+FakeBeauty _fake() => FakeBeauty()..withClient = true;
+
 void main() {
-  Widget shell(FakeBeauty f) => BeautyShell(api: f.api, settings: AppSettings(), onSignOut: () {});
+  // An owner of both domains, so the headers carry the domain control as in Design V2.
+  final domains = WorkspaceController(store: _Memory(), modules: [
+    WorkspaceModule(domain: WorkspaceDomain.homeServices, probe: _Member(), builder: (_) => const SizedBox()),
+    WorkspaceModule(domain: WorkspaceDomain.beauty, probe: _Member(), builder: (_) => const SizedBox()),
+  ]);
+  Widget shell(FakeBeauty f) => WorkspaceScope(
+      controller: domains, child: BeautyShell(api: f.api, settings: AppSettings(), onSignOut: () {}));
+  Future<void> beautySelected() async {
+    await domains.load();
+    await domains.select(WorkspaceDomain.beauty);
+  }
 
   Future<void> Function(WidgetTester) taps(List<String> keys) => (t) async {
         await t.pumpAndSettle();
@@ -43,8 +62,18 @@ void main() {
     'team': (shell, ['beauty-tab-team']),
     'specialist': ((f) => SpecialistScreen(api: f.api, id: 'm2'), []),
     'time-off': ((f) => TimeOffScreen(api: f.api, specialist: _master), []),
-    'finance': (shell, ['beauty-tab-finance']),
+    'calendar': (shell, ['beauty-tab-calendar', _tomorrow]),
+    'calendar-masters': (shell, ['beauty-tab-calendar', _tomorrow, 'calendar-view', 'view-masters']),
+    'calendar-month': (shell, ['beauty-tab-calendar', 'calendar-view', 'view-month']),
+    'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
+    'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
+    'finance': (shell, ['beauty-tab-more', 'more-finance']),
+    'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
+    'notifications': (shell, ['beauty-tab-more', 'more-notifications']),
+    'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
     'more': (shell, ['beauty-tab-more']),
+    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),
+    'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),
     'reviews': ((f) => ReviewsScreen(api: f.api), []),
@@ -53,12 +82,14 @@ void main() {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     for (final MapEntry(key: name, value: (screen, keys)) in shots.entries) {
       testWidgets('capture $name ${mode.name}', (t) async {
-        await captureScreen(t, '$name--${mode.name}', name.startsWith(RegExp('home|bookings|team|finance|more')) ? screen(FakeBeauty()) : _pushed(screen(FakeBeauty())), logical: _phone, mode: mode, settle: taps(keys));
+        await beautySelected();
+        await captureScreen(t, '$name--${mode.name}', keys.firstOrNull?.startsWith('beauty-tab') == true || name == 'home' ? screen(_fake()) : _pushed(screen(_fake())), logical: _phone, mode: mode, settle: taps(keys));
       }, skip: !shotsEnabled);
     }
   }
 
   testWidgets('capture states and switcher', (t) async {
+    await beautySelected();
     await captureScreen(t, 'home--empty', shell(FakeBeauty(empty: true)), logical: _phone);
     await captureScreen(t, 'home--offline', KeyedSubtree(key: UniqueKey(), child: shell(FakeBeauty()..offline = true)), logical: _phone);
     await captureScreen(t, 'home--error',

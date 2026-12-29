@@ -204,13 +204,13 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
                 );
                 if (mounted) await _load();
               },
-        icon: const Icon(Icons.category_outlined, color: Colors.white),
+        icon: const Icon(Icons.category_outlined),
       ),
       IconButton(
         key: const Key('refresh-services'),
         tooltip: s['refresh'],
         onPressed: _busy ? null : _load,
-        icon: const Icon(Icons.refresh, color: Colors.white),
+        icon: const Icon(Icons.refresh),
       ),
     ],
     bottom: BizSearchField(

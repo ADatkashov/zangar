@@ -5,7 +5,6 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
-import 'biz_colors.dart';
 import 'employee_screen.dart';
 import 'schedule_screen.dart';
 import 'specialist_form.dart';
@@ -178,7 +177,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
               PopupMenuButton<String>(
                 key: const Key('team-menu'),
                 tooltip: s['teamMenu'],
-                icon: const Icon(Icons.more_horiz, color: Colors.white),
+                icon: const Icon(Icons.more_horiz),
                 onSelected: (v) {
                   switch (v) {
                     case 'stats':
@@ -215,7 +214,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
       final on = _filter == f;
       return Expanded(
         child: Material(
-          color: on ? z.primary : BizColors.brandTrack,
+          color: on ? z.primary : z.primaryContainer,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             key: Key('team-filter-${f.name}'),
@@ -231,7 +230,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     '$label ($n)',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Colors.white : z.ink),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Theme.of(context).colorScheme.onPrimary : z.ink),
                   ),
                 ),
               ),
@@ -256,7 +255,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                   hintStyle: const TextStyle(fontSize: _toolbarFont),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
-                  fillColor: BizColors.brandTrack,
+                  fillColor: z.primaryContainer,
                   contentPadding: EdgeInsets.zero,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),

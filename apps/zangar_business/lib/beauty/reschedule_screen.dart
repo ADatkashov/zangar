@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'day_strip.dart';
 
 /// Picks a new date, master and free server slot.
 class RescheduleScreen extends StatefulWidget {
@@ -48,7 +48,6 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
     final v = widget.visit;
     final slot = _slot;
     final material = MaterialLocalizations.of(context);
-    final today = DateUtils.dateOnly(CityTime.now());
     return BeautyPage(
       title: s['rescheduleTitle'],
       subtitle: v.number,
@@ -60,7 +59,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, 0),
-          child: RefCard(
+          child: BeautyCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s['now'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
               Text('${day(context, v.start)} · ${clock(v.start)}–${clock(v.end)}',
@@ -73,21 +72,12 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
           padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.xs),
           child: Text(s['newDate'], style: Theme.of(context).textTheme.titleSmall),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-          child: Row(children: [
-            for (var i = 0; i < 14; i++)
-              _DayBox(
-                key: Key('date-$i'),
-                date: DateUtils.addDaysToDate(today, i),
-                selected: DateUtils.isSameDay(_date, DateUtils.addDaysToDate(today, i)),
-                onTap: () => setState(() {
-                  _date = DateUtils.addDaysToDate(today, i);
-                  _slot = null;
-                }),
-              ),
-          ]),
+          child: DayStrip(selected: _date, onSelected: (d) => setState(() {
+            _date = d;
+            _slot = null;
+          })),
         ),
         Expanded(
           child: BeautyLoad<(List<Specialist>, List<DateTime>)>(
@@ -97,17 +87,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
               final (masters, slots) = data;
               return BeautyList(children: [
                 Text(s['freeTime'], style: Theme.of(context).textTheme.titleSmall),
-                if (slots.isEmpty) Text(s['noSlots'], key: const Key('no-slots')),
-                Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
-                  for (final t in slots)
-                    ChoiceChip(
-                      key: Key('slot-${clock(t)}'),
-                      showCheckmark: false,
-                      label: Text(clock(t)),
-                      selected: _slot == t,
-                      onSelected: (_) => setState(() => _slot = t),
-                    ),
-                ]),
+                SlotChips(slots: slots, selected: _slot, onSelected: (t) => setState(() => _slot = t)),
                 DropdownButtonFormField<String>(
                   initialValue: masters.any((m) => m.id == _master) ? _master : null,
                   decoration: InputDecoration(labelText: s['master']),
@@ -123,49 +103,6 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
           ),
         ),
       ]),
-    );
-  }
-}
-
-/// Weekday over the day number.
-class _DayBox extends StatelessWidget {
-  const _DayBox({super.key, required this.date, required this.selected, required this.onTap});
-  final DateTime date;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final z = ZangarColors.of(context);
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
-    final full = MaterialLocalizations.of(context).formatFullDate(date);
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: full,
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 60),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? scheme.primary : scheme.surface,
-              border: Border.all(color: selected ? scheme.primary : z.outline),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(BeautyStrings.of(context)['weekdays'].split(' ')[date.weekday - 1],
-                  style: TextStyle(color: fg, fontSize: 12)),
-              Text('${date.day}', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
-            ]),
-          ),
-        ),
-      ),
     );
   }
 }

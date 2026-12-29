@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../shell/ref_card.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 
@@ -55,7 +54,7 @@ class _InviteCardState extends State<InviteCard> {
     if (m.linked) {
       return OutlinedButton(key: const Key('unlink'), onPressed: _unlink, child: Text(s['unlink']));
     }
-    return RefCard(
+    return BeautyCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s['inviteCode'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: ZSpace.sm),
