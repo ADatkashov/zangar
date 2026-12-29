@@ -1,5 +1,13 @@
 # Next task
 
+## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
+
+Audit and status: `docs/security/`. Fixed the findings listed in `SECURITY_AUDIT.md` (apps session handling, Home
+Services authorization and limits, actuator, Control Web logout, CI signer pinning, Guava). Not deployed. Session revoke
+is tested against a stub only. The deploy and database workflows now refuse images signed from other branches.
+Next action: merge, then the platform modules (security events, incidents, fraud rules, Control screens) and company
+member removal, numbering Home Services migrations after PR #1034.
+
 ## Beauty full integration (2026-12-29, branch `claude/intelligent-goodall-pdmoqr`)
 
 Owner decision: first PROD release = Home Services + Beauty together, both P0 (`MASTER_STRATEGY.md`). No paid resources
