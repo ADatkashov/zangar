@@ -91,14 +91,15 @@ void main() {
       ]);
       await pump(t, api);
       expect(find.text('№ Z-10458'), findsOneWidget);
-      expect(find.text('Айнур М.'), findsOneWidget);
+      // The V2 card puts «client · time · day» on one line.
+      expect(find.textContaining('Айнур М. · 09:00'), findsOneWidget);
       expect(find.text('Новый заказ'), findsOneWidget);
       expect(find.text('Выполнен'), findsOneWidget);
       final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
       final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
       expect(newY, lessThan(doneY));
-      expect(find.text('9 дек'), findsOneWidget);
-      expect(find.text('09:00'), findsNWidgets(2));
+      expect(find.textContaining('9 дек'), findsOneWidget);
+      expect(find.textContaining('09:00'), findsNWidgets(2));
     },
   );
 
