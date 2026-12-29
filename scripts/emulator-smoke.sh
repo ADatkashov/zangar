@@ -22,17 +22,11 @@ retry() {
   rm -rf "$tmp"
   return "$rc"
 }
-adb wait-for-device
-adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-retry install -r "$APK"
-retry logcat -c
-# Streamed to a file while the test runs: a hung or dead emulator can no longer be asked for its log afterwards.
-adb logcat >"$OUT/logcat-live.txt" 2>&1 &
-live=$!
+live=""
 # On failure, record whether the emulator itself is still there: its death looks to adb like any other error.
 evidence() {
   local rc=$?
-  kill "$live" 2>/dev/null || true
+  [ -z "$live" ] || kill "$live" 2>/dev/null || true
   [ "$rc" = 0 ] && return 0
   {
     echo "exit $rc"; echo "--- emulator processes"; pgrep -af 'qemu-system|emulator' || echo "none: the emulator process is gone"
@@ -44,6 +38,13 @@ evidence() {
   cat "$OUT/emulator-diagnostics.txt" || true
 }
 trap evidence EXIT
+adb wait-for-device
+adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+retry install -r "$APK"
+retry logcat -c
+# Streamed to a file while the test runs: a hung or dead emulator can no longer be asked for its log afterwards.
+adb logcat >"$OUT/logcat-live.txt" 2>&1 &
+live=$!
 launch() {
   retry shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
   sleep 12
