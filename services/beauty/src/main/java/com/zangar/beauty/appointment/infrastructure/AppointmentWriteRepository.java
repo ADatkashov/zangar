@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -194,9 +195,10 @@ public class AppointmentWriteRepository {
     /**
      * Cancels, as the system, unanswered requests whose time has come or, with a TTL, that have waited too long
      * since they were made or last moved. One statement: the status guard makes it safe on several instances.
+     * Returns the expired appointments.
      */
-    public int expirePending(Instant now, Instant unansweredSince, int limit) {
-        int expired = jdbc.sql("""
+    public List<UUID> expirePending(Instant now, Instant unansweredSince, int limit) {
+        List<UUID> expired = jdbc.sql("""
                         WITH due AS (
                             SELECT id FROM appointment_request
                             WHERE status = 'pending' AND city_open(city_id)
@@ -211,12 +213,14 @@ public class AppointmentWriteRepository {
                         )
                         INSERT INTO appointment_event (appointment_id, actor_role, actor_subject, action, from_status, to_status)
                         SELECT id, 'system', 'system', 'cancel', 'pending', 'cancelled' FROM expired
+                        RETURNING appointment_id
                         """)
                 .param("now", now.atOffset(ZoneOffset.UTC))
                 .param("since", unansweredSince == null ? null : unansweredSince.atOffset(ZoneOffset.UTC))
                 .param("limit", limit)
-                .update();
-        metrics.afterCommit("expire", "system", expired);
+                .query(UUID.class)
+                .list();
+        metrics.afterCommit("expire", "system", expired.size());
         return expired;
     }
 }

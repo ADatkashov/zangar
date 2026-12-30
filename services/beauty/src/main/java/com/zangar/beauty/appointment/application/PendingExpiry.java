@@ -1,6 +1,7 @@
 package com.zangar.beauty.appointment.application;
 
 import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,9 +27,11 @@ public class PendingExpiry {
 
     private final Shards shards;
     private final TransactionTemplate tx;
+    private final PromoService promos;
 
     PendingExpiry(AppointmentWriteRepository writes, BookingSettings settings, Clock clock, Shards shards,
-                  PlatformTransactionManager transactions) {
+                  PlatformTransactionManager transactions, PromoService promos) {
+        this.promos = promos;
         this.shards = shards;
         this.tx = new TransactionTemplate(transactions);
         this.writes = writes;
@@ -42,8 +45,9 @@ public class PendingExpiry {
         Instant now = clock.instant();
         Instant since = settings.pendingTtl().isZero() ? null : now.minus(settings.pendingTtl());
         shards.everyShard(() -> tx.executeWithoutResult(status -> {
-            int expired = writes.expirePending(now, since, BATCH);
-            if (expired > 0) log.info("expired {} unanswered booking requests", expired);
+            var expired = writes.expirePending(now, since, BATCH);
+            expired.forEach(promos::releaseReservation);
+            if (!expired.isEmpty()) log.info("expired {} unanswered booking requests", expired.size());
         }), failure -> log.warn("expiry failed on a shard: {}", failure.getClass().getSimpleName()));
     }
 }

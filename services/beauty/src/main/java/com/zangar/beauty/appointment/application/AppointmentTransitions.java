@@ -11,11 +11,13 @@ import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
+import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.web.ApiException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -25,12 +27,17 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class AppointmentTransitions {
+    private static final Set<String> NO_VISIT = Set.of("cancelled", "declined", "no_show");
+
+    private final PromoService promos;
     private final ConsumerCalendar calendar;
     private final AppointmentReadRepository reads;
     private final AppointmentWriteRepository writes;
     private final SlotsService slots;
 
-    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots, ConsumerCalendar calendar) {
+    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots,
+                           ConsumerCalendar calendar, PromoService promos) {
+        this.promos = promos;
         this.calendar = calendar;
         this.reads = reads;
         this.writes = writes;
@@ -90,6 +97,8 @@ class AppointmentTransitions {
         }
         writes.addEvent(locked.id(), actorRole, actorSubject, transition.action(), locked.status(), to,
                 setConsumerReason ? consumerReason : null);
+        // A visit that will not happen gives its promo code back.
+        if (NO_VISIT.contains(to)) promos.releaseReservation(locked.id());
         return reads.requiredScoped(scope, language, includeReason);
     }
 
