@@ -6,7 +6,8 @@ Identity JWKS and token endpoint, and the three bootJars on 127.0.0.1. Nothing o
 covers: the switches off; an event from each domain to the central audit, an outage of platform-core, its module off
 and on again; the rollback of the domain switches; then the identity part with a deletion that needs both domains:
 backfill and reconciliation, an opt-out made in one domain applying in the other (both directions), a resync, a
-deletion blocked by one domain and later cleared, one waiting while a domain is down; and everything switched off again.
+deletion blocked by one domain and later cleared, one waiting while a domain is down, a pg_dump/pg_restore of
+platform_db with the deletions replayed; and everything switched off again.
 
     for s in platform-core home-services beauty; do (cd services/$s && ./gradlew bootJar); done
     python3 scripts/global-channel-e2e.py
@@ -406,6 +407,12 @@ def main():
                     and number("platform_db", "SELECT count(*) FROM core.identity_erasure_ack WHERE subject_hash = "
                                f"core.identity_subject_hash('{subject}')") == 2)
 
+        # A backup of the platform taken while both people still exist.
+        def in_container(*command):
+            subprocess.run(["docker", "exec", container, *command], check=True, capture_output=True)
+
+        in_container("pg_dump", "-h", "127.0.0.1", "-U", "postgres", "-Fc", "-f", "/tmp/platform.dump", "platform_db")
+
         # Blocked by Beauty: the person is an active operator there, which Home cannot know.
         invite(person)
         wait("operator role at the platform", lambda: records(person, "beauty") >= 2 and idle(), 60)
@@ -431,6 +438,42 @@ def main():
         beauty.start(**beauty_on)
         wait("deletion after Beauty returned", lambda: erased_everywhere(other), 180)
         step("a deletion waited for the second domain and was completed when it answered")
+
+        # The platform is restored from the backup: the erased people are back in it until the runbook replays them.
+        for service in (home, beauty, core):
+            service.stop()
+        psql("postgres", "DROP DATABASE platform_db WITH (FORCE)")
+        psql("postgres", "CREATE DATABASE platform_db")
+        in_container("pg_restore", "-h", "127.0.0.1", "-U", "postgres", "--exit-on-error", "-d", "platform_db",
+                     "/tmp/platform.dump")
+        assert records(person) > 0 and records(other) > 0
+        core.start(**modules)
+        # platform-core README, "Restore": every required domain says again that it has purged them. No tool does this
+        # yet, so the script sends the events with each domain's client.
+        for domain_name in ("home", "beauty"):
+            events = [{"eventId": str(uuid.uuid4()), "source": domain_name, "type": "identity.account.erased",
+                       "schemaVersion": 1, "aggregateType": "account", "aggregateId": subject, "version": 1,
+                       "occurredAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cityId": None,
+                       "deleted": False, "payload": {"subject": subject}} for subject in (person, other)]
+            answer = ok(core, "POST", "/internal/v1/events", keys.token(
+                ["zangar-platform-core"], "svc-" + domain_name, "service-account", []), {"events": events})
+            assert [r["status"] for r in answer["results"]] == ["APPLIED", "APPLIED"], answer
+        assert records(person) == 0 and records(other) == 0
+        psql("platform_db", "UPDATE core.global_stream SET epoch = gen_random_uuid()")
+        home.start(**identity_on)
+        beauty.start(**beauty_on)
+
+        def resynchronised(database, stream):
+            epoch = psql("platform_db", f"SELECT epoch FROM core.global_stream WHERE stream = '{stream}'")
+            return psql(database, "SELECT count(*) FROM global_cursor WHERE NOT recovering AND stream = "
+                        f"'{stream}' AND epoch = '{epoch}'") == "1"
+
+        wait("consumers after the restore", lambda: resynchronised("home_db", "identity-home")
+             and resynchronised("beauty_db", "identity-beauty") and idle(), 120)
+        wait("nothing left pending", lambda: number("home_db", "SELECT count(*) FROM global_erasure") == 0
+             and number("beauty_db", "SELECT count(*) FROM global_erasure") == 0, 120)
+        assert records(person) == 0 and records(other) == 0 and devices(person) == 0
+        step("after pg_restore of platform_db the replayed deletions erased both people again; both domains resynced")
 
         # Everything off again: the services behave as before.
         restart(core)
