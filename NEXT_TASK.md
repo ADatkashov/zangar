@@ -21,7 +21,7 @@ migrations check and architecture, layering, hardcode and complexity scripts. Ne
 ## CI/CD platform (2026-12-30, ZANGAR-CICD)
 
 Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
-#1096, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1098 waits for a green `main-gate`; #1048 needs its iOS
+#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
 builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)

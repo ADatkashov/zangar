@@ -12,8 +12,8 @@ to their own agents.
 pull requests and CI; the state written here can be out of date.
 
 ## State on 2026-12-30
-- Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090, #1096, #1099, and Dependabot #1041, #1043, #1044, #1045, #1049.
-- Open, own: #1098 (dependency layer cache and baseline comparison), green, waits for a green `main-gate`.
+- Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090, #1096, #1098, #1099, and Dependabot #1041, #1043, #1044,
+  #1045, #1049.
 - Open, Dependabot: #1048 (iOS jobs got no runner); #1040, #1042, #1051, #1052, #1053 are superseded by #1099 and
   were still open.
 - Owner step: import `.github/rulesets/main.json` ([branch protection](BRANCH_PROTECTION.md)).
