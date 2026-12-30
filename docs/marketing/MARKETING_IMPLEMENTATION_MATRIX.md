@@ -23,8 +23,9 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | A/B experiments | TESTED | no app-side use |
 | Content management (beyond Home banners and offers), landing pages, social media | NOT_STARTED | |
 | SEO/ASO | NOT_STARTED in product | plan only: [launch/SEO_ASO.md](launch/SEO_ASO.md) |
-| Advertising providers (Google, Meta, TikTok, Apple, Telegram) | NOT_STARTED | BLOCKED_EXTERNAL for any real call: accounts, credentials, budget |
-| Email, SMS, WhatsApp, Telegram channels | NOT_STARTED | BLOCKED_EXTERNAL for real sending |
+| Advertising provider port (Google, Meta, TikTok, Yandex) | TESTED | mock adapters only, `MarketingProviderApiTest`. Draft, validation, simulated launch behind the spend gate, sample figures labelled mock and never stored. No launch or spend method on the port. Yandex has no campaign channel (needs a migration), so its launch is always blocked. No Control screen. BLOCKED_EXTERNAL for any real call: accounts, credentials, budget. Apple and Telegram: NOT_STARTED |
+| Message channel port (push, email, SMS, WhatsApp) | TESTED | push goes through the existing `MarketingPushService`; email, SMS, WhatsApp are mocks. Consent, emergency stop, quiet hours and weekly cap apply; WhatsApp has no consent record (needs a migration), so it is always suppressed. Nothing calls the port to send yet. No templates or delivery log for mock channels. BLOCKED_EXTERNAL for real sending. Telegram: NOT_STARTED |
+| Provider status and dry-run API | TESTED | `GET /control/marketing/providers`, `POST .../{key}/dry-run` (audited) |
 | AI marketing agents | IN_PROGRESS | mock assistant and approvals only, see [AI_MARKETING_IMPLEMENTATION_MATRIX.md](AI_MARKETING_IMPLEMENTATION_MATRIX.md). No agent registry or AI Tower adapter |
 | Control app: budgets and Emergency Stop, spend gate, calendar, automations, partner leads, market intelligence | TESTED | `flutter test` of `zangar_control`; [captures](../control/captures/marketing/README.md) use test data. No owner reference, so no visual comparison. No automation editor, lead edit or market record editing. No analytics screens yet |
 | Client app | IN_PROGRESS | consent screen only |

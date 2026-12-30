@@ -2,6 +2,12 @@ package com.zangar.homeservices.marketing.ai.application;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import com.zangar.homeservices.marketing.ai.domain.AiBudget;
+import com.zangar.homeservices.marketing.ai.domain.AiProvider;
+import com.zangar.homeservices.web.ApiException;
 import org.springframework.stereotype.Service;
 import com.zangar.homeservices.marketing.ai.application.AiModels.Settings;
 import com.zangar.homeservices.marketing.ai.application.AiModels.SettingsInput;
@@ -12,6 +18,8 @@ import com.zangar.homeservices.marketing.ai.infrastructure.AiAssistantRepository
 /** The owner's AI limits and this month's usage. */
 @Service
 public class AiSettingsService {
+    private static final Map<String, AiBudget.Price> PRICES = Map.of("mock-1", new AiBudget.Price(0, 0));
+
     private final AiAssistantRepository repository;
 
     AiSettingsService(AiAssistantRepository repository) {
@@ -27,6 +35,20 @@ public class AiSettingsService {
                 in.maxDailySpendTenge(), in.maxTotalSpendTenge());
         repository.updateSettings(in, actor);
         return settings();
+    }
+
+    /** Refuses a new provider call when the owner's monthly limit is used up. A limit of 0 admits only the free mock. */
+    public void requireBudget() {
+        Usage u = usage();
+        if (u.monthLimitMicroUsd() > 0 && !AiBudget.fits(u.monthLimitMicroUsd(), u.monthMicroUsd(), 0)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ai_budget_exhausted", "The monthly AI budget is used up");
+        }
+    }
+
+    /** Appends the usage of one stored run. */
+    public void recordUsage(UUID runId, AiProvider.Result r) {
+        long cost = AiBudget.costFor(PRICES, r.model(), r.inputTokens(), r.outputTokens());
+        repository.insertUsage(runId, r.provider(), r.model(), r.inputTokens(), r.outputTokens(), cost);
     }
 
     public Usage usage() {

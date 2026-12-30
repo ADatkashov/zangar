@@ -19,6 +19,11 @@ public final class AiModels {
     public record PlanResult(UUID runId, boolean mock, boolean injectionSuspected, String rationale, List<String> assumptions,
                              List<String> risks, CampaignView campaign) {}
 
+    /** {@code draft} is always true: a task's output is text for a human and is never applied by the service. */
+    public record AgentTask(UUID id, String agent, String action, String status, String output, boolean mock, boolean draft,
+                            boolean requiresHumanApproval, boolean injectionSuspected, String failureCode, String requestedBy,
+                            String createdAt) {}
+
     public record Approval(UUID id, String actionType, String kind, String status, UUID campaignId, long spendTenge, String rationale,
                            String requestedBy, String decidedBy, String decisionNote, String failureCode, String expiresAt, String createdAt) {}
 }
