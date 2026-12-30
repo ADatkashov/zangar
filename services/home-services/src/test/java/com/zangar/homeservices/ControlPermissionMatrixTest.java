@@ -373,6 +373,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     """},
             {"SECURITY_READ", """
                     GET /security/summary
+                    GET /security/roles
+                    GET /security/deletion-requests
                     GET /security/events
                     GET /security/incidents
                     GET /security/incidents/{id}

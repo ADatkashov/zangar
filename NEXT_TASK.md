@@ -977,3 +977,9 @@ Control history of other actions (`GET /api/v1/control/configuration-log`). Fake
 BZ-HS-069; the member list has no names or phones in its contract.
 Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
 active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
+
+## Security & Trust, batch 4 (2026-12-30)
+
+#1067 is merged (13830d6f; not deployed). This batch adds Control «Roles and permissions» and «Deletion requests»
+(read only, `GET /api/v1/control/security/roles` and `/deletion-requests`, SECURITY_READ) and the remaining documents
+in `docs/security/`. Fake APIs and local tests only. Next: event retention, verification, moderation, appeals.

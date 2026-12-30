@@ -1,0 +1,53 @@
+# Trust platform
+
+What exists today to decide who can be trusted on the marketplace (code on this checkout, 2026-12-30). There is no
+single trust service, trust score or unified verification state **[N]**. Not tested on a deployment; not a legal
+assessment. Related: `MODERATION.md`, `FRAUD_ENGINE.md`, `AUTHORIZATION_MATRIX.md`.
+
+## Components
+
+| Component | Status | What it is |
+|---|---|---|
+| Phone ownership (one-time code) | IMPLEMENTED | `IDENTITY.md`; real SMS provider not connected |
+| Company onboarding review (Home Services) | IMPLEMENTED | application with submit, review and decision; history kept |
+| Specialist verified flag (Home Services) | IMPLEMENTED | set by an operator, recorded as a security event |
+| Specialist restriction (Home Services) | IMPLEMENTED | ADR-011; Pro endpoints except support are refused |
+| Client order block (Home Services) | IMPLEMENTED | ADR-017; blocks new orders only |
+| Suspension of company, specialist, service (Beauty) | IMPLEMENTED | reason and operator audit |
+| Ratings and reviews tied to orders | IMPLEMENTED | see `MODERATION.md` |
+| Disputes | IMPLEMENTED | client, business, pro and operator paths in Home Services |
+| Identity document, licence or insurance checks | NOT_STARTED | no upload or provider |
+| Background or face checks | NOT_STARTED | |
+| Trust score or badge computed from behaviour | NOT_STARTED | |
+| Expiry and re-verification | NOT_STARTED | |
+| Verification of Beauty salons before publication | NOT_STARTED | only registration rules and later suspension |
+
+## Company onboarding (Home Services)
+
+The applicant submits an application; an operator with `PARTNERS_MANAGE` moves it through review and records approval or
+rejection with a reason and corrections. Approval grants the company entitlement. Registration-number format rules are
+in code; no external registry lookup **[N]**. The check is a human decision without a defined checklist **[N]**.
+
+## Specialists
+
+- "Verified" is a flag without stored evidence, checklist or expiry **[N]**.
+- Changing it needs `CATALOG_WRITE`; a separate verification permission does not exist **[N]**.
+- Restriction is temporary by intent but has no end date; lifting it is manual.
+
+## Blocks and suspensions
+
+| Action | Effect | Does not |
+|---|---|---|
+| Home Services client block | refuses `POST /api/v1/booking-requests` | end sessions, apply to Beauty |
+| Home Services specialist restriction | refuses Pro work endpoints | disable the account, apply to Beauty |
+| Beauty suspend | hides or stops the salon, specialist or service | apply to Home Services |
+| Keycloak disable user | stops sign-in everywhere | revoke access tokens already issued (short lifetime) |
+
+## Gaps to close
+
+- One record per subject of what was verified, by whom, on what evidence and until when.
+- Documented criteria for approval, restriction and lifting.
+- Notice to the affected person with a reason, and an appeal (`MODERATION.md`).
+- Consistent treatment across Home Services and Beauty.
+- Collecting identity documents would add sensitive data: it needs an owner and legal decision first
+  (`DATA_PRIVACY.md`).

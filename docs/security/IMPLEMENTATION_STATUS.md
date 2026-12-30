@@ -12,6 +12,7 @@ Nothing here is PRODUCTION_READY.
 | Company member removal (backend and Business app) | LOCALLY_VERIFIED | Home Services suite; Business "Company members" screen with widget tests and headless captures (fake API); not on DEV or a device |
 | Security documentation | IMPLEMENTED | Threat model, authorization matrix, identity, data privacy, incident response, test matrix; runbooks not exercised |
 | Security policies (versioned, approval, rollback) | NOT_STARTED | Only risk rules are versioned |
-| Trust and verification, moderation, privacy requests | NOT_STARTED | Existing pieces to extend: onboarding review, review moderation, disputes, account deletion |
+| Control «Roles and permissions» and «Deletion requests» (read only) | LOCALLY_VERIFIED | Fake API and local tests; not deployed |
+| Trust and verification, moderation, other privacy requests | NOT_STARTED | Existing pieces to extend: onboarding review, review moderation, disputes, account deletion |
 | Security Operations Center in Control | LOCALLY_VERIFIED | "Security & Trust" section (summary, events, incidents, fraud cases, risk rules); widget tests with a fake API and headless captures; not tried against a running backend, not deployed |
 | Control history of settings, catalogue and moderation changes | LOCALLY_VERIFIED | `GET /api/v1/control/configuration-log` (AUDIT_READ) and the audit tab; fake API only |
