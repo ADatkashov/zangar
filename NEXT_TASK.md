@@ -3,7 +3,7 @@
 ## ZANGAR-CLIENT: audit and defect batch 1 (2026-12-30, branch `claude/elegant-ptolemy-rzicjw`)
 
 Client app audit and first fixes; state, findings and owners: `docs/production/client/AGENT_STATE.md`. Full client
-suite 557 passed, 46 skipped, analyze clean; not run on a device or DEV. Account deletion ignores Beauty and must be
+suite 558 passed, 46 skipped, analyze clean; not run on a device or DEV. Account deletion ignores Beauty and must be
 fixed before execution is switched on. Next action: CI, review, merge, then batch 2.
 
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)

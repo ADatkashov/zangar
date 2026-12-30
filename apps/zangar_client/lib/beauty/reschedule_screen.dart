@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -37,10 +38,7 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
     final route = ModalRoute.of(context);
     final store = widget.store;
     final a = widget.item.visit;
-    // Closes this screen only: after Back the client is already elsewhere.
-    void close() {
-      if (route?.isCurrent ?? false) navigator.pop();
-    }
+    void close() => closeRoute(navigator, route);
 
     setState(() => _busy = true);
     try {

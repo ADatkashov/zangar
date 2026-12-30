@@ -170,4 +170,25 @@ void main() {
     expect(find.text('Смета изменена'), findsOneWidget);
     expect(find.text('Заявка отклонена: исполнитель не ответил вовремя'), findsOneWidget);
   });
+
+  testWidgets('a screen opened over a reschedule in flight stays; the finished reschedule is gone beneath it', (t) async {
+    final beauty = await openVisit(t);
+    await reveal(t, 'appointment-page', 'appointment-reschedule');
+    await tapKey(t, 'appointment-reschedule');
+    await tapKey(t, 'slot-17:00');
+    beauty.hold = '/reschedule';
+    await tapHeld(t, 'reschedule-confirm');
+    final navigator = t.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(key: Key('covering')))));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    beauty.release();
+    await pause(t);
+    expect(find.byKey(const Key('covering')), findsOneWidget);
+    await back(t);
+    await pause(t);
+    expect(find.byKey(const Key('reschedule-confirm')), findsNothing);
+    expect(find.byKey(const Key('appointment-page')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

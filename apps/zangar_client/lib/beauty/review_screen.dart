@@ -3,6 +3,7 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/ref_colors.dart';
+import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -35,9 +36,7 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
-    void close() {
-      if (route?.isCurrent ?? false) navigator.pop();
-    }
+    void close() => closeRoute(navigator, route);
 
     setState(() => _busy = true);
     final comment = _comment.text.trim();

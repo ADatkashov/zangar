@@ -55,11 +55,11 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 | Link host, Apple team, APNs, legal texts, store privacy data types | owner |
 
 ## Tests
-Batch 1: analyze clean; full client suite 557 passed, 46 skipped; then `test/regressions_test.dart` 7 passed.
+Batch 1: analyze clean; after the review fix 558 passed, 46 skipped.
 Not checked: devices, emulator, DEV backend, iOS build.
 
 ## Pull requests
-Batch 1: see the branch above. PR #1094 (marketing) edits some of the same client files.
+Batch 1: #1108. PR #1094 (marketing) edits some of the same client files.
 
 ## Next
 1. Merge batch 1 after CI and review.
