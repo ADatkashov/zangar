@@ -72,6 +72,11 @@ class ScreenCoverageTest(unittest.TestCase):
         self.assertEqual(0, rows['CL-HS-002']['executed'])
         self.assertIn('| client | 3 | 2 | 1 | 0 |', screens.render(data))
 
+    def test_an_earlier_report_is_not_used_when_the_last_attempt_left_none(self):
+        write(self.root, 'evidence/app-client--a1/lcov.info', 'SF:lib/a.dart\nDA:1,1\nend_of_record\n')
+        write(self.root, 'evidence/app-client--a2/meta.json', '{}')
+        self.assertIsNone(self.rows(evidence=self.root / 'evidence')[1]['CL-HS-001']['executed'])
+
     def test_a_partly_reported_screen_has_no_share(self):
         registry = {'screens': [record('CL-HS-001', f'{APP}/lib/a.dart', f'{APP}/lib/b.dart')]}
         write(self.root, screens.REGISTRY, json.dumps(registry))

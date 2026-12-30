@@ -107,14 +107,18 @@ def unregistered(root, registered):
 def executed_lines(evidence):
     """{repository path: (lines hit, lines)} from every app lcov.info under the evidence folder."""
     latest = {}
-    for report in Path(evidence).rglob('lcov.info'):
-        found = next((m for m in (ATTEMPT.fullmatch(part) for part in report.parts) if m), None)
-        if found:
-            # Same basis as collect.py: only the last attempt of a re-run component counts.
+    for folder in Path(evidence).rglob('app-*'):
+        found = ATTEMPT.fullmatch(folder.name)
+        if found and folder.is_dir():
+            # Same basis as collect.py: only the last attempt counts, even when it left no coverage report.
             app, attempt = found.group(1), int(found.group(2))
-            latest[app] = max(latest.get(app, (0, report)), (attempt, report), key=lambda item: item[0])
+            if attempt > latest.get(app, (0, None))[0]:
+                latest[app] = (attempt, folder)
     hits = {}
-    for app, (_, report) in sorted(latest.items()):
+    for app, (_, folder) in sorted(latest.items()):
+        report = next(iter(sorted(folder.rglob('lcov.info'))), None)
+        if report is None:
+            continue
         source = None
         for line in _read(report).splitlines():
             if line.startswith('SF:'):
