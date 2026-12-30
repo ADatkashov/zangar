@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/search_reporter.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
@@ -41,6 +43,11 @@ class _SearchScreenState extends State<SearchScreen> {
   final _text = TextEditingController();
   Timer? _debounce;
   bool _started = false;
+  final _searches = SearchReporter();
+  // Kept for [dispose], where the context can no longer be read.
+  GrowthApi? _growth;
+
+  void _reportSearch() => _searches.flush(signedInGrowthOf(context));
 
   @override
   void didChangeDependencies() {
@@ -58,11 +65,19 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _onCtl() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final ctl = _ctl!;
+    final total = ctl.totalOf(ctl.tab);
+    if (!ctl.loading && !ctl.failed && total != null) {
+      _growth = signedInGrowthOf(context);
+      _searches.observe(ctl.query, total);
+    }
+    setState(() {});
   }
 
   @override
   void dispose() {
+    _searches.flush(_growth);
     _debounce?.cancel();
     _ctl?.removeListener(_onCtl);
     _ctl?.dispose();
@@ -428,8 +443,11 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   List<Widget> _cards(BuildContext context, CatalogSearchController ctl) => switch (ctl.tab) {
-        SearchTab.services => [for (final item in ctl.services) _ServiceCard(key: Key('search-service-${item.id}'), item: item, ctl: ctl)],
-        SearchTab.masters => [for (final m in ctl.masters) SearchMasterCard(key: Key('search-master-${m.id}'), master: m, onTap: () => openMaster(context, m.id))],
+        SearchTab.services => [for (final item in ctl.services) _ServiceCard(key: Key('search-service-${item.id}'), item: item, ctl: ctl, onOpen: _reportSearch)],
+        SearchTab.masters => [for (final m in ctl.masters) SearchMasterCard(key: Key('search-master-${m.id}'), master: m, onTap: () {
+          _reportSearch();
+          openMaster(context, m.id);
+        })],
         SearchTab.companies => [for (final comp in ctl.companies) SearchCompanyCard(key: Key('search-company-${comp.id}'), company: comp)],
       };
 }
@@ -482,7 +500,8 @@ String _foundText(Strings s, CatalogSearchController ctl, int n) {
 
 
 class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({super.key, required this.item, required this.ctl});
+  const _ServiceCard({super.key, required this.item, required this.ctl, required this.onOpen});
+  final VoidCallback onOpen;
   final CatalogService item;
   final CatalogSearchController ctl;
 
@@ -497,7 +516,10 @@ class _ServiceCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.cardBorder)),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug),
+        onTap: () {
+          onOpen();
+          openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug);
+        },
         child: Padding(
           padding: EdgeInsets.all(u(20)),
           child: Row(children: [

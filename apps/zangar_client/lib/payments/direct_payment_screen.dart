@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -123,7 +124,19 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
     }
   }
 
-  void _choose(String kind) => _act(() => widget.api.chooseMethod(widget.orderId, kind, _keys.putIfAbsent(kind, _newKey)));
+  final _reportedKinds = <String>{};
+
+  void _choose(String kind) {
+    final growth = signedInGrowthOf(context);
+    _act(() async {
+      final p = await widget.api.chooseMethod(widget.orderId, kind, _keys.putIfAbsent(kind, _newKey));
+      if (_reportedKinds.add(kind)) {
+        reportMarketingEvent(growth, 'payment_method_selected',
+            dedupeKey: marketingEventKey('pm'), props: {'method': paymentKinds.contains(kind) ? kind : 'other'});
+      }
+      return p;
+    });
+  }
 
   Future<void> _claim(PaymentIntent p) async {
     final s = Strings.of(context);

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -51,6 +52,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
   PaymentIntent? _intent;
   List<PaymentMethod> _methods = const [];
   String? _selectedMethodId;
+  bool _methodReported = false;
   bool _loading = true;
   bool _busy = false;
   bool _loadFailed = false;
@@ -98,6 +100,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
 
   Future<void> _pay() async {
     if (_busy) return;
+    final growth = signedInGrowthOf(context);
     setState(() {
       _busy = true;
       _actionFailed = false;
@@ -120,6 +123,11 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
         return;
       }
       intent = await widget.api.confirm(intent.id, _selectedMethodId);
+      // The kind only: never the saved method's id, brand or digits.
+      if (!_methodReported) {
+        _methodReported = true;
+        reportMarketingEvent(growth, 'payment_method_selected', dedupeKey: marketingEventKey('pm'), props: {'method': 'card'});
+      }
       if (!mounted) return;
       setState(() => _intent = intent);
     } catch (_) {
