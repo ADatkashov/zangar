@@ -35,6 +35,30 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   BeautyException? _error;
   String _lang = '';
   int _version = 0;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.store.addListener(_onStore);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStore);
+    super.dispose();
+  }
+
+  /// A push or a resumed app re-reads the visits; a visit that moved on is read again here.
+  void _onStore() {
+    final shown = _item?.visit;
+    if (shown == null || _loading) return;
+    for (final a in widget.store.appointments) {
+      if (a.visit.id != widget.id) continue;
+      if (a.visit.version > shown.version) unawaited(_load());
+      return;
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -47,7 +71,9 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
   /// Also refreshes the list of the orders tab, so both never disagree.
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _error = null);
+    _loading = true;
     try {
       final item = await widget.store.api.appointment(widget.id, _lang);
       if (!mounted) return;
@@ -57,12 +83,15 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       });
     } on BeautyException catch (e) {
       if (mounted) setState(() => _error = e);
+    } finally {
+      _loading = false;
     }
   }
 
   Future<void> _changed() async {
+    final store = widget.store;
     await _load();
-    await widget.store.loadAppointments();
+    await store.loadAppointments();
   }
 
   @override

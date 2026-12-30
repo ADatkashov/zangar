@@ -83,7 +83,11 @@ class _SalonScreenState extends State<SalonScreen> {
     }
   }
 
+  bool _reviewsLoading = false;
+
   Future<void> _loadReviews({int page = 0}) async {
+    if (_reviewsLoading) return;
+    _reviewsLoading = true;
     setState(() => _reviewsFailed = false);
     try {
       final next = await widget.store.api.reviews(widget.salonId, _lang, page: page);
@@ -95,6 +99,8 @@ class _SalonScreenState extends State<SalonScreen> {
       });
     } on BeautyException {
       if (mounted) setState(() => _reviewsFailed = true);
+    } finally {
+      _reviewsLoading = false;
     }
   }
 

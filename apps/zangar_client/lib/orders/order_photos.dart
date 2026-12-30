@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
+import '../ui/on_accent.dart';
 
 /// Where a photo's address comes from: the master's work photo of the order, or a photo of the customer's published review.
 typedef PhotoUrlLoader = Future<String> Function();
@@ -237,7 +238,7 @@ class _WorkPhotoGalleryState extends State<WorkPhotoGallery> {
                   constraints: BoxConstraints(minHeight: u(80)),
                   padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(10)),
                   decoration: BoxDecoration(color: k == kind ? c.accent : c.card, border: k == kind ? null : Border.all(color: c.cardBorder), borderRadius: BorderRadius.circular(u(40))),
-                  child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? Colors.white : c.ink)),
+                  child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? onAccent(context) : c.ink)),
                 ),
               ),
             ),

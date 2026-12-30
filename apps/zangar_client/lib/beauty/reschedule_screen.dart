@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -32,16 +34,24 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    final store = widget.store;
     final a = widget.item.visit;
+    // Closes this screen only: after Back the client is already elsewhere.
+    void close() {
+      if (route?.isCurrent ?? false) navigator.pop();
+    }
+
     setState(() => _busy = true);
     try {
-      await widget.store.api.reschedule(a.id, _slot!.wire, expectedVersion: a.version);
-      navigator.pop();
+      await store.api.reschedule(a.id, _slot!.wire, expectedVersion: a.version);
+      unawaited(store.loadAppointments());
+      close();
     } on BeautyException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorText(s, e))));
       if (!mounted) return;
       // A changed booking is re-read by the screen below; a lost time only needs fresh times.
-      if (e.code == 'stale_version' || e.code == 'invalid_state') return navigator.pop();
+      if (e.code == 'stale_version' || e.code == 'invalid_state') return close();
       setState(() {
         _busy = false;
         _slot = null;

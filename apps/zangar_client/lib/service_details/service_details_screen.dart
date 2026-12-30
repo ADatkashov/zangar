@@ -96,7 +96,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
 
   String? _priceText(Strings s, ServicePrice p) => switch (p.type) {
         PriceType.fixed => p.amount == null ? null : formatPrice(p.amount!),
-        PriceType.from => p.amount == null ? null : '${s['priceFrom']} ${formatPrice(p.amount!)}',
+        PriceType.from => p.amount == null ? null : s['priceFrom'].replaceAll('{p}', formatPrice(p.amount!)),
         PriceType.negotiable => s['detailsPriceNegotiable'],
         PriceType.afterDiagnostics => s['detailsPriceDiagnostics'],
       };

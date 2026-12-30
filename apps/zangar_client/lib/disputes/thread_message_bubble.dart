@@ -33,9 +33,13 @@ class ThreadMessageBubble extends StatelessWidget {
         ? s['thYou']
         : message.authorRole == 'pro'
         ? s['thMaster']
+        : message.authorRole == 'business'
+        ? s['thBusiness']
         : s['thSupport'];
     final otherIcon = message.authorRole == 'pro'
         ? Icons.person_rounded
+        : message.authorRole == 'business'
+        ? Icons.storefront_rounded
         : Icons.support_agent_rounded;
     final viewer = [
       for (final p in message.photos)

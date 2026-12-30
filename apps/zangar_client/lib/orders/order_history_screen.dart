@@ -373,7 +373,7 @@ class _Timeline extends StatelessWidget {
   final bool current;
 
   static const _known = {
-    'create', 'confirm', 'decline', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete', 'cancel', 'reschedule',
+    'create', 'confirm', 'decline', 'auto_decline', 'estimate_revised', 'dispute_cancelled', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete', 'cancel', 'reschedule',
     'estimate_proposed', 'estimate_approved', 'estimate_rejected', 'estimate_withdrawn', 'completion_confirmed', 'dispute_opened',
     'dispute_resolved', 'dispute_rejected', 'review',
     'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
@@ -437,7 +437,7 @@ class _Row extends StatelessWidget {
     final s = Strings.of(context);
     final u = context.hpx;
     final c = ZHomeColors.of(context);
-    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected' || event.code == 'payment_rejected' || event.code == 'payment_return_rejected';
+    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'auto_decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected' || event.code == 'payment_rejected' || event.code == 'payment_return_rejected';
     final ring = highlighted && !bad;
     return Semantics(
       container: true,

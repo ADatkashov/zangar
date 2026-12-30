@@ -34,6 +34,8 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   Future<void> _confirm() async {
     final s = Strings.of(context);
     final draft = widget.draft;
+    final messenger = ScaffoldMessenger.of(context);
+    final route = ModalRoute.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -41,7 +43,11 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     try {
       final created = await widget.store.api.book(_key, serviceIds: draft.ids, specialistId: draft.master?.id, slotStart: draft.slot!.wire);
       await widget.store.loadAppointments();
-      if (!mounted) return;
+      // Back was pressed while booking: the visit exists all the same, so say so.
+      if (!mounted || !(route?.isCurrent ?? false)) {
+        messenger.showSnackBar(SnackBar(content: Text(s['beCreated'])));
+        return;
+      }
       final navigator = Navigator.of(context);
       navigator.pop();
       openAppointment(navigator, widget.store, created.visit.id, created: true);

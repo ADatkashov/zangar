@@ -34,6 +34,11 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    void close() {
+      if (route?.isCurrent ?? false) navigator.pop();
+    }
+
     setState(() => _busy = true);
     final comment = _comment.text.trim();
     try {
@@ -46,9 +51,9 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
         comment: comment.isEmpty ? null : comment,
       );
       messenger.showSnackBar(SnackBar(content: Text(s['beReviewModeration'])));
-      navigator.pop();
+      close();
     } on BeautyException catch (e) {
-      if (e.code == 'review_exists') return navigator.pop();
+      if (e.code == 'review_exists') return close();
       messenger.showSnackBar(SnackBar(content: Text(errorText(s, e))));
       if (mounted) setState(() => _busy = false);
     }
