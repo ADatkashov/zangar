@@ -22,7 +22,11 @@ class CompanyMemberAudit extends StatefulWidget {
   State<CompanyMemberAudit> createState() => _CompanyMemberAuditState();
 }
 
-class _CompanyMemberAuditState extends State<CompanyMemberAudit> {
+class _CompanyMemberAuditState extends State<CompanyMemberAudit> with AutomaticKeepAliveClientMixin {
+  // The section sits low in the card's list: scrolling away must not reload it.
+  @override
+  bool get wantKeepAlive => true;
+
   late Future<List<MemberChange>> _changes = _fetch();
 
   Future<List<MemberChange>> _fetch() => widget.api.memberAudit(widget.partnerId, limit: CompanyMemberAudit.limit);
@@ -32,8 +36,10 @@ class _CompanyMemberAuditState extends State<CompanyMemberAudit> {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _section(context));
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _section(context));
+  }
 
   Widget _section(BuildContext context) {
     final s = Strings.of(context);

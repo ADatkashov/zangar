@@ -122,6 +122,20 @@ void main() {
     });
   }
 
+  testWidgets('scrolling away and back does not reload the history', (t) async {
+    final api = AuditCompanies();
+    await _pump(t, api);
+    await t.binding.setSurfaceSize(const Size(420, 300));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView), const Offset(0, -2000));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView), const Offset(0, 2000));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView), const Offset(0, -2000));
+    await t.pumpAndSettle();
+    expect(api.auditCalls, 1);
+  });
+
   testWidgets('loading, then an empty history', (t) async {
     final api = AuditCompanies()
       ..changes = []

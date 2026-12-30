@@ -65,6 +65,16 @@ Future<void> openAndPick(WidgetTester t, {String reason = 'not_order'}) async {
 bool sendEnabled(WidgetTester t) => t.widget<FilledButton>(find.byKey(const Key('review-report-send'))).onPressed != null;
 
 void main() {
+  testWidgets('the comment limit counts the units the server counts', (t) async {
+    final api = reviewedApi();
+    await pump(t, screen(api));
+    await openAndPick(t);
+    await t.enterText(find.byKey(const Key('review-report-comment')), '🙂' * 250);
+    await t.enterText(find.byKey(const Key('review-report-comment')), '🙂' * 251);
+    await tapKey(t, 'review-report-send');
+    expect(api.calls, contains('complain:rv1:not_order:${'🙂' * 250}'));
+  });
+
   testWidgets('a reason is required; the filed complaint number replaces the action until a manual refresh', (t) async {
     final api = reviewedApi();
     await pump(t, screen(api));

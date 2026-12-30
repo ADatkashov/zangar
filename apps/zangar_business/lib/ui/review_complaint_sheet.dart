@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -55,6 +56,9 @@ Future<ComplaintAnswer?> showReviewComplaint(BuildContext context, {required Rev
       useSafeArea: true,
       builder: (_) => _ComplaintSheet(api: api, reviewId: reviewId),
     );
+
+/// The server limits UTF-16 units; [TextField.maxLength] counts characters, so an emoji would pass it.
+final _withinServerLimit = TextInputFormatter.withFunction((old, value) => value.text.length > 500 ? old : value);
 
 class _ComplaintSheet extends StatefulWidget {
   const _ComplaintSheet({required this.api, required this.reviewId});
@@ -145,6 +149,7 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
                 controller: _comment,
                 enabled: !_busy,
                 maxLength: 500,
+                inputFormatters: [_withinServerLimit],
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(labelText: s['reviewReportComment']),
