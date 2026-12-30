@@ -182,3 +182,4 @@ GRANT SELECT, INSERT, UPDATE ON account_restriction, restriction_appeal TO :runt
 GRANT SELECT, INSERT, UPDATE ON verification_request TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON verification_document TO :runtime_role;
 GRANT SELECT, INSERT ON verification_event TO :runtime_role;
+GRANT UPDATE (reason, actor_subject) ON verification_event TO :runtime_role;

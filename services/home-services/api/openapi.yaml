@@ -6732,7 +6732,7 @@ components:
         subjectName: {type: string}
         partnerName: {type: string}
         type: {type: string, enum: [BUSINESS_REGISTRATION, LICENSE, IDENTITY, QUALIFICATION]}
-        status: {type: string, enum: [DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED, REVOKED, EXPIRED]}
+        status: {type: string, enum: [DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED, REVOKED, EXPIRED, CANCELLED]}
         version: {type: integer}
         previousId: {type: [string, "null"]}
         appealed: {type: boolean}

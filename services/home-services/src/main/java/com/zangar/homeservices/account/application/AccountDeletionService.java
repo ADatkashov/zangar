@@ -1,6 +1,7 @@
 package com.zangar.homeservices.account.application;
 
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.PersonalDataErasure;
 import com.zangar.homeservices.account.infrastructure.AccountDeletionRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.operators.application.OperatorDirectory;
@@ -45,9 +46,11 @@ public class AccountDeletionService {
     private final TransactionTemplate outside;
     private final Shards shards;
     private final SecurityEvents events;
+    private final List<PersonalDataErasure> erasures;
 
     public AccountDeletionService(AccountDeletionRepository requests, IdentityAdminClient identities, PhotoStorage storage, OperatorDirectory operators, Clock clock, Shards shards,
-                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events) {
+                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events,
+                           List<PersonalDataErasure> erasures) {
         if (graceDays < 0 || graceDays > 365) throw new IllegalStateException("zangar.account-deletion.grace-days must be 0..365");
         this.requests = requests;
         this.identities = identities;
@@ -55,6 +58,7 @@ public class AccountDeletionService {
         this.operators = operators;
         this.clock = clock;
         this.events = events;
+        this.erasures = erasures;
         this.grace = Duration.ofDays(graceDays);
         this.transaction = new TransactionTemplate(transactions);
         this.outside = new TransactionTemplate(transactions);
@@ -135,6 +139,7 @@ public class AccountDeletionService {
         }
         deleteUnattachedPhotos(subject);
         requests.purgeCityData(subject);
+        erasures.forEach(e -> e.erase(subject));
         requests.purgePersonData(subject);
         requests.complete(subject, now());
         return true;

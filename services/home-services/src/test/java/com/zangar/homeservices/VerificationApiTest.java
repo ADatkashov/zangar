@@ -1,8 +1,11 @@
 package com.zangar.homeservices;
 
+import com.zangar.homeservices.account.application.AccountDeletionService;
+import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.verification.application.VerificationExpiry;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,9 +16,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -51,6 +56,17 @@ class VerificationApiTest extends IntegrationBase {
     static class Storage {
         static final Set<String> KEYS = ConcurrentHashMap.newKeySet();
 
+        @Bean @Primary
+        IdentityAdminClient identities() {
+            return new IdentityAdminClient() {
+                public List<Session> sessions(String userId) { return List.of(); }
+                public void deleteSession(String userId, String sessionId) {}
+                public List<Credential> credentials(String userId) { return List.of(); }
+                public void deleteCredential(String userId, String credentialId) {}
+                public void disableUser(String userId) {}
+            };
+        }
+
         @Bean
         PhotoStorage photoStorage() {
             return new PhotoStorage() {
@@ -79,6 +95,7 @@ class VerificationApiTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired VerificationExpiry expiry;
+    @Autowired AccountDeletionService accounts;
 
     private record Company(String owner, String partner) {}
 
@@ -226,5 +243,75 @@ class VerificationApiTest extends IntegrationBase {
                 .startsWith("https://storage.test/view/verification/" + id + "/");
         assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'verification.document_view' "
                 + "AND resource_id = :id").param("id", file).query(Long.class).single()).isOne();
+    }
+
+    private void deleteAccount(String subject) {
+        jdbc.sql("INSERT INTO account_deletion_request(subject, status, requested_at, scheduled_for) "
+                + "VALUES (:s, 'pending', now() - interval '2 days', now() - interval '1 day')").param("s", subject).update();
+        ReflectionTestUtils.invokeMethod(accounts, "executeDue");
+        assertThat(jdbc.sql("SELECT status FROM account_deletion_request WHERE subject = :s").param("s", subject)
+                .query(String.class).single()).isEqualTo("completed");
+    }
+
+    private long count(String sql, String value) {
+        return jdbc.sql(sql).param("v", value).query(Long.class).single();
+    }
+
+    @Test
+    void accountDeletionErasesThePersonsDocumentsAndKeepsAnonymousHistory() throws Exception {
+        Company c = company();
+        String subject = "pro-" + UUID.randomUUID();
+        String specialist = specialist(c, subject);
+        var pro = BookingApiTest.as(subject, "pro");
+        String approved = submitted(pro, PRO, "IDENTITY");
+        decide(approved, "START", "", 200);
+        decide(approved, "APPROVE", "", 200);
+        String rejected = submitted(pro, PRO, "QUALIFICATION");
+        decide(rejected, "START", "", 200);
+        decide(rejected, "REJECT", ",\"reason\":\"Name on the diploma differs\"", 200);
+        // The person is no longer linked to the specialist record, so the existing flow may delete the account.
+        jdbc.sql("UPDATE specialist SET subject = NULL WHERE subject = :s").param("s", subject).update();
+        assertThat(Storage.KEYS).anyMatch(k -> k.startsWith("verification/" + approved + "/"));
+
+        deleteAccount(subject);
+
+        for (String id : List.of(approved, rejected)) {
+            assertThat(Storage.KEYS).noneMatch(k -> k.startsWith("verification/" + id + "/"));
+            assertThat(count("SELECT count(*) FROM verification_document WHERE request_id = CAST(:v AS uuid)", id)).isZero();
+            assertThat(count("SELECT count(*) FROM verification_request WHERE id = CAST(:v AS uuid) AND subject_name = 'erased' "
+                    + "AND submitted_by = 'erased'", id)).isOne();
+        }
+        assertThat(count("SELECT count(*) FROM verification_event WHERE actor_subject = :v", subject)).isZero();
+        assertThat(count("SELECT count(*) FROM verification_event WHERE request_id = CAST(:v AS uuid) AND reason IS NOT NULL", rejected))
+                .isZero();
+        assertThat(verified(specialist)).isFalse();
+        JsonNode cancelled = control(get(CONTROL + "/" + approved), null, 200);
+        assertThat(cancelled.at("/request/status").asString()).isEqualTo("CANCELLED");
+        assertThat(cancelled.get("history").size()).isEqualTo(5);
+        decide(approved, "REVOKE", ",\"reason\":\"x\"", 409);
+        assertThatThrownBy(() -> jdbc.sql("UPDATE verification_event SET action = 'APPROVED'").update()).hasMessageContaining("append-only");
+        assertThatThrownBy(() -> jdbc.sql("UPDATE verification_event SET reason = 'rewritten'").update()).hasMessageContaining("append-only");
+    }
+
+    @Test
+    void aDepartedOwnersDraftIsErasedWhileSubmittedCompanyRecordsStay() throws Exception {
+        Company c = company();
+        var owner = BookingApiTest.as(c.owner(), "business");
+        String submitted = submitted(owner, PARTNER, "BUSINESS_REGISTRATION");
+        String draft = call(owner, post(PARTNER), "{\"type\":\"LICENSE\"}", 201).at("/request/id").asString();
+        call(owner, post(PARTNER + "/" + draft + "/documents"), "{\"contentType\":\"image/png\",\"sizeBytes\":10}", 201);
+        jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, CAST(:p AS uuid), 'OWNER')")
+                .param("s", "next-" + c.owner()).param("p", c.partner()).update();
+        jdbc.sql("DELETE FROM partner_member WHERE subject = :s").param("s", c.owner()).update();
+
+        deleteAccount(c.owner());
+
+        assertThat(Storage.KEYS).noneMatch(k -> k.startsWith("verification/" + draft + "/"))
+                .anyMatch(k -> k.startsWith("verification/" + submitted + "/"));
+        control(get(CONTROL + "/" + draft), null, 200);
+        assertThat(control(get(CONTROL + "?status=CANCELLED&q=" + c.owner()), null, 200).get("total").asInt()).isZero();
+        assertThat(control(get(CONTROL + "/" + submitted), null, 200).at("/request/status").asString()).isEqualTo("SUBMITTED");
+        assertThat(count("SELECT count(*) FROM verification_request WHERE submitted_by = :v", c.owner())).isZero();
+        assertThat(count("SELECT count(*) FROM verification_event WHERE actor_subject = :v", c.owner())).isZero();
     }
 }

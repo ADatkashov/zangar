@@ -13,7 +13,7 @@ public final class VerificationRules {
             "company", Set.of("BUSINESS_REGISTRATION", "LICENSE"),
             "specialist", Set.of("IDENTITY", "QUALIFICATION"));
     private static final Set<String> STATUSES =
-            Set.of("DRAFT", "SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED", "REVOKED", "EXPIRED");
+            Set.of("DRAFT", "SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED", "REVOKED", "EXPIRED", "CANCELLED");
 
     private VerificationRules() {}
 

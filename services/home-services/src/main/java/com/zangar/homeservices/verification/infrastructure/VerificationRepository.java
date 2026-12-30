@@ -85,7 +85,7 @@ public class VerificationRepository {
     }
 
     /** Control's queue: drafts are the applicant's own business and are not listed. */
-    private static final String QUEUE = "WHERE r.status <> 'DRAFT' "
+    private static final String QUEUE = "WHERE r.status <> 'DRAFT' AND r.submitted_at IS NOT NULL "
             + "AND (CAST(:status AS text) IS NULL OR " + STATUS + " = :status) "
             + "AND (CAST(:subjectType AS text) IS NULL OR r.subject_type = :subjectType) "
             + "AND (CAST(:type AS text) IS NULL OR r.type = :type) "
@@ -192,5 +192,35 @@ public class VerificationRepository {
         return jdbc.sql(SELECT + "WHERE r.status = 'APPROVED' AND r.expires_at <= :now ORDER BY r.expires_at LIMIT 100 "
                         + "FOR UPDATE OF r SKIP LOCKED")
                 .param("now", at(now)).query(VerificationRepository::row).list().stream().map(Row::view).toList();
+    }
+
+    /** What a person's erasure reaches: their specialist requests, and company requests they never submitted. Locked. */
+    public List<Request> erasable(String subject, Instant now) {
+        return jdbc.sql(SELECT + "WHERE r.submitted_by = :s AND (r.subject_type = 'specialist' OR r.status IN ('DRAFT', 'CANCELLED')) "
+                        + "FOR UPDATE OF r")
+                .param("s", subject).param("now", at(now)).query(VerificationRepository::row).list().stream().map(Row::view).toList();
+    }
+
+    /** Every stored file of a request, confirmed or not. */
+    public List<String> documentKeys(UUID request) {
+        return jdbc.sql("SELECT storage_key FROM verification_document WHERE request_id = :id").param("id", request)
+                .query(String.class).list();
+    }
+
+    /** Removes what identifies the person from one request and its history; type, statuses and dates stay. */
+    public void erase(UUID request) {
+        jdbc.sql("DELETE FROM verification_document WHERE request_id = :id").param("id", request).update();
+        jdbc.sql("""
+                UPDATE verification_request SET subject_name = 'erased',
+                       decision_reason = CASE WHEN status IN ('REJECTED', 'REVOKED') THEN 'erased' END,
+                       version = version + 1, updated_at = clock_timestamp()
+                WHERE id = :id
+                """).param("id", request).update();
+        jdbc.sql("UPDATE verification_event SET reason = NULL WHERE request_id = :id AND reason IS NOT NULL").param("id", request).update();
+    }
+
+    public void forgetActor(String subject) {
+        jdbc.sql("UPDATE verification_event SET actor_subject = 'erased' WHERE actor_subject = :s").param("s", subject).update();
+        jdbc.sql("UPDATE verification_request SET submitted_by = 'erased' WHERE submitted_by = :s").param("s", subject).update();
     }
 }

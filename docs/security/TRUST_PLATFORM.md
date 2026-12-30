@@ -61,4 +61,7 @@ resubmission after a refusal; optional expiry swept on the primary database. A p
 `manual` and makes no external check. Rejection and revocation need a reason. Documents are private images opened by
 short-lived links, each opening audited. `VERIFICATION_READ` and `VERIFICATION_MANAGE` belong to `super_admin` only.
 Only an approved identity request sets the specialist badge; the older manual toggle and connection approval still
-set it on their own. **[N]** submission screens in Business and Pro, document retention and erasure.
+set it on their own. Account deletion erases the person's specialist requests and unsubmitted company drafts (files and personal fields;
+anonymous history stays, status `CANCELLED`); submitted company records stay without the person's id. **[N]** submission
+screens in Business and Pro, document retention periods (owner decision). The existing flow leaves business, specialist
+and operator accounts to manual handling, so their documents stay until that happens.

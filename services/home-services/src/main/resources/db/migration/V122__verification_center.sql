@@ -8,7 +8,7 @@ CREATE TABLE verification_request (
     subject_name    text        NOT NULL CHECK (length(subject_name) <= 200),
     partner_id      uuid        NOT NULL REFERENCES partner (id),
     type            text        NOT NULL,
-    status          text        NOT NULL CHECK (status IN ('DRAFT', 'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED')),
+    status          text        NOT NULL CHECK (status IN ('DRAFT', 'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED', 'CANCELLED')),
     version         integer     NOT NULL DEFAULT 1,
     previous_id     uuid        REFERENCES verification_request (id),
     submitted_by    text        NOT NULL CHECK (length(submitted_by) BETWEEN 1 AND 128),
@@ -47,15 +47,28 @@ CREATE TABLE verification_event (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     request_id    uuid        NOT NULL REFERENCES verification_request (id),
     action        text        NOT NULL CHECK (action IN ('CREATED', 'SUBMITTED', 'APPEALED', 'REVIEW_STARTED',
-                                                          'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED')),
+                                                          'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED', 'CANCELLED')),
     reason        text        CHECK (length(reason) <= 500),
     actor_subject text        NOT NULL,
     actor_role    text        NOT NULL CHECK (actor_role IN ('business', 'pro', 'control', 'system')),
     created_at    timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX verification_event_request ON verification_event (request_id, id);
+-- Append-only, with one exception for account erasure: the free text may be cleared and the person replaced by 'erased'.
+CREATE FUNCTION verification_event_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        IF ROW(NEW.id, NEW.request_id, NEW.action, NEW.actor_role, NEW.created_at)
+                IS NOT DISTINCT FROM ROW(OLD.id, OLD.request_id, OLD.action, OLD.actor_role, OLD.created_at)
+                AND NEW.actor_subject IN (OLD.actor_subject, 'erased')
+                AND (NEW.reason IS NULL OR NEW.reason IS NOT DISTINCT FROM OLD.reason) THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+    RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+END $$;
 CREATE TRIGGER verification_event_no_change BEFORE UPDATE OR DELETE ON verification_event
-    FOR EACH ROW EXECUTE FUNCTION security_history_immutable();
+    FOR EACH ROW EXECUTE FUNCTION verification_event_guard();
 CREATE TRIGGER verification_event_no_truncate BEFORE TRUNCATE ON verification_event
     FOR EACH STATEMENT EXECUTE FUNCTION security_history_immutable();
 

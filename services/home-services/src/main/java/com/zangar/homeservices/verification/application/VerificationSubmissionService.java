@@ -89,7 +89,7 @@ public class VerificationSubmissionService {
     public Detail removeDocument(Applicant applicant, UUID id, UUID documentId) {
         VerificationRules.requireStatus(own(applicant, id, true).status(), "DRAFT");
         StoredDocument document = stored(id, documentId);
-        storage.deleteImage(document.storageKey());
+        storage.deletePhoto(document.storageKey());
         requests.deleteDocument(documentId);
         return detail(applicant, id);
     }
