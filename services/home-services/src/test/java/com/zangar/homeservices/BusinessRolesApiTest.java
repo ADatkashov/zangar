@@ -24,6 +24,7 @@ class BusinessRolesApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRepository outbox;
 
     private void member(String subject, UUID partner, String role) {
         jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, :p, :r)")
@@ -162,8 +163,10 @@ class BusinessRolesApiTest extends IntegrationBase {
             var feed = mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(who, "business")))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             org.assertj.core.api.Assertions.assertThat(BookingApiTest.JSON.readTree(feed).get("items").size() > 0).as(who).isEqualTo(sees);
-            long pushes = jdbc.sql("SELECT count(*) FROM notification_outbox WHERE subject = :s").param("s", who).query(Long.class).single();
-            org.assertj.core.api.Assertions.assertThat(pushes > 0).as(who).isEqualTo(sees);
+            var queued = jdbc.sql("SELECT id FROM notification_outbox WHERE subject = :s").param("s", who).query(UUID.class).list();
+            org.assertj.core.api.Assertions.assertThat(queued).as(who).isNotEmpty();
+            // the delivery-time re-check decides what is actually sent
+            org.assertj.core.api.Assertions.assertThat(queued.stream().anyMatch(id -> outbox.recipient(id).isPresent())).as(who).isEqualTo(sees);
         }
     }
 

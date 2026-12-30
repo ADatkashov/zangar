@@ -9,12 +9,11 @@ Beauty stays off in PROD; no PROD operations without permission.
 Branch `claude/kind-mayer-uor83j`, draft PR #1107:
 
 - Home: open orders are no longer cut by the 200-row cap; STAFF are filtered before it.
-- Home: STAFF notification feed and push cover only assigned bookings (`V106`).
+- Home: STAFF notification feed and push (filtered at delivery, no migration) cover only assigned bookings.
 - Business: order decisions, team, weekly hours, company profile and dispute replies are hidden from roles the server refuses.
 
-Local evidence: Business `flutter analyze` clean, 368 passed, 209 skipped (capture tests). Home Services full run 734
-tests with one failure in a new test, fixed, then `BusinessRolesApiTest` passed. Migration validation for Home passed.
-Nothing deployed or DEV verified.
+Local evidence: Business `flutter analyze` clean, 368 passed, 209 skipped (capture tests). Home Services full test run
+passed. Nothing deployed or DEV verified.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
@@ -36,6 +35,7 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 ## Coordination
 
 - #1094 (ZANGAR-GROWTH) edits Business marketing, payments, `profile_screen.dart` and Beauty booking files; keep clear.
+- Home migration versions V106-V120 are claimed by #1094 and #1102; a new one here would start at V121 and merge after them.
 - #1104 (ZANGAR-FLUTTER-DS) prepares the shared Flutter foundation for V3.1.
 
 ## Blockers
