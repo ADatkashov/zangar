@@ -282,6 +282,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp 
 DECLARE
     version jsonb;
 BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.home_replica_peer) THEN
+        RETURN NULL; -- one shard: nothing to send, so the row is not even read
+    END IF;
     FOR version IN SELECT DISTINCT (SELECT jsonb_object_agg(c, v -> c) FROM unnest(TG_ARGV) c)
                    FROM (VALUES (CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END),
                                 (CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END)) t(v)

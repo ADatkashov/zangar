@@ -1,5 +1,15 @@
 # Next task
 
+## Database platform: `stage7` on current `origin/main` (2026-12-30, local, not pushed)
+
+`origin/main` `ae3155db` (with #1035, #1034, #1039, #1033, #1037) is merged into `stage7`. Home migrations are now
+`V96`-`V99`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
+a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
+search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
+overhead against main: `docs/database/LOAD_TESTING.md`. Open before any real city move: after a move the policies are
+on and the catalog is much slower (not solved), plus the limits in `docs/database/SHARD_ROUTING.md`. Next: push,
+draft PR, CI; do not merge without the owner.
+
 ## Database platform: `stage7` on the Beauty #1032 base (2026-12-29, local, not pushed)
 
 `claude/zealous-davinci-dkx1ic` (with main and #1032) is merged into `stage7`. The Beauty city move migration is now
@@ -45,7 +55,7 @@ and the `session_replication_role` privilege on the managed database.
 
 ## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
 
-Home V96 and Beauty V17 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
+Home V96 and Beauty V24 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
 `CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
 deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
 `docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained

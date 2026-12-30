@@ -194,6 +194,13 @@ DECLARE
     version jsonb;
     city uuid;
 BEGIN
+    -- Without routing installed there is no fence to ask, so the row is not even read.
+    IF to_regclass('public.route_fence') IS NULL THEN
+        IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+        END IF;
+        RETURN NEW;
+    END IF;
     FOR version IN SELECT v FROM (VALUES (CASE WHEN TG_OP <> 'INSERT' THEN to_jsonb(OLD) END),
                                          (CASE WHEN TG_OP <> 'DELETE' THEN to_jsonb(NEW) END)) t(v)
                    WHERE v IS NOT NULL LOOP
