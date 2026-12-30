@@ -14,7 +14,12 @@ import '../onboarding_test.dart' show FakePartners;
 import '../support_test.dart' show FakeSupport;
 import '../ui_test.dart' show FakeApi;
 
+/// A super admin: the administration rights plus the section rights that role always carries (ADR-016).
 const allAdminPerms = {
+  'ORDERS_READ',
+  'CATALOG_WRITE',
+  'PARTNERS_MANAGE',
+  'DISPUTES_RESOLVE',
   'ADMINS_MANAGE',
   'AUDIT_READ',
   'CLIENTS_READ',

@@ -45,4 +45,22 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('access-failed')), findsNothing);
   });
+
+  testWidgets('a marketing role lands on what it may read, not on a refused overview', (t) async {
+    await pumpShell(t, makeAccess(admin: FakeAdmin(perms: {'MARKETING_READ'})));
+    expect(find.byKey(const Key('tab-marketing')), findsOneWidget);
+    expect(find.byKey(const Key('tab-overview')), findsNothing);
+    expect(find.byKey(const Key('tab-finance')), findsNothing);
+    expect(find.byKey(const Key('tab-clients')), findsNothing);
+    expect(find.byKey(const Key('tab-orders')), findsNothing);
+    expect((t.widget(find.byKey(const Key('shell-title'))) as Text).data, 'Маркетинг');
+    expect(find.byKey(const Key('tab-settings')), findsOneWidget);
+  });
+
+  testWidgets('finance and clients sections follow their own read permissions', (t) async {
+    await pumpShell(t, makeAccess(admin: FakeAdmin(perms: {'ORDERS_READ', 'FINANCE_READ'})));
+    expect(find.byKey(const Key('tab-finance')), findsOneWidget);
+    expect(find.byKey(const Key('tab-clients')), findsNothing);
+    expect(find.byKey(const Key('tab-marketing')), findsNothing);
+  });
 }

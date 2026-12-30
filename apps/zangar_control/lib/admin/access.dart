@@ -17,6 +17,7 @@ abstract final class Perm {
   static const analyticsRead = 'ANALYTICS_READ';
   static const ordersRead = 'ORDERS_READ';
   static const disputesResolve = 'DISPUTES_RESOLVE';
+  static const financeRead = 'FINANCE_READ';
   static const financeWrite = 'FINANCE_WRITE';
   static const chatReview = 'CHAT_REVIEW';
   static const marketingRead = 'MARKETING_READ';

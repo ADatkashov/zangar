@@ -159,7 +159,7 @@ class _ControlShellState extends State<ControlShell> {
       ? _showInfrastructure
       : _domain != null
       ? section == ControlSection.settings || _domain!.covers(section)
-      : section.isVisible(
+      : _permits(section) && section.isVisible(
           hasOrders: widget.orders != null,
           hasCatalog: widget.catalog != null,
           showAdmins: widget.access?.showAdmins ?? true,
@@ -169,6 +169,14 @@ class _ControlShellState extends State<ControlShell> {
           hasSecurity: widget.accountSecurity != null,
           showTrust: ControlBackends.maybeOf(context)?.trust != null && (widget.access?.can(TrustPerm.read) ?? false),
         );
+
+  /// Applied once the permissions are known: while they load, or after a failed load (shown with a retry), the menu
+  /// stays whole and the server answers for each section.
+  bool _permits(ControlSection section) {
+    final access = widget.access;
+    final needed = section.readPermissions;
+    return access?.me == null || needed.isEmpty || needed.any(access!.can);
+  }
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
 
