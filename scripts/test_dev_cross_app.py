@@ -77,6 +77,20 @@ class CrossAppChainTest(unittest.TestCase):
         self.assertEqual(device.taps, ["№ Z-100123", "Confirm", "Accept order", "Assign executor", "Ерлан Омаров", "Assign specialist"])
         self.assertEqual(device.shots[-1], "4-assigned")
 
+    def test_business_accepts_a_new_order_and_assigns_it_from_the_queue(self):
+        device = Device(
+            [node("№ Z-100123")],
+            [node("New order"), node("Accept order", 900)],
+            [node("№ Z-100123")],
+            [node("Request"), node("Assign specialist", 900)],
+            [node("Ерлан Омаров", 300)],
+            [node("Assign specialist", 10), node("Assign specialist", 900)],
+            [node("Replace specialist", 900)],
+        )
+        chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept order", "№ Z-100123", "Assign specialist", "Ерлан Омаров", "Assign specialist"])
+        self.assertEqual(device.shots, ["1-order", "2-accepted", "3-picker", "4-assigned"])
+
     def test_an_assigned_order_is_not_assigned_again(self):
         device = Device([node("№ Z-100123")], [node("Request"), node("Replace specialist", 900)])
         chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)

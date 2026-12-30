@@ -130,8 +130,9 @@ gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is fro
 executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 
 Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture (#1066, #1069); the Pro lifecycle
-passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client is in the script and
-not yet run end to end; run the four steps next and record the runs here.
+passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client has not yet passed
+end to end. 2026-12-30: client checkout created Z-100110 (run 52732182308; the emulator died afterwards), Business step
+failed in the script, which did not know the "New order" screen (run 52735279364). Fixed; rerun the four steps.
 
 Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
 nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
