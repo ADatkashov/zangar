@@ -7,7 +7,7 @@
 | шард домена | `zangar-routing/db/migration/shared-infrastructure`, затем локация домена | `flyway_history_shared`, `flyway_history_<domain>` |
 
 - Номера версий не должны повторяться между локациями внутри одного каталога `db/migration` (это проверяет
-  `scripts/architecture_quality.py`), даже при раздельных историях: platform — `V1`, `V3` и `V4`, shared — `V2`. Для `platform_db` оркестратор запускает только миграционная задача
+  `scripts/architecture_quality.py`), даже при раздельных историях: platform — `V1`, `V3`, `V4` и `V6`, shared — `V2` и `V5`. Для `platform_db` оркестратор запускает только миграционная задача
   `services/feature-flags`.
 - Локации доменов задаёт конфигурация (`home`, `beauty`). Шард помечается владельцем в `zr_database_identity`;
   локация другого домена к нему не применяется. Одна база не может быть объявлена для двух доменов.
