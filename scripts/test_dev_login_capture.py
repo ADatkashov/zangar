@@ -36,6 +36,18 @@ class DeviceCaptureTest(unittest.TestCase):
         with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
             self.assertIsNone(challenge_button(buffer.getvalue()))
 
+    def test_primary_pixel_accepts_the_design_v2_button(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((69, 45, 182)))
+        self.assertFalse(primary((248, 245, 255)))
+
+    def test_pro_orders_ready_reads_segment_chips(self):
+        ready = capture_script["pro_orders_ready"]
+        chip = ElementTree.fromstring('<hierarchy><node content-desc="Все&#10;3"/></hierarchy>')
+        other = ElementTree.fromstring('<hierarchy><node content-desc="Заказы"/></hierarchy>')
+        self.assertTrue(ready(list(chip)))
+        self.assertFalse(ready(list(other)))
+
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
             """<hierarchy>
