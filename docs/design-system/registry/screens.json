@@ -4682,6 +4682,44 @@
    ]
   },
   {
+   "id": "BZ-HS-069",
+   "app": "business",
+   "direction": "home-services",
+   "title": "Company members (roles and removal)",
+   "references": [],
+   "figma": {
+    "fileKey": null,
+    "nodeId": null,
+    "url": null
+   },
+   "flutter": [
+    "apps/zangar_business/lib/ui/members_screen.dart"
+   ],
+   "apis": [
+    "DELETE /api/v1/partner/members/{id}",
+    "GET /api/v1/partner/members",
+    "GET /api/v1/partner/specialists"
+   ],
+   "lightDark": "both",
+   "localization": [
+    "ru",
+    "kk",
+    "en"
+   ],
+   "tests": [
+    "apps/zangar_business/test/members_capture_test.dart",
+    "apps/zangar_business/test/members_test.dart"
+   ],
+   "lastChecked": "2026-12-30",
+   "dsVersion": "1.0.0",
+   "status": "FLUTTER_IMPLEMENTED",
+   "blockers": [
+    "No owner reference or Figma frame for this screen.",
+    "Not checked against DEV.",
+    "The member contract has no name or phone: an account without a specialist card shows only role, join date and short id."
+   ]
+  },
+  {
    "id": "BZ-BE-041",
    "app": "business",
    "direction": "platform",

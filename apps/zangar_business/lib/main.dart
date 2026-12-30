@@ -63,7 +63,7 @@ Future<void> main() async {
     unawaited(push.languageChanged());
     unawaited(beautyPush?.languageChanged());
   });
-  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
+  final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), readSelfId: () => session.userId);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
   // Biometric lock (optional): while locked, the stored session is not used.

@@ -1,5 +1,11 @@
 # Next task
 
+## Business app: remove a company member (2026-12-30)
+
+Committed on a worktree branch, not pushed: company members screen (team menu) with removal for `MEMBERS_MANAGE`
+(`DELETE /api/v1/partner/members/{id}`), registry BZ-HS-069. Widget tests only; not checked on DEV. The member list
+has no names or phones in its contract.
+
 ## Beauty stream (2026-12-30)
 
 Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503

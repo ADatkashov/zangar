@@ -17,7 +17,7 @@ abstract interface class OrderCompletionApi {
 
 /// [HttpOrdersApi] plus the completion calls. The server stays the authority (403 / 409 / 404).
 class CompletableOrdersApi extends HttpOrdersApi implements OrderCompletionApi {
-  CompletableOrdersApi({required super.baseUrl, required super.send, super.timeout});
+  CompletableOrdersApi({required super.baseUrl, required super.send, super.timeout, super.readSelfId});
 
   Future<bool>? _can;
 

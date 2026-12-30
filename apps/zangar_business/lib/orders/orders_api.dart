@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 
 import '../config.dart';
+import 'members_api.dart';
 import 'models.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
@@ -106,13 +107,32 @@ abstract class OrdersApi {
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi implements OrdersApi {
+class HttpOrdersApi implements OrdersApi, MembersApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
   }
 
-  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
+  HttpOrdersApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout, this.readSelfId});
+
+  final String? Function()? readSelfId;
+
+  @override
+  String? get selfId => readSelfId?.call();
+
+  @override
+  Future<List<PartnerMember>> members() async {
+    final body = await _json(() => _req('GET', '/api/v1/partner/members'));
+    return [
+      for (final j in (body as List<dynamic>).cast<Map<String, dynamic>>())
+        (id: j['id'] as String, role: j['role'] as String, joinedAt: _wall(j['joinedAt'] as String), specialistId: j['specialistId'] as String?),
+    ];
+  }
+
+  @override
+  Future<void> removeMember(String id) async {
+    await _json(() => _req('DELETE', '/api/v1/partner/members/${Uri.encodeComponent(id)}'), ok: const {204});
+  }
 
   final String baseUrl;
   final AuthorizedSend send;
