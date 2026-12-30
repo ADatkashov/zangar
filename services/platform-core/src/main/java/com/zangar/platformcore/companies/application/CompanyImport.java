@@ -7,7 +7,9 @@ import com.zangar.platformcore.companies.infrastructure.CompanyRepository;
 import com.zangar.platformcore.web.ApiException;
 import com.zangar.platformcore.web.Checksum;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -54,31 +56,37 @@ public class CompanyImport {
         companies.lock();
         UUID id = UUID.randomUUID();
         imports.start(id, export.source(), export.count(), export.checksum(), actor);
-        int created = 0;
-        int updated = 0;
-        int unchanged = 0;
-        int erased = 0;
-        List<Row> kept = new ArrayList<>();
+        Map<Outcome, Integer> counts = new EnumMap<>(Outcome.class);
         List<Row> applied = new ArrayList<>();
         for (Row row : export.rows()) {
-            Profile current = companies.profile(export.source(), row.id()).orElse(null);
-            if (current != null && current.state() == Profile.State.ERASED) {
-                erased++;
-            } else if (current != null && current.state() == Profile.State.LIVE && current.data().equals(row.data())) {
-                unchanged++;
-                applied.add(row);
-            } else if (current != null && current.synced()) {
-                kept.add(row);
-            } else {
-                boolean isNew = current == null || current.state() == Profile.State.WITHDRAWN;
-                save(export.source(), id, row, current, isNew);
-                created += isNew ? 1 : 0;
-                updated += isNew ? 0 : 1;
+            Outcome outcome = applyRow(export.source(), id, row);
+            counts.merge(outcome, 1, Integer::sum);
+            if (outcome != Outcome.KEPT && outcome != Outcome.ERASED) {
                 applied.add(row);
             }
         }
         reconcile(export.source(), applied);
-        return new Report(id, export.count(), created, updated, unchanged, kept.size(), erased, export.checksum());
+        return new Report(id, export.count(), counts.getOrDefault(Outcome.CREATED, 0),
+                counts.getOrDefault(Outcome.UPDATED, 0), counts.getOrDefault(Outcome.UNCHANGED, 0),
+                counts.getOrDefault(Outcome.KEPT, 0), counts.getOrDefault(Outcome.ERASED, 0), export.checksum());
+    }
+
+    private enum Outcome { CREATED, UPDATED, UNCHANGED, KEPT, ERASED }
+
+    private Outcome applyRow(String source, UUID importId, Row row) {
+        Profile current = companies.profile(source, row.id()).orElse(null);
+        if (current != null && current.state() == Profile.State.ERASED) {
+            return Outcome.ERASED;
+        }
+        if (current != null && current.state() == Profile.State.LIVE && current.data().equals(row.data())) {
+            return Outcome.UNCHANGED;
+        }
+        if (current != null && current.synced()) {
+            return Outcome.KEPT;
+        }
+        boolean isNew = current == null || current.state() == Profile.State.WITHDRAWN;
+        save(source, importId, row, current, isNew);
+        return isNew ? Outcome.CREATED : Outcome.UPDATED;
     }
 
     /** Compares the platform with an export without writing. */

@@ -7,7 +7,9 @@ import com.zangar.platformcore.cities.infrastructure.CityRepository;
 import com.zangar.platformcore.web.ApiException;
 import com.zangar.platformcore.web.Checksum;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -55,25 +57,34 @@ public class CityImport {
         cities.lock();
         UUID id = UUID.randomUUID();
         imports.start(id, export.source(), export.count(), export.checksum(), actor);
-        int created = 0;
-        int updated = 0;
-        int unchanged = 0;
-        List<City> kept = new ArrayList<>();
+        Map<Outcome, Integer> counts = new EnumMap<>(Outcome.class);
+        List<City> applied = new ArrayList<>();
         for (City city : incoming) {
-            CityRecord current = cities.find(city.id()).orElse(null);
-            if (current != null && !current.withdrawn() && same(current, city)) {
-                unchanged++;
-            } else if (current != null && current.managedBy().equals(CityRecord.CONTROL)) {
-                kept.add(city);
-            } else {
-                boolean isNew = current == null || current.withdrawn();
-                save(actor, id, city, current);
-                created += isNew ? 1 : 0;
-                updated += isNew ? 0 : 1;
+            Outcome outcome = applyCity(actor, id, city);
+            counts.merge(outcome, 1, Integer::sum);
+            if (outcome != Outcome.KEPT) {
+                applied.add(city);
             }
         }
-        reconcile(incoming, kept);
-        return new Report(id, export.count(), created, updated, unchanged, kept.size(), export.checksum());
+        reconcile(applied);
+        return new Report(id, export.count(), counts.getOrDefault(Outcome.CREATED, 0),
+                counts.getOrDefault(Outcome.UPDATED, 0), counts.getOrDefault(Outcome.UNCHANGED, 0),
+                counts.getOrDefault(Outcome.KEPT, 0), export.checksum());
+    }
+
+    private enum Outcome { CREATED, UPDATED, UNCHANGED, KEPT }
+
+    private Outcome applyCity(String actor, UUID importId, City city) {
+        CityRecord current = cities.find(city.id()).orElse(null);
+        if (current != null && !current.withdrawn() && same(current, city)) {
+            return Outcome.UNCHANGED;
+        }
+        if (current != null && current.managedBy().equals(CityRecord.CONTROL)) {
+            return Outcome.KEPT;
+        }
+        boolean isNew = current == null || current.withdrawn();
+        save(actor, importId, city, current);
+        return isNew ? Outcome.CREATED : Outcome.UPDATED;
     }
 
     /** Compares the registry with an export without writing. */
@@ -132,8 +143,7 @@ public class CityImport {
     }
 
     /** What was stored must read back with the checksum of the export; otherwise the transaction is rolled back. */
-    private void reconcile(List<City> incoming, List<City> kept) {
-        List<City> applied = incoming.stream().filter(city -> !kept.contains(city)).toList();
+    private void reconcile(List<City> applied) {
         String expected = Checksum.of(applied.stream().map(City::checksumRow).toList());
         String stored = Checksum.of(applied.stream()
                 .map(city -> cities.find(city.id()).orElseThrow().city().checksumRow()).toList());
