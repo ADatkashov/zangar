@@ -271,4 +271,27 @@ void main() {
       expect(loads, 2);
     }),
   );
+
+  test(
+    'a replay that never answers still refreshes the screens',
+    () => fakeAsync((async) {
+      final made = RealtimeClient(
+        RealtimeConfig.forService('https://api.example', replayPath: '/api/v1/realtime/events', get: (_) => Completer<http.Response>().future),
+        socket: () {
+          final socket = FakeSocket();
+          sockets.add(socket);
+          return socket;
+        },
+        pollInterval: Duration.zero,
+      );
+      made.signals.listen(signals.add);
+      made.start();
+      async.flushMicrotasks();
+      sockets.single.ready();
+      async.elapse(const Duration(seconds: 29));
+      expect(signals, isEmpty);
+      async.elapse(const Duration(seconds: 2));
+      expect(signals.single.action, const RealtimeSignal.refresh().action);
+    }),
+  );
 }

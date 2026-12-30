@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The guest read limit: 180 anonymous requests per minute per IP, authenticated traffic uncounted. */
 class PublicReadRateLimitFilterTest {
     @Test void anonymousPublicReadsAreLimitedAfterTheBudget() throws Exception {
-        var filter = new PublicReadRateLimitFilter(JsonMapper.builder().build());
+        var filter = new PublicReadRateLimitFilter(JsonMapper.builder().build(), 1);
         AtomicInteger chain = new AtomicInteger();
         FilterChain pass = (req, res) -> chain.incrementAndGet();
         MockHttpServletResponse last = null;
@@ -27,7 +27,7 @@ class PublicReadRateLimitFilterTest {
     }
 
     @Test void authenticatedAndPersonalTrafficIsNotLimited() throws Exception {
-        var filter = new PublicReadRateLimitFilter(JsonMapper.builder().build());
+        var filter = new PublicReadRateLimitFilter(JsonMapper.builder().build(), 1);
         AtomicInteger chain = new AtomicInteger();
         FilterChain pass = (req, res) -> chain.incrementAndGet();
         for (int i = 0; i < PublicReadRateLimitFilter.LIMIT_PER_MINUTE + 5; i++) {
