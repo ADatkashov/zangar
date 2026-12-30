@@ -99,7 +99,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
               builder: (context, snapshot) => _results(
                 snapshot,
                 empty: s['specialistNoPartners'],
-                retry: () => setState(() => _partners = widget.api.partners()),
+                retry: () => setState(() { _partners = widget.api.partners(); }),
                 tile: (p) => ListTile(
                   leading: const Icon(Icons.storefront_outlined),
                   title: Text(p.name),

@@ -8,6 +8,7 @@ import 'package:zangar_control/settings/platform_settings_api.dart';
 import 'package:zangar_control/ui/settings/integrations_screen.dart';
 import 'package:zangar_control/ui/settings/maintenance_screen.dart';
 import 'package:zangar_control/ui/settings/notification_settings_screen.dart';
+import 'package:zangar_control/ui/settings/platform_settings_card.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'support/admin_fakes.dart' show FakeAdmin;
@@ -92,6 +93,17 @@ Future<void> _open(WidgetTester t, Widget home, {ControlAccess? access}) async {
 }
 
 void main() {
+  testWidgets('profile card: every entry opens its settings screen', (t) async {
+    final screens = {'notifications': NotificationSettingsScreen, 'integrations': IntegrationsScreen, 'maintenance': MaintenanceScreen};
+    for (final MapEntry(key: entry, value: screen) in screens.entries) {
+      await _open(t, Scaffold(body: PlatformSettingsCard(api: _Api())));
+      await t.tap(find.byKey(Key('set-open-$entry')));
+      await t.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget, reason: entry);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('notifications: server data, filters and pager go to the API; no toggles', (t) async {
     final api = _Api();
     await _open(t, NotificationSettingsScreen(api: api));

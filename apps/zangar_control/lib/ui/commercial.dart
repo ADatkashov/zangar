@@ -59,7 +59,7 @@ class _CommercialState extends State<CommercialPage> {
     onPressed: action,
     child: Text(t('Ошибка. Повторить', 'Қате. Қайталау', 'Error. Retry')),
   );
-  void refresh() => setState(() => report = widget.api.report(query()));
+  void refresh() => setState(() { report = widget.api.report(query()); });
   Future<void> save() async {
     setState(() => busy = true);
     try {
@@ -138,7 +138,7 @@ class _CommercialState extends State<CommercialPage> {
       if (ok != true) return;
       await widget.api.saveRule(payload);
       requestId = HttpDisputesApi.requestUuid();
-      if (mounted) setState(() => history = widget.api.rules());
+      if (mounted) setState(() { history = widget.api.rules(); });
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -322,7 +322,7 @@ class _CommercialState extends State<CommercialPage> {
             builder: (context, s) {
               if (s.hasError) {
                 return retry(
-                  () => setState(() => history = widget.api.rules()),
+                  () => setState(() { history = widget.api.rules(); }),
                 );
               }
               if (!s.hasData) return const LinearProgressIndicator();

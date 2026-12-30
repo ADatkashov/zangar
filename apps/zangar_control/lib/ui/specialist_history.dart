@@ -98,7 +98,7 @@ class _SpecialistHistoryState extends State<SpecialistHistory> {
     final shown = _orders;
     return silently(_fetch, (page) {
       // A filter or page chosen meanwhile wins.
-      if (mounted && identical(shown, _orders)) setState(() => _orders = SynchronousFuture(page));
+      if (mounted && identical(shown, _orders)) setState(() { _orders = SynchronousFuture(page); });
     });
   }
 
