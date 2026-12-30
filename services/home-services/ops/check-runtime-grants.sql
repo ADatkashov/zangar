@@ -220,7 +220,9 @@ BEGIN
   FOREACH target IN ARRAY ARRAY['mkt_partner_lead','mkt_competitor','mkt_market_observation','mkt_partner_stage_event','mkt_partner_contact_event']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_any_column_privilege(app,target,'UPDATE') <> (target::text NOT IN ('mkt_partner_stage_event','mkt_partner_contact_event'))
-       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+       -- Lead retention (V116) may delete a lead with its history; the history triggers refuse every other delete.
+       OR has_table_privilege(app,target,'DELETE') <> (target::text NOT IN ('mkt_competitor','mkt_market_observation'))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
       RAISE EXCEPTION 'unexpected partner CRM privileges on %',target;
     END IF;
   END LOOP;
