@@ -17,6 +17,7 @@ dependencies {
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     implementation 'tools.jackson.core:jackson-databind'
     implementation 'org.slf4j:slf4j-api'
+    api 'io.micrometer:micrometer-core'
     testImplementation 'org.springframework:spring-context'
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.assertj:assertj-core'
@@ -30,4 +31,9 @@ tasks.named('test') { useJUnitPlatform() }
 tasks.register('cityMove', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.zangar.dbrouting.rebalance.CityMoveCli'
+}
+// Operator command of the platform copy: ./gradlew globalCopy --args='verify home'
+tasks.register('globalCopy', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.zangar.dbrouting.globalcopy.GlobalCopyCli'
 }

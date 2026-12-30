@@ -40,7 +40,7 @@ class OrchestratorTest {
         var beauty = fresh("beauty", "beauty-1");
         var dry = orchestrator.dryRun(List.of(home, beauty));
         assertThat(dry).extracting(TargetReport::status).containsOnly(Status.PENDING);
-        assertThat(dry.getFirst().migrations()).hasSize(2).last().asString().startsWith("flyway_history_home:1");
+        assertThat(dry.getFirst().migrations()).hasSize(3).last().asString().startsWith("flyway_history_home:1");
         assertThat(tableExists(home, "route_fence")).isFalse();
 
         assertThat(orchestrator.migrate(List.of(home, beauty))).extracting(TargetReport::status)
@@ -85,7 +85,8 @@ class OrchestratorTest {
         var reports = broken.migrate(List.of(first, second));
         assertThat(reports).extracting(TargetReport::status).containsExactly(Status.FAILED, Status.SKIPPED);
         assertThat(reports.getFirst().migrations()).as("shared part and the domain V1 were committed")
-                .containsExactly("flyway_history_shared:2 fencing and events", "flyway_history_home:1 ok");
+                .containsExactly("flyway_history_shared:2 fencing and events",
+                        "flyway_history_shared:5 schema state", "flyway_history_home:1 ok");
         assertThat(tableExists(second, "route_fence")).isFalse();
 
         Files.writeString(dir.resolve("V2__boom.sql"), "SELECT 1;");

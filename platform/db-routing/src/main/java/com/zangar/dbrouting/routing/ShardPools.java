@@ -10,11 +10,13 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.BiConsumer;
 
 /**
  * One Hikari pool per physical shard. A failed shard is failed fast for a cool-down period and never
@@ -27,6 +29,15 @@ public final class ShardPools implements AutoCloseable {
         }
     }
 
+    /** One pool as it is now; {@code pending} counts threads waiting for a connection. */
+    public record Usage(String shard, int active, int idle, int max, int pending) { }
+
+    /** Failure reasons reported to {@link #onFailure}. */
+    public static final String UNREACHABLE = "shard_unreachable";
+    public static final String COOLING_DOWN = "shard_cooling_down";
+    public static final String EXHAUSTED = "pool_exhausted";
+
+    private volatile BiConsumer<String, String> failures = (shard, reason) -> { };
     private final SecretResolver secrets;
     private final Settings settings;
     private final Clock clock;
@@ -43,9 +54,24 @@ public final class ShardPools implements AutoCloseable {
         this.clock = clock;
     }
 
+    /** Reports refused connections as (shard code, reason). */
+    public void onFailure(BiConsumer<String, String> listener) {
+        this.failures = listener;
+    }
+
+    public List<Usage> usage() {
+        return pools.values().stream().map(pool -> {
+            var live = pool.dataSource().getHikariPoolMXBean();
+            return new Usage(pool.config().code(), live == null ? 0 : live.getActiveConnections(),
+                    live == null ? 0 : live.getIdleConnections(), pool.dataSource().getMaximumPoolSize(),
+                    live == null ? 0 : live.getThreadsAwaitingConnection());
+        }).toList();
+    }
+
     public Connection connection(PhysicalShard shard) throws SQLException {
         Instant until = downUntil.get(shard.id());
         if (until != null && clock.instant().isBefore(until)) {
+            failures.accept(shard.code(), COOLING_DOWN);
             throw new RoutingException.ShardUnavailable("shard " + shard.code() + " is cooling down", null);
         }
         HikariDataSource dataSource = pool(shard);
@@ -60,6 +86,7 @@ public final class ShardPools implements AutoCloseable {
             }
             if (exhausted(dataSource)) {
                 // Every connection is in use: this caller fails, but the shard is busy, not down.
+                failures.accept(shard.code(), EXHAUSTED);
                 throw new RoutingException.ShardUnavailable("shard " + shard.code() + " has no free connection", e);
             }
             throw unreachable(shard, e);
@@ -74,6 +101,7 @@ public final class ShardPools implements AutoCloseable {
     /** Starts the cool-down of this shard only; also used when a pooled connection turns out to be dead. */
     RoutingException.ShardUnavailable unreachable(PhysicalShard shard, SQLException cause) {
         downUntil.put(shard.id(), clock.instant().plus(settings.coolDown()));
+        failures.accept(shard.code(), UNREACHABLE);
         return new RoutingException.ShardUnavailable("shard " + shard.code() + " is unreachable", cause);
     }
 

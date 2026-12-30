@@ -11,6 +11,32 @@ Next: merge; DEV deploy and verification (coordinate with the Beauty and databas
 links; Control screens for Beauty promo, campaigns, segments, integrations; Beauty audience feed; landing pages; alerts;
 design comparison for the new screens.
 
+## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
+
+Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
+`global_entity_copy` table of platform_db (registry migration `V6`) and reconciles counts and checksums; personal data
+only with `--include-personal`. Nothing runs it, no service reads or writes the copy, no cutover, nothing on DEV or
+PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `docs/database/GLOBAL_COPY.md`.
+Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
+migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
+
+## CI/CD platform (2026-12-30, lead CI/CD session)
+
+Merged: #1039, #1055, #1071, #1083, #1086, #1087. `ci-metrics` runs; job logs are readable on runners again; DEV APKs
+carry a verified release manifest. Open items: compare metrics with the baseline after a week of runs; Dependabot PRs wait
+for the owner's `@dependabot rebase` (#1048 also needs its iOS builds, #1044 a review of the setup-python major);
+Maven Central 429 can still fail a `main` image build after six attempts, and recovery deliberately does not re-run push
+image builds (they publish): re-run the failed job by hand, or cache the dependency layer; the Control emulator is still
+smoke-tested with Impeller off (cause unknown, `docs/ci-cd/ANDROID_RELIABILITY.md`); branch protection is the owner's step.
+
+## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
+
+Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
+meters in feature-flags; 14 alert rules in `infrastructure/observability` and a feature-flags scrape job. New shared shard
+migration `V5` (`zr_schema_state()`). Nothing is scraped or deployed anywhere; what stays unmeasured:
+`docs/database/MONITORING.md`. Local runs, no failures: db-routing 51, Home 717 (1 skipped), Beauty 202, feature-flags 35, python 455
+(6 skipped), promtool rule tests, migrations validate for Home and Beauty, quality scripts. Next action: push, CI, merge.
+
 ## Database platform: moved-shard read cost and security events across shards (2026-12-30)
 
 - V105: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.

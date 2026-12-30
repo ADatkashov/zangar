@@ -12,7 +12,7 @@
 | Flyway coordination | runs | `Migrations` passed 9 times, 4 cancelled; static checks have unit tests, `validate` is exercised only in CI |
 | Secret scan, workflow policy | verified on PRs | 3 known policy findings remain listed in `workflow_policy.py` |
 | Smart CI graph and path filters | tests | `tests/test_ci_graph.py` |
-| Metrics and flaky report | not run | `ci-metrics.yml` has no run yet; only the baseline exists, so there is no "after" comparison |
+| Metrics and flaky report | runs | first runs on 2026-12-30; no week-long "after" comparison yet |
 | Release manifest | wired for app APKs | created at build, verified before the emulator installs |
 | PR report | tool only | run by hand |
 | Branch protection | not active | owner imports the ruleset |

@@ -66,6 +66,7 @@ class ShardedApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ReadCopySync sync;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
     @Autowired RealtimeSessions sessions;
     @Autowired RealtimeDispatcher dispatcher;
     @Autowired AccountDeletionService accounts;
@@ -120,6 +121,9 @@ class ShardedApiTest {
         first.execute("SELECT home_replica_register('home-2')");
         publish();
         drain();
+        // The queue of a peer is a metric, measured by the replication round itself.
+        ReflectionTestUtils.invokeMethod(sync, "sweep");
+        assertThat(meters.get("zangar.routing.replica.queue").tag("peer", "home-2").gauge().value()).isZero();
 
         String cursor = json(ok(get("/api/v1/realtime/events").with(client(consumer)))).get("cursor").asString();
         assertThat(cursor).contains("_");

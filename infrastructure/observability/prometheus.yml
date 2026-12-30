@@ -24,6 +24,13 @@ scrape_configs:
       credentials_file: /run/credentials/beauty
     file_sd_configs:
       - files: [targets/beauty-*.json]
+  - job_name: feature-flags
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/flags
+    file_sd_configs:
+      - files: [targets/flags-*.json]
   - job_name: identity
     file_sd_configs:
       - files: [targets/identity-*.json]

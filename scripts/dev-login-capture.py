@@ -593,7 +593,7 @@ def _pro_scroll_profile_top(package):
 def capture_pro_screens(package, output):
     """Pro sweep: the four landing tabs plus order details and reviews, in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
-    schedule_labels = {"Расписание", "Schedule", "Кесте"}
+    schedule_labels = PRO_SCHEDULE_TAB
     profile_labels = {"Профиль", "Profile"}
 
     def screen(name, dark=False):
@@ -613,14 +613,7 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             schedule_labels,
-            lambda tree: any(
-                _any_text_startswith(tree, prefix) is not None
-                # The schedule title follows the day/week/month mode (the old "jobs on the selected day" label is gone).
-                for prefix in (
-                    "Расписание на", "Календарь заказов", "Күннің кестесі", "Аптаның кестесі",
-                    "Тапсырыстар күнтізбесі", "Day schedule", "Week schedule", "Orders calendar",
-                )
-            ),
+            lambda tree: labelled(tree, PRO_SCHEDULE_READY) is not None,
             "Pro schedule",
         )
         time.sleep(3)
@@ -850,7 +843,15 @@ BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсы�
 BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 # The order card is titled with its number; in execution or cancelled it is the subtitle under another title.
 BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
-BUSINESS_HOME_TAB = {"Home", "Главная", "Басты бет"}
+# Labels below are checked against the apps' localization by test_dev_login_capture.py.
+BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
+BUSINESS_TODAY_LOADED = {"Details", "Подробнее", "Толығырақ"}  # the home section link, drawn once the data is in
+BUSINESS_TODAY_ENTRY = {"Analytics", "Аналитика", "Талдау"}  # the home quick action that opens the Today summary
+BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
+BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
+PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
+PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
+BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
 # todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
 BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
@@ -899,8 +900,9 @@ def _optional_step(package, step):
         yield
     except RuntimeError as error:
         print(f"Business {step} step skipped: {error}", flush=True)
+        label_dump(package)
         for _ in range(3):
-            if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+            if labelled(nodes(package), PROFILE_TAB) is not None:
                 break
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(2)
@@ -945,15 +947,10 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
-    # Today summary (ref 14): the overview tile pushes TodayScreen; best effort like the team steps.
-    try:
-        _tap_tab(
-            package,
-            BUSINESS_HOME_TAB,
-            lambda tree: labelled(tree, BUSINESS_TODAY_TITLES) is not None,
-            "Business today summary tile",
-        )
-        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_TITLES), "Business today tile", 45))
+    # Today summary (ref 14): the overview quick action pushes TodayScreen; best effort like the team steps.
+    with _optional_step(package, "today-summary"):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LOADED) is not None, "Business today summary")
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_TODAY_ENTRY), "Business today summary button"))
         time.sleep(2)
         wait_for(
             package,
@@ -964,8 +961,6 @@ def _business_flow(package, output):
         time.sleep(2)
         capture_png(screen("today-summary"))
         back()
-    except RuntimeError as error:
-        print(f"Business today-summary step skipped: {error}", flush=True)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
@@ -1042,7 +1037,7 @@ def _business_flow(package, output):
         # Activity calendar of the same specialist (month grid from the partner bookings list).
         # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
         # timed out on the schedule button below the activity button).
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Activity calendar", "Календарь активности", "Белсенділік күнтізбесі"}), "Business activity calendar button", attempts=8))
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_ACTIVITY_CALENDAR), "Business activity calendar button", attempts=8))
         time.sleep(2)
         wait_for(
             package,
@@ -1061,7 +1056,7 @@ def _business_flow(package, output):
         time.sleep(2)
         wait_for(
             package,
-            lambda tree: labelled(tree, {"Mon", "Пн", "Дс"}) is not None,
+            lambda tree: labelled(tree, BUSINESS_MONDAY) is not None,
             "Business specialist schedule screen",
             60,
         )
@@ -1080,7 +1075,8 @@ def _business_flow(package, output):
         if employee_opened:
             back()
     for _ in range(3):  # a skipped team step can leave a nested screen open
-        if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+        # Not the Orders label: the specialist profile has its own "Orders" chip.
+        if labelled(nodes(package), PROFILE_TAB) is not None:
             break
         back()
     _tap_tab(
@@ -1093,9 +1089,10 @@ def _business_flow(package, output):
     # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
     with _optional_step(package, "company edit"):
         for part in ("button", "menu item"):
-            tap(wait_for(package, lambda tree: labelled(tree, {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}), "Business company edit " + part, 60))
+            tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit " + part, 60))
             time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, {"Save", "Сохранить", "Сақтау"}) is not None, "Business company edit form", 60)
+        # Save sits below the fold: the form is its title plus an input.
+        wait_for(package, lambda tree: editable(tree) is not None and labelled(tree, BUSINESS_COMPANY_EDIT) is not None, "Business company edit form", 60)
         time.sleep(2)
         capture_png(screen("company-edit"))
         back()
@@ -1125,7 +1122,10 @@ def _business_flow(package, output):
         tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
         time.sleep(5)
         capture_png(screen("service-details"))  # gallery row, price and duration
-        back()
+        for _ in range(3):  # Services is a pushed screen: leave it too, the tab bar is under it
+            if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+                break
+            back()
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(5)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders dark")

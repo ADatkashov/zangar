@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Connection;
 import com.zangar.dbrouting.domain.DomainRouting;
 import com.zangar.dbrouting.domain.ShardInfrastructure;
+import com.zangar.dbrouting.metrics.RoutingMetrics;
 import com.zangar.dbrouting.routing.ShardPools;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -56,6 +57,16 @@ class RoutingConfiguration {
     @Profile("!migrate")
     DataSource dataSource(DomainRouting routing) {
         return routing.dataSource();
+    }
+
+    /** Bound to the meter registry by Spring Boot (docs/database/MONITORING.md). */
+    @Bean
+    @Profile("!migrate")
+    RoutingMetrics routingMetrics(DomainRouting routing, Clock clock,
+                                  @Value("${zangar.routing.metrics-interval:PT60S}") Duration interval) {
+        RoutingMetrics metrics = new RoutingMetrics(routing, clock);
+        metrics.start(interval);
+        return metrics;
     }
 
     /**
