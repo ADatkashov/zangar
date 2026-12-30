@@ -56,6 +56,7 @@ class PushDeliveryTest extends IntegrationBase {
         return UUID.fromString(JSON.readTree(r.getResponse().getContentAsString()).get("id").asString());
     }
     @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
+    @Autowired com.zangar.homeservices.operators.application.OperatorDirectory operators;
 
     // The visit date and public order number can both legitimately contain the apartment digits.
     private record PublicFields(String orderNumber, int day) {
@@ -105,7 +106,7 @@ class PushDeliveryTest extends IntegrationBase {
             org.junit.jupiter.api.Assertions.assertEquals(booking.toString(),data.get("bookingId"));
             org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("domain","app","eventId","bookingId","action"),data.keySet());
             return outcomes.remove();
-        }, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        }, new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), operators);
 
         for (String expected : List.of("queued", "accepted")) {
             db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d").param("d",device).update();
@@ -156,7 +157,7 @@ class PushDeliveryTest extends IntegrationBase {
         db.sql("INSERT INTO notification_preference(subject,app,push_enabled,orders_enabled) VALUES(:s,'business',true,false)")
                 .param("s",business).update();
         book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
-        var worker = new PushWorker(new NotificationOutboxRepository(db), never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        var worker = new PushWorker(new NotificationOutboxRepository(db), never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), operators);
         db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE device_id=:d").param("d",device).update();
         drain(worker, device, "create");
         org.junit.jupiter.api.Assertions.assertEquals("suppressed",outboxStatus(device,"create"));
@@ -170,7 +171,7 @@ class PushDeliveryTest extends IntegrationBase {
         UUID device = device(business, "business", "ru");
         UUID booking = book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
         db.sql("UPDATE booking_request SET status='confirmed' WHERE id=:b").param("b",booking).update();
-        var worker = new PushWorker(new NotificationOutboxRepository(db), never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        var worker = new PushWorker(new NotificationOutboxRepository(db), never(device), new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), operators);
         worker.reminders();
         org.junit.jupiter.api.Assertions.assertNull(outboxStatus(device,"assign_due"),"no reminder before 30 minutes");
         db.sql("""
@@ -214,7 +215,7 @@ class PushDeliveryTest extends IntegrationBase {
                 .param("b",booking).query(Long.class).single());
         var sent = new java.util.ArrayList<PushContent>();
         var worker = new PushWorker(new NotificationOutboxRepository(db), (token, content, data) -> { sent.add(content); return PushProvider.Result.SENT; },
-                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), operators);
         db.sql("UPDATE notification_outbox SET due_at='-infinity' WHERE action='unassign' AND booking_id=:b").param("b",booking).update();
         drain(worker, devA, "unassign");
         org.junit.jupiter.api.Assertions.assertEquals("accepted",outboxStatus(devA,"unassign"));
@@ -231,5 +232,33 @@ class PushDeliveryTest extends IntegrationBase {
         book("c-" + UUID.randomUUID().toString().substring(0, 12), service, 4);
         org.junit.jupiter.api.Assertions.assertEquals(0L,db.sql("SELECT count(*) FROM notification_outbox WHERE device_id=:d")
                 .param("d",strangerDevice).query(Long.class).single());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void controlPushReachesOnlyAnActiveOperator() {
+        String active = "op-on-" + UUID.randomUUID().toString().substring(0, 8);
+        String deactivated = "op-off-" + UUID.randomUUID().toString().substring(0, 8);
+        String never = "op-none-" + UUID.randomUUID().toString().substring(0, 8);
+        for (var row : java.util.Map.of(active, true, deactivated, false).entrySet())
+            db.sql("""
+                INSERT INTO control_operator(subject,display_name,role,active,invited_by,deactivated_at)
+                VALUES (:s,'Op','support',:a,'ctl',CASE WHEN :a THEN NULL ELSE now() END)
+                """).param("s", row.getKey()).param("a", row.getValue()).update();
+        var sent = new java.util.ArrayList<String>();
+        var worker = new PushWorker(new NotificationOutboxRepository(db),
+                (token, content, data) -> { sent.add(token); return PushProvider.Result.SENT; },
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), operators);
+        for (String subject : List.of(active, deactivated, never)) {
+            UUID device = device(subject, "control", "ru");
+            db.sql("""
+                INSERT INTO notification_outbox(event_key,action,device_id,subject,app,due_at)
+                VALUES (:k,'application_submitted',:d,:s,'control','-infinity')
+                """).param("k", "test:" + device).param("d", device).param("s", subject).update();
+            drain(worker, device, "application_submitted");
+            org.junit.jupiter.api.Assertions.assertEquals(subject.equals(active) ? "accepted" : "suppressed",
+                    outboxStatus(device, "application_submitted"), subject);
+            org.junit.jupiter.api.Assertions.assertEquals(subject.equals(active), sent.contains(device.toString().repeat(4)), subject);
+        }
     }
 }
