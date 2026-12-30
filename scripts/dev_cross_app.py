@@ -57,8 +57,8 @@ def business_dispatch(ui, package, number, shot):
         time.sleep(6)
         ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
         # The matched title is the classification: a second dump may come back empty and lose it.
-        return ui["wait_for"](package, lambda tree: ui["labelled"](tree, ui["BUSINESS_ORDER_DETAILS"] | NEW_ORDER),
-                              "Business order details", 60)
+        titles = {title + number for title in ui["BUSINESS_ORDER_TITLES"]} | NEW_ORDER
+        return ui["wait_for"](package, lambda tree: ui["labelled"](tree, titles), "Business order details", 60)
 
     title = open_order()
     shot("1-order")

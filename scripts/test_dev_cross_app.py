@@ -47,7 +47,7 @@ class Device:
             "_tap_tab": lambda *args: None,
             "_bounds_point": lambda bounds, fx, fy: (0, int(bounds.split("[")[1].split(",")[1].split("]")[0])),
             "BUSINESS_ORDERS_TAB": {"Orders"},
-            "BUSINESS_ORDER_DETAILS": {"Request"},
+            "BUSINESS_ORDER_TITLES": ("Order №",),
         }
 
 
@@ -66,7 +66,7 @@ class CrossAppChainTest(unittest.TestCase):
     def test_business_confirms_and_assigns_the_order(self):
         device = Device(
             [node("№ Z-100123")],
-            [node("Request"), node("Confirm", 900)],
+            [node("Order №Z-100123"), node("Confirm", 900)],
             [node("Accept order", 900)],
             [node("Assign executor", 900)],
             [node("Ерлан Омаров", 300)],
@@ -82,7 +82,7 @@ class CrossAppChainTest(unittest.TestCase):
             [node("№ Z-100123")],
             [node("New order"), node("Accept order", 900)],
             [node("№ Z-100123")],
-            [node("Request"), node("Assign specialist", 900)],
+            [node("Order №Z-100123"), node("Assign specialist", 900)],
             [node("Ерлан Омаров", 300)],
             [node("Assign specialist", 10), node("Assign specialist", 900)],
             [node("Replace specialist", 900)],
@@ -92,7 +92,7 @@ class CrossAppChainTest(unittest.TestCase):
         self.assertEqual(device.shots, ["1-order", "2-accepted", "3-picker", "4-assigned"])
 
     def test_an_assigned_order_is_not_assigned_again(self):
-        device = Device([node("№ Z-100123")], [node("Request"), node("Replace specialist", 900)])
+        device = Device([node("№ Z-100123")], [node("Order №Z-100123"), node("Replace specialist", 900)])
         chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
         self.assertEqual(device.taps, ["№ Z-100123"])
 

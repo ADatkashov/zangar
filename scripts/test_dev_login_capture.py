@@ -107,8 +107,8 @@ class DeviceCaptureTest(unittest.TestCase):
             capture_script["BUSINESS_TODAY_ORDERS"],
             {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"},
         )
-        # orderDetails titles actually shipped by the app (RU run 49128032094 timed out on guesses).
-        self.assertEqual(capture_script["BUSINESS_ORDER_DETAILS"], {"Request", "Заявка", "Өтінім"})
+        # The order card titles shipped by the app, followed by the order number.
+        self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("Order №", "Заказ №", "Тапсырыс №"))
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
 
     def test_missing_secret_stops_before_running_adb(self):

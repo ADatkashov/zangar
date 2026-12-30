@@ -848,7 +848,8 @@ BUSINESS_SEARCH_HINTS = {
 BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет", "Әзірге өтінім жоқ"}
 BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсырыс тарихы"}
 BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
-BUSINESS_ORDER_DETAILS = {"Request", "Заявка", "Өтінім"}
+# The order card is titled with its number; in execution or cancelled it is the subtitle under another title.
+BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
 BUSINESS_HOME_TAB = {"Home", "Главная", "Басты бет"}
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
 # todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
@@ -933,8 +934,7 @@ def _business_flow(package, output):
         time.sleep(2)
         wait_for(
             package,
-            # orderDetails title per locale (was "Заказ"/"Тапсырыс" guesses; RU run 49128032094 timed out on them).
-            lambda tree: labelled(tree, BUSINESS_ORDER_DETAILS),
+            lambda tree: first_found(*(containing(tree, title) for title in BUSINESS_ORDER_TITLES)),
             "Business order details",
             60,
         )
