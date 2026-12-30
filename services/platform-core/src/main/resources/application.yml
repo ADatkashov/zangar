@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: ${SERVICE_NAME:platform-core-service}
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      # This service owns only the core schema of platform_db (ADR-025).
+      schema: core
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+  flyway:
+    # Runtime never migrates and never holds migration credentials. See application-migrate.yml.
+    enabled: false
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+logging:
+  structured:
+    format:
+      console: ecs
+zangar:
+  core:
+    # "client=domain,..." of the confidential Identity clients of the domain services. Empty: nobody is accepted.
+    clients: ${ZANGAR_CORE_CLIENTS:}
+    service-audience: ${ZANGAR_CORE_SERVICE_AUDIENCE:zangar-platform-core}
+    reference:
+      enabled: ${ZANGAR_CORE_REFERENCE_ENABLED:false}
+  security:
+    issuer: ${OIDC_ISSUER}
+    audience: ${OIDC_AUDIENCE:zangar-api}
+    jwk-set-uri: ${OIDC_JWK_SET_URI}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db

@@ -1,0 +1,9 @@
+*
+!platform/global-data/settings.gradle
+!platform/global-data/build.gradle
+!platform/global-data/src
+!services/platform-core/gradlew
+!services/platform-core/settings.gradle
+!services/platform-core/build.gradle
+!services/platform-core/gradle
+!services/platform-core/src
