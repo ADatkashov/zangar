@@ -884,12 +884,7 @@ moderation, account restrictions, privacy requests.
 ## Security & Trust, batch 3 (2026-12-30)
 
 #1050 is merged (b35bd98c; not deployed). This batch adds the Business "Company members" screen with removal and the
-Control history of configuration changes (`GET /api/v1/control/configuration-log`). Fake APIs and local tests only.
+Control history of other actions (`GET /api/v1/control/configuration-log`). Fake APIs and local tests only; registry
+BZ-HS-069; the member list has no names or phones in its contract.
 Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
 active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
-
-## Business app: remove a company member (2026-12-30)
-
-Committed on a worktree branch, not pushed: company members screen (team menu) with removal for `MEMBERS_MANAGE`
-(`DELETE /api/v1/partner/members/{id}`), registry BZ-HS-069. Widget tests only; not checked on DEV. The member list
-has no names or phones in its contract.
