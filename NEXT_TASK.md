@@ -1,17 +1,15 @@
 # Next task
 
-## Marketing wave 5 (2026-12-30)
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
-Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
 
-Owner decisions of 2026-12-30 implemented and tested locally: business-funded promo codes in Home Services (V106) and Beauty
-(V25, ADR-025), separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118),
-deep link server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026). Status per area:
-`docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
-
-Next: merge; DEV deploy and verification (coordinate with the Beauty and database sessions; no Beauty PROD); app side of deep
-links; Control screens for Beauty promo, campaigns, segments, integrations; Beauty audience feed; landing pages; alerts;
-design comparison for the new screens.
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
 
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
@@ -1084,3 +1082,16 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## Marketing wave 5 (2026-12-30)
+
+Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+
+Owner decisions of 2026-12-30 implemented and tested locally: business-funded promo codes in Home Services (V106) and Beauty
+(V25, ADR-025), separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118),
+deep link server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026). Status per area:
+`docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
+
+Next: merge; DEV deploy and verification (coordinate with the Beauty and database sessions; no Beauty PROD); app side of deep
+links; Control screens for Beauty promo, campaigns, segments, integrations; Beauty audience feed; landing pages; alerts;
+design comparison for the new screens.
