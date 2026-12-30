@@ -1731,6 +1731,21 @@ def restart(package):
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
 
 
+def open_faucet_from_catalog(package, swipes=12):
+    """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
+    wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
+    time.sleep(5)
+    for _ in range(swipes):
+        card = containing(nodes(package), "Установка смесителя")
+        if card is not None:
+            tap(card)
+            return
+        adb("shell", "input", "swipe", "540", "1700", "540", "900", "400")
+        time.sleep(2)
+    raise RuntimeError("Timed out waiting for faucet service card")
+
+
 def capture_client_checkout(package, output):
     """Real checkout E2E on DEV: service -> time -> description -> urgent -> address -> confirm -> order placed -> track -> Home ->
     restart -> the order is listed once. The address is typed by hand so the run does not depend on the public geocoder."""
@@ -1748,7 +1763,7 @@ def _checkout_flow(package, output):
     # 49114642310 timed out here on Profile). Go Home explicitly first.
     tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads its featured cards from the API
-    tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120))
+    open_faucet_from_catalog(package)
     wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
     tap(labelled(nodes(package), {"Заказать услугу"}))
     on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
