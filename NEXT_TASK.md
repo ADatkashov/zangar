@@ -4,8 +4,20 @@
 
 Control pushes now go only to active operators with `ORDERS_READ`; access grants and catalog changes are recorded in
 `control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
-failed permission load. Local: Control 549 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
-defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Next action: gate menu sections by permission.
+failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
+defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
+Next action: the open defects listed in the agent state file.
+
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
 
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
