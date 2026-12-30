@@ -47,13 +47,13 @@ public class AiAssistantRepository {
         return jdbc.sql("SELECT count(*) FROM mkt_ai_run WHERE created_at >= :f AND mock").param("f", from).query(Long.class).single();
     }
 
-    public void insertRun(UUID id, String promptId, int promptVersion, String provider, String model, boolean mock, String status,
+    public void insertRun(UUID id, String purpose, String promptId, int promptVersion, String provider, String model, boolean mock, String status,
                           String failure, boolean injection, String brief, UUID campaignId, String actor) {
         jdbc.sql("""
                 INSERT INTO mkt_ai_run (id, purpose, prompt_id, prompt_version, provider, model, mock, status, failure_code, injection_flag,
                     brief_redacted, campaign_id, requested_by)
-                VALUES (:id, 'marketing_plan', :pi, :pv, :pr, :m, :mock, :s, :f, :inj, :b, :c, :a)
-                """).param("id", id).param("pi", promptId).param("pv", promptVersion).param("pr", provider).param("m", model)
+                VALUES (:id, :pu, :pi, :pv, :pr, :m, :mock, :s, :f, :inj, :b, :c, :a)
+                """).param("id", id).param("pu", purpose).param("pi", promptId).param("pv", promptVersion).param("pr", provider).param("m", model)
                 .param("mock", mock).param("s", status).param("f", failure).param("inj", injection)
                 .param("b", brief.length() > 2000 ? brief.substring(0, 2000) : brief).param("c", campaignId).param("a", actor).update();
     }

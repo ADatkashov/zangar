@@ -152,6 +152,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/ai/approvals
                     GET /marketing/ai/approvals/{id}
                     GET /marketing/ai/settings
+                    GET /marketing/ai/agents
+                    GET /marketing/ai/agent-tasks/{id}
                     GET /marketing/ai/usage
                     GET /marketing/attribution/summary
                     GET /marketing/campaigns
@@ -198,6 +200,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/ai/approvals
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan
+                    POST /marketing/ai/agents/{agent}/tasks
                     POST /marketing/campaigns
                     PUT /marketing/campaigns/{id}
                     POST /marketing/campaigns/{id}/submit
@@ -424,6 +427,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/ai/approvals/{id}/decision", "{\"decision\":\"approve\"}");
         b.put("PUT /marketing/ai/settings", "{\"autonomyLevel\":0,\"emergencyStop\":false,\"externalOpsEnabled\":false,\"autopilotEnabled\":false,\"monthlyLimitMicroUsd\":0,\"maxDailySpendTenge\":0,\"maxTotalSpendTenge\":0}");
         b.put("POST /marketing/ai/plan", "{\"brief\":\"matrix\"}");
+        b.put("POST /marketing/ai/agents/{agent}/tasks", "{\"action\":\"research_brief\",\"brief\":\"matrix\"}");
         b.put("POST /marketing/campaigns", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("PUT /marketing/campaigns/{id}", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("POST /marketing/campaigns/{id}/approve", "{}");

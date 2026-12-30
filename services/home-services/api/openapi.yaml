@@ -4056,6 +4056,33 @@ paths:
         '409': {description: ai_not_permitted (autonomy level or emergency stop)}
         '429': {description: ai_budget_exhausted}
         '503': {description: ai_unavailable}
+  /api/v1/control/marketing/ai/agents:
+    get:
+      operationId: controlMarketingAiAgents
+      summary: Fixed marketing agent registry with allowed actions, maximum autonomy and approval needs (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAiAgent'}}}}}
+  /api/v1/control/marketing/ai/agents/{agent}/tasks:
+    post:
+      operationId: controlMarketingAiSubmitAgentTask
+      summary: Ask an agent for a text draft; nothing is applied, published, sent or spent; mock provider only (role control AND audience zangar-control-api; permission MARKETING_WRITE; flag marketing.ai)
+      parameters: [{name: agent, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTaskInput'}}}}
+      responses:
+        '201': {description: Task with its draft (status FAILED when the provider was unavailable), content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '403': {description: agent_action_forbidden}
+        '404': {description: feature_disabled or agent_not_found}
+        '409': {description: emergency_stop, level_0_read_only or level_below_draft}
+        '422': {description: agent_action_not_allowed}
+        '429': {description: ai_budget_exhausted}
+  /api/v1/control/marketing/ai/agent-tasks/{id}:
+    get:
+      operationId: controlMarketingAiAgentTask
+      summary: Read an agent task; the DEV adapter keeps results only in the memory of one instance (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '404': {description: agent_task_not_found}
   /api/v1/control/marketing/ai/approvals:
     get:
       operationId: controlMarketingAiApprovals
@@ -8278,6 +8305,42 @@ components:
         assumptions: {type: array, items: {type: string}}
         risks: {type: array, items: {type: string}}
         campaign: {$ref: '#/components/schemas/MarketingCampaign'}
+    MarketingAiAgent:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        role: {type: string}
+        maxAutonomy: {type: integer, minimum: 1, maximum: 2}
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              code: {type: string}
+              kind: {type: string, enum: [ADVICE, DRAFT]}
+              requiresApproval: {type: boolean, description: a human must approve the output before it is used}
+    MarketingAiAgentTaskInput:
+      type: object
+      required: [action, brief]
+      properties:
+        action: {type: string, maxLength: 40}
+        brief: {type: string, maxLength: 2000}
+    MarketingAiAgentTask:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        agent: {type: string}
+        action: {type: string}
+        status: {type: string, enum: [PENDING, SUCCEEDED, FAILED]}
+        output: {type: string, nullable: true, description: text only}
+        mock: {type: boolean, description: true when the text came from the offline mock provider, not a real model}
+        draft: {type: boolean, description: always true}
+        requiresHumanApproval: {type: boolean}
+        injectionSuspected: {type: boolean}
+        failureCode: {type: string, nullable: true}
+        requestedBy: {type: string}
+        createdAt: {type: string, format: date-time}
     MarketingAiApproval:
       type: object
       properties:
