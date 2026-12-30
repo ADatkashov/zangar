@@ -20,6 +20,10 @@ on:
         description: "Neon project id of zangar-platform-dev; empty = found by name"
         type: string
         required: false
+      neon_branch_id:
+        description: "Rehearsal: id (br-...) of a Neon branch to migrate instead of the DEV database; empty = DEV. Requires mode=migrate."
+        type: string
+        required: false
 permissions:
   contents: read
   packages: read
@@ -40,6 +44,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       DIGEST: ${{ inputs.digest }}
       DB_MODE: ${{ inputs.mode }}
+      NEON_BRANCH_ID: ${{ inputs.neon_branch_id }}
       APP_ROLE: flags_app
       DB_NAME: platform_db
       OPS_DIR: services/feature-flags/src/main/resources/ops
@@ -69,8 +74,15 @@ jobs:
           set -euo pipefail
           project=$(infrastructure/scripts/beauty-neon-project.sh)
           echo "Neon project: $project"
+          # A rehearsal branch never gets credentials delivered anywhere: only the migrate path, which keeps them as copied.
+          branch=()
+          if [ -n "$NEON_BRANCH_ID" ]; then
+            [[ "$NEON_BRANCH_ID" =~ ^br-[a-z0-9-]{3,60}$ ]] || { echo "::error::neon_branch_id must be br-..."; exit 1; }
+            [ "$DB_MODE" = migrate ] || { echo "::error::a rehearsal branch allows mode=migrate only"; exit 1; }
+            branch=(--data-urlencode "branch_id=$NEON_BRANCH_ID")
+          fi
           uri=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" -G "https://console.neon.tech/api/v2/projects/$project/connection_uri" \
-            --data-urlencode database_name="$DB_NAME" --data-urlencode role_name=platform_migrator --data-urlencode pooled=false | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
+            --data-urlencode database_name="$DB_NAME" --data-urlencode role_name=platform_migrator --data-urlencode pooled=false "${branch[@]}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["uri"])')
           echo "::add-mask::$uri"
           read -r host port user pw < <(python3 -c 'import sys;from urllib.parse import urlsplit,unquote;u=urlsplit(sys.argv[1]);print(u.hostname,u.port or 5432,unquote(u.username),unquote(u.password))' "$uri")
           echo "::add-mask::$pw"; echo "::add-mask::$host"
@@ -126,4 +138,4 @@ jobs:
         run: infrastructure/scripts/beauty-db-provision.sh lockdown
       - name: Record
         if: always()
-        run: echo "mode=${DB_MODE} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "mode=${DB_MODE} branch=${NEON_BRANCH_ID:-dev} digest=${DIGEST} status=${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
