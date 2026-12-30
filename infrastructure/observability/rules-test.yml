@@ -1,4 +1,4 @@
-rule_files: [alerts.yml]
+rule_files: [alerts.yml, slo.yml]
 evaluation_interval: 30s
 tests:
   - interval: 30s
@@ -254,3 +254,40 @@ tests:
             exp_annotations:
               summary: CityMoveMetricsBlind on feature-flags
               runbook: docs/engineering/observability/RUNBOOKS.md#citymovemetricsblind
+  # 2% of requests fail for an hour and more: 20 times the budget rate.
+  - interval: 30s
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="beauty",uri="/api/v1/public/x",status="200"}'
+        values: '0+98x180'
+      - series: 'http_server_requests_seconds_count{job="beauty",uri="/api/v1/public/x",status="500"}'
+        values: '0+2x180'
+      - series: 'http_server_requests_seconds_count{job="home-services",uri="/api/v1/services",status="200"}'
+        values: '0+100x180'
+      - series: 'http_server_requests_seconds_count{job="home-services",uri="/actuator/health/readiness",status="503"}'
+        values: '0+100x180'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: ErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels: {job: beauty, severity: critical}
+            exp_annotations:
+              summary: ErrorBudgetFastBurn on beauty
+              runbook: docs/engineering/observability/RUNBOOKS.md#errorbudgetfastburn
+    promql_expr_test:
+      - expr: job:slo_errors:ratio_rate1h{job="home-services"}
+        eval_time: 90m
+        exp_samples:
+          - labels: 'job:slo_errors:ratio_rate1h{job="home-services"}'
+            value: 0
+  - interval: 30s
+    input_series:
+      - series: 'probe_success{job="synthetic",instance="https://example.invalid/health"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SyntheticProbeFailed
+        exp_alerts:
+          - exp_labels: {job: synthetic, instance: 'https://example.invalid/health', severity: critical}
+            exp_annotations:
+              summary: SyntheticProbeFailed on https://example.invalid/health
+              runbook: docs/engineering/observability/RUNBOOKS.md#syntheticprobefailed

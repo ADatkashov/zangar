@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 files = sorted(Path("dashboards").glob("*.json"))
-assert len(files) == 16
+assert len(files) == 17
 rules = []
 uids = set()
 for path in files:

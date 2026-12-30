@@ -1,0 +1,81 @@
+# ZANGAR-SRE: состояние
+
+Идентификатор: **ZANGAR-SRE** (постоянный, задан владельцем 2026-12-30). Область: Observability, Performance & Reliability
+четырёх приложений, backend, баз данных и платформенных сервисов. Ветка: `claude/loving-ride-4k35pa`.
+
+Ограничения: без платных ресурсов до согласования бюджета; без нагрузки и изменений в Production без разрешения; в логах,
+метриках и трассах нет PII, токенов и паролей; одна система мониторинга (`infrastructure/observability`,
+`packages/zangar_observability`, `docs/engineering/observability`), параллельных не заводим.
+
+## Матрица готовности
+
+Статусы: CODE (код есть), TESTED (проверено локально или в CI), DEV (проверено на DEV), PROD. Ничего из списка пока не
+проверено на DEV или PROD.
+
+| # | Направление | Статус | Что есть и чего нет |
+|---|---|---|---|
+| 1 | Структурированные логи | TESTED | ECS JSON, correlation id UUIDv4 в MDC. Централизованного сбора логов backend с Render нет |
+| 2 | OpenTelemetry, tracing | CODE | Конфиг Java agent, Collector с очисткой атрибутов, Tempo. Агент не подключён ни к одному сервису |
+| 3 | Prometheus метрики | TESTED | Четыре backend и свои метрики. Scrape `platform-core` добавлен |
+| 4 | Grafana | TESTED | 17 панелей, `verify.sh` |
+| 5–6 | Мобильный мониторинг, crash, ANR | CODE | Crashlytics и Performance в `zangar_observability`, сбор выключен до privacy review. Данных нет |
+| 7 | Spring, Keycloak, PostgreSQL, WebSocket | CODE | Правила сервисов и Identity теперь загружаются стеком. `postgres_exporter` не развёрнут |
+| 8 | Latency, throughput, errors | TESTED | Гистограммы у четырёх сервисов |
+| 9 | SLI, SLO, error budget | TESTED | `slo.yml`, burn-rate алерты, `zangar-17`. SLA не объявлен (решение владельца) |
+| 10 | Health, readiness, liveness | TESTED | Liveness без БД. Render использует readiness: см. решения владельца |
+| 11 | Timeout, retry, breaker, bulkhead | TESTED | Исправления 2026-12-30 (ниже). Сетевые вызовы внутри транзакций остаются |
+| 12 | Пулы соединений | CODE | Алерты `PoolPressure`, `ShardPoolExhausted`. Нет `lock_timeout`; у platform-core и feature-flags нет `statement_timeout` |
+| 13 | Synthetic и load | TESTED | Blackbox-пробы (целей по умолчанию нет), lab в `scripts/reliability`, `infrastructure/database-load` |
+| 14 | Capacity, performance budgets | CODE | API-бюджет в `quality-nightly`. Мобильных бюджетов и модели мощности нет |
+| 15 | Alerting без дублей | TESTED | `inhibit_rules`, группировка. Внешний получатель не подключён |
+| 16 | Incident management, runbooks | CODE | `INCIDENT_MANAGEMENT.md`, runbooks. Учений не было |
+| 17 | DR и восстановление | TESTED (синтетика) | `database-dr.yml`, `identity-dr.yml`. Копий вне провайдера нет |
+| 18 | Reliability dashboard в Control | CODE | Экран мониторинга есть; SLO и error budget в нём ещё нет |
+
+## Показатели надёжности
+
+Измерений с DEV и PROD нет: стек не развёрнут. Локальные нагрузочные результаты:
+`docs/engineering/observability/LOAD_TEST_RESULTS.md`. Цели: `docs/engineering/observability/SLO.md`.
+
+## Исправлено 2026-12-30 (аудит, P1)
+
+- Приложения client, business, pro: ошибка keystore или keychain при старте оставляла вечный splash.
+- Realtime (все приложения): зависший replay после переподключения оставлял экраны устаревшими (в Pro и Control без
+  таймаута).
+- Push: запрос без таймаута блокировал регистрацию устройства до перезапуска.
+- Home: гостевой лимит 180/мин считался по адресу прокси, то есть общий на всех; теперь по `X-Forwarded-For` с
+  `ZANGAR_RATE_LIMIT_PROXY_HOPS` (по умолчанию 1). Число прокси перед Render на DEV не проверено.
+- Home: все фоновые задачи шли в одном потоке; медленная отправка push задерживала sweep дедлайнов и проверку токенов
+  WebSocket. Теперь пул 3 (Beauty 2).
+- Identity SMS: прерванная half-open проба навсегда оставляла circuit breaker открытым.
+- Home: при медленном feature-flags все запросы после TTL ждали до 3 с; теперь ждёт один.
+- Два лога печатали текст исключения (мог содержать значения SQL).
+
+## Проверки 2026-12-30 (локально)
+
+Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realtime`, `zangar_push`, `flutter analyze` и
+`flutter test` приложений, `python -m unittest discover -s tests` (467, 6 пропущено), скрипты quality,
+`infrastructure/observability/verify.sh`. Gradle брал зависимости из зеркала Maven Central (429 с этой машины).
+
+## Открытые задачи
+
+1. **P1.** Сетевые вызовы (Keycloak Admin, S3) внутри `@Transactional` при пуле из 5 соединений: приглашения партнёров и
+   специалистов, подтверждения загрузок (jobs, profile, booking, reviews, support, Beauty gallery), удаление аккаунта.
+2. **P2.** `lock_timeout`; `statement_timeout` для platform-core и feature-flags; executor'ы STOMP без границ очереди;
+   profile читает Keycloak синхронно; Beauty не объединяет запросы флагов; `shutdownNow` без ожидания в push и pro-role.
+3. SLO и error budget в Control (`MonitoringController` и экран), только на реальных данных.
+4. `zangar_provider_up` и `zangar_mobile_crashes_total` есть в алертах и Control, но их никто не отдаёт.
+5. Подключить OTel agent и проверить сквозную трассу; сбор логов backend.
+
+## Решения и блокеры (владелец)
+
+- Где развернуть мониторинг для DEV и какой бюджет (ZANGAR-CLOUD, Terraform). Без этого алерты никого не будят.
+- Канал уведомлений (Telegram, e-mail) и дежурный.
+- Privacy review для включения диагностики мобильных приложений.
+- Health check Render: readiness (проверяет БД, защищает деплой) или liveness (отказ БД не перезапускает инстансы).
+- Цели RPO/RTO и внешние копии баз (`docs/database/BACKUP_DISASTER_RECOVERY.md`).
+- SLA.
+
+## PR
+
+- Первый PR ZANGAR-SRE: исправления P1 и расширение стека (номер после создания).
