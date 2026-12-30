@@ -5,7 +5,6 @@ import com.zangar.homeservices.marketing.domain.providers.ProviderStatus;
 import com.zangar.homeservices.marketing.domain.providers.RecipientDirectory;
 import com.zangar.homeservices.marketing.domain.providers.SpendLedger;
 import com.zangar.homeservices.shared.OutboundHttp;
-import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
@@ -25,7 +24,7 @@ abstract class HttpMessageProvider implements MessageProvider {
         }
     }
 
-    record Call(URI uri, Map<String, String> headers, String body) {}
+    record Call(String url, Map<String, String> headers, String body) {}
 
     private final OutboundHttp http = new OutboundHttp();
     private final String key;
@@ -65,7 +64,7 @@ abstract class HttpMessageProvider implements MessageProvider {
         Call call = call(address.get(), message);
         OutboundHttp.Reply reply;
         try {
-            reply = http.send(call.uri(), call.headers(), call.body(), TIMEOUT);
+            reply = http.send(call.url(), call.headers(), call.body(), TIMEOUT);
         } catch (OutboundHttp.NoAnswer e) {
             return notSent("provider_unreachable");
         }

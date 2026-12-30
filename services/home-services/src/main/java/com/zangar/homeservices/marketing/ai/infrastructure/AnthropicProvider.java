@@ -1,6 +1,5 @@
 package com.zangar.homeservices.marketing.ai.infrastructure;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
@@ -17,7 +16,7 @@ final class AnthropicProvider extends HttpAiProvider {
     Call call(Request r) {
         Object body = Map.of("model", model, "max_tokens", maxOutputTokens, "system", r.system(),
                 "messages", List.of(Map.of("role", "user", "content", r.user())));
-        return new Call(URI.create(baseUrl + "/messages"),
+        return new Call(baseUrl + "/messages",
                 Map.of("x-api-key", apiKey, "anthropic-version", API_VERSION, "content-type", "application/json"), body);
     }
 

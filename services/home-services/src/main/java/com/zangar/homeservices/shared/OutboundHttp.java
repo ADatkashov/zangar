@@ -29,16 +29,19 @@ public final class OutboundHttp {
         }
     }
 
-    /** A null {@code body} sends a GET, anything else a POST. */
-    public Reply send(URI uri, Map<String, String> headers, String body, Duration timeout) throws NoAnswer {
-        HttpRequest.Builder request = HttpRequest.newBuilder(uri).timeout(timeout);
-        headers.forEach(request::header);
-        if (body == null) request.GET();
-        else request.POST(HttpRequest.BodyPublishers.ofString(body));
+    /**
+     * A null {@code body} sends a GET, anything else a POST. The request is built here because the JDK quotes a malformed URL or
+     * header value, secrets included, in its exception.
+     */
+    public Reply send(String url, Map<String, String> headers, String body, Duration timeout) throws NoAnswer {
         try {
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(timeout);
+            headers.forEach((name, value) -> request.header(name, value.strip()));
+            if (body == null) request.GET();
+            else request.POST(HttpRequest.BodyPublishers.ofString(body));
             HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
             return new Reply(response.statusCode(), response.body());
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             throw new NoAnswer();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

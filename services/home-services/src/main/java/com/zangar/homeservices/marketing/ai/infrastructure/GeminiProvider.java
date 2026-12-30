@@ -1,6 +1,5 @@
 package com.zangar.homeservices.marketing.ai.infrastructure;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
@@ -16,7 +15,7 @@ final class GeminiProvider extends HttpAiProvider {
         Object body = Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", r.system()))),
                 "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", r.user())))),
                 "generationConfig", Map.of("maxOutputTokens", maxOutputTokens));
-        return new Call(URI.create(baseUrl + "/models/" + model + ":generateContent"),
+        return new Call(baseUrl + "/models/" + model + ":generateContent",
                 Map.of("x-goog-api-key", apiKey, "Content-Type", "application/json"), body);
     }
 

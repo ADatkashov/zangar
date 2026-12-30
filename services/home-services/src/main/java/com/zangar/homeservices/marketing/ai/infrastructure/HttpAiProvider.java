@@ -2,7 +2,6 @@ package com.zangar.homeservices.marketing.ai.infrastructure;
 
 import com.zangar.homeservices.marketing.ai.domain.AiProvider;
 import com.zangar.homeservices.shared.OutboundHttp;
-import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
@@ -15,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 abstract class HttpAiProvider implements AiProvider {
     static final JsonMapper JSON = JsonMapper.builder().build();
 
-    record Call(URI uri, Map<String, String> headers, Object body) {}
+    record Call(String url, Map<String, String> headers, Object body) {}
 
     /** {@code complete} is false when the model stopped for any reason but a finished answer. */
     record Answer(String text, int inputTokens, int outputTokens, boolean complete) {}
@@ -47,7 +46,7 @@ abstract class HttpAiProvider implements AiProvider {
         Call call = call(request);
         OutboundHttp.Reply reply;
         try {
-            reply = http.send(call.uri(), call.headers(), JSON.writeValueAsString(call.body()), timeout);
+            reply = http.send(call.url(), call.headers(), JSON.writeValueAsString(call.body()), timeout);
         } catch (OutboundHttp.NoAnswer e) {
             throw new AiProviderException("provider_unreachable", true);
         }

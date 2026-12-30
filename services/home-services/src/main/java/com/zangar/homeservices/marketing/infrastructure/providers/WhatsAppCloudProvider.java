@@ -2,7 +2,6 @@ package com.zangar.homeservices.marketing.infrastructure.providers;
 
 import com.zangar.homeservices.marketing.domain.providers.RecipientDirectory;
 import com.zangar.homeservices.marketing.domain.providers.SpendLedger;
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +21,7 @@ final class WhatsAppCloudProvider extends HttpMessageProvider {
                         "language", Map.of("code", config.templateLanguage()),
                         "components", List.of(Map.of("type", "body",
                                 "parameters", List.of(Map.of("type", "text", "text", message.body())))))));
-        return new Call(URI.create(config.baseUrl() + "/" + config.phoneNumberId() + "/messages"),
+        return new Call(config.baseUrl() + "/" + config.phoneNumberId() + "/messages",
                 Map.of("Authorization", "Bearer " + config.accessToken(), "Content-Type", "application/json"), body);
     }
 }

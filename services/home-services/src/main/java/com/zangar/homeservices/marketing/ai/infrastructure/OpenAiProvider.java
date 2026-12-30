@@ -1,6 +1,5 @@
 package com.zangar.homeservices.marketing.ai.infrastructure;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
@@ -15,7 +14,7 @@ final class OpenAiProvider extends HttpAiProvider {
     Call call(Request r) {
         Object body = Map.of("model", model, "max_completion_tokens", maxOutputTokens, "messages", List.of(
                 Map.of("role", "system", "content", r.system()), Map.of("role", "user", "content", r.user())));
-        return new Call(URI.create(baseUrl + "/chat/completions"),
+        return new Call(baseUrl + "/chat/completions",
                 Map.of("Authorization", "Bearer " + apiKey, "Content-Type", "application/json"), body);
     }
 

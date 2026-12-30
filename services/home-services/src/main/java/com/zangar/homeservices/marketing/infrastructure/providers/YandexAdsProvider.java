@@ -1,7 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure.providers;
 
 import com.zangar.homeservices.shared.OutboundHttp;
-import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,7 +32,7 @@ final class YandexAdsProvider extends HttpAdProvider {
         if (config.clientLogin() != null && !config.clientLogin().isBlank()) headers.put("Client-Login", config.clientLogin());
         OutboundHttp.Reply reply;
         try {
-            reply = http.send(URI.create(config.baseUrl() + "/reports"), headers, body, Duration.ofSeconds(20));
+            reply = http.send(config.baseUrl() + "/reports", headers, body, Duration.ofSeconds(20));
         } catch (OutboundHttp.NoAnswer e) {
             throw new AdCallFailed("provider_unreachable", false);
         }

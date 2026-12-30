@@ -3,7 +3,6 @@ package com.zangar.homeservices.marketing.infrastructure.providers;
 import com.zangar.homeservices.marketing.domain.providers.AdProvider;
 import com.zangar.homeservices.marketing.domain.providers.ProviderStatus;
 import com.zangar.homeservices.shared.OutboundHttp;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -73,7 +72,7 @@ abstract class HttpAdProvider implements AdProvider {
     JsonNode call(String url, Map<String, String> headers, String body, boolean creating) throws AdCallFailed {
         OutboundHttp.Reply reply;
         try {
-            reply = http.send(URI.create(url), headers, body, TIMEOUT);
+            reply = http.send(url, headers, body, TIMEOUT);
         } catch (OutboundHttp.NoAnswer e) {
             throw new AdCallFailed("provider_unreachable", creating);
         }

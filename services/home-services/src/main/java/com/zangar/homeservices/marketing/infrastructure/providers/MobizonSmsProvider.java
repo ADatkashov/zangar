@@ -2,7 +2,6 @@ package com.zangar.homeservices.marketing.infrastructure.providers;
 
 import com.zangar.homeservices.marketing.domain.providers.RecipientDirectory;
 import com.zangar.homeservices.marketing.domain.providers.SpendLedger;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -25,8 +24,8 @@ final class MobizonSmsProvider extends HttpMessageProvider {
         form.put("text", message.body());
         if (config.sender() != null && !config.sender().isBlank()) form.put("from", config.sender());
         String body = form.entrySet().stream().map(e -> e.getKey() + "=" + encode(e.getValue())).collect(Collectors.joining("&"));
-        URI uri = URI.create(config.baseUrl() + "/service/message/sendsmsmessage?output=json&api=v1&apiKey=" + encode(config.apiKey()));
-        return new Call(uri, Map.of("Content-Type", "application/x-www-form-urlencoded"), body);
+        String url = config.baseUrl() + "/service/message/sendsmsmessage?output=json&api=v1&apiKey=" + encode(config.apiKey().strip());
+        return new Call(url, Map.of("Content-Type", "application/x-www-form-urlencoded"), body);
     }
 
     @Override
