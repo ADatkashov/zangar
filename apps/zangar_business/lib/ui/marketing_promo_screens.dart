@@ -5,7 +5,7 @@ import '../access/partner_access.dart';
 import '../marketing/marketing_api.dart';
 import 'biz_chrome.dart';
 import 'biz_kit.dart';
-import 'marketing_screen.dart';
+import 'marketing_widgets.dart';
 import 'price_format.dart';
 import 'strings.dart';
 
