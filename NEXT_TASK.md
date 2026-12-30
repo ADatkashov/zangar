@@ -1,10 +1,12 @@
 # Next task
 
-## Business app: remove a company member (2026-12-30)
+## Design V3 stream (2026-12-30)
 
-Committed on a worktree branch, not pushed: company members screen (team menu) with removal for `MEMBERS_MANAGE`
-(`DELETE /api/v1/partner/members/{id}`), registry BZ-HS-069. Widget tests only; not checked on DEV. The member list
-has no names or phones in its contract.
+Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
+approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
+Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
+working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
+photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Next: per-app V3 audit and fixes.
 
 ## Beauty stream (2026-12-30)
 
@@ -51,6 +53,10 @@ one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-lev
 Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (3976 passed, 0 failed, 22 skipped;
 gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
 executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
+
+Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture (#1066, #1069); the Pro lifecycle
+passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client is in the script and
+not yet run end to end; run the four steps next and record the runs here.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
@@ -882,3 +888,8 @@ Control history of configuration changes (`GET /api/v1/control/configuration-log
 Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
 active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
 
+## Business app: remove a company member (2026-12-30)
+
+Committed on a worktree branch, not pushed: company members screen (team menu) with removal for `MEMBERS_MANAGE`
+(`DELETE /api/v1/partner/members/{id}`), registry BZ-HS-069. Widget tests only; not checked on DEV. The member list
+has no names or phones in its contract.

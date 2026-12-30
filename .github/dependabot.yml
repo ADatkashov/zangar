@@ -24,6 +24,13 @@ updates:
     schedule: {interval: weekly}
     open-pull-requests-limit: 3
     labels: [dependencies]
+    # Provided by the Keycloak server at runtime: these move only together with the Keycloak image
+    # (platform/identity/tests/test_policy.py), so a bump on its own can never pass.
+    ignore:
+      - dependency-name: io.micrometer:micrometer-core
+      - dependency-name: jakarta.annotation:jakarta.annotation-api
+      - dependency-name: jakarta.ws.rs:jakarta.ws.rs-api
+      - dependency-name: org.jboss.logging:jboss-logging
   - package-ecosystem: gradle
     directory: /apps/zangar_control/bff
     schedule: {interval: weekly}
