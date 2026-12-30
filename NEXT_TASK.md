@@ -1,10 +1,13 @@
 # Next task
 
-## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091)
+## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
-The walkers had fallen behind the apps' labels. On main `6d61830` against DEV, `--verify-pro` (run 52793493521) and
-`--verify-business` (run 52794935714) pass. Still skipped as best-effort steps, cause not established: Pro reviews,
-Business today summary and call-through. A green run therefore does not cover those three screens.
+On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
+runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
+found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
+for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
+now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
+Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
 
 ## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
 

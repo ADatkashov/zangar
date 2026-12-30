@@ -121,14 +121,18 @@ class OrderSummaryCard extends StatelessWidget {
             Text(s['customer'], style: t.bodySmall?.copyWith(color: z.muted)),
           ]),
         ),
-        IconButton(
-          key: const Key('order-call-customer'),
-          tooltip: s['callCustomer'],
-          onPressed: busy ? null : onCall,
-          icon: Icon(Icons.call_outlined, color: scheme.primary),
-          style: IconButton.styleFrom(
-            backgroundColor: scheme.primaryContainer,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        // The identifier is a test hook: uiautomator cannot read a tooltip-only button.
+        Semantics(
+          identifier: 'order-call-customer',
+          child: IconButton(
+            key: const Key('order-call-customer'),
+            tooltip: s['callCustomer'],
+            onPressed: busy ? null : onCall,
+            icon: Icon(Icons.call_outlined, color: scheme.primary),
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.primaryContainer,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
           ),
         ),
       ]),
