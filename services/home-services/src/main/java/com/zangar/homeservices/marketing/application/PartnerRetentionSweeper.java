@@ -11,7 +11,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,8 +46,6 @@ public class PartnerRetentionSweeper {
         this.dated = dated;
     }
 
-    @Scheduled(initialDelayString = "${zangar.marketing.partner-retention-initial-ms:60000}",
-            fixedDelayString = "${zangar.marketing.partner-retention-ms:3600000}")
     @Transactional
     public void sweep() {
         int removed = 0;
