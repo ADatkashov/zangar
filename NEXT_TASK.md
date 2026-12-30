@@ -6,7 +6,8 @@ Operator command `globalCopy` (platform/db-routing) copies the platform-bound ta
 `global_entity_copy` table of platform_db (registry migration `V6`) and reconciles counts and checksums; personal data
 only with `--include-personal`. Nothing runs it, no service reads or writes the copy, no cutover, nothing on DEV or
 PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `docs/database/GLOBAL_COPY.md`.
-TEST_NUMBERS
+Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
+migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
 ## CI/CD platform (2026-12-30, lead CI/CD session)
 
