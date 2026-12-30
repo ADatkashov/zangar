@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import 'payment_widgets.dart';
+import 'payment_brand.dart';
 
 /// Price, promo discount and total of an online payment, all as the server reports them.
 class PaymentBreakdownCard extends StatelessWidget {
