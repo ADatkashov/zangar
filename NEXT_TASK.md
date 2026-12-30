@@ -2,7 +2,7 @@
 
 ## Database platform: `stage7` on current `origin/main` (2026-12-30, local, not pushed)
 
-`origin/main` `ae3155db` (with #1035, #1034, #1039, #1033, #1037) is merged into `stage7`. Home migrations are now
+`origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
 `V96`-`V99`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
 a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
 search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
@@ -61,13 +61,37 @@ deleted. Local Testcontainers only; nothing applied or deployed. Runbook and ope
 `docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
 copies.
 
+## DEV rollout after #1032 (2026-12-29)
+
+`main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
+`sha256:bff9bfc17d12bcc32968d5bdc166058941a01c8a3ef9b549345580f51fb87c61`, Home Services
+`sha256:96ae50e8bb4f625951728e2c7a93ba00f9c603c8fb78c906022d7e5e06c3fec1`.
+Done: Feature Flags DB migrate (run 52577852010) and deploy (run 52578113638); both direction keys read `true` anonymously.
+Neon restore branches: `pre-v20-v22-restore-point-2026-12-29` (Beauty), `pre-v88-v89-restore-point-2026-12-29` (Home
+Services). Done after them: Beauty DB migrate (run 52580378537: V15, V20, V21, V22) and deploy; Home Services DB migrate
+(run 52580381879: V85, V86, V88, V89) and deploy (run 52580834890). The Beauty deploy (run 52580830327) went live but its
+smoke got 403 on `/api/v1/public/categories`; a few minutes later the whole smoke passed. Likely cause, not confirmed: no
+cached flag right after start, so the fail-closed gate closed Beauty until feature-flags answered. Fix before PROD.
+Blocker: `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is not set on Home Services DEV, so nobody can change feature flags.
+Client app: PR #1036.
+
+## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
+
+Verified: Gate V2 statuses on `main` and on open PRs; Control emulator smoke; Beauty DEV migration V23 and deploy
+(runs 52677149121, 52677327464). Open: one iOS job on `main` waits for a macOS runner; `main` is not protected (owner
+imports `.github/rulesets/main.json`); Control smoke runs an Impeller-off build. Details and next steps:
+`docs/ci-cd/IMPLEMENTATION_STATUS.md`.
+
 ## Quality platform, first layer (2026-12-29, branch `claude/practical-wozniak-46l1bt`)
 
 Added: API breaking-change gate, nightly quality report with flaky tracking, defect register and release gate,
 Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
 direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
-Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
+Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
+`python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
+tests for those 12 screens and cross-app E2E on DEV.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)

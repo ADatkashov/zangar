@@ -216,11 +216,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
         if (notice != null) Padding(padding: EdgeInsets.fromLTRB(u(45), u(12), u(45), 0), child: Text(s[notice].replaceAll('{n}', '$maxReviewPhotos'), key: const Key('review-photo-notice'), style: zHomeText(size: u(26), color: refDangerSoft))),
         if (_problem == 'rvPhotosWait' || _problem == 'rvPhotoFailed') note(_problem!),
         ZCheckoutSectionTitle(top: 22, s['rvCriteria']),
-        ZCheckoutCard(children: [
-          CheckRow(rowKey: const Key('crit-punctual'), label: s['rvCritPunctual'], value: ctl.punctual, onChanged: ctl.setPunctual),
-          CheckRow(rowKey: const Key('crit-quality'), label: s['rvCritQuality'], value: ctl.quality, onChanged: ctl.setQuality),
-          CheckRow(rowKey: const Key('crit-tidy'), label: s['rvCritTidy'], value: ctl.tidy, onChanged: ctl.setTidy),
-        ]),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(37)),
+          child: Wrap(spacing: u(16), runSpacing: u(16), children: [
+            CheckChip(chipKey: const Key('crit-punctual'), label: s['rvCritPunctual'], value: ctl.punctual, onChanged: ctl.setPunctual),
+            CheckChip(chipKey: const Key('crit-quality'), label: s['rvCritQuality'], value: ctl.quality, onChanged: ctl.setQuality),
+            CheckChip(chipKey: const Key('crit-tidy'), label: s['rvCritTidy'], value: ctl.tidy, onChanged: ctl.setTidy),
+          ]),
+        ),
         if (_problem == 'rvSendFailed' || _problem == 'rvCommentTooLong' || _problem == 'rvAlready' || _problem == 'rvNotAllowed') note(_problem!),
       ],
     );

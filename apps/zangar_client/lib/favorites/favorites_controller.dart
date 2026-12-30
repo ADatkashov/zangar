@@ -13,6 +13,9 @@ class FavoritesController extends ChangeNotifier {
   List<CatalogService> items = const [];
   bool loading = true;
   bool failed = false;
+
+  /// Why the last load failed.
+  Object? error;
   bool removeFailed = false;
   bool _disposed = false;
   int _seq = 0;
@@ -38,8 +41,9 @@ class FavoritesController extends ChangeNotifier {
       if (_disposed || seq != _seq) return;
       items = list;
       failed = false;
-    } on Object {
+    } on Object catch (e) {
       if (_disposed || seq != _seq) return;
+      error = e;
       if (items.isEmpty) failed = true; // a silent refresh keeps the last good list
     }
     loading = false;

@@ -6,11 +6,14 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../shell/support_screen.dart';
 import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
+import '../verticals/verticals_api.dart' show Vertical;
 import 'order_history_screen.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
 import 'review_screen.dart';
+import 'unified_orders.dart';
 import 'scope.dart';
 
 /// Screen №8 "Мои заказы": the bottom-navigation tab. State lives in [OrdersController], so the selected tab, the loaded pages
@@ -33,6 +36,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Timer? _debounce;
   bool _searching = false;
   OrdersController? _c;
+
+  /// Direction shown in the list; null is every direction.
+  String? _filter;
   String _lang = '';
 
   @override
@@ -49,6 +55,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final langChanged = _lang.isNotEmpty && lang != _lang;
     _lang = lang;
     c.lang = lang;
+    VerticalScope.of(context); // rebuild when another direction's visits arrive
     if (!identical(c, _c)) {
       _c = c;
       _search.text = c.query;
@@ -73,9 +80,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
       _entered = true;
       c.startPolling();
       unawaited(c.load());
+      _refreshVerticals();
     } else if (refresh) {
       unawaited(c.refresh());
+      _refreshVerticals();
     }
+  }
+
+  void _refreshVerticals() {
+    // After the frame: a module notifies as soon as it starts loading.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(VerticalScope.read(context).refresh(_lang, signedIn: true));
+    });
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([_c!.refresh(), VerticalScope.read(context).refresh(_lang, signedIn: true)]);
   }
 
   @override
@@ -126,7 +146,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final c = OrdersScope.of(context).controller;
     final colors = ZHomeColors.of(context);
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, onRefresh: () async {
-      if (_entered) await _c?.sync();
+      if (_entered) {
+        _refreshVerticals();
+        await _c?.sync();
+      }
     }, child: ColoredBox(
       color: colors.page,
       child: LayoutBuilder(builder: (context, box) {
@@ -140,8 +163,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
               builder: (context, _) => Column(children: [
                 _Header(searching: _searching, controller: _search, focus: _searchFocus, onToggle: _toggleSearch, onChanged: _onSearch),
                 SizedBox(height: u(10)),
-                OrdersTabs(current: c.tab, counts: c.counts, onSelected: c.selectTab),
+                OrdersTabs(current: c.tab, counts: _counts(c, VerticalScope.of(context)), onSelected: c.selectTab),
                 SizedBox(height: u(24)),
+                if (!VerticalScope.of(context).isEmpty) OrdersFilter(registry: VerticalScope.of(context), selected: _filter, onSelected: (f) => setState(() => _filter = f)),
                 Expanded(child: _body(context, c, s)),
               ]),
             );
@@ -151,28 +175,39 @@ class _OrdersScreenState extends State<OrdersScreen> {
     ));
   }
 
+  OrderCounts _counts(OrdersController c, VerticalRegistry registry) => OrderCounts(
+      c.counts.active + registry.modules.fold(0, (n, m) => n + m.activeOrders), c.counts.completed, c.counts.cancelled);
+
   Widget _body(BuildContext context, OrdersController c, Strings s) {
     final u = context.hpx;
     final colors = ZHomeColors.of(context);
     final searching = c.query.isNotEmpty;
     Widget scroller(List<Widget> children) => RefreshIndicator(
-          onRefresh: c.refresh,
+          onRefresh: _refreshAll,
           child: ListView(controller: _scroll, physics: const AlwaysScrollableScrollPhysics(), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: children),
         );
 
-    if (c.phase == ListPhase.loading && c.items.isEmpty || c.phase == ListPhase.idle) {
+    final registry = VerticalScope.of(context);
+    // Server search covers home services only, so other directions step aside while a search is typed.
+    final extra = searching ? const <VerticalOrder>[] : verticalOrders(context, registry, c.tab, _filter);
+    final home = _filter == null || _filter == Vertical.homeServices ? c.items : const <OrderCardData>[];
+    final homeWanted = _filter == null || _filter == Vertical.homeServices;
+
+    if (extra.isEmpty && (homeWanted ? c.phase == ListPhase.loading && c.items.isEmpty || c.phase == ListPhase.idle : verticalLoading(registry, _filter))) {
       return Semantics(
         label: s['rvSending'],
         child: ListView(key: const Key('orders-skeleton'), physics: const NeverScrollableScrollPhysics(), children: const [OrderSkeleton(), OrderSkeleton()]),
       );
     }
-    if (c.phase == ListPhase.failed && c.items.isEmpty) {
+    final homeFailed = homeWanted && c.phase == ListPhase.failed && c.items.isEmpty;
+    final otherFailed = verticalFailed(registry, _filter);
+    if (extra.isEmpty && (homeFailed || otherFailed && !homeWanted)) {
       return scroller([
         SizedBox(height: u(120)),
-        _Message(key: const Key('orders-error'), icon: Icons.cloud_off_rounded, title: s['orLoadFailed'], body: s['orLoadFailedSub'], action: s['retry'], onAction: c.load),
+        _Message(key: const Key('orders-error'), icon: Icons.cloud_off_rounded, title: s['orLoadFailed'], body: s['orLoadFailedSub'], action: s['retry'], onAction: _refreshAll),
       ]);
     }
-    if (c.items.isEmpty) {
+    if (extra.isEmpty && home.isEmpty) {
       final (title, body) = searching
           ? (s['orEmptySearch'], s['orEmptySearchSub'])
           : switch (c.tab) {
@@ -190,12 +225,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
           action: !searching && c.tab == OrdersTab.active && widget.onChoose != null ? s['orChoose'] : null,
           onAction: widget.onChoose,
         ),
+        ...verticalMore(registry, _filter, s['orLoadMore']),
         HelpCard(onTap: _help),
       ]);
     }
     return scroller([
-      for (final o in c.items) OrderCardView(order: o, onOpen: () => _open(o), onRate: () => _rate(o)),
-      if (c.loadingMore) Padding(padding: EdgeInsets.all(u(30)), child: const Center(child: CircularProgressIndicator())),
+      if (homeFailed || otherFailed)
+        TextButton.icon(key: const Key('orders-partial-retry'), onPressed: _refreshAll, icon: const Icon(Icons.refresh_rounded), label: Text(s['orLoadFailed'])),
+      ...mergeOrders(c.tab, [for (final o in home) VerticalOrder(at: o.slot, card: OrderCardView(order: o, onOpen: () => _open(o), onRate: () => _rate(o)))], extra),
+      if (!homeWanted) const SizedBox.shrink()
+      else if (c.loadingMore) Padding(padding: EdgeInsets.all(u(30)), child: const Center(child: CircularProgressIndicator())),
       if (c.moreFailed)
         Padding(
           padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(10)),
@@ -206,6 +245,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         )
       else if (c.hasMore && !c.loadingMore)
         Padding(padding: EdgeInsets.symmetric(vertical: u(10)), child: Center(child: TextButton(key: const Key('orders-more'), onPressed: c.loadMore, child: Text(s['orLoadMore'])))),
+      ...verticalMore(registry, _filter, s['orLoadMore']),
       HelpCard(onTap: _help),
     ]);
   }

@@ -40,8 +40,9 @@ class BeautyTransport {
     final http.Response response;
     try {
       response = await send(() {
-        final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
-        request.headers.addAll(headers);
+        final request = http.Request(method, uri)
+          ..headers['Accept'] = 'application/json'
+          ..headers.addAll(headers);
         if (body != null) {
           request.headers['Content-Type'] = 'application/json';
           request.body = jsonEncode(body);
@@ -51,6 +52,7 @@ class BeautyTransport {
     } on Exception {
       throw const BeautyException('offline', offline: true);
     }
+    onHeaders?.call(response.headers);
     Object? decoded;
     try {
       if (response.bodyBytes.isNotEmpty) decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -72,8 +74,16 @@ class BeautyTransport {
     throw const BeautyException('invalid_response');
   }
 
-  Future<List<T>> list<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, Object?> query = const {}}) async {
-    final result = await call('GET', path, query: query);
+  /// One page of a list; [hasNext] is the server's `X-Has-Next`.
+  Future<({List<T> items, bool hasNext})> page<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, Object?> query = const {}}) async {
+    var hasNext = false;
+    final items = await list(path, parse, query: query, onHeaders: (h) => hasNext = h['x-has-next'] == 'true');
+    return (items: items, hasNext: hasNext);
+  }
+
+  Future<List<T>> list<T>(String path, T Function(Map<String, dynamic>) parse,
+      {Map<String, Object?> query = const {}, void Function(Map<String, String> headers)? onHeaders}) async {
+    final result = await call('GET', path, query: query, onHeaders: onHeaders);
     if (result is! List) throw const BeautyException('invalid_response');
     return [for (final item in result) parse(item as Map<String, dynamic>)];
   }

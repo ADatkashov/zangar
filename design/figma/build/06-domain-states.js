@@ -1,4 +1,4 @@
-// Compose: const PAGE = 'Components'; + lib.js + this file.
+// Compose: const PAGE = '00 — Components'; + lib.js + this file.
 // ---- build: 06-domain-states ----
 if (done('Domain')) return 'already built';
 for (const set of ALL().find((a) => a.name === 'DataTable').children) for (const d of set.findAll((n) => n.type === 'INSTANCE' && n.name === 'Divider')) d.layoutSizingHorizontal = 'FILL';

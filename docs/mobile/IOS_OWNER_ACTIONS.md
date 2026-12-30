@@ -90,7 +90,7 @@ DEV-сборки помечены «только внутреннее тести
 1. Развернуть PROD backend, Identity (Keycloak realm с redirect URI `zangar://callback`, `zangar-business://callback`, `zangar-pro://callback`, `zangar-control://callback`) и карты KUNDE Maps.
 2. GitHub → Environments → `testflight-prod`: **Required reviewers** = вы, только ветка `main`. Добавьте те же пять секретов, что в п. 4.
 3. Там же Environment variables (все `https`, без `dev` в адресе, иначе сборка останавливается):
-   `PROD_IDENTITY_ISSUER`, `PROD_HOME_SERVICES_URL`, `PROD_KUNDE_WEB_URL`, `PROD_KUNDE_SEARCH_URL`, `PROD_KUNDE_ROUTING_URL`, `PROD_KUNDE_TILE_URL`.
+   `PROD_IDENTITY_ISSUER`, `PROD_HOME_SERVICES_URL`, `PROD_BEAUTY_URL`, `PROD_KUNDE_WEB_URL`, `PROD_KUNDE_SEARCH_URL`, `PROD_KUNDE_ROUTING_URL`, `PROD_KUNDE_TILE_URL`.
 4. Запуск: Actions → **iOS TestFlight PROD** → app, поле confirm = `UPLOAD-PROD`, затем подтвердить окружение (GitHub спросит для подготовки и ещё раз для сборки). Первый запуск зарегистрирует Bundle ID `kz.zangar.client|business|pro|control` и остановится на отсутствующих записях приложений.
 5. Создать четыре записи приложений с этими Bundle ID (имена `ZANGAR Client`, `ZANGAR Business`, `ZANGAR Pro`, `ZANGAR Control`; SKU `zangar-client` и т. д.) и повторить запуск.
 6. Firebase PROD: отдельный проект, четыре iOS-приложения без `.dev`, свои `GoogleService-Info.plist`, загрузка APNs ключа. Workflow PROD удаляет plist с чужим Bundle ID, поэтому без PROD-файлов push в PROD отключён; способ подстановки PROD-файлов нужно добавить тогда же.

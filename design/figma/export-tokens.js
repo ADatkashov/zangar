@@ -14,12 +14,11 @@ function resolve(v, modeName) {
 const out = {};
 for (const v of variables) {
   const col = collections.find((c) => c.id === v.variableCollectionId);
-  const [base, split] = col.name.split(' / ');
-  if (!layers[base]) continue;
-  const name = layers[base] + '.' + v.name.split('/').join('.');
+  if (!layers[col.name]) continue;
+  const name = layers[col.name] + '.' + v.name.split('/').join('.');
   out[name] = out[name] || {};
   for (const m of col.modes) {
-    const mode = m.name === 'Dark' || split === 'Dark' ? 'dark' : 'light';
+    const mode = m.name === 'Dark' ? 'dark' : 'light';
     out[name][mode] = resolve(v, m.name);
   }
 }

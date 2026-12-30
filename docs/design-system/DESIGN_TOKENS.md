@@ -25,8 +25,8 @@ File: `packages/zangar_design/tokens/tokens.json`. Layers:
 
 ## Figma plan limits
 The Variables REST API is Enterprise only, so sync goes through the MCP `use_figma` tool (Plugin API).
-Starter allows one mode per collection: dark values live in `... / Dark` collections with the same names. On a plan
-with modes, re-running the sync adds a Dark mode to the main collections; delete the then-unused `/ Dark` ones.
+Semantic, Theme and Component collections have Light and Dark modes; Primitive has one. Adding modes needs a paid
+plan (the file is on Professional). Run instructions: `FIGMA_SETUP.md`.
 
 ## Not covered by tokens yet
 Business palette (`BizColors`), Pro illustration palette and one-off colours in the apps; typography (defined in

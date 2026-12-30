@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../account/strings_account.dart';
+import '../beauty/strings_beauty.dart';
 import '../checkout/strings_checkout.dart';
 import '../disputes/strings_threads.dart';
 import '../favorites/strings_favorites.dart';
@@ -254,7 +255,7 @@ class Strings {
 
   String operator [](String key) {
     final l = _t.containsKey(lang) ? lang : 'ru';
-    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? _t['en']![key]!;
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? beautyStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? beautyStrings['en']![key] ?? _t['en']![key]!;
   }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).

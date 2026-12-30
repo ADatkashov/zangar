@@ -1,5 +1,5 @@
 // Standalone use_figma script (carries its own helpers).
-const PAGE = 'Foundations';
+const PAGE = '00 — Foundations';
 // ---- lib ----
 await figma.setCurrentPageAsync(figma.root.children.find((p) => p.name === PAGE));
 for (const [family, style] of [['Manrope','Bold'],['Manrope','ExtraBold'],['Inter','Regular'],['Inter','Semi Bold']]) await figma.loadFontAsync({ family, style });
@@ -9,8 +9,9 @@ const TS = Object.fromEntries((await figma.getLocalTextStylesAsync()).map((s) =>
 const FX = Object.fromEntries((await figma.getLocalEffectStylesAsync()).map((s) => [s.name, s]));
 const PEND = [], REF = new Map(), SZ = new Map();
 const V = (name, col = 'Semantic') => { const c = COLS.find((x) => x.name === col); const v = VARS.find((x) => x.variableCollectionId === c.id && x.name === name); if (!v) throw new Error('no var ' + col + ' ' + name); return v; };
-// 'card' = Semantic color/card, 'client:card' = Theme client colour, prefix 'dark!' = the "/ Dark" collection.
-const CV = (t) => { const dark = t.startsWith('dark!'); const [a, b] = t.replace('dark!', '').split(':'); const s = dark ? ' / Dark' : ''; return b ? V(a + '/color/' + b, 'Theme' + s) : V('color/' + a, 'Semantic' + s); };
+// 'card' = Semantic color/card, 'client:card' = Theme client colour. Light or Dark comes from the frame's variable mode.
+const CV = (t) => { const [a, b] = t.split(':'); return b ? V(a + '/color/' + b, 'Theme') : V('color/' + a, 'Semantic'); };
+const setMode = (node, mode) => { for (const n of ['Semantic', 'Theme', 'Component']) { const c = COLS.find((x) => x.name === n); node.setExplicitVariableModeForCollection(c, c.modes.find((m) => m.name === mode).modeId); } return node; };
 const paint = (t) => [figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5 } }, 'color', CV(t))];
 const SPACE = { 4: ['spacing/xs'], 8: ['spacing/sm'], 12: ['space/12','Primitive'], 16: ['spacing/md'], 20: ['space/20','Primitive'], 24: ['spacing/lg'], 32: ['spacing/xl'], 48: ['space/48','Primitive'] };
 const sp = (n, field, val) => { n[field] = val; if (SPACE[val]) n.setBoundVariable(field, V(...SPACE[val])); };
@@ -55,22 +56,30 @@ function column(title, ...kids) {
   s.x = x; s.y = 0; return s;
 }
 // ---- build: 02-foundations ----
-if (figma.currentPage.children.some((c) => c.name.startsWith('Section / '))) return 'already built';
+// Colour sections are replaced on every run (values and tokens change); the other sections are built once.
+const has = (title) => figma.currentPage.children.some((c) => c.name === 'Section / ' + title);
+const at = {};
+for (const title of ['Colour · light (Semantic)', 'Colour · dark (Semantic)', 'Colour · dark (Semantic / Dark)', 'App themes']) for (const c of figma.currentPage.children.filter((c) => c.name === 'Section / ' + title)) { at[title.replace(' / Dark', '')] = c.x; c.remove(); }
 const hex = (c) => '#' + [c.r, c.g, c.b].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 const byId = Object.fromEntries(VARS.map((v) => [v.id, v]));
-const val = (v) => { const x = Object.values(v.valuesByMode)[0]; return x && x.type === 'VARIABLE_ALIAS' ? val(byId[x.id]) : x; };
-const swatch = (token, label, dark) => F({ d: 'H', gap: 12, align: 'CENTER', w: 360 },
-  F({ fill: token, w: 72, h: 44, r: 'sm', stroke: dark ? 'dark!outline' : 'outline' }),
-  F({ gap: 0 }, T(label, 'body/strong', dark ? 'dark!ink' : 'ink'), T(hex(val(CV(token))), 'body/small', dark ? 'dark!muted' : 'muted')));
+const val = (v, mode) => { const col = COLS.find((c) => c.id === v.variableCollectionId); const m = col.modes.find((x) => x.name === mode) || col.modes[0]; const x = v.valuesByMode[m.modeId]; return x && x.type === 'VARIABLE_ALIAS' ? val(byId[x.id], mode) : x; };
+const swatch = (token, label, mode = 'Light') => F({ d: 'H', gap: 12, align: 'CENTER', w: 360 },
+  F({ fill: token, w: 72, h: 44, r: 'sm', stroke: 'outline' }),
+  F({ gap: 0 }, T(label, 'body/strong'), T(hex(val(CV(token), mode)), 'body/small', 'muted')));
 const names = (col) => VARS.filter((v) => v.variableCollectionId === COLS.find((c) => c.name === col).id && v.resolvedType === 'COLOR').map((v) => v.name);
-const light = column('Colour · light (Semantic)', ...names('Semantic').map((n) => swatch(n.split('/')[1], n)));
-const darkKids = names('Semantic / Dark').map((n) => swatch('dark!' + n.split('/')[1], n, true));
-const dark = column('Colour · dark (Semantic / Dark)', F({ gap: 16, p: 24, r: 'lg', fill: 'dark!background' }, ...darkKids), T('The Starter plan allows one mode per collection, so dark values live in parallel "/ Dark" collections. Components are bound to the light collections.', 'body/small', 'muted', { w: 400 }));
+const semantic = (mode) => setMode(F({ n: mode, gap: 16, p: 24, r: 'lg', fill: 'background' }, ...names('Semantic').map((n) => swatch(n.split('/')[1], n.split('/')[1], mode))), mode);
+const light = column('Colour · light (Semantic)', semantic('Light'));
+const dark = column('Colour · dark (Semantic)', semantic('Dark'), T('Same variables as the light column, with the frame set to the Dark mode of the collections.', 'body/small', 'muted', { w: 400 }));
 const themes = ['client','pro','business'].map((app) => F({ gap: 12 }, T('Theme · ' + app + ' (light / dark)', 'title/medium'),
-  F({ d: 'H', gap: 16 },
-    F({ gap: 8 }, ...names('Theme').filter((n) => n.startsWith(app + '/')).map((n) => swatch(app + ':' + n.split('/')[2], n.split('/')[2]))),
-    F({ gap: 8, p: 12, r: 'lg', fill: 'dark!background' }, ...names('Theme / Dark').filter((n) => n.startsWith(app + '/')).map((n) => swatch('dark!' + app + ':' + n.split('/')[2], n.split('/')[2], true))))));
+  F({ d: 'H', gap: 16 }, ...['Light', 'Dark'].map((mode) => setMode(F({ n: mode, gap: 8, p: 12, r: 'lg', fill: 'background' }, ...names('Theme').filter((n) => n.startsWith(app + '/')).map((n) => swatch(app + ':' + n.split('/')[2], n.split('/')[2], mode))), mode)))));
 const theme = column('App themes', ...themes);
+const rebuilt = [light, dark, theme];
+if (has('Type scale')) {
+  await Promise.all(PEND);
+  let x = 0; for (const s of rebuilt) { const t = s.name.replace('Section / ', ''); s.x = at[t] ?? x; x = s.x + s.width + 80; }
+  await light.screenshot({ scale: 0.4 }); await dark.screenshot({ scale: 0.4 }); await theme.screenshot({ scale: 0.3 });
+  return rebuilt.map((s) => [s.name, s.id, s.width, s.height]);
+}
 const type = column('Type scale', ...Object.keys(TS).map((n) => F({ gap: 4 }, T(n + ' · ' + TS[n].fontName.family + ' ' + TS[n].fontName.style + ' · ' + TS[n].fontSize + '/' + TS[n].lineHeight.value, 'body/small', 'muted'), T('Привет · Сәлем әғқңөұүһі · Hello 12 500 ₸', n, 'ink'))),
   T('Manrope for headings, Inter for body. Inter is the fallback for Kazakh letters and the tenge sign. Support OS text scale up to 200%. Reserve +35% width for RU/KK/EN.', 'body/small', 'muted', { w: 520 }));
 const spacing = [4,8,12,16,20,24,32,48].map((s) => { const bar = F({ fill: 'primary', w: s, h: 16 }); bar.setBoundVariable('width', V('space/' + s, 'Primitive')); return F({ d: 'H', gap: 12, align: 'CENTER' }, T('space ' + s, 'body/medium', 'ink', { w: 90 }), bar); });

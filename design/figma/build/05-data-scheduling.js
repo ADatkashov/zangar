@@ -1,4 +1,4 @@
-// Compose: const PAGE = 'Components'; + lib.js + this file.
+// Compose: const PAGE = '00 — Components'; + lib.js + this file.
 // ---- build: 05-data-scheduling ----
 if (done('Data display')) return 'already built';
 // Fix: the sheet close button must show a close icon; second radio gets its own label.

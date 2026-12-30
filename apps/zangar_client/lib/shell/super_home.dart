@@ -13,6 +13,8 @@ import '../home/home_models.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
 import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
+import '../verticals/direction_closed.dart';
 import '../verticals/pay_banner.dart';
 import '../verticals/vertical_cards.dart';
 import '../verticals/verticals_controller.dart';
@@ -132,7 +134,7 @@ class _SuperHomeState extends State<SuperHome> {
                   children: [
                     ZHomeHeader(
                       cityName: home.cityName ?? '',
-                      unread: data?.unread ?? 0,
+                      unread: (data?.unread ?? 0) + VerticalScope.of(context).unread,
                       bellLabel: s['notifications'],
                       note: s['homeNoCommission'],
                       themeLabel: s['homeTheme'],
@@ -179,7 +181,9 @@ class _SuperHomeState extends State<SuperHome> {
       return [_Skeleton(u: u)];
     }
     return [
-      if (home.error != null)
+      if (isDirectionClosed(home.error))
+        const DirectionClosedCard()
+      else if (home.error != null)
         Padding(
           padding: EdgeInsets.only(bottom: u(20)),
           child: Row(key: const Key('home-stale'), children: [
@@ -244,6 +248,7 @@ class _ErrorBlock extends StatelessWidget {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final u = context.hpx;
+    if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
     // Ref 49: a transport failure (no HTTP status, not the unprovisioned seam) is shown as the offline state.
     if (!notConnected && failure is! BookingApiException) {

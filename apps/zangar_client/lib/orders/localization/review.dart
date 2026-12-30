@@ -1,8 +1,8 @@
 const orderReviewRu = <String, String>{
-  'rvTitle': 'Оцените мастера',
+  'rvTitle': 'Оценка и отзыв',
   'rvProfile': 'Профиль',
   'rvVerified': 'Проверенный мастер',
-  'rvPrompt': 'Как прошла услуга?',
+  'rvPrompt': 'Как всё прошло?',
   'rvStar1': 'Очень плохо',
   'rvStar2': 'Плохо',
   'rvStar3': 'Удовлетворительно',
@@ -48,10 +48,10 @@ const orderReviewRu = <String, String>{
 };
 
 const orderReviewKk = <String, String>{
-  'rvTitle': 'Шеберді бағалаңыз',
+  'rvTitle': 'Баға және пікір',
   'rvProfile': 'Профиль',
   'rvVerified': 'Тексерілген шебер',
-  'rvPrompt': 'Қызмет қалай өтті?',
+  'rvPrompt': 'Бәрі қалай өтті?',
   'rvStar1': 'Өте нашар',
   'rvStar2': 'Нашар',
   'rvStar3': 'Қанағаттанарлық',
@@ -97,10 +97,10 @@ const orderReviewKk = <String, String>{
 };
 
 const orderReviewEn = <String, String>{
-  'rvTitle': 'Rate the master',
+  'rvTitle': 'Rating and review',
   'rvProfile': 'Profile',
   'rvVerified': 'Verified master',
-  'rvPrompt': 'How was the service?',
+  'rvPrompt': 'How did it go?',
   'rvStar1': 'Very bad',
   'rvStar2': 'Bad',
   'rvStar3': 'Satisfactory',
