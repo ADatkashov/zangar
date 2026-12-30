@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
+import 'trust_access_models.dart';
 import 'trust_models.dart';
 
 /// Security & Trust endpoints of Control. Reads need SECURITY_READ, changes SECURITY_MANAGE.
@@ -21,6 +22,9 @@ abstract interface class TrustApi {
   Future<TrustPage<FraudCase>> fraudCases({String? status, String? rule, int limit = 20, int offset = 0});
   Future<FraudDetail> fraudCase(String id);
   Future<FraudDetail> decide(String id, {required String decision, required String reason});
+
+  Future<List<RoleGrant>> roles();
+  Future<DeletionPage> deletionRequests({String? status, int limit = 20, int offset = 0});
 
   Future<List<RiskRule>> rules();
   Future<List<RiskRule>> ruleHistory(String key);
@@ -119,6 +123,15 @@ class HttpTrustApi implements TrustApi {
   @override
   Future<FraudDetail> decide(String id, {required String decision, required String reason}) async => FraudDetail.fromJson(
     await _object('POST', '/fraud-cases/${Uri.encodeComponent(id)}/decision', body: {'decision': decision, 'reason': reason}),
+  );
+
+  @override
+  Future<List<RoleGrant>> roles() async =>
+      [for (final r in ((await _call('GET', '/roles'))! as List).cast<Json>()) RoleGrant.fromJson(r)];
+
+  @override
+  Future<DeletionPage> deletionRequests({String? status, int limit = 20, int offset = 0}) async => DeletionPage.fromJson(
+    await _object('GET', '/deletion-requests', query: _paged(limit, offset, {'status': status})),
   );
 
   @override

@@ -255,6 +255,35 @@ void main() {
     expectNoRawError();
   });
 
+  testWidgets('support thread: resending after a lost answer keeps the message id', (t) async {
+    final api = ScriptedApi();
+    final ids = <String>[];
+    var lost = true;
+    await pumpApp(
+      t,
+      ThreadView(
+        load: () => api.supportMessages('s1'),
+        post: (id, body) async {
+          ids.add('$id $body');
+          if (lost) throw Exception('answer lost');
+        },
+      ),
+    );
+    await settle(t);
+    Future<void> send(String text) async {
+      await t.enterText(find.byKey(const Key('thread-input')), text);
+      await t.tap(find.byKey(const Key('thread-send')));
+      await settle(t);
+    }
+
+    await send('привет');
+    lost = false;
+    await send('привет');
+    await send('привет');
+    expect(ids[0], ids[1], reason: 'the retry is the same message');
+    expect(ids[2], isNot(ids[1]), reason: 'a new message after success');
+  });
+
   testWidgets('dashboard: a failed silent auto-refresh shows nothing', (t) async {
     final api = ScriptedApi();
     await pumpApp(t, DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 30)));

@@ -240,6 +240,13 @@ class ShardedApiTest {
         assertThat(mvc.perform(post("/api/v1/control/marketing/automations/preview").with(BookingApiTest.control())
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
                 .andReturn().getResponse().getStatus()).isEqualTo(503);
+        // The history of Control changes is a journal each shard writes for itself; Control reads all of it.
+        second.update("INSERT INTO control_configuration_event (actor_subject, action, resource_id) "
+                + "VALUES ('on-second', 'test.change', 'x')");
+        assertThat(json(ok(get("/api/v1/control/configuration-log?actor=on-second")
+                .with(BookingApiTest.control()))).get("total").asInt()).isOne();
+        ok(get("/api/v1/control/security/roles").with(BookingApiTest.control()));
+        ok(get("/api/v1/control/security/deletion-requests").with(BookingApiTest.control()));
         ok(get("/api/v1/services?city=almaty").with(client(consumer)));
         String partner = second.queryForObject("SELECT partner_id::text FROM partner_member WHERE subject = ?",
                 String.class, moving.business());

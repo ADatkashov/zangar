@@ -163,4 +163,15 @@ class OperatorAdminsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/control/audit-log").param("from", "yesterday").with(as(BOOT))).andExpect(status().isUnprocessableEntity());
         mvc.perform(get("/api/v1/control/audit-log").param("targetType", "payment").with(as(BOOT))).andExpect(status().isUnprocessableEntity());
     }
+
+    @Test
+    void configurationChangesAreListedForAuditReadersOnly() throws Exception {
+        jdbc.sql("INSERT INTO control_configuration_event (actor_subject, action, resource_id) VALUES ('cfg-actor', 'settings.test_change', 'cfg-1')").update();
+        mvc.perform(get("/api/v1/control/configuration-log").param("actor", "cfg-actor").param("action", "settings.test_change").with(as(BOOT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].resourceId").value("cfg-1"));
+        mvc.perform(get("/api/v1/control/configuration-log").param("limit", "101").with(as(BOOT))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/control/configuration-log").with(as("nobody-operator"))).andExpect(status().isForbidden());
+    }
 }

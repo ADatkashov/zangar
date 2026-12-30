@@ -150,6 +150,28 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+  performance:
+    name: API performance budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Build the service
+        run: services/home-services/gradlew -p services/home-services bootJar
+      - name: Disposable loopback lab (synthetic data, no deployment)
+        env:
+          ISOLATED_LAB: 'yes'
+          LAB_PROFILE: baseline
+        run: bash scripts/reliability/lab.sh
+
   aggregate:
     name: Aggregate quality report
     needs: [plan, backend, dart, python]

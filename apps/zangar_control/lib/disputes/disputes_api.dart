@@ -27,7 +27,7 @@ abstract class DisputesApi {
   Future<List<ThreadMessage>> messages(String disputeId);
 
   /// Posts a Control message; the client-generated id makes retries replay-safe.
-  Future<void> sendMessage(String disputeId, String body);
+  Future<void> sendMessage(String disputeId, String body, {String? id});
 
   /// Fresh short-lived read URL for a thread photo. A credential: never store or log it.
   Future<String> photoViewUrl(String disputeId, String photoId);
@@ -89,11 +89,11 @@ class HttpDisputesApi implements DisputesApi {
   }
 
   @override
-  Future<void> sendMessage(String disputeId, String body) async {
+  Future<void> sendMessage(String disputeId, String body, {String? id}) async {
     await _json(
       () => _req('POST', '/api/v1/control/disputes/$disputeId/messages')
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'id': requestUuid(), 'body': body.trim()}),
+        ..body = jsonEncode({'id': id ?? requestUuid(), 'body': body.trim()}),
     );
   }
 
@@ -192,4 +192,20 @@ Future<Object?> controlJson(
     // not a problem body (proxy page, cold start): keep the status-based code
   }
   throw ControlApiException(res.statusCode, code, cid);
+}
+
+/// The same text keeps its id until the server answers, so a retry after a lost answer is not a second message. A screen
+/// owns its outbox, so an id never outlives the operator's session.
+class MessageOutbox {
+  String? _id, _signature;
+
+  Future<void> send(DisputesApi api, String disputeId, String body) async {
+    final signature = '$disputeId\n$body';
+    if (signature != _signature) {
+      _signature = signature;
+      _id = HttpDisputesApi.requestUuid();
+    }
+    await api.sendMessage(disputeId, body, id: _id);
+    _signature = null;
+  }
 }

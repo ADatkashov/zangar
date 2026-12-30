@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
+import '../orders/members_api.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
 import 'biz_chrome.dart';
 import 'employee_screen.dart';
+import 'members_screen.dart';
 import 'schedule_screen.dart';
 import 'specialist_form.dart';
 import 'strings.dart';
@@ -186,6 +189,8 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                       _push(ScheduleScreen(api: widget.api));
                     case 'invite':
                       _invite();
+                    case 'members':
+                      _push(MembersScreen(members: widget.api as MembersApi, orders: widget.api));
                     case 'refresh':
                       _load();
                   }
@@ -194,6 +199,8 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                   PopupMenuItem(value: 'stats', key: const Key('open-team-stats'), child: Text(s['teamStatsTitle'])),
                   PopupMenuItem(value: 'schedule', key: const Key('open-schedule'), child: Text(s['scheduleTitle'])),
                   PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
+                  if (widget.api is MembersApi && PartnerAccessScope.of(context).allows('MEMBERS_INVITE_LOW'))
+                    PopupMenuItem(value: 'members', key: const Key('open-members'), child: Text(s['membersTitle'])),
                   PopupMenuItem(value: 'refresh', key: const Key('refresh-team'), child: Text(s['refresh'])),
                 ],
               ),

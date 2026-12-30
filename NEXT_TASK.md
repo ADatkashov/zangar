@@ -8,11 +8,14 @@
 
 ## Design V3 stream (2026-12-30)
 
-Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
-approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
-Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
-working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
-photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Next: per-app V3 audit and fixes.
+Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
+(`consistency.md`); the presentation PDF and prototype links were sent to the owner (PDF not stored in Git). Checked by
+Figma scripts and screenshot samples only: no presentation-mode click-through, device, user test or native KK review.
+`screens-*.md` frame lists are partly stale. Owner to decide: V3 itself, the logo, Pro tab names (mock-ups keep
+"Сегодня"/"Расписание", app says "Главная"/"Календарь"), "bps" versus percent in Control, double Control wordmark. Already
+decided: Control keeps commissions and payouts (0%, Direct Payment Mode), Client keeps the "Сервисы" tab. Product gaps:
+no write-to-support for connected companies in Business; a new support request without photos pushes no operator
+notification. No Flutter rollout before the owner approves.
 
 ## Database platform: stages 6-7 merged by #1061 (2026-12-30)
 
@@ -133,8 +136,12 @@ gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is fro
 executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 
 Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture (#1066, #1069); the Pro lifecycle
-passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client is in the script and
-not yet run end to end; run the four steps next and record the runs here.
+passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client has not yet passed
+end to end. 2026-12-30: client checkout created Z-100110 (run 52732182308; the emulator died afterwards), Business step
+failed in the script, which did not know the "New order" screen (run 52735279364). Fixed; rerun the four steps.
+
+Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
+nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
@@ -972,3 +979,17 @@ SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control 
 checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
 incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
 moderation, account restrictions, privacy requests.
+
+## Security & Trust, batch 3 (2026-12-30)
+
+#1050 is merged (b35bd98c; not deployed). This batch adds the Business "Company members" screen with removal and the
+Control history of other actions (`GET /api/v1/control/configuration-log`). Fake APIs and local tests only; registry
+BZ-HS-069; the member list has no names or phones in its contract.
+Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
+active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
+
+## Security & Trust, batch 4 (2026-12-30)
+
+#1067 is merged (13830d6f; not deployed). This batch adds Control «Roles and permissions» and «Deletion requests»
+(read only, `GET /api/v1/control/security/roles` and `/deletion-requests`, SECURITY_READ) and the remaining documents
+in `docs/security/`. Fake APIs and local tests only. Next: event retention, verification, moderation, appeals.

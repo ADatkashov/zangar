@@ -6,6 +6,7 @@ import '../localization/admin_strings.dart';
 import '../paged_view.dart';
 import '../strings.dart' show formatWhen;
 import 'admin_parts.dart';
+import 'configuration_log_view.dart';
 
 const auditActions = [
   'operator.invited',
@@ -37,6 +38,9 @@ class AuditView extends StatefulWidget {
 class _AuditViewState extends State<AuditView> {
   AuditFilters _applied = _none;
   AuditFilters _draft = _none;
+
+  /// Second history: settings, catalogue and moderation changes, which the server keeps separately.
+  bool _changes = false;
   final _actor = TextEditingController();
   final _target = TextEditingController();
 
@@ -94,6 +98,29 @@ class _AuditViewState extends State<AuditView> {
   @override
   Widget build(BuildContext context) {
     final s = AdminStrings.of(context);
+    final mode = Padding(
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+      child: SegmentedButton<bool>(
+        key: const Key('audit-mode'),
+        segments: [
+          ButtonSegment(value: false, label: Text(s['adAuditAccess'])),
+          ButtonSegment(value: true, label: Text(s['adAuditChanges'])),
+        ],
+        selected: {_changes},
+        onSelectionChanged: (v) => setState(() => _changes = v.first),
+      ),
+    );
+    // The switch stays outside the paged list, so it survives a failed request.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        mode,
+        Expanded(child: _changes ? ConfigurationLogView(api: widget.api) : _access(context, s)),
+      ],
+    );
+  }
+
+  Widget _access(BuildContext context, AdminStrings s) {
     return PagedView<AuditEntry>(
       key: ValueKey(_applied),
       fetch: _fetch,
