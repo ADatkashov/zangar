@@ -6,6 +6,7 @@ import '../localization/admin_strings.dart';
 import '../paged_view.dart';
 import '../strings.dart' show formatWhen;
 import 'admin_parts.dart';
+import 'configuration_log_view.dart';
 
 const auditActions = [
   'operator.invited',
@@ -37,6 +38,9 @@ class AuditView extends StatefulWidget {
 class _AuditViewState extends State<AuditView> {
   AuditFilters _applied = _none;
   AuditFilters _draft = _none;
+
+  /// Second history: settings, catalogue and moderation changes, which the server keeps separately.
+  bool _changes = false;
   final _actor = TextEditingController();
   final _target = TextEditingController();
 
@@ -94,11 +98,24 @@ class _AuditViewState extends State<AuditView> {
   @override
   Widget build(BuildContext context) {
     final s = AdminStrings.of(context);
+    final mode = Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.md),
+      child: SegmentedButton<bool>(
+        key: const Key('audit-mode'),
+        segments: [
+          ButtonSegment(value: false, label: Text(s['adAuditAccess'])),
+          ButtonSegment(value: true, label: Text(s['adAuditChanges'])),
+        ],
+        selected: {_changes},
+        onSelectionChanged: (v) => setState(() => _changes = v.first),
+      ),
+    );
+    if (_changes) return ConfigurationLogView(api: widget.api, mode: mode);
     return PagedView<AuditEntry>(
       key: ValueKey(_applied),
       fetch: _fetch,
       emptyText: s['adAuditEmpty'],
-      header: _filters(s),
+      header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [mode, _filters(s)]),
       itemBuilder: (context, e) => _card(context, s, e),
       bodyBuilder: (context, items) => LayoutBuilder(
         builder: (context, box) => box.maxWidth >= 760

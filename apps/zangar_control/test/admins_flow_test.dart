@@ -225,6 +225,28 @@ void main() {
     expect(find.byKey(const Key('audit-table')), findsOneWidget);
   });
 
+  testWidgets('audit log: the changes history is filtered by object and can be left', (t) async {
+    final api = await open(t);
+    api.changes = [
+      (id: 1, actorSubject: 'op-1', action: 'settings.orders', resourceId: 'platform', createdAt: DateTime.utc(2026, 12, 1)),
+      (id: 2, actorSubject: 'op-2', action: 'service.moderated', resourceId: 'svc-9', createdAt: DateTime.utc(2026, 12, 2)),
+    ];
+    await t.tap(find.byKey(const Key('admin-tab-audit')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Изменения'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('change-1')), findsOneWidget);
+    expect(find.byKey(const Key('change-2')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('changes-filter-resource')), 'svc-9');
+    await t.tap(find.byKey(const Key('changes-apply')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('change-1')), findsNothing);
+    expect(find.byKey(const Key('change-2')), findsOneWidget);
+    await t.tap(find.text('Доступ'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('audit-table')), findsOneWidget);
+  });
+
   testWidgets('audit log on compact width uses cards', (t) async {
     await open(t, size: const Size(390, 800));
     await t.tap(find.byKey(const Key('admin-tab-audit')));

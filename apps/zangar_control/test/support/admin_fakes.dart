@@ -115,6 +115,19 @@ class FakeAdmin implements AdminApi {
   Future<Operator> activate(String subject, {String? reason}) =>
       _write('activate:$subject:${reason ?? ''}', subject, (o) => op(o.subject, o.displayName, o.role));
 
+  List<ConfigurationEntry> changes = [];
+
+  @override
+  Future<ConfigurationPage> configurationLog({String? actor, String? resourceId, int limit = 50, int offset = 0}) async {
+    final f = [
+      for (final e in changes)
+        if ((actor == null || actor.isEmpty || e.actorSubject == actor) &&
+            (resourceId == null || resourceId.isEmpty || e.resourceId == resourceId))
+          e,
+    ];
+    return (total: f.length, items: f.skip(offset).take(limit).toList());
+  }
+
   @override
   Future<AuditPage> auditLog({String? actor, String? action, String? targetType, String? targetId, DateTime? from, DateTime? to, int limit = 50, int offset = 0}) async {
     auditQueries.add({'actor': actor, 'action': action, 'targetId': targetId, 'offset': offset, 'from': from, 'to': to});
