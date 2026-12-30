@@ -31,6 +31,15 @@ public interface PhotoStorage {
         throw new com.zangar.homeservices.web.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "storage_not_configured", "Photo storage is not enabled in this environment");
     }
 
+    /** True when the implementation can read objects back; only then are uploads copied without their metadata. */
+    default boolean contentAccess() { return false; }
+
+    /** The whole object of the announced size, or null when it is not there. Only with {@link #contentAccess}. */
+    default byte[] readImage(String key, long sizeBytes) { return null; }
+
+    /** True when an object is stored under this key, whatever its size. Only with {@link #contentAccess}. */
+    default boolean holds(String key) { return false; }
+
     /** True only when the object really exists in storage with the announced size. */
     boolean exists(String key, long sizeBytes);
 

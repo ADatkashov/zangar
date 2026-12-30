@@ -6,6 +6,7 @@ import com.zangar.homeservices.booking.application.OrderProblemPhotos;
 import com.zangar.homeservices.booking.infrastructure.BookingRepository;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository.ProblemPhoto;
 import com.zangar.homeservices.booking.infrastructure.CheckoutRepository;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
@@ -30,10 +31,12 @@ public class CheckoutService {
     private final BookingRepository repo;
     private final CheckoutRepository checkout;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final Clock clock;
     private final ObjectMapper json;
 
-    CheckoutService(BookingRepository repo, CheckoutRepository checkout, PhotoStorage storage, Clock clock, ObjectMapper json) {
+    CheckoutService(BookingRepository repo, CheckoutRepository checkout, PhotoStorage storage, Clock clock, ObjectMapper json, SealedUploads uploads) {
+        this.uploads = uploads;
         this.repo = repo;
         this.checkout = checkout;
         this.storage = storage;
@@ -66,10 +69,11 @@ public class CheckoutService {
     public ProblemPhotoView confirmPhoto(String owner, UUID id) {
         ProblemPhoto p = checkout.ownProblemPhoto(owner, id).orElseThrow(OrderProblemPhotos::photoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            checkout.markProblemPhotoUploaded(id);
+            checkout.markProblemPhotoUploaded(id, key);
         }
         return OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow(OrderProblemPhotos::photoNotFound));
     }
