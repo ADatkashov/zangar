@@ -25,6 +25,7 @@ Fixed on the branch:
 | P2 | Beauty push registration lost to an outage was never retried for a two-domain specialist | `beauty_test.dart` |
 | P2 | Leaving during a photo upload silently lost failed photos | `photos_test.dart` |
 | P2 | Inbox shortcut always opened the Home Services feed | none |
+| — | Independent review of the PR: six findings in these fixes, all addressed | `photos_test.dart`, `beauty_test.dart` |
 | P2 | Beauty refusals `has_active_bookings`, `specialist_deactivated`, `account_restricted` shown as generic error | none |
 | P3 | Reschedule offered a past date for an overdue order; picker broke beyond 60 days | none |
 | P3 | White text on selected chips in the dark theme | none |
@@ -33,7 +34,7 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 
 ## Verification
 
-- Local, Flutter 3.50.1: `flutter analyze` clean; `flutter test` 424 passed, 64 skipped (capture tests). Baseline on
+- Local, Flutter 3.50.1: `flutter analyze` clean; `flutter test` 425 passed, 64 skipped (capture tests). Baseline on
   `169f703`: 421 passed, 64 skipped.
 - Local, Docker PostgreSQL: full Home Services suite 733 tests, 0 failed, 1 skipped. Maven Central answered 429, so Gradle ran with
   an init script pointing at Google's Maven Central mirror (not committed).

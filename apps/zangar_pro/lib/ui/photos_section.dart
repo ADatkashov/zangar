@@ -111,6 +111,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
   }
 
+  void _dropAll() {
+    _uploads.clear();
+    _queueChanged();
+  }
+
   Future<void> _add(PhotoSource source) async {
     final picked = await _pickUsable(source);
     if (picked.isEmpty || !mounted) return;
@@ -246,8 +251,8 @@ class _PhotosSectionState extends State<PhotosSection> {
     topics: const {RealtimeTopics.order},
     bookingId: widget.jobId,
     onRefresh: () => _load(silent: true),
-    // Leaving drops the rows that have not reached the server, so ask first while any is left.
-    child: ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, child: _section(context)),
+    // Ask before leaving with photos not yet on the server; a confirmed leave cancels them.
+    child: ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, onDiscard: _dropAll, child: _section(context)),
   );
 
   Widget _section(BuildContext context) {

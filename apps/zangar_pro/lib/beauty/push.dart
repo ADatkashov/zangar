@@ -37,8 +37,8 @@ class ProPushApi extends PushApi {
     var outage = false;
     final generation = ++_generation;
     final other = toBeauty().then((_) => true, onError: (Object e) {
-      // A refusal (not a Beauty specialist) is final; an outage is not.
-      outage = !(e is PushApiException && e.status >= 400 && e.status < 500);
+      // 403 means not a Beauty specialist and is final; anything else may pass on a later try.
+      outage = !(e is PushApiException && e.status == 403);
       return false;
     });
     try {

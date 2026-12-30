@@ -238,7 +238,8 @@ public class BookingRepository {
     public List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
                         + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') "
-                        + "ORDER BY b.status IN ('completed','cancelled'), b.slot_start DESC, b.id LIMIT 200")
+                        + "ORDER BY b.status IN ('completed','cancelled'), "
+                        + "CASE WHEN b.status NOT IN ('completed','cancelled') THEN b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
                 .param("s", specialistId).query(BookingRepository::bookingRow).list().stream()
                 .sorted(Comparator.comparing((Row r) -> OffsetDateTime.parse(r.view().slot()).toInstant()).thenComparing(r -> r.view().id().toString()))
                 .map(BookingRepository::proView).toList();

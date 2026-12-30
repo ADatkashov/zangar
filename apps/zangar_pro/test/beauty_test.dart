@@ -387,8 +387,14 @@ void main() {
       nav.pop(); // the visit opened above the form, which is still there
       await t.pumpAndSettle();
       expect(find.text('half-written form'), findsOneWidget);
-      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
-      rig.push.onOpen!(const PushMessage(eventId: 'beauty:2', action: 'assign', domain: 'beauty', targetId: '1'));
+      for (final event in ['beauty:2', 'beauty:3']) {
+        rig.push.onOpen!(PushMessage(eventId: event, action: 'assign', domain: 'beauty', targetId: '1'));
+        await t.pumpAndSettle();
+      }
+      nav.pop(); // one screen for one visit, however many pushes name it
+      await t.pumpAndSettle();
+      expect(find.text('#BT-2041'), findsNothing);
+      rig.push.onOpen!(const PushMessage(eventId: 'beauty:4', action: 'assign', domain: 'beauty', targetId: '1'));
       await t.pumpAndSettle();
       rig.auth.set(ProAuthPhase.sessionExpired);
       await t.pumpAndSettle();

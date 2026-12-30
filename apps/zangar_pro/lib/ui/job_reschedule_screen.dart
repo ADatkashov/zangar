@@ -50,12 +50,16 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
 
   Future<void> _pickDate() async {
     final now = CityTime.now();
+    // An order booked further ahead than two months keeps its range after a nearer date was picked.
+    var last = now.add(const Duration(days: 60));
+    for (final d in [_initialDate(), _date]) {
+      if (d.isAfter(last)) last = d;
+    }
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: now,
-      // An order booked further ahead than two months must still open the picker.
-      lastDate: _date.isAfter(now.add(const Duration(days: 60))) ? _date : now.add(const Duration(days: 60)),
+      lastDate: last,
     );
     if (picked != null && mounted) setState(() => _date = picked);
   }

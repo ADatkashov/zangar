@@ -355,6 +355,40 @@ void main() {
     },
   );
 
+  testWidgets('confirmed leave cancels the photos that are not on the server yet', (t) async {
+    final gate = Completer<void>();
+    final api = FakeApi([]);
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          PhotosSection(
+            jobId: 'j',
+            status: JobStatus.inProgress,
+            api: api,
+            picker: FakePicker(PickedPhoto(png, 'image/png')),
+            uploader: GatedUploader(gate),
+            fixedKind: PhotoKind.after,
+          ),
+        ]),
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-camera')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-send')));
+    await t.pump();
+    await t.pump();
+    await t.binding.handlePopRoute();
+    await t.pump();
+    await t.tap(find.byKey(const Key('discard-leave')));
+    await t.pump(const Duration(seconds: 1));
+    gate.complete();
+    await t.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('confirm:')), isEmpty);
+  });
+
   testWidgets(
     'dashed add tile appears under the grid when photos exist and offers camera or gallery',
     (t) async {
