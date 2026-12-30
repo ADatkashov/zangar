@@ -35,8 +35,15 @@ class _TrustIncidentsViewState extends State<TrustIncidentsView> {
   }
 
   Future<void> _create() async {
-    final created = await pushFormPage(context, IncidentForm(api: widget.api));
-    if (created == true && mounted) setState(() => _version++);
+    await pushFormPage(
+      context,
+      IncidentForm(
+        api: widget.api,
+        onDone: () {
+          if (mounted) setState(() => _version++);
+        },
+      ),
+    );
   }
 
   Widget _drop(String id, String label, String? value, List<String> codes, ValueChanged<String?> set) {

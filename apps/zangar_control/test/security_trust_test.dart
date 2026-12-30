@@ -223,6 +223,16 @@ void main() {
     expect(api.calls, contains('assign:me-1:беру:3'));
   });
 
+  testWidgets('assigning cannot silently drop an assignee missing from the list', (t) async {
+    final api = FakeTrust()..incidentState = incidentJson(assignee: 'gone-operator');
+    await _open(t, trust: api, tab: 'incidents');
+    await _tap(t, 'incident-inc-1');
+    await _tap(t, 'incident-assign');
+    await t.enterText(find.byKey(const Key('trust-reason')), 'r');
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('trust-confirm'))).onPressed, isNull);
+  });
+
   testWidgets('a cancelled confirmation changes nothing', (t) async {
     final api = await _open(t, tab: 'incidents');
     await _tap(t, 'incident-inc-1');

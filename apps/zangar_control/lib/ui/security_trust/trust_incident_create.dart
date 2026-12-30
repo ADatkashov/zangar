@@ -9,8 +9,12 @@ import 'trust_strings.dart';
 
 /// New incident. The reason is asked in the confirmation, like for every other change.
 class IncidentForm extends StatefulWidget {
-  const IncidentForm({super.key, required this.api});
+  const IncidentForm({super.key, required this.api, required this.onDone});
   final TrustApi api;
+
+  /// Called after every attempt, also when the form was already closed: a request whose answer was lost may still
+  /// have created the incident, so the list must be read again.
+  final VoidCallback onDone;
 
   @override
   State<IncidentForm> createState() => _IncidentFormState();
@@ -44,6 +48,7 @@ class _IncidentFormState extends State<IncidentForm> {
       await widget.api.createIncident(title: title, category: _category, severity: _severity, reason: reason);
       created = true;
     });
+    widget.onDone();
     if (!mounted) return;
     setState(() => _busy = false);
     if (created) Navigator.of(context).pop(true);

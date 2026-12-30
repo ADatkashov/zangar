@@ -64,7 +64,11 @@ class _IncidentDetailPageState extends State<IncidentDetailPage> {
       for (final e in _names.entries)
         if (e.key != me) e.key: e.value,
     };
-    var chosen = choices.containsKey(i.assignee) ? i.assignee! : '';
+    // The current assignee may be missing from the list (no longer an admin, names not loaded). Keep them selected,
+    // so that applying without a choice can never take the incident away from them.
+    final current = i.assignee;
+    if (current != null) choices.putIfAbsent(current, () => _who(current));
+    var chosen = current ?? '';
     final reason = await showTrustDialog(
       context,
       title: s['assign'],
