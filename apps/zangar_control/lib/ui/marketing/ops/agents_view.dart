@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../../marketing/ops/agents_api.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
+import 'agent_role.dart';
 import 'agent_task_screen.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
@@ -71,11 +72,4 @@ class _AgentsViewState extends State<AgentsView> {
       ]);
     },
   );
-}
-
-/// The agent's purpose: translated for the registry Control knows, else the server's text.
-String agentRole(Loc l, Agent a) {
-  final key = 'ma.role.${a.id}';
-  final text = l[key];
-  return text == key ? a.role : text;
 }

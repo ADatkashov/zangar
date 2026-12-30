@@ -6,7 +6,7 @@ import '../../../admin/access_scope.dart';
 import '../../../marketing/ops/agents_api.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
-import 'agents_view.dart' show agentRole;
+import 'agent_role.dart';
 import 'ops_form.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
