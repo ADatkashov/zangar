@@ -1,5 +1,16 @@
 # Next task
 
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
+
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
 On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing

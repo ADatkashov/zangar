@@ -50,3 +50,32 @@
   входа в capture-workflow добавлен вход `control_emulator_apk` (сборка без Impeller). Распространяемый APK Control
   нужно проверить на настоящем телефоне.
 - `platform/db-routing` V5 (`shared-infrastructure`, #1089) не применяется ни одной DEV-задачей: доменных шардов нет.
+
+## Дополнение: V105 (Home) и V6 (реестр platform_db), 2026-12-30
+
+Появились в `main` после раскатки (#1080, #1092). Порядок тот же: ветка-репетиция, точка восстановления, DEV.
+
+| Шаг | Home Services | platform_db |
+|---|---|---|
+| Репетиция (run) | 52803510933 на `br-ancient-mountain-bgqtdnwh` | 52803514999 на `br-solitary-wildflower-bgomtj74` |
+| Точка восстановления | `br-fancy-haze-bgghhbyp` | `br-small-lake-bgc8z19e` |
+| DEV (run) | 52804124671 | 52804127791 |
+
+Проверки: история Flyway 105 и `0,1,3,4,6`, без неуспешных строк; невалидных индексов и сирот 0; 96 заказов, все с
+городом; на репетиции контрольные суммы старых миграций и данных `booking_request` не изменились,
+`idx_booking_offer_created` заменён на `idx_booking_offer_demand`; `flags_app` не читает `global_entity_copy`.
+Копия глобальных таблиц (`globalCopy`) на DEV не запускалась.
+
+Деплой из `ddee2df2`: feature-flags 52804770238, Beauty 52805657821, Home Services 52806652338. Тесты backend на
+`main` `a17856ca`: db-routing 58, feature-flags 36, Beauty 203, Home Services 721 (1 пропущен), без падений.
+
+Приложения (APK из `a17856ca`), вход по SMS и данные DEV:
+
+| Приложение | Проверка | Run |
+|---|---|---|
+| Client | вход, главный экран | 52817290862 (первый запуск 52809561627: умер эмулятор CI) |
+| Pro | полный обход `--verify-pro` | 52810249822 |
+| Business | полный обход `--verify-business` | 52812447032 |
+| Control | вход на сборке без Impeller (не та, что получают пользователи) | 52814782296 |
+
+Smoke: Home Services 52809334543, Beauty 52809337648.
