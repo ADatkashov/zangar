@@ -1,5 +1,12 @@
 # Next task
 
+## Beauty stream: DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; a future move of Almaty is blocked by 40 companies with another profile city.
+
 ## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
 
 Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
