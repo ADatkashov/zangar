@@ -51,3 +51,20 @@ carries a fresh copy (`screens.md`). Executed lines show that a screen ran under
 Cross-app UI E2E and `integration_test`; load and performance baseline (load tooling
 belongs to the database stream, #1031); visual regression (design system stream, #1033); Quality Center inside
 Control (the nightly HTML report is the current view); fault injection; iOS and physical device checks.
+
+## Cross-app UI E2E on DEV
+
+One order goes through the three apps in the Android emulator against live DEV. Each step is one dispatch of
+`dev-app-login-capture.yml` from main with a successful main APK run of that app (`apk_run_id`).
+
+| Step | role | inputs | Result |
+|---|---|---|---|
+| 1 | client | `verify_checkout` | places the order and logs `Order placed with number Z-…` |
+| 2 | business | `verify_business_dispatch`, `order_number` | confirms it and assigns the DEV specialist |
+| 3 | pro | `verify_pro_lifecycle`, `order_number` | accept, depart, arrive, start, complete |
+| 4 | client | `verify_client_result`, `order_number` | the order is under completed orders |
+
+Run the steps one after another: each needs the state the previous one left. The data is synthetic; if the fixture
+business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows 5 SMS per phone per
+hour, so a full chain (two Client sign-ins) fits about twice an hour. Without `order_number`, step 3 drives the first
+open fixture job.

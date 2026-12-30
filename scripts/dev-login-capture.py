@@ -10,6 +10,8 @@ from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
+import dev_cross_app
+
 FIXTURE_NUMBERS = {
     "client": "+77019990001",
     "business": "+77019990002",
@@ -408,43 +410,8 @@ PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на 
 PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
 
 
-def capture_pro_lifecycle(package, output):
-    """Real UI E2E for Pro: open the first fixture job and drive every primary action
-    (accept -> depart -> arrive -> start -> complete) through its confirmation dialog
-    on the running app against live DEV, ending at the completion success screen.
-    Screenshots: e2e-job, e2e-step-N after each confirmed action, e2e-done, e2e-orders."""
-    orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
-
-    def screen(name):
-        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
-
-    adb("shell", "cmd", "uimode", "night", "no")
-    time.sleep(5)
-    _tap_tab(
-        package,
-        orders_labels,
-        pro_orders_ready,
-        "Pro E2E orders",
-    )
-    time.sleep(6)
-    try:
-        job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 180)
-    except RuntimeError:
-        capture_png(screen("e2e-debug-orders"))
-        dump = nodes(package)
-        candidates = [
-            n.get("text", "") or n.get("content-desc", "")
-            for n in dump
-            if "DEV" in (n.get("text") or "") or "DEV" in (n.get("content-desc") or "")
-        ]
-        samples = [(n.get("text") or n.get("content-desc") or "")[:40] for n in dump if (n.get("text") or n.get("content-desc"))][:15]
-        print(f"Pro E2E debug: nodes={len(dump)} DEV-title nodes={candidates[:10]} samples={samples}", flush=True)
-        raise
-    tap(job)
-    time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
-    capture_png(screen("e2e-job"))
-
+def _pro_map_detour(package, screen):
+    """Open the address map of a fixture job and come back."""
     # Map detour (best-effort): tap the address row into the KUNDE map screen
     # and back. The native MapLibre view can hang the swiftshader emulator
     # (observed: partial accessibility dumps after opening the map), so a
@@ -473,7 +440,54 @@ def capture_pro_lifecycle(package, output):
         capture_png(screen("e2e-debug-map"))
     wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E back to job", 60)
 
+
+def capture_pro_lifecycle(package, output, number=None):
+    """Real UI E2E for Pro: open the first fixture job and drive every primary action
+    (accept -> depart -> arrive -> start -> complete) through its confirmation dialog
+    on the running app against live DEV, ending at the completion success screen.
+    Screenshots: e2e-job, e2e-step-N after each confirmed action, e2e-done, e2e-orders."""
+    orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
+
+    def screen(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(5)
+    _tap_tab(
+        package,
+        orders_labels,
+        pro_orders_ready,
+        "Pro E2E orders",
+    )
+    time.sleep(6)
+    try:
+        if number:  # the chain's order: its card carries the number
+            wait_for(package, lambda tree: containing(tree, "Z-"), "Pro E2E job list", 180)
+            job = dev_cross_app.find_scrolling(globals(), package, number, "Pro E2E chain job")
+        else:
+            job = wait_for(package, lambda tree: pro_first_job(tree), "Pro E2E first fixture job", 180)
+    except RuntimeError:
+        capture_png(screen("e2e-debug-orders"))
+        dump = nodes(package)
+        candidates = [
+            n.get("text", "") or n.get("content-desc", "")
+            for n in dump
+            if "DEV" in (n.get("text") or "") or "DEV" in (n.get("content-desc") or "")
+        ]
+        samples = [(n.get("text") or n.get("content-desc") or "")[:40] for n in dump if (n.get("text") or n.get("content-desc"))][:15]
+        print(f"Pro E2E debug: nodes={len(dump)} DEV-title nodes={candidates[:10]} samples={samples}", flush=True)
+        raise
+    tap_at(job, 0.5, 0.2)  # the top of the card: a new job carries its action button at the bottom
+    time.sleep(2)
+    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
+    capture_png(screen("e2e-job"))
+    if number:
+        wait_for(package, lambda tree: containing(tree, number), "Pro E2E chain order number", 30)
+    else:
+        _pro_map_detour(package, screen)
+
     completed = False
+
     for step in range(1, 7):
         tree = nodes(package)
         if labelled(tree, PRO_JOB_DONE) is not None:
@@ -1731,13 +1745,17 @@ def restart(package):
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
 
 
+CHECKOUT_SERVICE = "Замена кухонного смесителя"
+
+
 def open_faucet_from_catalog(package, swipes=12):
-    """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service."""
+    """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service.
+    It is the fixture business's own offer, so Business and Pro can take the order further."""
     tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
     wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
     time.sleep(5)
     for _ in range(swipes):
-        card = containing(nodes(package), "Установка смесителя")
+        card = containing(nodes(package), CHECKOUT_SERVICE)
         if card is not None:
             tap(card)
             return
@@ -1951,7 +1969,21 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None):
+def run_chain_step(step, package, output, number):
+    """One cross-app step (dev_cross_app) with its screenshots; failures leave a labelled screen behind."""
+    def shot(name):
+        time.sleep(2)
+        capture_png(output.with_name(f"{output.stem}-chain-{name}{output.suffix}"))
+
+    try:
+        step(globals(), package, number, shot)
+    except RuntimeError:
+        label_dump(package)
+        shot("failure")
+        raise
+
+
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None, order_number=None, verify_business_dispatch=False, verify_client_result=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -2100,7 +2132,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             return
 
         if verify_pro_lifecycle:
-            capture_pro_lifecycle(package, output)
+            capture_pro_lifecycle(package, output, order_number)
+            return
+
+        if verify_business_dispatch or verify_client_result:
+            step = dev_cross_app.business_dispatch if verify_business_dispatch else dev_cross_app.client_result
+            run_chain_step(step, package, output, order_number)
             return
 
         if verify_control_sections:
@@ -2203,7 +2240,17 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--verify-business-dispatch", action="store_true", help="Business role, chain step: confirm the ORDER_NUMBER order and assign the DEV specialist")
+    parser.add_argument("--verify-client-result", action="store_true", help="Client role, chain step: the ORDER_NUMBER order is listed as completed")
     args = parser.parse_args()
+    # Taken from the environment so a dispatch input never becomes part of a shell command line.
+    number = os.environ.get("ORDER_NUMBER", "").strip() or None
+    if number or args.verify_business_dispatch or args.verify_client_result:
+        number = dev_cross_app.order_number(number)
+    if args.verify_business_dispatch and args.role != "business":
+        parser.error("--verify-business-dispatch needs the business role")
+    if args.verify_client_result and args.role != "client":
+        parser.error("--verify-client-result needs the client role")
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
@@ -2231,7 +2278,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, verify_business_dispatch=args.verify_business_dispatch, verify_client_result=args.verify_client_result)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):
