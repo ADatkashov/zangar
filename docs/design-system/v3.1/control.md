@@ -219,3 +219,10 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - Next: B (six variants), C (phone card sections), D (server-note cards), E (limitations).
 - B, C, D, E done (see the sections above). Remaining: KK and EN adaptive specimens; contrast and Presentation run of new dark frames.
 - B in progress: KK and EN sections cloned to Work Dark (mode `70:3`), new sections named "… · тёмная" from `1486:558500` (x = source x + 100000), 1 499 frames. Source-to-clone map and remap progress are in Figma shared plugin data `zangarctl` keys `dk`, `rm`, `rmcode` (run `return await new Function(figma.root.getSharedPluginData('zangarctl','rmcode'))();` until done = of).
+
+## Resume log, final gaps round
+
+- Block 1 done: KK and EN adaptive specimens (light): sections `127:284212` copies named "… · KK" and "… · EN" at x 200000 / 215000, plus 10 records each in `924:435400` and `924:436474`. Map in shared plugin data `zangarctl` key `ad`, dictionary key `dict`.
+- Found and fixed: the earlier sample-data pass missed values held in component text properties (about 1 250 instances, including "Алия К.", "Абая, 42", old order numbers, 8 000 ₸). Sweep script in key `prop`, position in key `pi`.
+- Block 2 done: KK and EN dark adaptive sections and records, links remapped, no overlaps. Next: block 3 field labels, block 4 200 %, block 5 link check.
+- Block 3 done: 186 generic 'Details' labels replaced by field names (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name; the ticket rows' name line is kept as in the list and recorded as absent from the contract.

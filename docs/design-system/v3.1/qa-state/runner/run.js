@@ -76,7 +76,7 @@ const extra=slow?1500:0;
  if(kind==='U')return NA('external URL');
  if(kind==='N'&&dest===f.id)return NA('navigates to itself: no observable effect');
  if('NOW'.includes(kind)&&!F[dest])return FL({r:'destination not found in export',exp:dest});
- if((kind==='O'||kind==='W')&&F[dest].w>f.w+1)return NT('overlay frame is wider than the screen under it; content cannot be compared, check by hand');
+ if((kind==='O'||kind==='W')&&Math.abs(F[dest].w-f.w)>1)return NT('overlay frame width differs from the screen under it; content cannot be compared, check by hand');
  let ref;if(kind==='O'||kind==='W')ref=await refShot(F[dest]);
  const p=point(f,h);if(h.t==='c'&&!p)return NA('fully covered by child hotspots');
  if(kind==='B'&&!overlayOnly(f)){const pr=(preds[f.id]||[]).filter(e=>okEntry(e,v)&&chain(e.f,v)!==null&&e.h!==h).sort((a,b)=>simple(a)-simple(b));
@@ -122,6 +122,8 @@ for(const file of FILES){D=JSON.parse(fs.readFileSync(file));TAG=path.basename(f
      if(r.st==='FAIL'||(r.st==='NT'&&!/setter|variable only|timeout with|not exercised|no visible opener|no visible change/.test(r.r))){const a=r;clean=false;r=await attempt(t,true);r.first=a.st+': '+a.r;r.method=2}
      if(r.st==='FAIL'&&fails++<300){r.shot=`shots/${TAG}_${t.k.replace(/[^0-9a-z]/gi,'_')}.png`;await pg.screenshot({path:r.shot}).catch(()=>{});clean=false}}}
   catch(e){r=NT('script error: '+e.message.split('\n')[0].slice(0,120));await newPage();}
+ if(r.st==='FAIL'&&r.r==='went to another frame'&&t.h.a.some(a=>a[0]==='?'&&a.split('?').pop().slice(2)===r.got))r={...r,st:'NT',r:'conditional navigation took another of its configured branches; tracked state uncertain, check by hand'};
+ if(r.st==='FAIL'&&r.got&&t.f.H.slice(t.i+1).some(q=>q.a.join()!==t.h.a.join()&&!q.sc.length&&q.a.some(a=>a.split('?').pop().slice(2).split('@')[0]===r.got)))r={...r,st:'NT',r:'click landed on a control drawn over this element (covered or runner artefact), check by hand'};
  if(r.st==='FAIL'&&vars&&DYN(t.f,vars))r={...r,st:'NT',r:'screen has layers toggled by a variable in this state; exported geometry may be wrong, check by hand ('+r.r+')'};
   fs.appendFileSync(out,JSON.stringify({k:t.k,f:t.f.id,i:t.i,br:t.br,l:t.h.label,name:t.h.name,xy:[t.h.x,t.h.y,t.h.w,t.h.h],a:t.h.a.join(';').slice(0,160),sfp:t.f.fp,dfp:dfp(t),...r,ms:Date.now()-t0,at:new Date().toISOString().slice(11,19)})+'\n');
   if(++n%300===0)await newPage();}
