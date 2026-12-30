@@ -23,7 +23,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: design-system-${{ github.ref }}
+  # Cancel superseded PR runs only. Every other run has its own group and is never cancelled or replaced.
+  group: design-system-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   validate:
