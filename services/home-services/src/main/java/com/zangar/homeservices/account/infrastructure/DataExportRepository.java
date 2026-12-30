@@ -49,6 +49,38 @@ public class DataExportRepository {
                     SELECT order_id, mode, method, status, amount_tenge, refunded_tenge, currency, created_at
                     FROM payment_intent WHERE consumer_subject = :s ORDER BY created_at DESC""",
             "orderDrafts", "SELECT offer_id, payload, updated_at FROM order_draft WHERE owner_subject = :s ORDER BY updated_at DESC",
+            // As the restricted person sees them: no internal reason, lift note or staff identity.
+            "restrictions", """
+                    SELECT r.id, r.subject_type,
+                           CASE WHEN r.lifted_at IS NULL AND (r.expires_at IS NULL OR r.expires_at > clock_timestamp())
+                                THEN 'active' ELSE 'ended' END AS status,
+                           r.lift_kind, r.party_note, r.created_at, r.expires_at, r.lifted_at
+                    FROM account_restriction r
+                    WHERE (r.subject_type = 'client' AND r.subject_id = :s)
+                       OR (r.subject_type = 'specialist' AND r.subject_id IN (SELECT id::text FROM specialist WHERE subject = :s))
+                       OR r.id IN (SELECT restriction_id FROM restriction_appeal WHERE created_by = :s)
+                    ORDER BY r.created_at DESC""",
+            "restrictionAppeals", """
+                    SELECT restriction_id, message, status, created_at, decided_at, decision_reason
+                    FROM restriction_appeal WHERE created_by = :s ORDER BY created_at DESC""",
+            // The decision reason only while the person can still see the request in an app.
+            "verificationRequests", """
+                    SELECT v.id, v.subject_type, v.type,
+                           CASE WHEN v.status = 'APPROVED' AND v.expires_at <= clock_timestamp() THEN 'EXPIRED'
+                                ELSE v.status END AS status,
+                           v.created_at, v.submitted_at, v.decided_at, v.expires_at,
+                           CASE WHEN (v.subject_type = 'specialist'
+                                      AND v.subject_id IN (SELECT id FROM specialist WHERE subject = :s))
+                                  OR (v.subject_type = 'company'
+                                      AND v.subject_id IN (SELECT partner_id FROM partner_member WHERE subject = :s))
+                                THEN v.decision_reason END AS reason
+                    FROM verification_request v
+                    WHERE v.submitted_by = :s
+                       OR (v.subject_type = 'specialist' AND v.subject_id IN (SELECT id FROM specialist WHERE subject = :s))
+                    ORDER BY v.created_at DESC""",
+            "verificationAppeals", """
+                    SELECT request_id, reason AS message, created_at FROM verification_event
+                    WHERE actor_subject = :s AND action = 'APPEALED' ORDER BY created_at DESC""",
             "favoriteServices", "SELECT offer_id, created_at FROM user_favorite WHERE subject = :s ORDER BY created_at DESC",
             "favoriteSpecialists", """
                     SELECT specialist_id, created_at FROM user_favorite_master WHERE subject = :s ORDER BY created_at DESC""",

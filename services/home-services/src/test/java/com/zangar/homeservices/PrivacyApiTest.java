@@ -137,6 +137,43 @@ class PrivacyApiTest extends IntegrationBase {
     }
 
     @Test
+    void exportHoldsOwnRestrictionsAppealsAndVerificationWithoutStaffData() throws Exception {
+        var booking = new BookingApiTest();
+        booking.mvc = mvc;
+        booking.partner();
+        String me = person(), other = person();
+        for (String who : new String[] {me, other}) {
+            String mark = who.equals(me) ? "mine" : "theirs";
+            UUID specialist = UUID.randomUUID(), restriction = UUID.randomUUID(), request = UUID.randomUUID();
+            jdbc.sql("INSERT INTO specialist(id, partner_id, name, subject) SELECT :id, id, 'A', :s FROM partner LIMIT 1")
+                    .param("id", specialist).param("s", who).update();
+            jdbc.sql("""
+                    INSERT INTO account_restriction (id, subject_type, subject_id, reason, party_note, source, created_by)
+                    VALUES (:id, 'specialist', :sp, 'internal words', :note, 'operator', 'operator-x')""")
+                    .param("id", restriction).param("sp", specialist.toString()).param("note", mark + " note").update();
+            jdbc.sql("INSERT INTO restriction_appeal (id, restriction_id, message, created_by) VALUES (gen_random_uuid(), :r, :m, :s)")
+                    .param("r", restriction).param("m", mark + " appeal").param("s", who).update();
+            jdbc.sql("""
+                    UPDATE restriction_appeal SET status = 'rejected', decided_by = 'operator-x', decided_at = clock_timestamp(),
+                        decision_reason = :d WHERE restriction_id = :r""")
+                    .param("d", mark + " answer").param("r", restriction).update();
+            jdbc.sql("""
+                    INSERT INTO verification_request (id, subject_type, subject_id, subject_name, partner_id, type, status,
+                        submitted_by, provider, decision_reason)
+                    SELECT :id, 'specialist', :sp, 'A', partner_id, 'IDENTITY', 'REJECTED', :s, 'manual', :reason
+                    FROM specialist WHERE id = :sp""")
+                    .param("id", request).param("sp", specialist).param("s", who).param("reason", mark + " rejection").update();
+            jdbc.sql("""
+                    INSERT INTO verification_document (id, request_id, storage_key, uploaded_by, content_type, size_bytes)
+                    VALUES (gen_random_uuid(), :r, :k, :s, 'image/png', 10)""")
+                    .param("r", request).param("k", "secret-key-" + UUID.randomUUID()).param("s", who).update();
+        }
+        assertThat(export(me))
+                .contains("mine note", "mine appeal", "mine answer", "mine rejection", "\"status\":\"active\"", "REJECTED")
+                .doesNotContain("theirs", "internal words", "operator-x", "secret-key");
+    }
+
+    @Test
     void photosUploadedForSomeoneElsesThreadAreLeftOut() throws Exception {
         String me = person(), other = person();
         support(me, "Mine question");

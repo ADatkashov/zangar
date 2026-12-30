@@ -1098,3 +1098,5 @@ JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `
 (append-only version records, erased with the account; nothing requires one). The version names default to
 `draft-2026-12-23`, the date of the draft texts in the apps (`ZANGAR_LEGAL_TERMS_VERSION`, `..._PRIVACY_VERSION`);
 change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.
+The export also lists the person's restrictions, restriction appeals and verification requests and appeals, without
+staff data or files. On several shards a restriction of a specialist who moved city without an appeal can be missed.
