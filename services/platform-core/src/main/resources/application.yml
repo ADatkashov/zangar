@@ -29,6 +29,13 @@ zangar:
     service-audience: ${ZANGAR_CORE_SERVICE_AUDIENCE:zangar-platform-core}
     reference:
       enabled: ${ZANGAR_CORE_REFERENCE_ENABLED:false}
+    # City and company modules: off, and nobody may use them until control operator subjects are listed.
+    cities:
+      enabled: ${ZANGAR_CORE_CITIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_CITY_ADMINS:}
+    companies:
+      enabled: ${ZANGAR_CORE_COMPANIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_COMPANY_ADMINS:}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE:zangar-api}

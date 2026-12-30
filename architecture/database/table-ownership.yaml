@@ -2127,3 +2127,113 @@ tables:
       partition_key: none
       dependencies: []
       migration: stay
+    geo_region:
+      domain: platform
+      module: com.zangar.platformcore.cities
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    geo_city:
+      domain: platform
+      module: com.zangar.platformcore.cities
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [geo_region]
+      migration: stay
+    city_import:
+      domain: platform
+      module: com.zangar.platformcore.cities
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    city_import_item:
+      domain: platform
+      module: com.zangar.platformcore.cities
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city_import, geo_city]
+      migration: stay
+    city_audit:
+      domain: platform
+      module: com.zangar.platformcore.cities
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    company:
+      domain: platform
+      module: com.zangar.platformcore.companies
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    company_profile:
+      domain: platform
+      module: com.zangar.platformcore.companies
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [company]
+      migration: stay
+    company_import:
+      domain: platform
+      module: com.zangar.platformcore.companies
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    company_import_item:
+      domain: platform
+      module: com.zangar.platformcore.companies
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [company_import, company_profile]
+      migration: stay
+    company_audit:
+      domain: platform
+      module: com.zangar.platformcore.companies
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
