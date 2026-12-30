@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+import 'image_metadata.dart';
 import 'recovery_dialog.dart';
 
 /// Android keeps at most one lost picker result per application. Only the owner
@@ -111,7 +112,8 @@ class PhotoRecovery {
   }
 }
 
-/// Preserves image_picker's native behavior on iOS and web.
+/// Preserves image_picker's native behavior on iOS and web, except that every picked or
+/// recovered photo comes back without location and device metadata: all uploads go through here.
 class DevicePicker {
   DevicePicker(this.purpose);
   final String purpose;
@@ -122,15 +124,24 @@ class DevicePicker {
     Future<XFile?> open() => _picker.pickImage(source: source, requestFullMetadata: requestFullMetadata,
         maxWidth: maxWidth, maxHeight: maxHeight, imageQuality: imageQuality);
     final queue = PhotoRecovery._active;
-    if (queue == null) return open();
-    final files = await queue.pick('$purpose.single', 1, () async => [?await open()]);
-    return files.firstOrNull;
+    final file = queue == null
+        ? await open()
+        : (await queue.pick('$purpose.single', 1, () async => [?await open()])).firstOrNull;
+    return file == null ? null : _withoutMetadata(file);
   }
 
   Future<List<XFile>> pickMultiImage({required int limit, required bool requestFullMetadata,
-      double? maxWidth, double? maxHeight, int? imageQuality}) {
+      double? maxWidth, double? maxHeight, int? imageQuality}) async {
     Future<List<XFile>> open() => _picker.pickMultiImage(limit: limit, requestFullMetadata: requestFullMetadata,
         maxWidth: maxWidth, maxHeight: maxHeight, imageQuality: imageQuality);
-    return PhotoRecovery._active?.pick('$purpose.multi', limit, open) ?? open();
+    final files = await (PhotoRecovery._active?.pick('$purpose.multi', limit, open) ?? open());
+    return [for (final file in files) await _withoutMetadata(file)];
   }
+
+  Future<XFile> _withoutMetadata(XFile file) async => XFile.fromData(
+        stripImageMetadata(await file.readAsBytes()),
+        path: file.path,
+        name: file.name,
+        mimeType: file.mimeType,
+      );
 }
