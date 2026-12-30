@@ -53,61 +53,57 @@ Why not A: the floating pill hides content and leaves three tabs as unlabelled i
 Client better than Pro, Business tables or Control. Why not B: gradients and tinted cards compete with each
 other, density is low for work apps, and 3D icons need a full custom set to stay consistent.
 
+## Lead decision (2026-12-30): one identity, two expressions
+
+This refines the decision above and replaces "C for all four apps with photography in Client".
+
+| | Client: warm (from A "Dala") | Business, Pro, Control: precise (C "Tegis") |
+| --- | --- | --- |
+| Background | warm ivory, white cards, plum ink | white, stone, near-black ink |
+| Shape | card 22, control 16, photo 24, pill chips | 8-12, hero 16, chips 10 |
+| Depth | soft card shadow | flat, 1 px lines |
+| Character | large photography, `display-xl` headlines, category circles | dense rows, large time and amount, tables |
+| Navigation | docked bar, tinted pill on the active tab, all tabs labelled | docked bar with line indicator; Control sidebar and top bar |
+
+Shared by all: brand violet, the Z mark and wordmark, Golos Text, spacing, status system, icons, component set.
+
+A's faults are fixed: the floating navigation is replaced by a docked bar that never covers content, and the hero is
+152 px (was 312) so search, categories and the live order are above the fold at 390x844. C's clarity is kept for
+lists and checkout. A's serif (Literata) is dropped to keep one type family.
+
+Control uses a grouped sidebar on desktop, per `research-control.md`, with the top bar for search and direction.
+
 ## Tokens
 
-### Colour
+The source of truth is now the Figma variables (`V3/Color` with Client Light, Client Dark, Work Light, Work Dark;
+`V3/Shape` with Client, Work; `V3/Space`), text styles `V3/*` and effect styles `V3/elevation/*`. Component names and
+usage: `components.md`.
 
-| Token | Light | Dark |
+### Colour (light / dark)
+
+| Token | Client | Work |
 | --- | --- | --- |
-| `bg` | `#FFFFFF` | `#111015` |
-| `surface` | `#F4F3F0` | `#1D1C23` |
-| `ink` | `#121116` | `#F4F3F7` |
-| `inkMuted` | `#5D5A66` | `#ADA9BA` |
-| `primary` | `#4C32BF` | `#B3A2FF` |
-| `onPrimary` | `#FFFFFF` | `#1C1250` |
-| `inverse` (live order, swipe action) | `#121116` | `#2A2545` |
-| `onInverse` / `onInverseMuted` | `#FFFFFF` / `#C9C6D2` | `#FFFFFF` / `#C9C3E6` |
-| `divider` (decorative) | `#E3E1DC` | `#302E39` |
-| `controlBorder` (input and chip outline) | `#8A8693` | `#6E6A7C` |
-| `success` fg / bg | `#14603F` / `#E2F2EA` | `#8FE0B8` / `#12321F` |
-| `warning` fg / bg | `#8A3F00` / `#FBEEDF` | `#FFC78A` / `#3A2408` |
-| `danger` fg / bg | `#94191F` / `#FBE5E5` | `#FFB0B0` / `#3D1518` |
-| `info` fg / bg | `#3B23A0` / `#ECE8FB` | `#C9BCFF` / `#251D4D` |
+| `bg` | `#FBF8F3` / `#141118` | `#FFFFFF` / `#111015` |
+| `surface` | `#FFFFFF` / `#201C27` | `#FFFFFF` / `#1A191F` |
+| `surfaceAlt` | `#F3EEE7` / `#2A2532` | `#F4F3F0` / `#23222A` |
+| `ink` | `#201A2E` / `#F7F3F8` | `#121116` / `#F4F3F7` |
+| `inkMuted` | `#625A6E` / `#B5AEC0` | `#5D5A66` / `#ADA9BA` |
+| `primary` / `onPrimary` | `#4C32BF`, `#FFFFFF` / `#B3A2FF`, `#1C1250` | same |
+| `accent` (rating, badge; not text) | `#C9661A` / `#FFB46B` | `#B4570F` / `#FFB46B` |
+| `controlBorder` | `#8A8390` / `#7A7389` | `#85818E` / `#757184` |
 
-Contrast (WCAG formula): body and muted text 6.07:1 or higher on `bg` and `surface` in both modes; `primary` as
-text or button 7.5:1 or higher; status pairs 6.5:1 or higher; `controlBorder` 3.55:1 and 3.62:1 on `bg`.
-`divider` is 1.31:1 and must never be the only boundary of a control. The exploration frames use `divider` on
-unselected time chips; use `controlBorder` there in the next iteration. Text over photos needs the bottom scrim
-(`#0E0B1A` 12 % to 84 %); check it per photo.
+Contrast (WCAG formula, computed for all four modes): text pairs used by the components are at least 5.67:1;
+`controlBorder` and `accent` are at least 3:1 on `bg` and `surface`. `divider` is decorative only. Disabled colours
+are exempt and low contrast. Text on photos needs the scrim; check it per photo.
 
-### Type (Golos Text, OFL; Kazakh glyphs checked in Figma)
+### Space, targets, motion
 
-| Style | Size / line | Weight | Use |
-| --- | --- | --- | --- |
-| `display` | 46 / 50, -2.5 % | Bold | one key number or status |
-| `headline` | 30-32 / 34-38, -2.5 % | Bold | screen question, service title |
-| `title` | 19 / 24, -2.5 % | Bold | section |
-| `subtitle` | 16-17 / 22 | SemiBold | row and card title |
-| `body` | 15 / 20 | Regular | text |
-| `label` | 14 / 19 | SemiBold | actions, chips |
-| `caption` | 13 / 18 | Regular | secondary |
-| `micro` | 11.5-12 / 16 | Regular, SemiBold | tab labels, table heads |
+- Spacing: 2, 4, 8, 10, 12, 16, 20, 24, 32, 40, 48. Phone margin 20, Control gutter 24.
+- Targets 48 dp minimum on touch; primary action 56 dp. Control sidebar and table controls are 36-40 px (pointer).
+- Icons: 24 px grid, 1.6 stroke.
+- Adaptive: bottom tabs on phones; rail from 600 dp; Control sidebar from 1200, detail side panel from 1280.
 
-The tenge sign must be verified in every bundled font weight: some Figma renders of Onest SemiBold dropped `₸`.
-
-### Shape, space, elevation
-
-- Radii: 8 status tag, 10 chip and thumbnail, 12 input, button, card; 16 photo hero; pill only for avatars.
-- Spacing (4 base): 4, 8, 10, 12, 16, 20, 24, 32. Phone margin 20, Control gutter 24.
-- Elevation: flat by default, 1 px `divider` separates. Shadow only for overlays (sheets, menus, dialogs):
-  `0 12 32 -4 rgba(18,17,22,0.12)`; in dark use a lighter surface instead.
-- Targets: 48 dp minimum; primary action 56 dp in the bottom zone.
-- Icons: 24 px grid, 1.6 stroke, 2.2 when selected.
-- Adaptive: bottom tabs on phones; rail from 600 dp; Control top bar with a detail side panel from 1280.
-
-### Motion
-
-| Token | Value | Use |
+| Motion token | Value | Use |
 | --- | --- | --- |
 | `fast` | 120 ms, ease-out | press, chip, tab indicator |
 | `base` | 220 ms, `cubic-bezier(0.2, 0, 0, 1)` | sheets, expand, status change |
@@ -140,6 +136,7 @@ and must be checked; where absent, hide the element or document a backend change
 
 ## Open items
 
-- Only Client home has dark and KK variants; no EN frames, no 200 % text check, no prototype links yet.
-- Frames use raw values; no Figma variables, styles or components yet.
-- On the KK home the pay-after-work banner falls below the fold (scrolls), as expected with long strings.
+- No screen set yet in the refined direction; reference assemblies only (`components.md`). No EN frames, no 200 %
+  text check, no prototype links.
+- The V3 variables and styles are not exported to `tokens.json`; that is a separate step before Flutter.
+- The V3 logo uses the Z mark drawn in the apps with a Golos wordmark; the owner has not approved a logo asset.
