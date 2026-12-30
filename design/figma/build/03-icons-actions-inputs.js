@@ -1,4 +1,4 @@
-// Compose: const PAGE = 'Components'; + lib.js + this file.
+// Compose: const PAGE = '00 — Components'; + lib.js + this file.
 // ---- build: 03-icons-actions-inputs ----
 if (done('Icons')) return 'already built';
 const icons = S('Icons');

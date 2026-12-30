@@ -1,7 +1,6 @@
 // use_figma script: idempotent sync of ZANGAR tokens into Figma variables.
 // Do not paste by hand: `python3 scripts/design_tokens.py figma-script` fills PAYLOAD.
-// Figma plans limit modes per collection (Starter: 1). When a Dark mode cannot be added, dark values go to a parallel
-// "... / Dark" collection with identical variable names, so a plan upgrade only needs a re-run.
+// Semantic, Theme and Component collections have Light and Dark modes (needs a paid plan; addMode throws otherwise).
 const PAYLOAD = /*PAYLOAD*/null;
 
 // Expand the compact rows into {name, layer, type, values}.
@@ -33,13 +32,8 @@ function collection(name, firstMode) {
 }
 function modes(name) {
   const c = collection(name, 'Light');
-  let dark = c.modes.find((m) => m.name === 'Dark');
-  if (!dark) {
-    try { dark = { modeId: c.addMode('Dark') }; } catch (e) { dark = null; }
-  }
-  if (dark) return { light: [c, c.modes[0].modeId], dark: [c, dark.modeId], split: false };
-  const d = collection(name + ' / Dark', 'Dark');
-  return { light: [c, c.modes[0].modeId], dark: [d, d.modes[0].modeId], split: true };
+  const dark = c.modes.find((m) => m.name === 'Dark');
+  return { col: c, light: c.modes[0].modeId, dark: dark ? dark.modeId : c.addMode('Dark') };
 }
 function variable(col, figmaName, type) {
   let v = existing.find((x) => x.variableCollectionId === col.id && x.name === figmaName);
@@ -71,7 +65,7 @@ function scopes(token) {
 
 const groups = { primitive: 'Primitive', semantic: 'Semantic', theme: 'Theme', component: 'Component' };
 const byName = {}; // token name -> {light: Variable, dark: Variable}
-const report = { created: 0, total: 0, split: [] };
+const report = { created: 0, total: 0 };
 const before = existing.length;
 for (const layer of ['primitive', 'semantic', 'theme', 'component']) {
   const list = PAY.variables.filter((t) => t.layer === layer);
@@ -79,14 +73,11 @@ for (const layer of ['primitive', 'semantic', 'theme', 'component']) {
   const colName = groups[layer];
   const m = themed ? modes(colName) : null;
   const flat = themed ? null : collection(colName, 'Value');
-  if (m && m.split) report.split.push(colName);
   for (const token of list) {
     // "semantic.color.card" -> "color/card" (the layer is already the collection).
     const figmaName = token.name.split('.').slice(1).join('/');
-    const sameInBothModes = token.type !== 'COLOR' && layer !== 'component';
-    const targets = !themed ? [[flat, flat.modes[0].modeId, 'light']]
-      : sameInBothModes ? [[m.light[0], m.light[1], 'light']]
-      : [[m.light[0], m.light[1], 'light'], [m.dark[0], m.dark[1], 'dark']];
+    // Both modes are always written, so a changed non-colour value cannot stay stale in Dark.
+    const targets = themed ? [[m.col, m.light, 'light'], [m.col, m.dark, 'dark']] : [[flat, flat.modes[0].modeId, 'light']];
     byName[token.name] = byName[token.name] || {};
     for (const [col, modeId, mode] of targets) {
       const raw = token.values[mode] !== undefined ? token.values[mode] : token.values.light;
