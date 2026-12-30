@@ -2,6 +2,8 @@
 
 ## Marketing wave 5 (2026-12-30)
 
+Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+
 Owner decisions of 2026-12-30 implemented and tested locally: business-funded promo codes in Home Services (V106) and Beauty
 (V25, ADR-025), separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118),
 deep link server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026). Status per area:
