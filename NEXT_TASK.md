@@ -2,6 +2,18 @@
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
+
+Home sends identity records, consents, settings, account deletion and company profiles, applies withdrawals and
+erasures, backfills and reconciles; `V130`; every part off by default (`services/home-services/README.md`, "Global data
+channel"). Local evidence only: Home tests and `scripts/global-channel-e2e.py` against a real platform-core, synthetic
+data; nothing on DEV or PROD. Before it can be used: realm client, platform and Home switches, the erasure domain list
+(`home` until Beauty is wired), retention decision. Remaining: #1094 is open, so its Pro and Business audience consents
+are not sent or restricted; when it merges, renumbering is not needed (V130 is above V120) but its consent tables need
+the same capture, restriction and hold, and `city_move_catalog()` must be checked. Not done: consuming identity
+profiles, addresses and devices; reporting deletions completed before the switch; several-shard end-to-end run with a
+real platform-core.
+
 ## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
 
 Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one

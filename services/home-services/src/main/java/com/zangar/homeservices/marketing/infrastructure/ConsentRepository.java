@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.GlobalSwitches;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -12,8 +13,11 @@ import com.zangar.homeservices.marketing.application.ConsentModels.DeliveryPref;
 public class ConsentRepository {
     private final JdbcClient jdbc;
 
-    ConsentRepository(JdbcClient jdbc) {
+    private final GlobalSwitches switches;
+
+    ConsentRepository(JdbcClient jdbc, GlobalSwitches switches) {
         this.jdbc = jdbc;
+        this.switches = switches;
     }
 
     public Optional<DeliveryPref> deliveryPref(String subject) {
@@ -36,14 +40,28 @@ public class ConsentRepository {
                 .query((rs, n) -> new ChannelStats(rs.getString(1), rs.getLong(2), rs.getLong(3))).list();
     }
 
+    /** The person's consent in force: the stored one, unless the platform published a withdrawal. */
     public boolean granted(String subject, String channel) {
-        return jdbc.sql("SELECT granted FROM mkt_consent WHERE subject = :s AND channel = :c").param("s", subject).param("c", channel)
+        return jdbc.sql("SELECT granted AND home_consent_allowed(subject, channel) FROM mkt_consent "
+                        + "WHERE subject = :s AND channel = :c").param("s", subject).param("c", channel)
                 .query(Boolean.class).optional().orElse(false);
     }
 
-    public boolean pushGranted(String subject) {
-        return jdbc.sql("SELECT granted FROM mkt_consent WHERE subject = :s AND channel = 'push'").param("s", subject)
+    /** May a message be sent now: the consent, and no pending deletion. */
+    public boolean sendable(String subject, String channel) {
+        return jdbc.sql("SELECT granted AND home_consent_allowed(subject, channel)" + switches.marketingHold("subject")
+                        + " FROM mkt_consent WHERE subject = :s AND channel = :c").param("s", subject).param("c", channel)
                 .query(Boolean.class).optional().orElse(false);
+    }
+
+    public int weeklyCap(String subject) {
+        return jdbc.sql("SELECT home_marketing_cap(:s)").param("s", subject).query(Integer.class).single();
+    }
+
+    /** The person allowed it again here. */
+    public void lift(String subject, String kind, String name) {
+        jdbc.sql("SELECT home_restriction_lift(:s, :k, 'CLIENT', :n)").param("s", subject).param("k", kind)
+                .param("n", name).query(rs -> { });
     }
 
     public void save(String subject, String channel, boolean granted) {

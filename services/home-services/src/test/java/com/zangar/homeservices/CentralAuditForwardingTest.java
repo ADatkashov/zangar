@@ -133,4 +133,14 @@ class CentralAuditForwardingTest extends IntegrationBase {
         assertThat(relay.send()).isOne();
         assertThat(PLATFORM.ofType("trust.subject.erased").get("payload").get("subject").asString()).isEqualTo(subject);
     }
+
+    /** The channel alone copies no personal data: each part has its own switch. */
+    @Test void withoutTheIdentitySwitchNothingAboutPeopleIsQueued() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/profile")
+                .with(BookingApiTest.as("quiet-1", "consumer")).contentType("application/json")
+                .content("{\"displayName\":\"A\"}")).andExpect(status().isOk());
+        assertThat(number("SELECT count(*) FROM global_outbox WHERE event_type NOT LIKE 'trust.%'")).isZero();
+        assertThat(context.getBeanNamesForType(com.zangar.homeservices.globalsync.application.ErasureWorker.class))
+                .isEmpty();
+    }
 }

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -20,20 +21,30 @@ public class ConsentService {
     private final ConsentRepository repository;
     private final MarketingEventService events;
 
-    ConsentService(ConsentRepository repository, MarketingEventService events) {
+    private final GlobalSync global;
+
+    ConsentService(ConsentRepository repository, MarketingEventService events, GlobalSync global) {
+        this.global = global;
         this.repository = repository;
         this.events = events;
     }
 
     public Consent get(String subject) {
-        boolean push = granted(subject, "push");
-        boolean sms = granted(subject, "sms");
-        boolean email = granted(subject, "email");
+        boolean push = repository.granted(subject, "push");
+        boolean sms = repository.granted(subject, "sms");
+        boolean email = repository.granted(subject, "email");
         DeliveryPref pref = deliveryPref(subject);
         return new Consent(push, sms, email, pref.quietStartMinute(), pref.quietEndMinute(), pref.maxPerWeek());
     }
 
+    /** In force: the weekly limit is narrowed by the strictest one the platform published. */
     DeliveryPref deliveryPref(String subject) {
+        DeliveryPref own = stored(subject);
+        return new DeliveryPref(own.quietStartMinute(), own.quietEndMinute(),
+                Math.min(own.maxPerWeek(), repository.weeklyCap(subject)));
+    }
+
+    private DeliveryPref stored(String subject) {
         return repository.deliveryPref(subject).orElse(DeliveryPref.DEFAULT);
     }
 
@@ -47,7 +58,7 @@ public class ConsentService {
         set(subject, "sms", u.sms(), source);
         set(subject, "email", u.email(), source);
         if (u.quietStartMinute() != null || u.quietEndMinute() != null || u.maxPerWeek() != null) {
-            Consent cur = get(subject);
+            DeliveryPref cur = stored(subject);
             int start = u.quietStartMinute() == null ? cur.quietStartMinute() : u.quietStartMinute();
             int end = u.quietEndMinute() == null ? cur.quietEndMinute() : u.quietEndMinute();
             int cap = u.maxPerWeek() == null ? cur.maxPerWeek() : u.maxPerWeek();
@@ -55,6 +66,8 @@ public class ConsentService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Invalid delivery preferences");
             }
             repository.saveDeliveryPref(subject, start, end, cap);
+            if (u.maxPerWeek() != null) repository.lift(subject, "limit", "maxPerWeek");
+            global.changed(GlobalSync.Record.DELIVERY_PREF, subject + ":CLIENT");
         }
         return get(subject);
     }
@@ -65,20 +78,22 @@ public class ConsentService {
     }
 
     boolean pushGranted(String subject) {
-        return repository.pushGranted(subject);
+        return repository.sendable(subject, "push");
     }
 
     /** True when the customer may be contacted on the channel right now (consent only; quiet hours and caps are applied by the sender). */
     public boolean granted(String subject, String channel) {
-        return repository.granted(subject, channel);
+        return repository.sendable(subject, channel);
     }
 
     private void set(String subject, String channel, Boolean value, String source) {
         if (value == null) return;
-        boolean before = granted(subject, channel);
+        boolean before = repository.granted(subject, channel);
         repository.save(subject, channel, value);
+        if (value) repository.lift(subject, "marketing", channel);
         if (before != value) {
             repository.addHistory(events.hash(subject), channel, value, source);
+            global.consent(subject, channel, value);
         }
     }
 }

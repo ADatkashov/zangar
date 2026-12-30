@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileInput;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileView;
 import com.zangar.homeservices.partners.domain.Permission;
@@ -15,7 +16,10 @@ public class PartnerProfileService {
     private final PartnerAccess access;
     private final PartnerProfileRepository repo;
 
-    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo) {
+    private final GlobalSync global;
+
+    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo, GlobalSync global) {
+        this.global = global;
         this.access = access;
         this.repo = repo;
     }
@@ -33,6 +37,7 @@ public class PartnerProfileService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_city", "This city is unavailable");
         }
         repo.updatePartnerProfile(partner, body);
+        global.changed(GlobalSync.Record.COMPANY, partner);
         return repo.partnerProfile(partner).orElseThrow(PartnerProfileService::notFound);
     }
 
