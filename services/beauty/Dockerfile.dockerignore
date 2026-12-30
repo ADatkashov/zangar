@@ -10,3 +10,5 @@
 !services/beauty/build.gradle
 !services/beauty/gradle
 !services/beauty/src
+!scripts/ci/gradle_retry.sh
+!scripts/ci/resolve-dependencies.gradle

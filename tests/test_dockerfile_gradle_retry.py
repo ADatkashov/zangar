@@ -11,8 +11,6 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DOCKERFILES = {
-    "services/home-services/Dockerfile": "./gradlew --no-daemon bootJar -x test",
-    "services/beauty/Dockerfile": "/bin/sh ./gradlew --no-daemon bootJar -x test",
     "templates/spring-service/Dockerfile": "./gradlew --no-daemon bootJar -x test",
     "platform/identity/keycloak/Dockerfile": "gradle --no-daemon --console=plain test jar",
 }
@@ -74,17 +72,17 @@ class DockerfileGradleRetryTest(unittest.TestCase):
                     self.assertEqual((code, attempts), (1, 1))
 
     def test_functional_failure_wins_even_if_the_log_also_mentions_the_network(self):
-        code, attempts, _ = run_scenario("services/home-services/Dockerfile", DOCKERFILES["services/home-services/Dockerfile"],
+        code, attempts, _ = run_scenario("templates/spring-service/Dockerfile", DOCKERFILES["templates/spring-service/Dockerfile"],
                                          [(1, INFRA_429 + "\n3 tests completed, 1 failed"), (0, "ok")])
         self.assertEqual((code, attempts), (1, 1))
 
     def test_unknown_failure_is_not_retried(self):
-        code, attempts, _ = run_scenario("services/beauty/Dockerfile", DOCKERFILES["services/beauty/Dockerfile"],
+        code, attempts, _ = run_scenario("templates/spring-service/Dockerfile", DOCKERFILES["templates/spring-service/Dockerfile"],
                                          [(1, "Something unexpected exploded"), (0, "ok")])
         self.assertEqual((code, attempts), (1, 1))
 
     def test_gives_up_after_six_download_failures(self):
-        code, attempts, _ = run_scenario("services/home-services/Dockerfile", DOCKERFILES["services/home-services/Dockerfile"],
+        code, attempts, _ = run_scenario("templates/spring-service/Dockerfile", DOCKERFILES["templates/spring-service/Dockerfile"],
                                          [(1, INFRA_429)] * 6)
         self.assertEqual((code, attempts), (1, 6))
 

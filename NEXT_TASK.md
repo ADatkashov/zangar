@@ -2,15 +2,24 @@
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
+
+On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
+runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
+found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
+for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
+now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
+Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
+
 ## Database platform: stage 5, both domains integrated and checked locally (2026-12-30, branch `s5-domains`, not pushed, ZANGAR-DB-MERGE)
 
-#1102 head + `s5-home` + `s5-beauty` + main (#1095). Fixed: the migration job of platform-core (identity or trust on)
-and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1 skipped),
-python 460 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty, platform-core, includes
-a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege scripts passed. Nothing on
-DEV or PROD, no CI run. Before switching on: Beauty's one switch also sends operators and devices, so platform-core
-needs identity and companies on first (otherwise dead letters); no tool replays deletions after a platform restore.
-Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
+#1102 head + `s5-home` + `s5-beauty` + main (#1093, #1095, #1098). Fixed: the migration job of platform-core (identity
+or trust on) and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1
+skipped), python 467 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty,
+platform-core, includes a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege
+scripts passed. Nothing on DEV or PROD, no CI run. Before switching on: Beauty's one switch also sends operators and
+devices, so platform-core needs identity and companies on first (otherwise dead letters); no tool replays deletions
+after a platform restore. Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
 
 ## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
 
@@ -18,7 +27,7 @@ Home sends identity records, consents, settings, account deletion and company pr
 erasures, backfills and reconciles; `V130`; every part off by default (`services/home-services/README.md`, "Global data
 channel"). Local evidence only: Home tests and `scripts/global-channel-e2e.py` against a real platform-core, synthetic
 data; nothing on DEV or PROD. Before it can be used: realm client, platform and Home switches, the erasure domain list
-(`home` until Beauty is wired), retention decision. Remaining: #1094 is open, so its Pro and Business audience consents
+(`home,beauty`), retention decision. Remaining: #1094 is open, so its Pro and Business audience consents
 are not sent or restricted; when it merges, renumbering is not needed (V130 is above V120) but its consent tables need
 the same capture, restriction and hold, and `city_move_catalog()` must be checked. Not done: consuming identity
 profiles, addresses and devices; reporting deletions completed before the switch; several-shard end-to-end run with a
