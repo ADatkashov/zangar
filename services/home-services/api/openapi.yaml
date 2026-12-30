@@ -7531,6 +7531,8 @@ components:
         rejectionReason: {type: [string, 'null']}
         partnerName: {type: string}
         openReturns: {type: integer}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     ConfirmPaymentInput:
       type: object
       properties:
@@ -8639,6 +8641,7 @@ components:
         priceFrom: {type: [integer, "null"]}
         currency: {type: [string, "null"]}
         finalPrice: {type: [integer, "null"], description: "Completed orders only: approved estimates, or the fixed price. Null while there is no actual cost."}
+        discountTenge: {type: integer, description: "Live promo discount; the client pays finalPrice minus it"}
         createdAt: {type: string, format: date-time}
         completedAt: {type: [string, "null"], format: date-time}
         cancelledAt: {type: [string, "null"], format: date-time}
@@ -9385,7 +9388,7 @@ components:
         totalLimit: {type: [integer, 'null']}
         perUserLimit: {type: [integer, 'null']}
         budgetTenge: {type: [integer, 'null'], format: int64}
-        funding: {type: [string, 'null'], enum: [platform, partner, shared, null]}
+        funding: {type: [string, 'null'], enum: [platform, partner, shared, BUSINESS, ZANGAR, SHARED, null]}
         platformShareBps: {type: [integer, 'null'], minimum: 1, maximum: 9999}
         stackable: {type: [boolean, 'null']}
         campaignId: {type: [string, 'null'], format: uuid}
@@ -9409,7 +9412,8 @@ components:
         budgetTenge: {type: [integer, 'null'], format: int64}
         reservedTenge: {type: integer, format: int64}
         spentTenge: {type: integer, format: int64}
-        funding: {type: string}
+        funding: {type: string, enum: [partner, platform, shared]}
+        fundingSource: {type: string, enum: [BUSINESS, ZANGAR, SHARED], description: "ZANGAR and SHARED are rejected unless marketing.platform_funding is on"}
         platformShareBps: {type: integer}
         stackable: {type: boolean}
         active: {type: boolean}
@@ -9908,6 +9912,8 @@ components:
         confirmedByRole: {type: [string, 'null']}
         confirmedAt: {type: [string, 'null'], format: date-time}
         openReturns: {type: integer}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     ControlFinancePaymentPage:
       type: object
       required: [total, summary, items]
@@ -10253,6 +10259,10 @@ components:
         blockedReason: {type: [string, 'null'], enum: [completion_not_confirmed, no_amount, already_paid, null]}
         partnerName: {type: string}
         methods: {type: array, items: {$ref: '#/components/schemas/PaymentMethodOption'}}
+        grossTenge: {type: [integer, 'null'], description: "Agreed price before the promo discount; amountTenge is what is left to pay"}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
+        promoCodes: {type: boolean, description: "A promo code can be applied or removed for this order"}
     PaymentHistoryEntry:
       type: object
       required: [type, at]
@@ -10307,6 +10317,9 @@ components:
         payment: {oneOf: [{$ref: '#/components/schemas/PaymentIntentView'}, {type: 'null'}]}
         returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
         history: {type: array, items: {$ref: '#/components/schemas/PaymentHistoryEntry'}}
+        grossTenge: {type: [integer, 'null'], description: "Agreed price before the promo discount; amountTenge is what is collected"}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     PartnerPaymentMethod:
       type: object
       required: [kind, enabled]

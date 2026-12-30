@@ -165,6 +165,8 @@ APPS = {
         digits(F(JOB, "EstimateLineInput.unitPriceTenge")), F("jobs/application/WorkReportDtos.java", "ReviseEstimate.note")],
     "apps/zangar_business/lib/ui/master_comment_card.dart": [
         F("jobs/application/WorkReportDtos.java", "SetMasterComment.comment")],
+    "apps/zangar_business/lib/ui/marketing_promo_screens.dart": [
+        F("marketing/api/business/PartnerMarketingController.java", "PromoBody.perUserLimit")],
     "apps/zangar_business/lib/ui/payment_settings_screen.dart": [
         F("payments/api/business/BusinessPaymentSettingsController.java", "MethodInput.instructions")],
     "apps/zangar_business/lib/ui/payment_sheets.dart": [

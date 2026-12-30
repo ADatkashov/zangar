@@ -57,6 +57,7 @@ class OrderCardData {
     required this.priceType,
     required this.priceFrom,
     required this.finalPrice,
+    this.discountTenge = 0,
     required this.completedAt,
     required this.cancelledAt,
     required this.cancelReason,
@@ -82,6 +83,9 @@ class OrderCardData {
   final String? priceType;
   final int? priceFrom;
   final int? finalPrice;
+
+  /// Promo discount on the agreed price; [finalPrice] minus it is what the client pays.
+  final int discountTenge;
   final DateTime? completedAt;
   final DateTime? cancelledAt;
   final String? cancelReason;
@@ -122,6 +126,7 @@ class OrderCardData {
       priceType: j['priceType'] as String?,
       priceFrom: (j['priceFrom'] as num?)?.toInt(),
       finalPrice: (j['finalPrice'] as num?)?.toInt(),
+      discountTenge: (j['discountTenge'] as num?)?.toInt() ?? 0,
       completedAt: _wallOrNull(j['completedAt']),
       cancelledAt: _wallOrNull(j['cancelledAt']),
       cancelReason: j['cancelReason'] as String?,

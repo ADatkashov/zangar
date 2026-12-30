@@ -30,6 +30,10 @@ typedef FinancePayment = ({
   String? confirmedByRole,
   DateTime? confirmedAt,
   int openReturns,
+
+  /// Company-funded promo discount already taken off [amountTenge].
+  int discountTenge,
+  String? promoCode,
 });
 
 typedef FinanceSummary = ({
@@ -203,6 +207,8 @@ FinancePayment parseFinancePayment(Map<String, dynamic> j) => (
   confirmedByRole: j['confirmedByRole'] as String?,
   confirmedAt: _time(j['confirmedAt']),
   openReturns: (j['openReturns'] as int?) ?? 0,
+  discountTenge: (j['discountTenge'] as int?) ?? 0,
+  promoCode: j['promoCode'] as String?,
 );
 
 FinanceRefund parseFinanceRefund(Map<String, dynamic> j) => (
