@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Beauty API
-  version: 0.8.0
+  version: 0.9.0
   description: Independent Beauty catalog, salons, booking and direct payment. /api/v1/public reads need no account.
 servers:
 - url: /
@@ -638,6 +638,11 @@ paths:
       responses:
         '200':
           description: Own appointments
+          headers:
+            X-Has-Next:
+              description: 'true when another page exists. Page 0 without from holds the newest visits; with from pages run forward.'
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -661,6 +666,28 @@ paths:
         required: false
         schema:
           type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
     post:
       operationId: beautyConsumerAppointmentCreate
       security:
@@ -830,6 +857,36 @@ paths:
           format: int32
         description: Appointment version the client saw; 409 stale_version if it has changed since
   /api/v1/partner/appointments:
+    post:
+      operationId: beautyPartnerCreateWalkIn
+      description: A visit entered by the salon; confirmed at once, assigned when specialistId is given.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WalkInWrite'
+      responses:
+        '201':
+          description: Created, or the same visit on a repeated key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
     get:
       operationId: beautyPartnerAppointments
       security:
@@ -837,6 +894,11 @@ paths:
       responses:
         '200':
           description: Salon appointments
+          headers:
+            X-Has-Next:
+              description: 'true when another page exists. Page 0 without from holds the newest visits; with from pages run forward.'
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -855,6 +917,28 @@ paths:
         required: false
         schema:
           type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
   /api/v1/partner/appointments/{id}:
     get:
       operationId: beautyPartnerAppointment
@@ -1168,6 +1252,11 @@ paths:
       responses:
         '200':
           description: Own specialist appointments
+          headers:
+            X-Has-Next:
+              description: 'true when another page exists. Page 0 without from holds the newest visits; with from pages run forward.'
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -1180,6 +1269,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
   /api/v1/pro/appointments/{id}:
     get:
       operationId: beautyProAppointment
@@ -3084,6 +3201,580 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/public/status:
+    get:
+      operationId: beautyPublicStatus
+      security: []
+      responses:
+        '200':
+          description: Whether the Beauty direction is switched on; never feature gated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectionStatus'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/public/salons/{id}/slots:
+    get:
+      operationId: beautyPublicSlots
+      security: []
+      responses:
+        '200':
+          description: Slots of one day for the chosen services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '403':
+          description: feature_disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: salon_not_found or service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: invalid_slot or specialist_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: serviceIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: specialistId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/v1/public/salons/{id}/next-slot:
+    get:
+      operationId: beautyPublicNextSlot
+      security: []
+      responses:
+        '200':
+          description: Earliest free start in the booking window, or null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NextSlot'
+        '404':
+          description: salon_not_found or service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: serviceIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: specialistId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/v1/public/salons/{id}/specialists:
+    get:
+      operationId: beautyPublicBookableSpecialists
+      security: []
+      responses:
+        '200':
+          description: Masters who can take the chosen services, with their earliest free start
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookableMaster'
+        '404':
+          description: salon_not_found or service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: serviceIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+  /api/v1/consumer/appointments/{id}/cancellation-policy:
+    get:
+      operationId: beautyConsumerCancellationPolicy
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: What may still be changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancellationPolicy'
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/consumer/appointments/{id}/reschedule-slots:
+    get:
+      operationId: beautyConsumerRescheduleSlots
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Times this booking can move to; it does not block itself
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '404':
+          description: appointment_not_found or service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: invalid_state or cancel_window_closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: invalid_slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+  /api/v1/partner/appointments/{id}/reschedule-slots:
+    get:
+      operationId: beautyPartnerRescheduleSlots
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Times this booking can move to; it does not block itself
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '404':
+          description: appointment_not_found or service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: invalid_slot or specialist_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: specialistId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/v1/consumer/realtime/events:
+    get:
+      operationId: beautyConsumerRealtimeEvents
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Changes since the cursor; drop repeated ids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalPage'
+        '400':
+          description: invalid_cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/partner/realtime/events:
+    get:
+      operationId: beautyPartnerRealtimeEvents
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Changes since the cursor; drop repeated ids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalPage'
+        '400':
+          description: invalid_cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/pro/realtime/events:
+    get:
+      operationId: beautyProRealtimeEvents
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Changes since the cursor; drop repeated ids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalPage'
+        '400':
+          description: invalid_cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/partner/reports/finance:
+    get:
+      operationId: beautyPartnerFinanceReport
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Own salon figures, 1..366 salon-local days, default last 30
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceReport'
+        '400':
+          description: validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+  /api/v1/control/analytics:
+    get:
+      operationId: beautyControlAnalytics
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Platform figures (permission ANALYTICS_READ)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAnalytics'
+        '400':
+          description: validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: city
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/consumer/client-contact:
+    delete:
+      operationId: beautyEraseClientContact
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Salons no longer see the name and phone on the caller's bookings
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/partner/specialists/{id}/schedule:
+    get:
+      operationId: beautyPartnerSpecialistSchedule
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Own hours, breaks and dated blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialistSchedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: beautyPartnerReplaceSpecialistSchedule
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpecialistScheduleWrite'
+      responses:
+        '204':
+          description: Replaced; 409 schedule_conflicts_bookings while an upcoming booking would not fit
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/pro/schedule:
+    get:
+      operationId: beautyProSchedule
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Own hours, breaks and dated blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialistSchedule'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   securitySchemes:
     bearerAuth:
@@ -3091,6 +3782,419 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    WalkInWrite:
+      type: object
+      required:
+      - serviceIds
+      - slotStart
+      - clientName
+      properties:
+        serviceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        specialistId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        slotStart:
+          type: string
+          format: date-time
+        clientName:
+          type: string
+          maxLength: 120
+        clientPhone:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+    SpecialistSchedule:
+      type: object
+      required:
+      - days
+      - breaks
+      - timeOff
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        timeOff:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeOff'
+    SpecialistScheduleWrite:
+      type: object
+      required:
+      - days
+      - breaks
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyInterval'
+    WeeklyInterval:
+      type: object
+      required:
+      - weekday
+      - startTime
+      - endTime
+      properties:
+        weekday:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+    DirectionStatus:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+    NextSlot:
+      type: object
+      required:
+      - start
+      properties:
+        start:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    BookableMaster:
+      type: object
+      required:
+      - id
+      - name
+      - photoUrl
+      - ratingAverage
+      - ratingCount
+      - nextSlot
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type:
+          - string
+          - 'null'
+        ratingAverage:
+          type:
+          - number
+          - 'null'
+        ratingCount:
+          type: integer
+        nextSlot:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    CancellationPolicy:
+      type: object
+      required:
+      - cancellable
+      - reschedulable
+      - until
+      properties:
+        cancellable:
+          type: boolean
+        reschedulable:
+          type: boolean
+        until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Signal:
+      type: object
+      required:
+      - id
+      - topic
+      - action
+      - appointmentId
+      - occurredAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        topic:
+          type: string
+        action:
+          type: string
+        appointmentId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    SignalPage:
+      type: object
+      required:
+      - events
+      - cursor
+      - reset
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+        cursor:
+          type: string
+        reset:
+          type: boolean
+    FinanceReport:
+      type: object
+      required:
+      - from
+      - to
+      - currency
+      - appointmentsTotal
+      - appointmentsByStatus
+      - completedVisits
+      - completedValueTenge
+      - receivedPayments
+      - receivedTenge
+      - unpaidVisits
+      - unpaidValueTenge
+      - uniqueClients
+      - returningClients
+      - days
+      - specialists
+      - services
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        currency:
+          type: string
+        appointmentsTotal:
+          type: integer
+          format: int64
+        appointmentsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        completedVisits:
+          type: integer
+          format: int64
+        completedValueTenge:
+          type: integer
+          format: int64
+        receivedPayments:
+          type: integer
+          format: int64
+        receivedTenge:
+          type: integer
+          format: int64
+        unpaidVisits:
+          type: integer
+          format: int64
+        unpaidValueTenge:
+          type: integer
+          format: int64
+        uniqueClients:
+          type: integer
+          format: int64
+        returningClients:
+          type: integer
+          format: int64
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceDay'
+        specialists:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceSpecialist'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceService'
+    FinanceDay:
+      type: object
+      required:
+      - date
+      - appointments
+      - completedVisits
+      - completedValueTenge
+      - receivedTenge
+      properties:
+        date:
+          type: string
+          format: date
+        appointments:
+          type: integer
+          format: int64
+        completedVisits:
+          type: integer
+          format: int64
+        completedValueTenge:
+          type: integer
+          format: int64
+        receivedTenge:
+          type: integer
+          format: int64
+    FinanceSpecialist:
+      type: object
+      required:
+      - specialistId
+      - name
+      - completedVisits
+      - bookedMinutes
+      - completedValueTenge
+      - receivedTenge
+      properties:
+        specialistId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        name:
+          type:
+          - string
+          - 'null'
+        completedVisits:
+          type: integer
+          format: int64
+        bookedMinutes:
+          type: integer
+          format: int64
+        completedValueTenge:
+          type: integer
+          format: int64
+        receivedTenge:
+          type: integer
+          format: int64
+    FinanceService:
+      type: object
+      required:
+      - serviceId
+      - title
+      - completedCount
+      - completedValueTenge
+      properties:
+        serviceId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        completedCount:
+          type: integer
+          format: int64
+        completedValueTenge:
+          type: integer
+          format: int64
+    PlatformAnalytics:
+      type: object
+      required:
+      - from
+      - to
+      - city
+      - currency
+      - uniqueClients
+      - returningClients
+      - days
+      - topSalons
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        city:
+          type:
+          - string
+          - 'null'
+        currency:
+          type: string
+        uniqueClients:
+          type: integer
+          format: int64
+        returningClients:
+          type: integer
+          format: int64
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsDay'
+        topSalons:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsSalon'
+    AnalyticsDay:
+      type: object
+      required:
+      - date
+      - appointments
+      - completed
+      - cancelled
+      - declined
+      - noShow
+      - receivedTenge
+      properties:
+        date:
+          type: string
+          format: date
+        appointments:
+          type: integer
+          format: int64
+        completed:
+          type: integer
+          format: int64
+        cancelled:
+          type: integer
+          format: int64
+        declined:
+          type: integer
+          format: int64
+        noShow:
+          type: integer
+          format: int64
+        receivedTenge:
+          type: integer
+          format: int64
+    AnalyticsSalon:
+      type: object
+      required:
+      - partnerId
+      - name
+      - appointments
+      - completed
+      - receivedTenge
+      properties:
+        partnerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        appointments:
+          type: integer
+          format: int64
+        completed:
+          type: integer
+          format: int64
+        receivedTenge:
+          type: integer
+          format: int64
     ApiError:
       type: object
       required:
@@ -3171,7 +4275,31 @@ components:
       - paymentMethod
       - reviewed
       - items
+      - clientName
+      - clientPhoneMasked
+      - clientContactSource
+      - source
       properties:
+        source:
+          type: string
+          enum:
+          - app
+          - salon
+        clientName:
+          type:
+          - string
+          - 'null'
+          description: Salon and assigned specialist only; null for the client and Control
+        clientPhoneMasked:
+          type:
+          - string
+          - 'null'
+          description: Masked, such as +7 *** *** 45 67; the full number is never stored
+        clientContactSource:
+          type:
+          - string
+          - 'null'
+          description: "account: from the client sign-in; salon: typed by the salon, not verified"
         id:
           type: string
           format: uuid

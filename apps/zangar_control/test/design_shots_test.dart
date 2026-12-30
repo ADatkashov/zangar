@@ -157,12 +157,6 @@ void main() {
   testWidgets('capture settings', skip: !shotsEnabled, (t) async {
     await captureScreen(t, 'ctrl-settings-light', _shell(), logical: const Size(1671, 941), settle: (WidgetTester t) async {
       await _go('tab-settings')(t);
-      await t.scrollUntilVisible(
-        find.byKey(const Key('set-security-card')),
-        120,
-        scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first,
-      );
-      await t.pumpAndSettle();
     });
   });
 

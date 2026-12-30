@@ -167,7 +167,7 @@ Source of truth: `registry/screens.json` (473 records). Edit the JSON, then run
 | BZ-BE-002 | Calendar day | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-003 | Calendar week | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-004 | Calendar month | REFERENCE_IMPORTED | - | both | ru |
-| BZ-BE-005 | Calendar filters | FLUTTER_IMPLEMENTED | bookings_tab.dart | both | ru |
+| BZ-BE-005 | Calendar filters | FLUTTER_IMPLEMENTED | filters_sheet.dart | both | ru |
 | BZ-BE-006 | Appointment pending | BACKEND_INTEGRATED | booking_screen.dart, booking_actions.dart | both | ru |
 | BZ-BE-007 | Appointment assigned | BACKEND_INTEGRATED | booking_screen.dart, booking_actions.dart | both | ru |
 | BZ-BE-008 | Appointment payment | BACKEND_INTEGRATED | booking_payment.dart | both | ru |
@@ -196,7 +196,7 @@ Source of truth: `registry/screens.json` (473 records). Edit the JSON, then run
 | BZ-BE-031 | Booking rules | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-032 | Clients | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-033 | Client card | REFERENCE_IMPORTED | - | both | ru |
-| BZ-BE-034 | Finance | FLUTTER_IMPLEMENTED | finance_tab.dart | both | ru |
+| BZ-BE-034 | Finance | FLUTTER_IMPLEMENTED | finance_screen.dart | both | ru |
 | BZ-BE-035 | Analytics | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-036 | Period | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-037 | Reviews | BACKEND_INTEGRATED | reviews_screen.dart | both | ru |

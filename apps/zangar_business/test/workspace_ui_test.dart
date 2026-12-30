@@ -21,7 +21,7 @@ void main() {
       refundedTenge: 0,
     );
     await pump(t, api, openQueue: false);
-    for (final label in ['Новых заказов', 'В работе', 'Ожидают']) {
+    for (final label in ['Новые', 'Активные']) {
       final tile = find.ancestor(of: find.text(label), matching: find.byType(Container));
       expect(
         find.descendant(of: tile, matching: find.text('1')),

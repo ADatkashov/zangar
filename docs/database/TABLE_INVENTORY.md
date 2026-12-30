@@ -7,12 +7,12 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
-| beauty_db | 3 | 20 | 1 | 24 |
-| home_db | 34 | 54 | 11 | 99 |
-| platform_db | 17 | 0 | 4 | 21 |
-| total | 54 | 74 | 16 | 144 |
+| beauty_db | 3 | 22 | 1 | 26 |
+| home_db | 45 | 54 | 11 | 110 |
+| platform_db | 22 | 0 | 4 | 26 |
+| total | 70 | 76 | 16 | 162 |
 
-## beauty (27 tables, database `zangar_beauty`)
+## beauty (29 tables, database `zangar_beauty`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -20,13 +20,13 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | appointment_item | appointment | beauty_db | shard-local | appointment_item.appointment_id -> appointment_request.city | none | 12 | appointment_request, service_offer | add-city-key |
 | appointment_payment | payment | beauty_db | shard-local | appointment_payment.appointment_id -> appointment_request.city | none | 15 | appointment_request | add-city-key |
 | appointment_payment_event | payment | beauty_db | shard-local | appointment_payment_event.appointment_id -> appointment_request.city | none | 10 | appointment_payment | add-city-key |
-| appointment_request | appointment | beauty_db | shard-local | appointment_request.city (text slug snapshot of salon city) | none | 27 | partner, service_offer, specialist | add-city-key |
+| appointment_request | appointment | beauty_db | shard-local | appointment_request.city (text slug snapshot of salon city) | none | 31 | partner, service_offer, specialist | add-city-key |
 | completion_confirmation | appointment | beauty_db | shard-local | completion_confirmation.appointment_id -> appointment_request.city | none | 4 | appointment_request | add-city-key |
 | consumer_favorite_salon | salon | beauty_db | shard-local | consumer_favorite_salon.partner_id -> partner.city | none | 4 | partner | add-city-key |
 | control_audit_log | operators | beauty_db | global | - | created_at (monthly RANGE) | 10 | - | stay |
 | control_operator | operators | platform_db | global | - | none | 8 | - | move-to-platform |
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
-| notification_outbox | notifications | beauty_db | shard-local | notification_outbox.appointment_id -> appointment_request.city | none | 13 | appointment_request, notification_device | add-city-key |
+| notification_outbox | notifications | beauty_db | shard-local | notification_outbox.appointment_id -> appointment_request.city | none | 13 | appointment_request | add-city-key |
 | notification_preference | notifications | platform_db | global | - | none | 4 | - | move-to-platform |
 | partner | partner | beauty_db | shard-local | partner.city | none | 14 | - | split |
 | partner_member | partner | beauty_db | shard-local | partner_member.partner_id -> partner.city | none | 4 | partner | split |
@@ -39,8 +39,10 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | service_offer_image | catalog | beauty_db | shard-local | service_offer_image.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
 | specialist | partner | beauty_db | shard-local | specialist.partner_id -> partner.city | none | 14 | partner | add-city-key |
 | specialist_account_event | partner | beauty_db | shard-local | specialist_account_event.partner_id -> partner.city | none | 9 | partner, specialist | add-city-key |
+| specialist_break | appointment | beauty_db | shard-local | specialist_break.partner_id -> partner.city | none | 6 | partner, specialist | add-city-key |
 | specialist_invite | partner | beauty_db | shard-local | specialist_invite.specialist_id -> specialist.partner_id -> partner.city | none | 11 | specialist | add-city-key |
 | specialist_invite_failure | partner | beauty_db | global | - | none | 3 | - | stay |
+| specialist_schedule | appointment | beauty_db | shard-local | specialist_schedule.partner_id -> partner.city | none | 6 | partner, specialist | add-city-key |
 | specialist_time_off | appointment | beauty_db | shard-local | specialist_time_off.partner_id -> partner.city | none | 8 | partner, specialist | add-city-key |
 | user_notification_state | notifications | beauty_db | shard-local | none: per-user cursor over appointment_event.id | none | 3 | - | add-city-key |
 
@@ -54,7 +56,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `notification_preference`: duplicated in home-services
 - `service_metadata`: template table, no reader or writer
 - `specialist`: UNIQUE(subject) holds per shard only; a subject directory is required
-- `user_notification_state`: one cursor per shard: city_id must join the primary key
+- `specialist_break`: created with city_id in V21
+- `specialist_schedule`: created with city_id in V21
+- `user_notification_state`: one cursor per shard: city_id must join the primary key; no city_id yet (V89/V15): a per-user cursor has no city to derive it from
 
 ## feature-flags (2 tables, database `zangar_feature_flags`)
 
@@ -66,7 +70,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (115 tables, database `zangar_home_services`)
+## home-services (131 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -77,7 +81,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | booking_event | booking | home_db | shard-local | booking_event.booking_id -> booking_request.offer_id -> service_offer.city | created_at (monthly RANGE) | 11 | booking_request | add-city-key |
 | booking_photo | jobs | home_db | shard-local | booking_photo.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request, specialist | add-city-key |
 | booking_request | booking | home_db | shard-local | booking_request.offer_id -> service_offer.city | none | 31 | partner, service_offer, specialist | add-city-key |
-| business_application | onboarding | platform_db | global | - | none | 27 | city, partner | split |
+| business_application | onboarding | platform_db | global | - | none | 27 | city | split |
 | business_application_event | onboarding | platform_db | global | - | none | 9 | business_application | move-to-platform |
 | city | geo | platform_db | reference-replicated | - | none | 12 | - | move-to-platform |
 | commission_rule | payments | home_db | reference-replicated | - | none | 14 | partner, service_category | replicate-reference |
@@ -98,37 +102,53 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | geo_zone | geo | home_db | shard-local | geo_zone.city_slug | none | 11 | city | add-city-key |
 | geo_zone_category | geo | home_db | shard-local | geo_zone_category.zone_id -> geo_zone.city_slug | none | 3 | geo_zone, service_category | add-city-key |
 | geo_zone_district | geo | home_db | shard-local | geo_zone_district.zone_id -> geo_zone.city_slug | none | 4 | geo_district, geo_zone | add-city-key |
-| home_banner | catalog | home_db | reference-replicated | - | none | 20 | mkt_campaign | replicate-reference |
+| home_banner | catalog | home_db | reference-replicated | - | none | 20 | - | replicate-reference |
 | home_collection | home | home_db | reference-replicated | - | none | 11 | city | replicate-reference |
 | home_collection_item | home | home_db | shard-local | home_collection_item.offer_id -> service_offer.city | none | 4 | home_collection, service_offer | add-city-key |
 | home_section | home | home_db | reference-replicated | - | none | 9 | city | replicate-reference |
 | home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 15 | service_offer | add-city-key |
+| mkt_ad_spend | marketing | home_db | global | - | none | 13 | mkt_campaign | stay |
 | mkt_ai_approval | marketing | home_db | global | - | none | 19 | mkt_ai_run | stay |
 | mkt_ai_run | marketing | home_db | global | - | none | 14 | mkt_campaign | stay |
 | mkt_ai_setting | marketing | home_db | global | - | none | 10 | - | stay |
 | mkt_ai_usage | marketing | home_db | global | - | none | 8 | mkt_ai_run | stay |
 | mkt_attribution_touch | marketing | home_db | global | - | none | 6 | mkt_campaign | stay |
+| mkt_automation | marketing | home_db | global | - | none | 7 | - | stay |
+| mkt_automation_control | marketing | home_db | global | - | none | 4 | - | stay |
+| mkt_automation_job | marketing | home_db | global | - | none | 14 | mkt_automation_version | stay |
+| mkt_automation_run | marketing | home_db | global | - | none | 12 | mkt_automation | stay |
+| mkt_automation_version | marketing | home_db | global | - | none | 8 | mkt_automation | stay |
+| mkt_budget_journal | marketing | home_db | global | - | none | 11 | mkt_campaign | stay |
+| mkt_budget_limit | marketing | home_db | global | - | none | 6 | - | stay |
 | mkt_campaign | marketing | home_db | global | - | none | 21 | partner | stay |
 | mkt_campaign_event | marketing | home_db | global | - | created_at (monthly RANGE) | 8 | mkt_campaign | stay |
+| mkt_competitor | marketing | platform_db | global | - | none | 9 | - | move-to-platform |
 | mkt_consent | marketing | platform_db | global | - | none | 4 | - | move-to-platform |
 | mkt_consent_event | marketing | platform_db | global | - | none | 6 | - | move-to-platform |
 | mkt_delivery_pref | marketing | platform_db | global | - | none | 5 | - | move-to-platform |
+| mkt_emergency_stop | marketing | home_db | global | - | none | 5 | - | stay |
 | mkt_event | marketing | home_db | global | - | none | 10 | mkt_campaign | stay |
 | mkt_experiment | marketing | home_db | global | - | none | 11 | mkt_campaign | stay |
 | mkt_experiment_assignment | marketing | home_db | global | - | none | 4 | mkt_experiment | stay |
 | mkt_feature_flag | marketing | home_db | global | - | none | 4 | - | stay |
+| mkt_followup_task | marketing | home_db | global | - | none | 10 | mkt_automation, mkt_automation_job | stay |
 | mkt_ledger_entry | marketing | home_db | global | - | none | 7 | mkt_promo_code, mkt_promo_redemption | stay |
+| mkt_market_observation | marketing | platform_db | global | - | none | 16 | city, mkt_competitor | move-to-platform |
+| mkt_partner_contact_event | marketing | platform_db | global | - | none | 6 | mkt_partner_lead | move-to-platform |
+| mkt_partner_lead | marketing | platform_db | global | - | none | 24 | city | move-to-platform |
+| mkt_partner_stage_event | marketing | platform_db | global | - | none | 7 | mkt_partner_lead | move-to-platform |
 | mkt_promo_code | marketing | home_db | global | - | none | 25 | mkt_campaign, partner | stay |
-| mkt_promo_redemption | marketing | home_db | global | - | none | 12 | booking_request, mkt_promo_code | stay |
+| mkt_promo_redemption | marketing | home_db | global | - | none | 12 | mkt_promo_code | stay |
 | mkt_push_send | marketing | home_db | global | - | none | 6 | mkt_campaign | stay |
 | mkt_referral | marketing | home_db | global | - | none | 8 | - | stay |
 | mkt_referral_code | marketing | home_db | global | - | none | 3 | - | stay |
 | mkt_referral_program | marketing | home_db | global | - | none | 8 | - | stay |
 | mkt_referral_reward | marketing | home_db | global | - | none | 7 | mkt_promo_code, mkt_referral | stay |
 | mkt_segment | marketing | home_db | global | - | none | 7 | - | stay |
+| mkt_spend_confirmation | marketing | home_db | global | - | none | 7 | mkt_campaign | stay |
 | notification_cursor | notifications | home_db | shard-local | none: per-user cursor over booking_event.id | none | 3 | - | add-city-key |
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
-| notification_outbox | notifications | home_db | shard-local | notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city | none | 14 | notification_device | add-city-key |
+| notification_outbox | notifications | home_db | shard-local | notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city | none | 14 | - | add-city-key |
 | notification_preference | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
 | notification_seen | notifications | home_db | shard-local | notification_seen.event_id -> booking_event.booking_id -> booking_request -> service_offer.city | none | 5 | - | add-city-key |
 | offer_addon | catalog | home_db | shard-local | offer_addon.offer_id -> service_offer.city | none | 8 | service_offer | add-city-key |
@@ -142,7 +162,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | order_stage | jobs | home_db | shard-local | order_stage.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request | add-city-key |
 | order_work_note | jobs | home_db | shard-local | order_work_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 5 | booking_request | add-city-key |
 | partner | partners | home_db | reference-replicated | - | none | 9 | city | split |
-| partner_member | partners | home_db | reference-replicated | - | none | 6 | partner, partner_member_invite, specialist | split |
+| partner_member | partners | home_db | reference-replicated | - | none | 6 | partner, partner_member_invite | split |
 | partner_member_audit | partners | home_db | global | - | none | 7 | partner | stay |
 | partner_member_invite | partners | home_db | reference-replicated | - | none | 10 | partner | replicate-reference |
 | partner_payment_method | payments | home_db | reference-replicated | - | none | 6 | partner | replicate-reference |
@@ -173,9 +193,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | specialist_location | tracking | home_db | shard-local | specialist_location.booking_id -> booking_request.offer_id -> service_offer.city | none | 7 | booking_request, specialist | add-city-key |
 | specialist_schedule | specialists | home_db | shard-local | specialist_schedule.specialist_id -> specialist.partner_id -> partner.city | none | 5 | specialist | add-city-key |
 | support_message | support | home_db | global | - | none | 6 | support_request | stay |
-| support_request | support | home_db | global | - | none | 13 | booking_request | stay |
+| support_request | support | home_db | global | - | none | 13 | - | stay |
 | support_sla_policy | support | home_db | global | - | none | 2 | - | stay |
-| thread_photo | disputes | home_db | global | - | none | 12 | dispute, dispute_message, support_message | split |
+| thread_photo | disputes | home_db | global | - | none | 12 | support_message | split |
 | user_address | addresses | platform_db | global | - | none | 12 | - | move-to-platform |
 | user_avatar | profile | platform_db | global | - | none | 7 | - | move-to-platform |
 | user_favorite | catalog | home_db | shard-local | user_favorite.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
@@ -199,7 +219,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `mkt_event`: global dedupe uniqueness; not partitioned (ADR-024)
 - `mkt_feature_flag`: local marketing toggle, not a copy of feature-flags; do not move to platform_db
 - `mkt_promo_redemption`: global promo budgets and limits; order_id references a shard order
-- `notification_cursor`: one cursor per shard: city_id must join the primary key
+- `notification_cursor`: one cursor per shard: city_id must join the primary key; no city_id yet (V89/V15): a per-user cursor has no city to derive it from
 - `notification_device`: duplicated in beauty (same app installation). Domain outbox and push triggers join it: domains need a device projection
 - `notification_preference`: duplicated in beauty
 - `notification_seen`: event_id -> booking_event.id is enforced by triggers since V86, not by a foreign key

@@ -20,7 +20,7 @@ import 'strings.dart';
 import 'order_bottom_bar.dart';
 import 'employee_profile_scope.dart';
 import 'order_problem_photos.dart';
-import 'order_progress_card.dart';
+import 'order_timeline.dart';
 import 'order_comment_card.dart';
 import 'order_header.dart';
 import 'order_specialist_card.dart';
@@ -56,7 +56,6 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   String? _callMessage;
   Specialist? _executor;
   SpecialistStats? _executorStats;
-  final Map<int, String> _stepTimes = {};
   List<OrderEvent> _events = const [];
   WorkReportController? _work;
 
@@ -112,7 +111,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   bool get _executing => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(_order.status);
 
   /// Best-effort enrichment for the reference-style header/executor card: the assigned
-  /// specialist's own profile fields and stats, plus stepper times from the server timeline.
+  /// specialist's own profile fields and stats, plus timeline times from the server events.
   /// Every failure keeps the order-only presentation (never blocks the screen).
   Future<void> _loadExtras() async {
     final specialistId = _order.specialistId;
@@ -138,27 +137,9 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     try {
       final events = await widget.api.events(_order.id);
       if (!mounted || events.isEmpty) return;
-      String hhmm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-      final firstAt = events.first.at;
-      DateTime? statusAt(String to) {
-        for (final e in events) {
-          if (e.toStatus == to) return e.at;
-        }
-        return null;
-      }
-
-      setState(() {
-        _events = events;
-        _stepTimes[0] = hhmm(firstAt);
-        final started = statusAt('in_progress') ?? statusAt('accepted');
-        if (started != null) _stepTimes[1] = hhmm(started);
-        final arrived = statusAt('arrived');
-        if (arrived != null) _stepTimes[2] = hhmm(arrived);
-        final done = statusAt('completed');
-        if (done != null) _stepTimes[3] = hhmm(done);
-      });
+      setState(() => _events = events);
     } catch (_) {
-      // stepper labels render without times
+      // the timeline renders without times
     }
   }
 
@@ -353,7 +334,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     return Scaffold(
       body: Column(
         children: [
-          OrderHeader(order: _order, busy: _busy, stepTimes: _stepTimes, onReschedule: _reschedule),
+          OrderHeader(order: _order, busy: _busy, onReschedule: _reschedule),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(ZSpace.md),
@@ -387,8 +368,8 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
                       orderNumber: _order.orderNumber,
                     ),
                   ],
-                  // Ref 24 (execution) goes straight to the progress; ref 18 shows the customer's comment first.
-                  if (_executing) OrderProgressCard(events: _events) else ..._comment(),
+                  OrderTimeline(order: _order, events: _events),
+                  if (!_executing) ..._comment(),
                   const SizedBox(height: ZSpace.md),
                   _specialist(),
                   // Ref 18: before the work starts the customer's photos follow the executor.

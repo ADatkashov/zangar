@@ -213,6 +213,7 @@ final _screens = <_Screen>[
   _Screen('home', () => shell(_richApi())),
   _Screen('orders', () => shell(_richApi()), _tab('tab-orders')),
   _Screen('schedule', () => shell(_richApi()), _tab('tab-schedule')),
+  _Screen('income', () => shell(_richApi()), _tab('tab-income')),
   _Screen('profile', () => shell(_richApi()), _tab('tab-profile')),
   _Screen(
     'account-waiting',

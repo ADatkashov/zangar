@@ -3,8 +3,8 @@
 | App | Theme | Source of values |
 |---|---|---|
 | Client | `zangarLightTheme(bundledFonts: true)` + `ZHomeColors` | core and `client` tokens |
-| Pro | `proLightTheme()` / `proDarkTheme()` | `ZTokenPro*` |
-| Business | `businessLightTheme()` / `businessDarkTheme()` | core tokens; accent overrides still literal in the app (`theme.business` mirrors them; migrate after PR #1032) |
+| Pro | `proLightTheme()` / `proDarkTheme()` | `ZHomeColors` mapped onto `ZangarColors` (Design V2); `theme.pro` mirrors it |
+| Business | `businessLightTheme()` / `businessDarkTheme()` | core tokens; accent overrides are literals in the app, `theme.business` mirrors them |
 | Control | `zangarLightTheme()` / `zangarDarkTheme()` | core tokens |
 
 Rules:

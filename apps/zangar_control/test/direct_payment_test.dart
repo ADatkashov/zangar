@@ -275,7 +275,7 @@ void main() {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     expect(find.text('Подтверждён бизнесом'), findsNWidgets(2));
-    expect(find.text('Kaspi QR'), findsNWidgets(2));
+    expect(find.textContaining('Kaspi QR'), findsNWidgets(2)); // part of the row's second line
 
     await _tap(t, 'fin-mode-menu');
     await _tap(t, 'fin-mode-direct');

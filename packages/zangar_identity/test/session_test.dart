@@ -210,6 +210,51 @@ void main() {
       await expectLater(s.accessToken(), throwsA(isA<SessionExpiredException>()));
     });
   });
+
+  group('a session that has ended stays ended', () {
+    test('a refresh answered after logout does not restore the session, and its rotated token is revoked', () async {
+      final (s, idp, store) = await signedIn();
+      idp.refreshDelay = const Duration(milliseconds: 50);
+      final late = expectLater(s.accessToken(forceRefresh: true), throwsA(isA<SessionExpiredException>()));
+      await s.logout();
+      await late;
+
+      expect(s.state, AuthState.unauthenticated);
+      expect(await IdentitySession(config: s.config, store: store, browser: FakeBrowser((_) => null)).restore(), isFalse);
+      final revoked = idp.requests.where((r) => r.url.path.endsWith('/logout')).map((r) => r.bodyFields['refresh_token']);
+      expect(revoked, ['refresh-1', 'refresh-2']);
+    });
+
+    test('a late refresh cannot overwrite the session of the account that signed in next', () async {
+      final (s, idp, _) = await signedIn();
+      idp.refreshDelay = const Duration(milliseconds: 50);
+      final late = expectLater(s.accessToken(forceRefresh: true), throwsA(isA<SessionExpiredException>()));
+      await s.logout();
+      await s.login();
+      final current = await s.accessToken();
+      await late;
+
+      expect(await s.accessToken(), current);
+      expect(s.state, AuthState.authenticated);
+    });
+
+    test('a request that started before logout is not replayed with the next account', () async {
+      final (s, idp, _) = await signedIn();
+      idp.apiStatus = 401;
+      var sends = 0;
+      final request = s.send(() {
+        sends++;
+        return http.Request('GET', Uri.parse('https://api.example.test/me'));
+      });
+      final refused = expectLater(request, throwsA(isA<SessionExpiredException>()));
+      idp.validAccess.clear();
+      final switched = s.logout().then((_) => s.login());
+      await Future.wait([refused, switched]);
+
+      expect(sends, 1);
+      expect(s.state, AuthState.authenticated);
+    });
+  });
 }
 
 http.BaseRequest http_get(String url) => http.Request('GET', Uri.parse(url));

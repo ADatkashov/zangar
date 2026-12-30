@@ -7,8 +7,6 @@ import com.zangar.beauty.partner.infrastructure.SpecialistRepository;
 import com.zangar.beauty.security.TenantAccess;
 import com.zangar.beauty.web.ApiException;
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -19,9 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** Business management of the salon's specialists. */
 @Service
 public class BusinessSpecialistService {
-    /** Longer than any bookable date, so every future booking is covered. */
-    private static final Duration BOOKING_HORIZON = Duration.ofDays(366);
-
     private final SpecialistRepository specialists;
     private final TenantAccess tenants;
 
@@ -34,8 +29,8 @@ public class BusinessSpecialistService {
         this.specialists = specialists;
         this.accounts = accounts;
         this.commitments = commitments;
-        this.tenants = tenants;
         this.clock = clock;
+        this.tenants = tenants;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +49,9 @@ public class BusinessSpecialistService {
     @Transactional
     public void setAvailability(Jwt jwt, UUID id, AvailabilityWrite body) {
         TenantAccess.PartnerContext partner = tenants.partnerOf(jwt);
+        if (!body.available() && tenants.ownSpecialist(partner.id(), id)) {
+            commitments.requireNoUpcoming(partner.id(), id);
+        }
         if (specialists.setAvailability(partner.id(), id, body.available()) == 0) {
             throw notFound();
         }
@@ -66,8 +64,7 @@ public class BusinessSpecialistService {
         if (!tenants.ownSpecialist(partnerId, id)) throw notFound();
         boolean wasActive = specialists.findByPartner(partnerId, id).orElseThrow(BusinessSpecialistService::notFound).active();
         if (!body.active()) {
-            Instant now = clock.instant();
-            commitments.requireFree(partnerId, id, now, now.plus(BOOKING_HORIZON));
+            commitments.requireNoUpcoming(partnerId, id);
         }
         accounts.lock(id);
         specialists.update(partnerId, id, body.name().strip(), body.active());

@@ -45,7 +45,7 @@
     "Defect D1 in docs/beauty/SCREEN_MATRIX.md.",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -82,11 +82,11 @@
    "dsVersion": "1.0.0",
    "status": "REFERENCE_IMPORTED",
    "blockers": [
-    "Beauty screen matrix status BLOCKED. Reusable or template code: apps/zangar_business/lib/beauty/bookings_tab.dart.",
+    "Beauty screen matrix status BLOCKED. Reusable or template code: apps/zangar_business/lib/beauty/calendar/filters_sheet.dart.",
     "Required API or identity support is missing.",
     "Диапазона дат и графика мастера в API нет",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -126,7 +126,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -166,7 +166,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -185,7 +185,7 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_business/lib/beauty/bookings_tab.dart"
+    "apps/zangar_business/lib/beauty/calendar/filters_sheet.dart"
    ],
    "apis": [],
    "lightDark": "both",
@@ -201,7 +201,7 @@
     "Только статус",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -254,7 +254,7 @@
     "Имени и контакта клиента нет (решение по приватности)",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -299,7 +299,7 @@
     "Истории событий в partner API нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -336,7 +336,7 @@
     "Итоговая цена выше \"от\" не поддержана",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -370,7 +370,7 @@
     "Доступность мастера вычисляется через слоты",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -407,7 +407,7 @@
    "blockers": [
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -446,7 +446,7 @@
     "Required API or identity support is missing.",
     "Записи администратором нет",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -484,7 +484,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -530,7 +530,7 @@
     "Defect D2 in docs/beauty/SCREEN_MATRIX.md.",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -573,7 +573,7 @@
     "Оформлено как отсутствие; отдельного экрана блокировки нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -613,7 +613,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -662,7 +662,7 @@
     "409 has_active_bookings обрабатывается",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -705,7 +705,7 @@
    "blockers": [
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -752,7 +752,7 @@
     "Тексты скрытой услуги прочитать нельзя",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -792,7 +792,7 @@
     "Beauty screen matrix status NOT_IMPLEMENTED.",
     "Образец ui/service_photos.dart (привязан к HS ServicesApi)",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -832,7 +832,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -872,7 +872,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -916,7 +916,7 @@
     "Специализации и рейтинга в API нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -969,7 +969,7 @@
     "Defect D3 in docs/beauty/SCREEN_MATRIX.md.",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1019,7 +1019,7 @@
     "Нет фото, отзывов, загрузки",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1059,7 +1059,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1103,7 +1103,7 @@
     "Defect D4 in docs/beauty/SCREEN_MATRIX.md.",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1149,7 +1149,7 @@
     "Загрузки логотипа нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1189,7 +1189,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1234,7 +1234,7 @@
     "Праздничных дат в API нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1274,7 +1274,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1312,7 +1312,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1352,7 +1352,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1392,7 +1392,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1419,7 +1419,7 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_business/lib/beauty/finance_tab.dart"
+    "apps/zangar_business/lib/beauty/money/finance_screen.dart"
    ],
    "apis": [],
    "lightDark": "both",
@@ -1436,7 +1436,7 @@
     "Defect D1 in docs/beauty/SCREEN_MATRIX.md.",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1476,7 +1476,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1508,7 +1508,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1554,7 +1554,7 @@
     "Сводного рейтинга нет",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1595,7 +1595,7 @@
     "HS-экран привязан к OrdersApi; берётся общий view (D4)",
     "Defect D4 in docs/beauty/SCREEN_MATRIX.md.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1635,7 +1635,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1675,7 +1675,7 @@
     "Beauty screen matrix status BLOCKED.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },
@@ -1709,7 +1709,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref01_auth_round1_cmp.jpg",
@@ -1748,7 +1748,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref02_after_cmp.jpg",
@@ -1786,7 +1786,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref03_after_cmp.jpg",
@@ -1825,7 +1825,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref04_after_cmp.jpg",
@@ -1865,7 +1865,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref05_after_cmp.jpg",
@@ -1905,7 +1905,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref06_after_cmp.jpg",
@@ -1946,7 +1946,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref07_after_cmp.jpg",
@@ -1986,7 +1986,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref08_after_cmp.jpg",
@@ -2026,7 +2026,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref09_after_cmp.jpg",
@@ -2066,7 +2066,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref10_after_cmp.jpg",
@@ -2108,7 +2108,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref11-16_cmp.jpg",
@@ -2145,7 +2145,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Dashboard variant merged into BZ-HS-011."
    ],
    "evidence": []
@@ -2175,7 +2175,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Dashboard variant merged into BZ-HS-011."
    ],
    "evidence": []
@@ -2210,7 +2210,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref14_cmp.jpg",
@@ -2250,7 +2250,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref15_before_cmp.jpg",
@@ -2293,7 +2293,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref16_long_address_cmp.jpg",
@@ -2334,7 +2334,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref17_cmp.jpg",
@@ -2380,7 +2380,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref23_before_cmp.jpg",
@@ -2427,7 +2427,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref19_accept_sheet_round1_cmp.jpg",
@@ -2465,7 +2465,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref20_accepted_round1_cmp.png",
@@ -2503,7 +2503,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref21_before_cmp.jpg",
@@ -2539,7 +2539,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref22_review2_cmp.jpg",
@@ -2577,7 +2577,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref28_complete_dark.png",
@@ -2623,7 +2623,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref24_after1_cmp.jpg",
@@ -2669,7 +2669,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref25_cmp.jpg",
@@ -2710,7 +2710,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref26-reason-after.png",
@@ -2750,7 +2750,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref27_after1_cmp.jpg",
@@ -2789,7 +2789,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref28_complete_dark.png",
@@ -2828,7 +2828,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref29_cmp.jpg",
@@ -2872,7 +2872,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref30_after1_cmp.jpg",
@@ -2913,7 +2913,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref31_cmp.jpg",
@@ -2950,7 +2950,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref32_cmp.jpg",
@@ -2994,7 +2994,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref33-38_cmp.jpg",
@@ -3038,7 +3038,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref34_review2_cmp.jpg",
@@ -3079,7 +3079,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref35_review2_cmp.jpg",
@@ -3121,7 +3121,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref36_review2_cmp.jpg",
@@ -3164,7 +3164,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref37_review2_cmp.jpg",
@@ -3205,7 +3205,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref38_review2_cmp.jpg",
@@ -3250,7 +3250,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref39_cmp.jpg",
@@ -3292,7 +3292,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref40_cmp.jpg",
@@ -3336,7 +3336,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref41_finish_cmp.jpg",
@@ -3380,7 +3380,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref42_cmp.jpg",
@@ -3422,7 +3422,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref43_after1_cmp.jpg",
@@ -3467,7 +3467,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref44_after_cmp.jpg",
@@ -3507,7 +3507,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref45_categories_round1_cmp.jpg",
@@ -3548,7 +3548,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref46_after_cmp.jpg",
@@ -3588,7 +3588,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref47_cmp.jpg",
@@ -3629,7 +3629,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref48_before_cmp.jpg",
@@ -3670,7 +3670,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref49_cmp.jpg",
@@ -3711,7 +3711,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref50_cmp.jpg",
@@ -3749,7 +3749,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref51_cmp.jpg",
@@ -3787,7 +3787,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref52_cmp.jpg",
@@ -3827,7 +3827,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref53_cmp.jpg",
@@ -3872,7 +3872,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref54_finish_cmp.jpg",
@@ -3911,7 +3911,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref55_before_cmp.jpg",
@@ -3950,7 +3950,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref56_review2_actions_cmp.jpg",
@@ -3986,7 +3986,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4016,7 +4016,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4046,7 +4046,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4076,7 +4076,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4106,7 +4106,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4136,7 +4136,7 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged.",
+    "PR #1032 merged after this record was made; status and other blockers not re-checked.",
     "Consumer catalog view; not a Business screen."
    ],
    "evidence": []
@@ -4170,7 +4170,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref63_after1_cmp.jpg",
@@ -4210,7 +4210,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref64_cmp.jpg",
@@ -4250,7 +4250,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref65_cmp.jpg",
@@ -4289,7 +4289,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref66_after_cmp.jpg",
@@ -4327,7 +4327,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref67_after1_cmp.jpg",
@@ -4366,7 +4366,7 @@
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
     "design/verification/business/ref68_finish_cmp.jpg",
@@ -4412,7 +4412,7 @@
     "Покрыто тестами пакета и приложения",
     "Visual match to the reference is not confirmed.",
     "Beauty service is not deployed to DEV.",
-    "PR #1032 (Beauty in Business, Business Design V2) is open and unmerged."
+    "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": []
   },

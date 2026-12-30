@@ -122,7 +122,8 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [city, partner]
+      dependencies: [city]
+      plain_references: [partner]
       migration: split
       mixed: 'platform company registration (legal_form, registration_number, official_name) mixed with domain onboarding (sector, partner_id). Transition: platform_db creates company + application and publishes CompanyApproved; home_db creates its local partner from the event; partner_id FK becomes a plain company id'
     business_application_event:
@@ -367,7 +368,8 @@ tables:
       placement: reference-replicated
       shard_key: none
       partition_key: none
-      dependencies: [mkt_campaign]
+      dependencies: []
+      plain_references: [mkt_campaign]
       migration: replicate-reference
     home_collection:
       domain: home_services
@@ -415,6 +417,17 @@ tables:
       partition_key: none
       dependencies: [service_offer]
       migration: add-city-key
+    mkt_ad_spend:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
     mkt_ai_approval:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -470,6 +483,84 @@ tables:
       partition_key: none
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_automation:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_control:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_job:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation_version]
+      migration: stay
+    mkt_automation_run:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_automation_version:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_budget_journal:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_budget_limit:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_campaign:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -492,6 +583,17 @@ tables:
       partition_key: created_at (monthly RANGE)
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_competitor:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_consent:
       domain: platform
       module: com.zangar.homeservices.marketing
@@ -539,6 +641,17 @@ tables:
       dependencies: [mkt_campaign]
       migration: stay
       note: global dedupe uniqueness; not partitioned (ADR-024)
+    mkt_emergency_stop:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_experiment:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -573,6 +686,17 @@ tables:
       dependencies: []
       migration: stay
       note: local marketing toggle, not a copy of feature-flags; do not move to platform_db
+    mkt_followup_task:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation, mkt_automation_job]
+      migration: stay
     mkt_ledger_entry:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -584,6 +708,50 @@ tables:
       partition_key: none
       dependencies: [mkt_promo_code, mkt_promo_redemption]
       migration: stay
+    mkt_market_observation:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city, mkt_competitor]
+      migration: move-to-platform
+    mkt_partner_contact_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
+    mkt_partner_lead:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: move-to-platform
+    mkt_partner_stage_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
     mkt_promo_code:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -604,7 +772,8 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [booking_request, mkt_promo_code]
+      dependencies: [mkt_promo_code]
+      plain_references: [booking_request]
       migration: stay
       note: global promo budgets and limits; order_id references a shard order
     mkt_push_send:
@@ -662,6 +831,17 @@ tables:
       partition_key: none
       dependencies: [mkt_promo_code, mkt_referral]
       migration: stay
+    mkt_spend_confirmation:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
     mkt_segment:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -709,7 +889,8 @@ tables:
       shard_key: city_id
       shard_key_source: notification_outbox.booking_id -> booking_request.offer_id -> service_offer.city
       partition_key: none
-      dependencies: [notification_device]
+      dependencies: []
+      plain_references: [notification_device]
       migration: add-city-key
     notification_preference:
       domain: platform
@@ -882,7 +1063,8 @@ tables:
       placement: reference-replicated
       shard_key: none
       partition_key: none
-      dependencies: [partner, partner_member_invite, specialist]
+      dependencies: [partner, partner_member_invite]
+      plain_references: [specialist]
       migration: split
       mixed: 'global membership (subject, partner_id) mixed with domain role and specialist_id. Transition: platform_db owns membership; home_db keeps the domain role projection; specialist_id stays domain data'
     partner_member_audit:
@@ -1254,7 +1436,8 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [booking_request]
+      dependencies: []
+      plain_references: [booking_request]
       migration: stay
       note: 'booking_id is optional, so a ticket has no city: stays in the domain global part; order context by id + city_id'
     support_sla_policy:
@@ -1278,7 +1461,8 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [dispute, dispute_message, support_message]
+      dependencies: [support_message]
+      plain_references: [dispute, dispute_message]
       migration: split
       mixed: 'attachments of both disputes (shard-local) and support tickets (global). Transition: split into dispute_photo (shard-local) and support_photo (global)'
     user_address:
@@ -1522,7 +1706,8 @@ tables:
       shard_key: city_id
       shard_key_source: notification_outbox.appointment_id -> appointment_request.city
       partition_key: none
-      dependencies: [appointment_request, notification_device]
+      dependencies: [appointment_request]
+      plain_references: [notification_device]
       migration: add-city-key
     notification_preference:
       domain: platform
@@ -1696,6 +1881,32 @@ tables:
       partition_key: none
       dependencies: []
       migration: stay
+    specialist_break:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_break.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+      note: created with city_id in V21
+    specialist_schedule:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_schedule.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist]
+      migration: add-city-key
+      note: created with city_id in V21
     specialist_time_off:
       domain: beauty
       module: com.zangar.beauty.appointment

@@ -9,7 +9,13 @@ paths:
   /api/v1/feature-flags/{key}:
     get:
       operationId: evaluateFeatureFlag
-      summary: Evaluate one flag (any authenticated platform token; unknown key is disabled)
+      summary: Evaluate one flag (unknown key is disabled)
+      description: >-
+        Needs any authenticated platform token, except the direction switches beauty.enabled and
+        home_services.enabled, which guests may evaluate without one. An invalid token is refused for every key.
+      security:
+        - bearerAuth: []
+        - {}
       parameters:
         - name: key
           in: path
@@ -63,7 +69,10 @@ paths:
   /api/v1/control/feature-flags/{key}:
     put:
       operationId: setFeatureFlag
-      summary: Enable or disable a flag; audited in the same transaction (role control AND audience zangar-control-api)
+      summary: Enable or disable a flag; audited in the same transaction
+      description: >-
+        Needs role control AND audience zangar-control-api AND a subject listed as bootstrap super admin
+        (ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS); every other operator gets 403.
       parameters:
         - name: key
           in: path
@@ -89,6 +98,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/control/shard-registry:
+    get:
+      operationId: getShardRegistry
+      summary: Registry version, shards and city routes (role control, zangar-control-api AND a listed reader subject)
+      responses:
+        '200':
+          description: Registry overview without database URLs or secret references
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryOverview'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/control/shard-registry/changes:
+    get:
+      operationId: listShardRegistryChanges
+      summary: Latest audited registry changes, newest first (same permission)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: Audited changes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegistryChange'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/control/shard-registry/migrations:
+    get:
+      operationId: listShardRegistryMigrations
+      summary: City moves between shards, newest first (same permission)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: City migrations; the step journal is not exposed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegistryMigration'
         '401':
           description: Authentication required
           content:
@@ -134,6 +234,85 @@ components:
       properties:
         enabled:
           type: boolean
+    RegistryOverview:
+      type: object
+      properties:
+        version:
+          type: integer
+        shards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShardView'
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteView'
+    ShardView:
+      type: object
+      properties:
+        code:
+          type: string
+        domain:
+          type: string
+        state:
+          type: string
+        poolMaxSize:
+          type: integer
+    RouteView:
+      type: object
+      properties:
+        domain:
+          type: string
+        cityId:
+          type: string
+        citySlug:
+          type: string
+        logicalShard:
+          type: string
+        physicalShard:
+          type: string
+        routingVersion:
+          type: integer
+        state:
+          type: string
+        updatedAt:
+          type: string
+    RegistryChange:
+      type: object
+      properties:
+        id:
+          type: integer
+        table:
+          type: string
+        operation:
+          type: string
+        entity:
+          type: string
+        changedBy:
+          type: string
+        changedAt:
+          type: string
+    RegistryMigration:
+      type: object
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        citySlug:
+          type: string
+        sourceShard:
+          type: string
+        targetShard:
+          type: string
+        status:
+          type: string
+        startedAt:
+          type: string
+        finishedAt:
+          type:
+            - string
+            - 'null'
     ApiError:
       type: object
       properties:

@@ -10,4 +10,9 @@ public final class QuietHours {
                 ? minuteOfDay >= startMinute && minuteOfDay < endMinute
                 : minuteOfDay >= startMinute || minuteOfDay < endMinute;
     }
+
+    /** Minutes from {@code minuteOfDay} until the window ends; 0 outside quiet hours. */
+    public static int minutesUntilEnd(int startMinute, int endMinute, int minuteOfDay) {
+        return isQuiet(startMinute, endMinute, minuteOfDay) ? Math.floorMod(endMinute - minuteOfDay, 1440) : 0;
+    }
 }

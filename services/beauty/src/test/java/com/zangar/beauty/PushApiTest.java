@@ -223,4 +223,22 @@ class PushApiTest extends IntegrationBase {
         while (worker.deliverOne()) { }
         assertThat(jdbc.sql("SELECT count(*) FROM notification_device").query(Long.class).single()).isZero();
     }
+
+    /** device_id has no foreign key (ADR-024): a delivery left behind by a removed device is deleted, never sent. */
+    @Test
+    void aDeliveryWithoutItsDeviceIsDeletedNotSent() throws Exception {
+        Scenario s = scenario();
+        register(app(s.bizA(), "business", "business"), "business", UUID.randomUUID(), TOKEN_A);
+        createAppointment(s, "consumer-1", "orphan-key-1", s.specialistA());
+        jdbc.sql("UPDATE notification_outbox SET device_id = :d, due_at = '-infinity'").param("d", UUID.randomUUID()).update();
+        long queued = jdbc.sql("SELECT count(*) FROM notification_outbox").query(Long.class).single();
+        assertThat(queued).isPositive();
+        var provider = new FakeProvider();
+        var worker = new com.zangar.beauty.notifications.infrastructure.PushWorker(jdbc, provider, new SimpleMeterRegistry());
+        for (int i = 0; i < 10 && worker.deliverOne(); i++) {
+            // Drain the queue.
+        }
+        assertThat(provider.sent).isEmpty();
+        assertThat(jdbc.sql("SELECT count(*) FROM notification_outbox").query(Long.class).single()).isZero();
+    }
 }

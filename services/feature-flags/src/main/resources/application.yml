@@ -21,12 +21,19 @@ logging:
     format:
       console: ecs
 zangar:
+  control:
+    # Comma-separated Keycloak subjects allowed to change flags (the bootstrap super admins of the other services).
+    # Empty by default: nobody can write.
+    bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE}
     jwk-set-uri: ${OIDC_JWK_SET_URI}
     allowed-clients: ${OIDC_ALLOWED_CLIENTS:}
     api-docs-public: ${ZANGAR_API_DOCS_PUBLIC:true}
+  registry:
+    # Token subjects allowed to read the shard registry in Control; empty means nobody.
+    reader-subjects: ${ZANGAR_REGISTRY_READERS:}
 management:
   endpoints:
     web:

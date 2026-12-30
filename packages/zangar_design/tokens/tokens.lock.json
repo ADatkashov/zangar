@@ -174,11 +174,18 @@
     "theme.client.color.price",
     "theme.client.color.tile",
     "theme.pro.color.background",
+    "theme.pro.color.card",
     "theme.pro.color.confirmedBg",
     "theme.pro.color.confirmedFg",
+    "theme.pro.color.ink",
+    "theme.pro.color.muted",
+    "theme.pro.color.neutralBg",
+    "theme.pro.color.neutralFg",
     "theme.pro.color.onPrimary",
     "theme.pro.color.onPrimaryContainer",
+    "theme.pro.color.outline",
     "theme.pro.color.primary",
-    "theme.pro.color.primaryContainer"
+    "theme.pro.color.primaryContainer",
+    "theme.pro.color.skeleton"
   ]
 }

@@ -16,7 +16,6 @@ import 'order_presentation.dart';
 import 'order_stepper.dart';
 import 'orders_rows_views.dart' show SpecialistRating;
 import 'strings.dart';
-import 'control_palette.dart';
 
 /// Overview tab: address and map, service, assigned specialist, the status stepper and the key facts.
 class OrderOverviewTab extends StatelessWidget {
@@ -73,50 +72,6 @@ class OrderOverviewTab extends StatelessWidget {
         ],
       ),
     );
-    final serviceCard = ZCard(
-      key: const Key('detail-service'),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: orderAccent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.build_outlined,
-              color: controlViolet,
-              size: 26,
-            ),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  o.serviceTitle,
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  o.partnerName,
-                  style: t.bodySmall?.copyWith(color: z.muted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Text(
-            orderPrice(s, o),
-            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ],
-      ),
-    );
     final specialistCard = ZCard(
       key: const Key('detail-specialist-mini'),
       child: Row(
@@ -155,40 +110,18 @@ class OrderOverviewTab extends StatelessWidget {
         ],
       ),
     );
-    final stepperCard = ZCard(
-      key: const Key('detail-stepper'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OrderSectionTitle(Icons.timeline, s['odTabStatuses']),
-          const SizedBox(height: ZSpace.md),
-          OrderStepper(order: o, events: events ?? const <AuditEvent>[]),
-        ],
-      ),
+    final stepperCard = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s['odProgress'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: ZSpace.sm),
+        ZCard(
+          key: const Key('detail-stepper'),
+          child: OrderStepper(order: o, events: events ?? const <AuditEvent>[]),
+        ),
+      ],
     );
     final forbidden = extrasError is ControlApiException && (extrasError! as ControlApiException).forbidden;
-    final clientCard = ZCard(
-      key: const Key('detail-client'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OrderSectionTitle(Icons.person_outline, w['ordThClient']),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              OrderInitialAvatar(name: extras?.clientName, radius: 21, fontSize: 16),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Text(
-                  extras == null ? (forbidden ? w['odNoAccess'] : '—') : (extras!.clientName ?? w['ordClientNone']),
-                  style: t.titleSmall,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
     final factsCard = ZCard(
       key: const Key('detail-facts'),
       child: Column(
@@ -210,63 +143,14 @@ class OrderOverviewTab extends StatelessWidget {
         ],
       ),
     );
+    // Control Design V2: one column — progress, address, then the facts the reference leaves out.
     return ListView(
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
-        LayoutBuilder(
-          builder: (context, bounds) {
-            if (bounds.maxWidth < 900) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  stepperCard,
-                  const SizedBox(height: ZSpace.md),
-                  clientCard,
-                  const SizedBox(height: ZSpace.md),
-                  addressCard,
-                  const SizedBox(height: ZSpace.md),
-                  serviceCard,
-                  const SizedBox(height: ZSpace.md),
-                  specialistCard,
-                  const SizedBox(height: ZSpace.md),
-                  factsCard,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      clientCard,
-                      const SizedBox(height: ZSpace.md),
-                      addressCard,
-                      const SizedBox(height: ZSpace.md),
-                      serviceCard,
-                      const SizedBox(height: ZSpace.md),
-                      specialistCard,
-                    ],
-                  ),
-                ),
-                const SizedBox(width: ZSpace.md),
-                Expanded(
-                  flex: 7,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      stepperCard,
-                      const SizedBox(height: ZSpace.md),
-                      factsCard,
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+        for (final card in [stepperCard, addressCard, specialistCard, factsCard]) ...[
+          card,
+          const SizedBox(height: ZSpace.md),
+        ],
       ],
     );
   }

@@ -58,30 +58,34 @@ public class ControlCatalogMediaService {
     }
 
     @Transactional
-    public void confirmCategory(UUID id, ImageSpec spec) {
+    public void confirmCategory(Jwt actor, UUID id, ImageSpec spec) {
         events.publishEvent(new StorefrontChanged());
         categoryExists(id);
         repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
+        audit.record(actor, "category.image", id);
     }
 
     /** Idempotent. */
     @Transactional
-    public void setFeatured(UUID id, Boolean featured) {
+    public void setFeatured(Jwt actor, UUID id, Boolean featured) {
         events.publishEvent(new StorefrontChanged());
         if (repo.setFeatured(id, featured) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
+        audit.record(actor, Boolean.TRUE.equals(featured) ? "service.feature" : "service.unfeature", id);
     }
 
     /** Idempotent. */
     @Transactional
-    public void verify(UUID id, Boolean verified) {
+    public void verify(Jwt actor, UUID id, Boolean verified) {
         events.publishEvent(new StorefrontChanged());
         if (repo.setVerified(id, verified) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+        audit.record(actor, Boolean.TRUE.equals(verified) ? "specialist.verify" : "specialist.unverify", id);
     }
 
     /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
     @Transactional
-    public void restrict(UUID id, Boolean restricted) {
+    public void restrict(Jwt actor, UUID id, Boolean restricted) {
         events.publishEvent(new StorefrontChanged());
         if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+        audit.record(actor, Boolean.TRUE.equals(restricted) ? "specialist.restrict" : "specialist.unrestrict", id);
     }
 }

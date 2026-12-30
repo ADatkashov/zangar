@@ -6,9 +6,10 @@ import '../../orders/orders_api.dart';
 import '../../shell/overview_stats.dart';
 import '../amount_format.dart';
 import '../orders_screen.dart' show orderStatusKind, orderStatusLabel;
-import '../section_layout.dart';
+import '../kpi_tiles.dart';
 import '../strings.dart';
 import 'analytics_charts.dart';
+import 'analytics_week.dart';
 
 /// Overview tab (slots 088-089): KPIs, dynamics, status/category donuts, cities,
 /// top companies and the latest orders, all over the loaded newest-first samples.
@@ -20,7 +21,6 @@ class AnalyticsOverviewTab extends StatelessWidget {
   /// Shown while the retention/report tabs (real period filters) are unavailable.
   final bool periodNote;
 
-  static String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +28,6 @@ class AnalyticsOverviewTab extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final now = DateTime.now();
-    final days = dailyCounts(orders, 14, now);
     final counts = statusCounts(orders);
     final completed = orders.where((o) => o.status == 'completed').length;
     final lost = orders.where((o) => o.status == 'cancelled' || o.status == 'declined').length;
@@ -59,54 +58,19 @@ class AnalyticsOverviewTab extends StatelessWidget {
         : orders
               .map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day))
               .reduce((a, b) => a.isAfter(b) ? a : b);
-    final peak = days.isEmpty ? 0 : days.reduce((a, b) => a > b ? a : b);
+    final paidPayments = sample.payments.where((p) => const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status));
+    final averagePayment = paidPayments.isEmpty
+        ? null
+        : (paidPayments.fold<int>(0, (a, p) => a + p.amountTenge) / paidPayments.length).round();
 
-    final dynamics = ZCard(
-      key: const Key('ana-dynamics'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['anaDynamics'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
-          if (orders.isEmpty)
-            Text(s['dashNoOrders'], style: t.bodyMedium)
-          else ...[
-            Text('${s['anaPeak']}: $peak', style: t.bodySmall?.copyWith(color: z.muted)),
-            const SizedBox(height: ZSpace.xs),
-            Semantics(
-              label: '${s['anaDynamics']}: ${days.fold<int>(0, (a, b) => a + b)}, ${s['anaPeak']} $peak',
-              excludeSemantics: true,
-              child: SizedBox(
-                height: 140,
-                child: CustomPaint(painter: AreaPainter(days), size: Size.infinite),
-              ),
-            ),
-            const SizedBox(height: ZSpace.xs),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    _day(anchor.subtract(const Duration(days: 13))),
-                    style: t.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    _day(anchor),
-                    style: t.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
+    // Control Design V2: two by two counters, the week's bars, popular services; the deeper breakdowns follow.
+    final dynamics = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s['anaDynamics'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: ZSpace.sm),
+        ZCard(key: const Key('ana-dynamics'), child: AnalyticsWeekBars(orders: orders, anchor: anchor)),
+      ],
     );
 
     final byStatus = ZCard(
@@ -216,45 +180,17 @@ class AnalyticsOverviewTab extends StatelessWidget {
       key: const Key('ana-scroll'),
       padding: EdgeInsets.zero,
       children: [
-        KpiStrip(
+        Padding(
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          children: [
-            anaKpi(
-              context,
-              'kpi-ana-orders',
-              s['anaOrders'],
-              '${orders.length}',
-              Icons.receipt_long_outlined,
-              anaViolet,
-            ),
-            anaKpi(context, 'kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, anaGreen),
-            anaKpi(context, 'kpi-ana-cancelled', s['anaCancelled'], '$lostShare%', Icons.cancel_outlined, z.danger),
-            anaKpi(
-              context,
-              'kpi-ana-gmv',
-              s[sample.ledgerIncomplete ? 'anaGmvList' : 'anaGmv'],
-              formatTenge(sample.gmvTenge),
-              Icons.payments_outlined,
-              anaViolet,
-            ),
-            anaKpi(
-              context,
-              'kpi-ana-paid',
-              s['anaPaymentsOk'],
-              formatTenge(sample.retainedTenge),
-              Icons.account_balance_wallet_outlined,
-              anaGreen,
-            ),
-            if (sample.partners.isNotEmpty || sample.specialists.isNotEmpty)
-              anaKpi(
-                context,
-                'kpi-ana-partners',
-                s['anaPartnersKpi'],
-                '${sample.partners.length} / ${sample.specialists.length}',
-                Icons.business_outlined,
-                anaViolet,
-              ),
-          ],
+          child: KpiGrid(
+            maxColumns: 2,
+            tiles: [
+              anaKpi(context, 'kpi-ana-orders', s['anaOrders'], '${orders.length}', Icons.receipt_long_outlined, anaViolet),
+              anaKpi(context, 'kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, anaGreen),
+              anaKpi(context, 'kpi-ana-average', s['anaAverage'], formatTenge(averagePayment), Icons.payments_outlined, anaViolet),
+              anaKpi(context, 'kpi-ana-cancelled', s['anaCancelled'], '$lostShare%', Icons.cancel_outlined, z.danger),
+            ],
+          ),
         ),
         Padding(
           padding: const EdgeInsets.all(ZSpace.md),
@@ -262,6 +198,32 @@ class AnalyticsOverviewTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               dynamics,
+              const SizedBox(height: ZSpace.md),
+              Text(s['anaPopular'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: ZSpace.sm),
+              AnalyticsPopularServices(orders: orders),
+              KpiGrid(
+                tiles: [
+                  anaKpi(
+                    context,
+                    'kpi-ana-gmv',
+                    s[sample.ledgerIncomplete ? 'anaGmvList' : 'anaGmv'],
+                    formatTenge(sample.gmvTenge),
+                    Icons.payments_outlined,
+                    anaViolet,
+                  ),
+                  anaKpi(context, 'kpi-ana-paid', s['anaPaymentsOk'], formatTenge(sample.retainedTenge), Icons.account_balance_wallet_outlined, anaGreen),
+                  if (sample.partners.isNotEmpty || sample.specialists.isNotEmpty)
+                    anaKpi(
+                      context,
+                      'kpi-ana-partners',
+                      s['anaPartnersKpi'],
+                      '${sample.partners.length} / ${sample.specialists.length}',
+                      Icons.business_outlined,
+                      anaViolet,
+                    ),
+                ],
+              ),
               const SizedBox(height: ZSpace.md),
               LayoutBuilder(
                 builder: (context, bounds) {

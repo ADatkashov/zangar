@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'localization/income.dart';
 import 'localization/a11y.dart';
 import 'localization/account.dart';
 import 'localization/dashboard.dart';
@@ -45,6 +46,7 @@ class Strings {
       ...dashboardRu,
       ...notificationsRu,
       ...paymentRu,
+      ...incomeRu,
       ...evidenceRu,
       ...estimatesRu,
       ...supportRu,
@@ -61,6 +63,7 @@ class Strings {
       ...dashboardKk,
       ...notificationsKk,
       ...paymentKk,
+      ...incomeKk,
       ...evidenceKk,
       ...estimatesKk,
       ...supportKk,
@@ -77,6 +80,7 @@ class Strings {
       ...dashboardEn,
       ...notificationsEn,
       ...paymentEn,
+      ...incomeEn,
       ...evidenceEn,
       ...estimatesEn,
       ...supportEn,

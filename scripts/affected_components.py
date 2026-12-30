@@ -11,6 +11,8 @@ APPS = {"client", "business", "pro", "control"}
 # A change inside them selects only that component. Only the published contract directory
 # (platform/<name>/contract/) fans out to declared dependents and apps (consumer compatibility).
 PLATFORM = {"identity"}
+# Shared libraries under platform/<name>/ and the services that compile them in: a change tests both.
+LIBRARIES = {"db-routing": ("feature-flags",)}
 APP_PACKAGES = {"zangar_identity", "zangar_design", "zangar_maps_launcher"}
 
 def affected(paths, services):
@@ -23,6 +25,9 @@ def affected(paths, services):
             selected.add(parts[1])
             if parts[2] != "contract":
                 isolated.add(parts[1])
+        elif len(parts) >= 3 and parts[0] == "platform" and parts[1] in LIBRARIES:
+            selected.add(parts[1])
+            selected.update(name for name in LIBRARIES[parts[1]] if name in services)
         elif len(parts) >= 3 and parts[0] == "packages" and parts[1] in APP_PACKAGES:
             selected.update("app:" + a for a in APPS)
         elif len(parts) >= 3 and parts[0] == "services" and parts[1] in services:

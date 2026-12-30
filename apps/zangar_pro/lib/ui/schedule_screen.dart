@@ -164,7 +164,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   Widget _content(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
     if (_loading && _me == null && _error == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -221,24 +220,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         child: ListView(
           padding: const EdgeInsets.all(ZSpace.md),
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-              switch (_mode) {
-                'day' => s['scheduleDayTitle'],
-                'week' => s['scheduleWeekTitle'],
-                _ => s['scheduleMonthTitle'],
-              },
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: z.ink,
-                height: 1.2,
-              ),
-            ),
-            ),
-            const SizedBox(height: ZSpace.md),
             ScheduleModeSwitch(
               mode: _mode,
               labels: {

@@ -49,12 +49,12 @@ class _MasterSheetState extends State<_MasterSheet> {
             return Column(children: [
               Expanded(
                 child: BeautyList(children: [
-                  BeautyRows(children: [
+                  BizRows(children: [
                     for (final m in free)
                       Semantics(
                         inMutuallyExclusiveGroup: true,
                         checked: _chosen == m.id,
-                        child: BeautyRow(
+                        child: BizRow(
                           key: Key('master-${m.id}'),
                           initial: m.name.characters.first,
                           title: m.name,

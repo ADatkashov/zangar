@@ -31,8 +31,9 @@ import com.zangar.homeservices.marketing.application.control.CampaignAdminServic
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class CampaignControlController {
-    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
+    private static final String MARKETING_APPROVE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_APPROVE')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     record CampaignBody(
             @NotBlank @Size(max = 120) String name,
@@ -60,63 +61,63 @@ class CampaignControlController {
     }
 
     @GetMapping("/campaigns")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<CampaignView> campaigns(@RequestParam(required = false) String status) {
         return campaigns.list(status);
     }
 
     @GetMapping("/campaigns/{id}")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     CampaignView campaign(@PathVariable UUID id) {
         return campaigns.get(id);
     }
 
     @GetMapping("/campaigns/{id}/history")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<HistoryEntry> history(@PathVariable UUID id) {
         return campaigns.history(id);
     }
 
     @PostMapping("/campaigns")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     CampaignView createCampaign(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody CampaignBody body) {
         return campaigns.create(actor, body.toInput());
     }
 
     @PutMapping("/campaigns/{id}")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     CampaignView updateCampaign(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody CampaignBody body) {
         return campaigns.update(actor, id, body.toInput());
     }
 
     @PostMapping("/campaigns/{id}/submit")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     CampaignView submit(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return campaigns.submit(actor, id);
     }
 
     @PostMapping("/campaigns/{id}/approve")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_APPROVE)
     CampaignView approve(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody(required = false) ActionBody body) {
         return campaigns.approve(actor, id, body == null ? null : body.note());
     }
 
     @PostMapping("/campaigns/{id}/reject")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_APPROVE)
     CampaignView reject(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody(required = false) ActionBody body) {
         return campaigns.reject(actor, id, body == null ? null : body.note());
     }
 
     @PostMapping("/campaigns/{id}/duplicate")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     CampaignView duplicate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return campaigns.duplicate(actor, id);
     }
 
     @PostMapping("/campaigns/{id}/actions/{action}")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     CampaignView act(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id,
                      @PathVariable String action,
                      @Valid @RequestBody(required = false) ActionBody body) {

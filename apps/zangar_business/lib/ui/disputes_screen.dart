@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_colors.dart';
+import 'biz_kit.dart';
 import 'dispute_detail_screen.dart';
 import 'dispute_labels.dart' show disputeReasonLabel;
 import 'strings.dart';
@@ -290,16 +291,20 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
       DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
       DisputeStatus.cancelled => (Icons.info_outline, colors.skeleton, colors.muted),
     };
-    return ZCard(
+    return BizCard(
       key: Key('dispute-card-${d.id}'),
-      onTap: () => _open(d),
-      child: Row(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: () => _open(d),
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: fg, size: 22),
           ),
           const SizedBox(width: ZSpace.sm),
@@ -307,11 +312,11 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 if (d.orderNumber.isNotEmpty)
                   Text('${s['orderWord']} №${d.orderNumber}', style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 const SizedBox(height: ZSpace.xs),
-                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
                 if (d.description.isNotEmpty) Text(d.description, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
                 if ((d.resolution ?? '').isNotEmpty) ...[
                   const SizedBox(height: ZSpace.xs),
@@ -337,6 +342,8 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
           const SizedBox(width: 2),
           const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: BizColors.brand)),
         ],
+      ),
+        ),
       ),
     );
   }

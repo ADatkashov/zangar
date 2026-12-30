@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:zangar_observability/zangar_observability.dart' as obs;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -10,6 +11,7 @@ import 'package:zangar_push/zangar_push.dart';
 import 'access/partner_access.dart';
 import 'app.dart';
 import 'auth/keystore_store.dart';
+import 'beauty/alerts/beauty_push.dart';
 import 'beauty/beauty_workspace.dart';
 import 'auth/biz_auth.dart';
 import 'auth/web_auth_browser.dart';
@@ -30,17 +32,37 @@ Future<void> main() async {
   await settings.load(); // local keystore read only
   // Push is optional: without ZANGAR_FIREBASE_* defines it stays off and the app keeps its 45 s polling.
   late final PushService push;
-  final auth = BizAuth(session: session, beforeSignOut: () => push.beforeSignOut());
+  PushService? beautyPush;
+  final auth = BizAuth(session: session, beforeSignOut: () async {
+    // Beauty first: the primary client then invalidates the token.
+    await beautyPush?.beforeSignOut();
+    await push.beforeSignOut();
+  });
+  final transport = FirebaseTransport(onFirebaseReady: diag.restore);
   push = PushService(
     app: PushApp.business,
     enabled: true,
-    transport: FirebaseTransport(onFirebaseReady: diag.restore),
+    transport: transport,
     api: PushApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send)),
     storage: const SecurePushStorage(),
     locale: () => appLanguage(settings.locale?.languageCode),
   );
   unawaited(push.start());
-  settings.addListener(() => unawaited(push.languageChanged()));
+  // The Beauty service accepts Android devices only, so iOS does not register there.
+  if (AppConfig.beautyUrl.isNotEmpty && defaultTargetPlatform == TargetPlatform.android) {
+    beautyPush = beautyPushService(
+      primary: push,
+      transport: transport,
+      api: PushApi(baseUrl: AppConfig.beautyUrl, send: diag.instrument(session.send)),
+      storage: const SecurePushStorage(),
+      locale: () => appLanguage(settings.locale?.languageCode),
+    );
+    unawaited(beautyPush.start());
+  }
+  settings.addListener(() {
+    unawaited(push.languageChanged());
+    unawaited(beautyPush?.languageChanged());
+  });
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
@@ -49,7 +71,7 @@ Future<void> main() async {
   await lock.start();
   final beauty = AppConfig.beautyUrl.isEmpty
       ? null
-      : BeautyWorkspace.http(beautyUrl: AppConfig.beautyUrl, homeServicesUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), store: store, onboarding: onboarding);
+      : BeautyWorkspace.http(beautyUrl: AppConfig.beautyUrl, homeServicesUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), store: store, onboarding: onboarding, push: beautyPush);
   runApp(BusinessApp(beauty: beauty, realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send))));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;

@@ -25,6 +25,11 @@ logging:
     format:
       console: ecs
 zangar:
+  feature-flags:
+    # ADR-023: base URL of the feature-flags service for the direction switch `home_services.enabled`.
+    # Unset or unreachable before the first answer: the direction stays open.
+    url: ${FEATURE_FLAGS_URL:}
+    cache-ttl: ${FEATURE_FLAGS_CACHE_TTL:PT5S}
   partitions:
     # Monthly history partitions (docs/database/PARTITIONING.md). The migration creates three months ahead.
     enabled: true
@@ -61,6 +66,8 @@ zangar:
     # Browser origins allowed on the handshake; native apps send none and Control Web goes through its own server.
     allowed-origins: ${ZANGAR_REALTIME_ALLOWED_ORIGINS:}
     max-sessions: ${ZANGAR_REALTIME_MAX_SESSIONS:500}
+    # Sockets that have not signed in yet share this much smaller bound.
+    max-unauthenticated-sessions: ${ZANGAR_REALTIME_MAX_UNAUTHENTICATED_SESSIONS:50}
     poll-interval: ${ZANGAR_REALTIME_POLL_INTERVAL:PT10S}
   account-deletion:
     # Due requests are executed only when switched on (retention is an owner decision). Grace period before execution.

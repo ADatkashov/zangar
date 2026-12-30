@@ -1,0 +1,99 @@
+# EXAMPLE, not active: GitLab only reads .gitlab-ci.yml at the repository root (or the configured path).
+# Mapping and rollout phases: docs/ci-cd/GITLAB_MIGRATION.md. It covers one component of each family; before it
+# can gate merges, every component of the GitHub workflows needs its job (see the parity rules in that document).
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [validate, component, build, gate]
+
+default:
+  interruptible: true
+  timeout: 20 minutes
+  # Only runner-side failures are retried; a failing script is never retried.
+  retry:
+    max: 2
+    when: [runner_system_failure, stuck_or_timeout_failure]
+  tags: [zangar-linux]
+
+variables:
+  GIT_DEPTH: "0"
+  # Pin these images by digest before the first real run (docs/ci-cd/GITLAB_MIGRATION.md).
+  PYTHON_IMAGE: python:3.12
+  FLUTTER_IMAGE: ghcr.io/cirruslabs/flutter:3.50.1
+  JDK_IMAGE: eclipse-temurin:21-jdk
+
+repo-checks:
+  stage: validate
+  image: $PYTHON_IMAGE
+  script:
+    - pip install PyYAML==6.0.2 tree-sitter==0.27.0 tree-sitter-java==0.23.5 tree-sitter-dart==0.1.0
+    - infrastructure/gitlab/entrypoints/repo-checks.sh "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-$CI_COMMIT_BEFORE_SHA}"
+
+secret-scan:
+  stage: validate
+  image: $PYTHON_IMAGE
+  script:
+    - infrastructure/gitlab/entrypoints/secret-scan.sh
+
+.flutter:
+  stage: component
+  image: $FLUTTER_IMAGE
+  cache:
+    key:
+      files: [$COMPONENT/pubspec.lock]
+      prefix: flutter
+    paths: [.pub-cache]
+  variables:
+    PUB_CACHE: $CI_PROJECT_DIR/.pub-cache
+  script:
+    - infrastructure/gitlab/entrypoints/flutter-component.sh "$COMPONENT"
+
+client-app:
+  extends: .flutter
+  variables:
+    COMPONENT: apps/zangar_client
+  rules:
+    - &client-changes
+      changes:
+        - apps/zangar_client/**/*
+        - packages/**/*
+        - services/home-services/api/openapi.yaml
+        - infrastructure/gitlab/**/*
+        - .gitlab-ci.yml
+
+client-dev-apk:
+  stage: build
+  image: $FLUTTER_IMAGE
+  needs: [client-app]
+  script:
+    - infrastructure/gitlab/entrypoints/android-dev-apk.sh client
+  artifacts:
+    paths:
+      - apps/zangar_client/build/app/outputs/flutter-apk/app-release.apk*
+    expire_in: 30 days
+    access: developer
+  rules:
+    - *client-changes
+
+geography:
+  stage: component
+  image: $JDK_IMAGE
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends python3
+  script:
+    - infrastructure/gitlab/entrypoints/service-component.sh geography
+  rules:
+    - changes: [services/geography/**/*, infrastructure/gitlab/**/*, .gitlab-ci.yml]
+
+# The one job a merge requires. GitLab fails a pipeline when any non-allow_failure job fails, and "Pipelines must
+# succeed" gates the merge; this job adds an explicit, stable final check that never runs after a failure.
+ci-gate:
+  stage: gate
+  image: $PYTHON_IMAGE
+  interruptible: false
+  script:
+    - echo "all selected jobs of this pipeline succeeded"

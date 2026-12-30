@@ -25,8 +25,11 @@ public class SalonAvailabilityService {
     private final SlotRepository slots;
     private final OccupancyRepository occupancies;
     private final Clock clock;
+    private final BookingSettings settings;
 
-    SalonAvailabilityService(SlotRepository slots, OccupancyRepository occupancies, Clock clock) {
+    SalonAvailabilityService(SlotRepository slots, OccupancyRepository occupancies, Clock clock,
+                             BookingSettings settings) {
+        this.settings = settings;
         this.slots = slots;
         this.occupancies = occupancies;
         this.clock = clock;
@@ -51,7 +54,7 @@ public class SalonAvailabilityService {
         WorkingWindow window = week.get(today.getDayOfWeek().getValue());
         if (window == null) return false;
         return BookingPolicy.grid(salon.shortestMinutes(), salon.zone(), today, window).stream()
-                .filter(start -> start.isAfter(now))
+                .filter(start -> start.isAfter(now.plus(settings.minLead())))
                 .anyMatch(start -> occupancy.canTake(new Interval(start, start.plusSeconds(salon.shortestMinutes() * 60L)), null));
     }
 }

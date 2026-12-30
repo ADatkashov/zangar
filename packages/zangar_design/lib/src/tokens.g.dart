@@ -52,22 +52,22 @@ abstract final class ZTokenCoreDark {
 }
 
 abstract final class ZTokenBusinessLight {
-  static const background = Color(0xFFF7F5FD);
+  static const background = Color(0xFFF8F7FC);
   static const card = Color(0xFFFFFFFF);
   static const ink = Color(0xFF1A1C1E);
   static const muted = Color(0xFF6B7280);
   static const outline = Color(0xFFDDD6CA);
   static const skeleton = Color(0xFFEAE6DC);
-  static const primary = Color(0xFF7025EF);
+  static const primary = Color(0xFF4C32BF);
   static const onPrimary = Color(0xFFFFFFFF);
-  static const primaryContainer = Color(0xFFF1EAFE);
-  static const onPrimaryContainer = Color(0xFF7025EF);
+  static const primaryContainer = Color(0xFFEFEDF9);
+  static const onPrimaryContainer = Color(0xFF4C32BF);
   static const danger = Color(0xFFB91C1C);
   static const onDanger = Color(0xFFFFFFFF);
   static const pendingFg = Color(0xFF92400E);
   static const pendingBg = Color(0xFFFFFBEB);
-  static const confirmedFg = Color(0xFF7025EF);
-  static const confirmedBg = Color(0xFFF1EAFE);
+  static const confirmedFg = Color(0xFF4C32BF);
+  static const confirmedBg = Color(0xFFEFEDF9);
   static const successFg = Color(0xFF065F46);
   static const successBg = Color(0xFFECFDF5);
   static const neutralFg = Color(0xFF4B5563);
@@ -146,49 +146,49 @@ abstract final class ZTokenClientDark {
 }
 
 abstract final class ZTokenProLight {
-  static const background = Color(0xFFFDF6F2);
+  static const background = Color(0xFFF8F7FC);
   static const card = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF1A1C1E);
-  static const muted = Color(0xFF6B7280);
-  static const outline = Color(0xFFDDD6CA);
-  static const skeleton = Color(0xFFEAE6DC);
-  static const primary = Color(0xFF047857);
+  static const ink = Color(0xFF201C31);
+  static const muted = Color(0xFF625C72);
+  static const outline = Color(0xFFE7E4EE);
+  static const skeleton = Color(0xFFEFEDF9);
+  static const primary = Color(0xFF4C32BF);
   static const onPrimary = Color(0xFFFFFFFF);
-  static const primaryContainer = Color(0xFFD1FAE5);
-  static const onPrimaryContainer = Color(0xFF065F46);
+  static const primaryContainer = Color(0xFFEFEDF9);
+  static const onPrimaryContainer = Color(0xFF4C32BF);
   static const danger = Color(0xFFB91C1C);
   static const onDanger = Color(0xFFFFFFFF);
   static const pendingFg = Color(0xFF92400E);
   static const pendingBg = Color(0xFFFFFBEB);
-  static const confirmedFg = Color(0xFF065F46);
-  static const confirmedBg = Color(0xFFD1FAE5);
+  static const confirmedFg = Color(0xFF4C32BF);
+  static const confirmedBg = Color(0xFFEFEDF9);
   static const successFg = Color(0xFF065F46);
   static const successBg = Color(0xFFECFDF5);
-  static const neutralFg = Color(0xFF4B5563);
-  static const neutralBg = Color(0xFFF3F4F6);
+  static const neutralFg = Color(0xFF625C72);
+  static const neutralBg = Color(0xFFEFEDF9);
 }
 
 abstract final class ZTokenProDark {
-  static const background = Color(0xFF0D0E13);
-  static const card = Color(0xFF171922);
-  static const ink = Color(0xFFE2E4F7);
-  static const muted = Color(0xFFA8AABC);
-  static const outline = Color(0xFF444756);
-  static const skeleton = Color(0xFF222533);
-  static const primary = Color(0xFF34D399);
-  static const onPrimary = Color(0xFF022C22);
-  static const primaryContainer = Color(0xFF064E3B);
-  static const onPrimaryContainer = Color(0xFFA7F3D0);
+  static const background = Color(0xFF171522);
+  static const card = Color(0xFF242133);
+  static const ink = Color(0xFFF9F8FF);
+  static const muted = Color(0xFFB7B0C6);
+  static const outline = Color(0xFF383349);
+  static const skeleton = Color(0xFF322947);
+  static const primary = Color(0xFFB9A9FF);
+  static const onPrimary = Color(0xFF171522);
+  static const primaryContainer = Color(0xFF322947);
+  static const onPrimaryContainer = Color(0xFFB9A9FF);
   static const danger = Color(0xFFEC7C8A);
   static const onDanger = Color(0xFF490013);
   static const pendingFg = Color(0xFFFBBF24);
   static const pendingBg = Color(0xFF3A2A08);
-  static const confirmedFg = Color(0xFFA7F3D0);
-  static const confirmedBg = Color(0xFF064E3B);
+  static const confirmedFg = Color(0xFFB9A9FF);
+  static const confirmedBg = Color(0xFF322947);
   static const successFg = Color(0xFF6EE7B7);
   static const successBg = Color(0xFF0B3B2C);
-  static const neutralFg = Color(0xFFA8AABC);
-  static const neutralBg = Color(0xFF222533);
+  static const neutralFg = Color(0xFFB7B0C6);
+  static const neutralBg = Color(0xFF322947);
 }
 
 abstract final class ZTokenSpace {

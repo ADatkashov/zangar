@@ -1207,7 +1207,7 @@ paths:
         content: {application/json: {schema: {$ref: '#/components/schemas/CreateService'}}}
       responses:
         '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Service'}}}}
-        '422': {description: invalid_hours}
+        '422': {description: invalid_city (the city must exist in the directory and be active) | invalid_category | invalid_hours}
   /api/v1/partner/services/{id}:
     put:
       operationId: updatePartnerService
@@ -1746,7 +1746,7 @@ paths:
                 required: [subject, role, bootstrap, permissions]
                 properties:
                   subject: {type: string}
-                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst]}
+                  role: {type: string, nullable: true, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
                   bootstrap: {type: boolean, description: True when the subject is a deployment-configured bootstrap super admin}
                   permissions: {type: array, items: {type: string, enum: [ADMINS_MANAGE, AUDIT_READ, CLIENTS_READ, CLIENTS_ADDRESSES_READ, CLIENTS_BLOCK, ORDERS_READ, DISPUTES_RESOLVE, FINANCE_READ, FINANCE_WRITE, CATALOG_WRITE, ANALYTICS_READ, CHAT_REVIEW]}}
         '401': {description: Unauthenticated}
@@ -1757,7 +1757,7 @@ paths:
       summary: Control - the operator list as CSV (permission ADMINS_MANAGE, super_admin only), at most 5000 rows, audited
       description: Requires control role and zangar-control-api audience. Same filters as the list; spreadsheet-formula safe.
       parameters:
-        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst]}}
+        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}}
         - {name: active, in: query, schema: {type: boolean}}
         - {name: q, in: query, schema: {type: string, maxLength: 128}}
       responses:
@@ -1770,7 +1770,7 @@ paths:
       summary: Control - operators with fine-grained roles (permission ADMINS_MANAGE, super_admin only)
       description: Requires control role and zangar-control-api audience. bootstrapSubjects are deployment-configured super admins that exist without a row and cannot be edited here.
       parameters:
-        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst]}}
+        - {name: role, in: query, schema: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}}
         - {name: active, in: query, schema: {type: boolean}}
         - {name: q, in: query, description: Literal substring of subject or display name, schema: {type: string, maxLength: 128}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
@@ -3921,6 +3921,89 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoViewUrl'}}}}
         '404': {description: "support_request_not_found | photo_not_found"}
+  /api/v1/control/marketing/budgets:
+    get:
+      operationId: controlMarketingBudgets
+      summary: Monthly budgets in KZT, plan vs actual, alerts and linear forecast (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: month, in: query, required: false, schema: {type: string, description: 'YYYY-MM, default the current month'}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {month: {type: string}, currency: {type: string}, emergencyStop: {type: boolean}, adsPaidEnabled: {type: boolean}, lines: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alerts: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alertThresholdsPercent: {type: array, items: {type: integer}}, forecastMethod: {type: string}, forecastUnavailableReason: {type: string, nullable: true}}}}}}
+        '422': {description: "invalid_budget"}
+    put:
+      operationId: controlMarketingSetBudget
+      summary: Set one monthly limit; journaled (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [scope, month, amountTenge], properties: {scope: {type: string, enum: [global, city, service, channel, campaign]}, key: {type: string, maxLength: 40}, month: {type: string}, amountTenge: {type: integer, format: int64, minimum: 0}, note: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {month: {type: string}, currency: {type: string}, emergencyStop: {type: boolean}, adsPaidEnabled: {type: boolean}, lines: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alerts: {type: array, items: {type: object, properties: {scope: {type: string}, key: {type: string}, limitTenge: {type: integer, format: int64}, actualTenge: {type: integer, format: int64}, remainingTenge: {type: integer, format: int64}, usedPercent: {type: integer, format: int64, nullable: true}, alert: {type: string, nullable: true, enum: [warning, exceeded]}, forecastTenge: {type: integer, format: int64, nullable: true}}}}, alertThresholdsPercent: {type: array, items: {type: integer}}, forecastMethod: {type: string}, forecastUnavailableReason: {type: string, nullable: true}}}}}}
+        '404': {description: "campaign_not_found"}
+        '422': {description: "invalid_budget"}
+  /api/v1/control/marketing/budgets/journal:
+    get:
+      operationId: controlMarketingBudgetJournal
+      summary: Append-only journal of budget changes, confirmations and emergency stop switches (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, action: {type: string}, scope: {type: string, nullable: true}, key: {type: string, nullable: true}, month: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, oldAmountTenge: {type: integer, format: int64, nullable: true}, newAmountTenge: {type: integer, format: int64, nullable: true}, note: {type: string, nullable: true}, actor: {type: string}, at: {type: string}}}}}}}
+  /api/v1/control/marketing/spend:
+    get:
+      operationId: controlMarketingSpend
+      summary: Real advertising spend entries of one month (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: month, in: query, required: false, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid, nullable: true}, city: {type: string, nullable: true}, service: {type: string, nullable: true}, source: {type: string, enum: [manual, provider]}, sourceNote: {type: string}, correctsId: {type: integer, format: int64, nullable: true}, createdBy: {type: string}, createdAt: {type: string}}}}}}}
+    post:
+      operationId: controlMarketingRecordSpend
+      summary: Record spend or a correction; append-only and idempotent (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [amountTenge, sourceNote, idempotencyKey], properties: {spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid}, city: {type: string}, service: {type: string}, sourceNote: {type: string, minLength: 3, maxLength: 300}, idempotencyKey: {type: string, minLength: 8, maxLength: 100}, correctsId: {type: integer, format: int64}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: integer, format: int64}, spentOn: {type: string, format: date}, amountTenge: {type: integer, format: int64}, channel: {type: string}, campaignId: {type: string, format: uuid, nullable: true}, city: {type: string, nullable: true}, service: {type: string, nullable: true}, source: {type: string, enum: [manual, provider]}, sourceNote: {type: string}, correctsId: {type: integer, format: int64, nullable: true}, createdBy: {type: string}, createdAt: {type: string}}}}}}
+        '409': {description: "idempotency_conflict"}
+        '422': {description: "invalid_spend"}
+  /api/v1/control/marketing/campaigns/{id}/spend-gate:
+    get:
+      operationId: controlMarketingSpendGate
+      summary: Whether the campaign may be launched or resumed now, with every blocker (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid}, paid: {type: boolean}, allowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, confirmation: {type: object, nullable: true, properties: {id: {type: string, format: uuid}, campaignId: {type: string, format: uuid}, amountTenge: {type: integer, format: int64}, note: {type: string, nullable: true}, confirmedBy: {type: string}, confirmedAt: {type: string}}}}}}}}
+        '404': {description: "campaign_not_found"}
+  /api/v1/control/marketing/campaigns/{id}/spend-confirmation:
+    post:
+      operationId: controlMarketingConfirmSpend
+      summary: Owner confirmation of the spend of the current campaign version; idempotent (role control AND audience zangar-control-api; permission MARKETING_SPEND_CONFIRM)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [amountTenge], properties: {amountTenge: {type: integer, format: int64, minimum: 1}, note: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid}, paid: {type: boolean}, allowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, confirmation: {type: object, nullable: true, properties: {id: {type: string, format: uuid}, campaignId: {type: string, format: uuid}, amountTenge: {type: integer, format: int64}, note: {type: string, nullable: true}, confirmedBy: {type: string}, confirmedAt: {type: string}}}}}}}}
+        '404': {description: "campaign_not_found"}
+        '409': {description: "not_paid_channel | invalid_state | amount_mismatch"}
+  /api/v1/control/marketing/calendar:
+    get:
+      operationId: controlMarketingCalendar
+      summary: Campaigns, promo codes and banners with a publication window (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: from, in: query, required: true, schema: {type: string, format: date-time}}, {name: to, in: query, required: true, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {from: {type: string}, to: {type: string}, truncated: {type: boolean}, items: {type: array, items: {type: object, properties: {type: {type: string, enum: [campaign, promo_code, banner]}, id: {type: string, format: uuid}, title: {type: string}, startsAt: {type: string, nullable: true}, endsAt: {type: string, nullable: true}, status: {type: string}, channel: {type: string, nullable: true}}}}}}}}}
+        '422': {description: "invalid_period"}
+  /api/v1/control/marketing/emergency-stop:
+    get:
+      operationId: controlMarketingEmergencyStop
+      summary: State of the marketing emergency stop (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/emergency-stop/engage:
+    post:
+      operationId: controlMarketingEngageEmergencyStop
+      summary: Pause active paid campaigns and block launches and marketing push (role control AND audience zangar-control-api; permission MARKETING_BUDGET)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/emergency-stop/release:
+    post:
+      operationId: controlMarketingReleaseEmergencyStop
+      summary: Release the emergency stop; resumes nothing by itself (role control AND audience zangar-control-api; permission MARKETING_SPEND_CONFIRM)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
   /api/v1/control/marketing/overview:
     get:
       operationId: controlMarketingOverview
@@ -4085,6 +4168,141 @@ paths:
       summary: Consent aggregates per channel, no personal data (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingConsentStats'}}}}}
+  /api/v1/control/marketing/automations/triggers:
+    get:
+      operationId: controlMarketingAutomationTriggers
+      summary: Triggers, including unavailable ones with the reason (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {trigger: {type: string}, subjectType: {type: string}, description: {type: string}, available: {type: boolean}, unavailableReason: {type: [string, "null"]}, actionType: {type: string}}}}}}}
+  /api/v1/control/marketing/automations:
+    get:
+      operationId: controlMarketingAutomations
+      summary: Automation scenarios and the emergency stop state (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+    post:
+      operationId: controlMarketingCreateAutomation
+      summary: Create a scenario with draft version 1; audited (role control AND audience zangar-control-api)
+      requestBody: {content: {application/json: {schema: {type: object, required: [name, definition], properties: {name: {type: string, minLength: 1, maxLength: 120}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}:
+    get:
+      operationId: controlMarketingAutomation
+      summary: Scenario with all versions (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '404': {description: automation_not_found}
+  /api/v1/control/marketing/automations/{id}/draft:
+    put:
+      operationId: controlMarketingSaveAutomationDraft
+      summary: Replace the draft, or start the next version after a published one; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {content: {application/json: {schema: {type: object, required: [definition], properties: {definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}/publish:
+    post:
+      operationId: controlMarketingPublishAutomation
+      summary: Publish the draft; the published version is immutable; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {automation: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}, versions: {type: array, items: {type: object, properties: {version: {type: integer}, state: {type: string, enum: [draft, published]}, definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, publishedBy: {type: [string, "null"]}, publishedAt: {type: [string, "null"]}}}}}}}}}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/automations/{id}/enable:
+    post:
+      operationId: controlMarketingEnableAutomation
+      summary: Enable a published scenario (flag marketing.automation); audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}
+        '404': {description: feature_disabled or automation_not_found}
+        '409': {description: invalid_state}
+  /api/v1/control/marketing/automations/{id}/disable:
+    post:
+      operationId: controlMarketingDisableAutomation
+      summary: Emergency disable of one scenario; works with the flag off; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}
+  /api/v1/control/marketing/automations/stop-all:
+    post:
+      operationId: controlMarketingStopAutomations
+      summary: Emergency stop of all scenarios; audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+  /api/v1/control/marketing/automations/resume-all:
+    post:
+      operationId: controlMarketingResumeAutomations
+      summary: Lift the emergency stop; audited (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {emergencyStop: {type: boolean}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, enabled: {type: boolean}, publishedVersion: {type: [integer, "null"]}, draftVersion: {type: [integer, "null"]}, updatedAt: {type: string, format: date-time}}}}}}}}}
+  /api/v1/control/marketing/automations/preview:
+    post:
+      operationId: controlMarketingPreviewAutomation
+      summary: Counts an unsaved definition would reach; sends nothing; audited (role control AND audience zangar-control-api)
+      requestBody: {content: {application/json: {schema: {type: object, required: [definition], properties: {definition: {type: object, required: [trigger, conditions, action], properties: {trigger: {type: string}, inactiveDays: {type: [integer, "null"]}, maxAgeDays: {type: [integer, "null"]}, conditions: {type: object, description: '{"all": [{field, op, value}]} from the whitelist'}, delayMinutes: {type: [integer, "null"]}, action: {type: object, required: [type], properties: {type: {type: string, enum: [push, task]}, campaignId: {type: [string, "null"], format: uuid}, taskTitle: {type: [string, "null"]}}}}}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {matched: {type: [integer, "null"]}, alreadyEnrolled: {type: [integer, "null"]}, pushConsented: {type: [integer, "null"]}, belowMinimum: {type: boolean}, minimumCohort: {type: integer}, actionType: {type: string}}}}}}
+        '422': {description: invalid_automation}
+  /api/v1/control/marketing/automations/{id}/dry-run:
+    post:
+      operationId: controlMarketingDryRunAutomation
+      summary: Counts only dry run of the draft or published version; sends nothing; audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {matched: {type: [integer, "null"]}, alreadyEnrolled: {type: [integer, "null"]}, pushConsented: {type: [integer, "null"]}, belowMinimum: {type: boolean}, minimumCohort: {type: integer}, actionType: {type: string}}}}}}
+        '404': {description: automation_not_found}
+  /api/v1/control/marketing/automations/{id}/run:
+    post:
+      operationId: controlMarketingRunAutomation
+      summary: Run one enabled scenario now (flag marketing.automation); audited (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {enrolled: {type: integer}, sent: {type: integer}, tasksCreated: {type: integer}, skipped: {type: integer}, deferred: {type: integer}, failed: {type: integer}, dead: {type: integer}}}}}}
+        '404': {description: feature_disabled or automation_not_found}
+        '409': {description: automation_stopped}
+  /api/v1/control/marketing/automations/{id}/runs:
+    get:
+      operationId: controlMarketingAutomationRuns
+      summary: Run history, counts only (role control AND audience zangar-control-api)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, version: {type: integer}, actor: {type: string}, result: {type: object, properties: {enrolled: {type: integer}, sent: {type: integer}, tasksCreated: {type: integer}, skipped: {type: integer}, deferred: {type: integer}, failed: {type: integer}, dead: {type: integer}}}, at: {type: string, format: date-time}}}}}}}
+  /api/v1/control/marketing/automations/dead-letters:
+    get:
+      operationId: controlMarketingAutomationDeadLetters
+      summary: Jobs that exhausted their attempts, without subject ids (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {jobId: {type: string, format: uuid}, automationId: {type: string, format: uuid}, version: {type: integer}, subjectType: {type: string}, attempts: {type: integer}, reason: {type: string}, updatedAt: {type: string, format: date-time}}}}}}}
+  /api/v1/control/marketing/automations/dead-letters/{jobId}/requeue:
+    post:
+      operationId: controlMarketingRequeueAutomationJob
+      summary: Requeue a dead letter; audited (role control AND audience zangar-control-api)
+      parameters: [{name: jobId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: Requeued}
+        '404': {description: dead_letter_not_found}
+  /api/v1/control/marketing/automations/tasks:
+    get:
+      operationId: controlMarketingFollowupTasks
+      summary: Follow-up tasks about businesses and specialists (role control AND audience zangar-control-api)
+      parameters: [{name: status, in: query, required: false, schema: {type: string, enum: [open, done, dismissed], default: open}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, automationId: {type: string, format: uuid}, subjectType: {type: string, enum: [partner, specialist]}, subjectId: {type: string, format: uuid}, title: {type: string}, status: {type: string}, createdAt: {type: string, format: date-time}, closedAt: {type: [string, "null"]}}}}}}}
+  /api/v1/control/marketing/automations/tasks/{taskId}/close:
+    post:
+      operationId: controlMarketingCloseFollowupTask
+      summary: Close a task as done or dismissed; audited (role control AND audience zangar-control-api)
+      parameters: [{name: taskId, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {content: {application/json: {schema: {type: object, required: [status], properties: {status: {type: string, enum: [done, dismissed]}}}}}, required: true}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, automationId: {type: string, format: uuid}, subjectType: {type: string, enum: [partner, specialist]}, subjectId: {type: string, format: uuid}, title: {type: string}, status: {type: string}, createdAt: {type: string, format: date-time}, closedAt: {type: [string, "null"]}}}}}}
+        '404': {description: task_not_found}
+        '409': {description: invalid_state}
   /api/v1/control/marketing/segments:
     get:
       operationId: controlMarketingSegments
@@ -4167,6 +4385,153 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentAssignment'}}}}
         '404': {description: experiment_not_found}
+  /api/v1/control/marketing/partner-leads:
+    get:
+      operationId: controlPartnerLeads
+      summary: Partner leads, without phone or e-mail (PARTNER_LEADS)
+      parameters: [{name: stage, in: query, required: false, schema: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}}, {name: direction, in: query, required: false, schema: {type: string, enum: [home-services, beauty]}}, {name: city, in: query, required: false, schema: {type: string}}, {name: source, in: query, required: false, schema: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}}, {name: manager, in: query, required: false, schema: {type: string}}, {name: dueBy, in: query, required: false, schema: {type: string, format: date}}, {name: retentionDue, in: query, required: false, schema: {type: boolean}}, {name: limit, in: query, required: false, schema: {type: integer}}, {name: offset, in: query, required: false, schema: {type: integer}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {total: {type: integer}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, organisationName: {type: string}, contactName: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, erased: {type: boolean}, createdAt: {type: string, format: date-time}}}}}}}}}
+        '400': {description: validation_failed}
+    post:
+      operationId: controlCreatePartnerLead
+      summary: Enter a partner lead; how the contact was obtained is required (PARTNER_LEADS)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [type, direction, city, source, contactName, consentNote], properties: {type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '422': {description: contact_required | organisation_name_required | unknown_city | invalid_retention}
+  /api/v1/control/marketing/partner-leads/funnel:
+    get:
+      operationId: controlPartnerFunnel
+      summary: Funnel counts and conversion by stage, source and city; no contacts (PARTNER_LEADS)
+      parameters: [{name: direction, in: query, required: false, schema: {type: string, enum: [home-services, beauty]}}, {name: city, in: query, required: false, schema: {type: string}}, {name: source, in: query, required: false, schema: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}}, {name: from, in: query, required: false, schema: {type: string, format: date-time}}, {name: to, in: query, required: false, schema: {type: string, format: date-time}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {total: {type: integer}, stages: {type: array, items: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, current: {type: integer}, reached: {type: integer}, conversionFromPrevious: {type: number}}}}, lost: {type: integer}, lostByReason: {type: object, additionalProperties: {type: integer}}, bySource: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}, byCity: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}}}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/partner-leads/{id}:
+    get:
+      operationId: controlPartnerLead
+      summary: Lead with contact, history and the stage that platform records suggest (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+    put:
+      operationId: controlUpdatePartnerLead
+      summary: Replace the editable fields (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [type, direction, city, source, contactName, consentNote], properties: {type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+        '409': {description: lead_erased}
+  /api/v1/control/marketing/partner-leads/{id}/stage:
+    post:
+      operationId: controlMovePartnerLead
+      summary: Move the manual stage; LOST needs a reason (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [stage], properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+        '409': {description: invalid_transition | lead_erased}
+        '422': {description: lost_reason_mismatch}
+  /api/v1/control/marketing/partner-leads/{id}/contacts:
+    post:
+      operationId: controlLogPartnerContact
+      summary: Record that a contact happened (codes only, nothing is sent) (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [channel, outcome], properties: {channel: {type: string, enum: [phone, email, messenger, meeting, other]}, outcome: {type: string, enum: [no_answer, reached, interested, not_interested, follow_up]}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+        '409': {description: lead_erased}
+  /api/v1/control/marketing/partner-leads/{id}/links:
+    put:
+      operationId: controlLinkPartnerLead
+      summary: Link to an existing business application and/or partner (read only); both null unlinks (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+        '409': {description: lead_link_taken | lead_erased}
+        '422': {description: lead_link_not_found | link_mismatch}
+  /api/v1/control/marketing/partner-leads/{id}/erase:
+    post:
+      operationId: controlErasePartnerLead
+      summary: Anonymise the lead; idempotent (PARTNER_LEADS)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {lead: {type: object, properties: {id: {type: string, format: uuid}, type: {type: string, enum: [company, service_organisation, beauty_salon, individual_specialist]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, source: {type: string, enum: [inbound_request, referral, partner_recommendation, website, event, field_visit, public_business_listing, other]}, managerSubject: {type: string}, stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, organisationName: {type: string}, contactName: {type: string}, contactPhone: {type: string}, contactEmail: {type: string}, consentNote: {type: string}, nextAction: {type: string}, nextActionDue: {type: string, format: date}, retentionUntil: {type: string, format: date}, applicationId: {type: string, format: uuid}, partnerId: {type: string, format: uuid}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}, erasedAt: {type: string, format: date-time}}}, stageHistory: {type: array, items: {type: object, properties: {fromStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, toStage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, lostReason: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, contactHistory: {type: array, items: {type: object, properties: {channel: {type: string}, outcome: {type: string}, actor: {type: string}, occurredAt: {type: string, format: date-time}}}}, suggestion: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, differsFromManual: {type: boolean}, unavailableReason: {type: string}, activity: {type: object, properties: {applicationStatus: {type: string}, partnerId: {type: string, format: uuid}, firstServiceAt: {type: string, format: date-time}, firstCompletedOrderAt: {type: string, format: date-time}}}}}}}}}}
+        '404': {description: lead_not_found}
+  /api/v1/control/marketing/market/competitors:
+    get:
+      operationId: controlCompetitors
+      summary: Competitor catalogue (MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, direction: {type: string, enum: [home-services, beauty]}, websiteUrl: {type: string}, note: {type: string}, active: {type: boolean}, updatedAt: {type: string, format: date-time}}}}}}}
+    post:
+      operationId: controlCreateCompetitor
+      summary: Add a competitor (MARKETING_WRITE)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string}, direction: {type: string, enum: [home-services, beauty]}, websiteUrl: {type: string}, note: {type: string}, active: {type: boolean}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, direction: {type: string, enum: [home-services, beauty]}, websiteUrl: {type: string}, note: {type: string}, active: {type: boolean}, updatedAt: {type: string, format: date-time}}}}}}
+        '409': {description: competitor_exists}
+        '422': {description: invalid_source_url}
+  /api/v1/control/marketing/market/competitors/{id}:
+    put:
+      operationId: controlUpdateCompetitor
+      summary: Change a competitor (MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string}, direction: {type: string, enum: [home-services, beauty]}, websiteUrl: {type: string}, note: {type: string}, active: {type: boolean}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, direction: {type: string, enum: [home-services, beauty]}, websiteUrl: {type: string}, note: {type: string}, active: {type: boolean}, updatedAt: {type: string, format: date-time}}}}}}
+        '404': {description: competitor_not_found}
+        '409': {description: competitor_exists}
+        '422': {description: invalid_source_url}
+  /api/v1/control/marketing/market/observations:
+    get:
+      operationId: controlMarketObservations
+      summary: Sourced observations, newest first (MARKETING_READ)
+      parameters: [{name: competitorId, in: query, required: false, schema: {type: string, format: uuid}}, {name: category, in: query, required: false, schema: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}}, {name: kind, in: query, required: false, schema: {type: string, enum: [confirmed_fact, assumption, recommendation]}}, {name: direction, in: query, required: false, schema: {type: string, enum: [home-services, beauty]}}, {name: from, in: query, required: false, schema: {type: string, format: date}}, {name: to, in: query, required: false, schema: {type: string, format: date}}, {name: includeArchived, in: query, required: false, schema: {type: boolean}}, {name: limit, in: query, required: false, schema: {type: integer}}, {name: offset, in: query, required: false, schema: {type: integer}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {total: {type: integer}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}}}}}}
+        '400': {description: validation_failed}
+    post:
+      operationId: controlCreateMarketObservation
+      summary: Record an observation; a confirmed fact needs source URL and date retrieved (MARKETING_WRITE)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [category, kind, title, body], properties: {competitorId: {type: string, format: uuid}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}}}
+        '422': {description: fact_requires_source | not_a_fact | invalid_source_url | invalid_retrieved_date | unknown_competitor | unknown_city}
+  /api/v1/control/marketing/market/observations/{id}:
+    put:
+      operationId: controlUpdateMarketObservation
+      summary: Change an observation (MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [category, kind, title, body], properties: {competitorId: {type: string, format: uuid}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}}}
+        '404': {description: observation_not_found}
+        '409': {description: observation_archived}
+        '422': {description: fact_requires_source | not_a_fact | invalid_source_url | invalid_retrieved_date | unknown_competitor | unknown_city}
+  /api/v1/control/marketing/market/observations/{id}/archive:
+    post:
+      operationId: controlArchiveMarketObservation
+      summary: Archive an observation; nothing is deleted (MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}}}
+        '404': {description: observation_not_found}
+  /api/v1/control/marketing/market/report:
+    get:
+      operationId: controlMarketReport
+      summary: Period report; facts, assumptions and recommendations are listed apart (MARKETING_READ)
+      parameters: [{name: from, in: query, required: true, schema: {type: string, format: date}}, {name: to, in: query, required: true, schema: {type: string, format: date}}, {name: direction, in: query, required: false, schema: {type: string, enum: [home-services, beauty]}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {from: {type: string, format: date}, to: {type: string, format: date}, total: {type: integer}, counts: {type: array, items: {type: object, properties: {category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, count: {type: integer}}}}, confirmedFacts: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}, assumptions: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}, recommendations: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, competitorId: {type: string, format: uuid}, competitorName: {type: string}, category: {type: string, enum: [feature, tariff, strategy, public_offer, market_fact, opportunity, recommendation]}, kind: {type: string, enum: [confirmed_fact, assumption, recommendation]}, origin: {type: string, enum: [manual, ai]}, direction: {type: string, enum: [home-services, beauty]}, city: {type: string}, title: {type: string}, body: {type: string}, sourceUrl: {type: string}, retrievedOn: {type: string, format: date}, archived: {type: boolean}, updatedBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}}, truncated: {type: boolean}}}}}}
+        '400': {description: validation_failed}
   /api/v1/control/marketing/experiments:
     get:
       operationId: controlMarketingListExperiments
@@ -4207,6 +4572,153 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingExperimentResults'}}}}
         '404': {description: experiment_not_found}
+  /api/v1/control/marketing/analytics/funnels:
+    get:
+      operationId: controlMarketingFunnels
+      summary: Client, Business and Pro funnels (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, funnels: {type: array, items: {type: object, properties: {key: {type: string}, steps: {type: array, items: {type: object, properties: {key: {type: string}, records: {type: [integer, 'null'], format: int64}, people: {type: [integer, 'null'], format: int64}}}}}}}, unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/retention:
+    get:
+      operationId: controlMarketingRetention
+      summary: Monthly cohorts and retention (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: city, in: query, schema: {type: string}}
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 12, default: 6}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, cohorts: {type: array, items: {type: object, properties: {month: {type: string}, size: {type: [integer, 'null'], format: int64}, months: {type: array, items: {type: object, properties: {offset: {type: integer}, customers: {type: [integer, 'null'], format: int64}, rateBps: {type: [integer, 'null'], format: int64}}}}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/summary:
+    get:
+      operationId: controlMarketingGrowthSummary
+      summary: Repeat rate, time to first order, active customers, unavailable ad metrics (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, repeat: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, repeatCustomers: {type: [integer, 'null'], format: int64}, rateBps: {type: [integer, 'null'], format: int64}}}, timeToFirstOrder: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, medianHours: {type: [integer, 'null'], format: int64}}}, activeCustomers: {type: object, properties: {asOf: {type: string}, daily: {type: [integer, 'null'], format: int64}, weekly: {type: [integer, 'null'], format: int64}, monthly: {type: [integer, 'null'], format: int64}}}, bannerCtrBps: {type: [integer, 'null'], format: int64}, unavailable: {type: array, items: {type: object, properties: {metric: {type: string}, reason: {type: string}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/revenue:
+    get:
+      operationId: controlMarketingRevenue
+      summary: Order value, recorded payments and platform revenue, kept apart (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, statedServiceValue: {type: object, properties: {orders: {type: [integer, 'null'], format: int64}, ordersWithoutPrice: {type: [integer, 'null'], format: int64}, valueTenge: {type: [integer, 'null'], format: int64}}}, completedServiceValue: {type: object, properties: {orders: {type: [integer, 'null'], format: int64}, ordersWithoutPrice: {type: [integer, 'null'], format: int64}, valueTenge: {type: [integer, 'null'], format: int64}}}, confirmedPayments: {type: object, properties: {mode: {type: string}, payments: {type: [integer, 'null'], format: int64}, amountTenge: {type: [integer, 'null'], format: int64}, refundedTenge: {type: [integer, 'null'], format: int64}}}, confirmedPaymentsByMode: {type: array, items: {type: object, properties: {mode: {type: string}, payments: {type: [integer, 'null'], format: int64}, amountTenge: {type: [integer, 'null'], format: int64}, refundedTenge: {type: [integer, 'null'], format: int64}}}}, platformRevenueTenge: {type: [integer, 'null'], format: int64}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/control/marketing/analytics/supply-demand:
+    get:
+      operationId: controlMarketingSupplyDemand
+      summary: Supply and demand by city (role control AND MARKETING_READ; aggregates only, null = suppressed small group)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: city, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {scope: {type: object, properties: {from: {type: string}, to: {type: string}, city: {type: [string, 'null']}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}, cities: {type: array, items: {type: object, properties: {city: {type: string}, activeOffers: {type: integer, format: int64}, partners: {type: integer, format: int64}, activeSpecialists: {type: integer, format: int64}, orders: {type: [integer, 'null'], format: int64}, completedOrders: {type: [integer, 'null'], format: int64}, customers: {type: [integer, 'null'], format: int64}, ordersPerSpecialistX100: {type: [integer, 'null'], format: int64}}}}}}
+        '422': {description: invalid_period | invalid_city}
+  /api/v1/partner/marketing/stats:
+    get:
+      operationId: partnerMarketingStats
+      summary: Own order and customer-acquisition figures (role business; BOOKINGS_READ_ALL, money needs FINANCE_READ)
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, properties: {from: {type: string}, to: {type: string}, orders: {type: object, properties: {created: {type: integer, format: int64}, completed: {type: integer, format: int64}, cancelled: {type: integer, format: int64}, withPromo: {type: integer, format: int64}}}, acquisition: {type: object, properties: {customers: {type: [integer, 'null'], format: int64}, newCustomers: {type: [integer, 'null'], format: int64}, returningCustomers: {type: [integer, 'null'], format: int64}, repeatCustomers: {type: [integer, 'null'], format: int64}, repeatRateBps: {type: [integer, 'null'], format: int64}}}, money: {type: [object, 'null'], properties: {statedServiceValueTenge: {type: integer, format: int64}, ordersWithoutPrice: {type: integer, format: int64}, completedServiceValueTenge: {type: integer, format: int64}, confirmedPayments: {type: integer, format: int64}, confirmedAmountTenge: {type: integer, format: int64}, refundedTenge: {type: integer, format: int64}}}, minGroupSize: {type: integer}, definitions: {type: object, additionalProperties: {type: string}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '422': {description: invalid_period}
+  /api/v1/partner/marketing/promos:
+    get:
+      operationId: partnerMarketingListPromos
+      summary: Own partner-funded promo codes (role business; FINANCE_READ; flag marketing.promo_codes)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MarketingPromo'}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: feature_disabled}
+    post:
+      operationId: partnerMarketingCreatePromo
+      summary: Create a partner-funded code for own services; funding and company are set by the server (role business; OFFERS_WRITE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [code, kind, value, startsAt, endsAt], properties: {code: {type: string, minLength: 3, maxLength: 32}, kind: {type: string, enum: [fixed, percent]}, value: {type: integer, format: int64, minimum: 1}, audienceRule: {type: string, enum: [any, first_order, repeat_order]}, minOrderTenge: {type: [integer, 'null'], format: int64}, maxDiscountTenge: {type: [integer, 'null'], format: int64}, startsAt: {type: string, format: date-time}, endsAt: {type: string, format: date-time}, totalLimit: {type: [integer, 'null']}, perUserLimit: {type: [integer, 'null']}, budgetTenge: {type: [integer, 'null'], format: int64}}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MarketingPromo'}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: feature_disabled}
+        '409': {description: promo_code_exists}
+        '422': {description: invalid_promo | invalid_period}
+  /api/v1/partner/marketing/promos/{id}/deactivate:
+    post:
+      operationId: partnerMarketingDeactivatePromo
+      summary: Deactivate an own partner-funded code (role business; OFFERS_WRITE)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MarketingPromo'}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: promo_not_found | feature_disabled}
+  /api/v1/partner/marketing/promos/{id}/redemptions:
+    get:
+      operationId: partnerMarketingPromoRedemptions
+      summary: Redemptions of an own code, without customer identity (role business; FINANCE_READ)
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MarketingRedemption'}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: promo_not_found | feature_disabled}
   /api/v1/control/marketing/events/catalog:
     get:
       operationId: controlMarketingEventCatalog
@@ -5615,7 +6127,7 @@ components:
       properties:
         subject: {type: string}
         displayName: {type: string}
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
         active: {type: boolean}
         invitedBy: {type: string}
         createdAt: {type: string, format: date-time}
@@ -5634,12 +6146,12 @@ components:
       properties:
         subject: {type: string, maxLength: 128}
         displayName: {type: string, maxLength: 80}
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
     ControlChangeOperatorRole:
       type: object
       required: [role]
       properties:
-        role: {type: string, enum: [super_admin, support, finance, catalog, analyst]}
+        role: {type: string, enum: [super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst]}
         reason: {type: string, maxLength: 500}
     ControlOperatorReason:
       type: object

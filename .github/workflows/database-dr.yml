@@ -19,6 +19,7 @@ on:
       - 'services/beauty/src/main/resources/ops/**'
       - 'services/feature-flags/src/main/resources/db/migration/**'
       - 'services/feature-flags/src/main/resources/ops/**'
+      - 'platform/db-routing/src/main/resources/zangar-routing/db/migration/platform/**'
       - 'services/platform/src/main/resources/db/migration/**'
       - 'services/platform/src/main/resources/ops/**'
 permissions:

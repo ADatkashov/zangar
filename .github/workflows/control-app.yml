@@ -13,8 +13,10 @@ on:
       - 'packages/zangar_maps_launcher/**'
       - 'packages/zangar_app_lock/**'
       - 'packages/zangar_device/**'
+      - 'packages/zangar_beauty_api/**'
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
       - '.github/workflows/control-app.yml'
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
@@ -33,8 +35,10 @@ on:
       - 'packages/zangar_maps_launcher/**'
       - 'packages/zangar_app_lock/**'
       - 'packages/zangar_device/**'
+      - 'packages/zangar_beauty_api/**'
       - 'packages/zangar_phone_signin/**'
       - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
       - '.github/workflows/control-app.yml'
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
@@ -141,9 +145,12 @@ jobs:
         env:
           IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
           HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+          BEAUTY_URL: ${{ vars.BEAUTY_URL }}
         run: bash "$GITHUB_WORKSPACE/.github/dev-endpoints.sh" >> "$GITHUB_ENV"
       - name: Build DEV APK (debug-signed, for sideloading on test phones only; never a store build)
-        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL"
+        env:
+          FLAGS_URL: ${{ vars.FLAGS_URL }} # empty until the feature-flags service is deployed
+        run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$BEAUTY_URL" --dart-define=ZANGAR_FLAGS_URL="$FLAGS_URL"
       - name: A release build that is not DEV must refuse the debug key
         working-directory: apps/zangar_control/android
         run: |
@@ -162,6 +169,22 @@ jobs:
             apps/zangar_control/build/app/outputs/flutter-apk/app-release.apk.sha256
           retention-days: 30
           if-no-files-found: error
+      # Impeller kills the CI emulator process (docs/ci-cd/ANDROID_RELIABILITY.md) and a release build ignores the launch
+      # flag, so the smoke gets its own build with Impeller off. The APK uploaded above is not touched.
+      - name: Build the emulator smoke APK (Impeller off, never distributed)
+        run: |
+          sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/></application>#' android/app/src/main/AndroidManifest.xml
+          grep -q 'EnableImpeller' android/app/src/main/AndroidManifest.xml
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$BEAUTY_URL" --dart-define=ZANGAR_FLAGS_URL="$FLAGS_URL"
+          git checkout -- android/app/src/main/AndroidManifest.xml
+        env:
+          FLAGS_URL: ${{ vars.FLAGS_URL }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zangar-control-emulator-apk
+          path: apps/zangar_control/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
+          if-no-files-found: error
   emulator:
     name: Emulator smoke (install, launch, screenshots)
     needs: apk
@@ -173,6 +196,10 @@ jobs:
         with:
           name: zangar-control-dev-apk
           path: apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zangar-control-emulator-apk
+          path: smoke
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -185,7 +212,13 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/emulator-smoke.sh apk/app-release.apk shots kz.zangar.zangar_control
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          # The distributed APK must still install; launches and theme switches run on the build without Impeller. The two builds
+          # carry different debug certificates, so the first is removed before the second goes in.
+          script: |
+            adb install -r apk/app-release.apk
+            adb uninstall kz.zangar.zangar_control
+            bash scripts/emulator-smoke.sh smoke/app-release.apk shots kz.zangar.zangar_control
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

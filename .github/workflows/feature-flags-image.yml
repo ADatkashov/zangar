@@ -4,17 +4,18 @@ name: Feature Flags Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags-image.yml']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags-image.yml']
   push:
     branches: [main]
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags-image.yml']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags-image.yml']
     tags: ['feature-flags-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: feature-flags-image-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/adatkashov/zangar-feature-flags
 jobs:
@@ -32,7 +33,8 @@ jobs:
       - name: Build (pinned base digest, commit-time timestamps)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/feature-flags
+          context: .
+          file: services/feature-flags/Dockerfile
           load: true
           tags: zangar-feature-flags:scan
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
@@ -82,7 +84,8 @@ jobs:
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/feature-flags
+          context: .
+          file: services/feature-flags/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

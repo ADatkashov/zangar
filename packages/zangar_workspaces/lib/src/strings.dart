@@ -5,7 +5,16 @@ import 'domain.dart';
 /// RU / KK / EN texts of the switcher (Russian is the fallback).
 class WorkspaceStrings {
   const WorkspaceStrings._(this.title, this.hint, this.apply, this.switchAction, this.unavailable, this.retry, this.signOut,
-      this.homeServices, this.beauty);
+      this.homeServices, this.beauty, this.homeServicesShort, this.beautyShort);
+
+  final String homeServicesShort;
+  final String beautyShort;
+
+  /// The label of a domain in the header segmented control.
+  String shortDomain(WorkspaceDomain domain) => switch (domain) {
+        WorkspaceDomain.homeServices => homeServicesShort,
+        WorkspaceDomain.beauty => beautyShort,
+      };
 
   final String title;
   final String hint;
@@ -34,7 +43,9 @@ class WorkspaceStrings {
             'Қайталау',
             'Шығу',
             'Home Services · үйдегі қызметтер',
-            'Beauty · сұлулық салоны'),
+            'Beauty · сұлулық салоны',
+            'Үй және жөндеу',
+            'Сұлулық'),
         'en' => const WorkspaceStrings._(
             'Workspace',
             'The directions your account is connected to.',
@@ -44,7 +55,9 @@ class WorkspaceStrings {
             'Retry',
             'Sign out',
             'Home Services · at-home services',
-            'Beauty · beauty salon'),
+            'Beauty · beauty salon',
+            'Home & repair',
+            'Beauty'),
         _ => const WorkspaceStrings._(
             'Рабочее пространство',
             'Доступны направления, к которым подключён ваш аккаунт.',
@@ -54,6 +67,8 @@ class WorkspaceStrings {
             'Повторить',
             'Выйти',
             'Home Services · услуги на дому',
-            'Beauty · салон красоты'),
+            'Beauty · салон красоты',
+            'Дом и ремонт',
+            'Красота'),
       };
 }

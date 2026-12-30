@@ -2,12 +2,16 @@ name: Feature Flags
 on:
   push:
     branches: [main]
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/feature-flags/**', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   feature-flags:
     runs-on: ubuntu-latest
@@ -40,7 +44,7 @@ jobs:
               t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
           print(f"### Feature Flags tests\n\ntests={t} failures={f} errors={e} skipped={s}")
           PY
-      - run: docker build -t zangar-feature-flags:ci .
+      - run: docker build -f Dockerfile -t zangar-feature-flags:ci "$GITHUB_WORKSPACE"
       - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
         run: |
           set -eu
@@ -59,6 +63,7 @@ jobs:
           curl --fail --retry 40 --retry-all-errors --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/actuator/health/readiness"
           curl --fail --max-time 5 "http://127.0.0.1:$port/actuator/health/liveness"
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/api/v1/feature-flags/beauty.partner_cabinet"); test "$code" = 401
+          curl -fsS "http://127.0.0.1:$port/api/v1/feature-flags/home_services.enabled" | grep -q '"enabled":true'
           docker stop -t 30 zflags-app
           rc=$(docker inspect zflags-app --format '{{.State.ExitCode}}'); echo "exit code after SIGTERM: $rc"; test "$rc" = 0 -o "$rc" = 143
       - name: Container vulnerability scan (Trivy, CRITICAL fixable)
