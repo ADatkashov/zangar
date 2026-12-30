@@ -53,12 +53,10 @@ public class ControlWeb {
 
     @Profile("!setup")
     @Bean SecurityFilterChain security(HttpSecurity http, OAuth2AuthorizedClientRepository clients,
-            org.springframework.security.oauth2.jwt.JwtDecoder decoder) throws Exception {
-        return http.headers(h -> h
-                // TLS ends at the hosting edge, so the request looks insecure here: send HSTS always.
-                .httpStrictTransportSecurity(s -> s.requestMatcher(request -> true))
-                .referrerPolicy(r -> r.policy(
-                        org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+            org.springframework.security.oauth2.jwt.JwtDecoder decoder,
+            @Value("${control.media-origins}") String media, @Value("${control.map-origins}") String maps)
+            throws Exception {
+        return http.headers(h -> SecurityHeaders.apply(h, SecurityHeaders.contentSecurityPolicy(media, maps)))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/actuator/prometheus")
                 .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(

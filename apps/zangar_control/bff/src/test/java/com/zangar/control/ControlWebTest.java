@@ -55,6 +55,32 @@ class ControlWebTest {
                 .andExpect(header().string("X-Frame-Options", "DENY"));
     }
 
+    @Test void responsesCarryAContentSecurityPolicy() throws Exception {
+        for (String path : List.of("/", "/control/session")) {
+            mvc.perform(get(path))
+                    .andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'; ")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString(
+                            "script-src 'self' 'wasm-unsafe-eval' https://unpkg.com/maplibre-gl@6.16.0/;")))
+                    .andExpect(header().string("Content-Security-Policy", containsString(
+                            "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com;")))
+                    .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                    .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        }
+    }
+
+    @Test void policyOriginsCannotRewriteThePolicy() {
+        assertThat(SecurityHeaders.contentSecurityPolicy("https://a.example.test, https://b.example.test:8443", ""))
+                .contains("img-src 'self' data: blob: https://a.example.test https://b.example.test:8443;");
+        for (String value : List.of("http://a.example.test", "https://*", "*", "https://a.test; script-src *",
+                "https://a.test 'unsafe-inline'", "https://a.test/path")) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> SecurityHeaders.contentSecurityPolicy(value, ""));
+        }
+    }
+
     @Test void loginUsesPkceAndFixedRedirect() throws Exception {
         mvc.perform(get("/oauth2/authorization/control")).andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", containsString("client_id=zangar-control-web")))
