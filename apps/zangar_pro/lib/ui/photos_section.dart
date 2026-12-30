@@ -15,6 +15,7 @@ import 'photo_preview_screen.dart';
 import 'photo_thumb.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
+import 'photo_upload_errors.dart';
 import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
@@ -182,10 +183,10 @@ class _PhotosSectionState extends State<PhotosSection> {
       await _load();
     } on JobsApiException catch (e) {
       if (e.photoExpired || e.notUploaded) u.reservation = null; // next retry reserves a fresh slot and sends the bytes again
-      _fail(u, e.storageUnavailable ? 'photoStorageOff' : e.photoLimit ? 'photoLimit' : e.invalidState ? 'photoStageOver' : 'photoUploadFailed');
+      _fail(u, refusedUploadKey(e));
     } on PhotoUploadException catch (e) {
       if (e.status == 403) u.reservation = null; // the signed URL expired
-      _fail(u, e.status == 0 ? 'photoOffline' : 'photoUploadFailed');
+      _fail(u, transferUploadKey(e));
     } catch (_) {
       _fail(u, 'photoUploadFailed');
     }
