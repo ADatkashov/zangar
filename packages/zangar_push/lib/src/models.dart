@@ -17,12 +17,18 @@ const pushChannelId = 'zangar_main';
 const pushChannelOrders = 'zangar_orders';
 const pushChannelReminders = 'zangar_reminders';
 const pushChannelSupport = 'zangar_support';
-const pushChannelIds = {pushChannelOrders, pushChannelReminders, pushChannelSupport};
+
+/// Marketing has its own channel, so it can be muted in the phone settings without muting orders.
+const pushChannelMarketing = 'zangar_marketing';
+const pushChannelIds = {pushChannelOrders, pushChannelReminders, pushChannelSupport, pushChannelMarketing};
+
+/// `PushMessage.domain` of a marketing message: tapping it opens the app, not an order or the notification feed.
+const marketingPushDomain = 'marketing';
 
 /// What the backend puts in the FCM `data` map: ids only, never names, addresses or prices.
 @immutable
 class PushMessage {
-  const PushMessage({required this.eventId, required this.action, this.domain, this.app, this.bookingId, this.targetId, this.title, this.body, this.channel});
+  const PushMessage({required this.eventId, required this.action, this.domain, this.app, this.bookingId, this.targetId, this.campaignId, this.title, this.body, this.channel});
 
   /// Stable per business event; the dedupe key.
   final String eventId;
@@ -31,6 +37,9 @@ class PushMessage {
   final String? app;
   final String? bookingId;
   final String? targetId;
+
+  /// The marketing campaign of a message whose [domain] is [marketingPushDomain], to attribute an open to it.
+  final String? campaignId;
 
   /// Server-localized text from the FCM notification block (used for the foreground local notification only).
   final String? title;
@@ -51,6 +60,7 @@ class PushMessage {
       app: data['app']?.toString(),
       bookingId: data['bookingId']?.toString(),
       targetId: data['targetId']?.toString(),
+      campaignId: data['campaignId']?.toString(),
       title: title,
       body: body,
       channel: channel,
@@ -64,6 +74,7 @@ class PushMessage {
         'app': ?app,
         'bookingId': ?bookingId,
         'targetId': ?targetId,
+        'campaignId': ?campaignId,
       };
 }
 

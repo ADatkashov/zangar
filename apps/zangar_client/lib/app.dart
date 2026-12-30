@@ -226,7 +226,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   void _openFromPush(PushMessage m) {
     _notifications.load();
     final nav = _navigator.currentState;
-    if (nav == null) return;
+    if (nav == null || m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (_verticals.openPush(nav, m)) return _refreshVerticals();
     final id = m.bookingId;
     final chat = widget.chat;

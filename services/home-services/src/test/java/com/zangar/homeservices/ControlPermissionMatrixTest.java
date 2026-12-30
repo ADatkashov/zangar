@@ -148,6 +148,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/spend
                     GET /marketing/campaigns/{id}/spend-gate
                     GET /marketing/calendar
+                    GET /marketing/audiences
                     GET /marketing/emergency-stop
                     GET /marketing/providers
                     GET /marketing/ai/approvals

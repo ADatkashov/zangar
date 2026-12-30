@@ -627,6 +627,42 @@ tables:
       partition_key: none
       dependencies: []
       migration: move-to-platform
+    mkt_audience_consent:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_audience_delivery_pref:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_audience_member:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_consent:
       domain: platform
       module: com.zangar.homeservices.marketing

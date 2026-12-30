@@ -53,6 +53,17 @@ class OpsServer {
       case 'GET /dashboard':
         return _dashboard;
     }
+    if (path == '/audiences') {
+      return empty ? const [] : [
+        {'audience': 'CLIENT', 'people': 120, 'consented': 40, 'withDevice': 30, 'minCohort': 10},
+        {'audience': 'PRO', 'people': 25, 'consented': null, 'withDevice': null, 'minCohort': 10},
+        {'audience': 'BUSINESS', 'people': null, 'consented': null, 'withDevice': null, 'minCohort': 10},
+      ];
+    }
+    if (path == '/segments') {
+      return empty ? const [] : [{'id': 'seg-pro', 'name': 'Pro segment', 'active': true, 'audience': 'PRO'}];
+    }
+    if (path == '/segments/seg-pro/estimate') return {'size': 15, 'pushReachable': null, 'minCohort': 10};
     if (path == '/budgets') return empty ? _report(const [], const []) : _report(_lines, [_lines[1]]);
     if (path == '/spend') return empty ? const [] : _spend;
     if (path == '/budgets/journal') return empty ? const [] : _journal;

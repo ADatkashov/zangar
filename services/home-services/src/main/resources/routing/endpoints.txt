@@ -226,6 +226,10 @@ POST /api/v1/control/marketing/ai/plan primary
 POST /api/v1/me/marketing/attribution primary
 GET /api/v1/me/marketing/consent primary
 PUT /api/v1/me/marketing/consent primary
+GET /api/v1/pro/marketing/consent primary
+PUT /api/v1/pro/marketing/consent primary
+GET /api/v1/partner/marketing/consent primary
+PUT /api/v1/partner/marketing/consent primary
 POST /api/v1/me/marketing/experiments/{key}/assignment primary
 GET /api/v1/me/marketing/referral primary
 POST /api/v1/me/marketing/referral/attach primary
@@ -272,6 +276,7 @@ GET /api/v1/control/marketing/referrals primary
 POST /api/v1/control/marketing/referrals/qualify primary
 POST /api/v1/control/marketing/referrals/{id}/revoke primary
 GET /api/v1/control/marketing/consent/stats primary
+GET /api/v1/control/marketing/audiences primary
 GET /api/v1/control/marketing/segments primary
 POST /api/v1/control/marketing/segments primary
 POST /api/v1/control/marketing/segments/preview primary

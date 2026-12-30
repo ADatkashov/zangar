@@ -4646,10 +4646,43 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
         '400': {description: validation_failed}
+  /api/v1/pro/marketing/consent:
+    get:
+      operationId: proMarketingConsent
+      summary: My marketing consent as a specialist (opt-in, default off, independent of my customer consent) and delivery preferences (role pro)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+    put:
+      operationId: proMarketingUpdateConsent
+      summary: Grant or withdraw push consent as a specialist and set that audience's quiet hours and weekly cap; history is append-only (role pro)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAccountConsentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+        '400': {description: validation_failed}
+  /api/v1/partner/marketing/consent:
+    get:
+      operationId: partnerMarketingConsent
+      summary: My marketing consent as a business user (opt-in, default off, independent of my customer consent) and delivery preferences (role business)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+    put:
+      operationId: partnerMarketingUpdateConsent
+      summary: Grant or withdraw push consent as a business user and set that audience's quiet hours and weekly cap; history is append-only (role business)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAccountConsentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/audiences:
+    get:
+      operationId: controlMarketingAudiences
+      summary: People, consented and device counts of the CLIENT, PRO and BUSINESS audiences; small groups withheld (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAudienceCount'}}}}}
   /api/v1/control/marketing/consent/stats:
     get:
       operationId: controlMarketingConsentStats
-      summary: Consent aggregates per channel, no personal data (role control AND audience zangar-control-api)
+      summary: Consent aggregates per channel of one audience, no personal data (role control AND audience zangar-control-api)
+      parameters: [{name: audience, in: query, required: false, schema: {type: string, enum: [CLIENT, PRO, BUSINESS], default: CLIENT}}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingConsentStats'}}}}}
   /api/v1/control/marketing/automations/triggers:
@@ -9013,6 +9046,22 @@ components:
         quietStartMinute: {type: integer, minimum: 0, maximum: 1439}
         quietEndMinute: {type: integer, minimum: 0, maximum: 1439}
         maxPerWeek: {type: integer, minimum: 0, maximum: 7}
+    MarketingAccountConsentInput:
+      type: object
+      properties:
+        push: {type: [boolean, 'null']}
+        quietStartMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        quietEndMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        maxPerWeek: {type: [integer, 'null'], minimum: 0, maximum: 7}
+    MarketingAudienceCount:
+      type: object
+      required: [audience, minCohort]
+      properties:
+        audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}
+        people: {type: [integer, 'null']}
+        consented: {type: [integer, 'null']}
+        withDevice: {type: [integer, 'null']}
+        minCohort: {type: integer}
     MarketingConsentInput:
       type: object
       properties:
@@ -9035,14 +9084,15 @@ components:
         rule: {type: object}
         active: {type: boolean}
         createdAt: {type: string}
+        audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}
     MarketingSegmentInput:
       type: object
       required: [name, rule]
-      properties: {name: {type: string, maxLength: 120}, rule: {type: object}}
+      properties: {name: {type: string, maxLength: 120}, rule: {type: object}, audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}}
     MarketingSegmentRule:
       type: object
       required: [rule]
-      properties: {rule: {type: object}}
+      properties: {rule: {type: object}, audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}}
     MarketingSegmentEstimate:
       type: object
       required: [belowThreshold, minCohort]

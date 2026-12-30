@@ -10,6 +10,7 @@ import com.zangar.homeservices.marketing.domain.providers.MessageProvider.Delive
 import com.zangar.homeservices.marketing.domain.providers.MessageProvider.DeliveryResult;
 import com.zangar.homeservices.marketing.domain.providers.MessageProvider.OutboundMessage;
 import com.zangar.homeservices.marketing.domain.providers.ProviderStatus;
+import com.zangar.homeservices.marketing.domain.Audience;
 import com.zangar.homeservices.marketing.infrastructure.PushRepository;
 import com.zangar.homeservices.shared.WireTime;
 import java.time.Clock;
@@ -56,7 +57,7 @@ public class MarketingMessageService {
             out.add(new Blocker("quiet_hours", "Quiet hours of the recipient"));
         }
         // The weekly cap counts what was really sent, which today is push only.
-        if (pushes.sentSince(recipient, OffsetDateTime.now(clock).minusDays(7)) >= pref.maxPerWeek()) {
+        if (pushes.sentSince(Audience.CLIENT, recipient, OffsetDateTime.now(clock).minusDays(7)) >= pref.maxPerWeek()) {
             out.add(new Blocker("weekly_cap", "Weekly message limit reached"));
         }
         return out;

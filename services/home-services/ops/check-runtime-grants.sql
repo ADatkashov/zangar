@@ -195,6 +195,14 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on thread tables';
   END IF;
 
+  FOREACH target IN ARRAY ARRAY['mkt_audience_consent','mkt_audience_delivery_pref','mkt_audience_member']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'UPDATE') OR NOT has_table_privilege(app,target,'DELETE')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected marketing audience privileges on %',target;
+    END IF;
+  END LOOP;
+
   FOREACH target IN ARRAY ARRAY['notification_device','notification_outbox','notification_preference','notification_cursor','notification_seen']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_table_privilege(app,target,'UPDATE') <> (target::text <> 'notification_seen')

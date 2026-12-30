@@ -1,9 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/config.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 import 'shell_test.dart' show shell, tab;
 import 'support/fake_jobs.dart' show FakeApi;
+
+class _NoTransport implements PushTransport {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Future<void> openSettings(WidgetTester t) async {
   await tab(t, 'tab-profile');
@@ -23,6 +30,7 @@ void main() {
       await openSettings(t);
       expect(find.text('Настройки приложения'), findsOneWidget);
       expect(find.byKey(const Key('settings-notifications')), findsOneWidget);
+      expect(find.byKey(const Key('settings-marketing')), findsNothing); // no push, no offers row
       expect(find.text('Заказы, сообщения, изменения'), findsOneWidget);
       expect(find.text('Версия ${AppConfig.version}'), findsOneWidget);
       expect(find.byKey(const Key('navigator-preference')), findsOneWidget);
@@ -56,6 +64,26 @@ void main() {
       expect(out, 1);
     },
   );
+
+  testWidgets('app settings: offers and news row appears only with push and opens the consent screen', (t) async {
+    PushService.active = PushService(
+      app: PushApp.pro,
+      transport: _NoTransport(),
+      storage: MemoryPushStorage(),
+      locale: () => 'ru',
+      api: PushApi(
+        baseUrl: 'https://api.test',
+        send: (_) async => http.Response('{"push":false,"quietStartMinute":1260,"quietEndMinute":540,"maxPerWeek":3}', 200),
+      ),
+      enabled: false,
+    );
+    addTearDown(() => PushService.active = null);
+    await shell(t, FakeApi([]));
+    await openSettings(t);
+    await t.ensureVisible(find.byKey(const Key('settings-marketing')));
+    await tab(t, 'settings-marketing');
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
+  });
 
   testWidgets('app settings lays out at 320 dp, 200 % text, dark', (t) async {
     await shell(
