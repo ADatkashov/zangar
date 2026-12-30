@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class SealedUploads {
     private static final Logger log = LoggerFactory.getLogger(SealedUploads.class);
-    /** Never part of an upload key: those end in a UUID or a hex revision. */
-    static final String SUFFIX = ".clean";
     /** Each running copy holds the image twice in memory (at most 10 MiB each). */
     private static final int CONCURRENT = 2;
 
@@ -40,7 +38,7 @@ public class SealedUploads {
      */
     public String seal(String key, String contentType, long sizeBytes) {
         if (!storage.contentAccess()) return storage.confirmUpload(key, contentType, sizeBytes) ? key : null;
-        String sealed = key + SUFFIX;
+        String sealed = key + PhotoStorage.SEALED_SUFFIX; // upload keys end in a UUID or a hex revision
         if (!storage.confirmUpload(key, contentType, sizeBytes)) return alreadySealed(sealed);
         acquireSlot();
         try {
@@ -68,7 +66,7 @@ public class SealedUploads {
 
     private void acquireSlot() {
         try {
-            if (slots.tryAcquire(5, TimeUnit.SECONDS)) return;
+            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return; // the caller holds a database connection: fail early
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

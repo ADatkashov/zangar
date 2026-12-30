@@ -92,7 +92,7 @@ public class DisputeThreads {
     private void removeThreadObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned thread photo object");
             }

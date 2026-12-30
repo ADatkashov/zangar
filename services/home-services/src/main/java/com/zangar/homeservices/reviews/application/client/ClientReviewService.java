@@ -145,7 +145,7 @@ public class ClientReviewService {
     private void removeObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned review photo object"); // the row is gone; a leftover object is never served
             }

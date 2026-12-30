@@ -59,7 +59,7 @@ public class SupportPhotoService {
     private void removeObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned support thread photo object");
             }

@@ -98,7 +98,7 @@ public class CheckoutService {
     private void removeObject(ProblemPhoto p) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(p.storageKey());
+                storage.deletePhoto(p.storageKey());
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned photo object"); // the row is gone; a leftover object is never served
             }

@@ -19,6 +19,7 @@ public final class ImageMetadata {
     private static final byte[] EXIF = "Exif\0\0".getBytes(StandardCharsets.US_ASCII);
     private static final Set<String> PNG_CHUNKS = Set.of("IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP",
             "sBIT", "sRGB", "cICP", "bKGD", "hIST", "pHYs", "sPLT", "acTL", "fcTL", "fdAT");
+    private static final Set<String> WEBP_PICTURE = Set.of("VP8 ", "VP8L", "ANMF");
     private static final Set<String> WEBP_CHUNKS = Set.of("VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF", "ICCP");
 
     /** Far above any real photo; bounds the memory a file made of tiny blocks could take. */
@@ -198,13 +199,19 @@ public final class ImageMetadata {
         List<Part> kept = new ArrayList<>();
         OptionalInt orientation = OptionalInt.empty();
         int at = 12;
-        while (at + 8 <= b.length) {
+        // Bytes past the declared size are not part of the image and are cut off.
+        int end = (int) Math.min(b.length, 8 + Integer.toUnsignedLong(ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).getInt(4)));
+        while (at + 8 <= end) {
             long length = Integer.toUnsignedLong(ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).getInt(at + 4));
-            Part chunk = part(b, at, at + 8 + length + (length & 1));
+            long padded = at + 8 + length + (length & 1);
+            Part chunk = part(b, at, padded == b.length + 1L ? b.length : padded);
             String type = ascii(b, at);
             if ("EXIF".equals(type) && orientation.isEmpty()) orientation = orientation(b, at + 8, at + 8 + (int) length);
             if (WEBP_CHUNKS.contains(type)) keep(kept, chunk);
             at += chunk.length();
+        }
+        if (kept.stream().noneMatch(part -> WEBP_PICTURE.contains(ascii(part.source(), part.from())))) {
+            throw new IllegalArgumentException("damaged image");
         }
         rewriteWebpFlags(kept, orientation);
         int body = kept.stream().mapToInt(Part::length).sum();

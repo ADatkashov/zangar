@@ -161,13 +161,20 @@ Uint8List _webp(Uint8List b) {
   final kept = <Uint8List>[];
   int? orientation;
   var at = 12;
-  while (at + 8 <= b.length) {
+  // Bytes past the declared size are not part of the image and are cut off.
+  final declared = 8 + ByteData.sublistView(b).getUint32(4, Endian.little);
+  final end = declared < b.length ? declared : b.length;
+  while (at + 8 <= end) {
     final length = ByteData.sublistView(b).getUint32(at + 4, Endian.little);
-    final chunk = _slice(b, at, at + 8 + length + (length & 1));
+    final padded = at + 8 + length + (length & 1);
+    final chunk = _slice(b, at, padded == b.length + 1 ? b.length : padded);
     final type = String.fromCharCodes(chunk, 0, 4);
     if (type == 'EXIF') orientation ??= _orientation(Uint8List.sublistView(chunk, 8, 8 + length));
     if (_webpChunks.contains(type)) kept.add(Uint8List.fromList(chunk));
     at += chunk.length;
+  }
+  if (!kept.any((c) => const {'VP8 ', 'VP8L', 'ANMF'}.contains(String.fromCharCodes(c, 0, 4)))) {
+    throw const FormatException('damaged image');
   }
   _rewriteWebpFlags(kept, orientation);
   final body = _join(kept);

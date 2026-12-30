@@ -73,7 +73,7 @@ public class AvatarService {
             avatars.delete(a.id());
             AfterCommit.run(() -> {
                 try {
-                    storage.deleteImage(a.storageKey());
+                    storage.deletePhoto(a.storageKey());
                 } catch (RuntimeException e) {
                     log.warn("could not remove replaced avatar object {}", a.id()); // the row is gone; a leftover object is never served
                 }

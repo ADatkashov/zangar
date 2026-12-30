@@ -1,5 +1,6 @@
 package com.zangar.homeservices.media.application;
 
+import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.media.InMemoryPhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,19 @@ class SealedUploadsTest {
         storage.objects.put("a/1", jpeg(6));
         assertThat(uploads.seal("a/1", "image/jpeg", 10)).isNull();
         assertThat(storage.objects).containsOnlyKeys("a/1");
+    }
+
+    @Test void removingAPhotoRemovesBothObjectsOfThePair() {
+        for (String recorded : new String[] {"a/1", "a/1.clean"}) {
+            var objects = new java.util.HashSet<>(java.util.Set.of("a/1", "a/1.clean", "a/2"));
+            PhotoStorage storage = new PhotoStorage() {
+                @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) { return null; }
+                @Override public boolean exists(String key, long sizeBytes) { return objects.contains(key); }
+                @Override public void deleteImage(String key) { objects.remove(key); }
+            };
+            storage.deletePhoto(recorded);
+            assertThat(objects).containsExactly("a/2");
+        }
     }
 
     @Test void theOriginalSurvivesAFailedWriteAndADamagedFile() {

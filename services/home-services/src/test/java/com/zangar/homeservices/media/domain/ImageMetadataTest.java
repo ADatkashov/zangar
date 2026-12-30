@@ -35,6 +35,13 @@ class ImageMetadataTest {
         assertThat(ImageMetadata.strip(webp(1))[20]).isEqualTo((byte) 0x20);
     }
 
+    @Test void webpIgnoresBytesAfterTheDeclaredSize() {
+        byte[] image = webp(3);
+        byte[] padded = java.util.Arrays.copyOf(image, image.length + 12);
+        java.util.Arrays.fill(padded, image.length, padded.length, (byte) 0x7F);
+        assertThat(ImageMetadata.strip(padded)).isEqualTo(ImageMetadata.strip(image));
+    }
+
     @Test void damagedAndForeignFilesAreRefused() {
         for (byte[] bad : new byte[][] {bytes("not an image"), bytes(0xFF, 0xD8, 0xFF, 0xE1, 0x7F, 0),
                 bytes(0x89, "PNG\r\n", 0x1A, "\n", 0xFF, 0xFF, 0xFF, 0xF0, "IDATx"),
