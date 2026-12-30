@@ -37,6 +37,7 @@ class ProfileScreen extends StatefulWidget {
     this.onOpenDisputes,
     this.onOpenNotifications,
     this.onOpenPayments,
+    this.onOpenMarketing,
     this.onEditCompany,
   });
   final AppSettings settings;
@@ -56,6 +57,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Opens payments and finance (OWNER/MANAGER); null hides the row.
   final VoidCallback? onOpenPayments;
+
+  /// Opens the company's marketing; null hides the row (the role sees neither figures nor codes).
+  final VoidCallback? onOpenMarketing;
 
   /// Opens the company edit form for the loaded profile; null keeps the honest
   /// "editing unavailable" note (hosts without an onboarding/partner API).
@@ -450,6 +454,7 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
     for (final (key, icon, title, onTap) in [
       ('open-services', Icons.grid_view_outlined, 'svcTitle', widget.onOpenServices),
       ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),
+      ('open-marketing', Icons.campaign_outlined, 'mktTitle', widget.onOpenMarketing),
       ('open-reviews', Icons.star_outline, 'reviewsTitle', widget.onOpenReviews),
       ('open-disputes', Icons.gavel_outlined, 'disputesTitle', widget.onOpenDisputes),
       ('open-security', Icons.shield_outlined, 'securityTitle', securityOpener(context)),
