@@ -402,7 +402,7 @@ def main():
             return (subject in disabled and records(subject) == 0 and devices(subject) == 0 and idle()
                     and pending(subject, "count(*)") == "0"
                     and psql("home_db", "SELECT count(*) FROM global_erasure WHERE subject = '" + subject + "'") == "0"
-                    and psql("beauty_db", "SELECT count(*) FROM global_erasure WHERE subject = '" + subject + "'") == "0"
+                    and psql("beauty_db", f"SELECT count(*) FROM global_erasure WHERE subject = '{subject}'") == "0"
                     and number("platform_db", "SELECT count(*) FROM core.identity_erasure_ack WHERE subject_hash = "
                                f"core.identity_subject_hash('{subject}')") == 2)
 
