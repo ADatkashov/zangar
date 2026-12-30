@@ -191,4 +191,9 @@ class PaymentsWebhookTest extends IntegrationBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.debtTenge").value(12000))
                 .andExpect(jsonPath("$.discrepancies").value(0));
     }
+
+    @Test void oversizedBodyIsRefusedBeforeTheSignatureCheck() throws Exception {
+        mvc.perform(post("/api/v1/payments/webhooks/mock").contentType("application/json").content("x".repeat(64 * 1024 + 1)))
+                .andExpect(status().is(413)).andExpect(jsonPath("$.code").value("payload_too_large"));
+    }
 }

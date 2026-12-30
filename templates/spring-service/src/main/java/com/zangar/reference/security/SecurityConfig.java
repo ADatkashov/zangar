@@ -31,14 +31,27 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    static final String CONTROL_AUDIENCE = "zangar-control-api";
+
+    static boolean hasAudience(org.springframework.security.core.Authentication auth, String audience) {
+        return auth != null && auth.getPrincipal() instanceof Jwt jwt && jwt.getAudience() != null && jwt.getAudience().contains(audience);
+    }
+
     @Bean
-    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper) throws Exception {
+    SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper,
+                              @Value("${zangar.security.api-docs-public:false}") boolean apiDocsPublic) throws Exception {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
-                .anyRequest().authenticated())
+            .authorizeHttpRequests(a -> {
+                a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
+                a.requestMatchers("/actuator/**").denyAll();
+                if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
+                // Control endpoints need the Control audience in addition to the role on the method.
+                a.requestMatchers("/api/v1/control/**").access((auth, ctx) -> new org.springframework.security.authorization
+                        .AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
+                .anyRequest().authenticated();
+            })
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))

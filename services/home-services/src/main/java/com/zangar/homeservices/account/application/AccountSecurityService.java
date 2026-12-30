@@ -43,7 +43,12 @@ public class AccountSecurityService {
     /** Ends every session except {@code sid}. */
     public void deleteOtherSessions(String me, String sid) {
         for (Session s : identities.sessions(me)) {
-            if (!s.id().equals(sid)) identities.deleteSession(me, s.id());
+            if (s.id().equals(sid)) continue;
+            try {
+                identities.deleteSession(me, s.id());
+            } catch (ApiException e) {
+                if (!"session_not_found".equals(e.code())) throw e; // it ended by itself: carry on with the rest
+            }
         }
     }
 

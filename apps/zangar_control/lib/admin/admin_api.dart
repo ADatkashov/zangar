@@ -13,6 +13,9 @@ const operatorRoles = [
   'finance',
   'catalog',
   'analyst',
+  'marketing_admin',
+  'marketing_manager',
+  'marketing_analyst',
 ];
 
 typedef OperatorMe = ({

@@ -25,8 +25,8 @@ import com.zangar.homeservices.marketing.domain.ExperimentRules.Variant;
 /** Control manages A/B experiments. */
 @RestController
 class ExperimentControlController {
-    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     record CreateBody(@NotBlank String key, @NotBlank @Size(max = 120) String name, UUID campaignId,
                       @NotNull List<Variant> variants, Integer minSample) {}
@@ -40,32 +40,32 @@ class ExperimentControlController {
     }
 
     @GetMapping("/api/v1/control/marketing/experiments")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<ExperimentView> list() {
         return experiments.list();
     }
 
     @PostMapping("/api/v1/control/marketing/experiments")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     ExperimentView create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody CreateBody b) {
         return admin.create(actor, b.key(), b.name(), b.campaignId(), b.variants(), b.minSample());
     }
 
     @PostMapping("/api/v1/control/marketing/experiments/{id}/start")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     ExperimentView start(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return admin.start(actor, id);
     }
 
     @PostMapping("/api/v1/control/marketing/experiments/{id}/stop")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     ExperimentView stop(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return admin.stop(actor, id);
     }
 
     @GetMapping("/api/v1/control/marketing/experiments/{id}/results")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     Results results(@PathVariable UUID id) {
         return experiments.results(id);
     }

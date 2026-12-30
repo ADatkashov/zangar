@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class BannerController {
-    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     private final BannerService service;
 
@@ -25,20 +25,20 @@ class BannerController {
     }
 
     @GetMapping("/control/banners")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<BannerView> list() {
         return service.list();
     }
 
     @PostMapping("/control/banners")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     BannerView create(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody BannerInput in) {
         return service.create(actor, in);
     }
 
     @PutMapping("/control/banners/{id}")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     BannerView update(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody BannerInput in) {
         return service.update(actor, id, in);
     }

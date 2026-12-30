@@ -1,0 +1,13 @@
+# Security & Trust platform: implementation status
+
+Statuses: NOT_STARTED, IN_PROGRESS, IMPLEMENTED, LOCALLY_VERIFIED, CI_VERIFIED, DEV_VERIFIED, PRODUCTION_READY, BLOCKED.
+Nothing here is PRODUCTION_READY.
+
+| Component | Status | Evidence / limit |
+|---|---|---|
+| Security audit | LOCALLY_VERIFIED | `SECURITY_AUDIT.md`; static review, no DEV testing |
+| Hardening batch 1 | LOCALLY_VERIFIED | Home Services 547 tests, 0 failures, 1 skipped; identity package, BFF, feature flags, Beauty, template and repository tests green; Client, Business, Control analyze and tests green |
+| Java dependency scan | IMPLEMENTED | `.github/workflows/dependency-scan.yml`; same scan run locally, 0 findings |
+| Security events, incidents, fraud engine, policies | NOT_STARTED | |
+| Trust and verification, moderation, privacy requests | NOT_STARTED | Existing pieces to extend: onboarding review, review moderation, disputes, account deletion |
+| Security Operations Center in Control | NOT_STARTED | |
