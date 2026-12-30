@@ -2,19 +2,19 @@
 import json,glob,collections,os,subprocess,datetime,re
 DOC='/home/user/zangar/docs/design-system/v3.1/full-click.md'
 APPS=[('Client','127-102716'),('Business','127-140442'),('Pro','127-202323'),('Control','127-245566')]
-VARS=[('RU Light','R'),('RU Dark','D'),('KK Light','K'),('KK Dark',None),('EN Light','E'),('EN Dark',None)]
+VARS=[('RU Light','R'),('RU Dark','D'),('KK Light','K'),('KK Dark','KD'),('EN Light','E'),('EN Dark','ED')]
 plan=json.loads(subprocess.check_output(['node','-e',"const r=require('./run.js'),fs=require('fs');const o={};for(const f of fs.readdirSync('data')){const d=JSON.parse(fs.readFileSync('data/'+f));o[f.replace('.json','')]={t:r.tests(d).map(t=>`${t.f.id}|${t.i}|${t.br}`),frames:d.frames.length,exported:d.exported}}console.log(JSON.stringify(o))"]))
 res=collections.defaultdict(dict)
 for f in glob.glob('results/*.jsonl'):
     tag=os.path.basename(f).rsplit('.',2)[0]
     for l in open(f):
         r=json.loads(l); res[tag][r['k']]=r
-hm=lambda t:datetime.datetime.utcfromtimestamp(t).strftime('%H:%M')
+hm=lambda t:datetime.datetime.fromtimestamp(t,datetime.UTC).strftime('%H:%M')
 rows=[];tot=collections.Counter();fails=collections.defaultdict(list);skips=collections.Counter()
 for app,pid in APPS:
     for vn,v in VARS:
-        if v is None: rows.append(f'| {app} | {vn} | вариант не построен | — | — | — | — | — | — |'); continue
-        tags=[t for t in plan if t==f'{pid}_{v}' or t.startswith(f'{pid}_{v}') and t[len(pid)+2:].isdigit()]
+        if v is None: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
+        tags=[t for t in plan if t==f'{pid}_{v}' or (t.startswith(f'{pid}_{v}') and t[len(pid)+1+len(v):].isdigit())]
         if not tags: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
         keys=[(t,k) for t in tags for k in plan[t]['t']]
         c=collections.Counter()
@@ -27,7 +27,7 @@ for app,pid in APPS:
         at=[r['at'] for t in tags for r in res[t].values()]
         rows.append(f"| {app} | {vn} | {len(keys)} | {c['PASS']} | {c['FAIL']} | {c['NA']} | {c['NT']} | {c['RUN']} | {hm(max(plan[t]['exported'] for t in tags))} / {(min(at)[:5]+'–'+max(at)[:5]) if at else '—'} |")
         tot.update(c);tot['ALL']+=len(keys)
-out=[f"Сгенерировано {datetime.datetime.utcnow():%Y-%m-%d %H:%M} UTC скриптом `qa-state/runner/report.py`.",'',
+out=[f"Сгенерировано {datetime.datetime.now(datetime.UTC):%Y-%m-%d %H:%M} UTC скриптом `qa-state/runner/report.py`.",'',
 '| Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |','|---|---|---|---|---|---|---|---|---|']+rows+[
 f"| **Итого по выгруженному** | | {tot['ALL']} | {tot['PASS']} | {tot['FAIL']} | {tot['NA']} | {tot['NT']} | {tot['RUN']} | |",'',
 '### FAIL по видам (предварительно, до разбора)','']

@@ -241,3 +241,78 @@ Done by that stream and adopted here: wrapping nav labels, slide with tap altern
   New "rescheduled appointment" screens: RU 1486:544037, Dark 1486:544154, KK 1486:544271, EN 1486:544388, opened by the
   "moved" notification row (app: statusAfterReschedule returns accepted to assigned).
 - Remaining: script re-check; block B (KK Dark, EN Dark, limitation re-check, completeness table).
+
+### Block B1 done: KK Dark and EN Dark built
+- 15 KK and 15 EN screen sections cloned to "... — KK Dark" / "... — EN Dark" (frames `1692:691700`..`1692:695199`,
+  `1692:704641`..`1692:707929` and descendants), Dark mode set per frame, links remapped inside the variant, 12 flow starts added.
+- RU "states tour" start moved from the variant-comparison frame to `127:202736` (cancelled by client), so RU state screens
+  are reachable.
+- Script check per variant (RU, RU Dark, KK, KK Dark, EN, EN Dark): 192 frames, 1635 links, 0 leaving the variant,
+  0 unreachable, 0 targets under 48x48.
+- Remaining: B2 limitation re-check; completeness table; final report section.
+
+### Block B2 done: limitation re-check, checks on changed groups
+- No documented limitation turned out to be a defect. One simulated payment (one prototype order), no amount for
+  №Z-100047 (`sample-data.md` gives none), static size specimens, 200% scrolling and two-row navigation, no stage texts in
+  other orders' reports, «Повторить» and the unavailable screen's «Принят» all stay as documented.
+- Contrast and clipping (script), six variants: Beauty sections 102 frames, 1 644 texts, nothing clipped, nothing under
+  4.5:1 (3:1 large). Price, finish and 17:00 sections 276 frames, 3 468 texts: only the disabled «Завершить заказ» is low
+  contrast (WCAG exempt). Clipping flags there are the header toggle row (its 48 px area is cut by 3 px, text intact, same as
+  the older Today header) and rows inside a scrolling body (script false positive).
+
+## Final state of this round (ZANGAR-FIGMA-PRO)
+
+### The two P3 from the click run (marked FAIL in `coverage.md`)
+1. In-progress header: **fixed**. It reads «Заказ №Z-100042», not the bare number.
+2. Day counters «1 В работе, 0 Назначено» after declining the new job: **not a defect, deliberately unchanged**. The app
+   (`apps/zangar_pro/lib/ui/dashboard_summary.dart`, lines 18-29) counts accepted, en route, arrived and in-progress jobs as
+   «В работе»; «Назначено» counts only jobs not yet accepted. After the decline one accepted job (17:00) remains. The
+   matrix owner should record this as PASS against that rule, after its own re-run.
+
+### Beauty notes
+- Superseded note: the client booking №BK-100214 **is** in Pro (the Business salon assigns it to Aigerim); see block C.
+
+### Per-variant completeness
+
+| Screen group | RU | RU Dark | KK | KK Dark | EN | EN Dark |
+|---|---|---|---|---|---|---|
+| Today / new / job details (2, 3, 4) | 25 | 25 | 25 | 25 | 25 | 25 |
+| Price, finish, money (5, 6) | 26 | 26 | 26 | 26 | 26 | 26 |
+| Schedule, income, orders tab (7, 8, 7b) | 16 | 16 | 16 | 16 | 16 | 16 |
+| Sign-in, profile, states (9, 10, 12) | 48 | 48 | 48 | 48 | 48 | 48 |
+| Beauty, DEV only (11) | 17 | 17 | 17 | 17 | 17 | 17 |
+| Stages, confirm overlays, 17:00 (16, 17, 25) | 60 | 60 | 60 | 60 | 60 | 60 |
+| **Total screens and states** | **192** | **192** | **192** | **192** | **192** | **192** |
+
+Size specimens (13-15, 18-24, 26-29) exist for RU, RU Dark, KK and EN only, unevenly (RU has 320-412, 150%, 200% and both
+tablet orientations). KK Dark and EN Dark size specimens were **not built**: not tested for those two variants.
+
+### Changed frames
+- New: the 30 «KK Dark» / «EN Dark» sections (384 frames, `1692:691700`..`1692:707929`); rescheduled appointment
+  `1486:544037`, `1486:544154`, `1486:544271`, `1486:544388`.
+- Data and wording: chat closed, price editor to withdraw dialog, finish review, money screens, report, history, income,
+  Beauty screens in every variant and size specimen (RU ids: `127:202960`, `127:203055`, `127:203071`, `127:203097`,
+  `127:203122`, `127:203136`, `127:203148`, `127:203160`, `127:203173`, `127:203292`-`127:203412`, `127:203521`,
+  `127:203630`, `127:204093`-`127:204283`, `127:204597`, `167:291789`, `167:291824`, `167:292000`, `167:292088`; the same
+  positions in the Dark, KK and EN sections).
+- Links only: Beauty notification rows; flow starting points (now 48, RU states tour moved to `127:202736`).
+
+### Not verified
+Presentation-mode click-through of anything changed this round (all of the above counts as NOT TESTED there), screenshots of
+the new dark screens beyond two samples, KK Dark / EN Dark size specimens, real devices, screen readers, native KK wording.
+Earlier click-run results do not carry over to changed frames.
+
+### Block C done: Pro Beauty aligned with the Business salon (P2 cross-app, all six variants)
+Aigerim's two bookings in Business are now the only two Pro shows today:
+- №BK-100214, Алия Н., женская стрижка, 13:30, 60 min, 7 000 ₸, awaiting confirmation (was «Жанна С.», manicure 18:00,
+  and the accepted 17:30 pedicure, 12 000 ₸). Rescheduled time is 14:30 (was 19:00, after closing).
+- №BK-100218, Сауле, маникюр, 10:00-11:30, 7 000 ₸ (was «Жанна С.», 15:00).
+- Lists, calendar day, week count (30 Dec: 2), notifications updated; booking numbers in appointment headers; «Запись
+  оформлена салоном» hidden on the client's own booking; the «next» row now opens the 13:30 appointment detail.
+- Residual difference: Business shows №BK-100218 already completed with a payment claim; Pro starts from «accepted» and
+  walks through start and finish. Past history (29 Dec pedicure, income) is unchanged.
+- Changed frames (108): section 11 and section 16 Beauty frames in all six variants, e.g. RU `127:204093`, `127:204137`,
+  `127:204180`, `127:204195`-`127:204245`, `127:204261`, `127:204322`, `1486:544037`, `167:292881`-`167:293403`; same
+  positions in Dark, KK, EN, KK Dark (`1692:693393`.., `1692:694496`..) and EN Dark (`1692:706335`.., `1692:707438`..).
+- Script: no visible «Жанна», 15:00, 17:30, 18:00, 19:00 or 12 000 ₸ left on today's Beauty frames. Two screenshots
+  checked (RU detail, KK Dark today). Presentation click-through: NOT TESTED.

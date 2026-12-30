@@ -1,5 +1,7 @@
 # Design V3.1: Control stream
 
+Agent identifier: `ZANGAR-FIGMA-CONTROL` (role: Control page of the Design V3.1 Figma file). Use it in every report and record; restore it on resume.
+
 Figma file `7kPoFF8gwuCOJSOe2rkZzU`, page "V3.1 — Control" (`127:245566`) only. No V3 pages, other V3.1 pages, shared components or variables were edited. No Flutter, backend or business-logic changes, no commits, no paid resources.
 
 "Sections" below are listed in the order RU light, RU dark, KK, EN.
@@ -128,7 +130,7 @@ No P0, P1 or P2 is known open. This is not a full proof: the latest changes have
 | Confirm results are a notice; the underlying screen is redrawn only for dispute reject, company and specialist decisions, and order cancel | Limit | Prototype has no shared data state |
 | After approve, reject or cancel, Today counters, sidebar badges and other queues keep old values. For order 1071 the Today row, problem queue, "Problem 4" tab and badge are old; going to another section and back to Orders shows the earlier state | P3 limit | Would need a copy of the whole navigation graph per action; verify live updates in Flutter |
 | Forms for API operations are not drawn (notice says so) | Limit | No agreed form design; the control is not silent |
-| Phone records show the list row's facts only; no actions or history | P3 limit | Phone is a lookup surface in this prototype; desktop carries the actions |
+| Phone records have no actions or history | P3 limit | Phone is a lookup surface in this prototype; desktop carries the actions |
 | 200 % reflow drawn for 17 main screens only; detail pages, dialogs and menus not tested at 200 % | P3, NOT TESTED | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
 | At 200 % some short words wrap in narrow cells; dispute photos become wide crops | P3 | Readable, nothing clipped or overlapping |
 | 1024 layouts exist for Orders and the RU light adaptive specimens; other screens at 1024 not drawn (frame 03 overflows if simply resized) | P3 limit | Verify responsive layout in Flutter |
@@ -140,10 +142,61 @@ No P0, P1 or P2 is known open. This is not a full proof: the latest changes have
 ## Not verified (not counted as passed)
 
 - Presentation-mode run of this sweep, including overlay positions.
-- Text contrast was measured by script on the RU light and RU dark main sections only (13 139 texts each, none below 4.5:1, or 3:1 from 24 px). KK, EN, overlays, new sections and non-text contrast were not measured.
+- Contrast of the new KK dark and EN dark frames is not measured; screenshots were only checked for KK dark main. Text contrast was measured by script on the RU light and RU dark main sections only (13 139 texts each, none below 4.5:1, or 3:1 from 24 px). KK, EN, overlays, new sections and non-text contrast were not measured.
 - Screen-reader semantics (not possible in Figma) and keyboard behaviour (specification drawing only); verify on the Flutter build and real devices.
 - A whole-page broken-link check timed out. The 20 menu, notice, result and cancelled sections were checked after this sweep: 2 136 links, none broken.
 - Most new frames were viewed on samples only.
+
+## Variant completeness (frame counts by script)
+
+Order: RU light / RU dark / KK light / KK dark / EN light / EN dark.
+
+| Screen or state group | Frames | Gap |
+|---|---|---|
+| Main screens and states | 197 / 197 / 197 / 199 / 197 / 199 | none; KK and EN dark also hold the roles and 1024 copies |
+| Detail panels | 202 in each | none |
+| Filter menus | 91 / 91 / 92 / 92 / 92 / 92 | KK and EN have one extra language-specific menu |
+| Orders states | 15 in each | none |
+| Confirmations and export | 10 in each | none |
+| Queue panels | 17 in each | none |
+| Filtered results | 122 in each | none |
+| Notices | 20 in each | none |
+| Result notices | 18 in each | none |
+| Dispute rejected | 3 in each | none |
+| Cancelled order | 11 in each | none |
+| 200 % reflow | 17 in each | none against the 17-screen set |
+| Roles and permissions | 1 in each | none |
+| Orders at 1024 | 1 in each | none |
+| Phone records | 34 / 34 / 23 / 23 / 24 / 24 | see below |
+| Adaptive widths 390-1920, 150 %, keyboard | 29 / 29 / 0 / 0 / 0 / 0 | **NOT BUILT for KK and EN** |
+
+Phone record differences:
+- 23 records are common to all variants.
+- RU and EN have one more: the support ticket row of order Z-100042 opens its own record. In KK the same row opens the full order record `127:271343`, so no scenario is missing.
+- RU has 10 more (payments Z-101049, 101061, 101040, 101031 and six queue summaries). They exist only for the RU adaptive specimens (now in light and dark).
+
+Open gap: adaptive specimens for KK and EN (29 frames each, plus their 10 records). Longer KK and EN strings at 390-1920 are therefore NOT TESTED, apart from the earlier resize checks.
+
+## Phone records: detail
+
+Server-data notes are replaced by labelled fields in all six variants. Values come from the matching desktop panel (client, visit, status, amount, company, payment fields, resolution, salon, service) or from the record's own list line. No value was invented and no action was added. Limits: support tickets, specialist applications and queue summaries have only the list-row fields, and some of their labels are the generic "Details". Ticket message history, specialist documents and application documents are not drawn.
+
+## Re-check of documented limitations
+
+- 200 % on detail pages, dialogs and menus: not a limitation but **NOT TESTED**.
+- KK and EN adaptive widths: **gap**, listed above.
+- Phone records with a "comes from the server" note: was a real gap, fixed.
+- Missing KK dark and EN dark: was a real gap, fixed.
+- Order number, address, client name, salon, booking numbers, order total: were real defects (X-1, X-2, X-5, X-10, X-14), fixed.
+- The other rows of the open list stay as prototype limits or P3 as graded.
+
+## Changed frames (this round)
+
+- Sample data: every frame that showed the old values, about 3 250 text nodes in all then-existing sections.
+- New dark sections: all sections named "… · тёмная" from `1486:558500` (x + 100000) and `1834:745906` (RU adaptive dark); ten dark records added to `924:434277`.
+- Records detailed: sections `924:432794`, `924:434277`, `924:435400`, `924:436474` and the KK and EN dark record sections.
+- Four RU dark links that opened light frames now open dark frames.
+- Checks: 19 small dark sections have 2 785 links, none broken and none leaving dark. No remap left an unmapped light target. A link check of the large dark sections timed out. No overlapping sections at the adaptive step (check after it not repeated).
 
 ## Component requests (for the Design System owner)
 
@@ -164,3 +217,5 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - A started. Not yet changed anything in Figma. RU light inventory done (`127:245568`): order numbers №1071, 1070-1031 (27 distinct, plus №0998, №0951, №1012), "ул. Абая, 42" (not 44 / пр. Абая, those are other places), "Алия К.", "Салон «Лаванда»" with B-0412/0411/0408/0399/0395/0390.
 - A done (all 55 sections, all variants): order numbers to `№Z-100042` / `№Z-10NNNN`, address "Абая, 24", "Алия Н.", "Студия Lumi", salon records `BK-100214..100219`, "Комиссия 0%", main order total 9 500 ₸ (estimate 8 000 + 1 500, materials 0), client booking = women's haircut, 30 Dec 13:30, 7 000 ₸. About 3 250 text nodes. Changed frames: every frame that showed these values; main ones 11, 50 family, 57, 58, 42, 43, 131m, their filtered, dialog, phone, 200 % and cancelled copies. Frame names still say "№1071".
 - Next: B (six variants), C (phone card sections), D (server-note cards), E (limitations).
+- B, C, D, E done (see the sections above). Remaining: KK and EN adaptive specimens; contrast and Presentation run of new dark frames.
+- B in progress: KK and EN sections cloned to Work Dark (mode `70:3`), new sections named "… · тёмная" from `1486:558500` (x = source x + 100000), 1 499 frames. Source-to-clone map and remap progress are in Figma shared plugin data `zangarctl` keys `dk`, `rm`, `rmcode` (run `return await new Function(figma.root.getSharedPluginData('zangarctl','rmcode'))();` until done = of).
