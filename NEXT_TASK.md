@@ -1086,3 +1086,7 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## Customer business models (2026-12-31, documentation)
+
+Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
