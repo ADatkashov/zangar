@@ -13,14 +13,12 @@
 | Secret scan, workflow policy | verified on PRs | 3 known policy findings remain listed in `workflow_policy.py` |
 | Smart CI graph and path filters | tests | `tests/test_ci_graph.py` |
 | Metrics and flaky report | not run | `ci-metrics.yml` has no run yet; only the baseline exists, so there is no "after" comparison |
-| Release manifest | not wired | no workflow calls `artifacts.py` |
+| Release manifest | wired for app APKs | created at build, verified before the emulator installs |
 | PR report | tool only | run by hand |
 | Branch protection | not active | owner imports the ruleset |
 | Ephemeral runners, GitLab | documents and code only | nothing provisioned |
 
 ## Next
 
-1. Fold `scripts/quality/flaky.py` (merged with #1037) and `scripts/ci/flaky.py` into one.
-2. Wire the release manifest into the app workflows.
-3. First `ci-metrics` run a week after the merge; compare with the baseline.
-4. Find why the Control emulator dies with Impeller and restore launching the distributed APK.
+1. First `ci-metrics` run a week after the merge; compare with the baseline.
+2. Find why the Control emulator dies with Impeller and restore launching the distributed APK.

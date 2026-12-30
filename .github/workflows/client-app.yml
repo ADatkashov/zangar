@@ -23,6 +23,7 @@ on:
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
+      - 'scripts/ci/artifacts.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   push:
@@ -47,6 +48,7 @@ on:
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
+      - 'scripts/ci/artifacts.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   workflow_dispatch:
@@ -153,12 +155,16 @@ jobs:
           cd build/app/outputs/flutter-apk
           sha256sum app-release.apk | tee app-release.apk.sha256
           ls -l app-release.apk
+          python3 "$GITHUB_WORKSPACE/scripts/ci/artifacts.py" create app-release.apk -o release-manifest.json \
+            --component client --environment dev --source "$GITHUB_WORKSPACE" \
+            --version "$(sed -n 's/^version: *//p' "$GITHUB_WORKSPACE/apps/zangar_client/pubspec.yaml")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zangar-client-dev-apk
           path: |
             apps/zangar_client/build/app/outputs/flutter-apk/app-release.apk
             apps/zangar_client/build/app/outputs/flutter-apk/app-release.apk.sha256
+            apps/zangar_client/build/app/outputs/flutter-apk/release-manifest.json
           retention-days: 30
           if-no-files-found: error
   emulator:
@@ -172,6 +178,8 @@ jobs:
         with:
           name: zangar-client-dev-apk
           path: apk
+      - name: The APK is the one built from this commit
+        run: python3 scripts/ci/artifacts.py verify apk/release-manifest.json --commit "$(git rev-parse HEAD)" --component client --environment dev
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
