@@ -194,9 +194,19 @@ class ShardRegistryTest {
         for (String write : List.of("UPDATE physical_shard SET state = 'DISABLED'",
                 "UPDATE domain_city_route SET state = 'DISABLED'", "DELETE FROM city",
                 "INSERT INTO registry_audit (table_name, operation, changed_by) VALUES ('x', 'x', 'x')",
-                "SELECT * FROM flyway_history_platform")) {
+                "SELECT * FROM flyway_history_platform", "SELECT * FROM global_entity_copy")) {
             assertThatThrownBy(() -> runtime.sql(write).query().listOfRows())
                     .hasStackTraceContaining("permission denied");
+        }
+    }
+
+    @Test
+    void theGrantCheckRefusesARuntimeRoleThatCanReadTheGlobalCopy() {
+        psql("GRANT SELECT ON global_entity_copy TO " + APP);
+        try {
+            assertThatThrownBy(() -> script("check-runtime-grants.sql")).hasMessageContaining("global entity copy");
+        } finally {
+            psql("REVOKE SELECT ON global_entity_copy FROM " + APP);
         }
     }
 
@@ -204,7 +214,7 @@ class ShardRegistryTest {
     void repeatedMigrationChangesNothing() {
         migrate();
         assertThat(owner().sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_history_platform"
-                + " WHERE version <> '0'").query(String.class).single()).isEqualTo("1,3,4");
+                + " WHERE version <> '0'").query(String.class).single()).isEqualTo("1,3,4,6");
     }
 
     @Test

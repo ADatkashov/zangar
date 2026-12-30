@@ -118,6 +118,30 @@ class GlobalSpecialist {
       );
 }
 
+/// One membership change of a company. Actor and target are account or invitation ids: the contract carries no
+/// names or phones.
+class MemberChange {
+  const MemberChange({
+    required this.id,
+    required this.actor,
+    required this.action,
+    required this.target,
+    required this.occurredAt,
+    this.role,
+  });
+  final int id;
+  final String actor;
+  final String action;
+  final String target;
+  final String? role;
+  final DateTime occurredAt;
+}
+
+/// Read-only membership history of a company (permission AUDIT_READ), newest first.
+abstract class MemberAuditApi {
+  Future<List<MemberChange>> memberAudit(String partnerId, {required int limit});
+}
+
 /// One weekly working day of a specialist (times HH:mm, Asia/Almaty).
 class ScheduleDay {
   const ScheduleDay({required this.weekday, required this.start, required this.end});
@@ -147,7 +171,20 @@ abstract class PartnersApi {
 }
 
 /// Control onboarding part of the Home Services contract (`/api/v1/control/partners`). Role and audience are enforced by the server.
-class HttpPartnersApi implements PartnersApi, PerformanceApi {
+class HttpPartnersApi implements PartnersApi, PerformanceApi, MemberAuditApi {
+  @override
+  Future<List<MemberChange>> memberAudit(String partnerId, {required int limit}) async => [
+    for (final j in await _list('/api/v1/control/partners/$partnerId/member-audit?limit=$limit'))
+      MemberChange(
+        id: (j['id'] as num).toInt(),
+        actor: j['actor'] as String,
+        action: j['action'] as String,
+        target: j['target'] as String,
+        role: j['role'] as String?,
+        occurredAt: HttpDisputesApi.wall(j['occurredAt'] as String),
+      ),
+  ];
+
   @override
   Future<PerformanceReport> performance({required String id, required bool specialist}) async {
     final uri = Uri.parse('$baseUrl/api/v1/control/performance').replace(

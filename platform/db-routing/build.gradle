@@ -32,3 +32,8 @@ tasks.register('cityMove', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.zangar.dbrouting.rebalance.CityMoveCli'
 }
+// Operator command of the platform copy: ./gradlew globalCopy --args='verify home'
+tasks.register('globalCopy', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.zangar.dbrouting.globalcopy.GlobalCopyCli'
+}

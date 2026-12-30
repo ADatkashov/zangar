@@ -6,6 +6,24 @@ The walkers had fallen behind the apps' labels. On main `6d61830` against DEV, `
 `--verify-business` (run 52794935714) pass. Still skipped as best-effort steps, cause not established: Pro reviews,
 Business today summary and call-through. A green run therefore does not cover those three screens.
 
+## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
+
+Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
+`global_entity_copy` table of platform_db (registry migration `V6`) and reconciles counts and checksums; personal data
+only with `--include-personal`. Nothing runs it, no service reads or writes the copy, no cutover, nothing on DEV or
+PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `docs/database/GLOBAL_COPY.md`.
+Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
+migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
+
+## CI/CD platform (2026-12-30, lead CI/CD session)
+
+Merged: #1039, #1055, #1071, #1083, #1086, #1087. `ci-metrics` runs; job logs are readable on runners again; DEV APKs
+carry a verified release manifest. Open items: compare metrics with the baseline after a week of runs; Dependabot PRs wait
+for the owner's `@dependabot rebase` (#1048 also needs its iOS builds, #1044 a review of the setup-python major);
+Maven Central 429 can still fail a `main` image build after six attempts, and recovery deliberately does not re-run push
+image builds (they publish): re-run the failed job by hand, or cache the dependency layer; the Control emulator is still
+smoke-tested with Impeller off (cause unknown, `docs/ci-cd/ANDROID_RELIABILITY.md`); branch protection is the owner's step.
+
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
 Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
@@ -1023,3 +1041,14 @@ in `docs/security/`. Fake APIs and local tests only. Next: event retention, veri
 the order of one-time-code send limits in the Keycloak extension. Local checks only; neither is deployed. Verify on DEV:
 photos and logos in Control Web, maps, CSV download, upload, `/ws`. Still open: account enumeration by response timing
 where self-registration is off (needs a design), photo metadata, city scoping of operators, verification, moderation.
+
+## Security & Trust, batch 6 (2026-12-30)
+
+#1078 is merged (83ce6e7c; not deployed). This batch adds the company membership history to the Control company card
+(AUDIT_READ) and "report review" to Business. Widget tests and local captures only; nothing run against DEV. Contract
+gaps: history carries raw ids and no paging; a partner cannot read its complaints back. Still open: photo metadata,
+city scoping of operators, verification center, moderation, appeals, restrictions with reason, privacy export.
+
+Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
+`zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
+server at upload confirmation, and a separately approved clean-up of already stored photos.

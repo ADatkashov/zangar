@@ -281,7 +281,7 @@ class HttpOrdersApi implements OrdersApi {
     OrderReview? review;
     try {
       final j = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/review')) as Map<String, dynamic>;
-      review = OrderReview(rating: (j['rating'] as num).toInt(), comment: (j['comment'] as String?) ?? '', createdAt: _wall(j['createdAt'] as String));
+      review = OrderReview(id: (j['id'] as String?) ?? '', rating: (j['rating'] as num).toInt(), comment: (j['comment'] as String?) ?? '', createdAt: _wall(j['createdAt'] as String));
     } on OrdersApiException catch (e) {
       if (!(e.status == 404 && e.code == 'review_not_found')) rethrow; // no review yet is a normal state
     }
