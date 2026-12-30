@@ -13,6 +13,15 @@ Next: merge; DEV deploy and verification (coordinate with the Beauty and databas
 links; Control screens for Beauty promo, campaigns, segments, integrations; Beauty audience feed; landing pages; alerts;
 design comparison for the new screens.
 
+## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
+
+On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
+runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
+found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
+for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
+now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
+Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
+
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,

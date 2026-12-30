@@ -1,0 +1,18 @@
+// Downloads the external libraries a service jar needs, before its sources are copied into the image, so Docker can keep
+// them in a layer that changes only with the build files. Used: gradle -I <this> resolveDependencies.
+allprojects {
+    tasks.register('resolveDependencies') {
+        notCompatibleWithConfigurationCache('resolves configurations at execution time')
+        doLast {
+            ['compileClasspath', 'annotationProcessor', 'runtimeClasspath', 'productionRuntimeClasspath'].each { name ->
+                def configuration = project.configurations.findByName(name)
+                if (configuration != null) {
+                    // External modules only: project and included-build outputs do not exist yet.
+                    configuration.incoming.artifactView {
+                        componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+                    }.files.files
+                }
+            }
+        }
+    }
+}
