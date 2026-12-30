@@ -7,6 +7,8 @@ Added and locally verified, nothing provisioned: Yandex Cloud KZ Terraform (`inf
 restore (`infrastructure/gitlab`), cost model and docs (`docs/infrastructure`), ADR-026 (proposed). Finding: personal
 data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt) cannot hold PROD data. Owner
 decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
+An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
+Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
 
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 

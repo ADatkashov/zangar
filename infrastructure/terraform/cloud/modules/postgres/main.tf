@@ -17,8 +17,8 @@ variable "host_count" { type = number }
 variable "backup_retain_days" { type = number }
 variable "deletion_protection" { type = bool }
 variable "databases" {
-  description = "database name => service slug. Each gets <slug>_migrator (owner) and <slug>_app (runtime)."
-  type        = map(string)
+  description = "database name => owner (migration) role and runtime roles."
+  type        = map(object({ owner = string, apps = list(string) }))
 }
 variable "app_conn_limit" {
   type    = number
@@ -26,12 +26,7 @@ variable "app_conn_limit" {
 }
 
 locals {
-  users = merge([
-    for db, slug in var.databases : {
-      "${slug}_migrator" = { database = db, conn_limit = 10 }
-      "${slug}_app"      = { database = db, conn_limit = var.app_conn_limit }
-    }
-  ]...)
+  apps = merge([for db, spec in var.databases : { for role in spec.apps : role => db }]...)
 }
 
 resource "yandex_mdb_postgresql_cluster" "this" {
@@ -68,30 +63,37 @@ resource "yandex_mdb_postgresql_cluster" "this" {
   }
 }
 
-resource "yandex_mdb_postgresql_user" "this" {
-  for_each          = local.users
+# Order matters: owners first (without permission: their database does not exist yet), then databases, then the
+# runtime roles with access to exactly one database (CONSTITUTION §2).
+resource "yandex_mdb_postgresql_user" "owner" {
+  for_each          = var.databases
   cluster_id        = yandex_mdb_postgresql_cluster.this.id
-  name              = each.key
-  conn_limit        = each.value.conn_limit
+  name              = each.value.owner
+  conn_limit        = 10
   generate_password = true
-  # A role reaches only its own database (CONSTITUTION §2).
-  permission {
-    database_name = each.value.database
-  }
 }
 
 resource "yandex_mdb_postgresql_database" "this" {
   for_each            = var.databases
   cluster_id          = yandex_mdb_postgresql_cluster.this.id
   name                = each.key
-  owner               = "${each.value}_migrator"
+  owner               = yandex_mdb_postgresql_user.owner[each.key].name
   deletion_protection = var.deletion_protection ? "true" : "false"
 
   extension {
     name = "btree_gist"
   }
+}
 
-  depends_on = [yandex_mdb_postgresql_user.this]
+resource "yandex_mdb_postgresql_user" "app" {
+  for_each          = local.apps
+  cluster_id        = yandex_mdb_postgresql_cluster.this.id
+  name              = each.key
+  conn_limit        = var.app_conn_limit
+  generate_password = true
+  permission {
+    database_name = yandex_mdb_postgresql_database.this[each.value].name
+  }
 }
 
 output "cluster_id" { value = yandex_mdb_postgresql_cluster.this.id }

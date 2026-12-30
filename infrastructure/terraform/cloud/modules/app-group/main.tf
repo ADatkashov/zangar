@@ -36,14 +36,26 @@ locals {
   deploy_dir = "${path.module}/../../../../deploy"
   cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_public_key = var.ssh_public_key
-    files = { for f in ["compose.yaml", "services.conf", "deploy.sh", "fetch-secrets.sh", "registry-login.sh"] :
+    files = { for f in ["compose.yaml", "services.conf", "compose.identity.yaml", "deploy.sh", "boot.sh", "fetch-secrets.sh", "registry-login.sh"] :
     f => base64encode(file("${local.deploy_dir}/${f}")) }
     services = var.services
     secrets  = var.secret_ids
   })
 }
 
+variable "image_id" {
+  description = "Pinned OS image. Empty = latest Ubuntu 24.04, which replaces hosts whenever a new image appears."
+  type        = string
+  default     = ""
+}
+variable "wait_for_services" {
+  description = "After the first release: a rolling update waits until new hosts pass the load balancer health checks."
+  type        = bool
+  default     = false
+}
+
 data "yandex_compute_image" "ubuntu" {
+  count  = var.image_id == "" ? 1 : 0
   family = "ubuntu-2404-lts"
 }
 
@@ -60,12 +72,6 @@ resource "yandex_resourcemanager_folder_iam_member" "manager" {
   folder_id = var.folder_id
   role      = each.value
   member    = "serviceAccount:${yandex_iam_service_account.manager.id}"
-}
-
-resource "yandex_resourcemanager_folder_iam_member" "pull" {
-  folder_id = var.folder_id
-  role      = "container-registry.images.puller"
-  member    = "serviceAccount:${yandex_iam_service_account.runtime.id}"
 }
 
 resource "yandex_lockbox_secret_iam_member" "read" {
@@ -89,7 +95,7 @@ resource "yandex_compute_instance_group" "this" {
     }
     boot_disk {
       initialize_params {
-        image_id = data.yandex_compute_image.ubuntu.id
+        image_id = var.image_id != "" ? var.image_id : data.yandex_compute_image.ubuntu[0].id
         type     = "network-ssd"
         size     = var.disk_gb
       }
@@ -138,8 +144,9 @@ resource "yandex_compute_instance_group" "this" {
 
   # Host replacement one at a time, new one first.
   deploy_policy {
-    max_expansion   = 1
-    max_unavailable = 0
+    startup_duration = 300
+    max_expansion    = 1
+    max_unavailable  = 0
   }
 
   health_check {
@@ -152,8 +159,8 @@ resource "yandex_compute_instance_group" "this" {
 
   application_load_balancer {
     target_group_name = var.name
-    # A host is created before any release reaches it; service health is judged by the load balancer.
-    ignore_health_checks = true
+    # False during the first bootstrap, when nothing is released yet and no host can be healthy.
+    ignore_health_checks = !var.wait_for_services
   }
 
   depends_on = [yandex_resourcemanager_folder_iam_member.manager]

@@ -17,6 +17,14 @@ variable "admin_cidrs" {
   type    = list(string)
   default = []
 }
+variable "image_id" {
+  type    = string
+  default = ""
+}
+variable "wait_for_services" {
+  type    = bool
+  default = false
+}
 variable "owner_approved_spend" {
   type    = bool
   default = false
@@ -32,7 +40,11 @@ module "stack" {
   domain               = var.domain
   certificate_id       = var.certificate_id
   admin_cidrs          = var.admin_cidrs
+  image_id             = var.image_id
+  wait_for_services    = var.wait_for_services
   size                 = { app_cores = 2, app_memory_gb = 8, app_min = 1, app_max = 1, id_cores = 2, id_memory_gb = 4, id_count = 1, db_preset = "s3-c2-m8", db_disk_gb = 20, db_disk_max_gb = 50, db_hosts = 1, backup_days = 7 }
 }
 
 output "public_address" { value = module.stack.public_address }
+output "bastion_address" { value = module.stack.bastion_address }
+output "runtime_service_account_ids" { value = module.stack.runtime_service_account_ids }

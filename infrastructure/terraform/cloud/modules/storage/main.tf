@@ -72,4 +72,5 @@ resource "yandex_storage_bucket" "this" {
   }
 }
 
+output "kms_key_id" { value = yandex_kms_symmetric_key.this.id }
 output "bucket_names" { value = { for k, b in yandex_storage_bucket.this : k => b.bucket } }

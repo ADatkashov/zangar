@@ -31,9 +31,4 @@ write_files:
       WantedBy=docker.service
 runcmd:
   - systemctl enable --now docker zangar-metadata-guard
-  - /opt/zangar/registry-login.sh
-%{ for service in services ~}
-%{ if contains(keys(secrets), service) ~}
-  - /opt/zangar/fetch-secrets.sh ${service} ${secrets[service]} || echo "secrets of ${service} are not set yet"
-%{ endif ~}
-%{ endfor ~}
+  - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor }

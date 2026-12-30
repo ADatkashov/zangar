@@ -13,7 +13,10 @@ variables {
   host_count          = 2
   backup_retain_days  = 14
   deletion_protection = true
-  databases           = { a = "a", b = "b" }
+  databases = {
+    a = { owner = "a_migrator", apps = ["a_app"] }
+    p = { owner = "p_migrator", apps = ["f_app", "c_app"] }
+  }
 }
 
 run "private_protected_and_isolated" {
@@ -28,7 +31,11 @@ run "private_protected_and_isolated" {
     error_message = "deletion protection is off"
   }
   assert {
-    condition     = alltrue([for u in yandex_mdb_postgresql_user.this : u.generate_password && u.password == null && length(u.permission) == 1])
-    error_message = "every role has a generated password (never in state) and reaches exactly one database"
+    condition     = alltrue([for u in yandex_mdb_postgresql_user.owner : u.generate_password && u.password == null])
+    error_message = "owner passwords are generated, never in state"
+  }
+  assert {
+    condition     = length(yandex_mdb_postgresql_user.app) == 3 && alltrue([for u in yandex_mdb_postgresql_user.app : u.generate_password && u.password == null && length(u.permission) == 1])
+    error_message = "every runtime role has a generated password and reaches exactly one database"
   }
 }

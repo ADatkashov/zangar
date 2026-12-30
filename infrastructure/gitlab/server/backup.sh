@@ -5,7 +5,11 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 : "${AGE_RECIPIENT:?public key that the backup is encrypted to}"
-out=${OUT_DIR:-/srv/gitlab-backups}
+out=${OUT_DIR:-/srv/gitlab/encrypted-backups} # data disk, not the boot disk
+keep=${KEEP_LOCAL:-3}
+# S3-compatible storage outside AWS may reject the newer default checksums.
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+PATH=$PATH:/snap/bin # cron does not have it; the AWS CLI is a snap
 compose=(docker compose -f "$here/compose.yaml")
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 umask 077
@@ -23,4 +27,9 @@ if [[ -n ${BACKUP_S3_URI:-} ]]; then
     aws --endpoint-url "${BACKUP_S3_ENDPOINT:?}" s3 cp --only-show-errors "$file" "$BACKUP_S3_URI/"
   done
 fi
+# Keep the newest sets locally. Reached only when the upload (if configured) succeeded.
+ls -1 "$out"/*.sha256 | sort -r | tail -n +$((keep + 1)) | while read -r old; do
+  old=${old%.sha256}
+  rm -f "$old.sha256" "$old-data.tar.age" "$old-config.tar.age"
+done
 echo "backup: $out/$stamp"

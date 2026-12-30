@@ -1,0 +1,9 @@
+# Keycloak nodes form a cluster over jdbc-ping: each must advertise the host's address, not the container's.
+# 7800 = cluster transport, 57800 = failure detection (bind port + 50000).
+services:
+  app:
+    ports:
+      - "7800:7800"
+      - "57800:57800"
+    environment:
+      KC_CACHE_EMBEDDED_NETWORK_EXTERNAL_ADDRESS: ${ZANGAR_HOST_IP:?set by deploy.sh}

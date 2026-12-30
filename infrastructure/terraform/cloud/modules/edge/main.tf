@@ -1,6 +1,6 @@
 # Application Load Balancer: TLS, host and path routing, per-service health checks, per-client rate limits.
-# It is the API gateway: services keep validating JWTs themselves. feature-flags and platform-core are
-# internal and have no public route. Keycloak's admin console and master realm are not routed.
+# It is the API gateway: services keep validating JWTs themselves. platform-core is internal and has no public
+# route; feature-flags is public because Control reads it. Keycloak's admin console and master realm are not routed.
 
 variable "name" { type = string }
 variable "zone" { type = string }

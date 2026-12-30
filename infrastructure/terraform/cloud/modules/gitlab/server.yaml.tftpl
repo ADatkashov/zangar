@@ -22,6 +22,7 @@ bootcmd:
 mounts:
   - [/dev/disk/by-id/virtio-gitlab-data, /srv/gitlab, ext4, "defaults,nofail", "0", "2"]
 runcmd:
+  - snap install aws-cli --classic # backup upload
   - systemctl disable --now ssh.socket
   - systemctl enable --now ssh docker
   - systemctl restart ssh

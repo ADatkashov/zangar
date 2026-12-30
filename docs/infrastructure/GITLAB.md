@@ -20,7 +20,9 @@
 
 Free достаточно для старта. Только в Premium (29 USD за пользователя в месяц): merge trains, protected environments,
 подтверждение деплоя, pull mirroring. На Free защита apply: защищённая ветка, защищённые переменные, ручной job,
-переключатель `TF_APPLY_ENABLED`; зеркало из GitHub — push из GitHub.
+переключатель `TF_APPLY_ENABLED`. Зеркало из GitHub: push с hosted runners GitHub не пройдёт через `allowed_cidrs`
+(их адреса меняются), поэтому на стороне GitLab нужен pipeline по расписанию, который сам забирает ветки с GitHub
+(`git fetch` + push в свой проект). Это исходящее соединение; job ещё не написан.
 
 ## Установка (после одобрения бюджета)
 
@@ -31,8 +33,13 @@ Free достаточно для старта. Только в Premium (29 USD �
    включить 2FA.
 4. Runner: создать в UI, токен положить в файл, `runner/configure.sh https://<hostname> token /etc/gitlab-runner 10.90.0.10`,
    `docker compose up -d` на runner-сервере.
-5. Cron: `AGE_RECIPIENT=… BACKUP_S3_URI=… BACKUP_S3_ENDPOINT=https://storage.yandexcloud.kz ./backup.sh` ежедневно
-   (нужны AWS CLI и статический ключ сервисного аккаунта с правом записи в бакет копий).
+5. Копии: AWS CLI ставит cloud-init; для сервисного аккаунта `zangar-gitlab-backup` (только загрузка в бакет и
+   шифрование) вручную выпустить статический ключ и положить на сервер. Cron ежедневно:
+   `AGE_RECIPIENT=… BACKUP_S3_URI=… BACKUP_S3_ENDPOINT=https://storage.yandexcloud.kz ./backup.sh`. Копии лежат на
+   диске данных (`/srv/gitlab/encrypted-backups`), после успешной загрузки остаются три последние. Крупный файл
+   грузится частями; хватит ли для этого роли `kms.keys.encrypter`, проверить при первой загрузке.
+6. Реестр: статический или авторизованный ключ `zangar-image-pusher` — в protected-переменную CI; окружениям доступ на
+   чтение даёт `puller_service_account_ids`.
 
 ## Обновление
 

@@ -41,9 +41,13 @@ flock -n 9 || die "another release of $service is running"
 env_file=$env_dir/$service.env
 [[ -r $env_file ]] || die "missing $env_file (see fetch-secrets.sh)"
 
+files=(-f "$here/compose.yaml")
+[[ -f $here/compose.$service.yaml ]] && files+=(-f "$here/compose.$service.yaml")
+host_ip=${ZANGAR_HOST_IP:-$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')}
+
 start() { # image
   IMAGE=$1 ENV_FILE=$env_file HOST_PORT=$host_port CONTAINER_PORT=$container_port MEM_LIMIT=$memory \
-    docker compose -p "zangar-$service" -f "$here/compose.yaml" up -d --remove-orphans
+    ZANGAR_HOST_IP=$host_ip docker compose -p "zangar-$service" "${files[@]}" up -d --remove-orphans
 }
 
 healthy() {
@@ -62,6 +66,11 @@ if [[ $command_name == release ]]; then
 else
   target=$(read_state "$previous_file")
   [[ -n $target ]] || die "no previous release of $service to roll back to"
+fi
+
+# The registry token from the VM's service account lives a few hours, so log in for every release.
+if [[ $target == cr.yandexcloud.kz/* ]]; then
+  "$here/registry-login.sh" >/dev/null || die "cannot log in to the registry; $service left unchanged"
 fi
 
 # Pull before touching the running container: a missing image changes nothing.

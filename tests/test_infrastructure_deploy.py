@@ -35,7 +35,7 @@ class DeployTest(unittest.TestCase):
         (self.root / "beauty.env").write_text("A=1\n")
         self.env = {"PATH": f"{self.root}{os.pathsep}{os.environ['PATH']}", "STUB": str(self.root),
                     "ZANGAR_STATE_DIR": str(self.root / "state"), "ZANGAR_ENV_DIR": str(self.root),
-                    "ZANGAR_HEALTH_TIMEOUT": "1", "ZANGAR_HEALTH_INTERVAL": "1"}
+                    "ZANGAR_HEALTH_TIMEOUT": "1", "ZANGAR_HEALTH_INTERVAL": "1", "ZANGAR_HOST_IP": "10.1.2.3"}
 
     def deploy(self, *args):
         return subprocess.run(["bash", str(DEPLOY / "deploy.sh"), *args], env=self.env, capture_output=True, text=True)
@@ -75,6 +75,40 @@ class DeployTest(unittest.TestCase):
         self.assertNotEqual(0, self.deploy("release", "beauty", missing).returncode)
         self.assertEqual(GOOD, self.running())
 
+    def test_identity_gets_its_cluster_override(self):
+        (self.root / "identity.env").write_text("A='1'\n")
+        self.assertEqual(0, self.deploy("release", "identity", GOOD).returncode)
+        self.assertIn("compose.identity.yaml", (self.root / "docker.log").read_text())
+
+    def test_private_registry_login_happens_before_each_release(self):
+        stub = self.root / "scripts"
+        stub.mkdir()
+        for name in ("deploy.sh", "compose.yaml", "services.conf"):
+            (stub / name).write_bytes((DEPLOY / name).read_bytes())
+            (stub / name).chmod(0o755)
+        (stub / "registry-login.sh").write_text("#!/usr/bin/env bash\nexit 1\n")
+        (stub / "registry-login.sh").chmod(0o755)
+        (self.root / "beauty.env").write_text("A='1'\n")
+        image = "cr.yandexcloud.kz/reg/beauty@sha256:" + "a" * 64
+        result = subprocess.run(["bash", str(stub / "deploy.sh"), "release", "beauty", image], env=self.env,
+                                capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot log in", result.stderr)
+
+    def test_boot_releases_the_recorded_image(self):
+        stub = self.root / "scripts"
+        stub.mkdir()
+        for name in ("boot.sh", "deploy.sh", "compose.yaml", "services.conf"):
+            (stub / name).write_bytes((DEPLOY / name).read_bytes())
+            (stub / name).chmod(0o755)
+        (stub / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\n[[ $2 == ok ]]\n")
+        (stub / "fetch-secrets.sh").chmod(0o755)
+        (self.root / "beauty.env").write_text(f"ZANGAR_IMAGE='{GOOD}'\n")
+        result = subprocess.run(["bash", str(stub / "boot.sh"), "beauty=ok", "home-services=unset"], env=self.env,
+                                capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(GOOD, self.running())
+
     def test_releasing_one_service_uses_only_its_compose_project(self):
         self.deploy("release", "beauty", GOOD)
         compose = [line for line in (self.root / "docker.log").read_text().splitlines() if line.startswith("compose")]
@@ -102,7 +136,7 @@ class FetchSecretsTest(unittest.TestCase):
     def test_writes_a_private_env_file_without_printing_values(self):
         result, written, mode = self.fetch([{"key": "DB_PASSWORD", "textValue": "s3cret value"}])
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual("DB_PASSWORD=s3cret value\n", written)
+        self.assertEqual("DB_PASSWORD='s3cret value'\n", written)
         self.assertEqual(0o600, mode)
         self.assertNotIn("s3cret", result.stdout + result.stderr)
 

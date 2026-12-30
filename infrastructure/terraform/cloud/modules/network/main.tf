@@ -113,6 +113,12 @@ resource "yandex_vpc_security_group" "app" {
   name       = "${var.name}-app"
   network_id = yandex_vpc_network.this.id
 
+  ingress {
+    description       = "Keycloak cluster failure detection"
+    protocol          = "TCP"
+    port              = 57800
+    predefined_target = "self_security_group"
+  }
   dynamic "ingress" {
     for_each = toset([for p in var.service_ports : tostring(p)])
     content {
@@ -137,6 +143,12 @@ resource "yandex_vpc_security_group" "app" {
     description       = "Keycloak cluster transport between identity hosts"
     protocol          = "TCP"
     port              = 7800
+    predefined_target = "self_security_group"
+  }
+  egress {
+    description       = "Keycloak cluster failure detection"
+    protocol          = "TCP"
+    port              = 57800
     predefined_target = "self_security_group"
   }
   egress {

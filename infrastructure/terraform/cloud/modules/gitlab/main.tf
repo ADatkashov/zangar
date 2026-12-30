@@ -73,6 +73,12 @@ locals {
   server_ip = "10.90.0.10"
 }
 
+variable "puller_service_account_ids" {
+  description = "runtime_service_account_ids of the environments that pull images (may live in other folders)."
+  type        = list(string)
+  default     = []
+}
+
 resource "terraform_data" "spend_guard" {
   lifecycle {
     precondition {
@@ -307,10 +313,49 @@ resource "yandex_compute_instance" "runner" {
       ssh_public_key = var.ssh_public_key, hostname = var.hostname, server_ip = local.server_ip
     })
   }
+
+  lifecycle {
+    ignore_changes = [boot_disk[0].initialize_params[0].image_id]
+  }
 }
 
 resource "yandex_container_registry" "this" {
   name = "zangar"
+}
+
+# The only writer of images. Its key is created out of band and stored as a protected CI variable.
+resource "yandex_iam_service_account" "pusher" {
+  name = "zangar-image-pusher"
+}
+
+resource "yandex_container_registry_iam_binding" "pusher" {
+  registry_id = yandex_container_registry.this.id
+  role        = "container-registry.images.pusher"
+  members     = ["serviceAccount:${yandex_iam_service_account.pusher.id}"]
+}
+
+resource "yandex_container_registry_iam_binding" "puller" {
+  count       = length(var.puller_service_account_ids) > 0 ? 1 : 0
+  registry_id = yandex_container_registry.this.id
+  role        = "container-registry.images.puller"
+  members     = [for id in var.puller_service_account_ids : "serviceAccount:${id}"]
+}
+
+# Upload-only identity of backup.sh: it cannot read or delete backups. Its static key is created out of band.
+resource "yandex_iam_service_account" "backup" {
+  name = "zangar-gitlab-backup"
+}
+
+resource "yandex_storage_bucket_iam_binding" "backup" {
+  bucket  = module.backup.bucket_names["gitlab-backups"]
+  role    = "storage.uploader"
+  members = ["serviceAccount:${yandex_iam_service_account.backup.id}"]
+}
+
+resource "yandex_kms_symmetric_key_iam_binding" "backup" {
+  symmetric_key_id = module.backup.kms_key_id
+  role             = "kms.keys.encrypter"
+  members          = ["serviceAccount:${yandex_iam_service_account.backup.id}"]
 }
 
 module "backup" {

@@ -44,6 +44,8 @@ def environment_cost(app, identity, database, *, alb_units=2, object_gb=20, regi
         "Серверы приложений": app[0] * vm(app[1], app[2], 30),
         "Серверы Keycloak": identity[0] * vm(identity[1], identity[2], 30),
         "PostgreSQL (managed)": hosts * (vcpu * DB_VCPU + ram * DB_RAM + disk * DB_DISK) * HOURS,
+        # 2 vCPU / 2 GB at a 20% share; priced as a full share, so this is an upper bound.
+        "Bastion (не более)": vm(2, 2, 20) + PUBLIC_IP * HOURS,
         "Балансировщик, IP, NAT": (alb_units * ALB_UNIT + PUBLIC_IP + NAT) * HOURS,
         "Объектное хранилище и реестр": object_gb * OBJECT_MONTH + registry_gb * REGISTRY * HOURS,
         "Исходящий трафик": max(0, egress_gb - FREE_EGRESS_GB) * EGRESS,

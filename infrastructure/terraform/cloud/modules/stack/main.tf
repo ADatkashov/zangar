@@ -32,6 +32,16 @@ variable "certificate_id" {
   type    = string
   default = ""
 }
+variable "image_id" {
+  description = "Pinned OS image of the app hosts (required for prod)."
+  type        = string
+  default     = ""
+}
+variable "wait_for_services" {
+  description = "Set true after the first release of this environment."
+  type        = bool
+  default     = false
+}
 variable "size" {
   description = "Capacity of this environment."
   type = object({
@@ -58,12 +68,13 @@ locals {
     split(" ", replace(line, "/\\s+/", " "))[0] => tonumber(split(" ", replace(line, "/\\s+/", " "))[1])
   if line != "" && !startswith(line, "#") }
 
-  # database => service slug. Mirrors architecture/service-registry.yaml for implemented services.
+  # Same databases and role names as scripts/ci/migrations.py. platform_db has one migrator and a runtime role per
+  # service (ADR-025).
   databases = {
-    zangar_home_services = "home_services"
-    zangar_beauty        = "beauty"
-    platform_db          = "platform" # feature-flags and platform-core (ADR-024, ADR-025)
-    keycloak             = "keycloak"
+    zangar_home_services = { owner = "home_services_migrator", apps = ["home_services_app"] }
+    zangar_beauty        = { owner = "beauty_migrator", apps = ["beauty_app"] }
+    platform_db          = { owner = "platform_migrator", apps = ["flags_app", "platform_core_app"] }
+    keycloak             = { owner = "keycloak_migrator", apps = ["keycloak_app"] }
   }
 
   app_services      = ["home-services", "beauty", "feature-flags", "platform-core"]
@@ -79,6 +90,10 @@ resource "terraform_data" "spend_guard" {
     precondition {
       condition     = var.environment == "dev" || var.certificate_id != ""
       error_message = "stage and prod serve HTTPS only: certificate_id is required."
+    }
+    precondition {
+      condition     = !local.prod || var.image_id != ""
+      error_message = "prod pins its OS image (image_id), so a new upstream image cannot replace hosts by surprise."
     }
     precondition {
       condition     = !local.prod || (var.size.app_min >= 2 && var.size.id_count >= 2 && var.size.db_hosts >= 2 && var.size.backup_days >= 14)
@@ -118,6 +133,8 @@ module "apps" {
   min_size          = var.size.app_min
   max_size          = var.size.app_max
   ssh_public_key    = var.ssh_public_key
+  image_id          = var.image_id
+  wait_for_services = var.wait_for_services
 }
 
 # Identity keeps its own hosts: its failure and release are independent of the business services (ADR-007).
@@ -136,6 +153,8 @@ module "identity" {
   min_size          = var.size.id_count
   max_size          = var.size.id_count
   ssh_public_key    = var.ssh_public_key
+  image_id          = var.image_id
+  wait_for_services = var.wait_for_services
 }
 
 module "database" {
@@ -180,6 +199,12 @@ module "edge" {
       prefixes        = ["/realms/", "/resources/"]
       hidden_prefixes = ["/realms/master"]
     }
+    feature-flags = {
+      host            = "flags", port = local.ports["feature-flags"], health_path = "/actuator/health/readiness"
+      target_group_id = module.apps.target_group_id
+      prefixes        = ["/"]
+      hidden_prefixes = ["/actuator"]
+    }
     home-services = {
       host            = "home", port = local.ports["home-services"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
@@ -195,6 +220,49 @@ module "edge" {
   }
 }
 
+data "yandex_compute_image" "bastion" {
+  count  = length(var.admin_cidrs) > 0 ? 1 : 0
+  family = "ubuntu-2404-lts"
+}
+
+# The only way in for operators; created only when admin networks are listed.
+resource "yandex_compute_instance" "bastion" {
+  count       = length(var.admin_cidrs) > 0 ? 1 : 0
+  name        = "${local.name}-bastion"
+  zone        = var.zone
+  platform_id = "standard-v3"
+
+  resources {
+    cores         = 2
+    memory        = 2
+    core_fraction = 20
+  }
+  boot_disk {
+    initialize_params {
+      image_id = data.yandex_compute_image.bastion[0].id
+      type     = "network-ssd"
+      size     = 20
+    }
+  }
+  network_interface {
+    subnet_id          = module.network.subnet_ids.public
+    security_group_ids = [module.network.security_group_ids.bastion]
+    nat                = true
+  }
+  metadata = {
+    ssh-keys = "ubuntu:${var.ssh_public_key}"
+  }
+
+  lifecycle {
+    ignore_changes = [boot_disk[0].initialize_params[0].image_id]
+  }
+}
+
+output "bastion_address" { value = one(yandex_compute_instance.bastion[*].network_interface[0].nat_ip_address) }
+output "runtime_service_account_ids" {
+  description = "Give these to kz-platform (puller_service_account_ids) so the hosts can pull images."
+  value       = [module.apps.runtime_service_account_id, module.identity.runtime_service_account_id]
+}
 output "public_address" { value = module.edge.public_address }
 output "database_cluster_id" { value = module.database.cluster_id }
 output "bucket_names" { value = module.storage.bucket_names }

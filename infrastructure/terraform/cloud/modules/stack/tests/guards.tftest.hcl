@@ -9,6 +9,7 @@ variables {
   ssh_public_key       = "ssh-ed25519 AAAA test"
   domain               = "example.test"
   certificate_id       = "cert"
+  image_id             = "fd8test"
   size = {
     app_cores = 4, app_memory_gb = 8, app_min = 2, app_max = 6, id_cores = 2, id_memory_gb = 4, id_count = 2,
     db_preset = "s3-c2-m8", db_disk_gb = 100, db_disk_max_gb = 500, db_hosts = 2, backup_days = 35
@@ -53,4 +54,12 @@ run "data_stays_in_kazakhstan" {
     zone = "ru-central1-a"
   }
   expect_failures = [var.zone]
+}
+
+run "prod_pins_the_os_image" {
+  command = plan
+  variables {
+    image_id = ""
+  }
+  expect_failures = [terraform_data.spend_guard]
 }
