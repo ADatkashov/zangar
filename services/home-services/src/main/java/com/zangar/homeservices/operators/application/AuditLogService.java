@@ -1,8 +1,10 @@
 package com.zangar.homeservices.operators.application;
 
 import com.zangar.homeservices.operators.application.AdminDtos.AuditPage;
+import com.zangar.homeservices.operators.application.AdminDtos.ConfigurationPage;
 import com.zangar.homeservices.operators.infrastructure.AuditLogRepository;
 import com.zangar.homeservices.web.ApiException;
+import com.zangar.homeservices.web.ConfigurationLogRepository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -15,8 +17,19 @@ import org.springframework.stereotype.Service;
 public class AuditLogService {
     private final AuditLogRepository log;
 
-    AuditLogService(AuditLogRepository log) {
+    private final ConfigurationLogRepository changes;
+
+    AuditLogService(AuditLogRepository log, ConfigurationLogRepository changes) {
         this.log = log;
+        this.changes = changes;
+    }
+
+    /** Changes to settings, catalogue and moderation decisions. Their actions are free-form codes, so only length is checked. */
+    public ConfigurationPage changes(String actor, String action, String resourceId, String from, String to, int limit, int offset) {
+        if (limit < 1 || limit > 100 || offset < 0 || size(actor) || size(action) || size(resourceId)) throw invalid();
+        var filter = new ConfigurationLogRepository.Filter(actor, action, resourceId, instant(from), instant(to));
+        long total = changes.count(filter);
+        return new ConfigurationPage(total, changes.page(filter, limit, offset));
     }
 
     public AuditPage page(String actor, String action, String targetType, String targetId, String from, String to, int limit, int offset) {

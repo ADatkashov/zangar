@@ -57,7 +57,28 @@ typedef AuditEntry = ({
 
 typedef AuditPage = ({int total, List<AuditEntry> items});
 
+/// One change of a setting, catalogue item or moderation decision.
+typedef ConfigurationEntry = ({int id, String actorSubject, String action, String resourceId, DateTime createdAt});
+
+typedef ConfigurationPage = ({int total, List<ConfigurationEntry> items});
+
+ConfigurationPage parseConfigurationPage(Map<String, dynamic> json) => (
+  total: (json['total'] as num).toInt(),
+  items: [
+    for (final e in (json['items'] as List).cast<Map<String, dynamic>>())
+      (
+        id: (e['id'] as num).toInt(),
+        actorSubject: e['actorSubject'] as String,
+        action: e['action'] as String,
+        resourceId: e['resourceId'] as String,
+        createdAt: DateTime.parse(e['createdAt'] as String),
+      ),
+  ],
+);
+
 abstract interface class AdminApi {
+  Future<ConfigurationPage> configurationLog({String? actor, String? resourceId, int limit = 50, int offset = 0});
+
   /// The caller's own role; `role` is null when no operator assignment exists.
   Future<OperatorMe> me();
 
@@ -267,6 +288,17 @@ class HttpAdminApi implements AdminApi {
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
     }),
   );
+
+  @override
+  Future<ConfigurationPage> configurationLog({String? actor, String? resourceId, int limit = 50, int offset = 0}) async =>
+      parseConfigurationPage(
+        await _get('/configuration-log', {
+          if (actor != null && actor.isNotEmpty) 'actor': actor,
+          if (resourceId != null && resourceId.isNotEmpty) 'resourceId': resourceId,
+          'limit': '$limit',
+          'offset': '$offset',
+        }),
+      );
 
   @override
   Future<AuditPage> auditLog({

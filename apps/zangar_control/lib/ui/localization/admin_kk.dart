@@ -70,6 +70,8 @@ const adminKk = <String, String>{
   'adColAction': 'Әрекет',
   'adColTarget': 'Нысан',
   'adColReason': 'Себебі',
+  'adAuditAccess': 'Қолжетімділік',
+  'adAuditChanges': 'Басқа әрекеттер',
   'adAuditEmpty': 'Жазбалар жоқ',
   'act.operator.invited': 'Әкімші қосылды',
   'act.operator.role_changed': 'Рөл өзгертілді',

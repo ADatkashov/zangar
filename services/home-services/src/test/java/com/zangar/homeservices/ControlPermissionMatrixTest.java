@@ -355,6 +355,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     """},
             {"AUDIT_READ", """
                     GET /audit-log
+                    GET /configuration-log
                     GET /monitoring
                     GET /partners/{id}/member-audit
                     """},

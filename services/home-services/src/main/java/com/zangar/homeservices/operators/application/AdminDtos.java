@@ -2,6 +2,7 @@ package com.zangar.homeservices.operators.application;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.zangar.homeservices.web.ConfigurationLogRepository;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
 
@@ -26,4 +27,6 @@ public final class AdminDtos {
                                  String targetId, JsonNode before, JsonNode after, String reason, String createdAt) {}
 
     public record AuditPage(long total, List<AuditEntryView> items) {}
+
+    public record ConfigurationPage(long total, List<ConfigurationLogRepository.Entry> items) {}
 }
