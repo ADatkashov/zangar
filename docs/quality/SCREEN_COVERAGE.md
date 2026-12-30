@@ -20,11 +20,25 @@ Share of the lines in each screen's files that the app's test run executed (lcov
 
 | App | Measured screens | Never executed | Under 50% | 50% and more |
 |---|---|---|---|---|
+| client | 50 | 1 | 0 | 49 |
 | business | 81 | 1 | 0 | 80 |
+| pro | 81 | 0 | 0 | 81 |
+| control | 109 | 10 | 0 | 99 |
 
-### Screens never executed (1)
+### Screens never executed (12)
 
 - `BZ-HS-066` Pro account linking status: `apps/zangar_business/lib/ui/pro_link_screen.dart`
+- `CL-HS-049` Offline state: `apps/zangar_client/lib/ui/async_view.dart`
+- `CT-HS-016` Бизнес: заявки на подключение: `apps/zangar_control/lib/applications/applications_screen.dart`
+- `CT-HS-017` Бизнес: заявка — документы и решение: `apps/zangar_control/lib/applications/applications_screen.dart`
+- `CT-HS-019` Бизнес: услуги компании: `apps/zangar_control/lib/ui/directory_screen.dart`
+- `CT-HS-109` Настройки: системные: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-111` Настройки: платежи: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-112` Настройки: уведомления: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-114` Настройки: справочники: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-115` Настройки: интеграции: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-116` Настройки: состояние сервисов: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
+- `CT-HS-117` Настройки: техническое обслуживание: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
 
 ## Screens with code and no linked test (75)
 
