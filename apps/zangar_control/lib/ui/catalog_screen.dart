@@ -393,8 +393,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _featuredButton(Strings s, CatalogService c) {
-    if (!ControlAccess.canEditCatalog(widget.access)) return const SizedBox.shrink();
-    return IconButton(
+    return !ControlAccess.canEditCatalog(widget.access) ? const SizedBox.shrink() : IconButton(
       key: Key('service-featured-${c.id}'),
       tooltip: s['catFeatured'],
       onPressed: _busy.contains(c.id) ? null : () => _toggleFeatured(c),
