@@ -1,0 +1,9 @@
+*
+!platform/db-routing/settings.gradle
+!platform/db-routing/build.gradle
+!platform/db-routing/src
+!services/beauty/gradlew
+!services/beauty/settings.gradle
+!services/beauty/build.gradle
+!services/beauty/gradle
+!services/beauty/src

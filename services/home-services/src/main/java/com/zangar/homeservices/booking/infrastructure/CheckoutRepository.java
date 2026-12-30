@@ -102,6 +102,6 @@ public class CheckoutRepository {
     }
 
     public void deleteOldDrafts(String owner, Instant cutoff) {
-        jdbc.sql("DELETE FROM order_draft WHERE owner_subject = :o AND updated_at < :c").param("o", owner).param("c", cutoff.atOffset(java.time.ZoneOffset.UTC)).update();
+        jdbc.sql("DELETE FROM order_draft WHERE owner_subject = :o AND updated_at < :c AND city_open(city_id)").param("o", owner).param("c", cutoff.atOffset(java.time.ZoneOffset.UTC)).update();
     }
 }

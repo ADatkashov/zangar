@@ -1,5 +1,6 @@
 package com.zangar.beauty.catalog.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.catalog.application.ServiceOfferService;
 import com.zangar.beauty.catalog.domain.ServiceView;
 import com.zangar.beauty.catalog.domain.ServiceWrite;
@@ -14,6 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessServiceOfferController {
     private final ServiceOfferService offers;
 

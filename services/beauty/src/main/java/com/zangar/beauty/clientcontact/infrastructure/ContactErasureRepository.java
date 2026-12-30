@@ -25,7 +25,7 @@ public class ContactErasureRepository {
 
     public int eraseFinishedBefore(Instant before) {
         return jdbc.sql(ERASE + "WHERE client_contact_source IS NOT NULL AND slot_end < :before "
-                        + "AND status IN ('completed','cancelled','declined','no_show')")
+                        + "AND status IN ('completed','cancelled','declined','no_show') AND city_erasable(city_id)")
                 .param("before", before.atOffset(ZoneOffset.UTC))
                 .update();
     }

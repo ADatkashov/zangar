@@ -1,5 +1,6 @@
 package com.zangar.beauty.oversight.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.appointment.domain.AppointmentLifecycle;
 import com.zangar.beauty.oversight.domain.ControlPartner;
 import com.zangar.beauty.oversight.domain.ControlService;
@@ -32,22 +33,27 @@ public class OversightRepository {
             WHERE (CAST(:city AS text) IS NULL OR p.city = :city)
               AND (CAST(:suspended AS boolean) IS NULL OR (p.suspended_at IS NOT NULL) = :suspended)
               AND (:query = '' OR strpos(lower(p.name), lower(:query)) > 0)
+              AND NOT coalesce(p.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
             """;
 
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    OversightRepository(JdbcClient jdbc) {
+    OversightRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
     public long countPartners(String city, Boolean suspended, String query) {
         return jdbc.sql("SELECT count(*) FROM partner p " + PARTNER_WHERE)
+                .param("elsewhere", shards.elsewhere())
                 .param("city", city).param("suspended", suspended).param("query", query)
                 .query(Long.class).single();
     }
 
     public List<ControlPartner> partners(String city, Boolean suspended, String query, int limit, long offset) {
         return jdbc.sql(PARTNERS + PARTNER_WHERE + "ORDER BY p.name, p.id LIMIT :limit OFFSET :offset")
+                .param("elsewhere", shards.elsewhere())
                 .param("city", city).param("suspended", suspended).param("query", query)
                 .param("limit", limit).param("offset", offset)
                 .query((rs, i) -> partner(rs)).list();
@@ -118,8 +124,10 @@ public class OversightRepository {
                         FROM appointment_request a JOIN partner p ON p.id = a.partner_id
                         WHERE (CAST(:city AS text) IS NULL OR a.city = :city)
                           AND (a.slot_start AT TIME ZONE p.timezone)::date BETWEEN :from AND :to
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         GROUP BY a.status
                         """)
+                .param("elsewhere", shards.elsewhere())
                 .param("city", city).param("from", from).param("to", to)
                 .query((rs, i) -> counts.put(rs.getString("status"), rs.getLong("total")))
                 .list();
@@ -136,7 +144,9 @@ public class OversightRepository {
                         JOIN partner p ON p.id = a.partner_id
                         WHERE pay.status = 'succeeded' AND (CAST(:city AS text) IS NULL OR a.city = :city)
                           AND (pay.confirmed_at AT TIME ZONE p.timezone)::date BETWEEN :from AND :to
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         """)
+                .param("elsewhere", shards.elsewhere())
                 .param("city", city).param("from", from).param("to", to)
                 .query((rs, i) -> new Money(rs.getLong("payments"), rs.getLong("amount")))
                 .single();
@@ -149,7 +159,8 @@ public class OversightRepository {
     public Directory directory(String city) {
         return jdbc.sql("""
                         WITH salons AS (
-                          SELECT id, suspended_at FROM partner WHERE CAST(:city AS text) IS NULL OR city = :city
+                          SELECT id, suspended_at FROM partner WHERE (CAST(:city AS text) IS NULL OR city = :city)
+                            AND NOT coalesce(city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         )
                         SELECT
                           (SELECT count(*) FROM salons) AS partners,
@@ -163,6 +174,7 @@ public class OversightRepository {
                           (SELECT count(*) FROM review r JOIN appointment_request a ON a.id = r.appointment_id
                              JOIN salons p ON p.id = a.partner_id WHERE NOT r.published) AS unpublished_reviews
                         """)
+                .param("elsewhere", shards.elsewhere())
                 .param("city", city)
                 .query((rs, i) -> new Directory(rs.getLong("partners"), rs.getLong("suspended_partners"),
                         rs.getLong("specialists"), rs.getLong("suspended_specialists"), rs.getLong("services"),

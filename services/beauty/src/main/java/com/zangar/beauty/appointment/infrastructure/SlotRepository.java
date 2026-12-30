@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import com.zangar.beauty.appointment.domain.ServiceContext;
@@ -18,7 +19,10 @@ import org.springframework.stereotype.Repository;
 public class SlotRepository {
     private final JdbcClient jdbc;
 
-    SlotRepository(JdbcClient jdbc) {
+    private final Shards shards;
+
+    SlotRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
@@ -91,7 +95,9 @@ public class SlotRepository {
                         SELECT count(*) FROM appointment_request
                         WHERE consumer_subject = :consumer
                           AND status IN ('pending','confirmed','assigned','accepted','in_progress') AND slot_end > :now
+                          AND NOT coalesce(city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         """)
+                .param("elsewhere", shards.elsewhere())
                 .param("consumer", consumer)
                 .param("now", now.atOffset(ZoneOffset.UTC))
                 .query(Integer.class)

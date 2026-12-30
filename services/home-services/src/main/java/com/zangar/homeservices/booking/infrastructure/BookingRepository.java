@@ -217,6 +217,7 @@ public class BookingRepository {
         return jdbc.sql("""
                         SELECT id FROM booking_request
                         WHERE status = 'pending' AND decision_deadline_at IS NOT NULL AND decision_deadline_at <= :now
+                          AND city_open(city_id)
                           AND (CAST(:p AS uuid) IS NULL OR partner_id = :p)
                           AND (CAST(:c AS text) IS NULL OR consumer_subject = :c)
                         ORDER BY decision_deadline_at, id LIMIT :n""")

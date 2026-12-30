@@ -203,7 +203,7 @@ class ShardRegistryTest {
     void repeatedMigrationChangesNothing() {
         migrate();
         assertThat(owner().sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_history_platform"
-                + " WHERE version <> '0'").query(String.class).single()).isEqualTo("1,3");
+                + " WHERE version <> '0'").query(String.class).single()).isEqualTo("1,3,4");
     }
 
     @Test

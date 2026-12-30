@@ -47,6 +47,11 @@ public final class RouteAdmin {
             }
             jdbc.update("INSERT INTO domain_city_route (domain_code, city_id, logical_shard_id) VALUES (?, ?, ?)",
                     domain, cityId, logicalShardId);
+            // Without a fence row a shard accepts writes for a city, so every other shard of the domain disowns it
+            // first. An unreachable shard aborts the assignment.
+            new JdbcRegistrySource(platform).load().shards().stream()
+                    .filter(other -> other.domain().equals(domain) && !other.id().equals(physical))
+                    .forEach(other -> ShardFence.disown(shards.connect(other), domain, cityId));
             ShardFence.set(shards.connect(shard), domain, cityId, 1, ShardFence.State.OPEN, null);
         });
     }

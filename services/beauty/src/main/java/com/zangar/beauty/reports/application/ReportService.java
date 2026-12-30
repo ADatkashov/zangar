@@ -1,5 +1,6 @@
 package com.zangar.beauty.reports.application;
 
+import java.util.List;
 import com.zangar.beauty.reports.domain.FinanceReport;
 import com.zangar.beauty.reports.domain.PlatformAnalytics;
 import com.zangar.beauty.reports.domain.ReportPeriod;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Salon finance report and Control analytics, each read from one database snapshot. */
 @Service
 public class ReportService {
-    private static final int TOP_SALONS = 20;
+    static final int TOP_SALONS = 20;
     private static final String CURRENCY = "KZT";
 
     private final ReportRepository reports;
@@ -37,6 +38,15 @@ public class ReportService {
                 totals.completedValue(), received.payments(), received.amount(), totals.unpaidVisits(),
                 totals.unpaidValue(), clients.unique(), clients.returning(), reports.days(partnerId, period),
                 reports.specialists(partnerId, period), reports.services(partnerId, period));
+    }
+
+    /** One shard's share of the platform figures, with the clients behind its counts. */
+    record Part(PlatformAnalytics figures, List<ReportRepository.ClientSubject> clients) {}
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    Part part(LocalDate from, LocalDate to) {
+        return new Part(analytics(from, to, null),
+                reports.clientSubjects(null, ReportPeriod.of(from, to, LocalDate.now(clock))));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

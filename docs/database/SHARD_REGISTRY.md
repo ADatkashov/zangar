@@ -18,7 +18,8 @@
   Нигде не настроено и не развёрнуто.
 - Снимок для домена: разовая задача `SPRING_PROFILES_ACTIVE=registry-export` (`REGISTRY_DOMAIN`,
   `REGISTRY_SIGNING_KEY`, `REGISTRY_SNAPSHOT_FILE`, учётные данные runtime-роли) пишет подписанный файл, который читает
-  `SnapshotRegistrySource.file`. HTTP-доставки нет: способ аутентификации сервисов не решён.
+  `SnapshotRegistrySource.file`; срок действия снимка `REGISTRY_SNAPSHOT_TTL` (по умолчанию `P7D`) входит в
+  подписанные данные, после него доменные сервисы снимок не принимают. HTTP-доставки нет: способ аутентификации сервисов не решён.
 
 ## Таблицы
 - `country`, `region`, `city` (стабильный UUID и уникальный slug). Значения заносятся только данными.

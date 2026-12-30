@@ -2,6 +2,7 @@ package com.zangar.homeservices.realtime.api.shared;
 
 import com.zangar.homeservices.realtime.application.RealtimeSessions;
 import com.zangar.homeservices.web.ApiException;
+import com.zangar.homeservices.shared.Shards;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -29,8 +30,10 @@ class StompAccessInterceptor implements ChannelInterceptor {
     private final JwtDecoder decoder;
     private final Converter<Jwt, AbstractAuthenticationToken> converter;
     private final RealtimeSessions sessions;
+    private final Shards shards;
 
-    StompAccessInterceptor(JwtDecoder decoder, Converter<Jwt, AbstractAuthenticationToken> converter, RealtimeSessions sessions) {
+    StompAccessInterceptor(JwtDecoder decoder, Converter<Jwt, AbstractAuthenticationToken> converter, RealtimeSessions sessions, Shards shards) {
+        this.shards = shards;
         this.decoder = decoder;
         this.converter = converter;
         this.sessions = sessions;
@@ -38,6 +41,11 @@ class StompAccessInterceptor implements ChannelInterceptor {
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
+        // Frames have no request filter: authorities and memberships are read from the primary shard.
+        return shards.onPrimary(() -> accept(message));
+    }
+
+    private Message<?> accept(Message<?> message) {
         StompHeaderAccessor frame = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
         if (frame == null || frame.getCommand() == null) return message;
         try {

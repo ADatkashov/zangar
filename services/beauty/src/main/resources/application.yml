@@ -21,6 +21,20 @@ logging:
     format:
       console: ecs
 zangar:
+  routing:
+    # Shard routing (ADR-024, docs/database/SHARD_ROUTING.md). OFF by default: DB_URL/DB_USER/DB_PASSWORD are used.
+    # ON: the database comes from the signed registry snapshot file; its env: references name the credentials.
+    enabled: ${ZANGAR_ROUTING_ENABLED:false}
+    snapshot-file: ${ZANGAR_ROUTING_SNAPSHOT_FILE:}
+    signing-key: ${ZANGAR_ROUTING_SIGNING_KEY:}
+    refresh: ${ZANGAR_ROUTING_REFRESH:PT30S}
+    # How long the last good snapshot may still be used after the file became unreadable or invalid.
+    max-staleness: ${ZANGAR_ROUTING_MAX_STALENESS:PT0S}
+    # Shard code of this instance, needed once the snapshot lists a second shard (docs/database/CITY_MOVE_RUNBOOK.md).
+    shard: ${ZANGAR_ROUTING_SHARD:}
+    # Instead of `shard`: the code of the shard that holds the global tables. This instance then serves every shard,
+    # choosing one per request (docs/database/SHARD_ROUTING.md).
+    primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
   partitions:
     # Monthly history partitions (docs/database/PARTITIONING.md). The migration creates three months ahead.
     enabled: true

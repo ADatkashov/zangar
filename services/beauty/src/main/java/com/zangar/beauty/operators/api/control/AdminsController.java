@@ -1,5 +1,6 @@
 package com.zangar.beauty.operators.api.control;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.operators.application.AdminService;
 import com.zangar.beauty.operators.domain.OperatorPage;
 import com.zangar.beauty.operators.domain.OperatorView;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 /** Administrators of Control (ADR-016). super_admin only; every write is audited. */
 @RestController
+@Routed(Routed.By.PRIMARY)
 public class AdminsController {
     private static final String MANAGE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ADMINS_MANAGE')";
 
