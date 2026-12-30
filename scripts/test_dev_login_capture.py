@@ -119,6 +119,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
         for app, key, constant in (
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
+            ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
             ("zangar_business", "qaAnalytics", "BUSINESS_TODAY_ENTRY"),
             ("zangar_business", "detailsMore", "BUSINESS_TODAY_LOADED"),
             ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
@@ -129,6 +130,13 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        ratings = shipped("zangar_pro", "a11yRating")
+        self.assertEqual(len(ratings), 3)
+        for template in ratings:
+            with self.subTest(rating=template):
+                self.assertIsNotNone(capture_script["PRO_RATING_LABEL"].fullmatch(template.replace("{n}", "4,8")))
+        card = (apps / "zangar_business/lib/ui/order_summary_card.dart").read_text(encoding="utf-8")
+        self.assertIn(f"identifier: '{capture_script['BUSINESS_CALL_CUSTOMER_ID']}'", card)
 
     def test_missing_secret_stops_before_running_adb(self):
         with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:
@@ -365,11 +373,14 @@ class ProSubScreenCaptureTest(unittest.TestCase):
 
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
         profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
-        reviews = '<node text="Отзывы клиентов"/><node content-desc="4,8&#10;Средний рейтинг"/>'
-        taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
-        self.assertEqual(taps, ["Отзывы клиентов"])
-        self.assertEqual(shots, ["reviews"])
-        self.assertEqual(keys, ["KEYCODE_BACK"])
+        # The rating header is one semantics label; the empty list shows its title.
+        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Пока нет отзывов"/>'):
+            with self.subTest(body=body):
+                reviews = '<node text="Отзывы клиентов"/>' + body
+                taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
+                self.assertEqual(taps, ["Отзывы клиентов"])
+                self.assertEqual(shots, ["reviews"])
+                self.assertEqual(keys, ["KEYCODE_BACK"])
 
 
 class HomeScrollTest(unittest.TestCase):
