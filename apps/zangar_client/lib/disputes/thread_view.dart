@@ -240,9 +240,8 @@ class _ThreadViewState extends State<ThreadView> {
                               Expanded(
                                 child: Text(
                                   widget.titleOverride!,
+                                  key: const Key('support-title'),
                                   textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: zHomeText(
                                     size: u(38),
                                     weight: FontWeight.w800,
