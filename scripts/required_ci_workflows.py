@@ -7,7 +7,7 @@ commit, reads their current results once, and publishes one commit status
 (`ci-gate` for pull requests, `main-gate` for pushes to main). It runs again on
 every workflow completion, so a successful re-run turns the status green.
 
-It runs only trusted default-branch code (`pull_request_target`, `workflow_run`,
+It runs only trusted default-branch code (`workflow_run`,
 `schedule`, `workflow_dispatch`) and only *reads* the pull request through the
 API; no pull request code is checked out or executed. Fails closed: anything
 that is not a confirmed success leaves the status red or pending.

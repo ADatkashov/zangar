@@ -2,10 +2,9 @@ name: CI Gate
 # Publishes the required `ci-gate` commit status for pull requests and `main-gate` for main
 # (scripts/required_ci_workflows.py). Event driven: no job waits for another, so a queued macOS
 # runner costs nothing here and a successful re-run turns the status green by itself.
-# Runs only default-branch code; pull request code is never checked out.
+# Runs only default-branch code; pull request code is never checked out. No `pull_request_target` (repository security rule,
+# tests/test_workflow_security.py): until the first workflow of a PR completes there is no status, which also blocks a merge.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_run:
     # Every workflow with a pull_request trigger (tests/test_required_ci_workflows.py enforces it).
     types: [completed]
@@ -61,7 +60,7 @@ permissions:
   pull-requests: read
 concurrency:
   # One evaluation per commit at a time; a queued newer one replaces older queued ones and reads fresh state.
-  group: ci-gate-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.run_id }}
+  group: ci-gate-${{ github.event.workflow_run.head_sha || github.run_id }}
   cancel-in-progress: false
 jobs:
   evaluate:
@@ -93,12 +92,10 @@ jobs:
           EVENT: ${{ github.event_name }}
           SOURCE_EVENT: ${{ github.event.workflow_run.event }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ inputs.pr }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           case "$EVENT" in
-            pull_request_target) target=(--head-sha "$PR_SHA") ;;
             workflow_run)
               if [ "$SOURCE_EVENT" = push ]; then target=(--main-sha "$RUN_SHA"); else target=(--head-sha "$RUN_SHA"); fi ;;
             *)

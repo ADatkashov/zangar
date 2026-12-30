@@ -16,7 +16,7 @@
 Тесты на `e6a7cf79`: `python -m unittest discover -s tests` = 230, OK. `validate_registry`,
 `hardcode_quality`, `architecture_quality`, `layering_quality`, `complexity_quality` прошли.
 
-**На GitHub не проверено:** новый gate (`pull_request_target`/`workflow_run` начинают работать только
+**На GitHub не проверено:** новый gate (`workflow_run` и расписание начинают работать только
 после merge, поэтому на самом #1038 статуса `ci-gate` нет), длительность и расход диска iOS с двумя
 приложениями, путь Xcode 26.6, повторный запуск с `GITHUB_TOKEN` и его события.
 
@@ -40,7 +40,8 @@
 1. `tests/test_ci_graph.py` импортирует `pull_request_filter`; в Gate V2 это `event_filter(workflow, "pull_request")`.
 2. Тест паритета gitleaks (G) читает версию из `secret-scan.yml`, а поток E её перенёс.
 3. Workflow policy (E) отклоняет `ci-gate.yml`: `statuses: write` на уровне workflow (перенести в job)
-   и `pull_request_target` (нужно обоснованное исключение: PR-код не checkout-ится).
+   и `pull_request_target`. Решено: триггер убран, потому что правило безопасности из #1035 его запрещает; статус
+   появляется после первого завершившегося workflow, а до этого слияние закрыто отсутствием статуса.
 4. `migrations.yml` называется `Migrations`, а в списке `ci-gate.yml` стоит `Flyway migrations`.
 
 Android: коммитов нет (см. раздел 4).

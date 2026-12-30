@@ -22,8 +22,6 @@ import yaml
 # (file, rule, text contained in the message) -> why it is tolerated for now
 W = ".github/workflows/"
 KNOWN = {
-    (W + "ci-gate.yml", "target", "pull_request_target trigger"):
-        "by design: checks out the default branch only and reads the change through the API",
     (W + "client-app.yml", "soft-fail", "Regenerate stale goldens (temporary)"): "Android stream: temporary step",
     (W + "home-services.yml", "soft-fail", "Render Free fit measurement"): "informational measurement, not a gate",
     (W + "identity.yml", "timeout", "job gate"): "backend workflow stream: add timeout-minutes",
