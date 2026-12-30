@@ -1,0 +1,9 @@
+# Runner manager on a dedicated runner VM. The Docker socket gives it root on that VM, which is why the VM holds
+# nothing else and has no route to the application environments.
+services:
+  runner:
+    image: ${RUNNER_IMAGE:-gitlab/gitlab-runner:v19.7.0@sha256:38e4920459df37a1ead36c8d02116c876e584134ce99bfe7dea2e50e7d81afdf}
+    restart: unless-stopped
+    volumes:
+      - ${RUNNER_CONFIG_DIR:-/etc/gitlab-runner}:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock

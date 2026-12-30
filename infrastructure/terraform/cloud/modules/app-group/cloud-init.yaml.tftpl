@@ -1,0 +1,39 @@
+#cloud-config
+users:
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+ssh_pwauth: false
+package_update: true
+packages: [docker.io, docker-compose-v2, curl, jq, unattended-upgrades]
+write_files:
+%{ for name, content in files ~}
+  - path: /opt/zangar/${name}
+    permissions: "${endswith(name, ".sh") ? "0755" : "0644"}"
+    encoding: b64
+    content: ${content}
+%{ endfor ~}
+  - path: /etc/systemd/system/zangar-metadata-guard.service
+    content: |
+      [Unit]
+      Description=Containers must not reach the VM metadata service (it issues the host's cloud token)
+      After=docker.service
+      Requires=docker.service
+      PartOf=docker.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
+      [Install]
+      WantedBy=docker.service
+runcmd:
+  - systemctl enable --now docker zangar-metadata-guard
+  - /opt/zangar/registry-login.sh
+%{ for service in services ~}
+%{ if contains(keys(secrets), service) ~}
+  - /opt/zangar/fetch-secrets.sh ${service} ${secrets[service]} || echo "secrets of ${service} are not set yet"
+%{ endif ~}
+%{ endfor ~}

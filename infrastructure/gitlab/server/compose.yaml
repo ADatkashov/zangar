@@ -1,0 +1,25 @@
+# Self-managed GitLab on one host (infrastructure/terraform/cloud/modules/gitlab). Data lives on the separate disk
+# mounted at GITLAB_HOME, so the server VM can be replaced. Upgrade by changing the pinned tag, one required stop at a
+# time, after a fresh backup (README.md).
+services:
+  gitlab:
+    image: ${GITLAB_IMAGE:-gitlab/gitlab-ce:19.7.0-ce.0@sha256:ee679d1bf127f7494bf39b8028193b4fab2dc71705856c19fc6f78ef94fc3716}
+    hostname: ${GITLAB_HOSTNAME:?e.g. gitlab.example.kz}
+    restart: unless-stopped
+    shm_size: 256m
+    environment:
+      GITLAB_EXTERNAL_URL: ${GITLAB_EXTERNAL_URL:?e.g. https://gitlab.example.kz}
+      GITLAB_REGISTRY_URL: ${GITLAB_REGISTRY_URL:-}
+      GITLAB_OMNIBUS_CONFIG: from_file('/etc/gitlab-zangar.rb')
+    ports:
+      - "${GITLAB_HTTP_BIND:-80}:${GITLAB_HTTP_PORT:-80}"
+      - "${GITLAB_HTTPS_BIND:-443}:443"
+      - "${GITLAB_SSH_BIND:-22}:22"
+    volumes:
+      - ./gitlab.rb:/etc/gitlab-zangar.rb:ro
+      - ${GITLAB_HOME:-/srv/gitlab}/config:/etc/gitlab
+      - ${GITLAB_HOME:-/srv/gitlab}/logs:/var/log/gitlab
+      - ${GITLAB_HOME:-/srv/gitlab}/data:/var/opt/gitlab
+    logging:
+      driver: json-file
+      options: {max-size: "50m", max-file: "5"}
