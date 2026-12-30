@@ -9,13 +9,13 @@ import time
 ORDER_NUMBER = re.compile(r"Z-\d{6,}\Z")
 
 # Business runs in the emulator's locale (English) unless a capture switches it; Client and Pro are switched to Russian.
-CONFIRM = {"Подтвердить", "Confirm"}
+CONFIRM = {"Подтвердить", "Confirm", "Растау"}
 # A pending order opens as its own screen: accept or decline, then back to the queue.
 NEW_ORDER = {"Новый заказ", "New order", "Жаңа тапсырыс"}
-ACCEPT_SHEET = {"Принять заказ", "Accept order"}
-ASSIGN_AFTER_ACCEPT = {"Назначить исполнителя", "Assign executor", "Assign specialist"}
-ASSIGN = {"Назначить мастера", "Assign specialist"}
-REPLACE = {"Заменить мастера", "Replace specialist"}
+ACCEPT_SHEET = {"Принять заказ", "Accept order", "Тапсырысты қабылдау"}
+ASSIGN_AFTER_ACCEPT = {"Назначить исполнителя", "Assign executor", "Assign specialist", "Орындаушыны тағайындау"}
+ASSIGN = {"Назначить мастера", "Assign specialist", "Шебер тағайындау"}
+REPLACE = {"Заменить мастера", "Replace specialist", "Шеберді ауыстыру"}
 CLIENT_DONE_TAB = {"Завершённые"}
 # The synthetic DEV specialist the Pro fixture phone signs in as (dev_device_fixtures.py).
 SPECIALIST = "Ерлан"
@@ -56,12 +56,13 @@ def business_dispatch(ui, package, number, shot):
         ui["_tap_tab"](package, ui["BUSINESS_ORDERS_TAB"], None, "Business orders")
         time.sleep(6)
         ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
-        ui["wait_for"](package, lambda tree: ui["labelled"](tree, ui["BUSINESS_ORDER_DETAILS"] | NEW_ORDER),
-                       "Business order details", 60)
+        # The matched title is the classification: a second dump may come back empty and lose it.
+        return ui["wait_for"](package, lambda tree: ui["labelled"](tree, ui["BUSINESS_ORDER_DETAILS"] | NEW_ORDER),
+                              "Business order details", 60)
 
-    open_order()
+    title = open_order()
     shot("1-order")
-    if ui["labelled"](ui["nodes"](package), NEW_ORDER) is not None:
+    if ui["labelled"]([title], NEW_ORDER) is not None:
         _press(ui, package, ACCEPT_SHEET, "accept the new order")
         shot("2-accepted")
         open_order()
