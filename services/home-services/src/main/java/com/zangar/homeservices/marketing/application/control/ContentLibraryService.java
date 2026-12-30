@@ -1,12 +1,12 @@
 package com.zangar.homeservices.marketing.application.control;
 
-import com.zangar.homeservices.marketing.ai.domain.AgentCatalog;
 import com.zangar.homeservices.marketing.application.ContentModels.ContentEvent;
 import com.zangar.homeservices.marketing.application.ContentModels.ContentFilter;
 import com.zangar.homeservices.marketing.application.ContentModels.ContentInput;
 import com.zangar.homeservices.marketing.application.ContentModels.ContentItem;
 import com.zangar.homeservices.marketing.application.ContentModels.ContentVersion;
 import com.zangar.homeservices.marketing.application.SpendGate;
+import com.zangar.homeservices.marketing.domain.AgentPrincipals;
 import com.zangar.homeservices.marketing.domain.ContentRules;
 import com.zangar.homeservices.marketing.domain.ContentRules.Action;
 import com.zangar.homeservices.marketing.infrastructure.CampaignRepository;
@@ -176,7 +176,7 @@ public class ContentLibraryService {
 
     /** No agent writes, reviews or approves library items, whatever permissions its subject were given. */
     private static void requireHuman(Jwt actor) {
-        if (actor.getSubject().startsWith(AgentCatalog.PRINCIPAL_PREFIX)) {
+        if (AgentPrincipals.isAgent(actor.getSubject())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "agent_not_permitted", "Agents cannot change library items");
         }
     }
