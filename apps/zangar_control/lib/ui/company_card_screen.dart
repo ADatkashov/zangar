@@ -3,8 +3,11 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
 import '../partners/partners_api.dart';
 import 'business_parts.dart';
+import 'company_member_audit.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -12,7 +15,8 @@ import '../realtime/live.dart';
 enum CompanyAction { accrual, orders, rating }
 
 /// Company card (018; ref 039 header and team list): a full page with Back, popping with the chosen [CompanyAction].
-/// Company ID, roles, invitations, employee phones and dates are not in the Control contract, so they are not shown.
+/// Company ID, employee phones and dates are not in the Control contract, so they are not shown. Role and invitation
+/// history comes from the membership audit and needs AUDIT_READ.
 class CompanyCardScreen extends StatefulWidget {
   const CompanyCardScreen({super.key, required this.partner, required this.partners, required this.actions});
   final Partner partner;
@@ -158,6 +162,10 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
                   label: Text(label),
                 ),
               ),
+          if (widget.partners case final MemberAuditApi audit when AccessScope.can(context, Perm.auditRead)) ...[
+            const SizedBox(height: ZSpace.md),
+            CompanyMemberAudit(api: audit, partnerId: p.id),
+          ],
         ],
       ),
     );
