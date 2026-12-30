@@ -533,10 +533,9 @@ PRO_JOB_TITLES = {
     "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
 }
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
-PRO_REVIEWS_LOADED = {
-    "Средний рейтинг", "Average rating", "Орташа рейтинг",
-    "Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ",
-}
+PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
+# With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
+PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
 PRO_OPTIONAL_ERRORS = (RuntimeError, subprocess.TimeoutExpired)
 
 
@@ -566,13 +565,23 @@ def capture_pro_job(package, screen, dark):
         _pro_back_to_tabs(package)
 
 
+def pro_reviews_loaded(tree):
+    """The reviews screen is pushed over the tab bar; it shows the empty text or the rating header."""
+    if labelled(tree, PRO_HOME_TAB) is not None:
+        return None
+    empty = labelled(tree, PRO_REVIEWS_EMPTY)
+    if empty is not None:
+        return empty
+    return next((node for node in tree if PRO_RATING_LABEL.search(node.get("content-desc", ""))), None)
+
+
 def capture_pro_reviews(package, screen, dark):
     """Optional and READ ONLY: the reviews sub-screen of the profile. The profile list keeps its
     scroll offset across tabs, so it is returned to the top for the next theme pass."""
     try:
         tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_REVIEWS_ROW), "Pro reviews row"))
         time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, PRO_REVIEWS_LOADED), "Pro reviews screen", 60)
+        wait_for(package, pro_reviews_loaded, "Pro reviews screen", 60)
         time.sleep(3)
         capture_png(screen("reviews", dark))
     except PRO_OPTIONAL_ERRORS as error:
@@ -852,6 +861,8 @@ BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компа�
 PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
+# An icon-only button: Android 9+ reports its tooltip where uiautomator cannot read it, so it is found by id.
+BUSINESS_CALL_CUSTOMER_ID = "order-call-customer"
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
 # todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
 BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
@@ -893,14 +904,31 @@ def _tap_team_menu_item(package, labels, description):
     time.sleep(2)
 
 
+def identified(tree, identifier):
+    return next((node for node in tree if node.get("resource-id") == identifier), None)
+
+
+def _scroll_back_until_found(package, match, description, attempts=8):
+    """Scroll towards the top until [match] renders, then return its node."""
+    for _ in range(attempts):
+        node = match(nodes(package))
+        if node is not None:
+            return node
+        adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
+        time.sleep(1)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
 @contextlib.contextmanager
-def _optional_step(package, step):
-    """A failed step is logged and skipped; BACK returns to the tab bar so the tour can go on."""
+def _optional_step(package, step, failure_shot):
+    """A failed step is logged, captured and skipped; BACK returns to the tab bar so the tour can go on."""
     try:
         yield
     except RuntimeError as error:
         print(f"Business {step} step skipped: {error}", flush=True)
         label_dump(package)
+        with contextlib.suppress(RuntimeError, subprocess.TimeoutExpired):
+            capture_png(failure_shot)
         for _ in range(3):
             if labelled(nodes(package), PROFILE_TAB) is not None:
                 break
@@ -948,7 +976,7 @@ def _business_flow(package, output):
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
     # Today summary (ref 14): the overview quick action pushes TodayScreen; best effort like the team steps.
-    with _optional_step(package, "today-summary"):
+    with _optional_step(package, "today-summary", screen("today-summary-failure")):
         _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LOADED) is not None, "Business today summary")
         tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_TODAY_ENTRY), "Business today summary button"))
         time.sleep(2)
@@ -1087,7 +1115,7 @@ def _business_flow(package, output):
     )
     time.sleep(2)
     # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
-    with _optional_step(package, "company edit"):
+    with _optional_step(package, "company edit", screen("company-edit-failure")):
         for part in ("button", "menu item"):
             tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit " + part, 60))
             time.sleep(2)
@@ -1096,7 +1124,7 @@ def _business_flow(package, output):
         time.sleep(2)
         capture_png(screen("company-edit"))
         back()
-    with _optional_step(package, "disputes"):
+    with _optional_step(package, "disputes", screen("disputes-failure")):
         tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry"))
         time.sleep(2)
         wait_for(
@@ -1109,7 +1137,7 @@ def _business_flow(package, output):
         time.sleep(3)
         capture_png(screen("disputes"))
         back()
-    with _optional_step(package, "services"):
+    with _optional_step(package, "services", screen("services-failure")):
         _tap_tab(
             package,
             {"Услуги", "Services", "Қызметтер"},
@@ -1140,10 +1168,8 @@ def _business_flow(package, output):
     time.sleep(2)
     capture_png(screen("order-detail"))
     # B2 call-through (mock on DEV, needs a masked name): scroll back up to the button the history swipe passed.
-    adb("shell", "input", "swipe", "540", "700", "540", "1700", "400")
-    time.sleep(1)
     try:
-        tap(wait_for(package, lambda tree: labelled(tree, {"Call customer", "Позвонить клиенту", "Клиентке қоңырау шалу"}), "Business call customer button", 20))
+        tap(_scroll_back_until_found(package, lambda tree: identified(tree, BUSINESS_CALL_CUSTOMER_ID), "Business call customer button"))
         time.sleep(2)
         capture_png(screen("call-session"))
         back()  # dismiss the dialog
