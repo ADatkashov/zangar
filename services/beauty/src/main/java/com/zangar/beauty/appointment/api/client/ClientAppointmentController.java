@@ -1,11 +1,16 @@
 package com.zangar.beauty.appointment.api.client;
 
+import java.util.function.Supplier;
+import java.util.Optional;
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.clientcontact.application.ClientDirectory;
 import com.zangar.beauty.appointment.application.RescheduleSlotsService;
 import com.zangar.beauty.appointment.domain.CancellationPolicy;
 import com.zangar.beauty.appointment.domain.SlotView;
 import com.zangar.beauty.appointment.domain.ListWindow;
 import com.zangar.beauty.appointment.api.shared.ListResponses;
+import com.zangar.beauty.appointment.api.shared.MergedWindows;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 import com.zangar.beauty.appointment.application.AppointmentReviewService;
@@ -37,14 +42,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.APPOINTMENT)
 public class ClientAppointmentController {
+    private final Shards shards;
     private final ClientDirectory directory;
     private final ClientAppointmentService appointments;
     private final AppointmentReviewService reviews;
     private final RescheduleSlotsService rescheduling;
 
     public ClientAppointmentController(ClientAppointmentService appointments, AppointmentReviewService reviews,
-                                       RescheduleSlotsService rescheduling, ClientDirectory directory) {
+                                       RescheduleSlotsService rescheduling, ClientDirectory directory,
+                                       Shards shards) {
+        this.shards = shards;
         this.directory = directory;
         this.rescheduling = rescheduling;
         this.appointments = appointments;
@@ -69,6 +78,7 @@ public class ClientAppointmentController {
             @Size(max = 500) String comment) {}
 
     @PostMapping("/api/v1/consumer/appointments")
+    @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<AppointmentView> create(
             @AuthenticationPrincipal Jwt jwt,
@@ -76,11 +86,14 @@ public class ClientAppointmentController {
             @Valid @RequestBody CreateRequest body) {
         var request = CreateAppointment.of(body.serviceId(), body.serviceIds(), body.specialistId(), body.slotStart());
         // Read before the booking transaction: an identity call must not hold the salon lock.
-        var created = appointments.create(jwt.getSubject(), key, request, directory.contactOf(jwt));
+        var contact = directory.contactOf(jwt);
+        var created = onBookingShard(jwt.getSubject(), key, request,
+                () -> appointments.create(jwt.getSubject(), key, request, contact));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/api/v1/consumer/appointments")
+    @Routed(Routed.By.IN_HANDLER)
     @PreAuthorize("hasAuthority('ROLE_consumer')")
     ResponseEntity<List<AppointmentView>> list(
             @AuthenticationPrincipal Jwt jwt,
@@ -90,8 +103,22 @@ public class ClientAppointmentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "200") int size) {
-        return ListResponses.of(appointments.appointments(jwt.getSubject(), Languages.language(lang), status,
-                new ListWindow(from, to, page, size)));
+        var window = new ListWindow(from, to, page, size);
+        return ListResponses.of(MergedWindows.of(shards, window, AppointmentView::slotStart,
+                a -> a.id().toString(), one -> appointments.appointments(jwt.getSubject(), Languages.language(lang),
+                        status, one)));
+    }
+
+    /** A replayed key belongs to the shard that holds its appointment; a new booking to the shard of its services. */
+    private <T> T onBookingShard(String consumer, String key, CreateAppointment request, Supplier<T> work) {
+        if (!shards.several()) {
+            return work.get();
+        }
+        var replay = key == null ? Optional.<String>empty() : shards.find(
+                "SELECT city_id FROM appointment_request WHERE consumer_subject = ? AND idempotency_key = ?",
+                consumer, key);
+        return replay.map(code -> shards.on(code, work)).orElseGet(() -> shards.owner(
+                "SELECT city_id FROM service_offer WHERE id = ?", work, request.serviceIds().getFirst()));
     }
 
     @GetMapping("/api/v1/consumer/appointments/{id}")

@@ -2,6 +2,7 @@ package com.zangar.homeservices.payments.api.webhook;
 
 import com.zangar.homeservices.payments.application.IntentView;
 import com.zangar.homeservices.payments.application.PaymentWebhookService;
+import com.zangar.homeservices.shared.ShardBodyRouting;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -20,8 +21,11 @@ class PaymentWebhookController {
     static final int MAX_BODY_BYTES = 64 * 1024;
     private final PaymentWebhookService webhooks;
 
-    PaymentWebhookController(PaymentWebhookService webhooks) {
+    private final ShardBodyRouting routing;
+
+    PaymentWebhookController(PaymentWebhookService webhooks, ShardBodyRouting routing) {
         this.webhooks = webhooks;
+        this.routing = routing;
     }
 
     /**
@@ -33,7 +37,9 @@ class PaymentWebhookController {
     IntentView webhook(@PathVariable String provider,
                        @RequestHeader(value = "X-Zangar-Signature", required = false) String signature,
                        HttpServletRequest request) throws IOException {
-        return webhooks.applyWebhook(provider, signature, boundedBody(request));
+        String body = boundedBody(request);
+        routing.bindPayment(request, body);
+        return webhooks.applyWebhook(provider, signature, body);
     }
 
     /** The caller is anonymous until the signature is checked, so the body is never buffered beyond the cap. */

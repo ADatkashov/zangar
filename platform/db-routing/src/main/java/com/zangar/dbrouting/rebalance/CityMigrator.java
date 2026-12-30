@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.sql.DataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -19,7 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Moves one city of one domain between two shards. Writes to the city are rejected from the fence until the
  * switch (this is not zero downtime). Source rows are never deleted. Every step is journalled in
- * {@code shard_migration}; a failure before the switch rolls the route back to the source.
+ * {@code shard_migration}; a failure before the switch rolls the route back to the source, a dead orchestrator is
+ * continued with {@link #resume}, and a switched move is undone with {@link #reverse}.
  */
 public final class CityMigrator {
     public enum Step { PREFLIGHT, INITIAL_COPY, FENCED, FINAL_SYNC, VERIFIED, SWITCHED, ROLLED_BACK }
@@ -29,6 +32,8 @@ public final class CityMigrator {
 
     public record Result(UUID migrationId, Step reached, Map<String, Long> rows, long routingVersion) { }
 
+    private static final Logger LOG = LoggerFactory.getLogger(CityMigrator.class);
+
     private final DataSource platform;
     private final ShardConnector shards;
     private final JdbcTemplate jdbc;
@@ -37,6 +42,10 @@ public final class CityMigrator {
 
     private record Move(UUID id, String domain, UUID city, UUID sourceLogical, UUID targetLogical,
                         DataSource source, DataSource target) { }
+
+    private record Journal(String domain, UUID city, UUID sourceLogical, UUID targetLogical, String status) { }
+
+    private record Slots(int source, int target) { }
 
     public CityMigrator(DataSource platform, ShardConnector shards) {
         this(platform, shards, step -> { });
@@ -54,50 +63,191 @@ public final class CityMigrator {
     public Result migrate(Request request) {
         String domain = request.plan().domain();
         Move move = plan(request);
-        CityDataSync sync = new CityDataSync(move.source(), move.target(), request.plan(), request.cityId());
+        CityDataSync sync = sync(move, request.plan());
         Map<String, Long> rows = preflight(sync, move, request.replaceTargetRows());
+        requireMovable(sync, move);
         if (request.dryRun()) {
             journalStart(move, "DRY_RUN");
-            event(move.id(), Step.PREFLIGHT, "dry run, rows to move: " + rows);
+            event(move.id(), Step.PREFLIGHT, "dry run, rows to move: " + rows + unassigned(sync));
             return new Result(move.id(), Step.PREFLIGHT, rows, version(domain, request.cityId()));
         }
-        // Preflight ran unlocked: claim the city only if it still lives on the source.
-        transaction.executeWithoutResult(tx -> {
-            requireActiveOnSource(move, lockRoute(domain, move.city()));
-            journalStart(move, "COPYING");
-        });
+        try (var lock = CityMoveLock.acquire(platform, domain, move.city())) {
+            // Preflight ran unlocked: claim the city only if it still lives on the source.
+            transaction.executeWithoutResult(tx -> {
+                requireActiveOnSource(move, lockRoute(domain, move.city()));
+                journalStart(move, "COPYING");
+            });
+            return run(move, request.plan(), sync, "COPYING", rows);
+        }
+    }
+
+    /**
+     * Continues a migration whose orchestrator died, from the last journalled state. Every step repeats safely. One
+     * that had already failed is rolled back instead; one that had switched is reported as done.
+     */
+    public Result resume(UUID migrationId, TablePlan plan) {
+        Journal journal = journal(migrationId);
+        if (!plan.domain().equals(journal.domain())) {
+            throw new RoutingException("migration " + migrationId + " belongs to domain " + journal.domain());
+        }
+        try (var lock = CityMoveLock.acquire(platform, journal.domain(), journal.city())) {
+            String status = journal(migrationId).status();
+            if ("SWITCHED".equals(status)) {
+                return new Result(migrationId, Step.SWITCHED, Map.of(), version(journal.domain(), journal.city()));
+            }
+            if ("FAILED".equals(status)) {
+                rollback(migrationId);
+                return new Result(migrationId, Step.ROLLED_BACK, Map.of(), version(journal.domain(), journal.city()));
+            }
+            if (!List.of("COPYING", "FENCED", "VERIFIED").contains(status)) {
+                throw new RoutingException("migration " + migrationId + " cannot be resumed from " + status);
+            }
+            Move move = new Move(migrationId, journal.domain(), journal.city(), journal.sourceLogical(),
+                    journal.targetLogical(), shards.connect(shardOf(journal.sourceLogical())),
+                    shards.connect(shardOf(journal.targetLogical())));
+            event(migrationId, Step.PREFLIGHT, "resumed from " + status);
+            return run(move, plan, sync(move, plan), status, Map.of());
+        }
+    }
+
+    /**
+     * Undoes a switched migration by moving the city back, including everything written since the switch. The rows
+     * kept on the old shard are brought up to date: those deleted since are deleted there too.
+     */
+    public Result reverse(UUID migrationId, TablePlan plan) {
+        Journal journal = journal(migrationId);
+        if (!"SWITCHED".equals(journal.status())) {
+            throw new RoutingException("only a switched migration can be reversed, not " + journal.status());
+        }
+        UUID latest = jdbc.queryForObject("SELECT id FROM shard_migration WHERE domain_code = ? AND city_id = ? "
+                + "AND status = 'SWITCHED' ORDER BY finished_at DESC LIMIT 1", UUID.class, journal.domain(),
+                journal.city());
+        if (!migrationId.equals(latest)) {
+            throw new RoutingException("the city moved again after migration " + migrationId);
+        }
+        return migrate(new Request(plan, journal.city(), journal.sourceLogical(), false, true));
+    }
+
+    private Result run(Move move, TablePlan plan, CityDataSync sync, String from, Map<String, Long> rows) {
         try {
-            event(move.id(), Step.PREFLIGHT, "rows to move: " + rows);
-            listener.accept(Step.PREFLIGHT);
-            ShardFence.set(move.target(), domain, move.city(), version(domain, move.city()),
-                    ShardFence.State.IMPORTING, move.id());
-            sync.sync(move.id());
-            done(move, Step.INITIAL_COPY, "initial copy complete");
-
-            fenceSource(move);
-            done(move, Step.FENCED, "source fenced, route MIGRATING");
-
-            sync.sync(move.id());
-            done(move, Step.FINAL_SYNC, "final sync complete");
-
+            String status = from;
+            ShardFence.hideUnservedRows(move.source());
+            ShardFence.hideUnservedRows(move.target());
+            if ("COPYING".equals(status)) {
+                initialCopy(move, sync, rows);
+                status = "FENCED";
+            }
+            if ("FENCED".equals(status)) {
+                finalSync(move, plan, sync);
+            }
+            // Also on resume: a source that is fenced or already given away is frozen, so this still has to hold.
             var expected = sync.fingerprints(move.source());
             var actual = sync.fingerprints(move.target());
             if (!expected.equals(actual)) {
                 throw new RoutingException("verification failed: source " + expected + " target " + actual);
             }
-            if (jdbc.update("UPDATE shard_migration SET status = 'VERIFIED' WHERE id = ? AND status = 'FENCED'",
-                    move.id()) != 1) {
-                throw new RoutingException("the migration was rolled back during verification");
+            if (!"VERIFIED".equals(status)) {
+                if (jdbc.update("UPDATE shard_migration SET status = 'VERIFIED' WHERE id = ? AND status = 'FENCED'",
+                        move.id()) != 1) {
+                    throw new RoutingException("the migration was rolled back during verification");
+                }
+                done(move, Step.VERIFIED, "row counts and checksums match: " + actual);
             }
-            done(move, Step.VERIFIED, "row counts and checksums match: " + actual);
-
             long version = switchRoute(move);
             event(move.id(), Step.SWITCHED, "route switched at v" + version);
             listener.accept(Step.SWITCHED);
             return new Result(move.id(), Step.SWITCHED, rows, version);
         } catch (SQLException | RuntimeException failure) {
-            fail(move, failure);
-            throw new RoutingException("city migration " + move.id() + " failed: " + failure.getMessage(), failure);
+            // Database messages can quote row values; only their codes are kept and passed on.
+            String reason = Failures.describe(failure);
+            fail(move, reason);
+            throw new RoutingException("city migration " + move.id() + " failed: " + reason, failure);
+        }
+    }
+
+    private void initialCopy(Move move, CityDataSync sync, Map<String, Long> rows) throws SQLException {
+        event(move.id(), Step.PREFLIGHT, "rows to move: " + rows);
+        listener.accept(Step.PREFLIGHT);
+        Slots slots = slots(move);
+        if (slots.target() != 0) {
+            // Cities served elsewhere must not become writable on this shard through copied or later rows.
+            jdbc.queryForList("SELECT r.city_id FROM domain_city_route r JOIN logical_shard l "
+                    + "ON l.id = r.logical_shard_id WHERE r.domain_code = ? AND l.physical_shard_id <> ?",
+                    UUID.class, move.domain(), shardOf(move.targetLogical()).id())
+                    .forEach(city -> ShardFence.disown(move.target(), move.domain(), city));
+        }
+        openImport(move);
+        sync.sync(move.id(), slots.source() == 0);
+        done(move, Step.INITIAL_COPY, "initial copy complete");
+
+        fenceSource(move);
+        done(move, Step.FENCED, "source fenced, route MIGRATING");
+    }
+
+    private void finalSync(Move move, TablePlan plan, CityDataSync sync) throws SQLException {
+        Slots slots = slots(move);
+        openImport(move);
+        sync.sync(move.id(), slots.source() == 0);
+        ShardSequences.align(move.source(), slots.source(), move.target(), slots.target(), plan);
+        done(move, Step.FINAL_SYNC, "final sync complete, sequences aligned");
+    }
+
+    private void openImport(Move move) {
+        ShardFence.set(move.target(), move.domain(), move.city(), version(move.domain(), move.city()),
+                ShardFence.State.IMPORTING, move.id());
+    }
+
+    private CityDataSync sync(Move move, TablePlan plan) {
+        return new CityDataSync(move.source(), move.target(), plan, move.city());
+    }
+
+    /** Assigns each shard its sequence slot once; the source of a domain's first move gets slot 0. */
+    /** Early answer for the domain's own rules, so that a dry run reports them; the copy asks again. */
+    private void requireMovable(CityDataSync sync, Move move) {
+        Integer slot = jdbc.queryForObject("SELECT sequence_slot FROM physical_shard WHERE id = ?", Integer.class,
+                shardOf(move.sourceLogical()).id());
+        if (slot == null || slot == 0) {
+            try {
+                sync.requireMovable();
+            } catch (SQLException e) {
+                throw new RoutingException("cannot check whether the city may move: " + Failures.describe(e), e);
+            }
+        }
+    }
+
+    private Slots slots(Move move) {
+        UUID source = shardOf(move.sourceLogical()).id();
+        UUID target = shardOf(move.targetLogical()).id();
+        return transaction.execute(tx -> {
+            jdbc.queryForList("SELECT id FROM physical_shard WHERE domain_code = ? ORDER BY id FOR NO KEY UPDATE",
+                    move.domain());
+            return new Slots(slot(move.domain(), source), slot(move.domain(), target));
+        });
+    }
+
+    private int slot(String domain, UUID physical) {
+        Integer known = jdbc.queryForObject("SELECT sequence_slot FROM physical_shard WHERE id = ?", Integer.class,
+                physical);
+        if (known != null) {
+            return known;
+        }
+        return jdbc.queryForObject("UPDATE physical_shard SET sequence_slot = (SELECT coalesce(max(sequence_slot) + 1, 0)"
+                + " FROM physical_shard WHERE domain_code = ?) WHERE id = ? RETURNING sequence_slot", Integer.class,
+                domain, physical);
+    }
+
+    private Journal journal(UUID migrationId) {
+        var row = jdbc.queryForMap("SELECT * FROM shard_migration WHERE id = ?", migrationId);
+        return new Journal((String) row.get("domain_code"), (UUID) row.get("city_id"),
+                (UUID) row.get("source_logical_id"), (UUID) row.get("target_logical_id"), (String) row.get("status"));
+    }
+
+    private static String unassigned(CityDataSync sync) {
+        try {
+            var rows = sync.rowsWithoutCity();
+            return rows.isEmpty() ? "" : "; rows with no city stay behind: " + rows;
+        } catch (SQLException e) {
+            throw new RoutingException("preflight failed: " + e.getMessage(), e);
         }
     }
 
@@ -106,7 +256,7 @@ public final class CityMigrator {
         var row = jdbc.queryForMap("SELECT * FROM shard_migration WHERE id = ?", migrationId);
         if (List.of("SWITCHED", "DRY_RUN", "ROLLED_BACK").contains((String) row.get("status"))) {
             throw new RoutingException("migration " + migrationId + " cannot be rolled back from "
-                    + row.get("status") + "; after a switch, migrate the city back instead");
+                    + row.get("status") + "; after a switch, reverse() it instead");
         }
         String domain = (String) row.get("domain_code");
         UUID city = (UUID) row.get("city_id");
@@ -162,6 +312,7 @@ public final class CityMigrator {
     private Map<String, Long> preflight(CityDataSync sync, Move move, boolean replaceTargetRows) {
         try {
             List<String> problems = sync.schemaProblems();
+            sync.requireImportRights();
             if (!problems.isEmpty()) {
                 throw new RoutingException("preflight failed: " + String.join("; ", problems));
             }
@@ -213,18 +364,18 @@ public final class CityMigrator {
         });
     }
 
-    private void fail(Move move, Exception failure) {
+    private void fail(Move move, String reason) {
         String status = jdbc.queryForObject("SELECT status FROM shard_migration WHERE id = ?", String.class, move.id());
         if ("SWITCHED".equals(status) || "ROLLED_BACK".equals(status)) {
             return;
         }
         try {
             status(move.id(), "FAILED");
-            event(move.id(), Step.ROLLED_BACK, "failure: " + failure.getMessage());
+            event(move.id(), Step.ROLLED_BACK, "failure: " + reason);
             rollback(move.id());
         } catch (RuntimeException secondary) {
             // Stays FAILED or in progress: writes stay rejected until an operator runs rollback().
-            failure.addSuppressed(secondary);
+            LOG.error("migration {} could not be rolled back: {}", move.id(), Failures.describe(secondary));
         }
     }
 

@@ -1,6 +1,6 @@
 # Content library and agent drafts
 
-Module `marketing` (ADR-014), migration V97, Control API; Control screens: Marketing → Content and AI agents → Tasks. **The service never publishes or sends
+Module `marketing` (ADR-014), migration V104, Control API; Control screens: Marketing → Content and AI agents → Tasks. **The service never publishes or sends
 anything**: there is no provider behind the library, every item answers `externallyPublished: false`, and "scheduled" is a date
 on an internal calendar on which nothing happens by itself.
 

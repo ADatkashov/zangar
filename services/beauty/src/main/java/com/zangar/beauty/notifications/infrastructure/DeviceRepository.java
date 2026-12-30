@@ -1,5 +1,6 @@
 package com.zangar.beauty.notifications.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.notifications.domain.Device;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,22 +9,29 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class DeviceRepository {
+    private final Shards shards;
     private final JdbcClient db;
 
-    DeviceRepository(JdbcClient db) {
+    DeviceRepository(JdbcClient db, Shards shards) {
+        this.shards = shards;
         this.db = db;
     }
 
     public boolean isActivePartnerMember(String subject) {
-        return linked("SELECT EXISTS(SELECT 1 FROM partner_member m JOIN partner p ON p.id=m.partner_id AND p.active WHERE m.subject=?)", subject);
+        return linked("SELECT m.city_id FROM partner_member m JOIN partner p ON p.id=m.partner_id AND p.active "
+                + "WHERE m.subject=?", subject);
     }
 
     public boolean isActiveSpecialist(String subject) {
-        return linked("SELECT EXISTS(SELECT 1 FROM specialist WHERE subject=? AND active AND NOT restricted)", subject);
+        return linked("SELECT city_id FROM specialist WHERE subject=? AND active AND NOT restricted", subject);
     }
 
-    private boolean linked(String sql, String subject) {
-        return db.sql(sql).param(subject).query(Boolean.class).single();
+    /** The membership can be on any shard. */
+    private boolean linked(String cityQuery, String subject) {
+        if (shards.several()) {
+            return shards.find(cityQuery, subject).isPresent();
+        }
+        return db.sql("SELECT EXISTS(" + cityQuery + ")").param(subject).query(Boolean.class).single();
     }
 
     /** Rebinding a token or installation to another subject destroys the previous account's pending deliveries. */

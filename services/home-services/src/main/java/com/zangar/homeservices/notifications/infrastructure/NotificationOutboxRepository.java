@@ -31,25 +31,25 @@ public class NotificationOutboxRepository {
                    'decision_due',b.id,NULL::uuid,d.id,d.subject,d.app
             FROM booking_request b JOIN partner_member m ON b.partner_id=m.partner_id
             JOIN notification_device d ON d.subject=m.subject AND d.app='business'
-            WHERE b.status='pending' AND b.decision_deadline_at BETWEEN now() AND now()+interval '5 minutes'
+            WHERE city_open(b.city_id) AND b.status='pending' AND b.decision_deadline_at BETWEEN now() AND now()+interval '5 minutes'
             UNION ALL
             SELECT 'work:'||b.id||':'||extract(epoch from b.slot_start),
                    'work_due',b.id,NULL::uuid,d.id,d.subject,d.app
             FROM booking_request b JOIN specialist s ON s.id=b.specialist_id AND s.active AND NOT s.restricted
             JOIN notification_device d ON d.subject=s.subject AND d.app='pro'
-            WHERE b.status IN ('assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '1 hour'
+            WHERE city_open(b.city_id) AND b.status IN ('assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '1 hour'
             UNION ALL
             SELECT 'visit:'||b.id||':'||extract(epoch from b.slot_start),
                    'visit_due',b.id,NULL::uuid,d.id,d.subject,d.app
             FROM booking_request b JOIN notification_device d ON d.subject=b.consumer_subject AND d.app='client'
-            WHERE b.status IN ('confirmed','assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '2 hours'
+            WHERE city_open(b.city_id) AND b.status IN ('confirmed','assigned','accepted') AND b.slot_start BETWEEN now() AND now()+interval '2 hours'
             UNION ALL
             -- Business: confirmed, still no specialist 30 minutes after the confirmation.
             SELECT 'assign:'||b.id||':'||extract(epoch from b.slot_start),
                    'assign_due',b.id,NULL::uuid,d.id,d.subject,d.app
             FROM booking_request b JOIN partner_member m ON m.partner_id=b.partner_id
             JOIN notification_device d ON d.subject=m.subject AND d.app='business'
-            WHERE b.status='confirmed' AND b.specialist_id IS NULL AND b.slot_start>now()
+            WHERE city_open(b.city_id) AND b.status='confirmed' AND b.specialist_id IS NULL AND b.slot_start>now()
               AND EXISTS (SELECT 1 FROM booking_event e WHERE e.booking_id=b.id AND e.action='confirm'
                           AND e.created_at<now()-interval '30 minutes')
             UNION ALL
@@ -57,13 +57,13 @@ public class NotificationOutboxRepository {
             SELECT 'sla-unassigned:'||b.id||':'||extract(epoch from b.slot_start),
                    'sla_unassigned',b.id,NULL::uuid,d.id,d.subject,d.app
             FROM booking_request b CROSS JOIN notification_device d
-            WHERE d.app='control' AND b.status='confirmed' AND b.specialist_id IS NULL
+            WHERE city_open(b.city_id) AND d.app='control' AND b.status='confirmed' AND b.specialist_id IS NULL
               AND b.slot_start BETWEEN now() AND now()+interval '2 hours'
             UNION ALL
             -- Control SLA 2: a dispute open for 24 hours with no reply from Control.
             SELECT 'sla-dispute:'||x.id,'sla_dispute',x.booking_id,x.id,d.id,d.subject,d.app
             FROM dispute x CROSS JOIN notification_device d
-            WHERE d.app='control' AND x.status='open' AND x.created_at<now()-interval '24 hours'
+            WHERE city_open(x.city_id) AND d.app='control' AND x.status='open' AND x.created_at<now()-interval '24 hours'
               AND NOT EXISTS (SELECT 1 FROM dispute_message m WHERE m.dispute_id=x.id AND m.author_role='control')
             ON CONFLICT DO NOTHING
             """).update();
@@ -82,7 +82,7 @@ public class NotificationOutboxRepository {
     public void expire() {
         db.sql("""
             UPDATE notification_outbox SET status='dead', updated_at=now()
-            WHERE status IN ('queued','sending') AND due_at<=now()
+            WHERE status IN ('queued','sending') AND due_at<=now() AND city_open(city_id)
             AND (attempts>=7 OR created_at<now()-interval '24 hours')
             """).update();
     }
@@ -92,7 +92,7 @@ public class NotificationOutboxRepository {
             UPDATE notification_outbox SET status='sending', attempts=attempts+1,
               due_at=now()+interval '5 minutes', updated_at=now()
             WHERE id=(SELECT id FROM notification_outbox WHERE status IN ('queued','sending')
-              AND due_at<=now() AND attempts<7 AND created_at>=now()-interval '24 hours'
+              AND city_open(city_id) AND due_at<=now() AND attempts<7 AND created_at>=now()-interval '24 hours'
               ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING id,attempts
             """).query((r,i) -> new Claim(r.getObject(1,UUID.class),r.getInt(2))).optional();
@@ -152,7 +152,8 @@ public class NotificationOutboxRepository {
 
     /** A concurrent refresh must never revoke a fresh token. */
     public void deleteDevice(UUID deviceId, String token) {
-        db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
+        // A read copy of another shard cannot revoke it; the primary does when its own delivery fails.
+        db.sql("DELETE FROM notification_device WHERE id=:id AND token=:token AND NOT home_is_read_copy()")
                 .param("id",deviceId).param("token",token).update();
     }
 

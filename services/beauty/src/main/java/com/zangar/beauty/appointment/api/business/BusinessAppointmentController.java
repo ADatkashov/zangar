@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.RescheduleSlotsService;
 import com.zangar.beauty.appointment.domain.SlotView;
 import com.zangar.beauty.appointment.domain.ListWindow;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessAppointmentController {
     private final BusinessAppointmentService appointments;
     private final SpecialistTimeOffService timeOff;

@@ -57,7 +57,7 @@ public class HomeCollectionRepository {
     }
 
     public void replaceServices(UUID id, List<UUID> services) {
-        jdbc.sql("DELETE FROM home_collection_item WHERE collection_id = :id").param("id", id).update();
+        jdbc.sql("DELETE FROM home_collection_item WHERE collection_id = :id AND city_open(city_id)").param("id", id).update();
         for (int i = 0; i < services.size(); i++) {
             jdbc.sql("INSERT INTO home_collection_item (collection_id, offer_id, position) VALUES (:id, :o, :p)")
                     .param("id", id).param("o", services.get(i)).param("p", i + 1).update();

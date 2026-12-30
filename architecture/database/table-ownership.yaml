@@ -1426,6 +1426,43 @@ tables:
       partition_key: none
       dependencies: []
       migration: replicate-reference
+    home_read_copy:
+      domain: home_services
+      module: com.zangar.homeservices.shared
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: one row on a shard whose company and person tables are read copies
+    home_replica_peer:
+      domain: home_services
+      module: com.zangar.homeservices.shared
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: shards that hold read copies; replication bookkeeping of this database
+    home_replica_queue:
+      domain: home_services
+      module: com.zangar.homeservices.shared
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies:
+      - home_replica_peer
+      migration: stay
+      note: row keys waiting to reach the read copies; no row content
     service_metadata:
       domain: home_services
       module: com.zangar.homeservices.shared

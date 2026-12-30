@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 143 |
-| total |  | 154 |
+| local | stays a database foreign key | 144 |
+| total |  | 155 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -1007,6 +1007,17 @@ erDiagram
 
 ```mermaid
 erDiagram
+    home_read_copy {
+        boolean singleton PK
+    }
+    home_replica_peer {
+        text peer PK
+    }
+    home_replica_queue {
+        bigint id PK
+        text peer FK
+    }
+    home_replica_peer ||--o{ home_replica_queue : "peer"
     service_metadata {
         bigint id PK
     }

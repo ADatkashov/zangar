@@ -38,6 +38,7 @@ public class MarketingScheduler {
 
     @Scheduled(initialDelayString = "${zangar.marketing.scheduler-initial-ms:60000}", fixedDelayString = "${zangar.marketing.scheduler-ms:60000}")
     public void tick() {
+        if (push.onReadCopy()) return;
         boolean paidAllowed = flags.enabled("marketing.ads_paid");
         for (var due : repository.dueForLaunch()) {
             if (PaidChannels.isPaid(due.channel()) && !paidAllowed) continue;

@@ -172,7 +172,7 @@ GRANT SELECT, INSERT ON security_event, security_incident_event, risk_rule, risk
 GRANT SELECT, INSERT, UPDATE ON security_incident, fraud_case TO :runtime_role;
 -- Removing a company member ends their access; partner_member_audit keeps the history.
 GRANT DELETE ON partner_member TO :runtime_role;
--- Content library and agent tasks (V97): items and tasks change state; content versions and events are append-only; nothing is deleted.
+-- Content library and agent tasks (V104): items and tasks change state; content versions and events are append-only; nothing is deleted.
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;

@@ -1,6 +1,8 @@
 package com.zangar.homeservices.realtime.application;
 
 import com.zangar.homeservices.realtime.domain.RealtimeEvent;
+import com.zangar.homeservices.shared.EveryShard;
+import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.realtime.infrastructure.PostgresSignalListener;
 import com.zangar.homeservices.realtime.infrastructure.RealtimeEventRepository;
 import io.micrometer.core.instrument.Gauge;
@@ -38,12 +40,20 @@ public class RealtimeDispatcher {
     private final RealtimeProperties properties;
     private final MeterRegistry meters;
     private final Clock clock;
-    /** Events already handled whose transaction is not yet behind the cursor: id to tx. */
-    private final Map<Long, Long> handled = new HashMap<>();
-    private Long cursor;
+    private final Shards shards;
+    /** One position per shard (the single key null without several): transaction numbers are per database. */
+    private final Map<String, Position> positions = new HashMap<>();
+
+    private static final class Position {
+        /** Events already handled whose transaction is not yet behind the cursor: id to tx. */
+        private final Map<Long, Long> handled = new HashMap<>();
+        private Long cursor;
+    }
 
     RealtimeDispatcher(RealtimeEventRepository events, RealtimeSessions sessions, PostgresSignalListener listener,
-                       ObjectProvider<SignalSink> sink, RealtimeProperties properties, MeterRegistry meters, Clock clock) {
+                       ObjectProvider<SignalSink> sink, RealtimeProperties properties, MeterRegistry meters, Clock clock,
+                       Shards shards) {
+        this.shards = shards;
         this.events = events;
         this.sessions = sessions;
         this.listener = listener;
@@ -58,41 +68,61 @@ public class RealtimeDispatcher {
     @EventListener(ApplicationReadyEvent.class)
     void start() {
         listener.start(sessions::anyListening, this::dispatch);
+        listenEverywhere();
     }
 
     /** Fixes the starting point before a session is told it is live, so nothing falls between replay and delivery. */
     public synchronized void begin() {
-        if (cursor == null) cursor = events.horizon();
+        shards.everyShard(() -> begin(position()), e -> failed(e, "begin"));
+    }
+
+    private Position position() {
+        return positions.computeIfAbsent(shards.several() ? shards.current() : null, code -> new Position());
+    }
+
+    private void begin(Position position) {
+        if (position.cursor == null) position.cursor = events.horizon();
     }
 
     public synchronized void dispatch() {
         if (!sessions.anyListening()) {
-            cursor = null;
-            handled.clear();
+            positions.clear();
             return;
         }
-        try {
-            begin();
-            long next = events.horizon();
-            List<RealtimeEvent> batch = events.since(cursor, BATCH);
-            meters.summary("zangar.realtime.batch.size").record(batch.size());
-            int fresh = 0;
-            int sent = 0;
-            for (RealtimeEvent event : batch) {
-                if (handled.put(event.id(), event.tx()) == null) {
-                    fresh++;
-                    sent += deliver(event);
-                }
+        shards.everyShard(this::dispatchShard, e -> failed(e, "dispatch"));
+    }
+
+    private void dispatchShard() {
+        Position position = position();
+        begin(position);
+        long next = events.horizon();
+        List<RealtimeEvent> batch = events.since(position.cursor, BATCH);
+        meters.summary("zangar.realtime.batch.size").record(batch.size());
+        int fresh = 0;
+        int sent = 0;
+        for (RealtimeEvent event : batch) {
+            if (position.handled.put(event.id(), event.tx()) == null) {
+                fresh++;
+                sent += deliver(event);
             }
-            // Counts only: what an operator needs to tell "nothing to send" from "nobody may see it".
-            if (fresh > 0) log.info("realtime batch events={} sessions={} sent={} from={} to={}", fresh, sessions.listening().size(), sent, cursor, next);
-            if (batch.size() < BATCH) {
-                cursor = next;
-                handled.values().removeIf(tx -> tx < next);
-            }
-        } catch (RuntimeException e) {
-            meters.counter("zangar.realtime.errors", "stage", "dispatch").increment();
-            log.warn("realtime dispatch failed: {}", e.getClass().getSimpleName());
+        }
+        // Counts only: what an operator needs to tell "nothing to send" from "nobody may see it".
+        if (fresh > 0) log.info("realtime batch events={} sessions={} sent={} from={} to={}", fresh, sessions.listening().size(), sent, position.cursor, next);
+        if (batch.size() < BATCH) {
+            position.cursor = next;
+            position.handled.values().removeIf(tx -> tx < next);
+        }
+    }
+
+    private void failed(RuntimeException e, String stage) {
+        meters.counter("zangar.realtime.errors", "stage", stage).increment();
+        log.warn("realtime {} failed: {}", stage, e.getClass().getSimpleName());
+    }
+
+    /** A second shard may appear while the instance runs. */
+    private void listenEverywhere() {
+        if (shards.several()) {
+            shards.codes().stream().filter(code -> !code.equals(shards.primary())).forEach(listener::alsoListen);
         }
     }
 
@@ -120,9 +150,11 @@ public class RealtimeDispatcher {
 
     @Scheduled(fixedDelayString = "${zangar.realtime.sweep-interval:PT5S}")
     void sweep() {
+        listenEverywhere();
         sessions.sweep();
     }
 
+    @EveryShard
     @Scheduled(initialDelayString = "PT10M", fixedDelayString = "${zangar.realtime.purge-interval:PT1H}")
     void purge() {
         events.purgeOlderThan(properties.retention());

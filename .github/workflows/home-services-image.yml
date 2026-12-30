@@ -4,10 +4,10 @@ name: Home Services Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
   push:
     branches: [main]
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
@@ -33,7 +33,8 @@ jobs:
       - name: Build (pinned base digest, commit-time timestamps)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/home-services
+          context: .
+          file: services/home-services/Dockerfile
           load: true
           tags: zangar-home-services:scan
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
@@ -83,7 +84,8 @@ jobs:
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: services/home-services
+          context: .
+          file: services/home-services/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

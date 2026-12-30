@@ -21,7 +21,7 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Segments, marketing push, consent | TESTED | push provider not verified on DEV |
 | First/last-touch attribution | TESTED | no deep links, App Links, Universal Links or install referrer in the apps |
 | A/B experiments | TESTED | no app-side use |
-| Content library (social, landing, e-mail/push, ad and SEO/ASO texts) | TESTED | V97, [CONTENT_LIBRARY.md](CONTENT_LIBRARY.md), `MarketingContentApiTest`. Internal only: nothing is published or sent. Control screens below; scheduled dates are not shown in the campaign calendar |
+| Content library (social, landing, e-mail/push, ad and SEO/ASO texts) | TESTED | V104, [CONTENT_LIBRARY.md](CONTENT_LIBRARY.md), `MarketingContentApiTest`. Internal only: nothing is published or sent. Control screens below; scheduled dates are not shown in the campaign calendar |
 | Landing page hosting, social media publishing | NOT_STARTED | only the texts exist |
 | SEO/ASO | IN_PROGRESS | metadata texts in the content library; nothing is applied to stores or pages; plan: [launch/SEO_ASO.md](launch/SEO_ASO.md) |
 | Advertising provider port (Google, Meta, TikTok, Yandex) | TESTED | mock adapters only, `MarketingProviderApiTest`. Draft, validation, simulated launch behind the spend gate, sample figures labelled mock and never stored. No launch or spend method on the port. Yandex has no campaign channel (needs a migration), so its launch is always blocked. Control screen: status and dry run. BLOCKED_EXTERNAL for any real call: accounts, credentials, budget. Apple and Telegram: NOT_STARTED |

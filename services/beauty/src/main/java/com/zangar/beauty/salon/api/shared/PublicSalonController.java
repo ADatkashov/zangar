@@ -1,5 +1,6 @@
 package com.zangar.beauty.salon.api.shared;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.catalog.application.CatalogQueryService;
 import com.zangar.beauty.catalog.domain.CategoryView;
 import com.zangar.beauty.catalog.domain.Cities;
@@ -30,12 +31,14 @@ public class PublicSalonController {
     }
 
     @GetMapping("/api/v1/public/categories")
+    @Routed(Routed.By.PRIMARY)
     @PreAuthorize("permitAll()")
     List<CategoryView> categories(@RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return catalog.categories(lang);
     }
 
     @GetMapping("/api/v1/public/salons")
+    @Routed(Routed.By.CITY)
     @PreAuthorize("permitAll()")
     SalonPage salons(
             @RequestParam(required = false) String city,
@@ -52,12 +55,14 @@ public class PublicSalonController {
     }
 
     @GetMapping("/api/v1/public/salons/{id}")
+    @Routed(Routed.By.SALON)
     @PreAuthorize("permitAll()")
     SalonDetail salon(@PathVariable UUID id, @RequestParam(defaultValue = Languages.DEFAULT) String lang) {
         return salons.salon(id, Languages.language(lang));
     }
 
     @GetMapping("/api/v1/public/salons/{id}/reviews")
+    @Routed(Routed.By.SALON)
     @PreAuthorize("permitAll()")
     ReviewPage reviews(
             @PathVariable UUID id,

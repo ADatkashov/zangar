@@ -1,5 +1,6 @@
 package com.zangar.beauty.notifications.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.notifications.domain.Item;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -9,15 +10,23 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class NotificationFeedRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    NotificationFeedRepository(JdbcClient jdbc) {
+    NotificationFeedRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
     public long lastReadEventId(String subject) {
-        return jdbc.sql("SELECT last_read_event_id FROM user_notification_state WHERE subject = :s")
-                .param("s", subject).query(Long.class).optional().orElse(0L);
+        String query = "SELECT last_read_event_id FROM user_notification_state WHERE subject = :s";
+        var own = jdbc.sql(query).param("s", subject).query(Long.class).optional();
+        if (own.isEmpty() && shards.several()) {
+            // Each shard keeps the position in its own events. Before the first read there, moved events carry the
+            // identifiers they had on the primary.
+            own = shards.global().sql(query).param("s", subject).query(Long.class).optional();
+        }
+        return own.orElse(0L);
     }
 
     public List<Item> items(Audience audience, long lastRead, int limit) {
@@ -27,9 +36,11 @@ public class NotificationFeedRepository {
                         FROM appointment_event e
                         JOIN appointment_request a ON a.id = e.appointment_id
                         WHERE %s AND %s
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         ORDER BY e.id DESC LIMIT :n
                         """.formatted(audience.scopeSql(), audience.actorSql()))
                 .param("v", audience.scopeValue())
+                .param("elsewhere", shards.elsewhere())
                 .param("n", limit)
                 .query((rs, i) -> new Item(
                         rs.getLong(1),
@@ -48,9 +59,11 @@ public class NotificationFeedRepository {
         return jdbc.sql("""
                         SELECT count(*) FROM appointment_event e
                         JOIN appointment_request a ON a.id = e.appointment_id
-                        WHERE %s AND %s AND e.id > :r
+                        WHERE %s AND %s
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false) AND e.id > :r
                         """.formatted(audience.scopeSql(), audience.actorSql()))
                 .param("v", audience.scopeValue())
+                .param("elsewhere", shards.elsewhere())
                 .param("r", lastRead)
                 .query(Long.class)
                 .single();
@@ -61,8 +74,10 @@ public class NotificationFeedRepository {
                         SELECT coalesce(max(e.id), 0) FROM appointment_event e
                         JOIN appointment_request a ON a.id = e.appointment_id
                         WHERE %s AND %s
+                          AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
                         """.formatted(audience.scopeSql(), audience.actorSql()))
                 .param("v", audience.scopeValue())
+                .param("elsewhere", shards.elsewhere())
                 .query(Long.class)
                 .single();
     }

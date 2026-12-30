@@ -10,6 +10,7 @@ import com.zangar.dbrouting.rebalance.CityMigrator;
 import com.zangar.dbrouting.rebalance.TablePlan;
 import com.zangar.dbrouting.registry.ShardState;
 import com.zangar.dbrouting.routing.RouteKey;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -207,6 +208,98 @@ class CityMigrationTest {
                 assertThat(cluster.count("home-1", "booking", key.cityId())).isEqualTo(2);
             }
         }
+    }
+
+    /**
+     * The orchestrator dies between the two fence changes of the switch, or after both and before the registry
+     * commit. Nothing may accept writes meanwhile, and the operator can finish the move or take it back.
+     */
+    @Test
+    void aCrashInTheMiddleOfTheSwitchLeavesNoWriterAndCanBeResumedOrRolledBack() {
+        for (boolean betweenFences : new boolean[] {true, false}) {
+            for (boolean resume : new boolean[] {true, false}) {
+                RouteKey key = cluster.newRoute("home-1");
+                try (var stale = cluster.instance(); var fresh = cluster.instance()) {
+                    stale.book(key, "a");
+                    assertThatThrownBy(() -> crashingMigrator(betweenFences)
+                            .migrate(request(key, "home-2", false, false))).isInstanceOf(AssertionError.class);
+                    assertThat(status(key)).isEqualTo("VERIFIED");
+                    assertThat(fence("home-1", key)).isEqualTo("MOVED");
+                    assertThat(fence("home-2", key)).isEqualTo(betweenFences ? "IMPORTING" : "OPEN");
+                    assertThatThrownBy(() -> stale.book(key, "stale")).isInstanceOf(RoutingException.class);
+                    assertThatThrownBy(() -> fresh.book(key, "fresh")).isInstanceOf(RoutingException.class);
+
+                    UUID id = cluster.platformSql.queryForObject("SELECT id FROM shard_migration WHERE city_id = ?",
+                            UUID.class, key.cityId());
+                    if (resume) {
+                        assertThat(migrator(s -> { }).resume(id, Cluster.HOME_PLAN).reached())
+                                .isEqualTo(CityMigrator.Step.SWITCHED);
+                    } else {
+                        migrator(s -> { }).rollback(id);
+                    }
+                    stale.router.invalidate();
+                    fresh.router.invalidate();
+                    stale.book(key, "b");
+                    fresh.book(key, "c");
+                    String owner = resume ? "home-2" : "home-1";
+                    assertThat(cluster.count(owner, "booking", key.cityId())).isEqualTo(3);
+                    assertThat(cluster.count(resume ? "home-1" : "home-2", "booking", key.cityId()))
+                            .isLessThanOrEqualTo(1);
+                }
+            }
+        }
+    }
+
+    private static String fence(String shard, RouteKey key) {
+        return cluster.shard(shard).sql().queryForObject("SELECT state FROM route_fence WHERE city_id = ?",
+                String.class, key.cityId());
+    }
+
+    /** Dies, as a killed process would, at the chosen statement of the switch; no failure handling runs. */
+    private static CityMigrator crashingMigrator(boolean betweenFences) {
+        AtomicBoolean switching = new AtomicBoolean();
+        ShardConnector connector = shard -> {
+            DataSource real = cluster.connector.connect(shard);
+            return !shard.code().equals("home-2") ? real : intercept(real, () -> {
+                if (betweenFences && switching.get()) {
+                    throw new AssertionError("crash");
+                }
+            });
+        };
+        DataSource platform = proxy(DataSource.class, (method, args) -> switch (method) {
+            case "getConnection" -> crashingAt(cluster.platform.getConnection(),
+                    betweenFences ? null : "SET status = 'SWITCHED'");
+            case "hashCode" -> System.identityHashCode(cluster);
+            default -> "platform";
+        });
+        return new CityMigrator(platform, connector, step -> {
+            if (step == CityMigrator.Step.VERIFIED) {
+                switching.set(true);
+            }
+        });
+    }
+
+    private static Connection crashingAt(Connection real, String statement) {
+        return proxy(Connection.class, (method, args) -> {
+            if (statement != null && method.equals("prepareStatement") && args[0].toString().contains(statement)) {
+                throw new AssertionError("crash");
+            }
+            try {
+                return Connection.class.getMethod(method, types(method, args)).invoke(real, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+    }
+
+    private static Class<?>[] types(String name, Object[] args) {
+        int count = args == null ? 0 : args.length;
+        return java.util.Arrays.stream(Connection.class.getMethods())
+                .filter(m -> m.getName().equals(name) && m.getParameterCount() == count)
+                .filter(m -> java.util.stream.IntStream.range(0, count).allMatch(i -> args[i] == null
+                        || java.lang.invoke.MethodType.methodType(m.getParameterTypes()[i]).wrap().returnType()
+                                .isInstance(args[i])))
+                .findFirst().orElseThrow().getParameterTypes();
     }
 
     @Test

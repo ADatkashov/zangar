@@ -1,5 +1,6 @@
 package com.zangar.beauty.reports.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.reports.application.ReportService;
 import com.zangar.beauty.reports.domain.FinanceReport;
 import com.zangar.beauty.security.TenantAccess;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessReportController {
     private final ReportService reports;
     private final TenantAccess tenants;

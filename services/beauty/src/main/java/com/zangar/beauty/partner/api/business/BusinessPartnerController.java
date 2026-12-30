@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.partner.application.BusinessPartnerService;
 import com.zangar.beauty.partner.application.PartnerProfileWrite;
 import com.zangar.beauty.partner.domain.PartnerView;
@@ -10,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessPartnerController {
     private final BusinessPartnerService partners;
 

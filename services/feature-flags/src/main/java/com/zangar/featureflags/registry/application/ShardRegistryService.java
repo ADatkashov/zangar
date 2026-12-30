@@ -5,6 +5,8 @@ import com.zangar.featureflags.registry.domain.RegistryChange;
 import com.zangar.featureflags.registry.domain.RegistryMigration;
 import com.zangar.featureflags.registry.domain.RegistryOverview;
 import com.zangar.featureflags.registry.infrastructure.ShardRegistryRepository;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -38,13 +40,13 @@ public class ShardRegistryService {
 
     /**
      * The document {@code SnapshotRegistrySource} reads: one domain only, versioned, HMAC signed, secret references
-     * only. An unregistered domain is an error, not an empty snapshot.
+     * only, unusable after {@code ttl}. An unregistered domain is an error, not an empty snapshot.
      */
-    public String signedSnapshot(String domain, String signingKey) {
+    public String signedSnapshot(String domain, String signingKey, Duration ttl) {
         SnapshotCodec codec = new SnapshotCodec(signingKey);
         if (!registry.domainExists(domain)) {
             throw new IllegalArgumentException("unknown business domain: " + domain);
         }
-        return codec.encode(SnapshotCodec.forDomain(registry.snapshot(), domain));
+        return codec.encode(SnapshotCodec.forDomain(registry.snapshot(), domain).expiringAt(Instant.now().plus(ttl)));
     }
 }

@@ -1,5 +1,6 @@
 package com.zangar.beauty.featureflags.api;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.featureflags.application.BeautyFlags;
 import com.zangar.beauty.featureflags.application.FeatureFlagProvider;
 import com.zangar.beauty.web.ApiException;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Lets the apps hide Beauty instead of showing screens that would all answer {@code feature_disabled}. */
 @RestController
+@Routed(Routed.By.PRIMARY)
 public class DirectionStatusController {
     private final FeatureFlagProvider flags;
 
