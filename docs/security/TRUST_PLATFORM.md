@@ -32,7 +32,7 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 
 - "Verified" is a flag without stored evidence, checklist or expiry **[N]**.
 - Changing it needs `CATALOG_WRITE`. Deciding a connection request (`PARTNERS_MANAGE`) also verifies, restricts or
-  lifts a restriction. A separate verification permission does not exist **[N]**.
+  lifts a restriction. The verification center below has its own permissions.
 - A restriction has a mandatory reason and an optional expiry; an expired one is lifted by a job (every 30 s).
 
 ## Blocks and suspensions
@@ -52,3 +52,13 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 - Consistent treatment across Home Services and Beauty.
 - Collecting identity documents would add sensitive data: it needs an owner and legal decision first
   (`DATA_PRIVACY.md`).
+
+## Verification center (V122)
+
+**[I]** on a branch, not deployed. Company (business registration, licence) and specialist (identity, qualification)
+requests: draft, submitted, in review, approved, rejected, revoked, expired; append-only history; one appeal or
+resubmission after a refusal; optional expiry swept on the primary database. A person decides; the only provider is
+`manual` and makes no external check. Rejection and revocation need a reason. Documents are private images opened by
+short-lived links, each opening audited. `VERIFICATION_READ` and `VERIFICATION_MANAGE` belong to `super_admin` only.
+Only an approved identity request sets the specialist badge; the older manual toggle and connection approval still
+set it on their own. **[N]** submission screens in Business and Pro, document retention and erasure.

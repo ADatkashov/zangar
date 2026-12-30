@@ -1080,3 +1080,10 @@ refuses new orders, a specialist restriction refuses the Pro workspace. Deploy A
 and lifting a specialist now require a reason. Merge after #1094 (V106-V119) so Flyway versions stay in order. Still
 open: restricted-party screens in Pro/Client (API only), company restrictions (do not exist), behaviour across a city
 move on several shards, DEV verification.
+
+## Trust & Verification center (2026-12-30)
+
+Branch work, not pushed or deployed: Home Services API and `V122__verification_center.sql`, Control tab in Security &
+Trust. Local tests only. `V122` must merge after #1094 (V106-V119) and the `V121` branch; recheck
+`city_move_catalog()` composition after them. Next: Business and Pro submission screens, private storage check on DEV,
+retention for verification documents.

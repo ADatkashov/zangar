@@ -296,6 +296,7 @@ APPS = {
         digits(J("trust/application/FraudService.java", r"req\.windowMinutes\(\) > ([\d_]+)"))],
     "apps/zangar_control/lib/ui/security_trust/trust_section.dart": [
         J("operators/api/control/AdminsController.java", r"limit > (\d+)")],
+    "apps/zangar_control/lib/ui/security_trust/verification_view.dart": [query],
     "apps/zangar_control/lib/ui/service_editor/service_attributes.dart": [
         lambda: java(EDITOR, r"\[a-z0-9_\]\{1,(\d+)\}") + 1,
         F(EDITOR, "AttributeInput.value")],

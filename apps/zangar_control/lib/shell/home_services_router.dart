@@ -118,7 +118,12 @@ class HomeServicesRouter {
         final access = shell.access;
         return api == null || access == null
             ? const SizedBox.shrink()
-            : TrustSection(api: api, access: access, catalog: shell.catalog);
+            : TrustSection(
+                api: api,
+                access: access,
+                catalog: shell.catalog,
+                verification: ControlBackends.maybeOf(context)?.verification,
+              );
       },
     ),
     // Platform-wide, so the shell builds it itself for every direction.
