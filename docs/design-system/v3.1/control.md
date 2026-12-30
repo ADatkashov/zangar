@@ -196,7 +196,7 @@ Server-data notes are replaced by labelled fields in all six variants. Values co
 - New dark sections: all sections named "… · тёмная" from `1486:558500` (x + 100000) and `1834:745906` (RU adaptive dark); ten dark records added to `924:434277`.
 - Records detailed: sections `924:432794`, `924:434277`, `924:435400`, `924:436474` and the KK and EN dark record sections.
 - Four RU dark links that opened light frames now open dark frames.
-- Checks: 19 small dark sections have 2 785 links, none broken and none leaving dark. No remap left an unmapped light target. A link check of the large dark sections timed out. No overlapping sections at the adaptive step (check after it not repeated).
+- Checks: 19 small dark sections have 2 785 links, none broken and none leaving dark. No remap left an unmapped light target. A link check of the large dark sections timed out. No sections overlap (checked last; `924:434277` moved down).
 
 ## Component requests (for the Design System owner)
 

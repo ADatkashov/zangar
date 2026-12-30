@@ -12,12 +12,13 @@ const shot=async f=>{const g=geo(f);return png(await pg.screenshot({clip:{x:Math
 const mae=(a,b)=>{let t=0,n=0;for(let i=0;i<a.g.length;i+=3){t+=Math.abs(a.g[i]-b.g[i]);n++}return t/n};
 const ncc=(a,b)=>{let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;for(let i=0;i<a.g.length;i+=3){const x=a.g[i],y=b.g[i];n++;sa+=x;sb+=y;aa+=x*x;bb+=y*y;ab+=x*y}const c=ab-sa*sb/n,va=aa-sa*sa/n,vb=bb-sb*sb/n;return va<1||vb<1?(mae(a,b)<8?1:0):c/Math.sqrt(va*vb)};
 async function stable(f,max=4000,gap=200){let p=await shot(f);const t=Date.now();while(Date.now()-t<max){await sleep(gap);const n=await shot(f);if(mae(p,n)<0.15)return n;p=n}return p}
-async function load(id){wheeled={};await pg.goto(URL_(id),{timeout:90000,waitUntil:'domcontentloaded'});let prev;for(let i=0;i<60;i++){await sleep(600);const s=await pg.screenshot();if(prev&&s.equals(prev)&&s.length>15000&&i>2)break;prev=s}vars={...DEF};clean=true;opened=false;scr=false}
+async function load(id){wheeled={};await pg.goto(URL_(id),{timeout:90000,waitUntil:'domcontentloaded'});let prev;for(let i=0;i<60;i++){await sleep(600);const s=await pg.screenshot();if(prev&&s.equals(prev)&&s.length>15000&&i>2)break;prev=s}vars={...DEF};entry(id);clean=true;opened=false;scr=false}
 async function jump(id){await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));const t=Date.now();while(cur()!==id&&Date.now()-t<3000)await sleep(50);if(cur()!==id){await sleep(500);await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));await sleep(800)}}
 // state
 const evalC=(c,v)=>c.split('&').every(k=>{if(k==='else')return true;const m=k.match(/^EQU\((.+?),(.*)\)$/);return m?String(v[m[1]])===m[2]:false});
 const parse=a=>{if(a[0]!=='?')return {c:'',a};const i=a.indexOf('?',1);return {c:a.slice(1,i),a:a.slice(i+1)}};
 const resolve=(h,v)=>{const l=h.a.map(parse);const any=l.some(x=>x.c&&x.c!=='else'&&evalC(x.c,v));return l.filter(x=>!x.c||(x.c==='else'?!any:evalC(x.c,v))).map(x=>x.a)};
+const entry=id=>{for(const h of (F[id]||{H:[]}).H)if(String(h.t)[0]==='t'&&vars)applyV(h.a,vars)};
 const applyV=(acts,v)=>{for(const a of acts)if(a.startsWith('V:')){const [k,val]=a.slice(2).split('=');v[k]=val==='true'?true:val==='false'?false:val}};
 const visible=(h,v)=>h.hid===''||h.hid==='clip'?true:h.hid==='1'?false:v[h.hid.replace('~','')]===true;
 // graph
@@ -48,7 +49,7 @@ async function click(f,h,pt,slow){const g=geo(f);let {x,y}=pt;let scrolled=false
  await pg.mouse.click(g.ox+Math.min(x,f.w-2)*g.s,g.oy+Math.min(y,f.h-2)*g.s);return {scrolled}}
 let opened=false,scr=false,wheeled={};
 async function unscroll(f){const l=wheeled[f.id];if(!l)return;const g=geo(f);for(const [mx,my,dx,dy] of l){await pg.mouse.move(g.ox+mx*g.s,g.oy+my*g.s);await pg.mouse.wheel(dx?-4000:0,dy?-4000:0);await sleep(200)}delete wheeled[f.id];await stable(f,1500,120)}
-async function goto_(f){const g=geo(f);const a=await shot(f);await jump(f.id);const t=Date.now();while(Date.now()-t<1200){await sleep(60);if(mae(a,await shot(f))>0.6)break}await stable(f,2000,120);await unscroll(f)}
+async function goto_(f){const g=geo(f);const a=await shot(f);await jump(f.id);const t=Date.now();while(Date.now()-t<1200){await sleep(60);if(mae(a,await shot(f))>0.6)break}await stable(f,2000,120);await unscroll(f);entry(f.id)}
 async function open(f,v,slow){ // show frame f, opening the overlay chain when needed
  const ch=chain(f,v);if(ch===null)return {err:'no visible opener for overlay'};const base=ch.length?ch[0].f:f;
  if(!clean){await load(base.id);Object.assign(vars,v);if(v!==vars)for(const k in DEF)v[k]=vars[k]}else{if(opened||scr||cur()===base.id){const o=D.frames.find(z=>z.id!==base.id&&!overlayOnly(z));await jump(o.id);await sleep(200)}await goto_(base)}
@@ -58,7 +59,9 @@ async function open(f,v,slow){ // show frame f, opening the overlay chain when n
 async function refShot(d){const k=d.id;if(!refs[k]){if(!clean)await load(d.id);else{await jump(d.id)}await sleep(900);refs[k]=await stable(d,3000,250);opened=false;scr=false}return refs[k]}
 async function waitUrl(from,ms){const t=Date.now();while(cur()===from&&Date.now()-t<ms)await sleep(60);if(cur()!==from)await sleep(80);return cur()}
 const P=(x={})=>({st:'PASS',...x}),FL=(x={})=>({st:'FAIL',...x}),NT=r=>({st:'NT',r}),NA=r=>({st:'NA',r});
-async function attempt(t,slow){const {f,h,req}=t;const extra=slow?1500:0;
+async function attempt(t,slow){const {f,h,req}=t;if(h.a.some(a=>a[0]==='?'))slow=true;
+ const big=D.page==='127:245566'?[1440,1100]:[Math.max(600,f.w+40),Math.max(1000,f.h+40)];if(big[0]!==VW||big[1]!==VH){[VW,VH]=big;await pg.setViewportSize({width:VW,height:VH});clean=false;refs={}}
+const extra=slow?1500:0;
  if(h.t==='c'&&!point(f,h))return NA('fully covered by child hotspots');
  const dirtyVars=vars&&Object.keys(DEF).some(k=>vars[k]!==DEF[k]);
  if(slow||req.length||dirtyVars||!clean){const c=chain(f,DEF);await load(c&&c.length?c[0].f.id:f.id)}
@@ -73,6 +76,7 @@ async function attempt(t,slow){const {f,h,req}=t;const extra=slow?1500:0;
  if(kind==='U')return NA('external URL');
  if(kind==='N'&&dest===f.id)return NA('navigates to itself: no observable effect');
  if('NOW'.includes(kind)&&!F[dest])return FL({r:'destination not found in export',exp:dest});
+ if((kind==='O'||kind==='W')&&F[dest].w>f.w+1)return NT('overlay frame is wider than the screen under it; content cannot be compared, check by hand');
  let ref;if(kind==='O'||kind==='W')ref=await refShot(F[dest]);
  const p=point(f,h);if(h.t==='c'&&!p)return NA('fully covered by child hotspots');
  if(kind==='B'&&!overlayOnly(f)){const pr=(preds[f.id]||[]).filter(e=>okEntry(e,v)&&chain(e.f,v)!==null&&e.h!==h).sort((a,b)=>simple(a)-simple(b));
