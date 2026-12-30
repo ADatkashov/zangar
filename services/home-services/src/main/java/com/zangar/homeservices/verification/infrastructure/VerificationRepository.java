@@ -178,9 +178,9 @@ public class VerificationRepository {
                         rs.getBoolean(5))).optional();
     }
 
-    public void confirmDocument(UUID id) {
-        jdbc.sql("UPDATE verification_document SET confirmed_at = coalesce(confirmed_at, clock_timestamp()) WHERE id = :id")
-                .param("id", id).update();
+    public void confirmDocument(UUID id, String key) {
+        jdbc.sql("UPDATE verification_document SET confirmed_at = clock_timestamp(), storage_key = :key WHERE id = :id")
+                .param("id", id).param("key", key).update();
     }
 
     public void deleteDocument(UUID id) {

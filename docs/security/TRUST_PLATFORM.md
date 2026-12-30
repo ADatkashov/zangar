@@ -59,7 +59,7 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 requests: draft, submitted, in review, approved, rejected, revoked, expired; append-only history; one appeal or
 resubmission after a refusal; optional expiry swept on the primary database. A person decides; the only provider is
 `manual` and makes no external check. Rejection and revocation need a reason. Documents are private images opened by
-short-lived links, each opening audited. `VERIFICATION_READ` and `VERIFICATION_MANAGE` belong to `super_admin` only.
+short-lived links, each opening audited. Confirmation keeps only the copy without location and device metadata. `VERIFICATION_READ` and `VERIFICATION_MANAGE` belong to `super_admin` only.
 Only an approved identity request sets the specialist badge; the older manual toggle and connection approval still
 set it on their own. Account deletion erases the person's specialist requests and unsubmitted company drafts (files and personal fields;
 anonymous history stays, status `CANCELLED`); submitted company records stay without the person's id. **[N]** submission

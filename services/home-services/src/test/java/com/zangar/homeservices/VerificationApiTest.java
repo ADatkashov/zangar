@@ -2,13 +2,12 @@ package com.zangar.homeservices;
 
 import com.zangar.homeservices.account.application.AccountDeletionService;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
-import com.zangar.homeservices.media.domain.PhotoStorage;
+import com.zangar.homeservices.media.InMemoryPhotoStorage;
+import com.zangar.homeservices.media.SyntheticImages;
 import com.zangar.homeservices.verification.application.VerificationExpiry;
-import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,11 +50,11 @@ class VerificationApiTest extends IntegrationBase {
         r.add("zangar.verification.expiry-sweeper-enabled", () -> "false");
     }
 
-    /** Stand-in for the private bucket: a key exists once a link to upload it was issued and [uploaded] is on. */
+    static final InMemoryPhotoStorage STORAGE = new InMemoryPhotoStorage();
+    private static final byte[] PHOTO = SyntheticImages.jpeg(6);
+
     @TestConfiguration
     static class Storage {
-        static final Set<String> KEYS = ConcurrentHashMap.newKeySet();
-
         @Bean @Primary
         IdentityAdminClient identities() {
             return new IdentityAdminClient() {
@@ -68,27 +67,8 @@ class VerificationApiTest extends IntegrationBase {
         }
 
         @Bean
-        PhotoStorage photoStorage() {
-            return new PhotoStorage() {
-                public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
-                    KEYS.add(key);
-                    return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
-                }
-
-                @Override
-                public UploadTarget viewUrl(String key) {
-                    return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
-                }
-
-                @Override
-                public void deleteImage(String key) {
-                    KEYS.remove(key);
-                }
-
-                public boolean exists(String key, long sizeBytes) {
-                    return KEYS.contains(key);
-                }
-            };
+        InMemoryPhotoStorage photoStorage() {
+            return STORAGE;
         }
     }
 
@@ -129,11 +109,18 @@ class VerificationApiTest extends IntegrationBase {
     private String submitted(RequestPostProcessor who, String base, String type) throws Exception {
         String id = call(who, post(base), "{\"type\":\"" + type + "\"}", 201).at("/request/id").asString();
         call(who, post(base + "/" + id + "/submit"), null, 409);
-        String document = call(who, post(base + "/" + id + "/documents"), "{\"contentType\":\"image/png\",\"sizeBytes\":10}", 201)
-                .get("documentId").asString();
-        call(who, post(base + "/" + id + "/documents/" + document + "/confirm"), null, 200);
+        String document = upload(who, base, id);
+        for (int i = 0; i < 2; i++) call(who, post(base + "/" + id + "/documents/" + document + "/confirm"), null, 200);
         call(who, post(base + "/" + id + "/submit"), null, 200);
         return id;
+    }
+
+    /** Issues an upload link and puts a photo carrying a location where it points; returns the document id. */
+    private String upload(RequestPostProcessor who, String base, String id) throws Exception {
+        String document = call(who, post(base + "/" + id + "/documents"),
+                "{\"contentType\":\"image/jpeg\",\"sizeBytes\":" + PHOTO.length + "}", 201).get("documentId").asString();
+        STORAGE.objects.put("verification/" + id + "/" + document, PHOTO);
+        return document;
     }
 
     private JsonNode decide(String id, String action, String extra, int expected) throws Exception {
@@ -240,7 +227,11 @@ class VerificationApiTest extends IntegrationBase {
 
         String file = control(get(CONTROL + "/" + id), null, 200).at("/documents/0/id").asString();
         assertThat(control(get(CONTROL + "/" + id + "/documents/" + file + "/view"), null, 200).get("url").asString())
-                .startsWith("https://storage.test/view/verification/" + id + "/");
+                .startsWith("https://storage.test/view/verification/" + id + "/").endsWith(".clean");
+        // Only the copy without metadata is left and served.
+        String key = "verification/" + id + "/" + file;
+        assertThat(STORAGE.objects).doesNotContainKey(key);
+        assertThat(new String(STORAGE.objects.get(key + ".clean"), StandardCharsets.ISO_8859_1)).doesNotContain(SyntheticImages.SECRET);
         assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'verification.document_view' "
                 + "AND resource_id = :id").param("id", file).query(Long.class).single()).isOne();
     }
@@ -271,12 +262,16 @@ class VerificationApiTest extends IntegrationBase {
         decide(rejected, "REJECT", ",\"reason\":\"Name on the diploma differs\"", 200);
         // The person is no longer linked to the specialist record, so the existing flow may delete the account.
         jdbc.sql("UPDATE specialist SET subject = NULL WHERE subject = :s").param("s", subject).update();
-        assertThat(Storage.KEYS).anyMatch(k -> k.startsWith("verification/" + approved + "/"));
+        assertThat(STORAGE.objects.keySet()).anyMatch(k -> k.startsWith("verification/" + approved + "/"));
+
+        // The upload link used once more after confirmation: that original must go too.
+        STORAGE.objects.keySet().stream().filter(k -> k.startsWith("verification/" + approved + "/")).toList()
+                .forEach(k -> STORAGE.objects.put(k.replace(".clean", ""), PHOTO));
 
         deleteAccount(subject);
 
         for (String id : List.of(approved, rejected)) {
-            assertThat(Storage.KEYS).noneMatch(k -> k.startsWith("verification/" + id + "/"));
+            assertThat(STORAGE.objects.keySet()).noneMatch(k -> k.startsWith("verification/" + id + "/"));
             assertThat(count("SELECT count(*) FROM verification_document WHERE request_id = CAST(:v AS uuid)", id)).isZero();
             assertThat(count("SELECT count(*) FROM verification_request WHERE id = CAST(:v AS uuid) AND subject_name = 'erased' "
                     + "AND submitted_by = 'erased'", id)).isOne();
@@ -299,14 +294,14 @@ class VerificationApiTest extends IntegrationBase {
         var owner = BookingApiTest.as(c.owner(), "business");
         String submitted = submitted(owner, PARTNER, "BUSINESS_REGISTRATION");
         String draft = call(owner, post(PARTNER), "{\"type\":\"LICENSE\"}", 201).at("/request/id").asString();
-        call(owner, post(PARTNER + "/" + draft + "/documents"), "{\"contentType\":\"image/png\",\"sizeBytes\":10}", 201);
+        upload(owner, PARTNER, draft);
         jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, CAST(:p AS uuid), 'OWNER')")
                 .param("s", "next-" + c.owner()).param("p", c.partner()).update();
         jdbc.sql("DELETE FROM partner_member WHERE subject = :s").param("s", c.owner()).update();
 
         deleteAccount(c.owner());
 
-        assertThat(Storage.KEYS).noneMatch(k -> k.startsWith("verification/" + draft + "/"))
+        assertThat(STORAGE.objects.keySet()).noneMatch(k -> k.startsWith("verification/" + draft + "/"))
                 .anyMatch(k -> k.startsWith("verification/" + submitted + "/"));
         control(get(CONTROL + "/" + draft), null, 200);
         assertThat(control(get(CONTROL + "?status=CANCELLED&q=" + c.owner()), null, 200).get("total").asInt()).isZero();

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.verification.application;
 
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.verification.application.VerificationModels.Detail;
 import com.zangar.homeservices.verification.application.VerificationModels.DocumentUpload;
@@ -28,12 +29,15 @@ public class VerificationSubmissionService {
     private final VerificationProvider provider;
     private final PhotoStorage storage;
     private final Clock clock;
+    private final SealedUploads uploads;
 
-    VerificationSubmissionService(VerificationRepository requests, VerificationProvider provider, PhotoStorage storage, Clock clock) {
+    VerificationSubmissionService(VerificationRepository requests, VerificationProvider provider, PhotoStorage storage, Clock clock,
+                                  SealedUploads uploads) {
         this.requests = requests;
         this.provider = provider;
         this.storage = storage;
         this.clock = clock;
+        this.uploads = uploads;
     }
 
     public List<Request> list(Applicant applicant) {
@@ -78,10 +82,12 @@ public class VerificationSubmissionService {
     public Detail confirmDocument(Applicant applicant, UUID id, UUID documentId) {
         VerificationRules.requireStatus(own(applicant, id, true).status(), "DRAFT");
         StoredDocument document = stored(id, documentId);
-        if (!storage.confirmUpload(document.storageKey(), document.contentType(), document.sizeBytes())) {
-            throw VerificationRules.conflict("not_uploaded", "The file has not reached storage yet");
+        if (!document.confirmed()) {
+            // What is recorded and served is the copy without location and device metadata.
+            String key = uploads.seal(document.storageKey(), document.contentType(), document.sizeBytes());
+            if (key == null) throw VerificationRules.conflict("not_uploaded", "The file has not reached storage yet");
+            requests.confirmDocument(documentId, key);
         }
-        requests.confirmDocument(documentId);
         return detail(applicant, id);
     }
 
