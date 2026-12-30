@@ -18,10 +18,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Fixed-window rate limit for authenticated write traffic: a per-token budget plus a coarse
- * global ceiling, both per minute. The bucket key is a hash of the bearer token, never a claim
- * parsed without verification — a forged token gets its own bucket and cannot burn a victim's
- * budget, and rotating tokens still hits the global ceiling. Defaults (300/min per token,
+ * Fixed-window rate limit for authenticated write traffic: a per-caller budget plus a coarse
+ * global ceiling, both per minute. This filter runs after the security chain, so the bucket key is
+ * the verified subject: rotating tokens does not buy a new budget, and an unverified claim never
+ * selects a bucket (nobody can burn a victim's). Without an authenticated principal the key is a
+ * hash of the bearer token. Only requests within the per-caller budget count against the global
+ * ceiling, so one caller's rejected requests cannot block others. Defaults (300/min per caller,
  * 5000/min global) are far above human UI rates and fixture bursts, and bound automated spam
  * (order/review/dispute creation loops, credential-stuffing retries). Set a limit to 0 to
  * disable that dimension. PSP webhooks are exempt: they are signature-authenticated provider
@@ -56,6 +58,12 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
         return p.startsWith("/api/v1/") && !p.startsWith("/api/v1/payments/webhooks/");
     }
 
+    private static String callerKey(HttpServletRequest req) {
+        java.security.Principal principal = req.getUserPrincipal();
+        return principal != null && principal.getName() != null ? "sub:" + principal.getName()
+                : tokenKey(req.getHeader("Authorization"));
+    }
+
     private static String tokenKey(String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ")) return null;
         String token = authorization.substring("Bearer ".length()).trim();
@@ -72,13 +80,13 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         if (isCountedWrite(req) && (perTokenLimit > 0 || globalLimit > 0)) {
-            String key = tokenKey(req.getHeader("Authorization"));
+            String key = callerKey(req);
             long minute = System.currentTimeMillis() / 60_000L;
             boolean limited;
             synchronized (windows) {
                 if (globalWindow[0] != minute) globalWindow = new long[]{minute, 0};
-                limited = globalLimit > 0 && ++globalWindow[1] > globalLimit;
-                if (!limited && key != null && perTokenLimit > 0) {
+                limited = false;
+                if (key != null && perTokenLimit > 0) {
                     long[] w = windows.get(key);
                     if (w == null || w[0] != minute) {
                         w = new long[]{minute, 0};
@@ -91,6 +99,7 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
                     }
                     limited = ++w[1] > perTokenLimit;
                 }
+                if (!limited) limited = globalLimit > 0 && ++globalWindow[1] > globalLimit;
             }
             if (limited) {
                 res.setStatus(429);

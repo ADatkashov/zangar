@@ -1,0 +1,41 @@
+# Known vulnerabilities in the Java dependencies actually packaged in each deployable jar. Image scans block only CRITICAL
+# findings at build time; this blocks fixable HIGH ones too, on change and weekly (new CVEs appear without a code change).
+name: Dependency Scan
+on:
+  pull_request:
+    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml']
+  push:
+    branches: [main]
+    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml']
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  TRIVY_IMAGE: aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c # 0.69.3
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build the deployable jars
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jars"
+          for service in home-services beauty feature-flags; do
+            (cd "services/$service" && python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon bootJar)
+            cp services/$service/build/libs/*.jar "$RUNNER_TEMP/jars/$service.jar"
+          done
+          python3 scripts/ci/retry_infra.py --attempts 3 --delay 15 -- services/home-services/gradlew --no-daemon -p apps/zangar_control/bff bootJar
+          cp apps/zangar_control/bff/build/libs/*.jar "$RUNNER_TEMP/jars/control-bff.jar"
+      - name: Fail on fixable HIGH or CRITICAL
+        run: >-
+          docker run --rm -v "$RUNNER_TEMP/jars:/jars:ro" -v "$GITHUB_WORKSPACE/.trivyignore.yaml:/ignore.yaml:ro" "$TRIVY_IMAGE"
+          rootfs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /ignore.yaml --exit-code 1 --no-progress /jars

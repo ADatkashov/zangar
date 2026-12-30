@@ -45,24 +45,24 @@ private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and 
 
     @PostMapping("/control/categories/{id}/image/confirm")
     @PreAuthorize(CATALOG_WRITE)
-    ResponseEntity<Void> confirmCategoryImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
-        service.confirmCategory(id, spec);
+    ResponseEntity<Void> confirmCategoryImage(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
+        service.confirmCategory(actor, id, spec);
         return ResponseEntity.noContent().build();
     }
 
     /** Control curates which services lead the Home "popular" list. Idempotent. */
     @PutMapping("/control/services/{id}/featured")
     @PreAuthorize(CATALOG_WRITE)
-    ResponseEntity<Void> setFeatured(@PathVariable UUID id, @Valid @RequestBody Featured body) {
-        service.setFeatured(id, body.featured());
+    ResponseEntity<Void> setFeatured(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody Featured body) {
+        service.setFeatured(actor, id, body.featured());
         return ResponseEntity.noContent().build();
     }
 
     /** Only Control can mark a specialist's profile as verified. Idempotent. */
     @PutMapping("/control/specialists/{id}/verification")
     @PreAuthorize(CATALOG_WRITE)
-    ResponseEntity<Void> verify(@PathVariable UUID id, @Valid @RequestBody Verification body) {
-        service.verify(id, body.verified());
+    ResponseEntity<Void> verify(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody Verification body) {
+        service.verify(actor, id, body.verified());
         return ResponseEntity.noContent().build();
     }
 
@@ -73,8 +73,8 @@ private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and 
      */
     @PutMapping("/control/specialists/{id}/restriction")
     @PreAuthorize(CATALOG_WRITE)
-    ResponseEntity<Void> restrict(@PathVariable UUID id, @Valid @RequestBody Restriction body) {
-        service.restrict(id, body.restricted());
+    ResponseEntity<Void> restrict(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody Restriction body) {
+        service.restrict(actor, id, body.restricted());
         return ResponseEntity.noContent().build();
     }
 }
