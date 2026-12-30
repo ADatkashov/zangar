@@ -1,0 +1,97 @@
+import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree
+
+import dev_cross_app as chain
+
+
+def node(label, y=0):
+    return ElementTree.Element("node", {"content-desc": label, "bounds": f"[0,{y}][100,{y + 50}]"})
+
+
+def labelled(tree, labels):
+    return next((n for n in tree if set(n.get("content-desc", "").splitlines()) & labels), None)
+
+
+class Device:
+    """A scripted app: every tap moves to the next screen."""
+
+    def __init__(self, *screens):
+        self.screens, self.taps, self.shots, self.swipes = list(screens), [], [], 0
+
+    def tap(self, target):
+        self.taps.append(target.get("content-desc"))
+        if len(self.screens) > 1:
+            self.screens.pop(0)
+
+    def adb(self, *args):
+        self.swipes += 1
+        if len(self.screens) > 1:
+            self.screens.pop(0)
+
+    def wait_for(self, package, predicate, description, seconds=None):
+        found = predicate(self.screens[0])
+        if found is None:
+            raise RuntimeError(f"Timed out waiting for {description}")
+        return found
+
+    def ui(self):
+        return {
+            "nodes": lambda package: self.screens[0],
+            "labelled": labelled,
+            "containing": lambda tree, part: next((n for n in tree if part in n.get("content-desc", "")), None),
+            "wait_for": self.wait_for,
+            "tap": self.tap,
+            "tap_at": lambda target, fx, fy: self.tap(target),
+            "adb": self.adb,
+            "_tap_tab": lambda *args: None,
+            "_bounds_point": lambda bounds, fx, fy: (0, int(bounds.split("[")[1].split(",")[1].split("]")[0])),
+            "BUSINESS_ORDERS_TAB": {"Orders"},
+            "BUSINESS_ORDER_DETAILS": {"Request"},
+        }
+
+
+class CrossAppChainTest(unittest.TestCase):
+    def setUp(self):
+        sleeper = patch.object(chain.time, "sleep")
+        sleeper.start()
+        self.addCleanup(sleeper.stop)
+
+    def test_order_number_is_required(self):
+        self.assertEqual(chain.order_number("Z-100123"), "Z-100123")
+        for bad in ("", None, "Z-1", "Z-100123; reboot"):
+            with self.assertRaises(RuntimeError):
+                chain.order_number(bad)
+
+    def test_business_confirms_and_assigns_the_order(self):
+        device = Device(
+            [node("№ Z-100123")],
+            [node("Request"), node("Confirm", 900)],
+            [node("Accept order", 900)],
+            [node("Assign executor", 900)],
+            [node("Ерлан Омаров", 300)],
+            [node("Assign specialist", 10), node("Assign specialist", 900)],
+            [node("Replace specialist", 900)],
+        )
+        chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual(device.taps, ["№ Z-100123", "Confirm", "Accept order", "Assign executor", "Ерлан Омаров", "Assign specialist"])
+        self.assertEqual(device.shots[-1], "4-assigned")
+
+    def test_an_assigned_order_is_not_assigned_again(self):
+        device = Device([node("№ Z-100123")], [node("Request"), node("Replace specialist", 900)])
+        chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual(device.taps, ["№ Z-100123"])
+
+    def test_client_finds_the_completed_order_below_the_fold(self):
+        device = Device([node("Завершённые")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
+        chain.client_result(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual((device.swipes, device.shots), (1, ["completed"]))
+
+    def test_a_missing_order_fails_the_step(self):
+        device = Device([node("№ Z-000001")])
+        with self.assertRaisesRegex(RuntimeError, "the order"):
+            chain.find_scrolling(device.ui(), "app", "Z-100123", "the order", swipes=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

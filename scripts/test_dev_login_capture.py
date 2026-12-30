@@ -50,7 +50,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_checkout_opens_the_catalog_and_scrolls_to_the_faucet_card(self):
         opener = capture_script["open_faucet_from_catalog"]
-        trees = [[], [ElementTree.Element("node", {"content-desc": "Установка смесителя · DEV"})]]
+        trees = [[], [ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})]]
         taps, commands = [], []
         with patch.dict(opener.__globals__, {
             "wait_for": lambda *args, **kwargs: "button",
@@ -60,7 +60,7 @@ class DeviceCaptureTest(unittest.TestCase):
         }), patch.object(opener.__globals__["time"], "sleep"):
             opener("kz.zangar.zangar_client")
         self.assertEqual(len(commands), 1)
-        self.assertEqual(taps[-1].get("content-desc"), "Установка смесителя · DEV")
+        self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
 
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
