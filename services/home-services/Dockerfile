@@ -1,13 +1,18 @@
 # Build context is the repository root: the service compiles platform/db-routing (see Dockerfile.dockerignore).
 FROM eclipse-temurin:21-jdk AS build
 COPY platform/db-routing/settings.gradle platform/db-routing/build.gradle /build/platform/db-routing/
-COPY platform/db-routing/src /build/platform/db-routing/src
 WORKDIR /build/services/home-services
 COPY services/home-services/gradlew services/home-services/settings.gradle services/home-services/build.gradle ./
 COPY services/home-services/gradle gradle
-RUN ./gradlew --no-daemon --version
+COPY scripts/ci/gradle_retry.sh scripts/ci/resolve-dependencies.gradle /build/ci/
+RUN sh /build/ci/gradle_retry.sh ./gradlew --no-daemon --version
+# Dependencies before sources: this layer changes only with the build files, so editing code downloads nothing and a
+# throttled Maven Central cannot fail the build once the layer is cached.
+RUN sh /build/ci/gradle_retry.sh ./gradlew --no-daemon -I /build/ci/resolve-dependencies.gradle \
+    resolveDependencies :db-routing:resolveDependencies
+COPY platform/db-routing/src /build/platform/db-routing/src
 COPY services/home-services/src src
-RUN i=1; while :; do ./gradlew --no-daemon bootJar -x test >/tmp/gradle.log 2>&1 && { cat /tmp/gradle.log; exit 0; }; cat /tmp/gradle.log; if [ "$i" -ge 6 ] || grep -Eq '[0-9]+ tests? completed, [0-9]+ failed|[A-Za-z]+Test > .* FAILED|\.java:[0-9]+: error:|Compilation failed|Some tests failed' /tmp/gradle.log || ! grep -Eqi 'Could not (GET|HEAD|download)|status code[: ]+(429|5[0-9][0-9])|Too Many Requests|Read timed out|Connect timed out|Connection reset|Remote host terminated|Premature end of Content-Length|UnknownHostException|Temporary failure in name resolution|SSLHandshakeException|Tunnel failed' /tmp/gradle.log; then exit 1; fi; echo "dependency download failed, retry $i"; sleep $((i * 30)); i=$((i + 1)); done
+RUN sh /build/ci/gradle_retry.sh ./gradlew --no-daemon bootJar -x test
 
 FROM eclipse-temurin:21-jre
 WORKDIR /service

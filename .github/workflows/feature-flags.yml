@@ -2,9 +2,9 @@ name: Feature Flags
 on:
   push:
     branches: [main]
-    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
   pull_request:
-    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/feature-flags/**', '!services/feature-flags/**/*.md', 'platform/db-routing/**', '.dockerignore', '.github/workflows/feature-flags.yml', 'scripts/ci/retry_infra.py', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
   workflow_dispatch:
 permissions:
   contents: read
