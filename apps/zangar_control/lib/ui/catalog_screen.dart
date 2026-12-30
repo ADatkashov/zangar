@@ -427,7 +427,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             icon: Icons.cloud_off_outlined,
             title: s['dirFailed'],
             actionLabel: s['retry'],
-            onAction: () => setState(() => _citiesFuture = null),
+            onAction: () => setState(() { _citiesFuture = null; }),
           );
         }
         final cities = snapshot.data ?? const <CityRow>[];

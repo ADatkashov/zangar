@@ -115,7 +115,7 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
       }),
       if (selected != null)
         silently(() => widget.api.review(selected), (detail) {
-          if (mounted && selected == _selected) setState(() => _detail = SynchronousFuture(detail));
+          if (mounted && selected == _selected) setState(() { _detail = SynchronousFuture(detail); });
         }),
     ]);
   }

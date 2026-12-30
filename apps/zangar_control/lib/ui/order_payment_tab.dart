@@ -53,7 +53,7 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
       _settlement = null;
     } else if (old.revision != widget.revision && _settlement != null && intentId != null) {
       silently(() => widget.api.settlement(intentId), (read) {
-        if (mounted) setState(() => _settlement = SynchronousFuture(read));
+        if (mounted) setState(() { _settlement = SynchronousFuture(read); });
       });
     }
   }
@@ -170,7 +170,7 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
                 icon: Icons.cloud_off_outlined,
                 title: s['dirFailed'],
                 actionLabel: s['retry'],
-                onAction: () => setState(() => _settlement = null),
+                onAction: () => setState(() { _settlement = null; }),
               ),
             ],
           );

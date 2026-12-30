@@ -22,7 +22,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   Future<void> _reload({int? page}) async {
     _page = page ?? _page;
     final future = widget.api.list(page: _page, size: _pageSize);
-    setState(() => _list = future);
+    setState(() { _list = future; });
     try {
       await future;
     } on Exception {
@@ -33,7 +33,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   Future<void> _refreshLive() {
     final page = _page;
     return silently(() => widget.api.list(page: page, size: _pageSize), (items) {
-      if (mounted && page == _page) setState(() => _list = SynchronousFuture(items));
+      if (mounted && page == _page) setState(() { _list = SynchronousFuture(items); });
     });
   }
 

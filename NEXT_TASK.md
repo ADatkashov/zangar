@@ -15,8 +15,10 @@ direct-payment races found by those tests, and the Home Services contract errors
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
 Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
 `python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
-`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
-tests for those 12 screens and cross-app E2E on DEV.
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
+Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
+They found QA-0014 (`setState` returning a Future, 27 places), fixed and guarded by `tests/test_flutter_set_state.py`.
+Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)

@@ -35,7 +35,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
     try {
       await widget.api.reply(widget.reviewId, body);
       _text.clear();
-      if (mounted) setState(() => _load = widget.api.replies(widget.reviewId));
+      if (mounted) setState(() { _load = widget.api.replies(widget.reviewId); });
     } on Object catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(wireErrorText(context, e))));
     } finally {
@@ -65,7 +65,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                   return Row(
                     children: [
                       Expanded(child: Text(wireErrorText(context, snap.error!), key: const Key('rv-replies-error'))),
-                      TextButton(onPressed: () => setState(() => _load = widget.api.replies(widget.reviewId)), child: Text(w['retry'])),
+                      TextButton(onPressed: () => setState(() { _load = widget.api.replies(widget.reviewId); }), child: Text(w['retry'])),
                     ],
                   );
                 }

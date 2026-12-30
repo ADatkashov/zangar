@@ -50,7 +50,7 @@ class _EventsScreenState extends State<EventsScreen> {
     final shown = _future;
     return silently(_read, (page) {
       // A tab, period or page chosen meanwhile wins.
-      if (mounted && identical(shown, _future)) setState(() => _future = SynchronousFuture(page));
+      if (mounted && identical(shown, _future)) setState(() { _future = SynchronousFuture(page); });
     });
   }
 

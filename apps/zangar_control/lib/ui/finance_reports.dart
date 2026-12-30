@@ -63,7 +63,7 @@ class _FinanceReportsState extends State<FinanceReports> {
     super.didUpdateWidget(old);
     if (identical(old.items, widget.items)) return;
     silently(() => readTotals(widget.api), (totals) {
-      if (mounted) setState(() => _totals = SynchronousFuture(totals));
+      if (mounted) setState(() { _totals = SynchronousFuture(totals); });
     });
   }
 
