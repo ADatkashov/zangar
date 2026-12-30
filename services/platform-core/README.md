@@ -46,8 +46,8 @@ Both are off by default. The control API needs role `control`; an empty admin li
 - Rollback: deploy the previous digest; migrations are additive.
 
 ## Identity module
-Package `identity`, migration V30. No domain sends it anything yet and it must stay off on real data until the owner
-approves that wiring.
+Package `identity`, migration V30. Home and Beauty are wired to it, both off by default; it must stay off on real data
+until the owner approves switching it on.
 
 **Events** (source `home` or `beauty`, payload version 1, unknown fields ignored). State events
 `identity.{profile,address,operator,device,delivery_pref}.state` carry `subject`, `changedAt` (the row's own time, never
@@ -74,8 +74,8 @@ person made that act: a permission without it never overrides a restriction.
 no domain that has not purged holds an active operator role or (companies module on) a company membership. Until then it
 is pending: `core.identity_erasure_request` (`waiting_for`, `blocked_by`), the `erasure` aggregate, and the gauges
 `zangar.identity.erasure.pending` / `.blocked`. A domain that reads the aggregate answers `cleared` or `blocked`; obstacles
-that end without an identity event are picked up by the periodic job. No domain answers yet, so with both domains
-required every deletion stays pending until they are wired. A domain must not disable the shared Identity sign-in before
+that end without an identity event are picked up by the periodic job. A deletion stays pending while a required domain
+has its channel off or is down. A domain must not disable the shared Identity sign-in before
 the platform's account tombstone.
 
 **Retention** (`ZANGAR_CORE_IDENTITY_RETENTION_*`, ISO-8601, at least a day; job every `INTERVAL`, default `PT1H`).
@@ -97,6 +97,8 @@ channel's `global_source_version`; the inbox keeps a digest of each event.
 
 **Restore** of `platform_db`: before reads are reopened, have each required domain send `identity.account.erased` (or
 `cleared`) again for every deletion completed after the backup, then rotate the stream epochs, then re-append current state.
+There is no command for the first step yet: the events are sent with each domain's client, as
+`scripts/global-channel-e2e.py` does. Home keeps its completed requests (`account_deletion_request`); Beauty keeps none.
 
 **Rollback.** Switch the module off: events are refused as retryable and become dead letters after the relay's attempts
 (`requeue` later); the domain tables remain the source of truth. To remove its data, drop the `identity_*` tables and

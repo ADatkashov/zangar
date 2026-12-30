@@ -61,8 +61,8 @@ platform-core have their own switches on top of it:
 | `ZANGAR_GLOBAL_COMPANIES_ENABLED` | sends company profiles (partner and its members); copies the platform's companies |
 | `ZANGAR_GLOBAL_CITIES_ENABLED` | copies the platform's cities and compares them with `city`; `city` stays the source |
 
-platform-core needs its matching module, and `ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS=home` while Beauty is not wired,
-otherwise a deletion stays pending.
+platform-core needs its matching module. `ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS` names the domains that must agree to a
+deletion (default `home,beauty`): a domain listed there with its channel off keeps every deletion pending.
 
 - A change is queued in its own transaction, in a savepoint: a queueing failure keeps the change and is counted
   (`zangar.global.forward.failed`). The next reconciliation sends it again.

@@ -2,6 +2,16 @@
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Database platform: stage 5, both domains integrated and checked locally (2026-12-30, branch `s5-domains`, not pushed, ZANGAR-DB-MERGE)
+
+#1102 head + `s5-home` + `s5-beauty` + main (#1095). Fixed: the migration job of platform-core (identity or trust on)
+and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1 skipped),
+python 460 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty, platform-core, includes
+a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege scripts passed. Nothing on
+DEV or PROD, no CI run. Before switching on: Beauty's one switch also sends operators and devices, so platform-core
+needs identity and companies on first (otherwise dead letters); no tool replays deletions after a platform restore.
+Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
+
 ## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
 
 Home sends identity records, consents, settings, account deletion and company profiles, applies withdrawals and
@@ -19,8 +29,7 @@ real platform-core.
 ZANGAR-DB-BEAUTY. Beauty `V40`, off by default (`ZANGAR_GLOBAL_ENABLED`): outbox, relay, city and identity projections, deletion answers
 and purge, backfill and reconciliation (`services/beauty/README.md`, "Global data channel"). Nothing on DEV or PROD, no
 realm client. Merge order: `V40` after #1094 (Beauty `V25`), or #1094 renumbers above it. Before switching on: realm
-client, platform-core modules, retention approval. Open: platform-core's `migrate` job does not exit when module
-switches are set in its environment (seen in a local run); no Docker image build was run.
+client, platform-core modules, retention approval.
 
 ## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
 
