@@ -1,0 +1,75 @@
+# ZANGAR-PRO — agent state
+
+Permanent identifier: **ZANGAR-PRO**. Scope: the specialist app `apps/zangar_pro` (Home Services, Beauty, later
+verticals) and the backend behaviour it depends on. Every report starts with the identifier. Branch:
+`claude/nice-ride-6kxc0v` (an isolated cloud clone).
+
+## Rules in force
+
+- Until Design V3.1 is accepted and the owner allows the port: audit, preparation, tests and defect fixes only.
+- Shared design system only; shared contracts are agreed with their owners (ZANGAR-FIGMA, -FLUTTER-DS, -CLIENT,
+  -BUSINESS, -BEAUTY, -QA).
+- Merge only with green required CI and review. No Beauty in PROD, no production operations, no paid resources.
+
+## Current task (2026-12-30): audit and defect fixes, PR #1106
+
+Fixed on the branch:
+
+| Severity | Defect | Test |
+|---|---|---|
+| P1 | `GET /api/v1/pro/jobs` kept the 200 oldest jobs; new assignments vanished after a long history | `ProJobListApiTest` |
+| P1 | A cancelled photo upload was still confirmed into order evidence | `photos_test.dart` |
+| P2 | Unreachable Identity during token refresh, or a timeout, showed a generic failure instead of offline | `jobs_api_test.dart` |
+| P2 | Estimate units shown in Russian in KK and EN | `estimate_unit_test.dart` (helper only) |
+| P2 | Beauty push popped open forms without asking | `beauty_test.dart` |
+| P2 | Beauty push registration lost to an outage was never retried for a two-domain specialist | `beauty_test.dart` |
+| P2 | Leaving during a photo upload silently lost failed photos | `photos_test.dart` |
+| P2 | Inbox shortcut always opened the Home Services feed | none |
+| P2 | Beauty refusals `has_active_bookings`, `specialist_deactivated`, `account_restricted` shown as generic error | none |
+| P3 | Reschedule offered a past date for an overdue order; picker broke beyond 60 days | none |
+| P3 | White text on selected chips in the dark theme | none |
+
+Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one added line each).
+
+## Verification
+
+- Local, Flutter 3.50.1: `flutter analyze` clean; `flutter test` 424 passed, 64 skipped (capture tests). Baseline on
+  `169f703`: 421 passed, 64 skipped.
+- Local, Docker PostgreSQL: full Home Services suite 733 tests, 0 failed, 1 skipped. Maven Central answered 429, so Gradle ran with
+  an init script pointing at Google's Maven Central mirror (not committed).
+- Not verified: DEV, a real device, iOS, visual captures.
+
+## Open findings (from the audit, not fixed yet)
+
+Pro app:
+- Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
+- A tap on a local notification after the app was killed loses its target (same package).
+- A second Home Services push is ignored while the feed is already open somewhere in the stack.
+- Client problem photos (`/pro/jobs/{id}/problem-photos`) are never shown to the specialist.
+- Work stages and master comment endpoints exist and are not used.
+- Deactivated or restricted Beauty specialist: the workspace probe still treats it as "unknown".
+- Beauty visit buttons re-enable before the reload; location "sent at" uses the device time zone.
+
+Home Services backend:
+- A specialist removed from a job gets no notification (also Beauty).
+- Masked call is allowed on completed and cancelled jobs (provider is still a mock).
+- A work photo reserved before completion can be confirmed after it (to decide whether intended).
+- Restricted specialist gets `not_a_specialist` on payment endpoints instead of `account_restricted`.
+- "Today" income counts by slot date on Home and by confirmation date on Income; month totals cover 40 jobs.
+
+Missing contracts (need an owner or another agent):
+- Specialist time off and vacations in Home Services; Beauty time off cannot be requested by the specialist (Business).
+- Personal weekly hours are not in `/pro/schedule` although assignment is gated by them.
+- Payout history and earnings summary (Control, Business own the rules).
+- Structured reschedule decision, photo delete: `BLOCKERS.md`.
+- Beauty chat, photos, estimates, payments, location: no API (ZANGAR-BEAUTY).
+- No `integration_test` in the app (QA gap G-04).
+
+## Next actions
+
+1. Get PR #1106 green and reviewed; merge.
+2. Show client problem photos on the job (existing endpoint, shared design system).
+3. Specialist lifecycle integration test (accept to completion) against a fake API.
+4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
+5. DEV verification of the Pro walker once new APKs exist.
+6. After V3.1 acceptance and the owner's permission: port the screens.
