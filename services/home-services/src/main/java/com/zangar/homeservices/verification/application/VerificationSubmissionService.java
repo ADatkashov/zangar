@@ -30,14 +30,18 @@ public class VerificationSubmissionService {
     private final PhotoStorage storage;
     private final Clock clock;
     private final SealedUploads uploads;
+    private final VerificationFiles files;
+    private final VerificationExpiry expiry;
 
     VerificationSubmissionService(VerificationRepository requests, VerificationProvider provider, PhotoStorage storage, Clock clock,
-                                  SealedUploads uploads) {
+                                  SealedUploads uploads, VerificationFiles files, VerificationExpiry expiry) {
         this.requests = requests;
         this.provider = provider;
         this.storage = storage;
         this.clock = clock;
         this.uploads = uploads;
+        this.files = files;
+        this.expiry = expiry;
     }
 
     public List<Request> list(Applicant applicant) {
@@ -55,6 +59,8 @@ public class VerificationSubmissionService {
     public Detail create(Applicant applicant, String type) {
         VerificationRules.requireType(applicant.about().type(), type);
         var previous = requests.latest(applicant.about(), type, clock.instant()).map(Row::view).orElse(null);
+        // A lapsed approval is recorded as expired now, so it does not block the new request until the sweep.
+        if (previous != null && "EXPIRED".equals(previous.status())) expiry.lapse(previous.id());
         UUID id = UUID.randomUUID();
         try {
             requests.insert(id, applicant.about(), type, previous == null ? null : previous.id(), applicant.subject(), provider.code());
@@ -74,7 +80,7 @@ public class VerificationSubmissionService {
         UUID document = UUID.randomUUID();
         String key = "verification/" + id + "/" + document;
         PhotoStorage.UploadTarget target = storage.prepareUpload(key, input.contentType(), input.sizeBytes());
-        requests.addDocument(document, id, key, input.contentType(), input.sizeBytes());
+        requests.addDocument(document, id, key, input.contentType(), input.sizeBytes(), applicant.subject());
         return new DocumentUpload(document, target.url(), target.expiresAt());
     }
 
@@ -106,6 +112,8 @@ public class VerificationSubmissionService {
         VerificationRules.requireStatus(request.status(), "DRAFT");
         if (requests.documents(id).isEmpty()) throw VerificationRules.conflict("documents_required", "Add at least one document");
         provider.screen(request.subjectType(), request.type());
+        files.dropUnconfirmed(id);
+        files.dropOriginals(id);
         requests.submitted(id, applicant.subject(), false);
         requests.event(id, "SUBMITTED", null, applicant.subject(), applicant.role());
         return detail(applicant, id);

@@ -1086,4 +1086,7 @@ move on several shards, DEV verification.
 Branch work, not pushed or deployed: Home Services API and `V122__verification_center.sql`, Control tab in Security &
 Trust. Local tests only. `V122` must merge after #1094 (V106-V119) and the `V121` branch; recheck
 `city_move_catalog()` composition after them. Next: Business and Pro submission screens, private storage check on DEV,
-owner decision on document retention and on manual deletion of specialist or business accounts.
+owner decisions on document retention and on how specialist or business accounts are deleted.
+
+Open gap (ZANGAR-SECURITY): account deletion never completes for a linked specialist, company member or operator and no
+manual step exists, so their verification documents are not erased. Abandoned drafts keep unconfirmed uploads.

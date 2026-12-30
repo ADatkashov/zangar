@@ -11,9 +11,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The verification part of an account deletion: the person's documents do not outlive the account. Their specialist
- * requests and company drafts are cancelled, stripped of files and personal fields; company requests already submitted are
- * the company's records and only lose the reference to the person. Can be repeated.
+ * The verification part of an account deletion that the deletion flow completes. It never completes for a person linked to
+ * a specialist, company or operator record, so their documents are not reached. Files the person added to specialist
+ * requests and company drafts are removed, and a request left without documents is cancelled and anonymised; submitted
+ * company requests are the company's records and only lose the reference to the person. Can be repeated.
  */
 @Service
 public class VerificationErasure implements PersonalDataErasure {
@@ -34,8 +35,14 @@ public class VerificationErasure implements PersonalDataErasure {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void erase(String subject) {
-        for (Request request : requests.erasable(subject, clock.instant())) {
-            requests.documentKeys(request.id()).forEach(storage::deletePhoto); // a storage failure aborts the deletion
+        for (var row : requests.erasable(subject, clock.instant())) {
+            Request request = row.view();
+            requests.uploadedBy(request.id(), subject).forEach(d -> {
+                storage.deletePhoto(d.storageKey()); // a storage failure aborts the deletion
+                requests.deleteDocument(d.id());
+            });
+            // A request this person only added to, or that holds someone else's documents, goes on without theirs.
+            if (!subject.equals(row.submittedBy()) || !requests.stored(request.id()).isEmpty()) continue;
             if (OPEN.contains(request.status())) {
                 if (Set.of("APPROVED", "EXPIRED").contains(request.status())) badge.expired(request);
                 requests.transition(request.id(), "CANCELLED", null, null);

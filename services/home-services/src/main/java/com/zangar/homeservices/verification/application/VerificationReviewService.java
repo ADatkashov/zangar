@@ -30,15 +30,18 @@ public class VerificationReviewService {
     private final ControlEventLog audit;
     private final SecurityEvents events;
     private final Clock clock;
+    private final VerificationFiles files;
 
     VerificationReviewService(VerificationRepository requests, VerificationBadge badge, PhotoStorage storage, ControlEventLog audit,
-                              SecurityEvents events, Clock clock) {
+                              SecurityEvents events, Clock clock,
+                              VerificationFiles files) {
         this.requests = requests;
         this.badge = badge;
         this.storage = storage;
         this.audit = audit;
         this.events = events;
         this.clock = clock;
+        this.files = files;
     }
 
     @Transactional(readOnly = true)
@@ -69,12 +72,11 @@ public class VerificationReviewService {
 
     @Transactional
     public Detail decide(Jwt operator, UUID id, Decision input) {
-        Row row = load(id, true);
-        Request request = row.view();
+        Request request = load(id, true).view();
         if (input.version() != request.version()) {
             throw VerificationRules.conflict("stale_request", "Reload the request before making a decision");
         }
-        if (operator.getSubject().equals(row.submittedBy())) {
+        if (requests.involves(id, operator.getSubject())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "self_review", "Self-review is forbidden");
         }
         switch (input.action()) {
@@ -83,6 +85,7 @@ public class VerificationReviewService {
             case "REJECT" -> reject(operator, request, input);
             default -> revoke(operator, request, input);
         }
+        files.dropOriginals(id);
         audit.record(operator, "verification." + input.action().toLowerCase(Locale.ROOT), id);
         return detail(id);
     }

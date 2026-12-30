@@ -12,6 +12,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -164,18 +165,18 @@ public class VerificationRepository {
                 .query(Integer.class).single();
     }
 
-    public void addDocument(UUID id, UUID request, String key, String contentType, int size) {
-        jdbc.sql("INSERT INTO verification_document (id, request_id, storage_key, content_type, size_bytes) "
-                        + "VALUES (:id, :request, :key, :type, :size)")
-                .param("id", id).param("request", request).param("key", key).param("type", contentType).param("size", size).update();
+    public void addDocument(UUID id, UUID request, String key, String contentType, int size, String uploader) {
+        jdbc.sql("INSERT INTO verification_document (id, request_id, storage_key, content_type, size_bytes, uploaded_by) "
+                        + "VALUES (:id, :request, :key, :type, :size, :by)")
+                .param("id", id).param("request", request).param("key", key).param("type", contentType).param("size", size)
+                .param("by", uploader).update();
     }
 
     public Optional<StoredDocument> document(UUID request, UUID id) {
         return jdbc.sql("SELECT id, storage_key, content_type, size_bytes, confirmed_at IS NOT NULL FROM verification_document "
                         + "WHERE request_id = :request AND id = :id")
                 .param("request", request).param("id", id)
-                .query((rs, n) -> new StoredDocument(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getInt(4),
-                        rs.getBoolean(5))).optional();
+                .query(VerificationRepository::storedDocument).optional();
     }
 
     public void confirmDocument(UUID id, String key) {
@@ -187,29 +188,62 @@ public class VerificationRepository {
         jdbc.sql("DELETE FROM verification_document WHERE id = :id").param("id", id).update();
     }
 
-    /** Approvals past their date, locked so that two instances do not record the same expiry. */
-    public List<Request> due(Instant now) {
-        return jdbc.sql(SELECT + "WHERE r.status = 'APPROVED' AND r.expires_at <= :now ORDER BY r.expires_at LIMIT 100 "
-                        + "FOR UPDATE OF r SKIP LOCKED")
-                .param("now", at(now)).query(VerificationRepository::row).list().stream().map(Row::view).toList();
+    /** Approvals past their date. */
+    public List<UUID> dueIds(Instant now) {
+        return jdbc.sql("SELECT id FROM verification_request WHERE status = 'APPROVED' AND expires_at <= :now ORDER BY expires_at, id")
+                .param("now", at(now)).query(UUID.class).list();
     }
 
-    /** What a person's erasure reaches: their specialist requests, and company requests they never submitted. Locked. */
-    public List<Request> erasable(String subject, Instant now) {
-        return jdbc.sql(SELECT + "WHERE r.submitted_by = :s AND (r.subject_type = 'specialist' OR r.status IN ('DRAFT', 'CANCELLED')) "
+    /** The request if it is still an approval past its date, locked until the expiry is recorded. */
+    public Optional<Request> lockLapsed(UUID id, Instant now) {
+        return jdbc.sql(SELECT + "WHERE r.id = :id AND r.status = 'APPROVED' AND r.expires_at <= :now FOR UPDATE OF r")
+                .param("id", id).param("now", at(now)).query(VerificationRepository::row).optional().map(Row::view);
+    }
+
+    /** Whether this person had a hand in the request: asked for it, added a document to it, or owns the company behind it. */
+    public boolean involves(UUID request, String subject) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM verification_request WHERE id = :id AND submitted_by = :s)
+                    OR EXISTS (SELECT 1 FROM verification_event WHERE request_id = :id AND actor_subject = :s
+                               AND actor_role IN ('business', 'pro'))
+                    OR EXISTS (SELECT 1 FROM verification_document WHERE request_id = :id AND uploaded_by = :s)
+                    OR EXISTS (SELECT 1 FROM verification_request r JOIN partner_member m ON m.partner_id = r.partner_id
+                               WHERE r.id = :id AND m.subject = :s AND m.role = 'OWNER')
+                    OR EXISTS (SELECT 1 FROM verification_request r JOIN specialist sp ON sp.id = r.subject_id
+                               WHERE r.id = :id AND r.subject_type = 'specialist' AND sp.subject = :s)
+                """).param("id", request).param("s", subject).query(Boolean.class).single();
+    }
+
+    /** What a person's erasure reaches: specialist requests and unsubmitted company drafts they started or added to. Locked. */
+    public List<Row> erasable(String subject, Instant now) {
+        return jdbc.sql(SELECT + "WHERE (r.subject_type = 'specialist' OR r.status IN ('DRAFT', 'CANCELLED')) AND (r.submitted_by = :s "
+                        + "OR EXISTS (SELECT 1 FROM verification_document d WHERE d.request_id = r.id AND d.uploaded_by = :s)) "
                         + "FOR UPDATE OF r")
-                .param("s", subject).param("now", at(now)).query(VerificationRepository::row).list().stream().map(Row::view).toList();
+                .param("s", subject).param("now", at(now)).query(VerificationRepository::row).list();
     }
 
-    /** Every stored file of a request, confirmed or not. */
-    public List<String> documentKeys(UUID request) {
-        return jdbc.sql("SELECT storage_key FROM verification_document WHERE request_id = :id").param("id", request)
-                .query(String.class).list();
+    /** Every file this person added to a request, confirmed or not. */
+    public List<StoredDocument> uploadedBy(UUID request, String subject) {
+        return documents(" AND uploaded_by = :s", spec -> spec.param("s", subject), request);
+    }
+
+    /** Every stored document of a request, confirmed or not. */
+    public List<StoredDocument> stored(UUID request) {
+        return documents("", spec -> spec, request);
+    }
+
+    private List<StoredDocument> documents(String condition, UnaryOperator<JdbcClient.StatementSpec> params, UUID request) {
+        return params.apply(jdbc.sql("SELECT id, storage_key, content_type, size_bytes, confirmed_at IS NOT NULL "
+                        + "FROM verification_document WHERE request_id = :id" + condition).param("id", request))
+                .query(VerificationRepository::storedDocument).list();
+    }
+
+    private static StoredDocument storedDocument(ResultSet rs, int n) throws SQLException {
+        return new StoredDocument(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getBoolean(5));
     }
 
     /** Removes what identifies the person from one request and its history; type, statuses and dates stay. */
     public void erase(UUID request) {
-        jdbc.sql("DELETE FROM verification_document WHERE request_id = :id").param("id", request).update();
         jdbc.sql("""
                 UPDATE verification_request SET subject_name = 'erased',
                        decision_reason = CASE WHEN status IN ('REJECTED', 'REVOKED') THEN 'erased' END,
@@ -222,5 +256,6 @@ public class VerificationRepository {
     public void forgetActor(String subject) {
         jdbc.sql("UPDATE verification_event SET actor_subject = 'erased' WHERE actor_subject = :s").param("s", subject).update();
         jdbc.sql("UPDATE verification_request SET submitted_by = 'erased' WHERE submitted_by = :s").param("s", subject).update();
+        jdbc.sql("UPDATE verification_document SET uploaded_by = 'erased' WHERE uploaded_by = :s").param("s", subject).update();
     }
 }

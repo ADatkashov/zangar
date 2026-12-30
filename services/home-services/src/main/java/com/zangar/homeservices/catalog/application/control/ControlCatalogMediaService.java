@@ -97,7 +97,8 @@ public class ControlCatalogMediaService {
     @Transactional
     public void expireVerification(UUID id) {
         events.publishEvent(new StorefrontChanged());
-        repo.setVerified(id, false);
+        // Nothing may be recorded as lapsed while the badge stays: the caller's transaction is rolled back.
+        if (repo.setVerified(id, false) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         security.record(new SecurityEvents.Event(SecurityEvents.Type.SPECIALIST_UNVERIFIED, "system", "specialist.verification",
                 "specialist", id.toString(), null, id));
     }

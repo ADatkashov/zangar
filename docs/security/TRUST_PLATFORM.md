@@ -61,7 +61,11 @@ resubmission after a refusal; optional expiry swept on the primary database. A p
 `manual` and makes no external check. Rejection and revocation need a reason. Documents are private images opened by
 short-lived links, each opening audited. Confirmation keeps only the copy without location and device metadata. `VERIFICATION_READ` and `VERIFICATION_MANAGE` belong to `super_admin` only.
 Only an approved identity request sets the specialist badge; the older manual toggle and connection approval still
-set it on their own. Account deletion erases the person's specialist requests and unsubmitted company drafts (files and personal fields;
-anonymous history stays, status `CANCELLED`); submitted company records stay without the person's id. **[N]** submission
+set it on their own. **Gap: identity documents are not erased for specialists.** The deletion flow completes only for people linked to no
+specialist, company or operator record; for the others it logs "needs manual handling" and there is no manual step or
+screen that completes it, nor anything that unlinks a specialist. Only where the flow does complete (for example a former
+company member) are that person's files in specialist requests or company drafts removed; submitted company records stay. **[N]** submission
 screens in Business and Pro, document retention periods (owner decision). The existing flow leaves business, specialist
 and operator accounts to manual handling, so their documents stay until that happens.
+Unconfirmed uploads are removed on submission; an abandoned draft keeps them (no upload clean-up job or retention period
+exists). A lapsed approval keeps its public badge until the sweep (5 minutes by default) or the next action on it.

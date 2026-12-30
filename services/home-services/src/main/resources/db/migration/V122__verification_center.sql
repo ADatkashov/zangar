@@ -36,6 +36,7 @@ CREATE TABLE verification_document (
     id           uuid PRIMARY KEY,
     request_id   uuid        NOT NULL REFERENCES verification_request (id),
     storage_key  text        NOT NULL UNIQUE,
+    uploaded_by  text        NOT NULL CHECK (length(uploaded_by) BETWEEN 1 AND 128),
     content_type text        NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png')),
     size_bytes   integer     NOT NULL CHECK (size_bytes BETWEEN 1 AND 10485760),
     confirmed_at timestamptz,

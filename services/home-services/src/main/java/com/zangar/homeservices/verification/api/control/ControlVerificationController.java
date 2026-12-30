@@ -4,6 +4,7 @@ import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.verification.application.VerificationModels.Decision;
 import com.zangar.homeservices.verification.application.VerificationModels.Detail;
 import com.zangar.homeservices.verification.application.VerificationModels.Request;
+import com.zangar.homeservices.verification.application.VerificationExpiry;
 import com.zangar.homeservices.verification.application.VerificationReviewService;
 import com.zangar.homeservices.web.ControlPage;
 import jakarta.validation.Valid;
@@ -22,8 +23,11 @@ class ControlVerificationController {
 
     private final VerificationReviewService service;
 
-    ControlVerificationController(VerificationReviewService service) {
+    private final VerificationExpiry expiry;
+
+    ControlVerificationController(VerificationReviewService service, VerificationExpiry expiry) {
         this.service = service;
+        this.expiry = expiry;
     }
 
     @GetMapping
@@ -50,6 +54,7 @@ class ControlVerificationController {
     @PostMapping("/{id}/decision")
     @PreAuthorize(MANAGE)
     Detail decide(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Decision body) {
+        expiry.lapse(id); // recorded first: a decision on a lapsed approval then answers stale_request and shows it as expired
         return service.decide(jwt, id, body);
     }
 }
