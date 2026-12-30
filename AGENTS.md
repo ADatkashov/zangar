@@ -3,6 +3,8 @@
 ## Owner authorization
 On 2026-12-01 the project owner explicitly authorized autonomous development, commits and pushes directly to main without requesting approval for each routine development step. This applies to ZANGAR only and remains in effect until revoked. Agents must respect their actual permissions and platform approval requirements; never bypass branch protection. Do not modify or migrate KUNDE.
 
+On 2026-12-30 the owner required that `main` be protected: no direct pushes, force pushes or deletion, and no merge without a green `ci-gate`. This supersedes the direct-push part of the authorization above: every change lands through a pull request. The ruleset is `.github/rulesets/main.json`; only the owner can apply it (`docs/ci-cd/BRANCH_PROTECTION.md`), and the rule holds whether or not it is applied yet.
+
 ## Merge authorization
 On 2026-12-07 the project owner authorized agents to merge their own pull requests (squash) once required CI is green on the current head, there are no conflicts and no unresolved review findings. Does not cover branch protection bypass, owner-gated infrastructure, PROD or paid resources.
 
