@@ -53,6 +53,17 @@ class GradleRetryScriptTest(unittest.TestCase):
 
 
 class ImageCacheTest(unittest.TestCase):
+    def test_every_file_copied_from_the_root_is_in_the_build_context(self):
+        for service in SERVICES:
+            allowed = [line[1:] for line in (ROOT / f"services/{service}/Dockerfile.dockerignore").read_text().splitlines()
+                       if line.startswith("!")]
+            for line in (ROOT / f"services/{service}/Dockerfile").read_text().splitlines():
+                if line.startswith("COPY ") and "--from=" not in line:
+                    for source in line.split()[1:-1]:
+                        if source.startswith(("services/", "platform/", "scripts/")):
+                            self.assertTrue(any(source == path or source.startswith(path + "/") for path in allowed),
+                                            f"{service}: {source} is excluded from the build context")
+
     def test_dependencies_are_resolved_before_any_source_is_copied(self):
         for service in SERVICES:
             text = (ROOT / f"services/{service}/Dockerfile").read_text()

@@ -7,3 +7,5 @@
 !services/home-services/build.gradle
 !services/home-services/gradle
 !services/home-services/src
+!scripts/ci/gradle_retry.sh
+!scripts/ci/resolve-dependencies.gradle
