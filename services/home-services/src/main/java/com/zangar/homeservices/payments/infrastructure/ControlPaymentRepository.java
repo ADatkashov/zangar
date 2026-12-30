@@ -132,6 +132,11 @@ public class ControlPaymentRepository {
         return jdbc.sql("SELECT mode FROM payment_intent WHERE id = :i").param("i", intentId).query(String.class).optional();
     }
 
+    /** The same intent lock the refund and the return take, held before the replay check. */
+    public void lock(UUID intentId) {
+        jdbc.sql("SELECT 1 FROM payment_intent WHERE id = :i FOR UPDATE").param("i", intentId).query(Integer.class).optional();
+    }
+
     /** True when this Idempotency-Key already produced a return (direct) or a refund (online). */
     public boolean refundKeyUsed(UUID intentId, UUID key, boolean direct) {
         return jdbc.sql(direct ? "SELECT count(*) FROM payment_return WHERE intent_id = :i AND request_key = :k"

@@ -635,7 +635,7 @@ paths:
     delete:
       operationId: hidePartnerServiceGalleryImage
       summary: Hide one gallery image of an own service (soft; the row stays with available=false). Idempotent.
-      parameters: [{$ref: '#/components/parameters/Id'}]
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: imageId, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         '204': {description: Done}
         '401': {$ref: '#/components/responses/Error'}
@@ -1720,7 +1720,7 @@ paths:
         '404': {description: "booking_not_found (also for another specialist's job)"}
   /api/v1/control/partners/{id}/specialists:
     get:
-      operationId: controlListSpecialists
+      operationId: controlListPartnerSpecialists
       summary: List the partner team and account link status
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
@@ -2781,7 +2781,7 @@ paths:
         '409': {description: "invalid_state | dispute_open"}
   /api/v1/partner/booking-requests/{id}/disputes:
     get:
-      operationId: listPartnerDisputes
+      operationId: listPartnerBookingDisputes
       summary: Disputes of the partner's own job (read only)
       parameters: [{$ref: '#/components/parameters/Id'}]
       responses:
@@ -3714,7 +3714,7 @@ paths:
     delete:
       operationId: deleteMySecuritySession
       summary: Ends one session of the signed-in user (consumer/control)
-      parameters: [{$ref: '#/components/parameters/Id'}]
+      parameters: [{name: sessionId, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         '204': {description: Ended}
         '401': {$ref: '#/components/responses/Error'}
@@ -3735,7 +3735,7 @@ paths:
     delete:
       operationId: deleteMySecurityCredential
       summary: Removes one non-password credential of the signed-in user (consumer/control). 409 credential_protected for the sign-in password, passkey_managed_by_identity for passkeys, reauth_required when auth_time is older than 5 minutes
-      parameters: [{$ref: '#/components/parameters/Id'}]
+      parameters: [{name: credentialId, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         '204': {description: Removed}
         '401': {$ref: '#/components/responses/Error'}
@@ -8323,7 +8323,7 @@ components:
         state: {type: string, enum: [available, not_issued]}
         updatedAt: {type: [string, "null"], format: date-time}
         total: {type: [integer, "null"], description: "Approved total in whole tenge (estimate)."}
-    EstimateLine:
+    EstimateDocumentLine:
       type: object
       required: [id, kind, title, amountTenge, status, createdAt]
       properties:
@@ -8343,7 +8343,7 @@ components:
         serviceTitle: {type: string}
         masterName: {type: [string, "null"]}
         issuedAt: {type: string, format: date-time}
-        lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}}
+        lines: {type: array, items: {$ref: '#/components/schemas/EstimateDocumentLine'}}
         approvedTotal: {type: integer}
         currency: {type: [string, "null"]}
     OpenDispute:

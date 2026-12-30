@@ -13,6 +13,22 @@ company member removal (V96) and `docs/security/`. Home Services 642 tests local
 #1034 (V92-V95) is in main, so V96 can follow. Next: Control "Security & Trust" screens,
 Business member removal, event retention, verification, moderation and privacy requests.
 
+## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
+
+Verified: Gate V2 statuses on `main` and on open PRs; Control emulator smoke; Beauty DEV migration V23 and deploy
+(runs 52677149121, 52677327464). Open: one iOS job on `main` waits for a macOS runner; `main` is not protected (owner
+imports `.github/rulesets/main.json`); Control smoke runs an Impeller-off build. Details and next steps:
+`docs/ci-cd/IMPLEMENTATION_STATUS.md`.
+
+## Quality platform, first layer (2026-12-29, branch `claude/practical-wozniak-46l1bt`)
+
+Added: API breaking-change gate, nightly quality report with flaky tracking, defect register and release gate,
+Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
+direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
+`docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
+Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
+Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
 
 In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),
@@ -686,7 +702,6 @@ Repaired the off-screen hit in fixture 83. Assert tab hit-testing and localized 
 
 Extracted the estimate tab and shared display functions. Orders screen shrank from 1958 to 1559 lines. Removed both Control cycle edges. Analyzer clean, 102 tests passed, 66 skipped. Order detail still needs decomposition.
 
-
 ### Handoff 2026-12-22 (Batch E)
 Batch D merged as #767 (371bf53). Batch E (27–42, 45, 46) VISUAL_VERIFIED on branch, PR pending/merged per git log. Remaining Client work: screen 26 transcript rebuild, screen 43 post-logout screen, navigation open items (unsaved-changes guards on forms, iOS swipe-back, scroll/filter preservation, duplicate-push guards), screen 5 + 44 BLOCKED, DEV capture via dev-app-login-capture.yml after merges, final docs/report.
 
@@ -697,7 +712,6 @@ Update: catalog/search favourite hearts now expose checked state (`Semantics(che
 
 DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. `--verify-favorites` failed 6 times on the notification prompt after relaunch; script now pre-grants POST_NOTIFICATIONS (untested). Five logins were used 08:38-09:16 UTC: wait at least until 10:20 UTC (Keycloak 5 SMS/phone/hour), then dispatch favorites once (APK run 51007859668), then details once; if either fails, read the diagnostic artifact and stop after one more attempt.
 
-
 ## Control production track — handoff 2026-12-22 (session after B2)
 - Merged to main: #741, #745–#747, #750 (B1), #776/#780 (006 dashboard insights API + cards), #784/#788 (007 events API + screen), #791 (B11 admins blocker, disputes tab short label, DEV capture `--verify-control`).
 - DEV: Home Services migrate + deploy of f0efb0f done (runs 51024812705, 51025324790). Control capture (APK run 51024578057, capture run 51026508471) shows Home with the Event center entry on the real device.
@@ -705,12 +719,10 @@ DEV captures status (2026-12-22 09:20 UTC): only `--verify-new-screens` passed. 
 - Blocked, owner decision needed (docs/production/control/BLOCKERS.md): B11 (Administrators 102–108), B12 (Clients 010–014), B3 role model, B4 Keycloak web client. Independent sections continue: Specialists, Reviews, Finance, Disputes/support, Catalog, Geography, Analytics, Settings.
 DEV captures update (2026-12-22 10:30 UTC): `--verify-favorites` (run 51032529824) and `--verify-details` (run 51033869157) PASSED after the pre-grant fix; evidence in `design/verification/client/dev-2026-12-22/`. DEV-verified so far: search x3, favorites screen + toggle persistence, security hub, dispute thread, service details. Not yet DEV-verified: catalog (`--verify-catalog`), orders/review (`--verify_orders`, needs fixtures), checkout, city picker. Keycloak limit: 2 logins used since 10:22 UTC; spread the rest, one flag per run.
 
-
 Section F merged in #803 (f79e5dc). Sections G+H on the branch: 46 DESIGN_LOCAL_VERIFIED (drop zone, tonal actions); 47/48 NOT_APPLICABLE (OS pickers); 49-52 AUDITED with GAP majors (thumbnail strip, upload queue screen, error modal, thumbnail grid); 53-55 AUDITED, structure matches. Next action: PR for G+H on green CI, then section I (schedule 56-60).
 DEV catalog capture PASSED (run 51048983997, 2026-12-22 11:50 UTC); evidence in `design/verification/client/dev-2026-12-22/`. Open minor finding: keyboard reopens on Back from service details when the catalog search field was left focused (fix needs unfocus before pushing details; catalog_tab.dart is size-capped, extract first). Remaining DEV captures: orders/review (`--verify-orders`, fixtures), checkout, city. Logins used in the last hour: 11:10, 11:23, 11:35, 11:47 UTC; wait until after 12:10 UTC for another.
 
 Keyboard-on-return finding FIXED in code (picking a category unfocuses the catalog search field; `test/catalog_test.dart` pins it, fails without the change); needs a DEV re-check with the next catalog capture run.
-
 
 Sections G+H merged in #806 (e447423). Section I (schedule 56-60) audited in round 1, no code change: structure matches for 56-58 (nav order and brand header kept, no breaks in API, day-badge truncation at 369dp to fix); 59 and 60 are GAP major (dedicated screen / only the availability toggle is backed by the API). Next action: section J (reviews/disputes 61-65).
 
@@ -751,7 +763,6 @@ DEV city capture run 51148612510 timed out waiting for the current city in the H
 
 2026-12-23 07:47 UTC: DEV city capture PASSED (run 51279421518): picker, selection and dark variant captured; evidence in dev-2026-12-22/. Remaining DEV checks: city persistence after restart, checkout tracking/restart, screen 26. Login used 07:51 UTC.
 
-
 ## Business handoff 2026-12-23
 - PR #821 merged to main as 80d04b8 (service lifecycle V66, D6 complete via Business, work stages/estimate edit V65, services UI). Ops: re-run `ops/runtime-grants.sql` after migrating (new tables offer_addon, offer_view_daily, order_stage, order_work_note; estimate_line DELETE).
 - DEV capture: login works; run 51285221922 captured the Orders list then the emulator died (see MATRIX). Next: one more dispatch of `dev-app-login-capture.yml` (role=business, apk_run_id 51279506356, verify_business) when the emulator is stable; compare against references.
@@ -785,7 +796,6 @@ Open: DEV checkout capture loses the emulator about 60s after "SMS challenge sub
 
 DEV evidence in `design/verification/client/dev-2026-12-24/`: city picker (run 51553394666) and the delete-account and agreement screens (run 51556731002; the run then failed at the dispute-thread step). Registration and dispute details are still unseen on DEV; city persistence and checkout tracking/restart are unchecked. The emulator still dies in some runs (51555104571).
 
-
 ## Mobile P0 audit, 2026-12-26
 - 96a4930 and 659e49f — docs/roadmap/device-capabilities.md, picker privacy and native configuration tests. Python device/iOS/Android suites 56 passed, 1 skipped. No local Flutter SDK, device runs or deployments. Next verify limited photo access, cancellation and upload across roles, then Android picker recovery. Keep Passkey work separate (#984).
 - PR #985 follow-up: Control picker error handling and retry widget test. Four static checks passed again. Verify Flutter CI on latest head before merge.
@@ -813,3 +823,13 @@ Integrated main dfa537b in ec3c1a3. 216ff5a shares only overlapping public listi
 Review follow-up: the shared catalog JDBC statement now also has a 3 s timeout. Local Home tests passed (OfferCatalogServiceTest 3, DatabaseFailureTest 2). Recheck current PR checks, review and driver cancellation. Existing load evidence predates the JDBC timeout.
 
 PR #1011 update. Disposable PG17 verified JDBC cancellation on b686bfb (200 → 503 catalog_busy in 3.107 s → 200). d343e17 merges main f89f732, keeping Beauty workspace and 499 Home operations. Python 179 tests, one skip. Recheck latest PR SHA on macOS and ci-gate. No release or deployment.
+
+## Design system platform (2026-12-29, branch `claude/sharp-galileo-snb2u9`)
+
+Token snapshot and generator, `zangar_design` wired to it (Pro theme too), catalog goldens and accessibility tests,
+component and screen registries, `design-system.yml`, docs in `docs/design-system/`, Figma file
+`7kPoFF8gwuCOJSOe2rkZzU` (variables, components, sample screens). Local: `zangar_design`, Client and Pro tests and
+analyze green; Business and Control rely on CI. Not DEV- or device-verified.
+The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
+touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
+Next action: `docs/design-system/ROADMAP.md` item 1.

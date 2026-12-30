@@ -21,6 +21,16 @@ public class OrderMoneyRepository {
                 .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
     }
 
+    /**
+     * Holds the order against other claims, confirmations and rejections, but not against the key share that a history
+     * event takes: a return writes its event while it already holds the payment.
+     */
+    public void lockForClaim(UUID orderId) {
+        jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR NO KEY UPDATE")
+                .param("id", orderId).query(UUID.class).optional()
+                .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
+    }
+
     /** Approved estimate total, else the fixed price snapshot. With {@code lock} the order row is held for the transaction. */
     public OrderMoney of(UUID orderId, boolean lock) {
         if (lock) {

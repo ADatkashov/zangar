@@ -127,6 +127,13 @@ public class AppointmentWriteRepository {
         return statement.update();
     }
 
+    /** Locks the visit, if the scope can see it, until the transaction ends. */
+    public void lock(AppointmentScope scope) {
+        var statement = jdbc.sql("SELECT 1 FROM appointment_request AS a WHERE %s FOR NO KEY UPDATE".formatted(scope.where()));
+        for (var e : scope.params().entrySet()) statement = statement.param(e.getKey(), e.getValue());
+        statement.query((rs, i) -> 0).list();
+    }
+
     /** Returns the number of rows changed: zero when the scope or expected status no longer matches. */
     public int changeStatus(AppointmentScope scope, Collection<String> from, String to, UUID specialistId,
                             boolean clearSpecialist, String consumerReason, boolean setConsumerReason, String actorRole,
