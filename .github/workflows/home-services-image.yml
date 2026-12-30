@@ -4,17 +4,18 @@ name: Home Services Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
   push:
     branches: [main]
-    paths: ['services/home-services/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', '.github/workflows/home-services-image.yml']
     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: home-services-image-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/adatkashov/zangar-home-services
 jobs:
