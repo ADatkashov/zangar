@@ -22,7 +22,10 @@ public final class AiModels {
     /** {@code draft} is always true: a task's output is text for a human and is never applied by the service. */
     public record AgentTask(UUID id, String agent, String action, String status, String output, boolean mock, boolean draft,
                             boolean requiresHumanApproval, boolean injectionSuspected, String failureCode, String requestedBy,
-                            String createdAt) {}
+                            String createdAt, String reviewStatus, String reviewedBy, String reviewedAt, String reviewNote,
+                            UUID contentItemId) {}
+
+    public record TaskFilter(String agent, String status, String reviewStatus) {}
 
     public record Approval(UUID id, String actionType, String kind, String status, UUID campaignId, long spendTenge, String rationale,
                            String requestedBy, String decidedBy, String decisionNote, String failureCode, String expiresAt, String createdAt) {}

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.ai.domain;
 
+import com.zangar.homeservices.marketing.domain.AgentPrincipals;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -13,8 +14,8 @@ import java.util.regex.Pattern;
 public final class AgentCatalog {
     private AgentCatalog() {}
 
-    /** Actor name of an agent wherever a principal is stored or checked; no human sign-in subject starts with it. */
-    public static final String PRINCIPAL_PREFIX = "agent:";
+    /** Actor name of an agent wherever a principal is stored or checked. */
+    public static final String PRINCIPAL_PREFIX = AgentPrincipals.PREFIX;
 
     /** Highest autonomy any agent can have: drafts. Changes and spending need levels 3 and 4, which no agent reaches. */
     public static final int MAX_AGENT_AUTONOMY = 2;

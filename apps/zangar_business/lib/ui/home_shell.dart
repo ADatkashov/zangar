@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../access/partner_access.dart';
+import '../marketing/marketing_api.dart';
 import '../orders/orders_api.dart';
 import 'finance.dart';
 import '../services/services_api.dart';
@@ -12,6 +13,7 @@ import '../shell/profile_screen.dart';
 import 'biz_chrome.dart';
 import 'calendar_screen.dart';
 import 'disputes_screen.dart';
+import 'marketing_screen.dart';
 import 'notifications_screen.dart';
 import 'overview_screen.dart';
 import 'queue_screen.dart';
@@ -81,6 +83,7 @@ class _HomeShellState extends State<HomeShell> {
             onOpenPayments: widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments
                 ? () => openCompanyPayments(context, widget.api as HttpOrdersApi)
                 : null,
+            onOpenMarketing: _openMarketing(PartnerAccessScope.of(context)),
             onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             scheduleLoader: widget.api.schedule,
@@ -106,6 +109,13 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _openServices() => Navigator.of(context).push(
     MaterialPageRoute<void>(builder: (_) => ServicesScreen(key: const Key('tab-body-services'), api: widget.services)),
   );
+
+  /// Figures need BOOKINGS_READ_ALL, codes FINANCE_READ: a role with neither gets no entry.
+  VoidCallback? _openMarketing(PartnerPermissions permissions) {
+    final marketing = marketingOf(widget.api);
+    if (marketing == null || !(permissions.canReadAllBookings || permissions.canSeeFinance)) return null;
+    return () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MarketingScreen(api: marketing)));
+  }
 
   Future<void> _openDisputes() async {
     await Navigator.of(context).push(

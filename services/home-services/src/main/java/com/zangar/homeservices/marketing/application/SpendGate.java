@@ -36,12 +36,15 @@ public class SpendGate {
     private final SpendRepository spend;
     private final MarketingFlags flags;
     private final Clock clock;
+    private final MarketingMetrics metrics;
 
-    SpendGate(BudgetRepository budgets, SpendRepository spend, MarketingFlags flags, Clock clock) {
+    SpendGate(BudgetRepository budgets, SpendRepository spend, MarketingFlags flags, Clock clock,
+              MarketingMetrics metrics) {
         this.budgets = budgets;
         this.spend = spend;
         this.flags = flags;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /** Holds budget changes and the emergency stop back until the caller's launch transaction ends. Take before any campaign lock. */
@@ -56,6 +59,7 @@ public class SpendGate {
     void requireLaunchAllowed(CampaignView c) {
         List<Blocker> blockers = blockers(c);
         if (!blockers.isEmpty()) {
+            metrics.spendGateRefused(blockers.getFirst().code());
             throw new ApiException(HttpStatus.CONFLICT, blockers.getFirst().code(), blockers.getFirst().message());
         }
     }

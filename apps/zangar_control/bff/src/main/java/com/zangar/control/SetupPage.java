@@ -1,5 +1,6 @@
 package com.zangar.control;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -16,8 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class SetupPage {
     @Bean
-    SecurityFilterChain setupSecurity(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(a -> a
+    SecurityFilterChain setupSecurity(HttpSecurity http, @Value("${control.media-origins}") String media,
+            @Value("${control.map-origins}") String maps) throws Exception {
+        return http.headers(h -> SecurityHeaders.apply(h, SecurityHeaders.contentSecurityPolicy(media, maps)))
+            .authorizeHttpRequests(a -> a
                 .requestMatchers("/actuator/**", "/api/**", "/beauty/**", "/flags/**", "/control/**", "/login/**").denyAll()
                 .anyRequest().permitAll())
             .requestCache(c -> c.disable())

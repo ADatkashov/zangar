@@ -108,6 +108,17 @@ class OtpServiceTest {
         assertEquals(4, ok); assertEquals(6, limited);
     }
 
+    @Test void refusedByTheAddressLimitLeavesTheNumbersCooldownAndQuotaUntouched() {
+        OtpConfig c = new OtpConfig(6, 120, 60, 5, 2, 1, true, "7");
+        assertEquals(OtpService.SendResult.SENT, svc.issue("+77010000001", "6.6.6.6", c, true, OtpMessages.Language.EN));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(OtpService.SendResult.RATE_LIMITED, svc.issue(PHONE, "6.6.6.6", c, true, OtpMessages.Language.EN));
+        }
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "1.1.1.1", c, true, OtpMessages.Language.EN), "no cooldown left behind");
+        clock.advanceSeconds(61);
+        assertEquals(OtpService.SendResult.SENT, svc.issue(PHONE, "2.2.2.2", c, true, OtpMessages.Language.EN), "full hourly quota");
+    }
+
     @Test void concurrentVerificationOfTheRightCodeSucceedsExactlyOnce() throws Exception {
         svc.issue(PHONE, "ip", cfg, true, OtpMessages.Language.EN);
         String c = lastCode();

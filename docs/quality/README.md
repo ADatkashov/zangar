@@ -36,7 +36,7 @@ Backend tests need Docker (Testcontainers).
 - A missing result is not a pass.
 - A failure that passes on retry stays visible as flaky.
   `scripts/ci/flaky.py` (CI platform) reads job logs across CI attempts; `scripts/quality/flaky.py` reads the nightly
-  run summaries and holds the quarantine register. Merging the two is open work.
+  run summaries and holds the quarantine register. They stay separate on purpose: the inputs differ (job logs vs run summaries), and only the second one holds quarantine.
 - Quarantine needs an owner and an expiry, and is refused for required components.
 - Defects live in `quality/defects.yaml`. An open P0 blocks a release; an open P1 caps it at `DEV_VERIFIED`.
 - An intentional breaking API change needs an entry in `quality/api-breaking-allowlist.yaml` with a reason and expiry.
@@ -68,3 +68,7 @@ Run the steps one after another: each needs the state the previous one left. The
 business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows 5 SMS per phone per
 hour, so a full chain (two Client sign-ins) fits about twice an hour. Without `order_number`, step 3 drives the first
 open fixture job.
+
+First full pass: 2026-12-30, order Z-100111 (runs 52763672137, 52767793704, 52768523997, 52769746206). Run
+52763672137 is red because the emulator died after the order was placed; the other three are green. The chain is
+dispatched by hand and is not part of the nightly.

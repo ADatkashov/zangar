@@ -131,16 +131,6 @@ void main() {
       expect(_key('agent-submit'), findsNothing);
       expect(_key('agent-brief'), findsNothing);
     });
-
-    testWidgets('open a task by id; unknown id is explained', (t) async {
-      final server = OpsServer()..fail['GET /ai/agent-tasks/nope'] = (404, 'agent_task_not_found');
-      await _pump(t, server);
-      await _tap(t, 'mkt-tab-11');
-      await t.enterText(_key('agents-task-id'), 'nope');
-      await _tap(t, 'agents-task-open');
-      expect(_key('agent-task-error'), findsOneWidget);
-      expect(find.textContaining('Задача не найдена'), findsOneWidget);
-    });
   });
 
   group('providers', () {

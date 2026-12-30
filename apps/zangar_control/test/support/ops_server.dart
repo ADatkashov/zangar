@@ -8,6 +8,7 @@ class OpsServer {
   /// `METHOD /path` (without the marketing prefix) of every request.
   final calls = <String>[];
   final bodies = <String, Object?>{};
+  final queries = <String, Map<String, String>>{};
 
   /// Overrides: status and problem code per `METHOD /path`; an exception is thrown as a transport failure.
   final fail = <String, (int, String)>{};
@@ -17,6 +18,11 @@ class OpsServer {
   bool automationStopped = false;
   bool empty = false;
 
+  /// The one library item and agent draft of the fake; tests change them.
+  Map<String, Object?> content = contentFixture();
+  String reviewStatus = 'PENDING';
+  bool converted = false;
+
   HttpMarketingCenterApi center() => HttpMarketingCenterApi(baseUrl: 'https://test.invalid', send: send);
 
   Future<http.Response> send(http.BaseRequest Function() build) async {
@@ -24,6 +30,7 @@ class OpsServer {
     final path = r.url.path.replaceFirst('/api/v1/control/marketing', '');
     final key = '${r.method} $path';
     calls.add(key);
+    queries[key] = r.url.queryParameters;
     if (r.body.isNotEmpty) bodies[key] = jsonDecode(r.body);
     if (offline != null) throw offline!;
     final error = fail[key];
@@ -68,11 +75,36 @@ class OpsServer {
     if (path.startsWith('/analytics/')) return _analytics(path.substring('/analytics/'.length));
     if (path == '/ai/agents') return empty ? const [] : _agents;
     if (path.startsWith('/ai/agents/')) return _task(path.split('/')[3], (bodies[key]! as Map)['action'] as String);
-    if (path.startsWith('/ai/agent-tasks/')) return _task('copywriter', 'copy_draft');
+    if (path == '/ai/agent-tasks') return {'total': empty ? 0 : 1, 'items': empty ? const [] : [_task('copywriter', 'copy_draft')]};
+    if (path.startsWith('/ai/agent-tasks/')) {
+      if (path.endsWith('/approve')) reviewStatus = 'APPROVED';
+      if (path.endsWith('/reject')) reviewStatus = 'REJECTED';
+      if (path.endsWith('/content')) {
+        converted = true;
+        return content;
+      }
+      return _task('copywriter', 'copy_draft');
+    }
+    if (path.startsWith('/content')) return _content(key, path);
     if (path == '/providers') return empty ? const [] : _providers;
     if (path == '/providers/meta/dry-run') return _adDryRun;
     if (path.endsWith('/dry-run') && path.startsWith('/providers/')) return _messageDryRun;
     return const <String, Object?>{};
+  }
+
+  Object? _content(String key, String path) {
+    if (key == 'GET /content') return {'total': empty ? 0 : 1, 'items': empty ? const [] : [content]};
+    if (path.endsWith('/versions')) {
+      return {'total': 1, 'items': [{...content, 'author': content['createdBy']}]};
+    }
+    if (path.endsWith('/history')) {
+      return {'total': 1, 'items': [{'action': 'submit', 'fromStatus': 'draft', 'toStatus': 'review_required', 'version': 2, 'note': 'тестовая пометка', 'actor': 'author', 'occurredAt': '2026-12-20T11:00:00+05:00'}]};
+    }
+    final next = {'submit': 'review_required', 'approve': 'approved', 'reject': 'rejected', 'schedule': 'scheduled', 'unschedule': 'approved', 'archive': 'archived'}[path.split('/').last];
+    if (next != null) {
+      content = {...content, 'status': next, 'scheduledOn': next == 'scheduled' ? (bodies[key]! as Map)['date'] : null};
+    }
+    return content;
   }
 
   Map<String, Object?> _analytics(String report) {
@@ -120,6 +152,11 @@ class OpsServer {
     'failureCode': null,
     'requestedBy': 'op',
     'createdAt': '2026-12-20T10:00:00+05:00',
+    'reviewStatus': reviewStatus,
+    'reviewedBy': reviewStatus == 'PENDING' ? null : 'op',
+    'reviewedAt': reviewStatus == 'PENDING' ? null : '2026-12-20T12:00:00+05:00',
+    'reviewNote': null,
+    'contentItemId': converted ? content['id'] : null,
   };
 
   Map<String, Object?> _stop({List<String> paused = const []}) => {
@@ -151,6 +188,32 @@ class OpsServer {
     'confirmation': confirmed ? {'id': 'k', 'campaignId': 'c2', 'amountTenge': 200000, 'confirmedAt': '2026-12-20T10:00:00+05:00'} : null,
   };
 }
+
+Map<String, Object?> contentFixture({String status = 'review_required', String createdBy = 'author'}) => {
+  'id': 'n1',
+  'type': 'social_post',
+  'status': status,
+  'version': 2,
+  'name': 'Тестовый пост',
+  'variants': {
+    'ru': {'title': 'Тестовый заголовок', 'body': 'Тестовый текст поста для проверки.', 'keywords': null},
+    'kk': {'title': 'Сынақ тақырыбы', 'body': 'Тексеруге арналған сынақ мәтіні.', 'keywords': null},
+    'en': {'title': 'Test title', 'body': 'Test post text for review.', 'keywords': null},
+  },
+  'cities': ['test-city'],
+  'services': ['cleaning'],
+  'campaignId': 'c2',
+  'scheduledOn': status == 'scheduled' ? '2027-01-15' : null,
+  'sourceTaskId': null,
+  'createdBy': createdBy,
+  'createdAt': '2026-12-20T10:00:00+05:00',
+  'updatedAt': '2026-12-20T11:00:00+05:00',
+  'submittedBy': status == 'draft' ? null : createdBy,
+  'decidedBy': null,
+  'decidedAt': null,
+  'decisionNote': null,
+  'externallyPublished': false,
+};
 
 const _lines = [
   {'scope': 'global', 'key': '', 'limitTenge': 500000, 'actualTenge': 210000, 'remainingTenge': 290000, 'usedPercent': 42, 'alert': null, 'forecastTenge': 310000},

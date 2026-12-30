@@ -31,7 +31,7 @@ request has no `ci-gate` until its first workflow completes, which also blocks a
 - `main-gate` was published on `acf22087` and narrowed from 12 waiting workflows to 1. When GitHub never assigned a
   macOS runner to one iOS job it turned `error`, not `failure`.
 - `ci-gate` was published on open pull requests (#1033, #1036, #1037, #1050, #1054).
-- Not observed yet: a status turning `success` after the iOS re-run.
+- The same status turned `success` on its own after the recovery re-run passed.
 
 ## Owner step still open
 

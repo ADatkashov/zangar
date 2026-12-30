@@ -6,6 +6,14 @@
 - Control security summary and event list query every shard and add up, instead of the `union` report, so the 200000-row cap no longer applies; with several shards the list pages the first 10000 events.
 - The index build in V105 blocks writes to `booking_request` while it runs. Not deployed to DEV.
 
+## Marketing wave 4: content library, agent draft review, metrics, Business screens (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Waves 2a and 3 are merged (PR #1054, PR #1064). This part adds migration V104, a content library with review and
+scheduling (a calendar date only, nothing is published), stored AI agent tasks with human review, marketing counters
+and read-only company promo codes and figures in Business (no creation form: a code has no customer effect yet).
+Counters are not scraped and alerts are only suggested. Nothing deployed or DEV verified. Open owner decision: who
+funds a promo discount. Next action: Control content and review screens, CI, merge.
+
 ## Design V3 stream (2026-12-30)
 
 Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
@@ -135,10 +143,11 @@ Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (397
 gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
 executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 
-Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture (#1066, #1069); the Pro lifecycle
-passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client has not yet passed
-end to end. 2026-12-30: client checkout created Z-100110 (run 52732182308; the emulator died afterwards), Business step
-failed in the script, which did not know the "New order" screen (run 52735279364). Fixed; rerun the four steps.
+Cross-app UI E2E (docs/quality/README.md): the order-number chain Client -> Business -> Pro -> Client passed end to
+end on DEV on 2026-12-30 with order Z-100111: checkout (run 52763672137; the order was placed, then the emulator died,
+so the run is red), Business confirm and assign (52767793704), Pro accept to complete (52768523997), Client completed
+list (52769746206). On the way the script was fixed for the "New order" screen (#1077) and the numbered order card
+(#1079). It is dispatched by hand, step by step; it is not part of the nightly.
 
 Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
 nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
@@ -993,3 +1002,10 @@ active order checks cover Home Services only, not Beauty; the Platform/Identity 
 #1067 is merged (13830d6f; not deployed). This batch adds Control «Roles and permissions» and «Deletion requests»
 (read only, `GET /api/v1/control/security/roles` and `/deletion-requests`, SECURITY_READ) and the remaining documents
 in `docs/security/`. Fake APIs and local tests only. Next: event retention, verification, moderation, appeals.
+
+## Security & Trust, batch 5 (2026-12-30)
+
+#1075 is merged (8e063e3b; not deployed). This batch adds CSP and browser headers to the Control Web server and fixes
+the order of one-time-code send limits in the Keycloak extension. Local checks only; neither is deployed. Verify on DEV:
+photos and logos in Control Web, maps, CSV download, upload, `/ws`. Still open: account enumeration by response timing
+where self-registration is off (needs a design), photo metadata, city scoping of operators, verification, moderation.

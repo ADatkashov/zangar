@@ -16,5 +16,6 @@ service `.sql` files; this script covers the rest.
 CI never touches a DEV or PROD database: `validate` uses a throwaway container and random passwords. Applying
 migrations to DEV stays a manual workflow (`Beauty DB`, `Home Services DB`, `Feature Flags DB`).
 
-Limits: the script has no unit tests of its own yet. Collision checks see only open pull requests, not unpushed
+Tests: `tests/test_ci_migrations.py` covers `check`, `collisions` and `plan`; `validate` needs Docker and runs only in CI.
+Limits: collision checks see only open pull requests, not unpushed
 branches.

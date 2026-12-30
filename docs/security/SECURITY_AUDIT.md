@@ -49,6 +49,11 @@ detail. Do not add exploit steps here.
 | P2 | Offline sign-out can leave push registered; no screenshot protection; verified app links are off (PROD blocker) |
 | P2 | Database jobs use TLS without certificate verification |
 | P2 | Feature-flag writers: handled by PR #1032, not duplicated here |
-| P3 | Lists capped at 200 and salon-side audit gaps in Beauty (partly handled by PR #1032); base images not pinned by digest; no Content-Security-Policy on Control Web |
+| P3 | Lists capped at 200 and salon-side audit gaps in Beauty (partly handled by PR #1032); base images not pinned by digest |
+
+## Fixed on 2026-12-30
+
+- Control Web sends a Content-Security-Policy and further browser headers (checked with a local build and Chromium; not on a deployment).
+- One-time-code sending: a caller over its own limit no longer uses up a number's quota.
 
 Legal compliance with Kazakhstan personal-data law (localisation, cross-border transfer) is not assessed here.

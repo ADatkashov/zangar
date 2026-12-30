@@ -8,6 +8,7 @@ import 'agents_view.dart';
 import 'automation_view.dart';
 import 'budget_view.dart';
 import 'calendar_view.dart';
+import 'content_view.dart';
 import 'growth_view.dart';
 import 'market_view.dart';
 import 'partner_view.dart';
@@ -26,6 +27,7 @@ const _opsTabs = [
   (label: 'mg.tab', permission: Perm.marketingRead),
   (label: 'ma.tabAgents', permission: Perm.marketingRead),
   (label: 'ma.tabProviders', permission: Perm.marketingRead),
+  (label: 'mct.tab', permission: Perm.marketingRead),
 ];
 
 /// Tab index to label key for the operational tabs the operator may open.
@@ -42,8 +44,9 @@ Widget opsTabBody(MarketingOps ops, int tab) => switch (tab - firstOpsTab) {
   3 => PartnerView(api: ops.leads),
   4 => MarketView(api: ops.market),
   5 => GrowthView(api: ops.growth),
-  6 => AgentsView(api: ops.agents),
-  _ => ProvidersView(api: ops.providers, center: ops.center),
+  6 => AgentsView(ops: ops),
+  7 => ProvidersView(api: ops.providers, center: ops.center),
+  _ => ContentView(ops: ops),
 };
 
 /// Opens the spend gate of a paid campaign, or null when the operator has no access to it.
