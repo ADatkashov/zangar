@@ -852,6 +852,7 @@ BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
+BUSINESS_TODAY_LOADED = {"Details", "Подробнее", "Толығырақ"}  # the home section link, drawn once the data is in
 BUSINESS_TODAY_ENTRY = {"Analytics", "Аналитика", "Талдау"}  # the home quick action that opens the Today summary
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
@@ -950,9 +951,9 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
-    # Today summary (ref 14): the overview tile pushes TodayScreen; best effort like the team steps.
-    try:
-        _tap_tab(package, BUSINESS_HOME_TAB, None, "Business today summary")
+    # Today summary (ref 14): the overview quick action pushes TodayScreen; best effort like the team steps.
+    with _optional_step(package, "today-summary"):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LOADED) is not None, "Business today summary")
         tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_TODAY_ENTRY), "Business today summary button"))
         time.sleep(2)
         wait_for(
@@ -964,8 +965,6 @@ def _business_flow(package, output):
         time.sleep(2)
         capture_png(screen("today-summary"))
         back()
-    except RuntimeError as error:
-        print(f"Business today-summary step skipped: {error}", flush=True)
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
