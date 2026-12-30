@@ -208,6 +208,17 @@ class OutboundTest {
     }
 
     @Test
+    void aBatchNeverExceedsWhatThePlatformAccepts() {
+        for (int i = 0; i < 130; i++) {
+            db.write("item-" + i, "x");
+        }
+        OutboxRelay greedy = new OutboxRelay(db.domain, db.direct(), new OutboxRelay.Settings(1000, 3,
+                Duration.ZERO, Duration.ZERO, Duration.ofMinutes(1)), db.meters);
+        assertThat(greedy.drain()).isEqualTo(Delivery.MAX_BATCH);
+        assertThat(greedy.drain()).isEqualTo(30);
+    }
+
+    @Test
     void anEnvelopeNeverPrintsItsPayload() {
         assertThat(db.write("a", "private-value").toString()).doesNotContain("private-value");
     }

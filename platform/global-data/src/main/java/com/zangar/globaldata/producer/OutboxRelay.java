@@ -96,17 +96,18 @@ public final class OutboxRelay {
 
     private List<Claimed> claim() {
         List<Claimed> claimed = new ArrayList<>(jdbc.query("""
-                UPDATE global_outbox SET next_attempt_at = clock_timestamp() + ? * interval '1 millisecond'
-                WHERE seq IN (SELECT seq FROM global_outbox WHERE delivered_at IS NULL AND dead_at IS NULL
-                    AND next_attempt_at <= clock_timestamp() ORDER BY seq LIMIT ? FOR UPDATE SKIP LOCKED)
-                RETURNING *""",
+                WITH due AS MATERIALIZED (SELECT seq FROM global_outbox WHERE delivered_at IS NULL
+                    AND dead_at IS NULL AND next_attempt_at <= clock_timestamp()
+                    ORDER BY seq LIMIT ? FOR UPDATE SKIP LOCKED)
+                UPDATE global_outbox o SET next_attempt_at = clock_timestamp() + ? * interval '1 millisecond'
+                FROM due WHERE o.seq = due.seq RETURNING o.*""",
                 (rs, i) -> new Claimed(rs.getLong("seq"), new Envelope(rs.getObject("event_id", UUID.class),
                         rs.getString("source"), rs.getString("event_type"), rs.getInt("schema_version"),
                         rs.getString("aggregate_type"), rs.getString("aggregate_id"), rs.getLong("version"),
                         rs.getTimestamp("occurred_at").toInstant(), rs.getObject("city_id", UUID.class),
                         rs.getBoolean("deleted"), Json.parse(rs.getString("payload"))),
                         rs.getInt("attempts"), rs.getInt("failures")),
-                settings.lease().toMillis(), Math.min(settings.batchSize(), Delivery.MAX_BATCH)));
+                Math.min(settings.batchSize(), Delivery.MAX_BATCH), settings.lease().toMillis()));
         claimed.sort(Comparator.comparingLong(Claimed::seq));
         return claimed;
     }
