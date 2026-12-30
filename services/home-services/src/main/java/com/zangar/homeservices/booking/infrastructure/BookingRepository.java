@@ -256,6 +256,11 @@ public class BookingRepository {
                 r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt());
     }
 
+    /** Taken before a status is read for the history, so the recorded previous status is the one replaced. */
+    public void lockForTransition(UUID id) {
+        jdbc.sql("SELECT 1 FROM booking_request WHERE id = :id FOR NO KEY UPDATE").param("id", id).query(Integer.class).optional();
+    }
+
     /** Row lock on the booking: proposing an estimate and completing the job serialize on it, so a job never completes with an open estimate. */
     public void lockBooking(UUID id) {
         jdbc.sql("SELECT 1 FROM booking_request WHERE id = :id FOR UPDATE").param("id", id).query(Integer.class).optional();

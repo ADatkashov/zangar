@@ -1,0 +1,11 @@
+// Injected with `-I` by the nightly quality run: line coverage without editing any build.gradle.
+allprojects {
+    pluginManager.withPlugin('java') {
+        apply plugin: 'jacoco'
+        tasks.named('jacocoTestReport') {
+            reports { xml.required = true }
+        }
+        // finalizedBy: the report is written even when tests fail.
+        tasks.named('test') { finalizedBy 'jacocoTestReport' }
+    }
+}
