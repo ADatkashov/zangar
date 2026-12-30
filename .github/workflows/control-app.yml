@@ -21,6 +21,7 @@ on:
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
+      - 'scripts/ci/artifacts.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   push:
@@ -43,6 +44,7 @@ on:
       - '.github/dev.env'
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
+      - 'scripts/ci/artifacts.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   workflow_dispatch:
@@ -161,12 +163,16 @@ jobs:
           cd build/app/outputs/flutter-apk
           sha256sum app-release.apk | tee app-release.apk.sha256
           ls -l app-release.apk
+          python3 "$GITHUB_WORKSPACE/scripts/ci/artifacts.py" create app-release.apk -o release-manifest.json \
+            --component control --environment dev --source "$GITHUB_WORKSPACE" \
+            --version "$(sed -n 's/^version: *//p' "$GITHUB_WORKSPACE/apps/zangar_control/pubspec.yaml")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zangar-control-dev-apk
           path: |
             apps/zangar_control/build/app/outputs/flutter-apk/app-release.apk
             apps/zangar_control/build/app/outputs/flutter-apk/app-release.apk.sha256
+            apps/zangar_control/build/app/outputs/flutter-apk/release-manifest.json
           retention-days: 30
           if-no-files-found: error
       # Impeller kills the CI emulator process (docs/ci-cd/ANDROID_RELIABILITY.md) and a release build ignores the launch
@@ -196,6 +202,8 @@ jobs:
         with:
           name: zangar-control-dev-apk
           path: apk
+      - name: The APK is the one built from this commit
+        run: python3 scripts/ci/artifacts.py verify apk/release-manifest.json --commit "$(git rev-parse HEAD)" --component control --environment dev
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: zangar-control-emulator-apk

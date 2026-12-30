@@ -102,5 +102,16 @@ class ArtifactTest(unittest.TestCase):
         self.assertEqual(1, run("verify", "release-manifest.json").returncode)
 
 
+
+class AppWorkflowTest(unittest.TestCase):
+    def test_every_app_apk_carries_a_manifest_that_is_verified_before_the_emulator(self):
+        for app in ("client", "business", "pro", "control"):
+            text = (ROOT / f".github/workflows/{app}-app.yml").read_text()
+            self.assertIn(f"--component {app} --environment dev", text)
+            self.assertIn(f"flutter-apk/release-manifest.json", text)
+            self.assertLess(text.index("artifacts.py verify apk/release-manifest.json"), text.index("emulator-smoke.sh apk")
+                            if "emulator-smoke.sh apk" in text else text.index("adb install -r apk"))
+
+
 if __name__ == "__main__":
     unittest.main()
