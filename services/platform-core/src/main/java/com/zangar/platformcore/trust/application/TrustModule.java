@@ -11,11 +11,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
 /** Central Security &amp; Trust (ADR-025, decision 6). Off unless switched on. */
 @Configuration
-@EnableScheduling
 @ConditionalOnProperty(name = "zangar.core.trust.enabled", havingValue = "true")
 public class TrustModule {
     private static final Set<String> DOMAINS = Set.of("home", "beauty");
