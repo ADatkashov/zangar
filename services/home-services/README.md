@@ -95,4 +95,4 @@ moved to another account in another domain is not removed here); only the CLIENT
 audiences arrive with #1094); quiet hours set elsewhere are not applied; the projection lag gauge shows the first shard
 only; deletions completed before the switch are not reported to the platform.
 
-Local end-to-end run with platform-core: `python3 scripts/global-channel-e2e.py`.
+Local end-to-end run with Beauty and platform-core: `python3 scripts/global-channel-e2e.py`.
