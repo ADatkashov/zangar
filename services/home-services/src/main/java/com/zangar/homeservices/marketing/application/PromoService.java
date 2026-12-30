@@ -81,6 +81,10 @@ public class PromoService {
         PromoEligibility.Promo p = find(code, true); // FOR UPDATE: serialises limit/budget checks for this promo
         Quote q = evaluate(p, consumer, order.partnerId(), order.amountTenge(), orderId);
         events.publishEvent(new OrderDiscountChanging(orderId));
+        // An online confirmation takes no order lock: it may have committed while the open payment was being cancelled.
+        if (repository.orderPaid(orderId)) {
+            throw new PromoRejection("order_paid", "The order is already paid");
+        }
         UUID id = UUID.randomUUID();
         try {
             repository.insertReservation(id, p.id(), orderId, consumer, q, idempotencyKey, p.maxDiscount());

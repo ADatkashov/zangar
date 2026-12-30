@@ -3,7 +3,7 @@
 Statuses: NOT_STARTED, IN_PROGRESS, IMPLEMENTED (code, no own test), TESTED (automated tests), DEV_VERIFIED, BLOCKED_EXTERNAL,
 PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: it has not been deployed or run on a device.
 
-## Status on 2026-12-30 (waves 1-4, migrations V92-V96 and V104)
+## Status on 2026-12-30 (waves 1-5, migrations V92-V119 and Beauty V25)
 
 | Area | Status | Where / gap |
 |---|---|---|
@@ -15,9 +15,9 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Funnels, retention, repeat rate, GMV vs revenue, supply/demand | TESTED | [ANALYTICS.md](ANALYTICS.md). CAC/CPA/ROAS/CPI/LTV unavailable (no spend or cost data) |
 | Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; only the Client app sends some (`app_open`, `service_viewed`, `booking_started`) |
 | Company-side marketing API (own statistics, partner-funded codes) | TESTED | Business app screens below |
-| Promo codes | TESTED | discount is still not applied to the payment amount: needs the owner's settlement decision |
-| Referral program | TESTED | flag off; Client screen only. Company and specialist invitations not built |
-| Loyalty engine | NOT_STARTED | no points or money balances |
+| Promo codes | TESTED | business-funded discounts reduce the payable amount in Home Services (V106) and Beauty (V25, ADR-025): redeem on payment, reverse on full refund, repriced on estimate approval. ZANGAR and SHARED funding are refused while `marketing.platform_funding` is off. Flags `marketing.promo_codes` and `beauty.promo_codes` are off. Beauty codes do not apply to "from" prices. Not DEV verified |
+| Referral program | TESTED | flag off; rewards are ZANGAR money, so it now also needs `marketing.platform_funding`. Client screen only; company and specialist invitations not built |
+| Loyalty engine | NOT_STARTED | owner decision 2026-12-30: not in the MVP; extension path in ADR-026 |
 | Segments, marketing push, consent | TESTED | push provider not verified on DEV |
 | First/last-touch attribution | TESTED | no deep links, App Links, Universal Links or install referrer in the apps |
 | A/B experiments | TESTED | no app-side use |
@@ -33,8 +33,12 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Control app: content library and agent task review | TESTED | `marketing_content_test.dart`; [captures](../control/captures/marketing/README.md) use test data, no owner reference, so no visual comparison. List with server filters and paging, RU/KK/EN editor, submit, approve, reject, calendar date, archive, history and versions; agent task list, approve/reject, turn into content. Cities and services are typed as codes (no picker); the campaign picker offers the first 100. Not run against DEV |
 | Client app | TESTED | consent screen; no promo code entry (payment ignores discounts, so none is shown); referral screen (own code, share, copy, friend's code, counters, server terms; profile row only while the program answers); `app_open`, `service_viewed`, `booking_started` events and a `referral/code` attribution touch. `marketing_growth_test.dart`. No owner reference for these screens, so no visual comparison; [captures](../../design/verification/client/marketing-2026-12-30/) use test data. Not DEV verified. Missing: reward codes are not listed by any client endpoint; no tracked links, so no link attribution (device links refuse query parameters); no experiments use |
 | Business app | TESTED | Profile → Marketing: own figures (7/30/90 days; money only with FINANCE_READ), own promo codes (list and redemptions read-only, deactivate by role). No creation form, although the API allows it: a new code would have no customer effect. Says that payments ignore discounts and the Client app has no code entry. `marketing_test.dart`; [captures](../../design/verification/business/marketing-2026-12-30/) use test data. No owner reference, so no visual comparison. Not DEV verified. Home Services only. Missing in the API: no editing or re-activation of a code, no per-service codes, no series or comparison period in statistics |
-| Pro app | NOT_STARTED | marketing push reaches only Client-app devices (`app = 'client'`), so a consent screen in Pro would have no effect. Needs a product decision, then a specialist audience, delivery to `app = 'pro'` and a separate consent |
+| Pro app | TESTED | separate marketing consent and push delivery (V111). Not DEV verified, push not verified on a device |
 | Beauty | IN_PROGRESS | campaigns and budgets can name it; its events and orders live in the Beauty service and are not integrated |
+| Pro and Business audiences | TESTED | separate consent per audience, segments, campaigns, automation, app consent screens, Control counts (V111). Beauty specialists and salons are not fed into the audience yet |
+| Partner lead retention | TESTED | unprocessed leads are anonymised (or deleted) after 90 days, on by default, preliminary until legal review (V116) |
+| External integration adapters (SMS, e-mail, WhatsApp, ad accounts, AI) | TESTED | off by default, stub-tested only, formats not checked against vendors; no consumer phone or e-mail is stored, so SMS/e-mail/WhatsApp cannot reach anyone (V117, V118, `INTEGRATION_*.md`) |
+| Deep links | IN_PROGRESS | server registry and anonymous counters behind `marketing.deep_links` (V119); domain, web page, signing fingerprints and app handling are missing |
 | Metrics, tracing, alerts for marketing | IN_PROGRESS | Micrometer counters and alert suggestions, [OBSERVABILITY.md](OBSERVABILITY.md). No scraper, alerts not loaded, no tracing |
 | Launch package (Almaty) | IMPLEMENTED | [launch/](launch/ALMATY_LAUNCH_STRATEGY.md); facts and legal points need review |
 

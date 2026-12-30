@@ -106,3 +106,5 @@ edit. No row is seeded.
 - Report: a period by date retrieved (or date entered), counts by category and kind, and three separate lists of at
   most 200 entries each (`truncated` says when cut).
 - Do not record personal data of competitors' staff.
+
+A lead with a follow-up planned for today or later counts as processed and is not removed by this rule.

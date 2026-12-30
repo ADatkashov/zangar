@@ -117,6 +117,7 @@ public class PartnerLeadRepository {
     private static final String UNPROCESSED = """
              FROM mkt_partner_lead l WHERE l.erased_at IS NULL AND l.stage = 'NEW_LEAD' AND l.application_id IS NULL
               AND l.partner_id IS NULL
+              AND (l.next_action_due IS NULL OR l.next_action_due < current_date)
               AND NOT EXISTS (SELECT 1 FROM mkt_partner_contact_event c WHERE c.lead_id = l.id)
               AND NOT EXISTS (SELECT 1 FROM mkt_partner_stage_event s WHERE s.lead_id = l.id AND s.to_stage <> 'NEW_LEAD')""";
 

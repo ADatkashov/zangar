@@ -111,6 +111,11 @@ public class MarketingPushService {
      * at-most-once rules as a broadcast. A send that no device accepted may be retried; anything else is never repeated.
      */
     public Single sendOne(UUID campaignId, String subject) {
+        return sendOne(campaignId, subject, null);
+    }
+
+    /** @param expected the audience the subject belongs to, or null to take the campaign's */
+    public Single sendOne(UUID campaignId, String subject, Audience expected) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         PushProvider push = provider.getIfAvailable();
         Message message;
@@ -123,6 +128,8 @@ public class MarketingPushService {
         if (push == null) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
         // Same stop as a broadcast; the job is only postponed, so releasing the stop sends it later.
         if (gate.emergencyStopped()) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
+        // The campaign may have been re-targeted since the automation was published: never send it to another audience.
+        if (expected != null && message.audience() != expected) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
         if (!mayReceive(message.audience(), subject)) return new Single(SingleOutcome.NO_CONSENT, null);
         return switch (deliver(push, campaignId, subject, message, now, true)) {
             case SENT -> new Single(SingleOutcome.SENT, null);

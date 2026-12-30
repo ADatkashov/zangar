@@ -115,6 +115,13 @@ public class PromoRedemptionRepository {
         ledger(id, "reserve", q.platformFundedTenge(), q.businessFundedTenge());
     }
 
+    /** Locks the codes these appointments hold in one fixed order, so two batch releases cannot deadlock. */
+    public void lockCodesOf(java.util.List<UUID> appointmentIds) {
+        jdbc.sql("SELECT id FROM beauty_promo_code WHERE id IN (SELECT promo_id FROM beauty_promo_redemption "
+                        + "WHERE appointment_id IN (:ids) AND status = 'reserved') ORDER BY id FOR UPDATE")
+                .param("ids", appointmentIds).query(UUID.class).list();
+    }
+
     public Optional<Reservation> lockRedemption(UUID appointmentId, String status) {
         return jdbc.sql("SELECT id, promo_id, discount_tenge, platform_funded_tenge, business_funded_tenge "
                         + "FROM beauty_promo_redemption WHERE appointment_id = :a AND status = :status FOR UPDATE")

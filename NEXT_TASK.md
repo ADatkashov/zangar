@@ -1,5 +1,16 @@
 # Next task
 
+## Marketing wave 5 (2026-12-30)
+
+Owner decisions of 2026-12-30 implemented and tested locally: business-funded promo codes in Home Services (V106) and Beauty
+(V25, ADR-025), separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118),
+deep link server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026). Status per area:
+`docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
+
+Next: merge; DEV deploy and verification (coordinate with the Beauty and database sessions; no Beauty PROD); app side of deep
+links; Control screens for Beauty promo, campaigns, segments, integrations; Beauty audience feed; landing pages; alerts;
+design comparison for the new screens.
+
 ## Database platform: moved-shard read cost and security events across shards (2026-12-30)
 
 - V105: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.

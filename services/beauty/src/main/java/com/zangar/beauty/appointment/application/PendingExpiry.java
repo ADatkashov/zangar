@@ -46,7 +46,7 @@ public class PendingExpiry {
         Instant since = settings.pendingTtl().isZero() ? null : now.minus(settings.pendingTtl());
         shards.everyShard(() -> tx.executeWithoutResult(status -> {
             var expired = writes.expirePending(now, since, BATCH);
-            expired.forEach(promos::releaseReservation);
+            promos.releaseReservations(expired);
             if (!expired.isEmpty()) log.info("expired {} unanswered booking requests", expired.size());
         }), failure -> log.warn("expiry failed on a shard: {}", failure.getClass().getSimpleName()));
     }

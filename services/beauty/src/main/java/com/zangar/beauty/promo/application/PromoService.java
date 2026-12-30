@@ -80,6 +80,14 @@ public class PromoService {
         settle(appointmentId, "reserved", "release", "released");
     }
 
+    /** Releases a batch (expiry), taking the code locks in one order first. */
+    @Transactional
+    public void releaseReservations(java.util.List<UUID> appointmentIds) {
+        if (appointmentIds.isEmpty()) return;
+        redemptions.lockCodesOf(appointmentIds);
+        appointmentIds.forEach(this::releaseReservation);
+    }
+
     /** reserved -> redeemed when the salon confirms the payment. Joins the caller's transaction. */
     @Transactional
     public void redeem(UUID appointmentId) {
