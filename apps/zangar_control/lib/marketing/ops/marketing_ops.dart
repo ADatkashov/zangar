@@ -1,9 +1,12 @@
 import '../marketing_center_api.dart';
+import 'agents_api.dart';
 import 'automation_api.dart';
 import 'budget_api.dart';
+import 'growth_api.dart';
 import 'market_api.dart';
 import 'ops_http.dart';
 import 'partner_leads_api.dart';
+import 'providers_api.dart';
 
 /// The operational marketing clients, derived from the Marketing Center client the shell already holds.
 class MarketingOps {
@@ -11,7 +14,10 @@ class MarketingOps {
     : budget = BudgetApi(http),
       automations = AutomationApi(http),
       leads = PartnerLeadsApi(http),
-      market = MarketApi(http);
+      market = MarketApi(http),
+      growth = GrowthApi(http),
+      agents = AgentsApi(http),
+      providers = ProvidersApi(http);
 
   static MarketingOps? of(MarketingCenterApi? center) {
     final http = OpsHttp.of(center);
@@ -23,4 +29,7 @@ class MarketingOps {
   final AutomationApi automations;
   final PartnerLeadsApi leads;
   final MarketApi market;
+  final GrowthApi growth;
+  final AgentsApi agents;
+  final ProvidersApi providers;
 }

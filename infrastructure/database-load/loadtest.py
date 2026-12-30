@@ -31,6 +31,13 @@ READS = {
     "beauty": ["catalog_search", "catalog_search_text", "order_list", "order_list_heavy", "partner_queue", "event_history"],
 }
 WRITES = ["booking_create", "booking_contention"]
+# Home Services only: the other write paths that carry per-row triggers and row-level security.
+HOME_WRITES = ["chat_send", "profile_update"]
+# Rows a scenario left behind, when it does not create bookings; None where transactions add no rows.
+CREATED_BY = {
+    "chat_send": "SELECT count(*) FROM order_chat_message WHERE author_subject LIKE 'lt-%'",
+    "profile_update": None,
+}
 # Diagnostic A/B variants, Home Services only: the same script after a change made inside the throwaway database and undone
 # afterwards. They attribute a cost; none of them is a migration or a change to the service.
 VARIANTS = {
@@ -57,6 +64,10 @@ INVARIANTS = {
 RESET = {
     "home-services": """SET session_replication_role = replica;
         TRUNCATE notification_outbox, realtime_event;
+        DELETE FROM order_chat_receipt WHERE subject LIKE 'lt-%';
+        DELETE FROM order_chat_message WHERE author_subject LIKE 'lt-%';
+        UPDATE user_profile SET display_name = NULL, surname = NULL WHERE display_name = 'Load';
+        SELECT setval(pg_get_serial_sequence('order_chat_message', 'seq'), (SELECT max(seq) FROM order_chat_message));
         DELETE FROM booking_event e USING booking_request b WHERE e.booking_id = b.id AND b.idempotency_key LIKE 'lt-%';
         DELETE FROM booking_request WHERE idempotency_key LIKE 'lt-%';
         ALTER SEQUENCE load.race RESTART;""",
@@ -153,15 +164,19 @@ class Bench:
             cmd += ["-v", f"{name}={value}"]
         return run(cmd, data=sql).stdout.strip()
 
-    def build(self, service):
-        db = service.replace("-", "_")
+    def build(self, service, tree=ROOT, suffix=""):
+        """A seeded database with the migrations and grants of one source tree."""
+        name = service.replace("-", "_")
+        db = name + suffix
         self.psql("postgres", f"CREATE DATABASE {db}")
-        migrations = ROOT / "services" / service / "src/main/resources/db/migration"
+        migrations = tree / "services" / service / "src/main/resources/db/migration"
         run(["docker", "run", "--rm", "--network", self.network, "-e", "FLYWAY_PASSWORD",
              "-v", f"{migrations}:/flyway/sql:ro", FLYWAY_IMAGE,
              f"-url=jdbc:postgresql://{self.db}:5432/{db}", "-user=postgres", "migrate"], env={"FLYWAY_PASSWORD": self.password})
         started = time.monotonic()
-        self.psql(db, (HERE / "seed" / f"{db}.sql").read_text(), variables=[("scale", self.args.scale)])
+        self.psql(db, (HERE / "seed" / f"{name}.sql").read_text(), variables=[("scale", self.args.scale)])
+        if self.args.runtime_role:
+            self.grant_runtime(service, db, tree)
         self.psql(db, "VACUUM ANALYZE")
         self.psql(db, "CHECKPOINT")
         info = {
@@ -173,11 +188,20 @@ class Bench:
         print(f"{service}: {json.dumps(info)}", flush=True)
         return db, info
 
+    def grant_runtime(self, service, db, tree):
+        """The service's own grants for a login that owns nothing, so row-level security applies as deployed."""
+        role = f"{db}_runtime"
+        self.psql(db, f"CREATE ROLE {role} LOGIN PASSWORD '{self.password}'")
+        grants = (tree / "services" / service / "src/main/resources/ops/runtime-grants.sql").read_text()
+        self.psql(db, grants.replace(":runtime_role", role))
+        self.psql(db, f"GRANT USAGE ON SCHEMA load TO {role}; GRANT SELECT, USAGE, UPDATE ON ALL SEQUENCES IN SCHEMA load TO {role}")
+
     def pgbench(self, db, script, clients, seconds, log=None):
         variables = {"bookings": 200000, "visits": 200000, "consumers": 50000}
         variables = {k: v * self.args.scale for k, v in variables.items()}
         variables["burst"] = BURST
-        cmd = ["docker", "exec", "-i", "-e", "PGPASSWORD", self.client, "pgbench", "-n", "-h", self.db, "-U", "postgres",
+        cmd = ["docker", "exec", "-i", "-e", "PGPASSWORD", self.client, "pgbench", "-n", "-h", self.db,
+               "-U", f"{db}_runtime" if self.args.runtime_role else "postgres",
                "-M", "prepared", "-c", str(clients), "-j", str(min(clients, self.client_cpus)), "-T", str(seconds),
                "-f", "/tmp/script.sql"]
         for name, value in variables.items():
@@ -205,13 +229,15 @@ class Bench:
         self.psql(db, setup.format(db=db) if name != "booking_create__without_notify" else setup)
         return base, undo.format(db=db) if name != "booking_create__without_notify" else undo
 
-    def scenario(self, service, db, name, clients):
+    def scenario(self, service, db, name, clients, tree=ROOT, repeat=None):
         base, undo = self.variant(db, name)
-        write = base in WRITES
-        script = (HERE / "workload" / service / f"{base}.sql").read_text()
+        write = base in WRITES + HOME_WRITES
+        script = tree / "infrastructure/database-load/workload" / service / f"{base}.sql"
+        # A scenario added with the change under test runs unchanged against the baseline.
+        script = (script if script.exists() else HERE / "workload" / service / f"{base}.sql").read_text()
         runs = []
         try:
-            for _ in range(self.args.repeat):
+            for _ in range(repeat or self.args.repeat):
                 if write:
                     self.reset(service, db)
                 self.pgbench(db, script, clients, self.args.warmup)
@@ -220,8 +246,9 @@ class Bench:
                 latencies = self.pgbench(db, script, clients, self.args.duration, log=True)
                 result = summarize(latencies, self.args.duration)
                 result["load1"] = os.getloadavg()[0]  # includes this test; high values mean somebody else used the CPUs
-                if write:
-                    result["created"] = int(self.psql(db, CREATED[service]))
+                counted = CREATED_BY.get(base, CREATED[service])
+                if write and counted:
+                    result["created"] = int(self.psql(db, counted))
                     result["rejected"] = result["transactions"] - result["created"]
                     result["invariant_violations"] = int(self.psql(db, INVARIANTS[service]))
                 runs.append(result)
@@ -235,6 +262,16 @@ class Bench:
     def reset(self, service, db):
         self.psql(db, RESET[service])
         self.psql(db, VACUUM[service])
+
+
+def compare(bench, service, dbs, name, clients):
+    """Baseline and current take turns, the order swapping every round, so that drift of the machine hits both."""
+    runs = {side: [] for side in dbs}
+    for turn in range(bench.args.repeat):
+        for side in list(dbs)[::1 if turn % 2 == 0 else -1]:
+            tree, db = dbs[side]
+            runs[side] += bench.scenario(service, db, name, clients, tree, repeat=1)["runs"]
+    return {side: merge(r) for side, r in runs.items()}
 
 
 def environment(bench):
@@ -281,6 +318,8 @@ def parse_args(argv=None):
     parser.add_argument("--scale", type=int, default=1)
     parser.add_argument("--db-cpus", type=int, default=2)
     parser.add_argument("--db-memory", default="2g")
+    parser.add_argument("--baseline", type=Path, help="another revision's tree; every scenario then runs on both, in turns")
+    parser.add_argument("--runtime-role", action="store_true", help="run the load as a granted non-owner login")
     parser.add_argument("--output", type=Path, help="write report.json and report.md into this directory")
     args = parser.parse_args(argv)
     if min(args.clients + [args.duration, args.warmup, args.repeat, args.scale, args.db_cpus]) < 1:
@@ -298,19 +337,24 @@ def main(argv=None):
         bench.start()
         report["environment"] = environment(bench)
         for service in args.services:
+            dbs = {}
+            if args.baseline:
+                dbs["baseline"] = (args.baseline, bench.build(service, args.baseline, "_baseline")[0])
             db, info = bench.build(service)
-            names = READS[service] + WRITES + (list(VARIANTS) if service == "home-services" else [])
+            dbs["current"] = (ROOT, db)
+            names = READS[service] + WRITES + (HOME_WRITES + list(VARIANTS) if service == "home-services" else [])
             if args.scenarios:
                 names = [n for n in names if n in args.scenarios]
             scenarios = {}
             for name in names:
                 for clients in args.clients:
-                    r = bench.scenario(service, db, name, clients)
-                    scenarios.setdefault(name, {})[clients] = r
-                    print(f"{service} {name} c={clients}: tps={r['tps']:.0f} p50={r['p50']:.1f} p95={r['p95']:.1f} "
-                          f"p99={r['p99']:.1f} n={r['transactions']:.0f}"
-                          + (f" created={r['created']:.0f} rejected={r['rejected']:.0f} violations={r['invariant_violations']}"
-                             if "created" in r else ""), flush=True)
+                    for side, r in compare(bench, service, dbs, name, clients).items():
+                        label = name if side == "current" else f"{name}__baseline"
+                        scenarios.setdefault(label, {})[clients] = r
+                        print(f"{service} {label} c={clients}: tps={r['tps']:.0f} p50={r['p50']:.1f} p95={r['p95']:.1f} "
+                              f"p99={r['p99']:.1f} n={r['transactions']:.0f}"
+                              + (f" created={r['created']:.0f} rejected={r['rejected']:.0f} violations={r['invariant_violations']}"
+                                 if "created" in r else ""), flush=True)
             report["services"][service] = {"data": info, "scenarios": scenarios}
         report["environment"]["host"]["load_after"] = os.getloadavg()[0]
     finally:

@@ -80,6 +80,6 @@ public class HomeViewerRepository {
         jdbc.sql("INSERT INTO user_service_view (subject, offer_id) VALUES (:s, :o)"
                 + " ON CONFLICT (subject, offer_id) DO UPDATE SET viewed_at = current_timestamp").param("s", me).param("o", offer).update();
         jdbc.sql("DELETE FROM user_service_view WHERE subject = :s AND offer_id IN (SELECT offer_id FROM user_service_view"
-                + " WHERE subject = :s ORDER BY viewed_at DESC, offer_id OFFSET :keep)").param("s", me).param("keep", HomeRules.VIEW_HISTORY).update();
+                + " WHERE subject = :s AND city_open(city_id) ORDER BY viewed_at DESC, offer_id OFFSET :keep)").param("s", me).param("keep", HomeRules.VIEW_HISTORY).update();
     }
 }

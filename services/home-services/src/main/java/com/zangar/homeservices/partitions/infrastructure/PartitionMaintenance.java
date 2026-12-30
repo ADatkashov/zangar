@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import com.zangar.homeservices.shared.Shards;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,8 @@ public class PartitionMaintenance {
     private static final Logger log = LoggerFactory.getLogger(PartitionMaintenance.class);
 
     private final JdbcClient jdbc;
+    /** Null outside a Spring context: the one database of the client. */
+    private Shards shards;
     private final MeterRegistry meters;
     private final int monthsAhead;
     private final int realtimeRetentionMonths;
@@ -63,6 +66,19 @@ public class PartitionMaintenance {
 
     @Scheduled(initialDelayString = "${zangar.partitions.initial-delay:PT15S}", fixedDelayString = "${zangar.partitions.interval:PT1H}")
     public void maintain() {
+        var codes = shards == null ? java.util.Collections.<String>singletonList(null) : shards.codes();
+        Map<String, Long> ahead = new java.util.HashMap<>();
+        Map<String, Long> stray = new java.util.HashMap<>();
+        for (String code : codes) {
+            attempt("status", () -> shards == null ? maintainShard(ahead, stray)
+                    : shards.on(code, () -> maintainShard(ahead, stray)));
+        }
+        // One database that lags or collects stray rows must show, whatever the others report.
+        ahead.forEach((table, months) -> coverage.get(table).set(months));
+        stray.forEach((table, rows) -> defaultRows.get(table).set(rows));
+    }
+
+    private Object maintainShard(Map<String, Long> ahead, Map<String, Long> stray) {
         for (String table : TABLES) {
             attempt("create", () -> jdbc.sql("SELECT partition_ensure_months(:table, :months)")
                     .param("table", table).param("months", monthsAhead).query(Integer.class).single());
@@ -71,15 +87,17 @@ public class PartitionMaintenance {
             attempt("retention", () -> jdbc.sql("SELECT partition_drop_expired('realtime_event', :keep)")
                     .param("keep", realtimeRetentionMonths).query(Integer.class).single());
         }
-        attempt("status", () -> {
-            jdbc.sql("SELECT parent, months_ahead, default_rows FROM partition_status()").query((rs, row) -> {
-                String table = rs.getString("parent");
-                coverage.get(table).set(rs.getInt("months_ahead"));
-                defaultRows.get(table).set(rs.getLong("default_rows"));
-                return table;
-            }).list();
-            return null;
-        });
+        return jdbc.sql("SELECT parent, months_ahead, default_rows FROM partition_status()").query((rs, row) -> {
+            String table = rs.getString("parent");
+            ahead.merge(table, rs.getLong("months_ahead"), Math::min);
+            stray.merge(table, rs.getLong("default_rows"), Math::addExact);
+            return table;
+        }).list();
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void shards(Shards shards) {
+        this.shards = shards;
     }
 
     private Counter failures(String operation) {

@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.application;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.partner.domain.ProRoleGranter;
 import com.zangar.beauty.partner.domain.ProRoleStatus;
 import com.zangar.beauty.partner.infrastructure.ProRoleGrantRepository;
@@ -28,6 +29,7 @@ public class ProRoleService {
     private static final Logger log = LoggerFactory.getLogger(ProRoleService.class);
     private static final int BATCH = 20;
 
+    private final Shards shards;
     private final ProRoleGrantRepository grants;
     private final SpecialistAccountRepository accounts;
     private final ProRoleGranter granter;
@@ -36,7 +38,8 @@ public class ProRoleService {
     private ScheduledExecutorService retries;
 
     ProRoleService(ProRoleGrantRepository grants, SpecialistAccountRepository accounts, ProRoleGranter granter,
-                   PlatformTransactionManager txManager, Clock clock) {
+                   PlatformTransactionManager txManager, Clock clock, Shards shards) {
+        this.shards = shards;
         this.grants = grants;
         this.accounts = accounts;
         this.granter = granter;
@@ -71,8 +74,10 @@ public class ProRoleService {
 
     public void retryDue() {
         if (!granter.configured()) return;
-        tx.executeWithoutResult(s -> grants.cancelUnlinked());
-        grants.due(clock.instant(), BATCH).forEach(this::attempt);
+        shards.everyShard(() -> {
+            tx.executeWithoutResult(s -> grants.cancelUnlinked());
+            grants.due(clock.instant(), BATCH).forEach(this::attempt);
+        }, e -> log.warn("pro role retry failed: {}", e.getClass().getSimpleName()));
     }
 
     @PostConstruct

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -18,8 +19,9 @@ public class SnapshotExportJob {
     ApplicationRunner exportSnapshot(ShardRegistryService registry,
                                      @Value("${zangar.registry.export.domain}") String domain,
                                      @Value("${zangar.registry.export.signing-key}") String signingKey,
-                                     @Value("${zangar.registry.export.file}") Path file) {
-        return args -> write(file, registry.signedSnapshot(domain, signingKey));
+                                     @Value("${zangar.registry.export.file}") Path file,
+                                     @Value("${zangar.registry.export.ttl}") Duration ttl) {
+        return args -> write(file, registry.signedSnapshot(domain, signingKey, ttl));
     }
 
     /** Readers see the previous document or the new one, never a half written file. */

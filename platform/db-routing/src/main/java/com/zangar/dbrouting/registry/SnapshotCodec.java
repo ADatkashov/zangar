@@ -34,7 +34,7 @@ public final class SnapshotCodec {
         var shards = full.shards().stream().filter(s -> s.domain().equals(domain)).toList();
         Set<UUID> ids = shards.stream().map(RegistrySnapshot.PhysicalShard::id).collect(Collectors.toSet());
         return new RegistrySnapshot(full.version(), shards, full.routes().stream()
-                .filter(r -> r.domain().equals(domain) && ids.contains(r.physicalShardId())).toList());
+                .filter(r -> r.domain().equals(domain) && ids.contains(r.physicalShardId())).toList(), full.expiresAt());
     }
 
     public String encode(RegistrySnapshot snapshot) {

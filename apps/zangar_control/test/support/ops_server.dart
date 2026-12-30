@@ -54,7 +54,7 @@ class OpsServer {
     if (path.endsWith('/spend-gate') || path.endsWith('/spend-confirmation')) return _gate(path.endsWith('confirmation'));
     if (path == '/automations/dead-letters') return empty ? const [] : _dead;
     if (path == '/automations/tasks') return empty ? const [] : _tasks;
-    if (path.endsWith('/dry-run')) return {'matched': null, 'alreadyEnrolled': null, 'pushConsented': null, 'belowMinimum': true, 'minimumCohort': 10, 'actionType': 'push'};
+    if (path.startsWith('/automations') && path.endsWith('/dry-run')) return {'matched': null, 'alreadyEnrolled': null, 'pushConsented': null, 'belowMinimum': true, 'minimumCohort': 10, 'actionType': 'push'};
     if (path.endsWith('/runs')) return _runs;
     if (path.startsWith('/automations')) {
       if (path == '/automations' || path.endsWith('stop-all')) return {'emergencyStop': automationStopped, 'items': empty ? const [] : [_automation]};
@@ -65,8 +65,62 @@ class OpsServer {
     if (path.startsWith('/partner-leads/')) return _detail;
     if (path == '/market/competitors') return empty ? const [] : _competitors;
     if (path == '/market/observations') return {'total': empty ? 0 : 3, 'items': empty ? const [] : _observations};
+    if (path.startsWith('/analytics/')) return _analytics(path.substring('/analytics/'.length));
+    if (path == '/ai/agents') return empty ? const [] : _agents;
+    if (path.startsWith('/ai/agents/')) return _task(path.split('/')[3], (bodies[key]! as Map)['action'] as String);
+    if (path.startsWith('/ai/agent-tasks/')) return _task('copywriter', 'copy_draft');
+    if (path == '/providers') return empty ? const [] : _providers;
+    if (path == '/providers/meta/dry-run') return _adDryRun;
+    if (path.endsWith('/dry-run') && path.startsWith('/providers/')) return _messageDryRun;
     return const <String, Object?>{};
   }
+
+  Map<String, Object?> _analytics(String report) {
+    final scope = {'from': '2026-11-20T00:00:00+05:00', 'to': '2026-12-20T00:00:00+05:00', 'city': null, 'minGroupSize': 5,
+      'definitions': {if (report == 'funnels') 'client_orders': 'Orders created in the period', if (report == 'revenue') 'platformRevenue': 'Commission'}};
+    switch (report) {
+      case 'funnels':
+        return {'scope': scope, 'funnels': empty ? const [] : _funnels, 'unavailable': [{'metric': 'app_open', 'reason': 'No app_open events'}]};
+      case 'retention':
+        return {'scope': scope, 'cohorts': empty ? const [] : _cohorts};
+      case 'summary':
+        return {
+          'scope': scope,
+          'repeat': {'customers': 40, 'repeatCustomers': 12, 'rateBps': 3000},
+          'timeToFirstOrder': {'customers': null, 'medianHours': null},
+          'activeCustomers': {'asOf': '2026-12-20', 'daily': null, 'weekly': 21, 'monthly': 64},
+          'bannerCtrBps': null,
+          'unavailable': [{'metric': 'ctr', 'reason': 'Too few'}, {'metric': 'cac', 'reason': 'No spend'}, {'metric': 'x_new', 'reason': 'Server reason'}],
+        };
+      case 'revenue':
+        const money = {'orders': 40, 'ordersWithoutPrice': 6, 'valueTenge': 640000};
+        return {
+          'scope': scope,
+          'statedServiceValue': money,
+          'completedServiceValue': {'orders': null, 'ordersWithoutPrice': null, 'valueTenge': null},
+          'confirmedPayments': {'mode': 'all', 'payments': 30, 'amountTenge': 480000, 'refundedTenge': 0},
+          'confirmedPaymentsByMode': [{'mode': 'direct', 'payments': 30, 'amountTenge': 480000, 'refundedTenge': 0}],
+          'platformRevenueTenge': 0,
+        };
+      default:
+        return {'scope': scope, 'cities': empty ? const [] : _cities};
+    }
+  }
+
+  Map<String, Object?> _task(String agent, String action) => {
+    'id': '00000000-0000-0000-0000-000000000001',
+    'agent': agent,
+    'action': action,
+    'status': 'SUCCEEDED',
+    'output': 'Тестовый черновик от мока',
+    'mock': true,
+    'draft': true,
+    'requiresHumanApproval': true,
+    'injectionSuspected': false,
+    'failureCode': null,
+    'requestedBy': 'op',
+    'createdAt': '2026-12-20T10:00:00+05:00',
+  };
 
   Map<String, Object?> _stop({List<String> paused = const []}) => {
     'engaged': stopped,
@@ -196,3 +250,41 @@ const _dashboard = {
   'activities': <Object>[],
   'unavailable': <Object>[],
 };
+
+Map<String, Object?> _step(String key, int? records, [int? people]) => {'key': key, 'records': records, 'people': people};
+final _funnels = [
+  {'key': 'client_app', 'steps': <Object>[]},
+  {'key': 'client_orders', 'steps': [_step('order_created', 40, 25), _step('order_confirmed', 30, 21), _step('order_completed', 18, 14), _step('order_paid', null, null)]},
+  {'key': 'pro', 'steps': [_step('specialist_added', 9), _step('specialist_account_linked', 6)]},
+];
+const _cohorts = [
+  {'month': '2026-10', 'size': 20, 'months': [{'offset': 1, 'customers': 8, 'rateBps': 4000}, {'offset': 2, 'customers': null, 'rateBps': null}]},
+  {'month': '2026-11', 'size': null, 'months': <Object>[]},
+];
+const _cities = [
+  {'city': 'test-city', 'activeOffers': 14, 'partners': 4, 'activeSpecialists': 9, 'orders': 40, 'completedOrders': 18, 'customers': 25, 'ordersPerSpecialistX100': 444},
+  {'city': 'other-city', 'activeOffers': 2, 'partners': 1, 'activeSpecialists': 0, 'orders': null, 'completedOrders': null, 'customers': null, 'ordersPerSpecialistX100': null},
+];
+const _agents = [
+  {'id': 'copywriter', 'name': 'Copywriter', 'role': 'Writes copy', 'maxAutonomy': 2, 'actions': [{'code': 'copy_draft', 'kind': 'DRAFT', 'requiresApproval': true}]},
+  {'id': 'analyst', 'name': 'Analyst', 'role': 'Explains metrics', 'maxAutonomy': 1, 'actions': [{'code': 'metrics_summary', 'kind': 'ADVICE', 'requiresApproval': false}]},
+];
+const _providers = [
+  {'key': 'meta', 'kind': 'ads', 'name': 'Meta Ads (test)', 'status': 'mock'},
+  {'key': 'email', 'kind': 'message', 'name': 'Email (test)', 'status': 'mock'},
+  {'key': 'push', 'kind': 'message', 'name': 'Push (test)', 'status': 'not_connected'},
+];
+const _adDryRun = {
+  'provider': 'meta',
+  'dryRun': true,
+  'mock': true,
+  'ad': {
+    'gateAllowed': false,
+    'blockers': [{'code': 'paid_ads_disabled', 'message': 'Paid advertising is switched off'}],
+    'validationProblems': ['test problem'],
+    'launchNote': 'Simulated only: nothing was created and no money was spent',
+    'sample': {'mock': true, 'label': 'mock sample', 'impressions': 1000, 'clicks': 20, 'conversions': 2},
+  },
+  'message': null,
+};
+const _messageDryRun = {'provider': 'email', 'dryRun': true, 'mock': true, 'ad': null, 'message': {'wouldSend': true, 'blockers': <Object>[]}};

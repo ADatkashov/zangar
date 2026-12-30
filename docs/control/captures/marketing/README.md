@@ -10,3 +10,12 @@ were checked), so they follow the existing Marketing screens. No visual comparis
 
 Regenerate with `test/marketing_ops_shots_test.dart` (set `ZANGAR_SHOTS`, `ZANGAR_FONTS`, `ZANGAR_DESIGN_FONTS`,
 see `test/support/shot.dart`).
+
+## Growth analytics, AI agents, providers
+
+`growth-*.png`, `agents.png`, `agent-result.png`, `providers*.png`, `provider-dry-run.png`: the three tabs added after
+the operational ones. **Test data** from the same fake server; cities, agents, providers and figures are invented for
+the test. The agent answer and the provider sample figures are mocks and labelled so on screen.
+
+No owner reference exists for these screens, so no visual comparison was made. Regenerate with
+`test/marketing_growth_shots_test.dart`.

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../verticals/direction_closed.dart';
 import '../auth/auth_guard.dart';
+import '../marketing/growth_api.dart';
 import '../shell/scope.dart';
 import '../checkout/details_screen.dart';
 import '../ui/strings.dart';
@@ -75,6 +76,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     if (c.data != null && !_prefetched) {
       _prefetched = true;
       _prefetch(c.data!, 0);
+      if (AuthGuard.isSignedIn(context)) {
+        final day = DateTime.now().toIso8601String().substring(0, 10);
+        reportMarketingEvent(growthApiOf(context), 'service_viewed', dedupeKey: 'sv:${widget.serviceId}:$day', props: {'service': widget.serviceId});
+      }
     }
     setState(() {});
   }
@@ -116,6 +121,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       final offer = await ShellScope.of(context).home.service(d.id);
       // A session that expired meanwhile already scheduled this screen's pop; pushing booking now would get that pop instead.
       if (!mounted || _c!.expired) return;
+      reportMarketingEvent(growthApiOf(context), 'booking_started', dedupeKey: 'bs:${d.id}:${DateTime.now().microsecondsSinceEpoch}', props: {'service': d.id});
       await openCheckout(context, offer.withPriceType(d.price.type.wire));
     } on Object {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['detailsOrderFailed'])));

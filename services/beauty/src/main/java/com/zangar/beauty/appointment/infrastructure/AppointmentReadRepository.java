@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.domain.ListSlice;
 import com.zangar.beauty.appointment.domain.ListWindow;
@@ -17,10 +18,12 @@ import org.springframework.stereotype.Repository;
 /** Separate audience queries preserve their row predicates and cancellation reason visibility. */
 @Repository
 public class AppointmentReadRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
     private final AppointmentItemRows items;
 
-    AppointmentReadRepository(JdbcClient jdbc, AppointmentItemRows items) {
+    AppointmentReadRepository(JdbcClient jdbc, AppointmentItemRows items, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
         this.items = items;
     }
@@ -63,7 +66,7 @@ public class AppointmentReadRepository {
 
     /** Newest first, unless a start date asks for the visits that follow it. */
     public ListSlice<AppointmentView> consumerAppointments(String consumer, String language, String status, ListWindow window) {
-        return slice("a.consumer_subject = :owner", consumer, status, window, language, true, false, false);
+        return slice("a.consumer_subject = :owner AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)", consumer, status, window, language, true, false, false);
     }
 
     /** Ascending by time; without a start date the newest page is selected, never the oldest. */
@@ -80,8 +83,10 @@ public class AppointmentReadRepository {
                                              String language, boolean includeReason, boolean ascendingResult,
                                              boolean salonSide) {
         String order = window.forward() ? "a.slot_start, a.id" : "a.slot_start DESC, a.id";
-        List<AppointmentView> rows = new ArrayList<>(jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM
-                        + "WHERE " + owner + " " + WINDOW + "ORDER BY " + order + " LIMIT :limit OFFSET :offset")
+        var query = jdbc.sql("SELECT " + AppointmentRows.COLUMNS + " " + AppointmentRows.FROM
+                        + "WHERE " + owner + " " + WINDOW + "ORDER BY " + order + " LIMIT :limit OFFSET :offset");
+        if (owner.contains(":elsewhere")) query = query.param("elsewhere", shards.elsewhere());
+        List<AppointmentView> rows = new ArrayList<>(query
                 .param("owner", ownerId)
                 .param("status", status)
                 .param("from", window.from())

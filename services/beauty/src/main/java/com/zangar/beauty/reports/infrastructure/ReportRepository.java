@@ -1,5 +1,6 @@
 package com.zangar.beauty.reports.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.reports.domain.FinanceReport;
 import com.zangar.beauty.reports.domain.PlatformAnalytics;
 import com.zangar.beauty.reports.domain.ReportPeriod;
@@ -31,6 +32,7 @@ public class ReportRepository {
                 WHERE (CAST(:partner AS uuid) IS NULL OR a.partner_id = :partner)
                   AND (CAST(:city AS text) IS NULL OR a.city = :city)
                   AND (a.slot_start AT TIME ZONE p.timezone)::date BETWEEN :from AND :to
+                  AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
             )
             """;
 
@@ -45,18 +47,23 @@ public class ReportRepository {
                   AND (CAST(:partner AS uuid) IS NULL OR a.partner_id = :partner)
                   AND (CAST(:city AS text) IS NULL OR a.city = :city)
                   AND (pay.confirmed_at AT TIME ZONE p.timezone)::date BETWEEN :from AND :to
+                  AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
             )
             """;
 
     private final JdbcClient jdbc;
 
-    ReportRepository(JdbcClient jdbc) {
+    private final Shards shards;
+
+    ReportRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
     private JdbcClient.StatementSpec query(String sql, UUID partnerId, String city, ReportPeriod period) {
         return jdbc.sql(sql).param("partner", partnerId).param("city", city)
-                .param("from", period.from()).param("to", period.to());
+                .param("from", period.from()).param("to", period.to())
+                .param("elsewhere", shards.elsewhere());
     }
 
     public Map<String, Long> statusCounts(UUID partnerId, ReportPeriod period) {
@@ -106,6 +113,24 @@ public class ReportRepository {
                 """, partnerId, city, period)
                 .query((rs, i) -> new Clients(rs.getLong("unique_clients"), rs.getLong("returning_clients")))
                 .single();
+    }
+
+    public record ClientSubject(String subject, boolean returning) {}
+
+    /** The counted clients themselves, to count each once across shards. They never leave the service. */
+    public List<ClientSubject> clientSubjects(String city, ReportPeriod period) {
+        return query(VISITS + """
+                SELECT v.consumer_subject, bool_or(EXISTS (
+                           SELECT 1 FROM appointment_request e
+                           JOIN partner p ON p.id = e.partner_id
+                           WHERE e.consumer_subject = v.consumer_subject AND e.partner_id = v.partner_id
+                             AND e.status = 'completed'
+                             AND (e.slot_start AT TIME ZONE p.timezone)::date < :from)) AS came_back
+                FROM visits v WHERE v.status = 'completed' AND v.consumer_subject IS NOT NULL
+                GROUP BY v.consumer_subject
+                """, null, city, period)
+                .query((rs, i) -> new ClientSubject(rs.getString("consumer_subject"), rs.getBoolean("came_back")))
+                .list();
     }
 
     public List<FinanceReport.Day> days(UUID partnerId, ReportPeriod period) {

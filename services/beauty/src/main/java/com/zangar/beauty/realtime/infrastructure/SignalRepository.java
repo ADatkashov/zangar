@@ -1,5 +1,6 @@
 package com.zangar.beauty.realtime.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.realtime.domain.Audience;
 import com.zangar.beauty.realtime.domain.Signal;
 import java.time.Instant;
@@ -15,25 +16,31 @@ import org.springframework.stereotype.Repository;
 public class SignalRepository {
     private final JdbcClient jdbc;
 
-    SignalRepository(JdbcClient jdbc) {
+    private final Shards shards;
+
+    SignalRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
     private static String predicate(Audience scope) {
         return switch (scope) {
-            case CONSUMER -> "a.consumer_subject = :owner";
+            case CONSUMER -> "a.consumer_subject = :owner "
+                    + "AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)";
             case PARTNER -> "a.partner_id = :owner";
             case SPECIALIST -> "a.specialist_id = :owner";
         };
     }
 
     public List<Signal> after(Audience scope, Object owner, long cursor, int limit) {
-        return jdbc.sql("""
+        var query = jdbc.sql("""
                         SELECT e.id, e.action, e.appointment_id, e.created_at
                         FROM appointment_event e JOIN appointment_request a ON a.id = e.appointment_id
                         WHERE e.id > :cursor AND %s
                         ORDER BY e.id LIMIT :limit
-                        """.formatted(predicate(scope)))
+                        """.formatted(predicate(scope)));
+        if (scope == Audience.CONSUMER) query = query.param("elsewhere", shards.elsewhere());
+        return query
                 .param("cursor", cursor)
                 .param("owner", owner)
                 .param("limit", limit)

@@ -1,5 +1,7 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
+import com.zangar.beauty.appointment.domain.ListLimits;
 import com.zangar.beauty.appointment.domain.ReviewInput;
 import com.zangar.beauty.appointment.domain.ReviewView;
 import com.zangar.beauty.web.Inputs;
@@ -12,9 +14,11 @@ import org.springframework.stereotype.Repository;
 /** Review storage; each read carries its own audience predicate. */
 @Repository
 public class ReviewRepository {
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    ReviewRepository(JdbcClient jdbc) {
+    ReviewRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
@@ -80,12 +84,14 @@ public class ReviewRepository {
     private static final String CONTROL_WHERE = """
             WHERE (CAST(:published AS boolean) IS NULL OR r.published = :published)
               AND (CAST(:city AS text) IS NULL OR a.city = :city)
+              AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
             """;
 
     public long count(Boolean published, String city) {
         return jdbc.sql("SELECT count(*) " + ReviewRows.FROM + CONTROL_WHERE)
                 .param("published", published)
                 .param("city", city)
+                .param("elsewhere", shards.elsewhere())
                 .query(Long.class)
                 .single();
     }
@@ -97,6 +103,7 @@ public class ReviewRepository {
                 .param("offset", offset)
                 .param("published", published)
                 .param("city", city)
+                .param("elsewhere", shards.elsewhere())
                 .query((rs, i) -> ReviewRows.map(rs))
                 .list();
     }

@@ -1,5 +1,6 @@
 package com.zangar.beauty.payment.api.client;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.payment.application.ConsumerPaymentService;
 import com.zangar.beauty.payment.domain.PaymentView;
 import jakarta.validation.Valid;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.APPOINTMENT)
 public class ClientPaymentController {
     private final ConsumerPaymentService payments;
 

@@ -26,3 +26,8 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 tasks.named('test') { useJUnitPlatform() }
+// Operator command of a city move: ./gradlew cityMove --args='plan home almaty home-2-l1'
+tasks.register('cityMove', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.zangar.dbrouting.rebalance.CityMoveCli'
+}

@@ -26,7 +26,8 @@ class DatabaseLoadTest(unittest.TestCase):
     def test_every_scenario_has_a_script_and_every_script_is_run(self):
         for service, reads in loadtest.READS.items():
             scripts = {p.stem for p in (HARNESS / "workload" / service).glob("*.sql")}
-            self.assertEqual(set(reads + loadtest.WRITES), scripts, service)
+            writes = loadtest.WRITES + (loadtest.HOME_WRITES if service == "home-services" else [])
+            self.assertEqual(set(reads + writes), scripts, service)
         for base, _, _ in loadtest.VARIANTS.values():
             self.assertIn(base, loadtest.READS["home-services"] + loadtest.WRITES)
 

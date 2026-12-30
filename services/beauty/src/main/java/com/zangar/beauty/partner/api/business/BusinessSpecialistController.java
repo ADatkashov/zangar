@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.partner.application.AvailabilityWrite;
 import com.zangar.beauty.partner.application.BusinessSpecialistService;
 import com.zangar.beauty.partner.application.SpecialistInviteService;
@@ -18,6 +19,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessSpecialistController {
     private final BusinessSpecialistService specialists;
     private final SpecialistInviteService invites;

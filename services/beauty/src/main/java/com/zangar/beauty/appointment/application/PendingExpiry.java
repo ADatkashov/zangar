@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -7,7 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Releases the time held by requests nobody answered. The visit becomes cancelled by the system, which every app
@@ -22,7 +24,13 @@ public class PendingExpiry {
     private final BookingSettings settings;
     private final Clock clock;
 
-    PendingExpiry(AppointmentWriteRepository writes, BookingSettings settings, Clock clock) {
+    private final Shards shards;
+    private final TransactionTemplate tx;
+
+    PendingExpiry(AppointmentWriteRepository writes, BookingSettings settings, Clock clock, Shards shards,
+                  PlatformTransactionManager transactions) {
+        this.shards = shards;
+        this.tx = new TransactionTemplate(transactions);
         this.writes = writes;
         this.settings = settings;
         this.clock = clock;
@@ -30,11 +38,12 @@ public class PendingExpiry {
 
     @Scheduled(initialDelayString = "${zangar.booking.expiry.initial-delay:PT30S}",
             fixedDelayString = "${zangar.booking.expiry.interval:PT1M}")
-    @Transactional
     public void expire() {
         Instant now = clock.instant();
         Instant since = settings.pendingTtl().isZero() ? null : now.minus(settings.pendingTtl());
-        int expired = writes.expirePending(now, since, BATCH);
-        if (expired > 0) log.info("expired {} unanswered booking requests", expired);
+        shards.everyShard(() -> tx.executeWithoutResult(status -> {
+            int expired = writes.expirePending(now, since, BATCH);
+            if (expired > 0) log.info("expired {} unanswered booking requests", expired);
+        }), failure -> log.warn("expiry failed on a shard: {}", failure.getClass().getSimpleName()));
     }
 }

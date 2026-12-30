@@ -52,10 +52,15 @@ public final class CachedRegistry {
 
     public Lookup lookup(String domain, UUID cityId) {
         View current = current(false);
+        if (current.snapshot().expired(clock.instant())) {
+            current = current(true);
+            requireUnexpired(current);
+        }
         Key key = new Key(domain, cityId);
         RegistrySnapshot.Route route = current.routes().get(key);
         if (route == null) {
             current = current(true);
+            requireUnexpired(current);
             route = current.routes().get(key);
         }
         if (route == null) {
@@ -66,6 +71,22 @@ public final class CachedRegistry {
             throw new RoutingException.Unroutable("route points at no shard of domain " + domain);
         }
         return new Lookup(route, shard);
+    }
+
+    /** The snapshot lookups are answered from, under the same expiry and staleness rules. */
+    public RegistrySnapshot snapshot() {
+        View current = current(false);
+        if (current.snapshot().expired(clock.instant())) {
+            current = current(true);
+            requireUnexpired(current);
+        }
+        return current.snapshot();
+    }
+
+    private void requireUnexpired(View candidate) {
+        if (candidate.snapshot().expired(clock.instant())) {
+            throw new RoutingException.RegistryUnavailable("registry snapshot has expired", null);
+        }
     }
 
     /** Called when a shard reports the cached route as stale: the next lookup reloads. Never waits for I/O. */
@@ -154,6 +175,9 @@ public final class CachedRegistry {
         RegistrySnapshot snapshot = source.load();
         if (current != null && snapshot.version() < current.snapshot().version()) {
             throw new IllegalStateException("source returned an older registry version " + snapshot.version());
+        }
+        if (snapshot.expired(clock.instant())) {
+            throw new IllegalStateException("source returned an expired snapshot");
         }
         Map<Key, RegistrySnapshot.Route> routes = new HashMap<>();
         for (RegistrySnapshot.Route route : snapshot.routes()) {
