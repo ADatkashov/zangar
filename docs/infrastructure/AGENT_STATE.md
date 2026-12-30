@@ -47,5 +47,5 @@ Pipeline выкладки по узлам и зеркалирование обр
 
 ## PR и тесты
 
-PR: см. историю ветки. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_cost.py`,
+PR: #1111. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_cost.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.
