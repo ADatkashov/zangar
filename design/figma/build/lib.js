@@ -1,4 +1,4 @@
-// Shared helpers. Compose a script for use_figma: const PAGE = 'Components'; + lib.js + 03..06 file.
+// Shared helpers. Compose a script for use_figma: const PAGE = '00 — Components'; + lib.js + 03..06 file.
 // ---- lib ----
 await figma.setCurrentPageAsync(figma.root.children.find((p) => p.name === PAGE));
 for (const [family, style] of [['Manrope','Bold'],['Manrope','ExtraBold'],['Inter','Regular'],['Inter','Semi Bold'],['Inter','Bold']]) await figma.loadFontAsync({ family, style });

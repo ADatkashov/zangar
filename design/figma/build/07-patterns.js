@@ -1,10 +1,10 @@
 // Standalone use_figma script.
 // ---- build: 07-patterns ----
 for (const f of [['Manrope','Bold'],['Manrope','ExtraBold'],['Inter','Regular'],['Inter','Semi Bold'],['Inter','Bold']]) await figma.loadFontAsync({ family: f[0], style: f[1] });
-const page = figma.root.children.find((p) => p.name === 'Patterns');
+const page = figma.root.children.find((p) => p.name === '00 — Patterns');
 await figma.setCurrentPageAsync(page);
 if (page.children.length) return 'already built';
-const library = figma.root.children.find((p) => p.name === 'Components');
+const library = figma.root.children.find((p) => p.name === '00 — Components');
 await library.loadAsync();
 const byName = Object.fromEntries(library.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).filter((c) => c.parent.type !== 'COMPONENT_SET').map((c) => [c.name, c]));
 const cols = await figma.variables.getLocalVariableCollectionsAsync();

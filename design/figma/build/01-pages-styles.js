@@ -1,9 +1,21 @@
 // Standalone use_figma script.
 // ---- build: 01-pages-styles ----
-const names = ['Foundations', 'Components', 'Patterns'];
-const pages = figma.root.children;
-if (pages[0].name !== names[0]) pages[0].name = names[0];
-for (let i = 1; i < 3; i++) if (!figma.root.children[i]) { const p = figma.createPage(); p.name = names[i]; } else figma.root.children[i].name = names[i];
+// 00 = design system; app pages hold one section per direction. Existing pages and sections are kept.
+const names = ['00 — Foundations', '00 — Components', '00 — Patterns', '01 — Client', '02 — Business', '03 — Pro', '04 — Control', '05 — Brand & Assets', '06 — Prototypes', '99 — Archive'];
+const directions = ['Home Services', 'Beauty', 'Platform'];
+const sections = { '01 — Client': directions, '02 — Business': directions, '03 — Pro': directions, '04 — Control': directions, '05 — Brand & Assets': ['Logo', 'Imagery', 'App icons'] };
+if (figma.root.children.length === 1 && !names.includes(figma.root.children[0].name)) figma.root.children[0].name = names[0];
+for (const name of names) {
+  let p = figma.root.children.find((x) => x.name === name);
+  if (!p) { p = figma.createPage(); p.name = name; }
+  await p.loadAsync();
+  let y = 0;
+  for (const title of sections[name] || []) {
+    let s = p.children.find((c) => c.type === 'SECTION' && c.name === title);
+    if (!s) { s = figma.createSection(); s.name = title; p.appendChild(s); s.x = 0; s.y = y; s.resizeWithoutConstraints(2400, 1200); }
+    y = s.y + s.height + 200;
+  }
+}
 const fonts = await figma.listAvailableFontsAsync();
 const have = (fam) => fonts.filter((f) => f.fontName.family === fam).map((f) => f.fontName.style);
 // name, family, style, size, line height, letter spacing %
