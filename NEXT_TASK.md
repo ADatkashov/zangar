@@ -17,7 +17,7 @@ Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249):
 `python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
 `docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
 Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
-They found QA-0014 (`setState` returning a Future, 27 places), fixed and guarded by `tests/test_flutter_set_state.py`.
+They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
 Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 

@@ -291,7 +291,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
   ];
 
   Future<void> _refreshLive() => silently(_load, (details) {
-    if (mounted && !_busy) setState(() => _details = SynchronousFuture(details));
+    if (mounted && !_busy) setState(() { _details = SynchronousFuture(details); });
   });
 
   @override
@@ -306,7 +306,7 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
         if (snapshot.hasError) {
           return Center(
             child: TextButton(
-              onPressed: () => setState(() => _details = _load()),
+              onPressed: () => setState(() { _details = _load(); }),
               child: Text(_text('retry')),
             ),
           );

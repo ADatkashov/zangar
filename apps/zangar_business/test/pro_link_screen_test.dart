@@ -63,16 +63,18 @@ void main() {
     expect(_text(t, 'pro-link-bind'), _s['proBindHere']);
   });
 
-  testWidgets('a failed refresh keeps the last record and can be repeated', (t) async {
-    final api = _Api();
+  testWidgets('a failed refresh keeps the latest record and the retry reads again', (t) async {
+    final api = _Api()..team = const [_linked];
     await _pump(t, api);
+    await _refresh(t);
     api.offline = true;
     await _refresh(t);
-    expect(_text(t, 'pro-link-status'), _s['notLinked']);
+    expect(_text(t, 'pro-link-status'), _s['proActive']);
+    expect(_text(t, 'pro-link-bind'), _s['proBindHere']);
     api
       ..offline = false
-      ..team = const [_linked];
+      ..team = const [_unlinked];
     await _refresh(t);
-    expect(_text(t, 'pro-link-status'), _s['proActive']);
+    expect(_text(t, 'pro-link-status'), _s['notLinked']);
   });
 }

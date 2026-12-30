@@ -195,7 +195,7 @@ defects:
   environment: local
   commit: b33e9c6
   steps: In a debug or test build, open Business → applications and press retry or the next page (ApplicationsScreen).
-    The same setState arrow pattern stood in 26 more places in Control and one in Business.
+    The same setState arrow pattern stood in 36 places in all (33 in Control, 3 in Business).
   expected: The list reloads
   actual: Flutter throws "setState() callback argument returned a Future" and the widget is not marked for rebuild.
     Release builds do not run the assertion.

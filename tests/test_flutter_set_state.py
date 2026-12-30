@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FUTURE_FIELD = re.compile(r'\bFuture<[^;=(]*>\??\s+(_\w+)\s*[;=]')
-ARROW_ASSIGN = re.compile(r'setState\(\s*\(\)\s*=>\s*(_\w+)\s*=(?!=)')
+# Any name, and any type argument on the line: record types contain parentheses.
+FUTURE_FIELD = re.compile(r'\bFuture<[^;=\n]*>\??\s+(\w+)\s*[;=]')
+ARROW_ASSIGN = re.compile(r'setState\(\s*\(\)\s*=>\s*(\w+)\s*=(?!=)')
 
 
 def offenders(text):
@@ -25,6 +26,9 @@ class SetStateFutureTest(unittest.TestCase):
         self.assertEqual([2], offenders(field + 'setState(() => _list = load());'))
         self.assertEqual([], offenders(field + 'setState(() { _list = load(); });'))
         self.assertEqual([], offenders('int _page = 0;\nsetState(() => _page = 1);'))
+        for declared in ('Future<(int, List<int>)> _pair', 'late Future<int> data', 'Future<({int a})>? _named'):
+            name = declared.split()[-1]
+            self.assertEqual([2], offenders(f'{declared};\nsetState(() => {name} = load());'), declared)
 
 
 if __name__ == '__main__':
