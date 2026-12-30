@@ -28,7 +28,7 @@ defects:
     no answer as off.
   test: HttpFeatureFlagProviderTest.noAnswerIsUnknownAndTheNextRequestFindsTheWokenService
   owner: beauty
-  status: RETEST_REQUIRED
+  status: VERIFIED
 - id: QA-0002
   severity: P2
   application: client
@@ -333,4 +333,18 @@ defects:
     business confirmation) and a failing flag query would abort the payment.
   test: ''
   owner: payments
+  status: TRIAGED
+- id: QA-0025
+  severity: P3
+  application: business
+  service: home-services
+  module: orders
+  environment: local
+  commit: a17856c
+  steps: With TalkBack, focus the call button on the assigned specialist card of an order (key order-call-specialist).
+  expected: The button is announced as calling the specialist
+  actual: Its tooltip is callCustomer ("Call customer"), though it dials the specialist. Found by reading
+    order_specialist_card.dart, not on a device.
+  test: ''
+  owner: business
   status: TRIAGED

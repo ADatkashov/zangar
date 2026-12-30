@@ -1,5 +1,6 @@
 package com.zangar.homeservices.onboarding.domain;
 
+import com.zangar.homeservices.media.domain.ImageMetadata;
 import com.zangar.homeservices.web.ApiException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -37,6 +38,15 @@ public final class LogoImage {
                 reader.dispose();
             }
         } catch (IOException | IllegalArgumentException e) {
+            throw invalid();
+        }
+    }
+
+    /** The bytes to store: the accepted logo without location or device metadata. */
+    public static byte[] withoutMetadata(byte[] bytes) {
+        try {
+            return ImageMetadata.strip(bytes);
+        } catch (IllegalArgumentException e) {
             throw invalid();
         }
     }

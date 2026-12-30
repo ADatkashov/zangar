@@ -126,6 +126,11 @@ void main() {
     expect(stripImageMetadata(rotated), rotated);
   });
 
+  test('WebP cuts bytes after the declared size', () {
+    final image = _riff([..._riffChunk('VP8 ', [1, 2, 3])]);
+    expect(stripImageMetadata(Uint8List.fromList([...image, ...List.filled(12, 0x7F)])), image);
+  });
+
   test('other formats are left alone', () {
     final gif = Uint8List.fromList('GIF89a'.codeUnits);
     expect(stripImageMetadata(gif), same(gif));

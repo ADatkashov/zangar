@@ -4,6 +4,26 @@
 
 Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
 
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
+
+## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
+
+On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
+runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
+found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
+for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
+now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
+Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
+
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
@@ -1059,3 +1079,10 @@ city scoping of operators, verification center, moderation, appeals, restriction
 Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
 `zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
 server at upload confirmation, and a separately approved clean-up of already stored photos.
+
+## Photo metadata on the server (2026-12-30)
+
+Home Services now copies each confirmed upload (and the company logo) without location and device metadata under a new
+object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
+in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
+`services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.

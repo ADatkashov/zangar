@@ -4,10 +4,10 @@ name: Home Services Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle', 'docs/database/PARTITIONING.md']
   push:
     branches: [main]
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle', 'docs/database/PARTITIONING.md']
     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
@@ -36,6 +36,9 @@ jobs:
           context: .
           file: services/home-services/Dockerfile
           load: true
+          # Layers (dependencies included) are written only outside pull requests. The publish job below never reads them.
+          cache-from: type=gha,scope=home-services
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=home-services,mode=max,ignore-error=true' || '' }}
           tags: zangar-home-services:scan
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
           outputs: type=docker,rewrite-timestamp=true

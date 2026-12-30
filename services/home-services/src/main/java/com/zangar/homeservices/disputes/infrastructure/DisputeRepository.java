@@ -203,9 +203,9 @@ public class DisputeRepository {
         return jdbc.sql(THREAD_PHOTO_SELECT + "WHERE id = :id").param("id", id).query(DisputeRepository::threadPhotoRow).optional();
     }
 
-    public boolean markDisputePhotoUploaded(UUID id) {
-        return jdbc.sql("UPDATE thread_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
-                .param("id", id).update() == 1;
+    public boolean markDisputePhotoUploaded(UUID id, String key) {
+        return jdbc.sql("UPDATE thread_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
+                .param("id", id).param("key", key).update() == 1;
     }
 
     public Optional<String> uploadedDisputePhotoKey(UUID disputeId, UUID photoId) {
