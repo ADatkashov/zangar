@@ -60,6 +60,7 @@ BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
 BEAUTY_CREATE = "partner/application/PartnerCreate.java"
 BEAUTY_ADMINS = "operators/api/control/AdminsController.java"
 BEAUTY_VISIT = "appointment/api/client/ClientAppointmentController.java"
+BEAUTY_PROMO = "promo/api/client/ClientPromoController.java"
 
 
 def at_most(rule):
@@ -336,6 +337,9 @@ APPS = {
         lambda: int(re.search(r"MAX_SERVICES = (\d+)", (BEAUTY / "appointment/domain/CreateAppointment.java").read_text()).group(1))],
     "apps/zangar_client/lib/beauty/invite_screen.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
     "apps/zangar_client/lib/beauty/review_screen.dart": [beauty(BEAUTY_VISIT, "ReviewWrite.comment")],
+    "apps/zangar_client/lib/beauty/promo_box.dart": [beauty(BEAUTY_PROMO, "CodeWrite.code")],
+    "apps/zangar_business/lib/beauty/promo/promo_form.dart": [
+        beauty("promo/api/business/BusinessPromoController.java", "PromoCodeWrite.code")],
 }
 
 # Control counts a list that is as long as the server's cap as "at least that many".

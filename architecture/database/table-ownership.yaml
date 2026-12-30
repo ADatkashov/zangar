@@ -1862,6 +1862,54 @@ tables:
       partition_key: none
       dependencies: [appointment_payment]
       migration: add-city-key
+    beauty_promo_code:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_code.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+    beauty_promo_redemption:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_redemption.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request, beauty_promo_code]
+      migration: add-city-key
+    beauty_promo_ledger:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_ledger.redemption_id -> beauty_promo_redemption.city_id
+      partition_key: none
+      dependencies: [beauty_promo_redemption]
+      migration: add-city-key
+    beauty_promo_failure:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      shard_key_source: none (short lived rate limit rows per consumer subject)
+      partition_key: none
+      dependencies: []
+      migration: stay
     appointment_request:
       domain: beauty
       module: com.zangar.beauty.appointment

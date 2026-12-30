@@ -1,5 +1,7 @@
 import 'package:zangar_design/zangar_design.dart' show CityTime;
 
+import 'partner_api.dart';
+
 /// A salon's promo code with its usage.
 class PromoCode {
   const PromoCode({
@@ -104,4 +106,15 @@ class PromoCodeDraft {
         'perUserLimit': ?perUserLimit,
         'budgetTenge': ?budget,
       };
+}
+
+/// The salon's codes on the partner API; the salon funds every discount.
+extension BeautyPromoApi on BeautyApi {
+  Future<PromoCodeList> promoCodes() async => PromoCodeList.fromJson(await transport.object('GET', '/partner/promo-codes'));
+
+  Future<PromoCode> createPromoCode(PromoCodeDraft draft) async =>
+      PromoCode.fromJson(await transport.object('POST', '/partner/promo-codes', body: draft.toJson()));
+
+  Future<PromoCode> deactivatePromoCode(String id) async =>
+      PromoCode.fromJson(await transport.object('POST', '/partner/promo-codes/$id/deactivate'));
 }

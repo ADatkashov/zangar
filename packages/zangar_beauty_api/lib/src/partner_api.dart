@@ -2,7 +2,6 @@ import 'package:zangar_design/zangar_design.dart' show CityTime;
 
 import 'appointment.dart';
 import 'core.dart';
-import 'promo.dart';
 import 'reports.dart';
 import 'salon.dart';
 
@@ -12,6 +11,9 @@ class BeautyApi {
       : _t = BeautyTransport(baseUrl: baseUrl, send: send, timeout: timeout);
 
   final BeautyTransport _t;
+
+  /// For the parts of the salon API kept in their own files.
+  BeautyTransport get transport => _t;
 
   // Salon.
   Future<Salon> salon() async => Salon.fromJson(await _t.object('GET', '/partner/me'));
@@ -126,15 +128,6 @@ class BeautyApi {
       return null;
     }
   }
-
-  // Promo codes: the salon funds every discount.
-  Future<PromoCodeList> promoCodes() async => PromoCodeList.fromJson(await _t.object('GET', '/partner/promo-codes'));
-
-  Future<PromoCode> createPromoCode(PromoCodeDraft draft) async =>
-      PromoCode.fromJson(await _t.object('POST', '/partner/promo-codes', body: draft.toJson()));
-
-  Future<PromoCode> deactivatePromoCode(String id) async =>
-      PromoCode.fromJson(await _t.object('POST', '/partner/promo-codes/$id/deactivate'));
 
   Future<Payment> payment(String appointmentId) async =>
       Payment.fromJson(await _t.object('GET', '/partner/appointments/$appointmentId/payment'));
