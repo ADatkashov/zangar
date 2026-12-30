@@ -47,6 +47,20 @@ void main() {
     expect(sent[0]['body'], 'Уточните');
   });
 
+  test('the outbox resends a lost message under the same id and takes a new one once it arrived', () async {
+    final log = <http.Request>[];
+    var lost = true;
+    final disputes = api((r) async => json({}, lost ? 503 : 201), log);
+    final outbox = MessageOutbox();
+    await expectLater(outbox.send(disputes, 'd1', 'Уточните'), throwsA(anything));
+    lost = false;
+    await outbox.send(disputes, 'd1', 'Уточните');
+    await outbox.send(disputes, 'd1', 'Уточните');
+    final ids = [for (final r in log) (jsonDecode(r.body) as Map<String, dynamic>)['id']];
+    expect(ids[1], ids[0]);
+    expect(ids[2], isNot(ids[1]));
+  });
+
   test('open reads the Control queue from the contract path and maps the wire format', () async {
     final log = <http.Request>[];
     final l = await api((r) async => json([dispute('open')]), log).list();

@@ -193,3 +193,19 @@ Future<Object?> controlJson(
   }
   throw ControlApiException(res.statusCode, code, cid);
 }
+
+/// The same text keeps its id until the server answers, so a retry after a lost answer is not a second message. A screen
+/// owns its outbox, so an id never outlives the operator's session.
+class MessageOutbox {
+  String? _id, _signature;
+
+  Future<void> send(DisputesApi api, String disputeId, String body) async {
+    final signature = '$disputeId\n$body';
+    if (signature != _signature) {
+      _signature = signature;
+      _id = HttpDisputesApi.requestUuid();
+    }
+    await api.sendMessage(disputeId, body, id: _id);
+    _signature = null;
+  }
+}

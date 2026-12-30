@@ -41,7 +41,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   final _messageKey = GlobalKey();
   bool _sending = false;
   bool _sendingMessage = false;
-  String? _pendingId, _pendingSignature;
+  final _outbox = MessageOutbox();
   String? _error;
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
@@ -95,15 +95,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     if (body.isEmpty || _sendingMessage) return;
     setState(() => _sendingMessage = true);
     try {
-      // The same text keeps its id until the server answers, so a retry after a lost answer is not a second message.
-      // The id lives with the screen: it never outlives the operator's session.
-      final signature = '${widget.dispute.id}\n$body';
-      if (signature != _pendingSignature) {
-        _pendingSignature = signature;
-        _pendingId = HttpDisputesApi.requestUuid();
-      }
-      await widget.api.sendMessage(widget.dispute.id, body, id: _pendingId);
-      _pendingSignature = null;
+      await _outbox.send(widget.api, widget.dispute.id, body);
       _message.clear();
       await _loadThread();
     } catch (_) {
