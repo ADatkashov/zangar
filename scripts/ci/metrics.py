@@ -295,6 +295,14 @@ def markdown(metrics):
     return "\n".join(lines)
 
 
+def log_warning(sampling):
+    """Unread logs leave failures unclassified, so shares computed from the rest mislead."""
+    if not sampling.get("log_error"):
+        return ""
+    return (f"\n**Logs could not be read** (requested {sampling['logs_requested']}; first error: "
+            f"{sampling['log_error']}). Failure classes and the infrastructure share are incomplete.\n")
+
+
 def collect(github, days, now, job_budget, log_budget):
     runs, truncated = metrics_github.list_runs(github, days, now.date())
     jobs = metrics_github.fetch_jobs(github, metrics_github.sample_runs(runs, job_budget))
@@ -313,12 +321,14 @@ def collect(github, days, now, job_budget, log_budget):
     wanted = wanted[:log_budget * 2 // 3]
     wanted += [c["job_id"] for c in flaky.candidates(runs, jobs)][:log_budget // 6]
     wanted += passed[::max(1, len(passed) // max(1, log_budget // 6))]
-    logs = metrics_github.fetch_logs(github, list(dict.fromkeys(wanted))[:log_budget])
+    wanted = list(dict.fromkeys(wanted))[:log_budget]
+    logs = metrics_github.fetch_logs(github, wanted)
     annotations = metrics_github.fetch_annotations(github, no_runner[:100])
     since = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"runs": runs, "jobs": jobs, "logs": logs, "annotations": annotations,
             "merged": metrics_github.merged_pulls(github, since), "pulls": metrics_github.open_pulls(github),
-            "truncated_days": truncated}
+            "truncated_days": truncated, "logs_requested": len(wanted),
+            "log_error": next(iter(github.log_errors), None)}
 
 
 def load(directory):
@@ -350,12 +360,14 @@ def main(argv=None):
     metrics = compute(data["runs"], jobs, now, data.get("logs"), data.get("annotations"), data.get("merged"),
                       data.get("pulls"))
     metrics["sampling"]["days_truncated_by_api"] = data.get("truncated_days", [])
+    metrics["sampling"]["logs_requested"] = data.get("logs_requested")
+    metrics["sampling"]["log_error"] = data.get("log_error") and classify.sanitize(data["log_error"], 200)
     report = flaky.detect(flaky.candidates(data["runs"], jobs), data.get("logs") or {})
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     (out / "flaky-tests.json").write_text(json.dumps(report, indent=2))
-    text = markdown(metrics) + "\n" + flaky.markdown(report)
+    text = markdown(metrics) + log_warning(metrics["sampling"]) + "\n" + flaky.markdown(report)
     (out / "report.md").write_text(text)
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

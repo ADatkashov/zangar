@@ -80,9 +80,12 @@ public final class OtpService {
     private SendResult issue0(String phone, String ip, OtpConfig cfg, boolean deliver, OtpMessages.Language language) {
         String id = hasher.id(phone);
         if (cfg.resendCooldownSeconds() > 0 && !store.putIfAbsent("otp-cd:" + id, cfg.resendCooldownSeconds())) return SendResult.COOLDOWN;
-        if (!slot("phone", id, cfg.phoneSendLimit(phone, env, clock.millis())) || !slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
+        // The caller's own address budget comes first: a refused caller must not use up this number's cooldown or hourly quota.
+        if (!slot("ip", hasher.id(ip == null ? "unknown" : ip), cfg.sendsPerIpPerHour())) {
+            store.take("otp-cd:" + id);
             return SendResult.RATE_LIMITED;
         }
+        if (!slot("phone", id, cfg.phoneSendLimit(phone, env, clock.millis()))) return SendResult.RATE_LIMITED;
         String fixed = testNumbers.codeFor(phone, cfg.length());   // synthetic non-production numbers only (see TestNumbers)
         String code = fixed != null ? fixed : digits(cfg.length());
         byte[] salt = new byte[16];

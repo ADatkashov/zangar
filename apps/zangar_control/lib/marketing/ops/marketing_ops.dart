@@ -2,6 +2,7 @@ import '../marketing_center_api.dart';
 import 'agents_api.dart';
 import 'automation_api.dart';
 import 'budget_api.dart';
+import 'content_api.dart';
 import 'growth_api.dart';
 import 'market_api.dart';
 import 'ops_http.dart';
@@ -17,6 +18,7 @@ class MarketingOps {
       market = MarketApi(http),
       growth = GrowthApi(http),
       agents = AgentsApi(http),
+      content = ContentApi(http),
       providers = ProvidersApi(http);
 
   static MarketingOps? of(MarketingCenterApi? center) {
@@ -31,5 +33,6 @@ class MarketingOps {
   final MarketApi market;
   final GrowthApi growth;
   final AgentsApi agents;
+  final ContentApi content;
   final ProvidersApi providers;
 }

@@ -66,6 +66,7 @@ class ShardedApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ReadCopySync sync;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
     @Autowired RealtimeSessions sessions;
     @Autowired RealtimeDispatcher dispatcher;
     @Autowired AccountDeletionService accounts;
@@ -120,6 +121,9 @@ class ShardedApiTest {
         first.execute("SELECT home_replica_register('home-2')");
         publish();
         drain();
+        // The queue of a peer is a metric, measured by the replication round itself.
+        ReflectionTestUtils.invokeMethod(sync, "sweep");
+        assertThat(meters.get("zangar.routing.replica.queue").tag("peer", "home-2").gauge().value()).isZero();
 
         String cursor = json(ok(get("/api/v1/realtime/events").with(client(consumer)))).get("cursor").asString();
         assertThat(cursor).contains("_");
@@ -211,7 +215,23 @@ class ShardedApiTest {
                 + "VALUES ('access_denied', 'LOW', 'DENIED', 'on-second', 'consumer', 'http.get')");
         assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second").with(BookingApiTest.control())))
                 .get("total").asInt()).isOne();
-        ok(get("/api/v1/control/security/summary").with(BookingApiTest.control()));
+        // Counted and paged per shard and added up, however many events there are: newest first across both.
+        first.update("INSERT INTO security_event (type, severity, result, actor_subject, actor_role, action, occurred_at) "
+                + "VALUES ('access_denied', 'HIGH', 'DENIED', 'on-second', 'consumer', 'older', now() - interval '1 hour')");
+        JsonNode both = json(ok(get("/api/v1/control/security/events?actor=on-second&limit=1")
+                .with(BookingApiTest.control())));
+        assertThat(both.get("total").asInt()).isEqualTo(2);
+        assertThat(both.get("items").get(0).get("action").asString()).isEqualTo("http.get");
+        assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second&limit=1&offset=1")
+                .with(BookingApiTest.control()))).get("items").get(0).get("action").asString()).isEqualTo("older");
+        assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second&sort=severity")
+                .with(BookingApiTest.control()))).get("items").get(0).get("action").asString()).isEqualTo("older");
+        JsonNode summary = json(ok(get("/api/v1/control/security/summary").with(BookingApiTest.control())));
+        long counted = first.queryForObject("SELECT count(*) FROM security_event", Long.class)
+                + second.queryForObject("SELECT count(*) FROM security_event", Long.class);
+        assertThat(summary.get("totalEvents").asLong()).isEqualTo(counted);
+        assertThat(mvc.perform(get("/api/v1/control/security/events?offset=10000").with(BookingApiTest.control()))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
         // The company's own figures come from its shard.
         assertThat(json(ok(get("/api/v1/partner/marketing/stats").with(business(moving.business()))))
                 .get("orders").get("created").asLong()).isEqualTo(3);
@@ -224,6 +244,13 @@ class ShardedApiTest {
         assertThat(mvc.perform(post("/api/v1/control/marketing/automations/preview").with(BookingApiTest.control())
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
                 .andReturn().getResponse().getStatus()).isEqualTo(503);
+        // The history of Control changes is a journal each shard writes for itself; Control reads all of it.
+        second.update("INSERT INTO control_configuration_event (actor_subject, action, resource_id) "
+                + "VALUES ('on-second', 'test.change', 'x')");
+        assertThat(json(ok(get("/api/v1/control/configuration-log?actor=on-second")
+                .with(BookingApiTest.control()))).get("total").asInt()).isOne();
+        ok(get("/api/v1/control/security/roles").with(BookingApiTest.control()));
+        ok(get("/api/v1/control/security/deletion-requests").with(BookingApiTest.control()));
         ok(get("/api/v1/services?city=almaty").with(client(consumer)));
         String partner = second.queryForObject("SELECT partner_id::text FROM partner_member WHERE subject = ?",
                 String.class, moving.business());

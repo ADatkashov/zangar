@@ -99,8 +99,6 @@ class DeviceCaptureTest(unittest.TestCase):
             capture_script["BUSINESS_LOCALES"],
             {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")},
         )
-        self.assertIn("Главная", capture_script["BUSINESS_HOME_TAB"])
-        self.assertIn("Басты бет", capture_script["BUSINESS_HOME_TAB"])
         self.assertIn("Сводка за сегодня", capture_script["BUSINESS_TODAY_TITLES"])
         self.assertIn("Бүгінгі қорытынды", capture_script["BUSINESS_TODAY_TITLES"])
         self.assertEqual(
@@ -110,6 +108,25 @@ class DeviceCaptureTest(unittest.TestCase):
         # The order card titles shipped by the app, followed by the order number.
         self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("Order №", "Заказ №", "Тапсырыс №"))
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
+
+    def test_walker_labels_are_the_ones_the_apps_ship(self):
+        """A renamed tab or button fails here instead of on the emulator."""
+        apps = Path(__file__).parents[1] / "apps"
+
+        def shipped(app, key):
+            texts = "".join(p.read_text(encoding="utf-8") for p in (apps / app / "lib" / "ui" / "localization").glob("*.dart"))
+            return set(re.findall(rf"^\s*'{key}': '([^']*)',", texts, re.MULTILINE))
+
+        for app, key, constant in (
+            ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
+            ("zangar_business", "qaAnalytics", "BUSINESS_TODAY_ENTRY"),
+            ("zangar_business", "detailsMore", "BUSINESS_TODAY_LOADED"),
+            ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
+            ("zangar_business", "companyEdit", "BUSINESS_COMPANY_EDIT"),
+            ("zangar_pro", "tabCalendar", "PRO_SCHEDULE_TAB"),
+        ):
+            with self.subTest(key=key):
+                self.assertEqual(shipped(app, key), capture_script[constant])
 
     def test_missing_secret_stops_before_running_adb(self):
         with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:

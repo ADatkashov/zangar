@@ -106,3 +106,115 @@ groups:
     annotations:
       summary: DeliveryRetry on {{ $labels.job }}
       runbook: docs/engineering/observability/RUNBOOKS.md#deliveryretry
+  - alert: ShardUnreachable
+    expr: min by(job,shard) (zangar_routing_shard_up) == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: ShardUnreachable on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#shardunreachable
+  - alert: RoutingUnavailable
+    expr: sum by(job,shard,reason) (increase(zangar_routing_failures_total{reason=~"registry_unavailable|identity_check|context_violation|route_unroutable|shard_unreachable|other"}[10m])) > 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: RoutingUnavailable on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#routingunavailable
+  - alert: RoutingWritesRefused
+    expr: sum by(job,reason) (increase(zangar_routing_failures_total{reason=~"route_not_available|stale_route|fence_rejected"}[10m])) > 50
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: RoutingWritesRefused on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#routingwritesrefused
+  - alert: ShardPoolExhausted
+    expr: sum by(job,shard) (increase(zangar_routing_failures_total{reason="pool_exhausted"}[5m])) > 5
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: ShardPoolExhausted on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#shardpoolexhausted
+  - alert: RegistryStale
+    expr: max by(job) (zangar_routing_registry_degraded) == 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: RegistryStale on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#registrystale
+  - alert: RegistryExpiring
+    expr: min by(job) (zangar_routing_registry_expires_seconds) < 172800
+    for: 15m
+    labels:
+      severity: warning
+    annotations:
+      summary: RegistryExpiring on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#registryexpiring
+  - alert: RegistryExpired
+    expr: min by(job) (zangar_routing_registry_expires_seconds) < 3600
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: RegistryExpired on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#registryexpired
+  - alert: SchemaDrift
+    expr: max by(job) (zangar_db_schema_version) != min by(job) (zangar_db_schema_version)
+    for: 30m
+    labels:
+      severity: warning
+    annotations:
+      summary: SchemaDrift on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#schemadrift
+  - alert: SchemaMigrationFailed
+    expr: max by(job,shard) (zangar_db_schema_failed) > 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: SchemaMigrationFailed on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#schemamigrationfailed
+  - alert: ReadCopyBehind
+    expr: min_over_time(zangar_routing_replica_queue[10m]) > 0
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: ReadCopyBehind on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#readcopybehind
+  - alert: CityClosedTooLong
+    expr: max by(domain) (zangar_city_move_closed_seconds) > 900
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: CityClosedTooLong on {{ $labels.domain }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#cityclosedtoolong
+  - alert: CityMovePartial
+    expr: max by(domain) (zangar_city_move_open{status="FAILED"}) > 0 or max by(domain) (zangar_city_move_orphaned_routes) > 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: CityMovePartial on {{ $labels.domain }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#citymovepartial
+  - alert: CityMoveCopyStuck
+    expr: max by(domain) (zangar_city_move_open_seconds{status="COPYING"}) > 3600
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: CityMoveCopyStuck on {{ $labels.domain }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#citymovecopystuck
+  - alert: CityMoveMetricsBlind
+    expr: min by(job) (zangar_city_move_up) == 0
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: CityMoveMetricsBlind on {{ $labels.job }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#citymovemetricsblind

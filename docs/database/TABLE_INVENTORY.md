@@ -8,9 +8,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
 | beauty_db | 3 | 22 | 1 | 26 |
-| home_db | 48 | 54 | 11 | 113 |
+| home_db | 52 | 54 | 11 | 117 |
 | platform_db | 29 | 0 | 4 | 33 |
-| total | 80 | 76 | 16 | 172 |
+| total | 84 | 76 | 16 | 176 |
 
 ## beauty (29 tables, database `zangar_beauty`)
 
@@ -70,7 +70,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (141 tables, database `zangar_home_services`)
+## home-services (145 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -113,6 +113,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | home_section | home | home_db | reference-replicated | - | none | 9 | city | replicate-reference |
 | home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 15 | service_offer | add-city-key |
 | mkt_ad_spend | marketing | home_db | global | - | none | 13 | mkt_campaign | stay |
+| mkt_ai_agent_task | marketing | home_db | global | - | none | 17 | - | stay |
 | mkt_ai_approval | marketing | home_db | global | - | none | 19 | mkt_ai_run | stay |
 | mkt_ai_run | marketing | home_db | global | - | none | 14 | mkt_campaign | stay |
 | mkt_ai_setting | marketing | home_db | global | - | none | 10 | - | stay |
@@ -130,6 +131,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | mkt_competitor | marketing | platform_db | global | - | none | 9 | - | move-to-platform |
 | mkt_consent | marketing | platform_db | global | - | none | 4 | - | move-to-platform |
 | mkt_consent_event | marketing | platform_db | global | - | none | 6 | - | move-to-platform |
+| mkt_content_event | marketing | home_db | global | - | none | 9 | mkt_content_item | stay |
+| mkt_content_item | marketing | home_db | global | - | none | 13 | mkt_ai_agent_task | stay |
+| mkt_content_version | marketing | home_db | global | - | none | 9 | mkt_campaign, mkt_content_item | stay |
 | mkt_delivery_pref | marketing | platform_db | global | - | none | 5 | - | move-to-platform |
 | mkt_emergency_stop | marketing | home_db | global | - | none | 5 | - | stay |
 | mkt_event | marketing | home_db | global | - | none | 10 | mkt_campaign | stay |

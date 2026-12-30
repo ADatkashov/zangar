@@ -31,6 +31,14 @@ class DatabaseLoadTest(unittest.TestCase):
         for base, _, _ in loadtest.VARIANTS.values():
             self.assertIn(base, loadtest.READS["home-services"] + loadtest.WRITES)
 
+    def test_indexes_of_java_migrations_are_built_too(self):
+        indexes = loadtest.java_indexes(loadtest.ROOT, "home-services")
+        self.assertIn("CREATE INDEX IF NOT EXISTS idx_payment_intent_order ON payment_intent (order_id, created_at DESC)",
+                      indexes)
+        source = (loadtest.ROOT / "services/home-services/src/main/java/db/migration").glob("V*.java")
+        built = sum(len(re.findall(r'"idx_\w+"', p.read_text())) for p in source)
+        self.assertEqual(built, len(indexes))
+
     def test_the_harness_has_no_external_targets(self):
         source = (HARNESS / "loadtest.py").read_text()
         self.assertIn('"network", "create", "--internal"', source)

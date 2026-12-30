@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 140 |
-| total |  | 151 |
+| local | stays a database foreign key | 144 |
+| total |  | 155 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -549,6 +549,9 @@ erDiagram
     }
     mkt_campaign |o--o{ mkt_ad_spend : "campaign_id"
     mkt_ad_spend |o--o{ mkt_ad_spend : "corrects_id"
+    mkt_ai_agent_task {
+        uuid id PK
+    }
     mkt_ai_approval {
         uuid id PK
         uuid run_id FK
@@ -625,6 +628,23 @@ erDiagram
     mkt_consent_event {
         bigint id PK
     }
+    mkt_content_event {
+        bigint id PK
+        uuid item_id FK
+    }
+    mkt_content_item ||--o{ mkt_content_event : "item_id"
+    mkt_content_item {
+        uuid id PK
+        uuid source_task_id FK
+    }
+    mkt_ai_agent_task |o--o| mkt_content_item : "source_task_id"
+    mkt_content_version {
+        uuid item_id PK, FK
+        integer version PK
+        uuid campaign_id FK
+    }
+    mkt_campaign |o--o{ mkt_content_version : "campaign_id"
+    mkt_content_item ||--o{ mkt_content_version : "item_id"
     mkt_delivery_pref {
         text subject PK
     }

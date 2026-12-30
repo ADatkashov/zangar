@@ -1,5 +1,27 @@
 # Next task
 
+## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
+
+Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
+meters in feature-flags; 14 alert rules in `infrastructure/observability` and a feature-flags scrape job. New shared shard
+migration `V5` (`zr_schema_state()`). Nothing is scraped or deployed anywhere; what stays unmeasured:
+`docs/database/MONITORING.md`. Local runs, no failures: db-routing 51, Home 717 (1 skipped), Beauty 202, feature-flags 35, python 455
+(6 skipped), promtool rule tests, migrations validate for Home and Beauty, quality scripts. Next action: push, CI, merge.
+
+## Database platform: moved-shard read cost and security events across shards (2026-12-30)
+
+- V105: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.
+- Control security summary and event list query every shard and add up, instead of the `union` report, so the 200000-row cap no longer applies; with several shards the list pages the first 10000 events.
+- The index build in V105 blocks writes to `booking_request` while it runs. Not deployed to DEV.
+
+## Marketing wave 4: content library, agent draft review, metrics, Business screens (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Waves 2a and 3 are merged (PR #1054, PR #1064). This part adds migration V104, a content library with review and
+scheduling (a calendar date only, nothing is published), stored AI agent tasks with human review, marketing counters
+and read-only company promo codes and figures in Business (no creation form: a code has no customer effect yet).
+Counters are not scraped and alerts are only suggested. Nothing deployed or DEV verified. Open owner decision: who
+funds a promo discount. Next action: Control content and review screens, CI, merge.
+
 ## Design V3 stream (2026-12-30)
 
 Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
@@ -988,3 +1010,10 @@ active order checks cover Home Services only, not Beauty; the Platform/Identity 
 #1067 is merged (13830d6f; not deployed). This batch adds Control «Roles and permissions» and «Deletion requests»
 (read only, `GET /api/v1/control/security/roles` and `/deletion-requests`, SECURITY_READ) and the remaining documents
 in `docs/security/`. Fake APIs and local tests only. Next: event retention, verification, moderation, appeals.
+
+## Security & Trust, batch 5 (2026-12-30)
+
+#1075 is merged (8e063e3b; not deployed). This batch adds CSP and browser headers to the Control Web server and fixes
+the order of one-time-code send limits in the Keycloak extension. Local checks only; neither is deployed. Verify on DEV:
+photos and logos in Control Web, maps, CSV download, upload, `/ws`. Still open: account enumeration by response timing
+where self-registration is off (needs a design), photo metadata, city scoping of operators, verification, moderation.

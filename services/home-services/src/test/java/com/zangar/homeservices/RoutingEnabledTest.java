@@ -56,6 +56,8 @@ class RoutingEnabledTest {
 
     @Autowired MockMvc mvc;
     @Autowired DomainRouting routing;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
+    @Autowired com.zangar.dbrouting.metrics.RoutingMetrics shardMetrics;
     @Autowired AutowireCapableBeanFactory beans;
 
     private record Offer(String service, String consumer) { }
@@ -104,6 +106,19 @@ class RoutingEnabledTest {
         } finally {
             beans.destroyBean(listener);
         }
+    }
+
+    @Test
+    void theRoutedInstanceExportsShardRegistryAndPoolMeters() throws Exception {
+        ready(200);
+        shardMetrics.sample();
+        assertThat(meters.get("zangar.routing.shard.up").tag("shard", "home-1").gauge().value()).isEqualTo(1);
+        // As the runtime role, which cannot read the Flyway history itself.
+        assertThat(meters.get("zangar.db.schema.version").tag("shard", "home-1").gauge().value()).isGreaterThan(100);
+        assertThat(meters.get("zangar.db.schema.failed").tag("shard", "home-1").gauge().value()).isZero();
+        assertThat(meters.get("zangar.routing.registry.expires.seconds").gauge().value()).isPositive();
+        assertThat(meters.get("hikaricp.connections.max").tag("pool", "shard-home-1-main").gauge().value())
+                .isPositive();
     }
 
     @Test

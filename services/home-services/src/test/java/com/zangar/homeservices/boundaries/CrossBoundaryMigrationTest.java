@@ -39,7 +39,7 @@ class CrossBoundaryMigrationTest {
             "notification_device", "notification_outbox", "partner_member", "support_request", "thread_photo");
     static final String ID = "00000001-0000-0000-0000-0000000000";
     static final String NEWER_MARKETING_TABLES =
-            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup).*";
+            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup|content_|ai_agent_).*";
 
     /** Every removed reference holds a real value; the city-key seed covers orders, devices, disputes and deliveries. */
     static final String REFERENCES = """
@@ -99,7 +99,7 @@ class CrossBoundaryMigrationTest {
 
     @Test @Order(2)
     void previousReleaseDeviceRemovalStillRemovesItsDeliveries() throws Exception {
-        // This schema predates the marketing tables of V93 to V95 and the V96 security tables, so their grant lines are left out.
+        // This schema predates the marketing tables of V93 to V95 and V104, the V96 security tables, so their grant lines are left out.
         migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql")).replace(":runtime_role", "svc_app")
                 .lines().filter(l -> !l.matches(NEWER_MARKETING_TABLES) && !l.matches(".*(security_|risk_|fraud_).*"))
                 .collect(java.util.stream.Collectors.joining("\n")));

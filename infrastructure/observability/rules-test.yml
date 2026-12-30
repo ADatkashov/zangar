@@ -36,3 +36,221 @@ tests:
             exp_annotations:
               summary: RealtimeDrop on home-services
               runbook: docs/engineering/observability/RUNBOOKS.md#realtimedrop
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_shard_up{job="home-services",shard="home-1"}'
+        values: '1x20'
+      - series: 'zangar_routing_shard_up{job="home-services",shard="home-2"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ShardUnreachable
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ShardUnreachable
+        exp_alerts:
+          - exp_labels: {job: home-services, shard: home-2, severity: critical}
+            exp_annotations:
+              summary: ShardUnreachable on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#shardunreachable
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_failures_total{job="home-services",shard="none",reason="registry_unavailable"}'
+        values: '0 0 1+1x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RoutingUnavailable
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: RoutingUnavailable
+        exp_alerts:
+          - exp_labels: {job: home-services, shard: none, reason: registry_unavailable, severity: critical}
+            exp_annotations:
+              summary: RoutingUnavailable on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#routingunavailable
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_failures_total{job="home-services",shard="home-2",reason="fence_rejected"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RoutingWritesRefused
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: RoutingWritesRefused
+        exp_alerts:
+          - exp_labels: {job: home-services, reason: fence_rejected, severity: warning}
+            exp_annotations:
+              summary: RoutingWritesRefused on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#routingwritesrefused
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_failures_total{job="home-services",shard="home-2",reason="pool_exhausted"}'
+        values: '0+2x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ShardPoolExhausted
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ShardPoolExhausted
+        exp_alerts:
+          - exp_labels: {job: home-services, shard: home-2, severity: warning}
+            exp_annotations:
+              summary: ShardPoolExhausted on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#shardpoolexhausted
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_registry_degraded{job="home-services"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RegistryStale
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: RegistryStale
+        exp_alerts:
+          - exp_labels: {job: home-services, severity: warning}
+            exp_annotations:
+              summary: RegistryStale on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#registrystale
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_registry_expires_seconds{job="home-services"}'
+        values: '86400x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RegistryExpiring
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: RegistryExpiring
+        exp_alerts:
+          - exp_labels: {job: home-services, severity: warning}
+            exp_annotations:
+              summary: RegistryExpiring on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#registryexpiring
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_registry_expires_seconds{job="home-services"}'
+        values: '-10x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RegistryExpired
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: RegistryExpired
+        exp_alerts:
+          - exp_labels: {job: home-services, severity: critical}
+            exp_annotations:
+              summary: RegistryExpired on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#registryexpired
+  - interval: 30s
+    input_series:
+      - series: 'zangar_db_schema_version{job="home-services",shard="home-1"}'
+        values: '105x80'
+      - series: 'zangar_db_schema_version{job="home-services",shard="home-2"}'
+        values: '104x80'
+      - series: 'zangar_db_schema_version{job="beauty",shard="beauty-1"}'
+        values: '24x80'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SchemaDrift
+        exp_alerts: []
+      - eval_time: 31m
+        alertname: SchemaDrift
+        exp_alerts:
+          - exp_labels: {job: home-services, severity: warning}
+            exp_annotations:
+              summary: SchemaDrift on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#schemadrift
+  - interval: 30s
+    input_series:
+      - series: 'zangar_db_schema_failed{job="home-services",shard="home-2"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SchemaMigrationFailed
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: SchemaMigrationFailed
+        exp_alerts:
+          - exp_labels: {job: home-services, shard: home-2, severity: critical}
+            exp_annotations:
+              summary: SchemaMigrationFailed on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#schemamigrationfailed
+  - interval: 30s
+    input_series:
+      - series: 'zangar_routing_replica_queue{job="home-services",peer="home-2"}'
+        values: '5x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: ReadCopyBehind
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: ReadCopyBehind
+        exp_alerts:
+          - exp_labels: {job: home-services, peer: home-2, severity: warning}
+            exp_annotations:
+              summary: ReadCopyBehind on home-services
+              runbook: docs/engineering/observability/RUNBOOKS.md#readcopybehind
+  - interval: 30s
+    input_series:
+      - series: 'zangar_city_move_closed_seconds{job="feature-flags",domain="home"}'
+        values: '0 0 1000x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CityClosedTooLong
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: CityClosedTooLong
+        exp_alerts:
+          - exp_labels: {domain: home, severity: critical}
+            exp_annotations:
+              summary: CityClosedTooLong on home
+              runbook: docs/engineering/observability/RUNBOOKS.md#cityclosedtoolong
+  - interval: 30s
+    input_series:
+      - series: 'zangar_city_move_open{job="feature-flags",domain="home",status="FAILED"}'
+        values: '1x20'
+      - series: 'zangar_city_move_orphaned_routes{job="feature-flags",domain="home"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CityMovePartial
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CityMovePartial
+        exp_alerts:
+          - exp_labels: {domain: home, severity: critical}
+            exp_annotations:
+              summary: CityMovePartial on home
+              runbook: docs/engineering/observability/RUNBOOKS.md#citymovepartial
+  - interval: 30s
+    input_series:
+      - series: 'zangar_city_move_open_seconds{job="feature-flags",domain="home",status="COPYING"}'
+        values: '5000x20'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CityMoveCopyStuck
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: CityMoveCopyStuck
+        exp_alerts:
+          - exp_labels: {domain: home, severity: warning}
+            exp_annotations:
+              summary: CityMoveCopyStuck on home
+              runbook: docs/engineering/observability/RUNBOOKS.md#citymovecopystuck
+  - interval: 30s
+    input_series:
+      - series: 'zangar_city_move_up{job="feature-flags"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: CityMoveMetricsBlind
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: CityMoveMetricsBlind
+        exp_alerts:
+          - exp_labels: {job: feature-flags, severity: warning}
+            exp_annotations:
+              summary: CityMoveMetricsBlind on feature-flags
+              runbook: docs/engineering/observability/RUNBOOKS.md#citymovemetricsblind
