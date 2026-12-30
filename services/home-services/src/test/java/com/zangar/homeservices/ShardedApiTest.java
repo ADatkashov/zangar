@@ -17,6 +17,7 @@ import com.zangar.homeservices.realtime.application.RealtimeSessions;
 import com.zangar.homeservices.realtime.application.SignalSink;
 import com.zangar.homeservices.shared.ReadCopySync;
 import com.zangar.homeservices.shared.ShardRules;
+import com.zangar.homeservices.trust.infrastructure.FraudRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,6 +69,7 @@ class ShardedApiTest {
     @Autowired RealtimeSessions sessions;
     @Autowired RealtimeDispatcher dispatcher;
     @Autowired AccountDeletionService accounts;
+    @Autowired FraudRepository fraud;
     @MockitoBean SignalSink signals;
     @MockitoBean IdentityAdminClient identities;
     @Autowired RequestMappingHandlerMapping requestMappingHandlerMapping;
@@ -198,6 +200,18 @@ class ShardedApiTest {
                 "analytics/summary", "analytics/revenue", "analytics/supply-demand")) {
             ok(get("/api/v1/control/marketing/" + path).with(BookingApiTest.control()));
         }
+        // Fraud rules add up one person's orders over both shards, and the retained copies are not counted again.
+        assertThat(fraud.observe("client_booking_burst", 6, java.time.OffsetDateTime.now().minusDays(1)))
+                .anySatisfy(o -> {
+                    assertThat(o.subject()).isEqualTo(consumer);
+                    assertThat(o.observed()).isEqualTo(6);
+                });
+        // A security event is written on the shard that served the action; Control reads every shard's.
+        second.update("INSERT INTO security_event (type, severity, result, actor_subject, actor_role, action) "
+                + "VALUES ('access_denied', 'LOW', 'DENIED', 'on-second', 'consumer', 'http.get')");
+        assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second").with(BookingApiTest.control())))
+                .get("total").asInt()).isOne();
+        ok(get("/api/v1/control/security/summary").with(BookingApiTest.control()));
         // The company's own figures come from its shard.
         assertThat(json(ok(get("/api/v1/partner/marketing/stats").with(business(moving.business()))))
                 .get("orders").get("created").asLong()).isEqualTo(3);

@@ -11,7 +11,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
     SELECT c.table_name, true FROM public.city_move_catalog() c WHERE c.placement = 'city'
     UNION ALL
     SELECT j, false FROM unnest(ARRAY['control_audit_log', 'control_configuration_event', 'partner_member_audit',
-                                      'payment_settings_audit']) j
+                                      'payment_settings_audit', 'security_event']) j
 $$;
 
 -- City tables keep their indexes: their rows are disjoint between shards, and a row every shard was seeded with is

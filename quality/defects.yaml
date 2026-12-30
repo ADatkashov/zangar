@@ -26,9 +26,9 @@ defects:
   expected: Beauty catalogue answers 200 while beauty.enabled is on
   actual: 403 feature_disabled "Beauty is disabled"; 200 once the flag service is awake. Beauty waits 3 s and treats
     no answer as off.
-  test: ''
+  test: HttpFeatureFlagProviderTest.noAnswerIsUnknownAndTheNextRequestFindsTheWokenService
   owner: beauty
-  status: NEW
+  status: RETEST_REQUIRED
 - id: QA-0002
   severity: P2
   application: client
@@ -187,3 +187,31 @@ defects:
   test: OrderLifecycleRaceTest
   owner: quality
   status: FIXED
+- id: QA-0014
+  severity: P2
+  application: control
+  service: home-services
+  module: ui-state
+  environment: local
+  commit: b33e9c6
+  steps: In a debug or test build, open Business → applications and press retry or the next page (ApplicationsScreen).
+    The same setState arrow pattern stood in 36 places in all (33 in Control, 3 in Business).
+  expected: The list reloads
+  actual: Flutter throws "setState() callback argument returned a Future" and the widget is not marked for rebuild.
+    Release builds do not run the assertion.
+  test: tests/test_flutter_set_state.py, apps/zangar_control/test/applications_screen_test.dart
+  owner: quality
+  status: FIXED
+- id: QA-0015
+  severity: P3
+  application: control
+  service: home-services
+  module: directory
+  environment: local
+  commit: b33e9c6
+  steps: Search apps/zangar_control/lib for uses of DirectoryScreen and apps/zangar_client/lib for AsyncList.
+  expected: Screens recorded in docs/design-system/registry/screens.json (CT-HS-019, CL-HS-049) are reachable
+  actual: Neither widget is constructed anywhere in its app, so both records point at dead code
+  test: ''
+  owner: design-system
+  status: NEW

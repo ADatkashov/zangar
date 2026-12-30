@@ -1,5 +1,11 @@
 # Next task
 
+## Database platform: `stage7` merged with Security & Trust #1050 (2026-12-30, local, not pushed)
+
+- V96 (`security_trust`) runs before V100-V103. Its seven tables are `global` in `city_move_catalog()` (V100, V101); `security_event` is gathered by Control reports (V103). New endpoints have shard rules; fraud rules add counts over all shards.
+- With several shards: security events stay on the shard that served the action; the `union` report has a 200000-row cap that the append-only `security_event` will reach.
+- Verification numbers and the gitleaks result are in the #1061 report; re-run CI on the pushed head.
+
 ## Database platform: `stage7` on current `origin/main` (2026-12-30, local, not pushed)
 
 `origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
@@ -61,6 +67,13 @@ deleted. Local Testcontainers only; nothing applied or deployed. Runbook and ope
 `docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
 copies.
 
+## Beauty stream (2026-12-30)
+
+Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
+direction_unavailable`, not `feature_disabled`, and Beauty wakes the flag service in the background; retest on DEV after
+deploy (`RETEST_REQUIRED`). Before the next PROD build set the repository variable `PROD_BEAUTY_URL`. Flags cannot be
+changed on DEV until `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is set on Home Services DEV.
+
 ## DEV rollout after #1032 (2026-12-29)
 
 `main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
@@ -90,9 +103,24 @@ direct-payment races found by those tests, and the Home Services contract errors
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
 Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
 `python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
-`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
-tests for those 12 screens and cross-app E2E on DEV.
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
+Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
+They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
+Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
+read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
+one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
+Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (3976 passed, 0 failed, 22 skipped;
+gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
+executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
+## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a
+DEV mock adapter, and mock ad and message providers with dry runs. No migration, no real model, sending or ad account,
+no money spent, nothing deployed. Limits: agent task results live in memory; no approve step for agent drafts; WhatsApp
+has no consent channel; these need a migration numbered after V96 (PR #1050). Next action: get CI green and merge, then
+content management, deep links and app-side events, Client and Pro screens (Client after PR #1036).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
 
@@ -906,3 +934,12 @@ analyze green; Business and Control rely on CI. Not DEV- or device-verified.
 The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
 touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
 Next action: `docs/design-system/ROADMAP.md` item 1.
+
+## Security & Trust (2026-12-30, PR #1050)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). #1050 adds security events, incidents, monitor-only fraud rules,
+company member removal (V96), the Control section (dashboard, events, incidents, fraud cases, risk rules;
+SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control tests pass locally; the screens were
+checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
+incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
+moderation, account restrictions, privacy requests.

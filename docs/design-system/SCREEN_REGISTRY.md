@@ -14,7 +14,7 @@ Source of truth: `registry/screens.json` (473 records). Edit the JSON, then run
 | references | Reference files in the repository. |
 | figma | fileKey, nodeId, url. Null until a frame exists. A link means a Figma frame was built, not that it passed visual comparison. |
 | flutter | Implementation files. Some are section level; see the record's blockers. |
-| apis | Calls found in the screen's own code. Filled only for Beauty Business; [] means not recorded, not none. |
+| apis | Endpoints reached from the record's Flutter files (`design_registry.py apis`), each present in an OpenAPI spec. File level and incomplete; [] means nothing was derived, not that there are no calls. |
 | lightDark | Themes seen in captures (implemented screens) or in references (others). |
 | localization | Languages evidenced by capture names or references. ru only does not mean kk/en are missing. |
 | tests | Test files that import the screen's code or are named by a source matrix. |

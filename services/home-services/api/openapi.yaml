@@ -1069,7 +1069,7 @@ paths:
         - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
         - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
       responses:
-        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, actor: {type: string}, action: {type: string, enum: [ROLE_CHANGED, INVITE_CREATED, INVITE_REVOKED, INVITE_ACCEPTED, SPECIALIST_LINKED, SPECIALIST_UNLINKED]}, target: {type: string}, role: {type: string}, occurredAt: {type: string, format: date-time}}}}}}}
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, actor: {type: string}, action: {type: string, enum: [ROLE_CHANGED, INVITE_CREATED, INVITE_REVOKED, INVITE_ACCEPTED, SPECIALIST_LINKED, SPECIALIST_UNLINKED, MEMBER_REMOVED]}, target: {type: string}, role: {type: string}, occurredAt: {type: string, format: date-time}}}}}}}
   /api/v1/partner/access:
     get:
       operationId: getPartnerAccess
@@ -1114,6 +1114,214 @@ paths:
         '403': {description: invite_phone_not_verified}
         '404': {description: invite_not_found}
         '409': {description: already_member, has_own_application or invite_conflict}
+  /api/v1/control/security/summary:
+    get:
+      operationId: controlSecuritySummary
+      summary: Control - (permission SECURITY_READ) real counts and per-day series
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecuritySummary'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+  /api/v1/control/security/events:
+    get:
+      operationId: controlSecurityEvents
+      summary: Control - (permission SECURITY_READ) security events
+      parameters:
+        - {name: type, in: query, schema: {type: string}}
+        - {name: severity, in: query, schema: {type: string}}
+        - {name: result, in: query, schema: {type: string}}
+        - {name: actor, in: query, schema: {type: string}}
+        - {name: resourceType, in: query, schema: {type: string}}
+        - {name: resourceId, in: query, schema: {type: string}}
+        - {name: cityId, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: sort, in: query, schema: {type: string, enum: [occurredAt, severity]}}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [total, items], properties: {total: {type: integer, format: int64}, items: {type: array, items: {$ref: '#/components/schemas/SecurityEventView'}}}}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+  /api/v1/control/security/incidents:
+    get:
+      operationId: controlSecurityIncidents
+      summary: Control - (permission SECURITY_READ) incidents, newest first
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: severity, in: query, schema: {type: string}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [total, items], properties: {total: {type: integer, format: int64}, items: {type: array, items: {$ref: '#/components/schemas/SecurityIncident'}}}}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+    post:
+      operationId: controlCreateSecurityIncident
+      summary: Control - (permission SECURITY_MANAGE) open an incident
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateSecurityIncident'}}}
+      responses:
+        '201': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityIncidentDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+  /api/v1/control/security/incidents/{id}:
+    get:
+      operationId: controlSecurityIncident
+      summary: Control - (permission SECURITY_READ) incident with timeline
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityIncidentDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '404': {description: incident_not_found}
+  /api/v1/control/security/incidents/{id}/assignment:
+    put:
+      operationId: controlAssignSecurityIncident
+      summary: Control - (permission SECURITY_MANAGE) assign or unassign
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AssignSecurityIncident'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityIncidentDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+        '404': {description: incident_not_found}
+        '409': {description: version_conflict, incident_closed or invalid_transition}
+        '422': {description: invalid_assignee}
+  /api/v1/control/security/incidents/{id}/severity:
+    put:
+      operationId: controlSecurityIncidentSeverity
+      summary: Control - (permission SECURITY_MANAGE) change severity
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChangeSecuritySeverity'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityIncidentDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+        '404': {description: incident_not_found}
+        '409': {description: version_conflict, incident_closed or invalid_transition}
+  /api/v1/control/security/incidents/{id}/status:
+    post:
+      operationId: controlSecurityIncidentStatus
+      summary: Control - (permission SECURITY_MANAGE) move the incident
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChangeSecurityStatus'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SecurityIncidentDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+        '404': {description: incident_not_found}
+        '409': {description: version_conflict, incident_closed or invalid_transition}
+  /api/v1/control/security/fraud-cases:
+    get:
+      operationId: controlFraudCases
+      summary: Control - (permission SECURITY_READ) fraud cases
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {name: rule, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [total, items], properties: {total: {type: integer, format: int64}, items: {type: array, items: {$ref: '#/components/schemas/FraudCase'}}}}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+  /api/v1/control/security/fraud-cases/{id}:
+    get:
+      operationId: controlFraudCase
+      summary: Control - (permission SECURITY_READ) case with signals and history
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FraudCaseDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '404': {description: case_not_found}
+  /api/v1/control/security/fraud-cases/{id}/decision:
+    post:
+      operationId: controlDecideFraudCase
+      summary: Control - (permission SECURITY_MANAGE) decide a case
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DecideFraudCase'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/FraudCaseDetail'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+        '404': {description: case_not_found}
+        '409': {description: case_decided}
+  /api/v1/control/security/rules:
+    get:
+      operationId: controlRiskRules
+      summary: Control - (permission SECURITY_READ) rules in force
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/RiskRule'}}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+  /api/v1/control/security/rules/{key}/history:
+    get:
+      operationId: controlRiskRuleHistory
+      summary: Control - (permission SECURITY_READ) versions of a rule
+      parameters:
+        - {in: path, name: key, required: true, schema: {type: string}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/RiskRule'}}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '404': {description: rule_not_found}
+  /api/v1/control/security/rules/{key}:
+    put:
+      operationId: controlChangeRiskRule
+      summary: Control - (permission SECURITY_MANAGE) new version of a rule (monitor only, no enforcement)
+      parameters:
+        - {in: path, name: key, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChangeRiskRule'}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/RiskRule'}}}}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '400': {description: validation_failed}
+        '404': {description: rule_not_found}
+        '409': {description: version_conflict}
+  /api/v1/partner/members/{id}:
+    delete:
+      operationId: removePartnerMember
+      summary: Remove another member of the caller's business (MEMBERS_MANAGE); their access ends
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '204': {description: Done}
+        '401': {description: unauthorized}
+        '403': {description: forbidden}
+        '404': {description: member_not_found}
+        '409': {description: self_removal_forbidden or last_owner}
   /api/v1/partner/members:
     get:
       operationId: listPartnerMembers
@@ -1896,7 +2104,7 @@ paths:
       parameters:
         - {name: actor, in: query, schema: {type: string, maxLength: 128}}
         - {name: action, in: query, schema: {type: string, example: operator.role_changed}}
-        - {name: targetType, in: query, schema: {type: string, enum: [operator, client, order]}}
+        - {name: targetType, in: query, schema: {type: string, enum: [operator, client, order, incident, fraud_case, risk_rule]}}
         - {name: targetId, in: query, schema: {type: string, maxLength: 128}}
         - {name: from, in: query, description: Inclusive ISO-8601 instant, schema: {type: string, format: date-time}}
         - {name: to, in: query, description: Exclusive ISO-8601 instant, schema: {type: string, format: date-time}}
@@ -4004,6 +4212,23 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/providers:
+    get:
+      operationId: controlMarketingProviders
+      summary: Marketing providers and whether each is a mock, connected or not connected (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, message]}, name: {type: string}, status: {type: string, enum: [mock, connected, not_connected]}}}}}}}
+  /api/v1/control/marketing/providers/{key}/dry-run:
+    post:
+      operationId: controlMarketingProviderDryRun
+      summary: Simulate an ad launch or a message without sending or spending; sample figures are invented and labelled mock (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid, description: Required for ad providers}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, dryRun: {type: boolean}, mock: {type: boolean}, ad: {type: object, nullable: true, properties: {gateAllowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, draft: {type: object, properties: {externalRef: {type: string}, source: {type: object, properties: {campaignId: {type: string, format: uuid}, name: {type: string}, cities: {type: array, items: {type: string}}, budgetTotalTenge: {type: integer, format: int64}, headline: {type: string, nullable: true}, body: {type: string, nullable: true}, startsAt: {type: string, nullable: true}, endsAt: {type: string, nullable: true}, approved: {type: boolean}}}}}, validationProblems: {type: array, items: {type: string}}, launchNote: {type: string}, sample: {type: object, properties: {mock: {type: boolean}, label: {type: string}, impressions: {type: integer}, clicks: {type: integer}, conversions: {type: integer}}}}}, message: {type: object, nullable: true, properties: {wouldSend: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}}}}}}}}
+        '400': {description: The field this kind of provider needs is missing}
+        '404': {description: Unknown provider or campaign}
+        '422': {description: The campaign channel does not fit the provider}
   /api/v1/control/marketing/overview:
     get:
       operationId: controlMarketingOverview
@@ -4056,6 +4281,33 @@ paths:
         '409': {description: ai_not_permitted (autonomy level or emergency stop)}
         '429': {description: ai_budget_exhausted}
         '503': {description: ai_unavailable}
+  /api/v1/control/marketing/ai/agents:
+    get:
+      operationId: controlMarketingAiAgents
+      summary: Fixed marketing agent registry with allowed actions, maximum autonomy and approval needs (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAiAgent'}}}}}
+  /api/v1/control/marketing/ai/agents/{agent}/tasks:
+    post:
+      operationId: controlMarketingAiSubmitAgentTask
+      summary: Ask an agent for a text draft; nothing is applied, published, sent or spent; mock provider only (role control AND audience zangar-control-api; permission MARKETING_WRITE; flag marketing.ai)
+      parameters: [{name: agent, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTaskInput'}}}}
+      responses:
+        '201': {description: Task with its draft (status FAILED when the provider was unavailable), content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '403': {description: agent_action_forbidden}
+        '404': {description: feature_disabled or agent_not_found}
+        '409': {description: emergency_stop, level_0_read_only or level_below_draft}
+        '422': {description: agent_action_not_allowed}
+        '429': {description: ai_budget_exhausted}
+  /api/v1/control/marketing/ai/agent-tasks/{id}:
+    get:
+      operationId: controlMarketingAiAgentTask
+      summary: Read an agent task; the DEV adapter keeps results only in the memory of one instance (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '404': {description: agent_task_not_found}
   /api/v1/control/marketing/ai/approvals:
     get:
       operationId: controlMarketingAiApprovals
@@ -6165,7 +6417,7 @@ components:
         actorSubject: {type: string}
         actorRole: {type: string}
         action: {type: string}
-        targetType: {type: string, enum: [operator, client, order]}
+        targetType: {type: string, enum: [operator, client, order, incident, fraud_case, risk_rule]}
         targetId: {type: string}
         before: {type: object, nullable: true, additionalProperties: true}
         after: {type: object, nullable: true, additionalProperties: true}
@@ -8278,6 +8530,42 @@ components:
         assumptions: {type: array, items: {type: string}}
         risks: {type: array, items: {type: string}}
         campaign: {$ref: '#/components/schemas/MarketingCampaign'}
+    MarketingAiAgent:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        role: {type: string}
+        maxAutonomy: {type: integer, minimum: 1, maximum: 2}
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              code: {type: string}
+              kind: {type: string, enum: [ADVICE, DRAFT]}
+              requiresApproval: {type: boolean, description: a human must approve the output before it is used}
+    MarketingAiAgentTaskInput:
+      type: object
+      required: [action, brief]
+      properties:
+        action: {type: string, maxLength: 40}
+        brief: {type: string, maxLength: 2000}
+    MarketingAiAgentTask:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        agent: {type: string}
+        action: {type: string}
+        status: {type: string, enum: [PENDING, SUCCEEDED, FAILED]}
+        output: {type: string, nullable: true, description: text only}
+        mock: {type: boolean, description: true when the text came from the offline mock provider, not a real model}
+        draft: {type: boolean, description: always true}
+        requiresHumanApproval: {type: boolean}
+        injectionSuspected: {type: boolean}
+        failureCode: {type: string, nullable: true}
+        requestedBy: {type: string}
+        createdAt: {type: string, format: date-time}
     MarketingAiApproval:
       type: object
       properties:
@@ -9584,6 +9872,62 @@ components:
         amountTenge: {type: integer, minimum: 1}
         reason: {type: string, minLength: 1, maxLength: 500}
         method: {$ref: '#/components/schemas/PaymentMethodKind'}
+    SecurityCount:
+      type: object
+      required: [key, count]
+      properties: {key: {type: string}, count: {type: integer, format: int64}}
+    SecuritySummary:
+      type: object
+      required: [from, to, totalEvents, byType, bySeverity, byCity, series, openIncidentsBySeverity, openFraudCases]
+      properties: {from: {type: string}, to: {type: string}, totalEvents: {type: integer, format: int64}, byType: {type: array, items: {$ref: '#/components/schemas/SecurityCount'}}, bySeverity: {type: array, items: {$ref: '#/components/schemas/SecurityCount'}}, byCity: {type: array, items: {type: object, properties: {cityId: {type: [string, 'null'], format: uuid}, city: {type: [string, 'null']}, count: {type: integer, format: int64}}}}, series: {type: array, items: {type: object, properties: {date: {type: string, format: date}, count: {type: integer, format: int64}}}}, openIncidentsBySeverity: {type: array, items: {$ref: '#/components/schemas/SecurityCount'}}, openFraudCases: {type: integer, format: int64}}
+    SecurityEventView:
+      type: object
+      required: [id, type, occurredAt, actorSubject, actorRole, action, result, severity]
+      properties: {id: {type: integer, format: int64}, type: {type: string}, occurredAt: {type: string, format: date-time}, actorSubject: {type: string}, actorRole: {type: string}, action: {type: string}, resourceType: {type: [string, 'null']}, resourceId: {type: [string, 'null']}, cityId: {type: [string, 'null'], format: uuid}, city: {type: [string, 'null']}, correlationId: {type: [string, 'null']}, result: {type: string, enum: [SUCCESS, DENIED]}, reasonCode: {type: [string, 'null']}, severity: {type: string, enum: [INFO, LOW, MEDIUM, HIGH]}}
+    SecurityIncident:
+      type: object
+      required: [id, title, category, severity, status, version, createdBy, createdAt, updatedAt]
+      properties: {id: {type: string, format: uuid}, title: {type: string}, category: {type: string, enum: [ACCESS, ACCOUNT, FRAUD, DATA, AVAILABILITY, OTHER]}, severity: {type: string, enum: [P0, P1, P2, P3]}, status: {type: string, enum: [OPEN, TRIAGED, CONTAINED, RESOLVED, CLOSED]}, assignee: {type: [string, 'null']}, cityId: {type: [string, 'null'], format: uuid}, version: {type: integer}, createdBy: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}
+    SecurityIncidentDetail:
+      type: object
+      required: [incident, timeline]
+      properties: {incident: {$ref: '#/components/schemas/SecurityIncident'}, timeline: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, kind: {type: string, enum: [CREATED, ASSIGNED, SEVERITY_CHANGED, STATUS_CHANGED]}, from: {type: [string, 'null']}, to: {type: [string, 'null']}, reason: {type: string}, actor: {type: string}, createdAt: {type: string, format: date-time}}}}}
+    CreateSecurityIncident:
+      type: object
+      required: [title, category, severity, reason]
+      properties: {title: {type: string, minLength: 1, maxLength: 200}, category: {type: string, enum: [ACCESS, ACCOUNT, FRAUD, DATA, AVAILABILITY, OTHER]}, severity: {type: string, enum: [P0, P1, P2, P3]}, cityId: {type: [string, 'null'], format: uuid}, reason: {type: string, minLength: 1, maxLength: 500}}
+    AssignSecurityIncident:
+      type: object
+      required: [reason, version]
+      properties: {assignee: {type: [string, 'null']}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
+    ChangeSecuritySeverity:
+      type: object
+      required: [severity, reason, version]
+      properties: {severity: {type: string, enum: [P0, P1, P2, P3]}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
+    ChangeSecurityStatus:
+      type: object
+      required: [status, reason, version]
+      properties: {status: {type: string, enum: [OPEN, TRIAGED, CONTAINED, RESOLVED, CLOSED]}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
+    FraudCase:
+      type: object
+      required: [id, ruleKey, subjectId, status, createdAt, updatedAt]
+      properties: {id: {type: string, format: uuid}, ruleKey: {type: string}, subjectId: {type: string}, status: {type: string, enum: [OPEN, CONFIRMED, FALSE_POSITIVE]}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}
+    FraudCaseDetail:
+      type: object
+      required: [fraudCase, signals, history]
+      properties: {fraudCase: {$ref: '#/components/schemas/FraudCase'}, signals: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, ruleKey: {type: string}, ruleVersion: {type: integer}, observed: {type: integer}, threshold: {type: integer}, windowMinutes: {type: integer}, explanation: {type: string}, createdAt: {type: string, format: date-time}}}}, history: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, status: {type: string}, reason: {type: string}, actor: {type: string}, createdAt: {type: string, format: date-time}}}}}
+    DecideFraudCase:
+      type: object
+      required: [decision, reason]
+      properties: {decision: {type: string, enum: [CONFIRMED, FALSE_POSITIVE]}, reason: {type: string, minLength: 1, maxLength: 500}}
+    RiskRule:
+      type: object
+      required: [key, version, mode, threshold, windowMinutes, reason, changedBy, createdAt]
+      properties: {key: {type: string}, version: {type: integer}, mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW]}, threshold: {type: integer}, windowMinutes: {type: integer}, reason: {type: string}, changedBy: {type: string}, createdAt: {type: string, format: date-time}}
+    ChangeRiskRule:
+      type: object
+      required: [mode, threshold, windowMinutes, reason, version]
+      properties: {mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW]}, threshold: {type: integer, minimum: 2, maximum: 10000}, windowMinutes: {type: integer, minimum: 5, maximum: 43200}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
     PaymentReturnSendInput:
       type: object
       required: [method]

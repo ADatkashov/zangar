@@ -246,9 +246,9 @@ def capture_png(output):
 
 
 def _primary_pixel(rgb):
-    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    """The app primary: Design V2 #452DB6, legacy indigo #3730A3, Pro's emerald #047857, or the violet gradient (~#4808E5 to #6223FF)."""
     r, g, b = rgb[:3]
-    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+    return rgb[:3] in ((69, 45, 182), (55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
 
 
 def challenge_button(png):
@@ -332,6 +332,19 @@ def _any_text_startswith(tree, prefix):
     )
 
 
+# Segment chips of the Pro orders screen: the accessibility node reads "Все" and the count on separate lines.
+PRO_ORDERS_MARKERS = {"Все", "All", "Барлығы", "Нет назначенных заказов", "No assigned jobs", "Тағайындалған тапсырыс жоқ"}
+
+
+def pro_orders_ready(tree):
+    """The Pro orders list is on screen: a segment chip or the empty state (older builds titled chips "Все · N")."""
+    return (
+        labelled(tree, PRO_ORDERS_MARKERS) is not None
+        or _any_text_startswith(tree, "Все ") is not None
+        or _any_text_startswith(tree, "All ") is not None
+    )
+
+
 def _bounds_area(bounds):
     nums = [int(v) for v in re.findall(r"\d+", bounds or "")]
     if len(nums) != 4:
@@ -410,8 +423,7 @@ def capture_pro_lifecycle(package, output):
     _tap_tab(
         package,
         orders_labels,
-        lambda tree: _any_text_startswith(tree, "Все ") is not None
-        or labelled(tree, {"Нет назначенных заказов"}) is not None,
+        pro_orders_ready,
         "Pro E2E orders",
     )
     time.sleep(6)
@@ -579,9 +591,7 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             orders_labels,
-            lambda tree: _any_text_startswith(tree, "Все ") is not None
-            or _any_text_startswith(tree, "All ") is not None
-            or labelled(tree, {"Нет назначенных заказов", "No assigned jobs", "Тағайындалған тапсырыс жоқ"}) is not None,
+            pro_orders_ready,
             "Pro orders",
         )
         time.sleep(3)
@@ -1721,6 +1731,21 @@ def restart(package):
     adb("shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1")
 
 
+def open_faucet_from_catalog(package, swipes=12):
+    """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service."""
+    tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
+    wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
+    time.sleep(5)
+    for _ in range(swipes):
+        card = containing(nodes(package), "Установка смесителя")
+        if card is not None:
+            tap(card)
+            return
+        adb("shell", "input", "swipe", "540", "1700", "540", "900", "400")
+        time.sleep(2)
+    raise RuntimeError("Timed out waiting for faucet service card")
+
+
 def capture_client_checkout(package, output):
     """Real checkout E2E on DEV: service -> time -> description -> urgent -> address -> confirm -> order placed -> track -> Home ->
     restart -> the order is listed once. The address is typed by hand so the run does not depend on the public geocoder."""
@@ -1738,7 +1763,7 @@ def _checkout_flow(package, output):
     # 49114642310 timed out here on Profile). Go Home explicitly first.
     tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads its featured cards from the API
-    tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 120))
+    open_faucet_from_catalog(package)
     wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
     tap(labelled(nodes(package), {"Заказать услугу"}))
     on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None

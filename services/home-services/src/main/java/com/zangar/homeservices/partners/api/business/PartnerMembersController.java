@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.api.business;
 
+import org.springframework.http.HttpStatus;
 import com.zangar.homeservices.partners.application.PartnerDtos.Member;
 import com.zangar.homeservices.partners.application.PartnerMembersService;
 import java.util.List;
@@ -39,6 +40,13 @@ class PartnerMembersController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     Member changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody RoleChange body) {
         return service.changeRole(jwt.getSubject(), id, body == null || body.role() == null ? "" : body.role());
+    }
+
+    @DeleteMapping("/members/{id}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        service.remove(jwt.getSubject(), id);
     }
 
     record SpecialistLink(UUID specialistId) {}

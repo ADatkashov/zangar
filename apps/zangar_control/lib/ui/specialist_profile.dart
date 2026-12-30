@@ -258,7 +258,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
           if (snapshot.hasError || history == null) {
             return profileFailure(context, 
               'sp-history-error',
-              () => setState(() => _history = _loadHistory()),
+              () => setState(() { _history = _loadHistory(); }),
             );
           }
           if (history.isEmpty) {
@@ -330,9 +330,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
           if (snapshot.hasError || days == null) {
             return profileFailure(context, 
               'sp-schedule-error',
-              () => setState(
-                () => _schedule = widget.api.specialistSchedule(_g.id),
-              ),
+              () => setState(() { _schedule = widget.api.specialistSchedule(_g.id); }),
             );
           }
           if (days.isEmpty) {
@@ -377,11 +375,11 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
 
   Future<void> _refreshLive() => Future.wait([
     silently(() => widget.api.specialistSchedule(_g.id), (days) {
-      if (mounted) setState(() => _schedule = SynchronousFuture(days));
+      if (mounted) setState(() { _schedule = SynchronousFuture(days); });
     }),
     if (widget.orders != null)
       silently(_loadHistory, (orders) {
-        if (mounted) setState(() => _history = SynchronousFuture(orders));
+        if (mounted) setState(() { _history = SynchronousFuture(orders); });
       }),
   ]);
 

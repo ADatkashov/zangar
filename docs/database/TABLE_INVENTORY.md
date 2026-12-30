@@ -9,8 +9,8 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 |---|---|---|---|---|
 | beauty_db | 3 | 22 | 1 | 26 |
 | home_db | 48 | 54 | 11 | 113 |
-| platform_db | 22 | 0 | 4 | 26 |
-| total | 73 | 76 | 16 | 165 |
+| platform_db | 29 | 0 | 4 | 33 |
+| total | 80 | 76 | 16 | 172 |
 
 ## beauty (29 tables, database `zangar_beauty`)
 
@@ -70,7 +70,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (134 tables, database `zangar_home_services`)
+## home-services (141 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -98,6 +98,8 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | dispute_message | disputes | home_db | shard-local | dispute_message.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 7 | dispute | add-city-key |
 | estimate | jobs | home_db | shard-local | estimate.booking_id -> booking_request.offer_id -> service_offer.city | none | 13 | booking_request, specialist | add-city-key |
 | estimate_line | jobs | home_db | shard-local | estimate_line.estimate_id -> estimate.booking_id -> booking_request -> service_offer.city | none | 10 | estimate | add-city-key |
+| fraud_case | trust | platform_db | global | - | none | 7 | risk_signal | move-to-platform |
+| fraud_case_event | trust | platform_db | global | - | none | 6 | fraud_case | move-to-platform |
 | geo_district | geo | home_db | shard-local | geo_district.city_slug | none | 8 | city | add-city-key |
 | geo_zone | geo | home_db | shard-local | geo_zone.city_slug | none | 11 | city | add-city-key |
 | geo_zone_category | geo | home_db | shard-local | geo_zone_category.zone_id -> geo_zone.city_slug | none | 3 | geo_zone, service_category | add-city-key |
@@ -185,6 +187,11 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | review_moderation_event | reviews | home_db | shard-local | review_moderation_event.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
 | review_photo | reviews | home_db | shard-local | review_photo.review_id -> review; NULL while uploading: city must be given at upload | none | 10 | review | add-city-key |
 | review_reply | reviews | home_db | shard-local | review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
+| risk_rule | trust | platform_db | global | - | none | 8 | - | move-to-platform |
+| risk_signal | trust | platform_db | global | - | none | 9 | risk_rule | move-to-platform |
+| security_event | trust | platform_db | global | - | none | 14 | - | move-to-platform |
+| security_incident | trust | platform_db | global | - | none | 11 | - | move-to-platform |
+| security_incident_event | trust | platform_db | global | - | none | 8 | security_incident | move-to-platform |
 | service_category | catalog | home_db | reference-replicated | - | none | 18 | - | replicate-reference |
 | service_metadata | shared | home_db | global | - | none | 2 | - | retire |
 | service_offer | catalog | home_db | shard-local | service_offer.city (text slug) | none | 36 | partner, service_category | add-city-key |

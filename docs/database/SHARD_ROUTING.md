@@ -106,7 +106,7 @@ advisory-блокировкой на первичном шарде до commit; 
 | Компания и человек: `partner`, `partner_member`, `partner_member_invite`, `partner_schedule`, `partner_payment_method`, `commission_rule`, `control_order_policy`, `control_operator`, `control_client_block`, `user_profile`, `payment_method`, `notification_device`, `notification_preference`, `support_request`, `support_message`, `mkt_campaign`, `mkt_promo_code`, `mkt_promo_redemption`, `mkt_ledger_entry` | только первичный шард | копия только для чтения |
 | Каталоги: `city`, `service_category`, `vertical`, `vertical_city`, `platform_maintenance`, `home_banner`, `home_collection`, `home_section` | только первичный шард | копия только для чтения |
 | Городские (услуги, специалисты и их графики, заказы и всё от них, чат заказа, платежи по заказам) | шард города | оставшаяся после переноса копия, запись закрыта fence |
-| Журналы, которые пишутся вместе с городскими действиями (`control_audit_log`, `control_configuration_event`, `partner_member_audit`, `payment_settings_audit`) и прочие `global` таблицы | локально на том шарде, где действие | не копируются |
+| Журналы, которые пишутся вместе с городскими действиями (`control_audit_log`, `control_configuration_event`, `partner_member_audit`, `payment_settings_audit`, `security_event`) и прочие `global` таблицы | локально на том шарде, где действие | не копируются |
 
 - **Как копируется.** Триггер на первичном шарде кладёт в `home_replica_queue` ключ изменённой строки (без
   содержимого); `ReadCopySync` каждые `ZANGAR_ROUTING_REPLICATION` (2 с) читает текущую строку и применяет её на
@@ -178,6 +178,13 @@ advisory-блокировкой на первичном шарде до commit; 
 приглашение мастера принимается только для компаний первичного шарда; подборки главной читаются с первичного. Аудитория push-кампании и предпросмотр сегмента (POST) считаются по заказам
 первичного шарда; реферальная квалификация заказа второго шарда не происходит; подсказка этапа в ответах на
 изменение лида учитывает только первичный шард.
+
+### Security & Trust (V96)
+
+- Все семь таблиц V96 в `city_move_catalog()` имеют размещение `global`: при переносе города они не копируются.
+- `security_event` пишется в транзакции действия на обслуживающем шарде; сводка и список Control (`union`) читают все шарды. Идентификаторы и ограничение «одно событие в минуту на автора» действуют внутри шарда.
+- Инциденты, правила, сигналы и кейсы живут на primary. Оценка правил идёт на primary и складывает счётчики всех шардов; недоступный шард отменяет запуск.
+- Отчёт `union` копирует таблицы целиком (не более `zangar.routing.report-max-rows`, 200000 строк): для `security_event`, который только растёт, этот предел будет достигнут.
 
 ## Модель
 - Два уровня: `RouteKey(domain, cityId)` → логический шард → физический шард.

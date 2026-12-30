@@ -4,6 +4,7 @@ import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.account.infrastructure.AccountDeletionRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.operators.application.OperatorDirectory;
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
@@ -43,15 +44,17 @@ public class AccountDeletionService {
     /** Suspends the transaction on the primary shard, so that work on another shard can have its own. */
     private final TransactionTemplate outside;
     private final Shards shards;
+    private final SecurityEvents events;
 
     public AccountDeletionService(AccountDeletionRepository requests, IdentityAdminClient identities, PhotoStorage storage, OperatorDirectory operators, Clock clock, Shards shards,
-                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions) {
+                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events) {
         if (graceDays < 0 || graceDays > 365) throw new IllegalStateException("zangar.account-deletion.grace-days must be 0..365");
         this.requests = requests;
         this.identities = identities;
         this.storage = storage;
         this.operators = operators;
         this.clock = clock;
+        this.events = events;
         this.grace = Duration.ofDays(graceDays);
         this.transaction = new TransactionTemplate(transactions);
         this.outside = new TransactionTemplate(transactions);
@@ -73,7 +76,11 @@ public class AccountDeletionService {
         }
         return transaction.execute(t -> {
             OffsetDateTime now = now();
+            boolean pending = requests.pending(subject).isPresent();
             requests.request(subject, now, now.plus(grace));
+            if (!pending) {
+                events.record(SecurityEvents.Event.of(SecurityEvents.Type.ACCOUNT_DELETION_REQUESTED, "account.deletion_request", "account", subject));
+            }
             return status(subject);
         });
     }

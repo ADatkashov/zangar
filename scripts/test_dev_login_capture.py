@@ -36,6 +36,32 @@ class DeviceCaptureTest(unittest.TestCase):
         with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
             self.assertIsNone(challenge_button(buffer.getvalue()))
 
+    def test_primary_pixel_accepts_the_design_v2_button(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((69, 45, 182)))
+        self.assertFalse(primary((248, 245, 255)))
+
+    def test_pro_orders_ready_reads_segment_chips(self):
+        ready = capture_script["pro_orders_ready"]
+        chip = ElementTree.fromstring('<hierarchy><node content-desc="Все&#10;3"/></hierarchy>')
+        other = ElementTree.fromstring('<hierarchy><node content-desc="Заказы"/></hierarchy>')
+        self.assertTrue(ready(list(chip)))
+        self.assertFalse(ready(list(other)))
+
+    def test_checkout_opens_the_catalog_and_scrolls_to_the_faucet_card(self):
+        opener = capture_script["open_faucet_from_catalog"]
+        trees = [[], [ElementTree.Element("node", {"content-desc": "Установка смесителя · DEV"})]]
+        taps, commands = [], []
+        with patch.dict(opener.__globals__, {
+            "wait_for": lambda *args, **kwargs: "button",
+            "nodes": lambda package: trees.pop(0),
+            "tap": taps.append,
+            "adb": lambda *args, **kwargs: commands.append(args),
+        }), patch.object(opener.__globals__["time"], "sleep"):
+            opener("kz.zangar.zangar_client")
+        self.assertEqual(len(commands), 1)
+        self.assertEqual(taps[-1].get("content-desc"), "Установка смесителя · DEV")
+
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
             """<hierarchy>

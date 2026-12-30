@@ -147,7 +147,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
       }),
       if (_legacy != null)
         silently(widget.api.list, (orders) {
-          if (mounted && generation == _generation) setState(() => _legacy = SynchronousFuture(orders));
+          if (mounted && generation == _generation) setState(() { _legacy = SynchronousFuture(orders); });
         }),
     ]);
   }
@@ -219,7 +219,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           if (snap.hasError) {
-            return LoadFailure(error: snap.error!, onRetry: () => setState(() => _legacy = null));
+            return LoadFailure(error: snap.error!, onRetry: () => setState(() { _legacy = null; }));
           }
           // The map shows every active order, filtered by its own panel, not only the current list page.
           return OrdersMapView(orders: snap.requireData, cities: _cities, onOpen: (o) => Navigator.of(context).push(MaterialPageRoute<void>(settings: ControlDestination.orderRoute(o.id), builder: (_) => OrderDetailScreen(order: o, api: widget.api, extrasApi: _extrasApi))));

@@ -16,6 +16,7 @@ import 'section_back.dart';
 import 'unsaved_guard.dart';
 import '../ui/infrastructure/database_infrastructure_screen.dart';
 import '../admin/access.dart';
+import '../security_trust/trust_models.dart' show TrustPerm;
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import '../flags/flags_screen.dart';
@@ -166,6 +167,7 @@ class _ControlShellState extends State<ControlShell> {
           hasAudit: widget.access?.admin != null && widget.access!.can(Perm.auditRead),
           hasNotifications: widget.orders is ControlNotificationsApi,
           hasSecurity: widget.accountSecurity != null,
+          showTrust: ControlBackends.maybeOf(context)?.trust != null && (widget.access?.can(TrustPerm.read) ?? false),
         );
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();

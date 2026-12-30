@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -72,5 +73,32 @@ class HttpFeatureFlagProviderTest {
         assertThat(new HttpFeatureFlagProvider("http://127.0.0.1:1", JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
         assertThat(new HttpFeatureFlagProvider("", JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
         assertThat(new HttpFeatureFlagProvider(null, JSON).isEnabled("beauty.partner_cabinet", null)).isFalse();
+    }
+
+    @Test
+    void noAnswerIsUnknownAndTheNextRequestFindsTheWokenService() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicInteger calls = new AtomicInteger();
+        server.createContext("/api/v1/feature-flags/beauty.enabled", exchange -> {
+            // The first answer is an error, as from a platform that is still starting.
+            boolean first = calls.incrementAndGet() == 1;
+            byte[] payload = "{\"enabled\":true}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(first ? 503 : 200, payload.length);
+            exchange.getResponseBody().write(payload);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var provider = new HttpFeatureFlagProvider(url(server), JSON);
+            assertThat(provider.state("beauty.enabled", null)).isEmpty();
+            for (int i = 0; i < 100 && calls.get() < 2; i++) {
+                Thread.sleep(20);
+            }
+            Thread.sleep(100);
+            assertThat(provider.state("beauty.enabled", null)).contains(true);
+        } finally {
+            server.stop(0);
+        }
+        assertThat(new HttpFeatureFlagProvider("", JSON).state("beauty.enabled", null)).contains(false);
     }
 }

@@ -29,7 +29,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
   late Future<List<Specialist>> _team = widget.partners.specialists(widget.partner.id);
 
   Future<void> _refreshLive() => silently(() => widget.partners.specialists(widget.partner.id), (team) {
-    if (mounted) setState(() => _team = SynchronousFuture(team));
+    if (mounted) setState(() { _team = SynchronousFuture(team); });
   });
 
   @override

@@ -1,0 +1,1192 @@
+[
+ {
+  "id": "CL-BE-001",
+  "title": "Home",
+  "v2": "design/beauty/client/png/home-light.png",
+  "screenshot": "design/beauty/client/png/home-dark.png",
+  "figmaNode": "42:14195",
+  "flutter": [
+   "apps/zangar_client/lib/shell/super_home.dart",
+   "apps/zangar_client/lib/verticals/vertical_cards.dart",
+   "apps/zangar_client/lib/beauty/beauty_module.dart"
+  ],
+  "verdict": "minor",
+  "note": "Direction cards lack lilac/pink gradients and V2 icons; salon photo placeholder."
+ },
+ {
+  "id": "CL-BE-002",
+  "title": "Hub",
+  "v2": "design/beauty/client/png/hub-light.png",
+  "screenshot": "design/beauty/client/png/hub-dark.png",
+  "figmaNode": "52:19903",
+  "flutter": [
+   "apps/zangar_client/lib/verticals/services_hub.dart"
+  ],
+  "verdict": "minor",
+  "note": "Flat direction cards, different icons; no hero gradient."
+ },
+ {
+  "id": "CL-BE-003",
+  "title": "Catalog",
+  "v2": "design/beauty/client/png/catalog-light.png",
+  "screenshot": "design/beauty/client/png/catalog-dark.png",
+  "figmaNode": "52:20021",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/catalog_screen.dart",
+   "apps/zangar_client/lib/beauty/category_tiles.dart",
+   "apps/zangar_client/lib/beauty/salon_list_card.dart"
+  ],
+  "verdict": "minor",
+  "note": "Photo placeholders instead of the reference artwork."
+ },
+ {
+  "id": "CL-BE-004",
+  "title": "Search",
+  "v2": "design/beauty/client/png/search-light.png",
+  "screenshot": "design/beauty/client/png/search-dark.png",
+  "figmaNode": "52:20101",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/catalog_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Photo placeholders instead of the reference artwork."
+ },
+ {
+  "id": "CL-BE-005",
+  "title": "Filters",
+  "v2": "design/beauty/client/png/filters-light.png",
+  "screenshot": "design/beauty/client/png/filters-dark.png",
+  "figmaNode": "52:20179",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/filters_sheet.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-006",
+  "title": "City",
+  "v2": "design/beauty/client/png/city-light.png",
+  "screenshot": "design/beauty/client/png/city-dark.png",
+  "figmaNode": "52:20302",
+  "flutter": [
+   "apps/zangar_client/lib/shell/city_picker_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-007",
+  "title": "Salon services",
+  "v2": "design/beauty/client/png/salon-services-light.png",
+  "screenshot": "design/beauty/client/png/salon-services-dark.png",
+  "figmaNode": "42:14271",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_screen.dart",
+   "apps/zangar_client/lib/beauty/salon_header.dart",
+   "apps/zangar_client/lib/beauty/salon_tabs.dart"
+  ],
+  "verdict": "minor",
+  "note": "Salon tabs differ across CL-BE-007..011 (underline vs pills); owner 2026-12-29 comparison chose underline. Cover placeholder. «Написать» correctly absent (no chat API)."
+ },
+ {
+  "id": "CL-BE-008",
+  "title": "Salon selected",
+  "v2": "design/beauty/client/png/salon-selected-light.png",
+  "screenshot": "design/beauty/client/png/salon-selected-dark.png",
+  "figmaNode": "52:20392",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_screen.dart",
+   "apps/zangar_client/lib/beauty/booking_bar.dart"
+  ],
+  "verdict": "minor",
+  "note": "Salon tabs differ across CL-BE-007..011 (underline vs pills); owner 2026-12-29 comparison chose underline."
+ },
+ {
+  "id": "CL-BE-009",
+  "title": "Salon masters",
+  "v2": "design/beauty/client/png/salon-masters-light.png",
+  "screenshot": "design/beauty/client/png/salon-masters-dark.png",
+  "figmaNode": "42:14328",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_tabs.dart"
+  ],
+  "verdict": "minor",
+  "note": "Salon tabs differ across CL-BE-007..011 (underline vs pills); owner 2026-12-29 comparison chose underline."
+ },
+ {
+  "id": "CL-BE-010",
+  "title": "Salon reviews",
+  "v2": "design/beauty/client/png/salon-reviews-light.png",
+  "screenshot": "design/beauty/client/png/salon-reviews-dark.png",
+  "figmaNode": "52:20440",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_tabs.dart"
+  ],
+  "verdict": "minor",
+  "note": "Salon tabs differ across CL-BE-007..011 (underline vs pills); owner 2026-12-29 comparison chose underline."
+ },
+ {
+  "id": "CL-BE-011",
+  "title": "Salon about",
+  "v2": "design/beauty/client/png/salon-about-light.png",
+  "screenshot": "design/beauty/client/png/salon-about-dark.png",
+  "figmaNode": "52:20495",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_tabs.dart"
+  ],
+  "verdict": "minor",
+  "note": "Salon tabs differ across CL-BE-007..011 (underline vs pills); owner 2026-12-29 comparison chose underline."
+ },
+ {
+  "id": "CL-BE-012",
+  "title": "Booking specialist",
+  "v2": "design/beauty/client/png/booking-specialist-light.png",
+  "screenshot": "design/beauty/client/png/booking-specialist-dark.png",
+  "figmaNode": "52:26943",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/salon_tabs.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-013",
+  "title": "Booking slots",
+  "v2": "design/beauty/client/png/booking-slots-light.png",
+  "screenshot": "design/beauty/client/png/booking-slots-dark.png",
+  "figmaNode": "42:14408",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/slot_picker.dart"
+  ],
+  "verdict": "minor",
+  "note": "«Any master» is a «?» avatar instead of person icon; 7 vs 6 day cells."
+ },
+ {
+  "id": "CL-BE-014",
+  "title": "Slots empty",
+  "v2": "design/beauty/client/png/slots-empty-light.png",
+  "screenshot": "design/beauty/client/png/slots-empty-dark.png",
+  "figmaNode": "52:27011",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/slot_picker.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-015",
+  "title": "Booking confirm",
+  "v2": "design/beauty/client/png/booking-confirm-light.png",
+  "screenshot": "design/beauty/client/png/booking-confirm-dark.png",
+  "figmaNode": "42:14475",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/confirm_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Header title wraps to two lines."
+ },
+ {
+  "id": "CL-BE-016",
+  "title": "Booking repeat",
+  "v2": "design/beauty/client/png/booking-repeat-light.png",
+  "screenshot": "design/beauty/client/png/booking-repeat-dark.png",
+  "figmaNode": "52:27082",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/confirm_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-017",
+  "title": "Booking slot taken",
+  "v2": "design/beauty/client/png/booking-slot-taken-light.png",
+  "screenshot": "design/beauty/client/png/booking-slot-taken-dark.png",
+  "figmaNode": "52:27139",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/confirm_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Header title wraps."
+ },
+ {
+  "id": "CL-BE-018",
+  "title": "Booking created",
+  "v2": "design/beauty/client/png/booking-created-light.png",
+  "screenshot": "design/beauty/client/png/booking-created-dark.png",
+  "figmaNode": "52:27245",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/appointment_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference. «Чат» button has no backend: hide."
+ },
+ {
+  "id": "CL-BE-019",
+  "title": "Booking detail",
+  "v2": "design/beauty/client/png/booking-detail-light.png",
+  "screenshot": "design/beauty/client/png/booking-detail-dark.png",
+  "figmaNode": "42:14588",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/appointment_screen.dart",
+   "apps/zangar_client/lib/beauty/appointment_facts.dart"
+  ],
+  "verdict": "minor",
+  "note": "Stepper drawn differently from CL-BE-018; calendar nav icon differs from siblings; «Чат» absent here but present in 018/023."
+ },
+ {
+  "id": "CL-BE-020",
+  "title": "Orders active",
+  "v2": "design/beauty/client/png/orders-active-light.png",
+  "screenshot": "design/beauty/client/png/orders-active-dark.png",
+  "figmaNode": "52:27327",
+  "flutter": [
+   "apps/zangar_client/lib/orders/unified_orders.dart",
+   "apps/zangar_client/lib/beauty/appointment_card.dart"
+  ],
+  "verdict": "minor",
+  "note": "Orders nav icon (inbox) differs from V2 clipboard and from other frames."
+ },
+ {
+  "id": "CL-BE-021",
+  "title": "Orders history",
+  "v2": "design/beauty/client/png/orders-history-light.png",
+  "screenshot": "design/beauty/client/png/orders-history-dark.png",
+  "figmaNode": "52:27425",
+  "flutter": [
+   "apps/zangar_client/lib/orders/unified_orders.dart",
+   "apps/zangar_client/lib/beauty/appointment_card.dart"
+  ],
+  "verdict": "minor",
+  "note": "Same nav icon issue."
+ },
+ {
+  "id": "CL-BE-022",
+  "title": "Reschedule",
+  "v2": "design/beauty/client/png/reschedule-light.png",
+  "screenshot": "design/beauty/client/png/reschedule-dark.png",
+  "figmaNode": "52:27487",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/reschedule_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-023",
+  "title": "Cancel",
+  "v2": "design/beauty/client/png/cancel-light.png",
+  "screenshot": "design/beauty/client/png/cancel-dark.png",
+  "figmaNode": "52:33001",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/appointment_actions.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference. «Чат» button: hide."
+ },
+ {
+  "id": "CL-BE-024",
+  "title": "Booking cancelled",
+  "v2": "design/beauty/client/png/booking-cancelled-light.png",
+  "screenshot": "design/beauty/client/png/booking-cancelled-dark.png",
+  "figmaNode": "52:33078",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/appointment_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-025",
+  "title": "Notifications",
+  "v2": "design/beauty/client/png/notifications-light.png",
+  "screenshot": "design/beauty/client/png/notifications-dark.png",
+  "figmaNode": "52:33131",
+  "flutter": [
+   "apps/zangar_client/lib/shell/notifications_screen.dart",
+   "apps/zangar_client/lib/beauty/beauty_module.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference. Time-based reminders have no backend."
+ },
+ {
+  "id": "CL-BE-026",
+  "title": "Notification settings",
+  "v2": "design/beauty/client/png/notification-settings-light.png",
+  "screenshot": "design/beauty/client/png/notification-settings-dark.png",
+  "figmaNode": "52:33153",
+  "flutter": [
+   "apps/zangar_client/lib/account/notification_settings_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Header title wraps."
+ },
+ {
+  "id": "CL-BE-027",
+  "title": "Chat",
+  "v2": "design/beauty/client/png/chat-light.png",
+  "screenshot": "design/beauty/client/png/chat-dark.png",
+  "figmaNode": "52:33193",
+  "flutter": [],
+  "verdict": "same",
+  "note": "Matches reference but chat has no Beauty endpoint: do not implement."
+ },
+ {
+  "id": "CL-BE-028",
+  "title": "Payment method",
+  "v2": "design/beauty/client/png/payment-method-light.png",
+  "screenshot": "design/beauty/client/png/payment-method-dark.png",
+  "figmaNode": "42:14657",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/payment_section.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-029",
+  "title": "Payment processing",
+  "v2": "design/beauty/client/png/payment-processing-light.png",
+  "screenshot": "design/beauty/client/png/payment-processing-dark.png",
+  "figmaNode": "52:33241",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/payment_section.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-030",
+  "title": "Payment confirmed",
+  "v2": "design/beauty/client/png/payment-confirmed-light.png",
+  "screenshot": "design/beauty/client/png/payment-confirmed-dark.png",
+  "figmaNode": "52:33300",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/payment_section.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-031",
+  "title": "Payment disputed",
+  "v2": "design/beauty/client/png/payment-disputed-light.png",
+  "screenshot": "design/beauty/client/png/payment-disputed-dark.png",
+  "figmaNode": "52:33358",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/payment_section.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference. Support request for a dispute has no endpoint."
+ },
+ {
+  "id": "CL-BE-032",
+  "title": "Review",
+  "v2": "design/beauty/client/png/review-light.png",
+  "screenshot": "design/beauty/client/png/review-dark.png",
+  "figmaNode": "52:37287",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/review_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-033",
+  "title": "Review sent",
+  "v2": "design/beauty/client/png/review-sent-light.png",
+  "screenshot": "design/beauty/client/png/review-sent-dark.png",
+  "figmaNode": "52:37303",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/review_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-034",
+  "title": "Favorites",
+  "v2": "design/beauty/client/png/favorites-light.png",
+  "screenshot": "design/beauty/client/png/favorites-dark.png",
+  "figmaNode": "52:37376",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/favorites_view.dart"
+  ],
+  "verdict": "minor",
+  "note": "Photo placeholders instead of the reference artwork."
+ },
+ {
+  "id": "CL-BE-035",
+  "title": "Favorites empty",
+  "v2": "design/beauty/client/png/favorites-empty-light.png",
+  "screenshot": "design/beauty/client/png/favorites-empty-dark.png",
+  "figmaNode": "52:37420",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/favorites_view.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-036",
+  "title": "Guest gate",
+  "v2": "design/beauty/client/png/guest-gate-light.png",
+  "screenshot": "design/beauty/client/png/guest-gate-dark.png",
+  "figmaNode": "42:19517",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/confirm_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Header title wraps."
+ },
+ {
+  "id": "CL-BE-037",
+  "title": "Login phone",
+  "v2": "design/beauty/client/png/login-phone-light.png",
+  "screenshot": "design/beauty/client/png/login-phone-dark.png",
+  "figmaNode": "52:37447",
+  "flutter": [
+   "apps/zangar_client/lib/ui/sign_in_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-038",
+  "title": "Login otp",
+  "v2": "design/beauty/client/png/login-otp-light.png",
+  "screenshot": "design/beauty/client/png/login-otp-dark.png",
+  "figmaNode": "52:37481",
+  "flutter": [
+   "apps/zangar_client/lib/ui/sign_in_screen.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-039",
+  "title": "State loading",
+  "v2": "design/beauty/client/png/state-loading-light.png",
+  "screenshot": "design/beauty/client/png/state-loading-dark.png",
+  "figmaNode": "52:37538",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/beauty_ui.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-040",
+  "title": "State empty",
+  "v2": "design/beauty/client/png/state-empty-light.png",
+  "screenshot": "design/beauty/client/png/state-empty-dark.png",
+  "figmaNode": "52:37585",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/beauty_ui.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-041",
+  "title": "State error",
+  "v2": "design/beauty/client/png/state-error-light.png",
+  "screenshot": "design/beauty/client/png/state-error-dark.png",
+  "figmaNode": "52:37632",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/beauty_ui.dart"
+  ],
+  "verdict": "same",
+  "note": "Layout matches the reference."
+ },
+ {
+  "id": "CL-BE-042",
+  "title": "State offline",
+  "v2": "design/beauty/client/png/state-offline-light.png",
+  "screenshot": "design/beauty/client/png/state-offline-dark.png",
+  "figmaNode": "52:37679",
+  "flutter": [
+   "apps/zangar_client/lib/beauty/beauty_ui.dart"
+  ],
+  "verdict": "same",
+  "note": "Matches (offline glyph differs slightly)."
+ },
+ {
+  "id": "CL-HS-001",
+  "title": "Home",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/home-light.png",
+  "figmaNode": "33:352",
+  "flutter": [
+   "apps/zangar_client/lib/shell/super_home.dart",
+   "apps/zangar_client/lib/home/home_blocks.dart"
+  ],
+  "verdict": "rework",
+  "note": "Old Home-Services-only home (owner 2026-12-26) is superseded by the V2 two-direction home (= CL-PF-001). Retire or redraw as V2; keep Control-managed block order."
+ },
+ {
+  "id": "CL-HS-002",
+  "title": "Catalog with category chips",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#homecat",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/homecat-light.png",
+  "figmaNode": "33:479",
+  "flutter": [
+   "apps/zangar_client/lib/shell/catalog_tab.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 «Дом и ремонт»: back + city pill, search, 4x2 category tiles, «Нужно сегодня?» banner, filter chips, 2-col product grid. Frame is an image-row list, tab label «Услуги». Keep search and full catalogue reachable. Overlaps CL-HS-052."
+ },
+ {
+  "id": "CL-HS-003",
+  "title": "Service details",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#homeDetail",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/home-detail-light.png",
+  "figmaNode": "34:390",
+  "flutter": [
+   "apps/zangar_client/lib/service_details/service_details_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2: full-bleed photo with round back/share/favourite, chips, rating + done count, pay-after info box, «Что входит», «Кто выполнит», reviews, sticky price + «Выбрать время». Frame has titled app bar, badge tiles, no price in CTA, no reviews. Show counts/reviews only with backend data."
+ },
+ {
+  "id": "CL-HS-004",
+  "title": "Checkout — details (date/time, description, photos)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#checkout",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/checkout-home-light.png",
+  "figmaNode": "34:504",
+  "flutter": [
+   "apps/zangar_client/lib/checkout/details_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is one «Подтверждение заказа» screen (date strip, slot chips, address, comment, payment method, breakdown, sticky CTA); frame is step 2 of a 4-step flow. Keep photos, urgent and materials options. Follow-up: design/home-services/client/v2/zangar_checkout_and_tracking.html"
+ },
+ {
+  "id": "CL-HS-005",
+  "title": "Checkout — address (map, entrance/floor/apartment)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#checkout",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/checkout-home-light.png",
+  "figmaNode": "41:3590",
+  "flutter": [
+   "apps/zangar_client/lib/checkout/address_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "Address is folded into V2 checkout (saved-address chips + field). Map, entrance/floor/flat and geo search are working features V2 lacks: keep as an «address» sub-screen in V2 style."
+ },
+ {
+  "id": "CL-HS-006",
+  "title": "Order placed",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "41:3653",
+  "flutter": [
+   "apps/zangar_client/lib/checkout/order_placed_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 goes straight to tracking with a toast. Keep success screen, restyle with V2 components."
+ },
+ {
+  "id": "CL-HS-007",
+  "title": "My orders (batch-1 variant: progress stepper)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/orders-active-light.png",
+  "figmaNode": "34:674",
+  "flutter": [
+   "apps/zangar_client/lib/orders/orders_screen.dart",
+   "apps/zangar_client/lib/orders/orders_widgets.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2: Active/Completed chips, direction filter Все/Дом и ремонт/Красота, compact order card (direction pill, status, price, footer action). Frame has Cancelled tab, stepper cards, help card, «Услуги» tab. Follow-up: design/home-services/client/v2/zangar_orders_review_hub.html"
+ },
+ {
+  "id": "CL-HS-008",
+  "title": "Profile",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-light.png",
+  "figmaNode": "42:17050",
+  "flutter": [
+   "apps/zangar_client/lib/shell/profile_tab.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 profile merges settings: account card, edit CTA, grouped lists «Мои данные», «Настройки», «Поддержка», logout. Frame is the older tiles layout. Keep payment history and my reviews rows."
+ },
+ {
+  "id": "CL-HS-009",
+  "title": "Payment for order",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#checkout",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/checkout-home-light.png",
+  "figmaNode": "41:3723",
+  "flutter": [
+   "apps/zangar_client/lib/payments/direct_payment_screen.dart",
+   "apps/zangar_client/lib/payments/online_payment_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 has only method choice in checkout and «Оплата подтверждена» in tracking; the direct-payment claim screen is not drawn. Keep, restyle. Unify with Beauty payment screens."
+ },
+ {
+  "id": "CL-HS-010",
+  "title": "Review the master",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#review",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/review-light.png",
+  "figmaNode": "41:3792",
+  "flutter": [
+   "apps/zangar_client/lib/orders/review_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2: «Как всё прошло?», provider card, stars, tag chips, text, photos, save-to-favourites, sticky CTA. Frame uses checkboxes and other header. Follow-up: design/home-services/client/v2/zangar_orders_review_hub.html"
+ },
+ {
+  "id": "CL-HS-011",
+  "title": "Order history",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#tracking",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/tracking-step2-light.png",
+  "figmaNode": "41:3890",
+  "flutter": [
+   "apps/zangar_client/lib/orders/order_history_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 «Заказ №»: status pill, map, 5-step horizontal stepper, headline, provider card (chat/call), pay note, reschedule/cancel, help. Frame is a vertical timeline with stage photos. Keep photos/documents as sections; call/ETA/route only with real data (master location exists)."
+ },
+ {
+  "id": "CL-HS-012",
+  "title": "Estimate approval",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#tracking",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/tracking-estimate-light.png",
+  "figmaNode": "52:41360",
+  "flutter": [
+   "apps/zangar_client/lib/orders/estimate_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 shows an inline approve/decline card inside tracking. Keep the itemised full screen, add that entry card, align header/buttons."
+ },
+ {
+  "id": "CL-HS-013",
+  "title": "Work result",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#tracking",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/tracking-step4-light.png",
+  "figmaNode": "52:41425",
+  "flutter": [
+   "apps/zangar_client/lib/orders/work_result_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 step «Готово» has no photo report. Keep screen, restyle."
+ },
+ {
+  "id": "CL-HS-014",
+  "title": "Reschedule date/time",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#tracking",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/reschedule-sheet-light.png",
+  "figmaNode": "41:3950",
+  "flutter": [
+   "apps/zangar_client/lib/orders/order_sheets.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is a bottom sheet (date-time + save); frame is full screen with a reason field the API lacks. Flutter is already a sheet. Use V2 date strip/slot chips, not the browser datetime input."
+ },
+ {
+  "id": "CL-HS-015",
+  "title": "Cancel order",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#tracking",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/cancel-sheet-light.png",
+  "figmaNode": "52:41486",
+  "flutter": [
+   "apps/zangar_client/lib/orders/order_sheets.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is a confirm sheet; frame is a full screen. Flutter is a sheet; keep optional reason."
+ },
+ {
+  "id": "CL-HS-016",
+  "title": "Open dispute",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "41:4028",
+  "flutter": [
+   "apps/zangar_client/lib/ui/feedback_section.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Dispute not drawn. Keep; the API has no reason taxonomy (frame shows radio reasons)."
+ },
+ {
+  "id": "CL-HS-017",
+  "title": "Dispute details (message thread)",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "41:4134",
+  "flutter": [
+   "apps/zangar_client/lib/disputes/thread_screens.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Keep; thread is consumer-Control only, so master messages in the frame must go."
+ },
+ {
+  "id": "CL-HS-018",
+  "title": "Notifications center",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#notifications",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/notifications-light.png",
+  "figmaNode": "42:17151",
+  "flutter": [
+   "apps/zangar_client/lib/shell/notifications_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 draws only the empty state. Keep the list; align header and add V2 empty state. Frame filter chips (Сообщения/Акции) need data."
+ },
+ {
+  "id": "CL-HS-019",
+  "title": "My addresses",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#addresses",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/addresses-light.png",
+  "figmaNode": "52:41546",
+  "flutter": [
+   "apps/zangar_client/lib/shell/addresses_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2: card per address (name, Удалить, Выбрать) + «Добавить адрес». Frame adds radio selection and map card."
+ },
+ {
+  "id": "CL-HS-020",
+  "title": "Edit profile",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/edit-profile-sheet-light.png",
+  "figmaNode": "52:41671",
+  "flutter": [
+   "apps/zangar_client/lib/shell/edit_profile_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is a sheet with a name field. Frame shows password, email/SMS toggles and other fields that do not exist (identity is phone OTP). Keep name + surname and avatar."
+ },
+ {
+  "id": "CL-HS-021",
+  "title": "Payment methods",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:41755",
+  "flutter": [
+   "apps/zangar_client/lib/payments/payment_methods_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Saved methods exist only for mode=online; hidden in direct mode."
+ },
+ {
+  "id": "CL-HS-022",
+  "title": "Favorites",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#favorites",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/favorites-filled-light.png",
+  "figmaNode": "41:4225",
+  "flutter": [
+   "apps/zangar_client/lib/favorites/favorites_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2: 2-col product grid with hearts, no bottom nav; empty text state. Frame is a row list with tab and nav. Keep Beauty salons tab (CL-BE-034)."
+ },
+ {
+  "id": "CL-HS-023",
+  "title": "My orders (variant: \"All\" tab, prices, HS-####)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/orders-history-light.png",
+  "figmaNode": "52:41886",
+  "flutter": [],
+  "verdict": "rework",
+  "note": "Rejected variant (owner kept implemented tabs; nav order in frame is also wrong). Recommend deleting/archiving instead of redrawing."
+ },
+ {
+  "id": "CL-HS-024",
+  "title": "Splash (dark, sparkle logo)",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:41901",
+  "flutter": [
+   "apps/zangar_client/lib/shell/splash_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Splash not drawn. Replace star placeholder with the real logo (owner decision needed on which)."
+ },
+ {
+  "id": "CL-HS-025",
+  "title": "Welcome onboarding",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "42:19621",
+  "flutter": [
+   "apps/zangar_client/lib/shell/welcome_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 has no onboarding (guest browses at once). Keep; replace star and house placeholder."
+ },
+ {
+  "id": "CL-HS-026",
+  "title": "Phone sign-in",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home (login sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/login-phone-light.png",
+  "figmaNode": "42:19660",
+  "flutter": [
+   "apps/zangar_client/lib/ui/sign_in_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 login is a bottom sheet; app uses a native full screen (ADR-009). Keep full screen unless owner wants sheet. Passkey button has no SDK support."
+ },
+ {
+  "id": "CL-HS-027",
+  "title": "SMS code entry (4 boxes in mock; real OTP is 6 digits)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home (login sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/login-otp-light.png",
+  "figmaNode": "42:19696",
+  "flutter": [
+   "apps/zangar_client/lib/ui/sign_in_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "Same as CL-HS-026; keep 6 cells."
+ },
+ {
+  "id": "CL-HS-028",
+  "title": "Registration",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:46397",
+  "flutter": [
+   "apps/zangar_client/lib/legal/registration_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Keep; restyle, real logo."
+ },
+ {
+  "id": "CL-HS-029",
+  "title": "City picker — list variant",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home (city sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/city-sheet-light.png",
+  "figmaNode": "52:46470",
+  "flutter": [],
+  "verdict": "rework",
+  "note": "Rejected list variant; V2 city is a simple bottom sheet. Archive."
+ },
+ {
+  "id": "CL-HS-030",
+  "title": "City picker — photo-grid variant (owner-selected)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home (city sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/city-sheet-light.png",
+  "figmaNode": "52:46542",
+  "flutter": [
+   "apps/zangar_client/lib/shell/city_picker_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 city sheet (list, check) conflicts with owner-selected photo grid: owner decision. Frame images are placeholders."
+ },
+ {
+  "id": "CL-HS-031",
+  "title": "Search results (Services / Masters / Companies)",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "41:4326",
+  "flutter": [
+   "apps/zangar_client/lib/search/search_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 has a search field but no results screen. Keep tabs; restyle to V2 search field and cards."
+ },
+ {
+  "id": "CL-HS-032",
+  "title": "Order confirmation",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#checkout",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/checkout-home-light.png",
+  "figmaNode": "52:46622",
+  "flutter": [
+   "apps/zangar_client/lib/checkout/confirm_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 confirmation is the single checkout screen (payment method, price + «Комиссия ZANGAR 0»). Frame is a summary without payment. Follow-up: design/home-services/client/v2/zangar_checkout_and_tracking.html"
+ },
+ {
+  "id": "CL-HS-033",
+  "title": "Add address",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#addresses",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/add-address-sheet-light.png",
+  "figmaNode": "52:46695",
+  "flutter": [
+   "apps/zangar_client/lib/shell/addresses_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is a sheet (name, address); frame is a full map screen. Keep map/entrance fields (working); owner decision sheet vs screen."
+ },
+ {
+  "id": "CL-HS-034",
+  "title": "Settings hub",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-light.png",
+  "figmaNode": "42:19778",
+  "flutter": [
+   "apps/zangar_client/lib/shell/settings_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 has no separate settings hub (rows live in profile). Keep route only if owner wants; delete-account/privacy must stay reachable."
+ },
+ {
+  "id": "CL-HS-035",
+  "title": "Language selection",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile (language sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/language-sheet-light.png",
+  "figmaNode": "52:46744",
+  "flutter": [
+   "apps/zangar_client/lib/shell/settings_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2 is a 3-row bottom sheet; frame is a full screen with save button."
+ },
+ {
+  "id": "CL-HS-036",
+  "title": "Theme selection — multi-service preview variant",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-light.png",
+  "figmaNode": "52:46838",
+  "flutter": [],
+  "verdict": "rework",
+  "note": "Rejected multi-vertical preview variant; V2 theme is a profile row/header toggle. Archive."
+ },
+ {
+  "id": "CL-HS-037",
+  "title": "Theme selection — list variant",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-light.png",
+  "figmaNode": "52:46899",
+  "flutter": [
+   "apps/zangar_client/lib/shell/settings_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 row toggles light/dark; app also has System. Keep the screen."
+ },
+ {
+  "id": "CL-HS-038",
+  "title": "Security hub",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#security",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/security-light.png",
+  "figmaNode": "42:19834",
+  "flutter": [
+   "apps/zangar_client/lib/security/security_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2: info banner + Passkey/Phone/Sessions list. Frame has hero icon and 4 cards."
+ },
+ {
+  "id": "CL-HS-039",
+  "title": "Passkey list",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "42:19874",
+  "flutter": [
+   "apps/zangar_client/lib/security/security_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Only a row in V2. Add-passkey button has no in-app support."
+ },
+ {
+  "id": "CL-HS-040",
+  "title": "Active devices",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#security (session sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/session-sheet-light.png",
+  "figmaNode": "52:46956",
+  "flutter": [
+   "apps/zangar_client/lib/security/security_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 shows sessions in a sheet; keep full screen (terminate actions). No geo from IP (frame shows cities)."
+ },
+ {
+  "id": "CL-HS-041",
+  "title": "Support hub",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#support",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/support-light.png",
+  "figmaNode": "42:19917",
+  "flutter": [
+   "apps/zangar_client/lib/shell/support_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "V2: «Как можем помочь?» banner + 5 topic rows. Frame is 3 cards; keep My appeals and FAQ rows."
+ },
+ {
+  "id": "CL-HS-042",
+  "title": "Create appeal (attachments)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#support (form sheet)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/support-form-sheet-light.png",
+  "figmaNode": "52:47010",
+  "flutter": [
+   "apps/zangar_client/lib/shell/support_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2 sheet is topic + text; keep full screen with image attachments (no PDF)."
+ },
+ {
+  "id": "CL-HS-043",
+  "title": "My appeals",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:53544",
+  "flutter": [
+   "apps/zangar_client/lib/shell/support_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Keep; fix bottom nav (frame has Главная/Заказы/Уведомления/Профиль)."
+ },
+ {
+  "id": "CL-HS-044",
+  "title": "Appeal details (correspondence thread)",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:53613",
+  "flutter": [
+   "apps/zangar_client/lib/disputes/thread_screens.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Keep; restyle."
+ },
+ {
+  "id": "CL-HS-045",
+  "title": "Logout confirmation",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-light.png",
+  "figmaNode": "52:53710",
+  "flutter": [
+   "apps/zangar_client/lib/shell/profile_tab.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 logout has no confirm dialog; keep dialog."
+ },
+ {
+  "id": "CL-HS-046",
+  "title": "Logged-out screen",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#profile (guest)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/profile-guest-light.png",
+  "figmaNode": "52:53749",
+  "flutter": [
+   "apps/zangar_client/lib/shell/logged_out_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "V2 has a guest profile, not a logged-out screen. Guest profile (guest_profile.dart) matches V2 and has no record."
+ },
+ {
+  "id": "CL-HS-047",
+  "title": "Delete account",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": "52:53805",
+  "flutter": [
+   "apps/zangar_client/lib/legal/delete_account_screen.dart"
+  ],
+  "verdict": "no-v2",
+  "note": "Keep; legal copy must match backend behaviour."
+ },
+ {
+  "id": "CL-HS-048",
+  "title": "Empty orders state",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#orders (empty)",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/orders-empty-light.png",
+  "figmaNode": "52:53859",
+  "flutter": [
+   "apps/zangar_client/lib/orders/orders_screen.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2: tabs/filters stay, text + «Выбрать услугу», no illustration."
+ },
+ {
+  "id": "CL-HS-049",
+  "title": "Offline state",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#state offline",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/state-offline-light.png",
+  "figmaNode": "52:53904",
+  "flutter": [
+   "apps/zangar_client/lib/ui/async_view.dart"
+  ],
+  "verdict": "minor",
+  "note": "V2: icon tile, title, text, «Повторить»; frame adds big art and «Настройки сети»."
+ },
+ {
+  "id": "CL-HS-050",
+  "title": "Support MVP summary sheet (landscape collage)",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": null,
+  "flutter": [],
+  "verdict": "no-v2",
+  "note": "Landscape collage, not a screen; no Figma frame (correct)."
+ },
+ {
+  "id": "CL-HS-051",
+  "title": "Home wireframe/skeleton variant",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#state loading",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/state-loading-light.png",
+  "figmaNode": "52:54001",
+  "flutter": [],
+  "verdict": "minor",
+  "note": "V2 skeleton: two bars, 2-up blocks. Frame is older home skeleton; align with V2 home layout."
+ },
+ {
+  "id": "CL-HS-052",
+  "title": "Home repair category (owner 2026-12-29)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#homecat",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/homecat-light.png",
+  "figmaNode": "41:4461",
+  "flutter": [],
+  "verdict": "minor",
+  "note": "Matches V2 composition. Missing: favourite hearts, photos, «Фикс. цена» tag; V2 banner has decorative rings; Manrope vs Inter."
+ },
+ {
+  "id": "CL-PF-001",
+  "title": "Super App home (both directions)",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#home",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/home-light.png",
+  "figmaNode": "42:16877",
+  "flutter": [
+   "apps/zangar_client/lib/shell/super_home.dart",
+   "apps/zangar_client/lib/verticals/vertical_cards.dart",
+   "apps/zangar_client/lib/verticals/verticals_api.dart"
+  ],
+  "verdict": "minor",
+  "note": "Close to V2. Missing: theme button, logo diamond, «Рекомендуем вам» salons, photos/art, direction gradients, chip icons, hearts."
+ },
+ {
+  "id": "CL-PF-002",
+  "title": "Services hub",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#hub",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/hub-light.png",
+  "figmaNode": "42:16971",
+  "flutter": [
+   "apps/zangar_client/lib/verticals/services_hub.dart"
+  ],
+  "verdict": "minor",
+  "note": "Missing direction art, «от» pills, V2 banner CTA and Home Services direction tiles (frame lists only Beauty categories)."
+ },
+ {
+  "id": "CL-PF-003",
+  "title": "Unified orders",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#orders",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/orders-active-light.png",
+  "figmaNode": null,
+  "flutter": [
+   "apps/zangar_client/lib/orders/unified_orders.dart",
+   "apps/zangar_client/lib/orders/orders_screen.dart"
+  ],
+  "verdict": "rework",
+  "note": "No Figma frame; V2 unified orders exists (follow-up orders hub) and Flutter has orders/unified_orders.dart: draw it."
+ },
+ {
+  "id": "CL-PF-004",
+  "title": "Universal search",
+  "v2": null,
+  "screenshot": null,
+  "figmaNode": null,
+  "flutter": [],
+  "verdict": "no-reference",
+  "note": "Only a SCREEN_REGISTRY line. Available: per-direction search (search/search_screen.dart: GET /me/catalog/services|masters|companies; beauty/catalog_screen.dart: GET /public/salons?query). No cross-direction endpoint: design as grouped results from both."
+ },
+ {
+  "id": "CL-PF-005",
+  "title": "Unified notifications",
+  "v2": "design/home-services/client/v2/ZANGAR_Client_Design_V2.html#notifications",
+  "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/client/notifications-light.png",
+  "figmaNode": null,
+  "flutter": [
+   "apps/zangar_client/lib/shell/notifications_screen.dart",
+   "apps/zangar_client/lib/shell/notification_center.dart"
+  ],
+  "verdict": "rework",
+  "note": "No Figma frame. V2 draws only the empty list; shell/notifications_screen.dart + beauty feed (GET /me/notifications) exist: draw one merged list."
+ }
+]

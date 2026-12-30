@@ -21,7 +21,8 @@ File: `packages/zangar_design/tokens/tokens.json`. Layers:
 
 ## Commands
 `validate`, `generate [--check]`, `diff --base origin/main`, `figma-script`, `compare export.json`
-(see `python3 scripts/design_tokens.py --help`).
+(see `python3 scripts/design_tokens.py --help`). `validate` warns about drift from the committed Figma export
+`registry/figma-variables.json`.
 
 ## Figma plan limits
 The Variables REST API is Enterprise only, so sync goes through the MCP `use_figma` tool (Plugin API).
