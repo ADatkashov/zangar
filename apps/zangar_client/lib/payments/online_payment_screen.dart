@@ -14,6 +14,7 @@ import 'payment_history_screen.dart';
 import 'secure_payment_card.dart';
 import 'payment_methods_screen.dart';
 import 'payment_widgets.dart';
+import 'payment_breakdown_card.dart';
 import 'payments_api.dart';
 import 'promo_code_card.dart';
 
@@ -262,7 +263,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
                                     imageUrl: widget.imageUrl,
                                   ),
                                   SizedBox(height: u(28)),
-                                  _breakdownCard(s),
+                                  PaymentBreakdownCard(amount: _amount, discount: _discount),
                                   SizedBox(height: u(32)),
                                   ..._promoSection(),
                                   ..._statusSection(s),
@@ -300,43 +301,6 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     final open = _intent == null || const {'created', 'failed', 'cancelled'}.contains(_intent!.status);
     if (api is! PromoApi || !open || !PromoCodeCard.visible(options)) return const [];
     return [PromoCodeCard(api: api, orderId: widget.orderId, options: options!, onChanged: _promoChanged), SizedBox(height: context.hpx(32))];
-  }
-
-  Widget _breakdownCard(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final amount = _amount;
-    return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: paymentCardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _row(s['payServiceCost'], formatPrice(amount + _discount)),
-          SizedBox(height: u(20)),
-          if (_discount > 0) ...[KeyedSubtree(key: const Key('pay-discount'), child: _row(s['prDiscount'], '−${formatPrice(_discount)}')), SizedBox(height: u(20))],
-          Divider(height: 1, color: c.cardBorder),
-          SizedBox(height: u(20)),
-          Row(
-            children: [
-              Expanded(child: Text(s['payTotal'], style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.25))),
-              Text(formatPrice(amount), style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.accent, height: 1.25)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: zHomeText(size: u(29), color: c.ink, height: 1.25))),
-        Text(value, style: zHomeText(size: u(29), weight: FontWeight.w600, color: c.ink, height: 1.25)),
-      ],
-    );
   }
 
   List<Widget> _statusSection(Strings s) {

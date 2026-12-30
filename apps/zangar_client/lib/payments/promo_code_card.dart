@@ -110,7 +110,7 @@ class _PromoCodeCardState extends State<PromoCodeCard> {
             enabled: !_busy,
             inputFormatters: codeInputFormatters,
             textCapitalization: TextCapitalization.characters,
-            maxLength: 32,
+            maxLength: 40,
             autocorrect: false,
             enableSuggestions: false,
             decoration: InputDecoration(labelText: s['prField'], counterText: ''),

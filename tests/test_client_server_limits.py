@@ -183,6 +183,7 @@ APPS = {
     "apps/zangar_business/lib/ui/work_stages_card.dart": [
         J("jobs/infrastructure/WorkReportRepository.java", r"MAX_STAGES = (\d+)"),
         F("jobs/application/WorkReportDtos.java", "AddStage.title")],
+    "apps/zangar_client/lib/payments/promo_code_card.dart": [F("marketing/api/client/MarketingConsumerController.java", "ApplyRequest.code")],
     "apps/zangar_client/lib/checkout/checkout_controller.dart": [
         F(BOOKING, "CreateBooking.note"), J("booking/application/client/CheckoutService.java", r"MAX_PROBLEM_PHOTOS = (\d+)")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
