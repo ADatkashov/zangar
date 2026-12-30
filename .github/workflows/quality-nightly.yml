@@ -176,6 +176,9 @@ jobs:
           python -m scripts.quality.gate quality-report/summary.json --commit "$GITHUB_SHA" \
             --json quality-report/gate.json
           { echo '### Release gate'; echo '```json'; cat quality-report/gate.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Screen coverage
+        if: always()
+        run: python -m scripts.quality.screens write --evidence quality-results --out quality-report/screens.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

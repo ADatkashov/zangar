@@ -13,7 +13,10 @@ Added: API breaking-change gate, nightly quality report with flaky tracking, def
 Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
 direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
-Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
+Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
+`python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
+tests for those 12 screens and cross-app E2E on DEV.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
