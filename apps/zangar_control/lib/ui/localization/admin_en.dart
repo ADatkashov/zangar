@@ -70,6 +70,8 @@ const adminEn = <String, String>{
   'adColAction': 'Action',
   'adColTarget': 'Object',
   'adColReason': 'Reason',
+  'adAuditAccess': 'Access',
+  'adAuditChanges': 'Other actions',
   'adAuditEmpty': 'No entries',
   'act.operator.invited': 'Administrator added',
   'act.operator.role_changed': 'Role changed',

@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:zangar_design/zangar_design.dart' show CityTime;
 
+import 'members_api.dart';
 import 'models.dart';
 import 'orders_api.dart';
 
@@ -15,9 +17,14 @@ abstract interface class OrderCompletionApi {
   Future<Order> complete(String id, String reason);
 }
 
-/// [HttpOrdersApi] plus the completion calls. The server stays the authority (403 / 409 / 404).
-class CompletableOrdersApi extends HttpOrdersApi implements OrderCompletionApi {
-  CompletableOrdersApi({required super.baseUrl, required super.send, super.timeout});
+/// [HttpOrdersApi] plus the completion and company member calls. The server stays the authority (403 / 409 / 404).
+class CompletableOrdersApi extends HttpOrdersApi implements OrderCompletionApi, MembersApi {
+  CompletableOrdersApi({required super.baseUrl, required super.send, super.timeout, this.readSelfId});
+
+  final String? Function()? readSelfId;
+
+  @override
+  String? get selfId => readSelfId?.call();
 
   Future<bool>? _can;
 
@@ -42,17 +49,43 @@ class CompletableOrdersApi extends HttpOrdersApi implements OrderCompletionApi {
       ..headers['Accept'] = 'application/json'
       ..headers['Content-Type'] = 'application/json'
       ..body = jsonEncode({'reason': reason})).timeout(timeout);
-    if (res.statusCode != 200) {
-      var code = 'http_${res.statusCode}';
-      try {
-        final p = jsonDecode(utf8.decode(res.bodyBytes));
-        if (p is Map) code = (p['code'] as String?) ?? code;
-      } on FormatException {
-        // keep the status-based code
-      }
-      throw OrdersApiException(res.statusCode, code);
-    }
+    if (res.statusCode != 200) throw _refusal(res);
     return (await list()).firstWhere((o) => o.id == id);
+  }
+
+  @override
+  Future<List<PartnerMember>> members() async {
+    final res = await send(() => http.Request('GET', Uri.parse('$baseUrl/api/v1/partner/members'))..headers['Accept'] = 'application/json')
+        .timeout(timeout);
+    if (res.statusCode != 200) throw _refusal(res);
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    return [
+      for (final j in body.cast<Map<String, dynamic>>())
+        (
+          id: j['id'] as String,
+          role: j['role'] as String,
+          joinedAt: CityTime.tryParse(j['joinedAt'] as String) ?? (throw const OrdersApiException(200, 'bad_time')),
+          specialistId: j['specialistId'] as String?,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> removeMember(String id) async {
+    final res = await send(() => http.Request('DELETE', Uri.parse('$baseUrl/api/v1/partner/members/${Uri.encodeComponent(id)}'))
+      ..headers['Accept'] = 'application/json').timeout(timeout);
+    if (res.statusCode != 204) throw _refusal(res);
+  }
+
+  OrdersApiException _refusal(http.Response res) {
+    var code = 'http_${res.statusCode}';
+    try {
+      final p = jsonDecode(utf8.decode(res.bodyBytes));
+      if (p is Map) code = (p['code'] as String?) ?? code;
+    } on FormatException {
+      // keep the status-based code
+    }
+    return OrdersApiException(res.statusCode, code);
   }
 }
 

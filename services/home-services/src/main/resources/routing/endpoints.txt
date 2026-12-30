@@ -315,6 +315,7 @@ PUT /api/v1/control/admins/{subject}/role primary
 POST /api/v1/control/admins/{subject}/deactivate primary
 POST /api/v1/control/admins/{subject}/activate primary
 GET /api/v1/control/audit-log fan:page=offset,limit;items=items;sort=createdAt-,id-
+GET /api/v1/control/configuration-log primary
 GET /api/v1/control/monitoring primary
 GET /api/v1/control/me primary
 GET /api/v1/booking-requests/{id}/chat id:booking:id

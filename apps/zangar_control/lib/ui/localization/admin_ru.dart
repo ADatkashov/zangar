@@ -70,6 +70,8 @@ const adminRu = <String, String>{
   'adColAction': 'Действие',
   'adColTarget': 'Объект',
   'adColReason': 'Причина',
+  'adAuditAccess': 'Доступ',
+  'adAuditChanges': 'Прочие действия',
   'adAuditEmpty': 'Записей нет',
   'act.operator.invited': 'Администратор добавлен',
   'act.operator.role_changed': 'Роль изменена',

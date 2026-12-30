@@ -230,6 +230,8 @@ APPS = {
         J("marketing/domain/ContentRules.java", r"MAX_KEYWORDS = (\d+)")],
     "apps/zangar_control/lib/ui/admins/audit_view.dart": [
         J("operators/application/AuditLogService.java", r"v\.length\(\) > (\d+)")] * 2,
+    "apps/zangar_control/lib/ui/admins/configuration_log_view.dart": [
+        J("operators/application/AuditLogService.java", r"v\.length\(\) > (\d+)")],
     "apps/zangar_control/lib/ui/admins/invite_form.dart": [
         F("operators/application/AdminDtos.java", "InviteOperator.subject"),
         F("operators/application/AdminDtos.java", "InviteOperator.displayName")],

@@ -977,3 +977,11 @@ SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control 
 checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
 incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
 moderation, account restrictions, privacy requests.
+
+## Security & Trust, batch 3 (2026-12-30)
+
+#1050 is merged (b35bd98c; not deployed). This batch adds the Business "Company members" screen with removal and the
+Control history of other actions (`GET /api/v1/control/configuration-log`). Fake APIs and local tests only; registry
+BZ-HS-069; the member list has no names or phones in its contract.
+Open before the account deletion executor (`ZANGAR_ACCOUNT_DELETION_EXECUTE`, off) is ever enabled: its staff and
+active order checks cover Home Services only, not Beauty; the Platform/Identity stream owns account deletion.
