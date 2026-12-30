@@ -3,13 +3,15 @@
 
 Everything is disposable: one PostgreSQL container, a throwaway signing key served as the Identity JWKS and token
 endpoint, and the two bootJars on 127.0.0.1. Nothing outside this machine is called. It covers delivery, an outage of
-platform-core, the platform module being switched off and on again, and the rollback of the Home switch.
+platform-core, the platform module being switched off and on again, the rollback of the Home switch, then the identity
+part: a backfill, a consent withdrawn in another domain, a resync, a deletion through to the disabled sign-in and the
+switch turned off again.
 
     (cd services/platform-core && ./gradlew bootJar) && (cd services/home-services && ./gradlew bootJar)
     python3 scripts/global-channel-e2e.py
 
 Needs docker, openssl and java 21. It does not cover real Identity clients, TLS, database roles or several shards.
-Home Services consumes no platform stream yet, so "back" means the central audit read through platform-core.
+The other domain and the Identity admin API are stand-ins in this script.
 """
 import base64
 import json
@@ -53,12 +55,17 @@ class Keys:
         return f"{head}.{body}.{b64(signature)}"
 
 
-def identity(keys):
+def identity(keys, disabled):
     class Handler(BaseHTTPRequestHandler):
         def reply(self):
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            sent = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             if self.path == "/jwks":
                 body = keys.jwks
+            elif "/admin/realms/" in self.path:
+                user = self.path.rsplit("/", 1)[1]
+                if self.command == "PUT" and json.loads(sent).get("enabled") is False:
+                    disabled.add(user)
+                body = {"id": user, "enabled": user not in disabled}
             else:
                 body = {"expires_in": 300, "access_token": keys.token(
                     ["zangar-platform-core"], "svc-home", "service-home", [])}
@@ -69,7 +76,7 @@ def identity(keys):
             self.end_headers()
             self.wfile.write(data)
 
-        do_GET = do_POST = reply
+        do_GET = do_POST = do_PUT = reply
 
         def log_message(self, *args):
             pass
@@ -147,7 +154,8 @@ class Service:
 def main():
     logs = tempfile.mkdtemp(prefix="global-channel-e2e-")
     keys = Keys(logs)
-    issuer_url = identity(keys)
+    disabled = set()
+    issuer_url = identity(keys, disabled)
     container = subprocess.run(
         ["docker", "run", "-d", "--rm", "-e", f"POSTGRES_PASSWORD={PASSWORD}", "-p", "127.0.0.1::5432",
          "postgres:17"], check=True, capture_output=True, text=True).stdout.strip()
@@ -171,7 +179,9 @@ def main():
                     "DB_USER": "postgres", "DB_PASSWORD": PASSWORD, "OIDC_ISSUER": ISSUER,
                     "OIDC_JWK_SET_URI": issuer_url + "/jwks", "OIDC_AUDIENCE": "zangar-api"}
 
-        core = Service("platform-core", logs, {**base("platform_db"), "ZANGAR_CORE_CLIENTS": "svc-home=home",
+        core = Service("platform-core", logs, {**base("platform_db"), "ZANGAR_CORE_CLIENTS":
+                                               "svc-home=home,svc-beauty=beauty",
+                                               "ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS": "home",
                                                "ZANGAR_CORE_TRUST_READERS": "operator-1"})
         home = Service("home-services", logs, {**base("home_db"), "ZANGAR_GLOBAL_TOKEN_URL": issuer_url + "/token",
                                                "ZANGAR_GLOBAL_CLIENT_ID": "svc-home",
@@ -239,6 +249,85 @@ def main():
         assert total() == before and audited("e2e-rollback") == 0
         assert psql("home_db", "SELECT count(*) FROM security_event WHERE actor_subject = 'e2e-rollback'") == "1"
         step("rollback: with the Home switch off nothing is queued or sent and the local journal still records")
+
+        # The identity part. The person exists before the switch is turned on.
+        def put(path, subject, body):
+            status, answer = call("PUT", home.url(path), consumer(subject), body)
+            assert status == 200, f"Home refused {path}: {status}"
+            return answer
+
+        def consent(subject):
+            status, answer = call("GET", home.url("/api/v1/me/marketing/consent"), consumer(subject))
+            assert status == 200, f"consent read failed: {status}"
+            return answer
+
+        def records(subject):
+            return int(psql("platform_db", "SELECT count(*) FROM core.identity_record WHERE subject = '"
+                            + subject + "' AND NOT removed"))
+
+        person = "e2e-person"
+        put("/api/v1/me/profile", person, {"displayName": "Synthetic"})
+        put("/api/v1/me/marketing/consent", person, {"push": True})
+        core.stop()
+        core.start(ZANGAR_CORE_TRUST_ENABLED="true", ZANGAR_CORE_IDENTITY_ENABLED="true")
+        home.stop()
+        switched_on = {"ZANGAR_GLOBAL_ENABLED": "true", "ZANGAR_GLOBAL_IDENTITY_ENABLED": "true",
+                       "ZANGAR_GLOBAL_PULL_INTERVAL": "PT1S", "ZANGAR_GLOBAL_ERASURE_INTERVAL": "PT1S",
+                       "ZANGAR_GLOBAL_BACKFILL_INTERVAL": "PT1S", "ZANGAR_GLOBAL_RECONCILE_INTERVAL": "PT2S",
+                       "ZANGAR_ACCOUNT_DELETION_EXECUTE": "true", "ZANGAR_ACCOUNT_DELETION_GRACE_DAYS": "0",
+                       "ZANGAR_ACCOUNT_DELETION_SWEEP_INITIAL_MS": "2000", "ZANGAR_ACCOUNT_DELETION_SWEEP_MS": "2000",
+                       "KC_BASE_URL": issuer_url, "KC_REALM": "e2e", "KC_ADMIN_CLIENT_ID": "home-admin",
+                       "KC_ADMIN_CLIENT_SECRET": PASSWORD, "KC_EDGE_SECRET": PASSWORD}
+        home.start(**switched_on)
+
+        def reconciled():
+            row = psql("home_db", "SELECT missing + different + extra FROM global_reconciliation "
+                       "WHERE kind = 'PROFILE' AND local_count > 0")
+            return row == "0"
+
+        wait("backfill", lambda: records(person) == 1 and queued() == 0, 90)
+        wait("reconciliation", reconciled, 90)
+        step("the backfill sent what existed before the switch and the reconciliation with the platform matched")
+
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        status, answer = call("POST", core.url("/internal/v1/events"), keys.token(
+            ["zangar-platform-core"], "svc-beauty", "service-beauty", []), {"events": [{
+                "eventId": "00000000-0000-4000-8000-000000000001", "source": "beauty",
+                "type": "identity.consent.recorded", "schemaVersion": 1, "aggregateType": "consent",
+                "aggregateId": person, "version": 1, "occurredAt": now, "cityId": None, "deleted": False,
+                "payload": {"subject": person, "audience": "CLIENT", "channel": "push", "allowed": False,
+                            "actAt": now}}]})
+        assert status == 200 and answer["results"][0]["status"] == "APPLIED", f"withdrawal not applied: {answer}"
+        wait("withdrawal", lambda: consent(person)["push"] is False, 60)
+        step("a consent withdrawn in another domain applies in Home")
+
+        psql("home_db", "DELETE FROM global_restriction")
+        assert consent(person)["push"] is True
+        psql("home_db", "UPDATE global_cursor SET position = 0, generation = generation + 1, recovering = true "
+             "WHERE stream = 'identity-home'")
+        wait("resync", lambda: consent(person)["push"] is False, 60)
+        step("a resync of the platform stream restored the withdrawal and erased nobody")
+        assert person not in disabled and psql("home_db", "SELECT count(*) FROM global_erasure") == "0"
+
+        request_deletion(person)
+        wait("deletion", lambda: person in disabled and psql(
+            "home_db", "SELECT count(*) FROM global_erasure") == "0" and queued() == 0, 180)
+        assert psql("home_db", "SELECT count(*) FROM user_profile WHERE subject = '" + person + "'") == "0"
+        wait("platform copy erased", lambda: records(person) == 0 and int(psql(
+            "platform_db", "SELECT count(*) FROM core.identity_erasure_ack WHERE domain = 'home'")) >= 1, 60)
+        step("a deletion was purged in Home and the platform, and only then the sign-in was disabled and confirmed")
+
+        home.stop()
+        home.start(**{**switched_on, "ZANGAR_GLOBAL_IDENTITY_ENABLED": "false"})
+        before = total()
+        put("/api/v1/me/profile", "e2e-after", {"displayName": "Synthetic"})
+        time.sleep(3)
+        assert psql("home_db", "SELECT count(*) FROM global_outbox WHERE event_type LIKE 'identity.%' "
+                    "AND payload->>'subject' = 'e2e-after'") == "0"
+        request_deletion("e2e-after")
+        wait("deletion with the switch off", lambda: "e2e-after" in disabled, 60)
+        assert records("e2e-after") == 0 and total() >= before
+        step("identity switch off: nothing about people is sent and Home deletes an account as before")
     finally:
         for service in services:
             service.stop()

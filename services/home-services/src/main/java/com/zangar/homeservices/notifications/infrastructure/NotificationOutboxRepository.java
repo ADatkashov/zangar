@@ -104,14 +104,14 @@ public class NotificationOutboxRepository {
             SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.booking_id,o.target_id,
                    b.order_number,
                    CASE d.locale WHEN 'kk' THEN coalesce(so.title_kk,so.title) WHEN 'en' THEN coalesce(so.title_en,so.title) ELSE so.title END,
-                   b.slot_start,b.status,coalesce(p.hide_details,false),
-                   coalesce(p.orders_enabled,true),coalesce(p.reminders_enabled,true),coalesce(p.support_enabled,true)
+                   b.slot_start,b.status,coalesce(p.hide_details,false) OR NOT home_notification_allowed(d.subject, d.app, 'details'),
+                   coalesce(p.orders_enabled,true) AND home_notification_allowed(d.subject, d.app, 'orders'),coalesce(p.reminders_enabled,true) AND home_notification_allowed(d.subject, d.app, 'reminders'),coalesce(p.support_enabled,true) AND home_notification_allowed(d.subject, d.app, 'support')
             FROM notification_outbox o
             JOIN notification_device d ON d.id=o.device_id AND d.subject=o.subject AND d.app=o.app
             LEFT JOIN notification_preference p ON p.subject=d.subject AND p.app=d.app
             LEFT JOIN booking_request b ON b.id=o.booking_id
             LEFT JOIN service_offer so ON so.id=b.offer_id
-            WHERE o.id=:id AND coalesce(p.push_enabled,true)
+            WHERE o.id=:id AND coalesce(p.push_enabled,true) AND home_notification_allowed(d.subject, d.app, 'push')
               AND (o.booking_id IS NULL OR d.app='control'
                 OR (d.app='client' AND b.consumer_subject=d.subject)
                 OR (d.app='business' AND EXISTS (SELECT FROM partner_member m

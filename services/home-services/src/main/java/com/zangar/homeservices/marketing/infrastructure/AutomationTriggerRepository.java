@@ -59,7 +59,7 @@ public class AutomationTriggerRepository {
         Map<String, Object> params = params(q);
         params.put("a", automationId);
         String consented = q.trigger().subject() == AutomationTrigger.SubjectType.CONSUMER
-                ? "count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = c.ref AND k.channel = 'push' AND k.granted))"
+                ? "count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = c.ref AND k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, 'push')))"
                 : "0";
         return jdbc.sql("SELECT count(DISTINCT c.ref), count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_automation_job j "
                         + "WHERE j.automation_id = CAST(:a AS uuid) AND j.subject_ref = c.ref AND j.occurrence_key = c.occ)), " + consented + " "
@@ -99,7 +99,7 @@ public class AutomationTriggerRepository {
         return switch (trigger) {
             case CONSENTED_NO_ORDER -> """
                     SELECT k.subject AS ref, 'consented_no_order' AS occ, k.updated_at AS anchor FROM mkt_consent k
-                    WHERE k.channel = 'push' AND k.granted
+                    WHERE k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, 'push')
                       AND NOT EXISTS (SELECT 1 FROM booking_request b WHERE b.consumer_subject = k.subject)""";
             case CHECKOUT_NOT_COMPLETED -> """
                     SELECT d.owner_subject AS ref, 'checkout:' || d.offer_id AS occ, d.updated_at AS anchor FROM order_draft d

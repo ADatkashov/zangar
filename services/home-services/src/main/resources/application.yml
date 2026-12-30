@@ -48,6 +48,18 @@ zangar:
     client-id: ${ZANGAR_GLOBAL_CLIENT_ID:}
     client-secret: ${ZANGAR_GLOBAL_CLIENT_SECRET:}
     relay-interval: ${ZANGAR_GLOBAL_RELAY_INTERVAL:PT5S}
+    # Parts of the channel that copy data to platform-core, each OFF by default and only with `enabled` above
+    # (services/home-services/README.md, "Global data channel"). identity: people's records, consents and deletion.
+    identity:
+      enabled: ${ZANGAR_GLOBAL_IDENTITY_ENABLED:false}
+    companies:
+      enabled: ${ZANGAR_GLOBAL_COMPANIES_ENABLED:false}
+    cities:
+      enabled: ${ZANGAR_GLOBAL_CITIES_ENABLED:false}
+    pull-interval: ${ZANGAR_GLOBAL_PULL_INTERVAL:PT5S}
+    erasure-interval: ${ZANGAR_GLOBAL_ERASURE_INTERVAL:PT10S}
+    backfill-interval: ${ZANGAR_GLOBAL_BACKFILL_INTERVAL:PT30S}
+    reconcile-interval: ${ZANGAR_GLOBAL_RECONCILE_INTERVAL:PT1H}
   feature-flags:
     # ADR-023: base URL of the feature-flags service for the direction switch `home_services.enabled`.
     # Unset or unreachable before the first answer: the direction stays open.

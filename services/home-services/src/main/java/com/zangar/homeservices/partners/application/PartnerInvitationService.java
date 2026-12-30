@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.partners.application.PartnerDtos.InviteView;
 import com.zangar.homeservices.partners.domain.Membership;
@@ -35,8 +36,11 @@ public class PartnerInvitationService {
     private final Clock clock;
     private final IdentityAdminClient identities;
 
+    private final GlobalSync global;
+
     PartnerInvitationService(PartnerAccess access, PartnerInvitationRepository invites, PartnerMemberRepository members,
-                             PartnerAuditRepository audit, Clock clock, IdentityAdminClient identities) {
+                             PartnerAuditRepository audit, Clock clock, IdentityAdminClient identities, GlobalSync global) {
+        this.global = global;
         this.access = access;
         this.invites = invites;
         this.members = members;
@@ -128,6 +132,7 @@ public class PartnerInvitationService {
         int claimed = invites.claim(inv.get("id"), subject, now());
         if (claimed == 0) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "The invitation was already claimed");
         members.join(subject, inv.get("partner"), inv.get("role"), inv.get("id"));
+        global.changed(GlobalSync.Record.COMPANY, inv.get("partner"));
         audit.record((UUID) inv.get("partner"), subject, "INVITE_ACCEPTED", subject, (String) inv.get("role"));
         return (String) inv.get("role");
     }

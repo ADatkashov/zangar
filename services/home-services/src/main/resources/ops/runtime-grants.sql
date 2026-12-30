@@ -176,8 +176,10 @@ GRANT DELETE ON partner_member TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
--- Global data channel (V120): delivered outbox rows are purged; versions are kept. The projection tables are read only
--- until this service consumes a stream.
+-- Global data channel (V120, V130): delivered outbox rows are purged; versions are kept. Projections of the platform
+-- streams are replaced and removed; erasure work ends by deleting its row.
 GRANT SELECT, INSERT, UPDATE, DELETE ON global_outbox TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON global_aggregate_version TO :runtime_role;
-GRANT SELECT ON global_projection, global_cursor TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_projection, global_cursor, global_restriction TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_erasure, global_backfill, global_reconciliation TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_city, global_company TO :runtime_role;

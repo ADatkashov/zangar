@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.partners.application.PartnerDtos.ControlPartnerView;
 import com.zangar.homeservices.partners.application.PartnerDtos.CreatePartner;
 import com.zangar.homeservices.partners.application.PartnerDtos.Entry;
@@ -20,7 +21,10 @@ public class ControlPartnerService {
     private final PartnerRepository partners;
     private final PartnerAuditRepository audit;
 
-    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit) {
+    private final GlobalSync global;
+
+    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit, GlobalSync global) {
+        this.global = global;
         this.partners = partners;
         this.audit = audit;
     }
@@ -28,7 +32,9 @@ public class ControlPartnerService {
     @Transactional
     public PartnerView createPartner(CreatePartner req) {
         try {
-            return new PartnerView(partners.createPartner(req.name().strip(), req.memberSubject().strip()), req.name().strip());
+            var id = partners.createPartner(req.name().strip(), req.memberSubject().strip());
+            global.changed(GlobalSync.Record.COMPANY, id);
+            return new PartnerView(id, req.name().strip());
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a partner");
         }

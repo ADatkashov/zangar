@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.GlobalSwitches;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -30,7 +31,10 @@ public class SegmentRepository {
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
 
-    SegmentRepository(JdbcClient jdbc, ObjectMapper mapper) {
+    private final GlobalSwitches switches;
+
+    SegmentRepository(JdbcClient jdbc, ObjectMapper mapper, GlobalSwitches switches) {
+        this.switches = switches;
         this.jdbc = jdbc;
         this.mapper = mapper;
     }
@@ -63,13 +67,15 @@ public class SegmentRepository {
     public long pushReachable(SegmentRule.Compiled c) {
         Map<String, Object> params = new HashMap<>(c.params());
         return jdbc.sql(UNIVERSE + "SELECT count(*) FROM u WHERE " + c.where()
-                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)")
+                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted"
+                + " AND home_consent_allowed(k.subject, 'push')" + switches.marketingHold("k.subject") + ")")
                 .params(params).query(Long.class).single();
     }
 
     public List<String> pushAudience(SegmentRule.Compiled c, int limit, UUID excludeHandledInCampaign) {
         return jdbc.sql(UNIVERSE + "SELECT u.subject FROM u WHERE " + c.where()
-                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)"
+                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted"
+                + " AND home_consent_allowed(k.subject, 'push')" + switches.marketingHold("k.subject") + ")"
                 + " AND NOT EXISTS (SELECT 1 FROM mkt_push_send x WHERE x.campaign_id = :xcampaign AND x.subject = u.subject)"
                 + " ORDER BY u.subject LIMIT " + Math.min(Math.max(limit, 0), 100_000))
                 .params(withExclusion(c.params(), excludeHandledInCampaign)).query(String.class).list();

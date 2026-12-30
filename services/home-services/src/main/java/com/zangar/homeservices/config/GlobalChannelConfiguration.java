@@ -1,6 +1,5 @@
 package com.zangar.homeservices.config;
 
-import com.zangar.globaldata.Delivery;
 import com.zangar.globaldata.http.ClientCredentialsToken;
 import com.zangar.globaldata.http.HttpPlatform;
 import com.zangar.globaldata.producer.Outbox;
@@ -30,14 +29,19 @@ class GlobalChannelConfiguration {
     }
 
     @Bean
-    Delivery.Transport platformCore(@Value("${zangar.global.url}") String url,
-                                    @Value("${zangar.global.token-url}") String tokenUrl,
-                                    @Value("${zangar.global.client-id}") String clientId,
-                                    @Value("${zangar.global.client-secret}") String secret) {
+    ClientCredentialsToken platformToken(@Value("${zangar.global.url}") String url,
+                                         @Value("${zangar.global.token-url}") String tokenUrl,
+                                         @Value("${zangar.global.client-id}") String clientId,
+                                         @Value("${zangar.global.client-secret}") String secret) {
         if (url.isBlank() || tokenUrl.isBlank() || clientId.isBlank() || secret.isBlank()) {
             throw new IllegalStateException("zangar.global is enabled but its url or client is not set");
         }
-        return new HttpPlatform(URI.create(url),
-                new ClientCredentialsToken(URI.create(tokenUrl), clientId, secret, TIMEOUT), TIMEOUT);
+        return new ClientCredentialsToken(URI.create(tokenUrl), clientId, secret, TIMEOUT);
+    }
+
+    /** Sends the outbox and reads the streams. */
+    @Bean
+    HttpPlatform platformCore(@Value("${zangar.global.url}") String url, ClientCredentialsToken platformToken) {
+        return new HttpPlatform(URI.create(url), platformToken, TIMEOUT);
     }
 }

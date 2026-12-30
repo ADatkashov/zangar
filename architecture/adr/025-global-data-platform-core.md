@@ -88,7 +88,7 @@ still receives tombstones, because they are kept.
 `zangar.global.inbound{source,type,result}`, `zangar.global.projection.lag{stream}`.
 
 ## Rollback
-Everything is opt-in. No domain service is wired yet. Turning a domain integration off stops the relay (rows wait in the
+Everything is opt-in; Home Services is wired behind switches that are off by default. Turning a domain integration off stops the relay (rows wait in the
 outbox) and the sync (the projection goes stale); the domain tables remain the source of truth until a cutover. platform-core
 can be rolled back by digest; `DROP SCHEMA core CASCADE` removes its data without touching `public`. A cutover of any
 table needs its own expand, backfill, reconcile, switch, contract plan and owner approval for PROD.
@@ -131,7 +131,7 @@ The identity module's operator records do not feed it: which roles may read the 
 
 Not moved: incidents, fraud cases and risk rules stay in Home with their Control API.
 
-Home is wired (off by default, `ZANGAR_GLOBAL_ENABLED`). Unlike the general rule below, Home creates the channel tables
+Home is wired (off by default, `ZANGAR_GLOBAL_ENABLED`; identity, companies and cities have their own switches). Unlike the general rule below, Home creates the channel tables
 in its own history (`V120`), so that the migration job, shards and drills need no second location; a test keeps them
 equal to the library's. A later library migration is copied into a new Home version the same way. Beauty is not wired.
 
@@ -150,9 +150,10 @@ equal to the library's. A later library migration is copied into a new Home vers
   implemented and verified before personal data is copied; `globalCopy --include-personal` stays unused on real data.
 - One domain's deletion request does not erase a person. The module waits for every required domain to have purged or
   cleared them, and stays pending while a domain refuses or one that has not purged holds an operator role or company
-  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). No domain answers yet. A domain
-  must not disable the shared Identity sign-in before the account tombstone; Home's current deletion does so after
-  checking only its own roles, which has to change when Home is wired to identity.
+  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). Home answers when its identity
+  switch is on; Beauty does not yet. A domain must not disable the shared Identity sign-in before the account tombstone.
+  Home waits for it with the switch on; with the switch off it still disables the sign-in after checking only its own
+  roles (`services/home-services/README.md`).
 - Data minimisation: one stream per domain (`identity-home`, `identity-beauty`), each readable only by it. A domain gets
   the profile, its own role, its own addresses and its registered devices for people it has to do with; for anyone else
   only withdrawals, opt-outs, message limits, pending deletions and erasures (details in the service README).
