@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
@@ -122,7 +123,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: zangarLightTheme(bundledFonts: true),
         darkTheme: zangarDarkTheme(bundledFonts: true),
-        themeMode: mode,
+        themeMode: Platform.environment['ZANGAR_DARK'] == '1' ? ThemeMode.dark : mode,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -240,6 +241,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: zangarLightTheme(bundledFonts: true),
         darkTheme: zangarDarkTheme(bundledFonts: true),
+        themeMode: Platform.environment['ZANGAR_DARK'] == '1' ? ThemeMode.dark : ThemeMode.light,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

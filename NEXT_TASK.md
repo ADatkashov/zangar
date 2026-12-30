@@ -1,17 +1,18 @@
 # Next task
 
-## Security & Trust, Control screens (2026-12-29, local, not pushed)
+## DEV rollout after #1032 (2026-12-29)
 
-Control section for the security API (dashboard, events, incidents, fraud cases, risk rules; SECURITY_READ/MANAGE,
-RU/KK/EN). Control `flutter analyze` and tests green, headless captures only; not checked against a running backend or
-DEV. Not offered: a city on a new incident (the API has no directory of city ids). Merge after PR #1034.
-
-## Security & Trust, backend slice (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
-
-Batch 1 is merged (#1035, 4a715ceb; not deployed). This branch adds security events, incidents, monitor-only fraud rules,
-company member removal (V96) and `docs/security/`. Home Services 642 tests locally, 0 failures, 1 skipped.
-#1034 (V92-V95) is in main, so V96 can follow. Next: Control "Security & Trust" screens,
-Business member removal, event retention, verification, moderation and privacy requests.
+`main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
+`sha256:bff9bfc17d12bcc32968d5bdc166058941a01c8a3ef9b549345580f51fb87c61`, Home Services
+`sha256:96ae50e8bb4f625951728e2c7a93ba00f9c603c8fb78c906022d7e5e06c3fec1`.
+Done: Feature Flags DB migrate (run 52577852010) and deploy (run 52578113638); both direction keys read `true` anonymously.
+Neon restore branches: `pre-v20-v22-restore-point-2026-12-29` (Beauty), `pre-v88-v89-restore-point-2026-12-29` (Home
+Services). Done after them: Beauty DB migrate (run 52580378537: V15, V20, V21, V22) and deploy; Home Services DB migrate
+(run 52580381879: V85, V86, V88, V89) and deploy (run 52580834890). The Beauty deploy (run 52580830327) went live but its
+smoke got 403 on `/api/v1/public/categories`; a few minutes later the whole smoke passed. Likely cause, not confirmed: no
+cached flag right after start, so the fail-closed gate closed Beauty until feature-flags answered. Fix before PROD.
+Blocker: `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is not set on Home Services DEV, so nobody can change feature flags.
+Client app: PR #1036.
 
 ## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
 
@@ -26,7 +27,10 @@ Added: API breaking-change gate, nightly quality report with flaky tracking, def
 Beauty cross-role lifecycle test, concurrency tests for Beauty and Home Services. Fixed booking-limit, cancel and
 direct-payment races found by those tests, and the Home Services contract errors. Overview and remaining work:
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
-Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
+Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
+`python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
+tests for those 12 screens and cross-app E2E on DEV.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
@@ -833,3 +837,12 @@ analyze green; Business and Control rely on CI. Not DEV- or device-verified.
 The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
 touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
 Next action: `docs/design-system/ROADMAP.md` item 1.
+
+## Security & Trust (2026-12-30, PR #1050)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). #1050 adds security events, incidents, monitor-only fraud rules,
+company member removal (V96), the Control section (dashboard, events, incidents, fraud cases, risk rules;
+SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control tests pass locally; the screens were
+checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
+incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
+moderation, account restrictions, privacy requests.

@@ -37,7 +37,7 @@ certificate) fails the release build; it never falls back to the debug key. `flu
    | `ANDROID_KEY_PASSWORD` | only if a key has its own password (not the case with PKCS12) |
 
 5. Variables (environment or repository; they are public configuration): `PROD_IDENTITY_ISSUER`,
-   `PROD_HOME_SERVICES_URL`, `PROD_KUNDE_WEB_URL`, `PROD_KUNDE_SEARCH_URL`, `PROD_KUNDE_ROUTING_URL`,
+   `PROD_HOME_SERVICES_URL`, `PROD_BEAUTY_URL`, `PROD_KUNDE_WEB_URL`, `PROD_KUNDE_SEARCH_URL`, `PROD_KUNDE_ROUTING_URL`,
    `PROD_KUNDE_TILE_URL` (HTTPS, not DEV; the same values the iOS PROD workflow uses), and optionally
    `PROD_GOOGLE_SERVICES_JSON` (the `google-services.json` of a PROD Firebase project with the four packages).
    Without it the DEV config is removed and push is disabled in the release build.

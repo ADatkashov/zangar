@@ -1,4 +1,4 @@
-// Compose: const PAGE = 'Components'; + lib.js + this file.
+// Compose: const PAGE = '00 — Components'; + lib.js + this file.
 // ---- build: 04-feedback-navigation ----
 if (done('Feedback')) return 'already built';
 const fb = S('Feedback');

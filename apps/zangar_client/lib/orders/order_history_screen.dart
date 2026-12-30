@@ -4,6 +4,7 @@ import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../verticals/direction_closed.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import 'order_service_card.dart';
@@ -85,7 +86,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   void _report(Object? error) {
     if (error == null) return;
     final s = Strings.of(context);
-    _snack(error is BookingApiException && error.status == 409 ? s['orActionState'] : s['orActionFailed']);
+    _snack(isDirectionClosed(error) ? s['hsClosedTitle'] : error is BookingApiException && error.status == 409 ? s['orActionState'] : s['orActionFailed']);
   }
 
   Future<void> _manage(OrderDetailData d) async {

@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../home/home_tokens.dart';
+import 'details.dart' show zLargeText;
 
 /// Pinned bottom bar with the purple gradient order button. [onPressed] null shows the disabled state.
 class ZServiceOrderBar extends StatelessWidget {
-  const ZServiceOrderBar({super.key, required this.label, required this.onPressed, this.busy = false});
+  const ZServiceOrderBar({super.key, required this.label, required this.onPressed, this.busy = false, this.price, this.priceCaption});
+
+  /// The formatted price shown left of the button (above it under large text); null shows only the button.
+  final String? price;
+
+  /// Short line over the price, e.g. «Фикс. цена».
+  final String? priceCaption;
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
@@ -14,7 +21,6 @@ class ZServiceOrderBar extends StatelessWidget {
     final c = ZHomeColors.of(context);
     final u = context.hpx;
     final enabled = onPressed != null && !busy;
-    final colors = enabled ? const [Color(0xFF4100DF), Color(0xFF692BFF)] : [c.dotIdle, c.dotIdle]; // the brand violet of the selected catalog chip
     return Container(
       decoration: BoxDecoration(
         color: c.page,
@@ -24,7 +30,8 @@ class ZServiceOrderBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: EdgeInsets.fromLTRB(u(26), u(28), u(26), u(22)),
-          child: Semantics(
+          child: LayoutBuilder(builder: (context, box) {
+            final button = Semantics(
             button: true,
             enabled: enabled,
             label: label,
@@ -32,12 +39,12 @@ class ZServiceOrderBar extends StatelessWidget {
               color: Colors.transparent,
               child: Ink(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [colors.first, colors.last]),
-                  borderRadius: BorderRadius.circular(u(48)),
+                  color: enabled ? ZHomeColors.primary : c.dotIdle,
+                  borderRadius: BorderRadius.circular(u(28)),
                 ),
                 child: InkWell(
                   key: const Key('order-button'),
-                  borderRadius: BorderRadius.circular(u(48)),
+                  borderRadius: BorderRadius.circular(u(28)),
                   onTap: enabled ? onPressed : null,
                   child: Container(
                     constraints: BoxConstraints(minHeight: u(96)),
@@ -58,7 +65,15 @@ class ZServiceOrderBar extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          );
+            if (price == null) return button;
+            final amount = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              if (priceCaption != null) Text(priceCaption!, style: zHomeText(size: u(24), color: c.hint, height: 1.2)),
+              Text(price!, key: const Key('details-price'), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price, height: 1.15)),
+            ]);
+            if (zLargeText(context)) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [amount, SizedBox(height: u(16)), button]);
+            return Row(children: [Flexible(child: amount), SizedBox(width: u(28)), Expanded(child: button)]);
+          }),
         ),
       ),
     );

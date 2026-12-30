@@ -166,6 +166,7 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
           SubmitState.failed => s['coSendFailed'],
           SubmitState.slotTaken => s['coSlotGone'],
           SubmitState.rejected => s['coInvalidOrder'],
+          SubmitState.closed => s['hsClosedTitle'],
           _ => null,
         };
         final photoProblem = (_c.detailsProblem == 'coPhotoFailed' || _c.detailsProblem == 'coPhotosWait') ? _c.detailsProblem : null;

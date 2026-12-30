@@ -11,6 +11,7 @@ import '../home/home_controller.dart';
 import '../orders/orders_screen.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
 import '../verticals/services_hub.dart';
 import '../verticals/verticals_api.dart';
 import '../verticals/verticals_controller.dart';
@@ -44,7 +45,10 @@ class _HomeShellState extends State<HomeShell> {
     super.didChangeDependencies();
     if (_verticals == null) {
       final Object api = BookingScope.of(context).api;
-      _verticals = VerticalsController(api is VerticalsApi ? api : (api is HttpBackend ? HttpVerticalsApi.of(api) : null));
+      _verticals = VerticalsController(api is VerticalsApi ? api : (api is HttpBackend ? HttpVerticalsApi.of(api) : null),
+          openable: {Vertical.homeServices, ...VerticalScope.read(context).codes},
+          changes: VerticalScope.read(context),
+          isAvailable: VerticalScope.read(context).available);
       ShellScope.of(context).home.addListener(_loadVerticals);
       _home = ShellScope.of(context).home;
     }
@@ -105,7 +109,7 @@ class _HomeShellState extends State<HomeShell> {
 
   /// A direction card resumes the catalog as it was left; the first time it opens on the category list.
   void _openVertical(String code) {
-    if (code != Vertical.homeServices) return;
+    if (code != Vertical.homeServices) return VerticalScope.read(context).byCode(code)?.openCatalog(context);
     if (!_catalogBuilt) return _openCatalog();
     setState(() {
       _catalogFrom = _tab == 1 ? null : _tab;

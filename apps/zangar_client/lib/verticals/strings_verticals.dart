@@ -1,6 +1,10 @@
 /// Directions of the super app and the V2 blocks of Home.
 const verticalStrings = <String, Map<String, String>>{
   'ru': {
+    'ordersAll': 'Все',
+    'ordersHome': 'Дом и ремонт',
+    'hsClosedTitle': 'Дом и ремонт сейчас не принимает новые заказы',
+    'hsClosedBody': 'Уже оформленные заказы выполняются и доступны в разделе «Заказы».',
     'verticalHome': 'Дом и ремонт',
     'verticalHomeBody': 'Сантехника, электрика, уборка',
     'verticalsNone': 'В этом городе пока нет доступных сервисов.',
@@ -15,6 +19,10 @@ const verticalStrings = <String, Map<String, String>>{
     'payBannerAction': 'Выбрать услугу',
   },
   'kk': {
+    'ordersAll': 'Барлығы',
+    'ordersHome': 'Үй және жөндеу',
+    'hsClosedTitle': 'Үй және жөндеу қазір жаңа тапсырыс қабылдамайды',
+    'hsClosedBody': 'Бұрын рәсімделген тапсырыстар орындалады және «Тапсырыстар» бөлімінде тұр.',
     'verticalHome': 'Үй және жөндеу',
     'verticalHomeBody': 'Сантехника, электрика, тазалау',
     'verticalsNone': 'Бұл қалада әзірше қолжетімді қызмет жоқ.',
@@ -29,6 +37,10 @@ const verticalStrings = <String, Map<String, String>>{
     'payBannerAction': 'Қызметті таңдау',
   },
   'en': {
+    'ordersAll': 'All',
+    'ordersHome': 'Home & repair',
+    'hsClosedTitle': 'Home & repair is not taking new orders',
+    'hsClosedBody': 'Orders already placed are still carried out and stay under Orders.',
     'verticalHome': 'Home & repair',
     'verticalHomeBody': 'Plumbing, electrical, cleaning',
     'verticalsNone': 'No services are available in this city yet.',

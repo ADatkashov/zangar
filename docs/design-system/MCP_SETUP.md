@@ -12,19 +12,9 @@ Codex: `codex mcp add figma --url https://mcp.figma.com/mcp`.
 
 Cloud sessions use the Figma connector enabled in claude.ai connector settings.
 
-## Verified 2026-12-29 (cloud session, claude.ai connector)
-| Check | Result |
-|---|---|
-| `whoami` | OK: team on Starter, View seat |
-| `create_new_file` | OK (drafts) |
-| `use_figma` write (variables, components) | OK in the drafts file, although Figma's docs list write-to-canvas for paid plans |
-| Variable modes | refused: "Limited to 1 modes only" |
-| Pages per file | refused above 3 |
+## Verified 2026-12-30 (cloud session, claude.ai connector)
+The team is on the Professional plan with a Full seat. `use_figma` writes and reads, variable modes (Light and Dark)
+and more than three pages worked. Figma's rate-limit page gives a Professional Full seat up to 5,000 calls per day
+(read 2026-12-30, not measured). Keep calls batched anyway.
 
-Not verified: `get_design_context`, `get_screenshot`, `get_variable_defs` (see quota). Codex was not tried.
-
-## Quota
-Figma's docs give View seats about 20 read calls per month. In practice (observed 2026-12-29) `use_figma` counts
-against the limit too: after the library was built, a write and then a read-only `use_figma` call were refused. The
-reset date is unknown. Therefore: batch work into few calls, and do not plan on MCP calls until the limit resets or
-the owner chooses a paid plan.
+The earlier Starter/View limits (one mode, three pages, a small call quota) no longer apply. Codex was not tried.

@@ -124,14 +124,13 @@ class RefGradientButton extends StatelessWidget {
     final enabled = onPressed != null;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: enabled ? const LinearGradient(colors: [Color(0xFF4100DF), Color(0xFF692BFF)]) : null,
-        color: enabled ? null : ZHomeColors.of(context).dotIdle,
-        borderRadius: BorderRadius.circular(height / 2),
+        color: enabled ? ZHomeColors.primary : ZHomeColors.of(context).dotIdle,
+        borderRadius: BorderRadius.circular(ZV2.buttonRadius),
       ),
       child: FilledButton(
         key: buttonKey,
         onPressed: onPressed,
-        style: FilledButton.styleFrom(backgroundColor: Colors.transparent, disabledBackgroundColor: Colors.transparent, shadowColor: Colors.transparent, minimumSize: Size.fromHeight(height), shape: const StadiumBorder()),
+        style: FilledButton.styleFrom(backgroundColor: Colors.transparent, disabledBackgroundColor: Colors.transparent, shadowColor: Colors.transparent, minimumSize: Size.fromHeight(height), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZV2.buttonRadius))),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
           Flexible(child: Text(label, textAlign: TextAlign.center, style: refText(context, size: 15, weight: FontWeight.w700, color: Colors.white))),
