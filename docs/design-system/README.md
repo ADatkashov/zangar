@@ -15,3 +15,9 @@ Read: [ARCHITECTURE](ARCHITECTURE.md), [DESIGN_TOKENS](DESIGN_TOKENS.md), [FLUTT
 [AGENT_WORKFLOW](AGENT_WORKFLOW.md), [MCP_SETUP](MCP_SETUP.md), [FIGMA_SETUP](FIGMA_SETUP.md),
 [ACCESSIBILITY](ACCESSIBILITY.md), [VISUAL_TESTING](VISUAL_TESTING.md), [CONTRIBUTING](CONTRIBUTING.md),
 [ROADMAP](ROADMAP.md) (what is not done), [CHANGELOG](CHANGELOG.md).
+
+## Readiness for Design V3.1
+
+[State and zone of ZANGAR-FLUTTER-DS](ZANGAR-FLUTTER-DS.md) · [migration plan and Figma workflow](V31_MIGRATION.md) ·
+[readiness matrix](IMPLEMENTATION_READINESS.md) · [apps audit](APPS_AUDIT.md) ·
+[component showcase](../../packages/zangar_design/example/README.md)

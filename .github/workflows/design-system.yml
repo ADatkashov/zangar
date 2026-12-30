@@ -43,7 +43,7 @@ jobs:
           fetch-depth: 0
       - name: Script tests
         working-directory: scripts
-        run: python3 -m unittest test_design_tokens test_design_registry test_design_components
+        run: python3 -m unittest test_design_tokens test_design_registry test_design_components test_design_readiness
       - name: Token schema, aliases and layering
         run: python3 scripts/design_tokens.py validate
       - name: Generated code is current
@@ -58,5 +58,7 @@ jobs:
         run: |
           python3 scripts/design_registry.py validate --soft-app-paths
           python3 scripts/design_registry.py render --check --soft-app-paths
+      - name: V3.1 readiness (nothing is accepted or ready without a record)
+        run: python3 scripts/design_readiness.py validate
       - name: Hard-coded styles per app (information)
         run: python3 scripts/design_components.py report
