@@ -1,5 +1,12 @@
 # Next task
 
+## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
+
+Verified: Gate V2 statuses on `main` and on open PRs; Control emulator smoke; Beauty DEV migration V23 and deploy
+(runs 52677149121, 52677327464). Open: one iOS job on `main` waits for a macOS runner; `main` is not protected (owner
+imports `.github/rulesets/main.json`); Control smoke runs an Impeller-off build. Details and next steps:
+`docs/ci-cd/IMPLEMENTATION_STATUS.md`.
+
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
 
 In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),
