@@ -175,6 +175,7 @@ APPS = {
     "apps/zangar_business/lib/ui/service_wizard.dart": [ui(10)],
     "apps/zangar_business/lib/ui/specialist_fields.dart": [
         F("specialists/application/SpecialistDtos.java", "InviteSpecialist.specialtyRu")],
+    "apps/zangar_business/lib/ui/review_complaint_sheet.dart": [F("reviews/application/ControlReviewDtos.java", "ComplaintInput.comment")],
     "apps/zangar_business/lib/ui/specialist_form.dart": [
         F("specialists/application/SpecialistDtos.java", "UpdateSpecialist.name")],
     "apps/zangar_business/lib/ui/work_stages_card.dart": [

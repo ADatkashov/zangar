@@ -3,9 +3,12 @@ import 'biz_hero.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import '../orders/review_complaints_api.dart';
 import 'order_screen.dart';
+import 'review_complaint_sheet.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
@@ -16,6 +19,10 @@ import '../realtime/live_reload.dart';
 /// endpoint, so this screen reads the completed orders and then each
 /// order's review and aggregates exactly what the server returns - it
 /// never invents a rating, a count or an order.
+///
+/// A company may ask Control to check a review. The partner contract cannot
+/// read complaints back, so the answer to a filing is shown only until the
+/// screen is refreshed by hand or closed.
 class ReviewsScreen extends StatefulWidget {
   const ReviewsScreen({super.key, required this.api});
   final OrdersApi api;
@@ -30,6 +37,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   List<_ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
+
+  late final _complaintsApi = reviewComplaintsOf(widget.api);
+
+  /// Server answers to complaints filed here, by review id.
+  final _complaints = <String, ComplaintAnswer>{};
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
@@ -76,6 +88,16 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     }
   }
 
+  Future<void> _refresh() {
+    _complaints.clear();
+    return _load();
+  }
+
+  Future<void> _complain(OrderReview review) async {
+    final answer = await showReviewComplaint(context, api: _complaintsApi!, reviewId: review.id);
+    if (answer != null && mounted) setState(() => _complaints[review.id] = answer);
+  }
+
   Future<void> _open(Order order) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => OrderScreen(order: order, api: widget.api)),
@@ -93,7 +115,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
           IconButton(
             key: const Key('refresh-reviews'),
             tooltip: s['refresh'],
-            onPressed: _loading ? null : _load,
+            onPressed: _loading ? null : _refresh,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -149,7 +171,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
     final average = (total / rows.length * 10).round() / 10;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _refresh,
       child: ListView.separated(
         padding: const EdgeInsets.all(ZSpace.md),
         itemCount: rows.length + 1,
@@ -198,6 +220,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
                   formatWhen(s.lang, review.createdAt),
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
                 ),
+                if (_complaintsApi != null && review.id.isNotEmpty && PartnerAccessScope.of(context).canComplainAboutReviews)
+                  ReviewComplaintAction(
+                    reviewId: review.id,
+                    answer: _complaints[review.id],
+                    onComplain: () => _complain(review),
+                  ),
               ],
             ),
           );
