@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -233,10 +234,14 @@ public class BookingRepository {
                 .param("id", id).param("now", now.atOffset(java.time.ZoneOffset.UTC)).update() == 1;
     }
 
+    /** At most 200 jobs in slot order: current work is kept first, the rest is the newest history. */
     public List<ProJobView> proJobs(UUID specialistId) {
         return jdbc.sql(BOOKING_SELECT + " WHERE b.specialist_id = :s AND b.status IN "
-                        + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') ORDER BY b.slot_start, b.id LIMIT 200")
-                .param("s", specialistId).query(BookingRepository::bookingRow).list().stream().map(BookingRepository::proView).toList();
+                        + "('assigned','accepted','en_route','arrived','in_progress','completed','cancelled') "
+                        + "ORDER BY b.status IN ('completed','cancelled'), b.slot_start DESC, b.id LIMIT 200")
+                .param("s", specialistId).query(BookingRepository::bookingRow).list().stream()
+                .sorted(Comparator.comparing((Row r) -> OffsetDateTime.parse(r.view().slot()).toInstant()).thenComparing(r -> r.view().id().toString()))
+                .map(BookingRepository::proView).toList();
     }
 
     public Optional<ProJobView> proJob(UUID specialistId, UUID id) {
