@@ -4,3 +4,6 @@ GRANT USAGE ON SCHEMA core TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA core TO :runtime_role;
 -- No DELETE: a module that needs it grants it here, table by table, and lists it in check-runtime-grants.sql.
 REVOKE ALL ON core.flyway_schema_history, core.flyway_history_global FROM :runtime_role;
+-- identity: rows leave on erasure and retention; the staging copy is reachable only through two delete functions.
+GRANT DELETE ON core.identity_record, core.identity_choice, core.identity_consent_evidence TO :runtime_role;
+GRANT EXECUTE ON FUNCTION core.identity_copy_erase(), core.identity_copy_expire(interval) TO :runtime_role;

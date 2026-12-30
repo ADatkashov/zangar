@@ -27,6 +27,11 @@ BEGIN
          OR has_table_privilege(app, t.oid, 'DELETE,TRUNCATE,TRIGGER') THEN
         RAISE EXCEPTION 'unexpected runtime privileges on %.%', t.nspname, t.relname;
       END IF;
+    ELSIF t.relname IN ('identity_record', 'identity_choice', 'identity_consent_evidence') THEN
+      IF NOT has_table_privilege(app, t.oid, 'SELECT') OR NOT has_table_privilege(app, t.oid, 'DELETE')
+         OR has_table_privilege(app, t.oid, 'TRUNCATE,REFERENCES,TRIGGER') THEN
+        RAISE EXCEPTION 'unexpected runtime privileges on core.%', t.relname;
+      END IF;
     ELSIF NOT has_table_privilege(app, t.oid, 'SELECT') OR NOT has_table_privilege(app, t.oid, 'INSERT')
           OR NOT has_table_privilege(app, t.oid, 'UPDATE')
           OR has_table_privilege(app, t.oid, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN

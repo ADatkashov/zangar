@@ -11,6 +11,7 @@ Owner of global data (ADR-025): schema `core` of `platform_db`. Not deployed; ev
 | `ZANGAR_CORE_REFERENCE_ENABLED` | the reference aggregate, for proving the channel |
 | `ZANGAR_CORE_CITIES_ENABLED`, `ZANGAR_CORE_CITY_ADMINS` | city registry; subjects that may change it |
 | `ZANGAR_CORE_COMPANIES_ENABLED`, `ZANGAR_CORE_COMPANY_ADMINS` | company identity; subjects that may use it |
+| `ZANGAR_CORE_IDENTITY_ENABLED` | the identity module (personal data); off by default |
 
 Database order: role (`infrastructure/scripts/beauty-bootstrap-role.sql` with `app=platform_core_app`), migration job,
 `ops/runtime-grants.sql`, `ops/check-runtime-grants.sql`.
@@ -40,3 +41,44 @@ Both are off by default. The control API needs role `control`; an empty admin li
 - `platform_db` restored from a backup: run `UPDATE core.global_stream SET epoch = gen_random_uuid();` before traffic,
   then have the domains re-append state changed after the backup.
 - Rollback: deploy the previous digest; migrations are additive.
+
+## Identity module
+Package `identity`, migration V30. No domain sends it anything yet and it must stay off on real data until the owner
+approves that wiring.
+
+**Events** (source `home` or `beauty`, payload version 1, unknown fields ignored). State events
+`identity.{profile,address,operator,device,delivery_pref}.state` carry `subject`, `changedAt` (the row's own time, never
+the time of sending) and the fields in `RecordParser`; aggregate ids: subject, address uuid, subject, `app:installationId`,
+`subject:audience`. Facts: `identity.consent.recorded` (`subject, audience, channel, allowed, actAt?`),
+`identity.preference.recorded` (`subject, app, setting, allowed, actAt?`; `details` allowed = details shown),
+`identity.account.erased` and `identity.erasure.acknowledged` (`subject`). Send `actAt` with a permission only when the
+person made that act: a permission without it never overrides a restriction.
+
+**Stream** `identity`: aggregates `account` (merged profile, operator roles per domain, notification settings,
+marketing permissions), `address` (`source:id`) and `device`. A tombstone of `account` means: erase that person.
+
+**Retention** (`ZANGAR_CORE_IDENTITY_RETENTION_*`, ISO-8601, at least a day; job every `INTERVAL`, default `PT1H`).
+The legal periods are not decided; these are technical defaults.
+
+| Data | Setting | Default |
+|---|---|---|
+| Personal rows of the stage 5 staging copy `global_entity_copy` | `PERSONAL_COPY` | `P30D` |
+| Device removal markers | `REMOVED_RECORDS` | `P30D` |
+| Pseudonymised consent history of erased accounts | `CONSENT_EVIDENCE` | kept until set |
+| Erasure markers and account tombstones (pseudonymous) | none | kept, they stop a person from returning |
+| Profiles, addresses, devices, consents of live accounts | none | kept while the domain keeps them |
+
+The copy is cleaned only while the module is on. After an erasure the account id remains in the tombstone and in the
+channel's `global_source_version`; the inbox keeps a digest of each event.
+
+**Operate.** `zangar.identity.erasure.unacknowledged` counts erasures a domain (`..._ERASURE_DOMAINS`, default
+`home,beauty`) has not confirmed; `zangar.identity.erasure.residual` must be zero. Reconcile with
+`/internal/v1/identity/reconciliation/*`.
+
+**Restore** of `platform_db`: before reads are reopened, have the domains re-send `identity.account.erased` for every
+deletion completed after the backup, then rotate the stream epochs, then re-append current state.
+
+**Rollback.** Switch the module off: events are refused as retryable and become dead letters after the relay's attempts
+(`requeue` later); the domain tables remain the source of truth. To remove its data, drop the `identity_*` tables and
+functions of schema `core` and delete the `identity` rows of `global_state` and `global_stream`; the next migration run
+needs V30 removed from `flyway_schema_history`.

@@ -309,6 +309,88 @@ paths:
         '401': {description: No valid token.}
         '403': {description: Not allowed.}
         '409': {description: Stale or conflicting.}
+  /internal/v1/identity/reconciliation/records:
+    post:
+      operationId: reconcileIdentityRecords
+      description: Compares one page of a domain's records with what the platform holds for that domain. Identity module only.
+      security: [{serviceToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, last, entries]
+              properties:
+                kind: {type: string, enum: [PROFILE, ADDRESS, OPERATOR, DEVICE, DELIVERY_PREF]}
+                after: {type: string, nullable: true}
+                last: {type: boolean}
+                entries:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [id, payload]
+                    properties:
+                      id: {type: string}
+                      payload: {type: object}
+      responses:
+        '200':
+          description: Ids that differ.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [missing, different, extra, erased]
+                properties:
+                  missing: {type: array, items: {type: string}}
+                  different: {type: array, items: {type: string}}
+                  extra: {type: array, items: {type: string}}
+                  erased: {type: array, items: {type: string}}
+        '400': {description: The page breaks the contract.}
+        '401': {description: No valid service token.}
+        '403': {description: Unknown client or not a domain.}
+  /internal/v1/identity/reconciliation/choices:
+    post:
+      operationId: reconcileIdentityChoices
+      description: Compares consents and notification settings a domain applies with the merged ones. Identity module only.
+      security: [{serviceToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choices]
+              properties:
+                choices:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [kind, subject, scope, name, allowed]
+                    properties:
+                      kind: {type: string, enum: [CONSENT, NOTIFICATION]}
+                      subject: {type: string}
+                      scope: {type: string}
+                      name: {type: string}
+                      allowed: {type: boolean}
+      responses:
+        '200':
+          description: Positions in the request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [violations, stricter, unknown, erased]
+                properties:
+                  violations: {type: array, items: {type: integer}}
+                  stricter: {type: array, items: {type: integer}}
+                  unknown: {type: array, items: {type: integer}}
+                  erased: {type: array, items: {type: integer}}
+        '400': {description: The page breaks the contract.}
+        '401': {description: No valid service token.}
+        '403': {description: Unknown client or not a domain.}
 components:
   securitySchemes:
     serviceToken: {type: http, scheme: bearer, bearerFormat: JWT}

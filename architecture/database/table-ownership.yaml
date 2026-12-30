@@ -2237,3 +2237,58 @@ tables:
       partition_key: none
       dependencies: []
       migration: stay
+    identity_record:
+      domain: platform
+      module: com.zangar.platformcore.identity
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    identity_choice:
+      domain: platform
+      module: com.zangar.platformcore.identity
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    identity_erasure:
+      domain: platform
+      module: com.zangar.platformcore.identity
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    identity_erasure_ack:
+      domain: platform
+      module: com.zangar.platformcore.identity
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [identity_erasure]
+      migration: stay
+    identity_consent_evidence:
+      domain: platform
+      module: com.zangar.platformcore.identity
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [identity_erasure]
+      migration: stay
