@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/orders/order_completion_api.dart';
 import 'package:zangar_business/access/partner_access.dart';
 import 'package:zangar_business/orders/members_api.dart';
 import 'package:zangar_business/orders/models.dart';
-import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/members_screen.dart';
 import 'package:zangar_business/ui/team_screen.dart';
 
@@ -144,7 +144,7 @@ void main() {
   test('HTTP client lists, deletes with 204 and surfaces the server code', () async {
     final seen = <String>[];
     var deleteStatus = 204;
-    final api = HttpOrdersApi(
+    final api = CompletableOrdersApi(
       baseUrl: 'http://x',
       readSelfId: () => 'owner-1',
       send: (build) async {
