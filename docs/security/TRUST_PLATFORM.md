@@ -31,7 +31,8 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 ## Specialists
 
 - "Verified" is a flag without stored evidence, checklist or expiry **[N]**.
-- Changing it needs `CATALOG_WRITE`; a separate verification permission does not exist **[N]**.
+- Changing it needs `CATALOG_WRITE`. Deciding a connection request (`PARTNERS_MANAGE`) also verifies, restricts or
+  lifts a restriction. A separate verification permission does not exist **[N]**.
 - Restriction is temporary by intent but has no end date; lifting it is manual.
 
 ## Blocks and suspensions
@@ -39,7 +40,7 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 | Action | Effect | Does not |
 |---|---|---|
 | Home Services client block | refuses `POST /api/v1/booking-requests` | end sessions, apply to Beauty |
-| Home Services specialist restriction | refuses Pro work endpoints | disable the account, apply to Beauty |
+| Home Services specialist restriction | refuses work actions; support stays open | disable the account, apply to Beauty |
 | Beauty suspend | hides or stops the salon, specialist or service | apply to Home Services |
 | Keycloak disable user | stops sign-in everywhere | revoke access tokens already issued (short lifetime) |
 

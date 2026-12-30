@@ -55,7 +55,7 @@ public class OrderProblemPhotos {
     private void partnerOrder(String subject, UUID id) { access.readableBooking(subject, id); }
 
     private void proOrder(String subject, UUID id) {
-        UUID sp = specialists.linkedSpecialist(subject);
+        UUID sp = specialists.specialist(subject);
         repo.proJob(sp, id).orElseThrow(OrderProblemPhotos::orderNotFound);
     }
 

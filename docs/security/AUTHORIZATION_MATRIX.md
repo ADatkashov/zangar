@@ -67,7 +67,8 @@ BUDGET, PARTNER_LEADS), marketing_manager (MARKETING_READ, WRITE, PARTNER_LEADS)
 MARKETING_WRITE and APPROVE; analyst MARKETING_READ. MARKETING_SPEND_CONFIRM is super_admin only. Control shows the
 enforced list under Security & Trust, «Roles and permissions».
 
-Specialist verification and restriction use `CATALOG_WRITE`. Bootstrap super admins come from deployment configuration.
+Specialist verification and restriction use `CATALOG_WRITE`; deciding a connection request (`PARTNERS_MANAGE`) sets
+them too. Bootstrap super admins come from deployment configuration.
 Deactivation applies on the next request.
 
 ## Other services
