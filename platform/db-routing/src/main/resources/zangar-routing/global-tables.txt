@@ -1,0 +1,36 @@
+# Tables of the domain databases whose target is platform_db: <domain> <table> <reference|personal>.
+# Matches architecture/database/table-ownership.yaml (tests/test_global_copy_tables.py).
+# 'reference' (catalogue data) is copied by default; 'personal' only with --include-personal.
+# Not listed: security_event (every shard writes its own rows, one source database is not the whole table);
+# partner and partner_member (to be split into a company model that does not exist yet);
+# feature_flag and feature_flag_audit (the feature-flags service already owns them).
+home account_deletion_request personal
+home business_application personal
+home business_application_event personal
+home city reference
+home control_operator personal
+home fraud_case personal
+home fraud_case_event personal
+home mkt_competitor personal
+home mkt_consent personal
+home mkt_consent_event personal
+home mkt_delivery_pref personal
+home mkt_market_observation personal
+home mkt_partner_contact_event personal
+home mkt_partner_lead personal
+home mkt_partner_stage_event personal
+home notification_device personal
+home notification_preference personal
+home platform_maintenance reference
+home risk_rule personal
+home risk_signal personal
+home security_incident personal
+home security_incident_event personal
+home user_address personal
+home user_avatar personal
+home user_profile personal
+home vertical reference
+home vertical_city reference
+beauty control_operator personal
+beauty notification_device personal
+beauty notification_preference personal

@@ -36,6 +36,15 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on the shard registry';
   END IF;
 
+  -- Stage 5 staging copy of domain tables (V6, personal data): the running service has no business reading it.
+  -- Guarded by to_regclass because the check also runs against images whose migrations predate it.
+  IF to_regclass('public.global_entity_copy') IS NOT NULL THEN
+    IF has_any_column_privilege(app, 'global_entity_copy', 'SELECT,INSERT,UPDATE,REFERENCES') OR
+       has_table_privilege(app, 'global_entity_copy', 'DELETE,TRUNCATE,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on the global entity copy';
+    END IF;
+  END IF;
+
   IF has_any_column_privilege(app, 'flyway_history_platform', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_history_platform', 'DELETE,TRUNCATE,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime registry Flyway history privileges';
