@@ -60,9 +60,9 @@ public class CheckoutRepository {
                 .query(CheckoutRepository::problemPhoto).optional();
     }
 
-    public boolean markProblemPhotoUploaded(UUID id) {
-        return jdbc.sql("UPDATE order_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
-                .param("id", id).update() > 0;
+    public boolean markProblemPhotoUploaded(UUID id, String key) {
+        return jdbc.sql("UPDATE order_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'")
+                .param("id", id).param("key", key).update() > 0;
     }
 
     /** Only an unattached photo can be removed; one that belongs to an order stays with the order. */

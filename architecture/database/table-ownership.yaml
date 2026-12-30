@@ -25,6 +25,8 @@ services:
     database: zangar_beauty
   feature-flags:
     database: zangar_feature_flags
+  platform-core:
+    database: platform_db
 tables:
   home-services:
     account_deletion_request:
@@ -2241,3 +2243,15 @@ tables:
       partition_key: none
       dependencies: []
       migration: move-to-platform
+  platform-core:
+    reference_item:
+      domain: platform
+      module: com.zangar.platformcore.reference
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay

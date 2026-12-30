@@ -1,0 +1,3 @@
+rootProject.name = 'platform-core-service'
+// ADR-025: the outbox, inbox and stream contract shared with the domain services.
+includeBuild '../../platform/global-data'

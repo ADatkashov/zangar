@@ -35,7 +35,5 @@ request has no `ci-gate` until its first workflow completes, which also blocks a
 
 ## Owner step still open
 
-`main` has no active protection, so no status blocks a merge. Import `.github/rulesets/main.json`
-(Settings, Rules, Rulesets, New ruleset, Import a ruleset). It requires `foundation-gate`, `registry`, `impact`,
-`gitleaks` and `ci-gate`, requires branches to be up to date, and ends direct pushes to `main`, which `AGENTS.md`
-currently authorizes. With the macOS queue as it is, `ci-gate` can stay `pending` for a long time.
+`main` has no active protection yet, so no status blocks a merge. The ruleset, how the owner applies it and why it
+does not require up-to-date branches: [branch protection](BRANCH_PROTECTION.md).

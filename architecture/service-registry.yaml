@@ -13,6 +13,9 @@ services:
   # Graduated production platform service (ADR-023, owner agreement 2026-12-28, fulfils ADR-008 point 8).
   # Own pipeline (feature-flags.yml); Beauty is the first declared consumer. Not deployed yet.
   feature-flags: {implementation: own-pipeline, kind: platform, database: zangar_feature_flags, dependencies: [], scope: platform}
+  # Owner of global data: schema `core` of platform_db (ADR-025). Own pipeline (platform-core.yml); no domain service
+  # calls it yet. Not deployed.
+  platform-core: {implementation: own-pipeline, kind: platform, database: platform_db, dependencies: [], scope: platform}
   taxi: {kind: business, database: zangar_taxi, dependencies: [], implementation: planned}
   delivery: {kind: business, database: zangar_delivery, dependencies: [], implementation: planned}
   food: {kind: business, database: zangar_food, dependencies: [], implementation: planned}
