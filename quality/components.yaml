@@ -1,0 +1,28 @@
+# Components measured by .github/workflows/quality-nightly.yml. A component without a result is `missing`,
+# never passed. `required: true` blocks the release gate and cannot be quarantined.
+# Not covered here: tests that need a live Keycloak or database service (identity integration,
+# home-services ops/tests), device/emulator, visual and load tests - the gate asks for those as evidence.
+components:
+  - {name: 'backend:home-services', kind: gradle, path: services/home-services, required: true}
+  - {name: 'backend:beauty', kind: gradle, path: services/beauty, required: true}
+  - {name: 'backend:feature-flags', kind: gradle, path: services/feature-flags, required: true}
+  - {name: 'app:client', kind: flutter, path: apps/zangar_client, required: true}
+  - {name: 'app:business', kind: flutter, path: apps/zangar_business, required: true}
+  - {name: 'app:pro', kind: flutter, path: apps/zangar_pro, required: true}
+  - {name: 'app:control', kind: flutter, path: apps/zangar_control, required: true}
+  - {name: 'package:app_lock', kind: flutter, path: packages/zangar_app_lock, required: true}
+  - {name: 'package:beauty_api', kind: flutter, path: packages/zangar_beauty_api, required: true}
+  - {name: 'package:chat', kind: flutter, path: packages/zangar_chat, required: true}
+  - {name: 'package:design', kind: flutter, path: packages/zangar_design, required: true}
+  - {name: 'package:maps_launcher', kind: flutter, path: packages/zangar_maps_launcher, required: true}
+  - {name: 'package:observability', kind: flutter, path: packages/zangar_observability, required: true}
+  - {name: 'package:phone_signin', kind: flutter, path: packages/zangar_phone_signin, required: true}
+  - {name: 'package:push', kind: flutter, path: packages/zangar_push, required: true}
+  - {name: 'package:realtime', kind: flutter, path: packages/zangar_realtime, required: true}
+  - {name: 'package:workspaces', kind: flutter, path: packages/zangar_workspaces, required: true}
+  - {name: 'package:identity', kind: dart, path: packages/zangar_identity, required: true}
+  - {name: 'python:architecture', kind: unittest, path: tests, required: true}
+  # Developer tooling, not shipped product: reported and fails the nightly, but does not block a release.
+  - {name: 'python:scripts', kind: unittest, path: scripts, pattern: 'test_*.py', required: false}
+  - {name: 'python:control-web', kind: unittest, path: scripts/control, required: true}
+  - {name: 'python:home-services-fixtures', kind: unittest, path: services/home-services/ops/fixture_tests, required: true}

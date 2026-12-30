@@ -1,0 +1,3 @@
+# Known flaky tests. Every entry needs: component, test, owner, reason, expires (YYYY-MM-DD). An expired entry
+# fails the check. Quarantine only labels a test; required components cannot be listed.
+quarantine: []

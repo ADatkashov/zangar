@@ -1,0 +1,56 @@
+name: Design system
+# Token snapshot, generated code, component and screen registries. Python stdlib only: no Figma, MCP or external API
+# is needed, and the same commands run on any CI provider. Widget, golden and accessibility tests: design-package.yml.
+on:
+  pull_request:
+    paths:
+      - 'packages/zangar_design/**'
+      - 'docs/design-system/**'
+      - 'design/figma/**'
+      - 'scripts/design_*.py'
+      - 'scripts/test_design_*.py'
+      - '.github/workflows/design-system.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/zangar_design/**'
+      - 'docs/design-system/**'
+      - 'design/figma/**'
+      - 'scripts/design_*.py'
+      - 'scripts/test_design_*.py'
+      - '.github/workflows/design-system.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run has its own group and is never cancelled or replaced.
+  group: design-system-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  validate:
+    name: Tokens and registries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Script tests
+        working-directory: scripts
+        run: python3 -m unittest test_design_tokens test_design_registry test_design_components
+      - name: Token schema, aliases and layering
+        run: python3 scripts/design_tokens.py validate
+      - name: Generated code is current
+        run: python3 scripts/design_tokens.py generate --check
+      - name: Removed or renamed tokens and version bump
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+        run: python3 scripts/design_tokens.py diff --base "$BASE"
+      - name: Component registry, duplicate widgets and hard-coded styles
+        run: python3 scripts/design_components.py validate
+      - name: Screen registry
+        run: |
+          python3 scripts/design_registry.py validate --soft-app-paths
+          python3 scripts/design_registry.py render --check --soft-app-paths
+      - name: Hard-coded styles per app (information)
+        run: python3 scripts/design_components.py report

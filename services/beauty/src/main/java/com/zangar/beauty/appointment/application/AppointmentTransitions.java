@@ -57,6 +57,12 @@ class AppointmentTransitions {
         return reads.requiredScoped(scope, language, includeReason);
     }
 
+    /** Reads under the row lock, so a check by status or time still holds when the change is applied. */
+    AppointmentView lockedCurrent(AppointmentScope scope) {
+        writes.lock(scope);
+        return reads.requiredScoped(scope, Languages.DEFAULT, false);
+    }
+
     /** A plain business or specialist action: no specialist change, no consumer reason. */
     AppointmentView apply(AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String actorSubject,
                           Integer expectedVersion) {
@@ -68,14 +74,17 @@ class AppointmentTransitions {
             AppointmentScope scope, AppointmentView current, AppointmentTransition transition, String to,
             String actorSubject, UUID specialistId, String consumerReason, boolean setConsumerReason,
             String language, boolean includeReason, Integer expectedVersion) {
-        AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
-        if (!transition.allows(current.status())) throw AppointmentLifecycle.invalidState();
+        // Read again under the row lock: the history must record the status this change really replaced.
+        writes.lock(scope);
+        AppointmentView locked = reads.requiredScoped(scope, language, includeReason);
+        AppointmentLifecycle.requireVersion(locked.version(), expectedVersion);
+        if (!transition.allows(locked.status())) throw AppointmentLifecycle.invalidState();
         String actorRole = transition.actorRole();
         if (writes.changeStatus(scope, transition.from(), to, specialistId, transition.clearsSpecialist(),
                 consumerReason, setConsumerReason, actorRole, expectedVersion) == 0) {
             throw lost(expectedVersion);
         }
-        writes.addEvent(current.id(), actorRole, actorSubject, transition.action(), current.status(), to,
+        writes.addEvent(locked.id(), actorRole, actorSubject, transition.action(), locked.status(), to,
                 setConsumerReason ? consumerReason : null);
         return reads.requiredScoped(scope, language, includeReason);
     }

@@ -1,0 +1,53 @@
+# Quality platform
+
+The first layer of ZANGAR quality engineering. Gaps and their priority: [QUALITY_AUDIT.md](QUALITY_AUDIT.md).
+
+## Layers that exist
+
+| Layer | Where | When it runs |
+|---|---|---|
+| Unit, integration, security (Java) | `services/*/src/test`, real PostgreSQL | PR, path filtered |
+| Cross-role lifecycle (API level, one service) | `OrdersApiTest`, `LifecycleApiTest`, `DirectPaymentApiTest`, Beauty `CrossRoleLifecycleApiTest` | PR |
+| Concurrency and idempotency | `*ConcurrencyTest`, `OrderLifecycleRaceTest`, Beauty `BookingConcurrencyApiTest` | PR |
+| API compatibility | `scripts/api_contract.py`, `api-contract.yml` | PR and main, when a contract changes |
+| Flutter unit and widget | `apps/*/test`, `packages/*/test` | PR, path filtered |
+| Configured components (`quality/components.yaml`) with coverage and report | `quality-nightly.yml` | nightly and manual |
+| Release gate | `scripts/quality/gate.py`, `quality/release-gates.yaml` | nightly (informational) |
+
+The nightly does not run the tests of `platform/db-routing`, `platform/identity/sms-otp`, `apps/zangar_control/bff` or
+`templates/spring-service`.
+
+These are in-process API tests. They do not replace a run of the four apps against DEV.
+
+## Commands
+
+```bash
+python -m unittest discover -s tests                 # script and gate tests
+python scripts/api_contract.py --base origin/main --merge-base   # breaking API changes, committed files only
+python -m scripts.quality.run plan                   # components the nightly runs
+python -m scripts.quality.gate --help                # release state from run summaries
+python -m scripts.quality.screens write              # SCREEN_COVERAGE.md; add --evidence <nightly artifacts> for lcov
+```
+
+Backend tests need Docker (Testcontainers).
+
+## Rules
+
+- A missing result is not a pass.
+- A failure that passes on retry stays visible as flaky.
+  `scripts/ci/flaky.py` (CI platform) reads job logs across CI attempts; `scripts/quality/flaky.py` reads the nightly
+  run summaries and holds the quarantine register. Merging the two is open work.
+- Quarantine needs an owner and an expiry, and is refused for required components.
+- Defects live in `quality/defects.yaml`. An open P0 blocks a release; an open P1 caps it at `DEV_VERIFIED`.
+- An intentional breaking API change needs an entry in `quality/api-breaking-allowlist.yaml` with a reason and expiry.
+
+## Screen coverage
+
+[SCREEN_COVERAGE.md](SCREEN_COVERAGE.md) joins the design system's screen registry with the tests. The nightly report
+carries a fresh copy (`screens.md`). Executed lines show that a screen ran under test, not that it was asserted on.
+
+## Not built yet
+
+Cross-app UI E2E and `integration_test`; load and performance baseline (load tooling
+belongs to the database stream, #1031); visual regression (design system stream, #1033); Quality Center inside
+Control (the nightly HTML report is the current view); fault injection; iOS and physical device checks.
