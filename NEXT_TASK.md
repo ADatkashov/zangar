@@ -1,5 +1,13 @@
 # Next task
 
+## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a
+DEV mock adapter, and mock ad and message providers with dry runs. No migration, no real model, sending or ad account,
+no money spent, nothing deployed. Limits: agent task results live in memory; no approve step for agent drafts; WhatsApp
+has no consent channel; these need a migration numbered after V96 (PR #1050). Next action: get CI green and merge, then
+content management, deep links and app-side events, Client and Pro screens (Client after PR #1036).
+
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
 
 In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),

@@ -4004,6 +4004,23 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 300}}}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, properties: {engaged: {type: boolean}, reason: {type: string, nullable: true}, changedBy: {type: string}, changedAt: {type: string}, pausedCampaigns: {type: array, items: {type: string, format: uuid}}}}}}}
+  /api/v1/control/marketing/providers:
+    get:
+      operationId: controlMarketingProviders
+      summary: Marketing providers and whether each is a mock, connected or not connected (role control AND audience zangar-control-api; permission MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, message]}, name: {type: string}, status: {type: string, enum: [mock, connected, not_connected]}}}}}}}
+  /api/v1/control/marketing/providers/{key}/dry-run:
+    post:
+      operationId: controlMarketingProviderDryRun
+      summary: Simulate an ad launch or a message without sending or spending; sample figures are invented and labelled mock (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {campaignId: {type: string, format: uuid, description: Required for ad providers}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, dryRun: {type: boolean}, mock: {type: boolean}, ad: {type: object, nullable: true, properties: {gateAllowed: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}, draft: {type: object, properties: {externalRef: {type: string}, source: {type: object, properties: {campaignId: {type: string, format: uuid}, name: {type: string}, cities: {type: array, items: {type: string}}, budgetTotalTenge: {type: integer, format: int64}, headline: {type: string, nullable: true}, body: {type: string, nullable: true}, startsAt: {type: string, nullable: true}, endsAt: {type: string, nullable: true}, approved: {type: boolean}}}}}, validationProblems: {type: array, items: {type: string}}, launchNote: {type: string}, sample: {type: object, properties: {mock: {type: boolean}, label: {type: string}, impressions: {type: integer}, clicks: {type: integer}, conversions: {type: integer}}}}}, message: {type: object, nullable: true, properties: {wouldSend: {type: boolean}, blockers: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}}}}}}}}}}}
+        '400': {description: The field this kind of provider needs is missing}
+        '404': {description: Unknown provider or campaign}
+        '422': {description: The campaign channel does not fit the provider}
   /api/v1/control/marketing/overview:
     get:
       operationId: controlMarketingOverview
