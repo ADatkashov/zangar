@@ -76,5 +76,20 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual({}, metrics_github.fetch_jobs(Broken(), [1]))
 
 
+class LogVisibilityTest(unittest.TestCase):
+    def test_a_log_that_cannot_be_read_is_reported(self):
+        class Denied:
+            log_errors = []
+
+            def text(self, path):
+                raise metrics_github.ApiError(f"GET {path}: HTTP 403")
+
+        self.assertEqual({}, metrics_github.fetch_logs(Denied(), [7]))
+        self.assertEqual(["HTTP 403"], Denied.log_errors)
+        warning = metrics.log_warning({"log_error": "HTTP 403", "logs_requested": 1})
+        self.assertIn("HTTP 403", warning)
+        self.assertEqual("", metrics.log_warning({"log_error": None, "logs_requested": 1}))
+
+
 if __name__ == "__main__":
     unittest.main()

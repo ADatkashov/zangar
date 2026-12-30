@@ -19,6 +19,7 @@ class GitHub:
         self.repo = repo
         self.attempts, self.delay, self.sleep, self.run = attempts, delay, sleep, run
         self.calls = 0
+        self.log_errors = []
 
     def _call(self, method, path, attempts):
         error = ""
@@ -113,7 +114,8 @@ def fetch_logs(github, job_ids, workers=4):
     def one(job_id):
         try:
             return job_id, github.text(f"actions/jobs/{job_id}/logs")
-        except ApiError:
+        except ApiError as error:
+            github.log_errors.append(str(error).split(": ", 1)[-1])
             return job_id, None
 
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
