@@ -211,7 +211,23 @@ class ShardedApiTest {
                 + "VALUES ('access_denied', 'LOW', 'DENIED', 'on-second', 'consumer', 'http.get')");
         assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second").with(BookingApiTest.control())))
                 .get("total").asInt()).isOne();
-        ok(get("/api/v1/control/security/summary").with(BookingApiTest.control()));
+        // Counted and paged per shard and added up, however many events there are: newest first across both.
+        first.update("INSERT INTO security_event (type, severity, result, actor_subject, actor_role, action, occurred_at) "
+                + "VALUES ('access_denied', 'HIGH', 'DENIED', 'on-second', 'consumer', 'older', now() - interval '1 hour')");
+        JsonNode both = json(ok(get("/api/v1/control/security/events?actor=on-second&limit=1")
+                .with(BookingApiTest.control())));
+        assertThat(both.get("total").asInt()).isEqualTo(2);
+        assertThat(both.get("items").get(0).get("action").asString()).isEqualTo("http.get");
+        assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second&limit=1&offset=1")
+                .with(BookingApiTest.control()))).get("items").get(0).get("action").asString()).isEqualTo("older");
+        assertThat(json(ok(get("/api/v1/control/security/events?actor=on-second&sort=severity")
+                .with(BookingApiTest.control()))).get("items").get(0).get("action").asString()).isEqualTo("older");
+        JsonNode summary = json(ok(get("/api/v1/control/security/summary").with(BookingApiTest.control())));
+        long counted = first.queryForObject("SELECT count(*) FROM security_event", Long.class)
+                + second.queryForObject("SELECT count(*) FROM security_event", Long.class);
+        assertThat(summary.get("totalEvents").asLong()).isEqualTo(counted);
+        assertThat(mvc.perform(get("/api/v1/control/security/events?offset=10000").with(BookingApiTest.control()))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
         // The company's own figures come from its shard.
         assertThat(json(ok(get("/api/v1/partner/marketing/stats").with(business(moving.business()))))
                 .get("orders").get("created").asLong()).isEqualTo(3);

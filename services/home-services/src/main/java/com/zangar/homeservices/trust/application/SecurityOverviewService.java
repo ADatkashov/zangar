@@ -51,6 +51,9 @@ public class SecurityOverviewService {
 
     public ControlPage<EventView> events(EventQuery q, int limit, int offset) {
         ControlQuery.page(limit, offset, 100);
+        if ((long) offset + limit > events.deepestRow()) {
+            throw ControlQuery.invalid("narrow the filters: only the first " + events.deepestRow() + " events can be paged");
+        }
         String sort = q.sort() == null ? "occurredAt" : q.sort();
         String order = q.order() == null ? "desc" : q.order();
         if (!Set.of("occurredAt", "severity").contains(sort) || !Set.of("asc", "desc").contains(order)) {

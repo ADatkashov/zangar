@@ -554,8 +554,8 @@ POST /api/v1/control/marketing/partner-leads/{id}/stage primary
 POST /api/v1/control/marketing/partner-leads/{id}/contacts primary
 PUT /api/v1/control/marketing/partner-leads/{id}/links primary
 POST /api/v1/control/marketing/partner-leads/{id}/erase primary
-GET /api/v1/control/security/summary union
-GET /api/v1/control/security/events union
+GET /api/v1/control/security/summary primary
+GET /api/v1/control/security/events primary
 GET /api/v1/control/security/fraud-cases primary
 GET /api/v1/control/security/fraud-cases/{id} primary
 POST /api/v1/control/security/fraud-cases/{id}/decision primary
