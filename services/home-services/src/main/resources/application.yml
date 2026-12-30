@@ -70,6 +70,9 @@ zangar:
       unprocessed-days: ${ZANGAR_PARTNER_LEAD_RETENTION_DAYS:90}
       # anonymise (counting attributes stay) or delete (lead and history removed).
       unprocessed-action: ${ZANGAR_PARTNER_LEAD_RETENTION_ACTION:anonymise}
+  marketing-links:
+    # Public host of the deep links, for example https://go.example.kz; empty until a domain exists.
+    base-url: ${ZANGAR_DEEP_LINK_BASE_URL:}
   integrations:
     # External providers (docs/marketing/INTEGRATION_*.md). All off by default; keys come only from the environment. A missing
     # setting leaves the offline mock in place and GET /control/marketing/integrations reports "not_configured".

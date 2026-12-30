@@ -181,3 +181,5 @@ GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
 GRANT DELETE ON mkt_partner_lead, mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
 -- External provider spend counters and created network campaigns (V117, V118).
 GRANT SELECT, INSERT, UPDATE ON mkt_provider_usage, mkt_provider_campaign TO :runtime_role;
+-- Deep link registry and its anonymous daily counters (V119).
+GRANT SELECT, INSERT, UPDATE ON mkt_deep_link, mkt_deep_link_daily TO :runtime_role;

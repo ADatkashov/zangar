@@ -4317,6 +4317,49 @@ paths:
       summary: External integrations and whether each is configured; setting names only, never values (MARKETING_READ)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, ai, message]}, configuration: {type: string, enum: [not_configured, disabled, configured]}, enabled: {type: boolean}, missingSettings: {type: array, items: {type: string}}}}}}}}
+  /api/v1/control/marketing/deep-links:
+    get:
+      operationId: controlDeepLinks
+      summary: Deep links with anonymous open and install totals; url is null until a link domain is configured (MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {domainConfigured: {type: boolean}, enabled: {type: boolean}, items: {type: array, items: {type: object, properties: {link: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}, active: {type: boolean}, expiresAt: {type: string, format: date-time, nullable: true}, createdAt: {type: string, format: date-time}}}, path: {type: string}, url: {type: string, nullable: true}, counts: {type: object, properties: {opens: {type: integer}, installs: {type: integer}}}}}}}}}}}
+    post:
+      operationId: controlCreateDeepLink
+      summary: Register a deep link with campaign and UTM parameters (MARKETING_WRITE)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [code, target, vertical, utmSource, utmMedium], properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string}, vertical: {type: string}, city: {type: string}, campaignId: {type: string, format: uuid}, utmSource: {type: string}, utmMedium: {type: string}, utmCampaign: {type: string}, utmContent: {type: string}, expiresAt: {type: string, format: date-time}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {link: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}, active: {type: boolean}, expiresAt: {type: string, format: date-time, nullable: true}, createdAt: {type: string, format: date-time}}}, path: {type: string}, url: {type: string, nullable: true}, counts: {type: object, properties: {opens: {type: integer}, installs: {type: integer}}}}}}}}
+        '400': {description: validation_failed}
+        '409': {description: code_taken}
+  /api/v1/control/marketing/deep-links/{code}/deactivate:
+    post:
+      operationId: controlDeactivateDeepLink
+      summary: Stop a link from resolving (MARKETING_WRITE)
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      responses:
+        '204': {description: Deactivated}
+        '404': {description: link_not_found}
+  /api/v1/links/{code}:
+    get:
+      operationId: resolveDeepLink
+      summary: Public. Where a link leads and its campaign parameters; only while flag marketing.deep_links is on
+      security: []
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}}}}}}
+        '404': {description: link_not_found}
+        '429': {description: rate_limited}
+  /api/v1/links/{code}/events:
+    post:
+      operationId: countDeepLinkEvent
+      summary: Public. Add one to the daily open or install counter; nothing about the caller is stored
+      security: []
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [kind, platform], properties: {kind: {type: string, enum: [open, install]}, platform: {type: string, enum: [android, ios, web]}}}}}}
+      responses:
+        '204': {description: Counted}
+        '404': {description: link_not_found}
+        '429': {description: rate_limited}
   /api/v1/control/marketing/providers/{key}/campaigns:
     post:
       operationId: controlMarketingProviderCampaign
