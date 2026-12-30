@@ -12,7 +12,7 @@ Source of truth: `registry/screens.json` (473 records). Edit the JSON, then run
 | id | Stable id: app (CL, BZ, PR, CT), direction (HS, BE, PF) and number. Never renumber. |
 | app, direction, title | Application, business direction (platform = Super App, cross-direction) and screen name. |
 | references | Reference files in the repository. |
-| figma | fileKey, nodeId, url. All null: no Figma frames exist yet. |
+| figma | fileKey, nodeId, url. Null until a frame exists. A link means a Figma frame was built, not that it passed visual comparison. |
 | flutter | Implementation files. Some are section level; see the record's blockers. |
 | apis | Calls found in the screen's own code. Filled only for Beauty Business; [] means not recorded, not none. |
 | lightDark | Themes seen in captures (implemented screens) or in references (others). |
