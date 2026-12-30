@@ -298,6 +298,22 @@ void main() {
     expect(api.calls, contains('rule:client_booking_burst:MONITOR_ONLY:12:60:ниже порог:2'));
   });
 
+  testWidgets('roles show the permissions in words', (t) async {
+    await _open(t, tab: 'roles');
+    expect(find.byKey(const Key('role-support')), findsOneWidget);
+    expect(find.text('Просмотр клиентов'), findsOneWidget);
+    expect(find.text('Супер-администратор'), findsOneWidget);
+  });
+
+  testWidgets('deletion requests: switched-off execution is said, the status filter reaches the server', (t) async {
+    final api = await _open(t, tab: 'deletions');
+    expect(find.byKey(const Key('deletion-off')), findsOneWidget);
+    expect(find.textContaining('0f6b2a9e-5d1c-4a7e-9a51-2c6f0e1b7d34'), findsOneWidget);
+    await _pick(t, 'deletion-filter-status', 'Отменён');
+    expect(api.calls, contains('deletions cancelled'));
+    expect(find.text('Запросов нет'), findsOneWidget);
+  });
+
   testWidgets('SECURITY_READ alone shows no actions', (t) async {
     await _open(t, perms: {'SECURITY_READ'}, tab: 'incidents');
     expect(find.byKey(const Key('incident-new')), findsNothing);
@@ -319,7 +335,7 @@ void main() {
   ]) {
     testWidgets('every tab lays out at ${size.width} $locale', (t) async {
       await _open(t, size: size, locale: locale, brightness: brightness);
-      for (final tab in ['dashboard', 'events', 'incidents', 'fraud', 'rules']) {
+      for (final tab in ['dashboard', 'events', 'incidents', 'fraud', 'rules', 'roles', 'deletions']) {
         await _tap(t, 'trust-tab-$tab');
         expect(t.takeException(), isNull, reason: tab);
       }

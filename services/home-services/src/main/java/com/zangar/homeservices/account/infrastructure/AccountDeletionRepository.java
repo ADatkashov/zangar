@@ -1,6 +1,7 @@
 package com.zangar.homeservices.account.infrastructure;
 
 import com.zangar.homeservices.account.application.DeletionView;
+import com.zangar.homeservices.account.domain.DeletionRequestRow;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +15,28 @@ public class AccountDeletionRepository {
 
     AccountDeletionRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public long count(String status) {
+        return jdbc.sql("SELECT count(*) FROM account_deletion_request WHERE CAST(:t AS text) IS NULL OR status = :t")
+                .param("t", status).query(Long.class).single();
+    }
+
+    /** Oldest due first for pending requests; the subject keeps the order stable between pages. */
+    public List<DeletionRequestRow> page(String status, int limit, int offset) {
+        return jdbc.sql("""
+                SELECT subject, status, requested_at, scheduled_for, last_attempt_at, cancelled_at, completed_at
+                FROM account_deletion_request WHERE CAST(:t AS text) IS NULL OR status = :t
+                ORDER BY (status <> 'pending'), scheduled_for, subject LIMIT :l OFFSET :o""")
+                .param("t", status).param("l", limit).param("o", offset)
+                .query((rs, n) -> new DeletionRequestRow(rs.getString(1), rs.getString(2), at(rs.getObject(3, OffsetDateTime.class)),
+                        at(rs.getObject(4, OffsetDateTime.class)), at(rs.getObject(5, OffsetDateTime.class)),
+                        at(rs.getObject(6, OffsetDateTime.class)), at(rs.getObject(7, OffsetDateTime.class))))
+                .list();
+    }
+
+    private static String at(OffsetDateTime time) {
+        return time == null ? null : time.toInstant().toString();
     }
 
     public Optional<DeletionView> pending(String subject) {

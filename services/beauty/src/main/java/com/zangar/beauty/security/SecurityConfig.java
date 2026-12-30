@@ -69,7 +69,8 @@ public class SecurityConfig {
                           @Value("${zangar.security.allowed-clients:}") List<String> allowedClients) {
         // Only RS256 is accepted (Nimbus default for JWK-set decoders); "none" and HMAC tokens are rejected.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256).build();
+                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+                .restOperations(KeyClient.bounded()).build();
         decoder.setJwtValidator(validator(issuer, audience, allowedClients));
         return decoder;
     }

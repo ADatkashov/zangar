@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access.dart';
 import 'package:zangar_control/disputes/models.dart';
+import 'package:zangar_control/security_trust/trust_access_models.dart';
 import 'package:zangar_control/security_trust/trust_api.dart';
 import 'package:zangar_control/security_trust/trust_models.dart';
 import 'package:zangar_control/shell/app_settings.dart';
@@ -42,6 +43,27 @@ class FakeTrust implements TrustApi {
   int ruleVersion = 2;
   EventFilter? lastFilter;
   final eventOffsets = <int>[];
+  bool executionEnabled = false;
+
+  @override
+  Future<List<RoleGrant>> roles() async => _read('roles', const [
+    RoleGrant('super_admin', ['SECURITY_READ', 'SECURITY_MANAGE']),
+    RoleGrant('support', ['CLIENTS_READ']),
+  ]);
+
+  @override
+  Future<DeletionPage> deletionRequests({String? status, int limit = 20, int offset = 0}) async {
+    final items = [
+      if (!empty && (status == null || status == 'pending'))
+        DeletionRequest(
+          subject: '0f6b2a9e-5d1c-4a7e-9a51-2c6f0e1b7d34',
+          status: 'pending',
+          requestedAt: DateTime.parse(_at),
+          scheduledFor: DateTime.parse(_at).add(const Duration(days: 30)),
+        ),
+    ];
+    return _read('deletions $status', DeletionPage(executionEnabled: executionEnabled, total: items.length, items: items));
+  }
   int eventTotal = 45;
 
   T _read<T>(String call, T value) {

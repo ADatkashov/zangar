@@ -49,6 +49,10 @@ width 960 or more and no large text.
   leading icons are dropped at this scale).
 - 390 and 200% finance: the seven tabs are one horizontally scrolling row; filters and export follow (one row at 390,
   three rows at 200%).
+  The row ends in a fade and a chevron as a scroll cue (decorative, not a button; a design addition that the app does
+  not have), and there is a gap below it (8 px at 390, 16 px at 200%). Both frames exist in RU light only. After this
+  change only these two frames were re-checked (clipping, overlap, targets: 0; no truncation visible in screenshots); contrast and the whole
+  page were not re-run.
 - Dispute photos: the two client photos are now different images (03, 04, 05 and the 03 size frames).
 - Security: zero values (P0, P3) draw no filled bar.
 - Phone "Search" tab: added a search results screen in each language and theme section and wired the tab.

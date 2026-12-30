@@ -7,6 +7,7 @@ import '../../security_trust/trust_api.dart';
 import '../../security_trust/trust_models.dart';
 import '../admins/admin_parts.dart';
 import '../section_layout.dart';
+import 'trust_access.dart';
 import 'trust_dashboard.dart';
 import 'trust_events.dart';
 import 'trust_fraud.dart';
@@ -14,7 +15,7 @@ import 'trust_incidents.dart';
 import 'trust_rules.dart';
 import 'trust_strings.dart';
 
-enum _Tab { dashboard, events, incidents, fraud, rules }
+enum _Tab { dashboard, events, incidents, fraud, rules, roles, deletions }
 
 /// Security & Trust: shown to operators with SECURITY_READ; changes are offered only with SECURITY_MANAGE.
 class TrustSection extends StatefulWidget {
@@ -73,6 +74,8 @@ class _TrustSectionState extends State<TrustSection> {
     _Tab.incidents => TrustIncidentsView(api: widget.api, canManage: canManage, assignees: _assignees),
     _Tab.fraud => TrustFraudView(api: widget.api, canManage: canManage),
     _Tab.rules => TrustRulesView(api: widget.api, canManage: canManage),
+    _Tab.roles => TrustRolesView(api: widget.api),
+    _Tab.deletions => TrustDeletionsView(api: widget.api),
   };
 
   @override
@@ -92,6 +95,8 @@ class _TrustSectionState extends State<TrustSection> {
       _Tab.incidents: s['tabIncidents'],
       _Tab.fraud: s['tabFraud'],
       _Tab.rules: s['tabRules'],
+      _Tab.roles: s['tabRoles'],
+      _Tab.deletions: s['tabDeletions'],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

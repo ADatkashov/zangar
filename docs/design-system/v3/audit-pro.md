@@ -84,16 +84,32 @@ and remain visible. What was traded for it:
   200%. Deviations: Golos Text is used; at 320 the brand is 18–19px instead of 24px; on the three KK 320
   frames the date sits on its own line under the title row, and card spacing there is tighter. Variants A/B/C
   keep the old header.
-- **200% payment chips:** 165px wide with a 20px gap, so "POS-карта" and "Удалённо" no longer touch.
+- **200% payment chips:** this was reported as fixed here and was not (see the fourth follow-up).
 - **320 confirm button (RU, KK):** the icon is removed so the label has side margins.
 - **Income operations:** latest first in all 14 income frames, matching the app, which sorts by
   confirmation time, newest first (`income_screen.dart`).
+
+### Fourth follow-up
+
+- **200% payment chips:** the third follow-up claim was false. The 165px columns had a 20px gap, but the
+  outlined pill inside each column hugged its text and was wider than the column (up to 180px), leaving about
+  6px between "POS-карта" and "Удалённо" and running 7px past the right margin. The script compared text with
+  its parent only and the screenshot was too small to show it. The pill now fills its column with 8px side
+  padding; verified on a 1x screenshot of `93:181837`.
+- **Today header, two rows:** row 1 is brand and date with the bell; row 2 is the direction selector (where
+  the screen has one) on the left and the online label with its toggle on the right. 98 headers in all
+  variants. On KK 320 the date is back under the brand. To fit two rows at 320, the four job specimens (RU
+  and KK) lost the "Этап N из 5" caption: the step moved into the card header as "1/5" and the 5-segment bar
+  stays; card spacing is tighter. The caption remains at 390, 360, 412, 200% and tablet.
+- **Same defect class, found by a new container-overflow check:** Kazakh collect-money and amount-changed
+  chips ran past the right margin (now wrap); the Beauty calendar date strip had unequal margins (RU, Dark,
+  KK, EN); profile rating tags at 320 passed the margin by 6px (tighter padding).
 
 ## Script checks (final state, after the last edit)
 
 | Check | Result |
 |---|---|
-| Frames / text nodes / reactive targets | 551 / 8157 / 2992 |
+| Frames / text nodes / reactive targets | 551 / 8153 / 2992 |
 | Targets under 48 | 0 |
 | Placeholder text | 0 |
 | Text outside the frame or its container | 0, except 49 street labels inside cropped map art |
@@ -102,7 +118,8 @@ and remain visible. What was traded for it:
 | Today specimens with a block cut at the fold | 0 |
 | Other specimens with a block cut at the fold | 0 |
 | Job or request card content outside its card | 0 |
-| Today title row running into the bell | 0 |
+| Today header content past its edges | 0 |
+| Children past a non-clipping auto-layout parent (new check) | 3, the horizontal client photo strip below the fold on the urgent 320 frame |
 | Button content closer than 8px to its side edges | 0 |
 | Overlapping top-level blocks | 0 |
 | Contrast below WCAG AA | 12, all disabled buttons (2.8 light, 3.36 dark); inactive controls are exempt |
@@ -127,6 +144,11 @@ had no cut and was left as it was. In the third follow-up the specimen and table
 and EN Today sections, RU and KK states, RU income and the changed button, chip and KK 320 frames were
 screenshotted; other frames with the new header or income order (Dark, KK and EN copies elsewhere, Beauty)
 were checked by script only.
+
+In the fourth follow-up all Today headers were screenshotted: the 80 phone frames (20 each RU, Dark, KK, EN)
+as cropped contact sheets at about 0.55 scale, and the 18 specimen, 200% and tablet frames whole at 0.45–0.6.
+The 200% money frame was viewed at 1x; the KK money, Beauty calendar RU and EN and 320 profile frames at
+0.8–1x. The Dark and KK copies of the calendar strip were checked by script only.
 
 ## Remaining
 

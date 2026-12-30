@@ -2133,6 +2133,62 @@ paths:
         '401': {description: Unauthenticated}
         '403': {description: Not permitted}
         '422': {description: invalid_audit_query}
+  /api/v1/control/security/roles:
+    get:
+      operationId: controlSecurityRoles
+      summary: Control - operator roles and their permissions as enforced by the server (permission SECURITY_READ)
+      description: Requires control role and zangar-control-api audience.
+      responses:
+        '200':
+          description: Every operator role
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [role, permissions]
+                  properties:
+                    role: {type: string}
+                    permissions: {type: array, items: {type: string}}
+        '401': {description: Unauthenticated}
+        '403': {description: Not permitted}
+  /api/v1/control/security/deletion-requests:
+    get:
+      operationId: controlDeletionRequests
+      summary: Control - account deletion requests, pending and oldest due first (permission SECURITY_READ)
+      description: Requires control role and zangar-control-api audience. Rows hold the account id, status and times only. Read only.
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, cancelled, completed]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page of requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [executionEnabled, total, items]
+                properties:
+                  executionEnabled: {type: boolean}
+                  total: {type: integer, format: int64}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [subject, status, requestedAt, scheduledFor]
+                      properties:
+                        subject: {type: string}
+                        status: {type: string, enum: [pending, cancelled, completed]}
+                        requestedAt: {type: string, format: date-time}
+                        scheduledFor: {type: string, format: date-time}
+                        lastAttemptAt: {type: [string, "null"], format: date-time}
+                        cancelledAt: {type: [string, "null"], format: date-time}
+                        completedAt: {type: [string, "null"], format: date-time}
+        '401': {description: Unauthenticated}
+        '403': {description: Not permitted}
+        '422': {description: invalid_deletion_query}
   /api/v1/control/audit-log:
     get:
       operationId: controlAuditLog
