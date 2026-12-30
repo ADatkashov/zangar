@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -22,6 +23,8 @@ import tools.jackson.databind.node.ObjectNode;
 final class PlatformStub {
     static final JsonMapper JSON = JsonMapper.builder().build();
     final List<JsonNode> received = new CopyOnWriteArrayList<>();
+    /** Streams this service asked for. */
+    final Set<String> read = ConcurrentHashMap.newKeySet();
     /** Reconciliation requests as received. */
     final List<JsonNode> compared = new CopyOnWriteArrayList<>();
     /** What the next comparison of a kind answers: {@code {"missing":[...],...}}. */
@@ -85,6 +88,7 @@ final class PlatformStub {
 
     private synchronized void stream(HttpExchange exchange) throws IOException {
         String stream = exchange.getRequestURI().getPath().split("/")[4];
+        read.add(stream);
         long after = 0;
         for (String part : exchange.getRequestURI().getQuery().split("&")) {
             if (part.startsWith("after=")) {
@@ -113,6 +117,14 @@ final class PlatformStub {
 
     /** Switches the channel on; the scheduled jobs are parked so that a test drives them. */
     void configure(DynamicPropertyRegistry r) {
+        configureChannel(r);
+        r.add("zangar.global.identity.enabled", () -> "true");
+        r.add("zangar.global.companies.enabled", () -> "true");
+        r.add("zangar.global.cities.enabled", () -> "true");
+    }
+
+    /** The channel alone: only the central audit, the other parts stay off. */
+    void configureChannel(DynamicPropertyRegistry r) {
         String base = "http://127.0.0.1:" + server.getAddress().getPort();
         r.add("zangar.global.enabled", () -> "true");
         r.add("zangar.global.url", () -> base);

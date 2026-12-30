@@ -268,8 +268,8 @@ def main():
                     "ZANGAR_ACCOUNT_DELETION_SWEEP_INITIAL_MS": "2000", "ZANGAR_ACCOUNT_DELETION_SWEEP_MS": "2000",
                     "KC_BASE_URL": issuer_url, "KC_REALM": "e2e", "KC_ADMIN_CLIENT_ID": "home-admin",
                     "KC_ADMIN_CLIENT_SECRET": PASSWORD, "KC_EDGE_SECRET": PASSWORD}
-        modules = {"ZANGAR_CORE_TRUST_ENABLED": "true", "ZANGAR_CORE_IDENTITY_ENABLED": "true",
-                   "ZANGAR_CORE_COMPANIES_ENABLED": "true"}
+        trust_only = {"ZANGAR_CORE_TRUST_ENABLED": "true"}
+        modules = {**trust_only, "ZANGAR_CORE_IDENTITY_ENABLED": "true", "ZANGAR_CORE_COMPANIES_ENABLED": "true"}
 
         # Everything off: nothing is queued or sent.
         core.start()
@@ -282,9 +282,9 @@ def main():
         assert total("home_db") == 0 and total("beauty_db") == 0
         step("switches off: both domains work and queue nothing")
 
-        # An event from each domain. Beauty has one switch for everything it sends, operators and devices included, so
-        # the identity and companies modules are on from here: an unknown type would end as a dead letter.
-        restart(core, **modules)
+        # An event from each domain with only the channel on: the trust module alone is enough, because neither domain
+        # sends anything else (an unknown type would end as a dead letter).
+        restart(core, **trust_only)
         restart(home, **channel)
         restart(beauty, **channel)
         request_deletion("e2e-first")
@@ -293,24 +293,29 @@ def main():
              and idle(), 60)
         assert psql("home_db", "SELECT count(*) FROM global_outbox WHERE payload <> '{}'::jsonb") == "0"
         assert psql("beauty_db", "SELECT count(*) FROM global_outbox WHERE payload <> '{}'::jsonb") == "0"
-        step("one event from each domain reached the central audit once; delivered rows keep no payload")
+        register_device("e2e-audit-only")
+        time.sleep(3)
+        assert number("beauty_db", "SELECT count(*) FROM global_outbox "
+                      "WHERE event_type <> 'trust.security_event.recorded'") == 0
+        step("one event from each domain reached the central audit once; delivered rows keep no payload; with only "
+             "the channel on Beauty queued nothing but audit events")
 
         core.stop()
         request_deletion("e2e-outage")
         invite("e2e-beauty-outage")
         time.sleep(3)
         assert queued("home_db") == 1 and queued("beauty_db") >= 1
-        core.start(**modules)
+        core.start(**trust_only)
         wait("delivery after the outage", lambda: deletions_audited("e2e-outage") == 1
              and audited("ctl-1", "operator.invited") == 2 and idle(), 240)
         step("both domains' events waited through a platform-core outage and arrived once")
 
-        restart(core, **{**modules, "ZANGAR_CORE_TRUST_ENABLED": "false"})
+        restart(core, ZANGAR_CORE_TRUST_ENABLED="false")
         request_deletion("e2e-module-off")
         invite("e2e-beauty-module-off")
         time.sleep(4)
         assert queued("home_db") == 1 and queued("beauty_db") >= 1
-        restart(core, **modules)
+        restart(core, **trust_only)
         wait("delivery after switching the module on", lambda: deletions_audited("e2e-module-off") == 1
              and audited("ctl-1", "operator.invited") == 3 and idle(), 240)
         assert deletions_audited("e2e-first") == 1 and deletions_audited("e2e-outage") == 1
@@ -341,7 +346,9 @@ def main():
         identity_on = {**channel, **deleting, "ZANGAR_GLOBAL_IDENTITY_ENABLED": "true",
                        "ZANGAR_GLOBAL_PULL_INTERVAL": "PT1S", "ZANGAR_GLOBAL_ERASURE_INTERVAL": "PT1S",
                        "ZANGAR_GLOBAL_BACKFILL_INTERVAL": "PT1S", "ZANGAR_GLOBAL_RECONCILE_INTERVAL": "PT2S"}
-        beauty_on = {**channel, "ZANGAR_GLOBAL_BACKFILL_GENERATION": "1", "ZANGAR_GLOBAL_RECONCILE_INTERVAL": "PT2S"}
+        beauty_on = {**channel, "ZANGAR_GLOBAL_IDENTITY_ENABLED": "true", "ZANGAR_GLOBAL_COMPANIES_ENABLED": "true",
+                     "ZANGAR_GLOBAL_BACKFILL_GENERATION": "1", "ZANGAR_GLOBAL_RECONCILE_INTERVAL": "PT2S"}
+        restart(core, **modules)
         restart(home, **identity_on)
         restart(beauty, **beauty_on)
 
@@ -447,21 +454,17 @@ def main():
         in_container("pg_restore", "-h", "127.0.0.1", "-U", "postgres", "--exit-on-error", "-d", "platform_db",
                      "/tmp/platform.dump")
         assert records(person) > 0 and records(other) > 0
+        # platform-core README, "Restore": rotate the stream epochs, then each domain sends its completed erasures again.
         core.start(**modules)
-        # platform-core README, "Restore": every required domain says again that it has purged them. No tool does this
-        # yet, so the script sends the events with each domain's client.
-        for domain_name in ("home", "beauty"):
-            events = [{"eventId": str(uuid.uuid4()), "source": domain_name, "type": "identity.account.erased",
-                       "schemaVersion": 1, "aggregateType": "account", "aggregateId": subject, "version": 1,
-                       "occurredAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cityId": None,
-                       "deleted": False, "payload": {"subject": subject}} for subject in (person, other)]
-            answer = ok(core, "POST", "/internal/v1/events", keys.token(
-                ["zangar-platform-core"], "svc-" + domain_name, "service-account", []), {"events": events})
-            assert [r["status"] for r in answer["results"]] == ["APPLIED", "APPLIED"], answer
-        assert records(person) == 0 and records(other) == 0
         psql("platform_db", "UPDATE core.global_stream SET epoch = gen_random_uuid()")
         home.start(**identity_on)
         beauty.start(**beauty_on)
+        for database in ("home_db", "beauty_db"):
+            psql(database, "UPDATE global_erasure SET answer = NULL")
+            psql(database, "UPDATE global_erasure_log SET replay = true")
+        wait("the replayed erasures", lambda: erased_everywhere(person) and erased_everywhere(other)
+             and number("home_db", "SELECT count(*) FROM global_erasure_log WHERE replay") == 0
+             and number("beauty_db", "SELECT count(*) FROM global_erasure_log WHERE replay") == 0, 180)
 
         def resynchronised(database, stream):
             epoch = psql("platform_db", f"SELECT epoch FROM core.global_stream WHERE stream = '{stream}'")

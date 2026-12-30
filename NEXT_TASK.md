@@ -11,15 +11,26 @@ for uiautomator; fixed in #1093, not yet verified on DEV), Business today summar
 now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
 Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
 
+## Database platform: stage 5, split switches, erasure replay, channel e2e in CI (2026-12-30, branch `s5-final`, local, not pushed, ZANGAR-DB-FINAL)
+
+`s5-domains` + `claude/zealous-davinci-dkx1ic` (the merge changed no file), plus: Beauty has separate identity, companies
+and cities switches on top of `ZANGAR_GLOBAL_ENABLED` (all off; the channel alone sends only audit events); Home and
+Beauty keep pseudonymous ids of erasures (`global_erasure_log`, in the unreleased `V130`/`V40`) and replay them on
+request after a platform restore (platform-core README, "Restore"); `platform-core.yml` builds Home and Beauty and runs
+`scripts/global-channel-e2e.py`. Local runs, synthetic data, no failures: Beauty 216, Home 754 (1 skipped),
+platform-core 64, global-data 26, python 467 (6 skipped), e2e 13 steps including `pg_restore` with the replay (3 min
+16 s without builds); gitleaks and the quality, migration and API contract checks passed. Nothing on DEV or PROD; the
+workflow change has not run on GitHub. Merge after #1094 (unchanged). `docs/ci-cd/DEPENDENCY_GRAPH.md` was not
+regenerated (shared CI owner).
+
 ## Database platform: stage 5, both domains integrated and checked locally (2026-12-30, branch `s5-domains`, not pushed, ZANGAR-DB-MERGE)
 
 #1102 head + `s5-home` + `s5-beauty` + main (#1093, #1095, #1098). Fixed: the migration job of platform-core (identity
 or trust on) and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1
 skipped), python 467 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty,
 platform-core, includes a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege
-scripts passed. Nothing on DEV or PROD, no CI run. Before switching on: Beauty's one switch also sends operators and
-devices, so platform-core needs identity and companies on first (otherwise dead letters); no tool replays deletions
-after a platform restore. Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
+scripts passed. Nothing on DEV or PROD, no CI run. Both gaps noted then (one Beauty switch, no replay of deletions after a
+platform restore) are closed on `s5-final` above. Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
 
 ## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
 

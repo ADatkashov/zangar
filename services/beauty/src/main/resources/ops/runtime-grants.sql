@@ -52,7 +52,7 @@ BEGIN
                    'global_push_restriction, global_device_suppression, global_erasure TO %I',
                    current_setting('zangar.grant_role'));
     EXECUTE format('GRANT SELECT, INSERT, UPDATE ON global_aggregate_version, global_cursor, global_sync_state, '
-                   'global_backfill TO %I', current_setting('zangar.grant_role'));
+                   'global_backfill, global_erasure_log TO %I', current_setting('zangar.grant_role'));
     EXECUTE format('GRANT EXECUTE ON FUNCTION beauty_erase_subject(text) TO %I', current_setting('zangar.grant_role'));
   END IF;
 END

@@ -168,6 +168,20 @@ public class GlobalRows {
                 + "DO UPDATE SET state = 'ERASED', updated_at = current_timestamp").param(subject).update();
     }
 
+    /** Keeps the pseudonymous account id of an erasure, so that it can be sent again after a platform restore. */
+    public void logErasure(String subject) {
+        jdbc.sql("INSERT INTO global_erasure_log (subject) VALUES (?) ON CONFLICT DO NOTHING").param(subject).update();
+    }
+
+    /** The erasures marked for replay, unmarked in the caller's transaction, which also queues them. */
+    public List<String> claimReplays(int limit) {
+        return jdbc.sql("""
+                        UPDATE global_erasure_log SET replay = false WHERE subject IN (SELECT subject
+                            FROM global_erasure_log WHERE replay ORDER BY subject LIMIT ? FOR UPDATE SKIP LOCKED)
+                        RETURNING subject""")
+                .param(limit).query(String.class).list();
+    }
+
     public void erasureDone(String subject) {
         jdbc.sql("DELETE FROM global_erasure WHERE subject = ? AND state = 'ERASED'").param(subject).update();
     }
@@ -187,8 +201,9 @@ public class GlobalRows {
                 .params(cursor, processed, done, kind).update();
     }
 
-    public boolean backfillDone(int generation, int kinds) {
-        return jdbc.sql("SELECT count(*) FROM global_backfill WHERE generation >= ? AND done").param(generation)
-                .query(Integer.class).single() >= kinds;
+    public boolean backfillDone(int generation, List<String> kinds) {
+        return kinds.stream().allMatch(kind -> jdbc.sql("SELECT EXISTS (SELECT 1 FROM global_backfill "
+                        + "WHERE kind = ? AND generation >= ? AND done)").params(kind, generation)
+                .query(Boolean.class).single());
     }
 }

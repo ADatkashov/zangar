@@ -85,6 +85,9 @@ Resync (run against the shard concerned): read the streams again with
 `UPDATE global_cursor SET position = 0, generation = generation + 1, recovering = true WHERE stream = 'identity-home';`,
 send everything again with `DELETE FROM global_backfill;`, compare again with `DELETE FROM global_reconciliation;`.
 
+After `platform_db` is restored, send completed erasures again from `global_erasure_log` (pseudonymous account ids
+only): platform-core README, "Restore".
+
 Rollback: switch the part off. Nothing more is queued, read or sent, and the domain tables were never replaced. What
 stays: queued events (sent while the channel itself is on), withdrawals already received (they keep applying until the
 person allows again), and deletions that were waiting for the platform (`global_erasure`): their data is purged but the
@@ -95,4 +98,7 @@ moved to another account in another domain is not removed here); only the CLIENT
 audiences arrive with #1094); quiet hours set elsewhere are not applied; the projection lag gauge shows the first shard
 only; deletions completed before the switch are not reported to the platform.
 
-Local end-to-end run with Beauty and platform-core: `python3 scripts/global-channel-e2e.py`.
+Local end-to-end run with Beauty and platform-core (Docker, openssl, Java 21):
+
+    for s in platform-core home-services beauty; do (cd services/$s && ./gradlew bootJar); done
+    python3 scripts/global-channel-e2e.py

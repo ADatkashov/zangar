@@ -1,6 +1,7 @@
 package com.zangar.beauty.global.application;
 
 import com.zangar.beauty.global.infrastructure.GlobalViews;
+import com.zangar.beauty.shared.GlobalSwitches;
 import com.zangar.beauty.shared.PushRestrictions;
 import com.zangar.beauty.shared.SalonCities;
 import com.zangar.beauty.web.ApiException;
@@ -18,13 +19,16 @@ import org.springframework.stereotype.Component;
 class GlobalProjections implements SalonCities, PushRestrictions {
     private final GlobalViews views;
 
-    GlobalProjections(GlobalViews views) {
+    private final GlobalSwitches switches;
+
+    GlobalProjections(GlobalViews views, GlobalSwitches switches) {
         this.views = views;
+        this.switches = switches;
     }
 
     @Override
     public Optional<String> timeZoneOf(String slug) {
-        if (!views.citiesReceived()) {
+        if (!switches.cities() || !views.citiesReceived()) {
             return Optional.empty();
         }
         return Optional.of(views.city(slug).filter(GlobalViews.City::active).orElseThrow(() -> new ApiException(

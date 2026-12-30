@@ -183,3 +183,5 @@ GRANT SELECT, INSERT, UPDATE ON global_aggregate_version TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON global_projection, global_cursor, global_restriction TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON global_erasure, global_backfill, global_reconciliation TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON global_city, global_company TO :runtime_role;
+-- The erasure log is never deleted from by the service.
+GRANT SELECT, INSERT, UPDATE ON global_erasure_log TO :runtime_role;

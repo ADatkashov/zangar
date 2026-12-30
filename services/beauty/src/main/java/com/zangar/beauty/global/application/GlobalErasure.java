@@ -23,13 +23,14 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Account deletion (platform-core README, "Deletion"): answers a pending request with {@code cleared} or
  * {@code blocked}, and on the account tombstone removes what this service holds about the person and confirms it.
- * Every step can be repeated.
+ * Every step can be repeated. It also sends again the erasures an operator marked after a platform restore.
  */
 @Component
-@ConditionalOnProperty(name = "zangar.global.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "zangar.global.identity.enabled", havingValue = "true")
 @Profile("!migrate")
 public class GlobalErasure {
     private static final Logger log = LoggerFactory.getLogger(GlobalErasure.class);
+    private static final int REPLAY_PAGE = 100;
 
     private final GlobalRows rows;
     private final Outbox outbox;
@@ -51,6 +52,7 @@ public class GlobalErasure {
 
     @Scheduled(initialDelayString = "${zangar.global.interval}", fixedDelayString = "${zangar.global.interval}")
     public void work() {
+        replay();
         for (GlobalRows.Erasure erasure : shards.onPrimary(rows::erasures)) {
             try {
                 if (erasure.state().equals("ERASED")) {
@@ -62,6 +64,19 @@ public class GlobalErasure {
                 // The class only: a database message can quote the subject.
                 log.warn("deletion request not handled, retried later: {}", e.getClass().getSimpleName());
             }
+        }
+    }
+
+    /** Queues {@code identity.account.erased} again for every marked row of the erasure log, page by page. */
+    private void replay() {
+        int[] sent = {REPLAY_PAGE};
+        while (sent[0] == REPLAY_PAGE) {
+            primary(() -> {
+                List<String> subjects = rows.claimReplays(REPLAY_PAGE);
+                subjects.forEach(subject -> outbox.appendFact(Outbox.Change.of(
+                        "identity.account.erased", "account", subject, payload(subject))));
+                sent[0] = subjects.size();
+            });
         }
     }
 
@@ -86,6 +101,7 @@ public class GlobalErasure {
     }
 
     private void purge(String subject) {
+        primary(() -> rows.logErasure(subject));
         boolean complete = !shards.each(() -> transaction.execute(tx -> purgeShard(subject))).contains(false);
         if (!complete) {
             return; // a city is being moved: the next round finishes before confirming

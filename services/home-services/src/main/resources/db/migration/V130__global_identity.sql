@@ -24,6 +24,15 @@ CREATE TABLE global_erasure (
     created_at       timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+-- Pseudonymous account ids of the erasures carried out here, kept so that they can be sent again after platform_db is
+-- restored from a backup (platform-core README, "Restore"). An operator marks rows with replay = true.
+CREATE TABLE global_erasure_log (
+    subject   text        PRIMARY KEY CHECK (length(subject) BETWEEN 1 AND 128),
+    erased_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    replay    boolean     NOT NULL DEFAULT false
+);
+CREATE INDEX idx_global_erasure_log_replay ON global_erasure_log (subject) WHERE replay;
+
 -- Projections of the platform streams. The domain tables stay the source of truth until a cutover.
 CREATE TABLE global_city (
     id        uuid    PRIMARY KEY,
@@ -109,6 +118,7 @@ LANGUAGE sql IMMUTABLE AS $$
     UNION ALL
     VALUES ('global_restriction', 'local', NULL::text, NULL::text, NULL::text),
            ('global_erasure', 'local', NULL, NULL, NULL),
+           ('global_erasure_log', 'local', NULL, NULL, NULL),
            ('global_city', 'local', NULL, NULL, NULL),
            ('global_company', 'local', NULL, NULL, NULL),
            ('global_backfill', 'local', NULL, NULL, NULL),

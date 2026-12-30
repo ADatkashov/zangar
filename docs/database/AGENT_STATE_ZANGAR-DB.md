@@ -14,12 +14,12 @@
 | Stage 5 foundation, `platform-core` (#1097) | merged |
 | Cities, companies, identity, central audit (#1102) | CI green; merge after #1094 (Flyway order) |
 | Home and Beauty wiring, merged with #1102 and main | branch `s5-domains`, local, not pushed (`ZANGAR-DB-MERGE`) |
-| End-to-end checks and rollback (Home, Beauty, platform-core) | passed locally with synthetic data, not in CI |
+| Beauty switches split, erasure replay, e2e step in `platform-core.yml` | branch `s5-final`, local, not pushed (`ZANGAR-DB-FINAL`) |
+| End-to-end checks and rollback (Home, Beauty, platform-core) | passed locally with synthetic data; CI step not yet run |
 | Rehearsal on an isolated DEV copy | not started; schema only, DEV may hold real personal data |
 
 Migration numbers taken: Home V120 (#1102), V130+ (`s5-home`); Beauty V40+ (`s5-beauty`). Home V106–V119 and Beauty V25 belong to #1094; Home V121+ to Security & Trust.
 
 Owner decisions still needed: retention periods; which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
 
-Open before any switch-on: a replay command for deletions after a platform restore; Beauty has one switch for audit and
-personal data; no Identity service clients exist.
+Open before any switch-on: no Identity service clients exist; retention of `global_erasure_log` is not decided.

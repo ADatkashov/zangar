@@ -3,6 +3,7 @@ package com.zangar.beauty.global.application;
 import com.zangar.beauty.global.infrastructure.GlobalRows;
 import com.zangar.beauty.global.infrastructure.GlobalViews;
 import com.zangar.beauty.shared.GlobalEvents;
+import com.zangar.beauty.shared.GlobalSwitches;
 import com.zangar.beauty.shared.Shards;
 import com.zangar.globaldata.producer.Outbox;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -32,15 +33,17 @@ class GlobalPublisher implements GlobalEvents {
     private final GlobalRows rows;
     private final GlobalViews views;
     private final Shards shards;
+    private final GlobalSwitches switches;
     private final MeterRegistry meters;
     private final TransactionTemplate savepoint;
 
-    GlobalPublisher(Outbox outbox, GlobalRows rows, GlobalViews views, Shards shards, MeterRegistry meters,
-                    PlatformTransactionManager transactions) {
+    GlobalPublisher(Outbox outbox, GlobalRows rows, GlobalViews views, Shards shards, GlobalSwitches switches,
+                    MeterRegistry meters, PlatformTransactionManager transactions) {
         this.outbox = outbox;
         this.rows = rows;
         this.views = views;
         this.shards = shards;
+        this.switches = switches;
         this.meters = meters;
         this.savepoint = new TransactionTemplate(transactions);
         this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
@@ -48,6 +51,9 @@ class GlobalPublisher implements GlobalEvents {
 
     @Override
     public void operatorChanged(String subject) {
+        if (!switches.identity()) {
+            return;
+        }
         outbox.append(rows.operator(subject)
                 .map(row -> Outbox.Change.of("identity.operator.state", "operator", subject,
                         GlobalPayloads.operator(row)))
@@ -56,6 +62,13 @@ class GlobalPublisher implements GlobalEvents {
 
     @Override
     public void deviceChanged(String app, UUID installationId) {
+        if (!switches.identity()) {
+            // A registration made now still replaces a suppression received while the switch was on.
+            if (rows.device(app, installationId).isPresent()) {
+                views.deviceRegistered(app, installationId);
+            }
+            return;
+        }
         String key = GlobalPayloads.deviceKey(app, installationId);
         var row = rows.device(app, installationId);
         outbox.append(row.map(d -> Outbox.Change.of("identity.device.state", "device", key, GlobalPayloads.device(d)))
@@ -67,11 +80,17 @@ class GlobalPublisher implements GlobalEvents {
 
     @Override
     public void preferenceChanged(String subject, String app) {
+        if (!switches.identity()) {
+            return;
+        }
         rows.preference(subject, app).ifPresent(row -> outbox.appendFact(GlobalPayloads.preference(row)));
     }
 
     @Override
     public void partnerChanged(UUID partnerId) {
+        if (!switches.companies()) {
+            return;
+        }
         rows.partner(partnerId).ifPresent(row -> outbox.append(GlobalPayloads.partner(row)));
     }
 

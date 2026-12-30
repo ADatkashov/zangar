@@ -269,6 +269,36 @@ class GlobalIdentityTest extends IntegrationBase {
         assertThat(number("SELECT count(*) FROM global_erasure WHERE subject = ?", subject)).isZero();
     }
 
+    @Test void erasuresAreSentAgainWhenMarkedAfterAPlatformRestore() throws Exception {
+        String subject = person("replayed");
+        profile(subject);
+        askDeletion(subject);
+        ReflectionTestUtils.invokeMethod(context.getBean("accountDeletionSweeper"), "sweep");
+        // Purged here and still waiting for the platform: already in the log, so a restore cannot lose it.
+        assertThat(number("SELECT count(*) FROM global_erasure_log WHERE subject = ? AND NOT replay", subject)).isOne();
+        PLATFORM.publish("identity-home", "account", subject, null);
+        streams.pull();
+        erasures.run();
+        send();
+        assertThat(number("SELECT count(*) FROM global_erasure WHERE subject = ?", subject)).isZero();
+        assertThat(number("SELECT count(*) FROM global_erasure_log WHERE subject = ?", subject)).isOne();
+        PLATFORM.received.clear();
+        erasures.run();
+        send();
+        assertThat(of("identity.account.erased", subject)).as("nothing is replayed unasked").isEmpty();
+
+        for (int round = 1; round <= 2; round++) {
+            PLATFORM.received.clear();
+            jdbc.sql("UPDATE global_erasure_log SET replay = true WHERE subject = ?").param(subject).update();
+            erasures.run();
+            erasures.run();
+            send();
+            assertThat(of("identity.account.erased", subject)).singleElement()
+                    .satisfies(e -> assertThat(e.get("aggregateId").asString()).isEqualTo(subject));
+        }
+        assertThat(number("SELECT count(*) FROM global_erasure_log WHERE replay")).isZero();
+    }
+
     @Test void aPlatformDeletionWaitsForAStaffRoleAndThenErases() throws Exception {
         String subject = person("platform-deletion");
         profile(subject);

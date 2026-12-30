@@ -20,6 +20,7 @@ public class ChannelStore {
         db.sql("""
                 INSERT INTO global_erasure (subject, purged_here) VALUES (?, true)
                 ON CONFLICT (subject) DO UPDATE SET purged_here = true""").param(subject).update();
+        logErasure(subject);
     }
 
     /** Deletions this service has something to do about: a decided one, or a pending one it may still answer. */
@@ -43,6 +44,23 @@ public class ChannelStore {
 
     public void finished(String subject) {
         db.sql("DELETE FROM global_erasure WHERE subject = ?").param(subject).update();
+        logErasure(subject);
+    }
+
+    /** The erasures marked for replay, unmarked in the caller's transaction, which also queues them. */
+    public List<String> claimReplays(int limit) {
+        return db.sql("""
+                        UPDATE global_erasure_log SET replay = false WHERE subject IN (SELECT subject
+                            FROM global_erasure_log WHERE replay ORDER BY subject LIMIT ? FOR UPDATE SKIP LOCKED)
+                        RETURNING subject""")
+                .param(limit).query(String.class).list();
+    }
+
+    /** The pseudonymous id, kept to send the erasure again after a platform restore; the time of the last step. */
+    private void logErasure(String subject) {
+        db.sql("""
+                INSERT INTO global_erasure_log (subject) VALUES (?)
+                ON CONFLICT (subject) DO UPDATE SET erased_at = clock_timestamp()""").param(subject).update();
     }
 
     public void dropRestrictions(String subject) {

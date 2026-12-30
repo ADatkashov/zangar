@@ -36,10 +36,16 @@ zangar:
     # choosing one per request (docs/database/SHARD_ROUTING.md).
     primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
   global:
-    # Global data channel (ADR-025): operators, devices, notification preferences, salon profiles and Control audit
-    # events are reported to platform-core; city and identity streams are read back. OFF by default: nothing is queued,
-    # sent or read. ON needs the platform URL and this service's own Identity client.
+    # Global data channel (ADR-025). OFF by default: nothing is queued, sent or read. ON needs the platform URL and this
+    # service's own Identity client, and alone carries only Control audit events to the central audit. The parts that
+    # copy data have their own switches below, all off, and need the channel.
     enabled: ${ZANGAR_GLOBAL_ENABLED:false}
+    identity:
+      enabled: ${ZANGAR_GLOBAL_IDENTITY_ENABLED:false}
+    companies:
+      enabled: ${ZANGAR_GLOBAL_COMPANIES_ENABLED:false}
+    cities:
+      enabled: ${ZANGAR_GLOBAL_CITIES_ENABLED:false}
     url: ${ZANGAR_PLATFORM_CORE_URL:}
     token-url: ${ZANGAR_GLOBAL_TOKEN_URL:}
     client-id: ${ZANGAR_GLOBAL_CLIENT_ID:}

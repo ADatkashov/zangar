@@ -77,21 +77,33 @@ Off by default and not activated anywhere. `ZANGAR_GLOBAL_ENABLED=true` needs `Z
 platform-core maps to `beauty`; none is created). Enable platform-core's modules first: a refused type is retried ten
 times and then becomes a dead letter.
 
-- Sent, queued in the business transaction (`global_outbox`, per shard): Control operators, devices, push preferences,
-  salon profiles with city and members, Control audit rows (central security audit), deletion answers.
-- Received (primary shard): `cities`, then a new salon needs a known, active city, which also gives its default time
-  zone; `identity-beauty`, of which only push opt-outs, superseded installations, pending deletions and erasures are kept.
+The channel alone carries only Control audit events to the central security audit: operator account ids, the action and
+the id of what it was done to, no names, contacts or tokens. The parts that copy data have their own switches, each off
+by default and each needing the channel (startup fails otherwise):
+
+| Switch | On, Beauty |
+|---|---|
+| `ZANGAR_GLOBAL_IDENTITY_ENABLED` | sends Control operators, devices with push tokens and push preferences; reads `identity-beauty`; answers, carries out and replays account deletions |
+| `ZANGAR_GLOBAL_COMPANIES_ENABLED` | sends salon profiles with city and members |
+| `ZANGAR_GLOBAL_CITIES_ENABLED` | reads `cities`; a new salon needs a known, active city, which also gives its default time zone |
+
+- Events are queued in the business transaction (`global_outbox`, per shard). Projections live on the primary shard;
+  of `identity-beauty` only push opt-outs, superseded installations, pending deletions and erasures are kept.
 - Deletion: `blocked` (`active_booking`, `business_member`, `operator_role`, `specialist_account`) or `cleared`; on the
   account tombstone `beauty_erase_subject` removes devices, preferences, notification state, favorites, contact
   snapshots, links and memberships on every shard, then `acknowledged`. Visits, payments, reviews and append-only
-  journals stay under the pseudonymous account id. Beauty never asks for a deletion: it has no such endpoint.
+  journals stay under the pseudonymous account id. Beauty never asks for a deletion: it has no such endpoint. The ids
+  of erasures carried out are kept in `global_erasure_log` and sent again after a platform restore
+  (platform-core README, "Restore").
 - Backfill: raise `ZANGAR_GLOBAL_BACKFILL_GENERATION` above the stored one (0 = none). Paged, resumes after a crash.
   When it is done, every `ZANGAR_GLOBAL_RECONCILE_INTERVAL` the rows are compared with platform-core, sent again where
   they differ, and counts and a SHA-256 of the ids are logged (`zangar.global.reconciliation.differences`). Salons are
   compared by id only; a profile only the platform has is reported, not removed.
-- Rollback: switch off. Nothing is queued, sent, read or validated; this database stays the source of truth. After
-  switching on again raise the backfill generation. A removal made while the channel was off (a revoked device) is found
-  by reconciliation.
+- Rollback: switch a part off. Nothing more of it is queued, read or validated, and this database stays the source of
+  truth. Events already queued are still sent while the channel itself is on; opt-outs already received keep applying
+  until the channel is off. After switching on again raise the backfill generation. A removal made while identity was
+  off (a revoked device) is found by reconciliation. While identity is off, Beauty answers no deletion, so deletions
+  that require it stay pending.
 
 ## Not implemented
 

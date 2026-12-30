@@ -171,7 +171,7 @@ BEGIN
     END IF;
   END LOOP;
   FOREACH target IN ARRAY ARRAY['global_aggregate_version'::regclass, 'global_cursor', 'global_sync_state',
-      'global_backfill'] LOOP
+      'global_backfill', 'global_erasure_log'] LOOP
     IF NOT has_table_privilege(app, target, 'SELECT,INSERT,UPDATE') OR
        has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
       RAISE EXCEPTION 'unexpected runtime privileges on %', target;

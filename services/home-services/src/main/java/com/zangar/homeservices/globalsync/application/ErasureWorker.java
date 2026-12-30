@@ -17,13 +17,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Acts on the deletions of {@code global_erasure}, on the primary shard: answers a pending one, and for an erased
  * person purges, disables the shared sign-in and confirms. A person this service cannot erase yet is left alone and
- * looked at again; the sign-in is never disabled before the platform has erased the account.
+ * looked at again; the sign-in is never disabled before the platform has erased the account. It also sends again the
+ * erasures an operator marked in {@code global_erasure_log} after a platform restore.
  */
 @Component
 @ConditionalOnProperty(name = "zangar.global.identity.enabled", havingValue = "true")
 @Profile("!migrate")
 public class ErasureWorker {
     private static final Logger log = LoggerFactory.getLogger(ErasureWorker.class);
+    private static final int REPLAY_PAGE = 100;
 
     private final AccountErasure accounts;
     private final ChannelSync channel;
@@ -48,6 +50,7 @@ public class ErasureWorker {
 
     public void run() {
         shards.onPrimary(() -> {
+            replay();
             List<String> subjects = store.waiting();
             for (String subject : subjects) {
                 try {
@@ -58,6 +61,17 @@ public class ErasureWorker {
             }
             return null;
         });
+    }
+
+    private void replay() {
+        Integer sent;
+        do {
+            sent = transaction.execute(t -> {
+                List<String> subjects = store.claimReplays(REPLAY_PAGE);
+                subjects.forEach(channel::erased);
+                return subjects.size();
+            });
+        } while (sent != null && sent == REPLAY_PAGE);
     }
 
     private void step(String subject) {

@@ -85,6 +85,11 @@ public class ChannelSync implements GlobalSync {
             return;
         }
         store.purgedHere(subject);
+        erased(subject);
+    }
+
+    /** "Purged here, delete everywhere". Needs a transaction. */
+    void erased(String subject) {
         fact("identity.account.erased", subject, JsonNodeFactory.instance.objectNode().put("subject", subject));
     }
 

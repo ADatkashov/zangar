@@ -1,6 +1,7 @@
 package com.zangar.beauty.global.application;
 
 import com.zangar.beauty.global.infrastructure.GlobalRows;
+import com.zangar.beauty.shared.GlobalSwitches;
 import com.zangar.beauty.shared.Shards;
 import com.zangar.globaldata.producer.Outbox;
 import java.util.List;
@@ -37,9 +38,11 @@ public class GlobalBackfill {
     private final Shards shards;
     private final TransactionTemplate transaction;
     private final int generation;
+    private final GlobalSwitches switches;
     private final int pageSize;
 
     GlobalBackfill(GlobalRows rows, Outbox outbox, Shards shards, PlatformTransactionManager transactions,
+                   GlobalSwitches switches,
                    @Value("${zangar.global.backfill-generation}") int generation,
                    @Value("${zangar.global.backfill-page:200}") int pageSize) {
         this.rows = rows;
@@ -47,6 +50,7 @@ public class GlobalBackfill {
         this.shards = shards;
         this.transaction = new TransactionTemplate(transactions);
         this.generation = generation;
+        this.switches = switches;
         this.pageSize = Math.clamp(pageSize, 1, 500);
     }
 
@@ -64,10 +68,10 @@ public class GlobalBackfill {
         }
         try {
             boolean more = false;
-            for (String kind : GLOBAL_KINDS) {
+            for (String kind : globalKinds()) {
                 more |= shards.onPrimary(() -> page(kind));
             }
-            return more | shards.each(() -> page(PARTNER)).contains(true);
+            return switches.companies() ? more | shards.each(() -> page(PARTNER)).contains(true) : more;
         } catch (RuntimeException e) {
             log.warn("global backfill stopped, resumed later: {}", e.getClass().getSimpleName());
             return false;
@@ -75,8 +79,13 @@ public class GlobalBackfill {
     }
 
     public boolean complete() {
-        return generation > 0 && shards.onPrimary(() -> rows.backfillDone(generation, GLOBAL_KINDS.size() + 1))
-                && !shards.each(() -> rows.backfillDone(generation, 1)).contains(false);
+        return generation > 0 && shards.onPrimary(() -> rows.backfillDone(generation, globalKinds()))
+                && (!switches.companies()
+                        || !shards.each(() -> rows.backfillDone(generation, List.of(PARTNER))).contains(false));
+    }
+
+    private List<String> globalKinds() {
+        return switches.identity() ? GLOBAL_KINDS : List.of();
     }
 
     private boolean page(String kind) {

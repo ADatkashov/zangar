@@ -80,6 +80,14 @@ CREATE TABLE global_erasure (
     answer     text,
     updated_at timestamptz NOT NULL DEFAULT current_timestamp
 );
+-- Pseudonymous account ids of the erasures carried out here, kept so that they can be sent again after platform_db is
+-- restored from a backup (platform-core README, "Restore"). An operator marks rows with replay = true.
+CREATE TABLE global_erasure_log (
+    subject   text        PRIMARY KEY,
+    erased_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    replay    boolean     NOT NULL DEFAULT false
+);
+CREATE INDEX idx_global_erasure_log_replay ON global_erasure_log (subject) WHERE replay;
 CREATE TABLE global_sync_state (
     stream    text        PRIMARY KEY,
     synced_at timestamptz NOT NULL
@@ -127,5 +135,6 @@ LANGUAGE sql IMMUTABLE AS $$
     UNION ALL
     SELECT name, 'local', NULL::text, NULL::text, NULL::text FROM unnest(ARRAY['global_outbox',
         'global_aggregate_version', 'global_projection', 'global_cursor', 'global_city', 'global_push_restriction',
-        'global_device_suppression', 'global_erasure', 'global_sync_state', 'global_backfill']) AS t(name)
+        'global_device_suppression', 'global_erasure', 'global_erasure_log', 'global_sync_state',
+        'global_backfill']) AS t(name)
 $$;

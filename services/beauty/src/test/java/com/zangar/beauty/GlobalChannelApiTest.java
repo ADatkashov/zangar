@@ -263,6 +263,34 @@ class GlobalChannelApiTest {
     }
 
     @Test
+    void completedErasuresAreSentAgainWhenMarkedAfterAPlatformRestore() throws Exception {
+        String consumer = subject("consumer");
+        device(consumer, UUID.randomUUID(), token());
+        PLATFORM.publish("identity-beauty", "account", consumer, null);
+        sync.pull();
+        erasure.work();
+        relay.send();
+        assertThat(count("global_erasure_log WHERE subject = '" + consumer + "' AND NOT replay")).isOne();
+        PLATFORM.received.clear();
+        erasure.work();
+        relay.send();
+        assertThat(PLATFORM.ofType("identity.account.erased")).as("nothing is replayed unasked").isEmpty();
+
+        for (int round = 1; round <= 2; round++) {
+            PLATFORM.received.clear();
+            jdbc.sql("UPDATE global_erasure_log SET replay = true WHERE subject = ?").param(consumer).update();
+            erasure.work();
+            erasure.work();
+            relay.send();
+            assertThat(PLATFORM.ofType("identity.account.erased")).singleElement().satisfies(e -> {
+                assertThat(e.get("aggregateId").asString()).isEqualTo(consumer);
+                assertThat(e.get("payload").get("subject").asString()).isEqualTo(consumer);
+            });
+        }
+        assertThat(count("global_erasure_log WHERE replay")).isZero();
+    }
+
+    @Test
     void backfillResumesAndReconciliationRepairs() throws Exception {
         for (int i = 0; i < 5; i++) {
             jdbc.sql("INSERT INTO control_operator (subject, display_name, role, active, invited_by) "

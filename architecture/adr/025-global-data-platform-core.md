@@ -79,6 +79,13 @@ starts on `resync()`, when the head is behind the cursor, or when the stream epo
 platform after its backup was taken are lost from it and must be re-appended by their domains; delivered outbox rows
 keep no payload, so this cannot be done from the outbox.
 
+**Erasures after a restore.** A backup taken before a deletion brings the person back, and the platform cannot tell.
+Home and Beauty therefore keep the pseudonymous account id of every erasure carried out (`global_erasure_log`) and send
+`identity.account.erased` again for the rows an operator marks with SQL, the same way a resync is asked for. The steps,
+including the epoch rotation and the reset of already sent answers, are in the platform-core README, "Restore". The logs
+have no retention period yet (needed only as long as the oldest restorable backup), and a domain database restored from
+its own backup loses newer rows.
+
 **Personal data.** Delivered outbox rows keep no payload; inbox rows keep identifiers and a digest; the feed is the
 current state only, with no history; erasure replaces the state with an empty tombstone, which consumers apply. Logs and
 metrics carry types, ids and error classes, never payloads. A consumer that was offline longer than any backup retention
@@ -131,10 +138,11 @@ The identity module's operator records do not feed it: which roles may read the 
 
 Not moved: incidents, fraud cases and risk rules stay in Home with their Control API.
 
-Home is wired (off by default, `ZANGAR_GLOBAL_ENABLED`; identity, companies and cities have their own switches). Unlike the general rule below, Home creates the channel tables
+Home and Beauty are wired (off by default, `ZANGAR_GLOBAL_ENABLED`, which alone carries only audit events; identity,
+companies and cities have their own switches in both). Unlike the general rule below, Home creates the channel tables
 in its own history (`V120`), so that the migration job, shards and drills need no second location; a test keeps them
-equal to the library's. A later library migration is copied into a new Home version the same way. Beauty does the same in `V40`, also off by default, and reads the `cities` and `identity-beauty` streams
-(`services/beauty/README.md`, "Global data channel").
+equal to the library's. A later library migration is copied into a new Home version the same way. Beauty does the same in `V40` and reads the `cities` and `identity-beauty`
+streams, each under its own switch (`services/beauty/README.md`, "Global data channel").
 
 ## Rules for consent and notification data (identity module)
 - A consent is identified by `(subject, audience, channel, purpose)`. Client consent stays in
@@ -151,8 +159,8 @@ equal to the library's. A later library migration is copied into a new Home vers
   implemented and verified before personal data is copied; `globalCopy --include-personal` stays unused on real data.
 - One domain's deletion request does not erase a person. The module waits for every required domain to have purged or
   cleared them, and stays pending while a domain refuses or one that has not purged holds an operator role or company
-  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). Home answers when its identity
-  switch is on; Beauty does not yet. A domain must not disable the shared Identity sign-in before the account tombstone.
+  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). Home and Beauty each answer when
+  their identity switch is on. A domain must not disable the shared Identity sign-in before the account tombstone.
   Home waits for it with the switch on; with the switch off it still disables the sign-in after checking only its own
   roles (`services/home-services/README.md`).
 - Data minimisation: one stream per domain (`identity-home`, `identity-beauty`), each readable only by it. A domain gets

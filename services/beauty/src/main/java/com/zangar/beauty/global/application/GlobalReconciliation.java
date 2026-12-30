@@ -3,6 +3,7 @@ package com.zangar.beauty.global.application;
 import com.zangar.beauty.global.domain.ReconciliationApi;
 import com.zangar.beauty.global.infrastructure.GlobalRows;
 import com.zangar.beauty.shared.GlobalEvents;
+import com.zangar.beauty.shared.GlobalSwitches;
 import com.zangar.beauty.shared.Shards;
 import com.zangar.globaldata.ChangeFeed;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -57,11 +58,13 @@ public class GlobalReconciliation {
     private final Shards shards;
     private final TransactionTemplate transaction;
     private final MeterRegistry meters;
+    private final GlobalSwitches switches;
     private final Map<String, AtomicLong> differences = new ConcurrentHashMap<>();
 
     GlobalReconciliation(GlobalRows rows, GlobalEvents events, ReconciliationApi platform, ChangeFeed.Source feed,
                          GlobalBackfill backfill, GlobalSync sync, Shards shards,
-                         PlatformTransactionManager transactions, MeterRegistry meters) {
+                         PlatformTransactionManager transactions, MeterRegistry meters,
+                         GlobalSwitches switches) {
         this.rows = rows;
         this.events = events;
         this.platform = platform;
@@ -71,6 +74,7 @@ public class GlobalReconciliation {
         this.shards = shards;
         this.transaction = new TransactionTemplate(transactions);
         this.meters = meters;
+        this.switches = switches;
     }
 
     @Scheduled(initialDelayString = "${zangar.global.reconcile-interval}",
@@ -84,8 +88,13 @@ public class GlobalReconciliation {
     /** One pass over every kind; a kind the platform cannot compare now is skipped. */
     public List<Report> run() {
         List<Report> reports = new ArrayList<>();
-        List<java.util.function.Supplier<Report>> kinds = List.of(this::operators, this::devices, this::preferences,
-                this::partners);
+        List<java.util.function.Supplier<Report>> kinds = new ArrayList<>();
+        if (switches.identity()) {
+            kinds.addAll(List.of(this::operators, this::devices, this::preferences));
+        }
+        if (switches.companies()) {
+            kinds.add(this::partners);
+        }
         for (var kind : kinds) {
             try {
                 Report report = kind.get();
