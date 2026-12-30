@@ -13,10 +13,10 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Automation engine | TESTED | V94, [AUTOMATION.md](AUTOMATION.md). Flag and worker off by default |
 | Partner acquisition CRM, market intelligence | TESTED | V95, [PARTNER_ACQUISITION.md](PARTNER_ACQUISITION.md). Retention periods need an owner decision |
 | Funnels, retention, repeat rate, GMV vs revenue, supply/demand | TESTED | [ANALYTICS.md](ANALYTICS.md). CAC/CPA/ROAS/CPI/LTV unavailable (no spend or cost data) |
-| Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; the apps send none yet |
+| Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; only the Client app sends some (`app_open`, `service_viewed`, `booking_started`) |
 | Company-side marketing API (own statistics, partner-funded codes) | TESTED | no Business app screens yet |
 | Promo codes | TESTED | discount is still not applied to the payment amount: needs the owner's settlement decision |
-| Referral program | TESTED | flag off; no app screens. Company and specialist invitations not built |
+| Referral program | TESTED | flag off; Client screen only. Company and specialist invitations not built |
 | Loyalty engine | NOT_STARTED | no points or money balances |
 | Segments, marketing push, consent | TESTED | push provider not verified on DEV |
 | First/last-touch attribution | TESTED | no deep links, App Links, Universal Links or install referrer in the apps |
@@ -28,7 +28,7 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Provider status and dry-run API | TESTED | `GET /control/marketing/providers`, `POST .../{key}/dry-run` (audited) |
 | AI marketing agents | IN_PROGRESS | mock assistant and approvals only, see [AI_MARKETING_IMPLEMENTATION_MATRIX.md](AI_MARKETING_IMPLEMENTATION_MATRIX.md). No agent registry or AI Tower adapter |
 | Control app: budgets and Emergency Stop, spend gate, calendar, automations, partner leads, market intelligence | TESTED | `flutter test` of `zangar_control`; [captures](../control/captures/marketing/README.md) use test data. No owner reference, so no visual comparison. No automation editor, lead edit or market record editing. No analytics screens yet |
-| Client app | IN_PROGRESS | consent screen only |
+| Client app | TESTED | consent screen; promo code preview on the order confirmation (`POST /me/marketing/promo/quote` only: nothing is reserved because payment ignores discounts, and the card says so); referral screen (own code, share, copy, friend's code, counters, server terms; profile row only while the program answers); `app_open`, `service_viewed`, `booking_started` events and a `referral/code` attribution touch. `marketing_growth_test.dart`. No owner reference for these screens, so no visual comparison; [captures](../../design/verification/client/marketing-2026-12-30/) use test data. Not DEV verified. Missing: reward codes are not listed by any client endpoint; no tracked links, so no link attribution (device links refuse query parameters); no experiments use |
 | Business and Pro apps | NOT_STARTED | |
 | Beauty | IN_PROGRESS | campaigns and budgets can name it; its events and orders live in the Beauty service and are not integrated |
 | Metrics, tracing, alerts for marketing | NOT_STARTED | platform logs only; budget alerts are read on screen |

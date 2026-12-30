@@ -7,7 +7,7 @@ backend order/payment data, never from client events.
 
 | Event | Source | Allowed properties | Status |
 |---|---|---|---|
-| app_open | client | source, medium, campaign | catalogued |
+| app_open | client | source, medium, campaign | **sent** by the Client app |
 | onboarding_started | client | source | catalogued |
 | onboarding_completed | client | source | catalogued |
 | registration_started | client | source | catalogued |
@@ -16,7 +16,7 @@ backend order/payment data, never from client events.
 | home_viewed | client | - | catalogued |
 | search_performed | client | category, results_count | catalogued |
 | category_viewed | client | category | catalogued |
-| service_viewed | client | service | catalogued |
+| service_viewed | client | service | **sent** by the Client app |
 | favourite_added | backend | service | catalogued, no emitter (no existing hook) |
 | banner_impression | client | banner, variant, slot | catalogued; Client app wiring pending |
 | banner_clicked | client | banner, variant, slot | catalogued; Client app wiring pending |
@@ -30,7 +30,7 @@ backend order/payment data, never from client events.
 | referral_registered | backend | referral | **emitted** when a referral code is attached |
 | referral_qualified | backend | referral | **emitted** on qualification |
 | referral_rewarded | backend | referral, reward_tenge | **emitted** on reward |
-| booking_started | client | service | catalogued |
+| booking_started | client | service | **sent** by the Client app |
 | booking_created | backend | service | catalogued, no emitter (no existing hook) |
 | booking_confirmed | backend | service | catalogued, no emitter (no existing hook) |
 | booking_cancelled | backend | service, reason | **emitted** after commit when an order is cancelled or declined (`booking-cancelled:<order>`) |
