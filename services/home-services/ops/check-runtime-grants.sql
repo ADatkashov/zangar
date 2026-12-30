@@ -49,6 +49,20 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on Business onboarding tables';
   END IF;
 
+  IF NOT has_table_privilege(app, 'mkt_budget_limit', 'SELECT') OR NOT has_table_privilege(app, 'mkt_budget_limit', 'INSERT') OR
+     NOT has_table_privilege(app, 'mkt_budget_limit', 'UPDATE') OR
+     has_table_privilege(app, 'mkt_budget_limit', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'mkt_emergency_stop', 'UPDATE') OR
+     has_table_privilege(app, 'mkt_emergency_stop', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on marketing budget tables';
+  END IF;
+  FOREACH target IN ARRAY ARRAY['mkt_ad_spend'::regclass, 'mkt_spend_confirmation', 'mkt_budget_journal'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT') OR NOT has_table_privilege(app, target, 'INSERT') OR
+       has_any_column_privilege(app, target, 'UPDATE') OR has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'append-only marketing table % has unexpected runtime privileges', target;
+    END IF;
+  END LOOP;
+
   IF NOT has_table_privilege(app, 'user_address', 'SELECT,INSERT,UPDATE,DELETE') OR
      has_table_privilege(app, 'user_address', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on user_address';
@@ -194,6 +208,14 @@ BEGIN
      has_table_privilege(app, 'control_order_policy', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on control_order_policy';
   END IF;
+
+  FOREACH target IN ARRAY ARRAY['mkt_partner_lead','mkt_competitor','mkt_market_observation','mkt_partner_stage_event','mkt_partner_contact_event']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target::text NOT IN ('mkt_partner_stage_event','mkt_partner_contact_event'))
+       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected partner CRM privileges on %',target;
+    END IF;
+  END LOOP;
 
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR

@@ -439,6 +439,17 @@ tables:
       partition_key: none
       dependencies: [service_offer]
       migration: add-city-key
+    mkt_ad_spend:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
     mkt_ai_approval:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -494,6 +505,84 @@ tables:
       partition_key: none
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_automation:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_control:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_automation_job:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation_version]
+      migration: stay
+    mkt_automation_run:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_automation_version:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation]
+      migration: stay
+    mkt_budget_journal:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
+      migration: stay
+    mkt_budget_limit:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_campaign:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -516,6 +605,17 @@ tables:
       partition_key: created_at (monthly RANGE)
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_competitor:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_consent:
       domain: platform
       module: com.zangar.homeservices.marketing
@@ -563,6 +663,17 @@ tables:
       dependencies: [mkt_campaign]
       migration: stay
       note: global dedupe uniqueness; not partitioned (ADR-024)
+    mkt_emergency_stop:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_experiment:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -597,6 +708,17 @@ tables:
       dependencies: []
       migration: stay
       note: local marketing toggle, not a copy of feature-flags; do not move to platform_db
+    mkt_followup_task:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_automation, mkt_automation_job]
+      migration: stay
     mkt_ledger_entry:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -608,6 +730,50 @@ tables:
       partition_key: none
       dependencies: [mkt_promo_code, mkt_promo_redemption]
       migration: stay
+    mkt_market_observation:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city, mkt_competitor]
+      migration: move-to-platform
+    mkt_partner_contact_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
+    mkt_partner_lead:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [city]
+      migration: move-to-platform
+    mkt_partner_stage_event:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_partner_lead]
+      migration: move-to-platform
     mkt_promo_code:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -686,6 +852,17 @@ tables:
       shard_key: none
       partition_key: none
       dependencies: [mkt_promo_code, mkt_referral]
+      migration: stay
+    mkt_spend_confirmation:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign]
       migration: stay
     mkt_segment:
       domain: home_services

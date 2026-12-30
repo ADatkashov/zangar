@@ -61,7 +61,6 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /booking-requests/{id}/events
                     GET /events
                     GET /settings/orders
-                    GET /banners
                     GET /services/{id}
                     GET /services/{id}/attributes
                     GET /categories
@@ -83,32 +82,6 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /booking-requests/{id}/estimates
                     GET /booking-requests/{id}/photos
                     GET /booking-requests/{id}/photos/{photoId}/view
-                    GET /marketing/ai/approvals
-                    GET /marketing/ai/approvals/{id}
-                    GET /marketing/ai/settings
-                    GET /marketing/ai/usage
-                    GET /marketing/attribution/summary
-                    GET /marketing/campaigns
-                    GET /marketing/campaigns/{id}
-                    GET /marketing/campaigns/{id}/history
-                    GET /marketing/experiments
-                    GET /marketing/experiments/{id}/results
-                    GET /marketing/dashboard
-                    GET /marketing/promos/page
-                    GET /marketing/campaigns/page
-                    GET /marketing/mailings
-                    GET /marketing/overview
-                    GET /marketing/flags
-                    GET /marketing/events/catalog
-                    GET /marketing/promos
-                    GET /marketing/promos/{id}
-                    GET /marketing/promos/{id}/redemptions
-                    GET /marketing/campaigns/{id}/push/report
-                    GET /marketing/referral/program
-                    GET /marketing/referrals
-                    GET /marketing/consent/stats
-                    GET /marketing/segments
-                    GET /marketing/segments/{id}/estimate
                     GET /notifications
                     POST /notifications/read
                     POST /notifications/{id}/read
@@ -139,13 +112,9 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /verticals
                     """},
             {"CATALOG_WRITE", """
-                    POST /banners
-                    PUT /banners/{id}
                     POST /services
                     PUT /services/{id}
                     PUT /services/{id}/attributes
-                    POST /banners/{id}/image
-                    POST /banners/{id}/image/confirm
                     POST /categories/{id}/image
                     POST /categories/{id}/image/confirm
                     PUT /services/{id}/featured
@@ -167,15 +136,71 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     PUT /home/collections/{id}
                     POST /home/offers
                     PUT /home/offers/{id}
+                    PUT /specialists/{id}/services/{offerId}
+                    PUT /specialists/{id}/profile
+                    PUT /specialists/{id}/active
+                    PUT /verticals/{code}
+                    """},
+            {"MARKETING_READ", """
+                    GET /banners
+                    GET /marketing/budgets
+                    GET /marketing/budgets/journal
+                    GET /marketing/spend
+                    GET /marketing/campaigns/{id}/spend-gate
+                    GET /marketing/calendar
+                    GET /marketing/emergency-stop
+                    GET /marketing/ai/approvals
+                    GET /marketing/ai/approvals/{id}
+                    GET /marketing/ai/settings
+                    GET /marketing/ai/usage
+                    GET /marketing/attribution/summary
+                    GET /marketing/campaigns
+                    GET /marketing/campaigns/{id}
+                    GET /marketing/campaigns/{id}/history
+                    GET /marketing/experiments
+                    GET /marketing/experiments/{id}/results
+                    GET /marketing/dashboard
+                    GET /marketing/promos/page
+                    GET /marketing/campaigns/page
+                    GET /marketing/mailings
+                    GET /marketing/overview
+                    GET /marketing/flags
+                    GET /marketing/events/catalog
+                    GET /marketing/analytics/funnels
+                    GET /marketing/analytics/retention
+                    GET /marketing/analytics/summary
+                    GET /marketing/analytics/revenue
+                    GET /marketing/analytics/supply-demand
+                    GET /marketing/promos
+                    GET /marketing/promos/{id}
+                    GET /marketing/promos/{id}/redemptions
+                    GET /marketing/campaigns/{id}/push/report
+                    GET /marketing/referral/program
+                    GET /marketing/referrals
+                    GET /marketing/consent/stats
+                    GET /marketing/segments
+                    GET /marketing/segments/{id}/estimate
+                    GET /marketing/market/competitors
+                    GET /marketing/market/observations
+                    GET /marketing/market/report
+                    GET /marketing/automations/triggers
+                    GET /marketing/automations
+                    GET /marketing/automations/{id}
+                    GET /marketing/automations/{id}/runs
+                    GET /marketing/automations/dead-letters
+                    GET /marketing/automations/tasks
+                    """},
+            {"MARKETING_WRITE", """
+                    POST /banners
+                    PUT /banners/{id}
+                    POST /banners/{id}/image
+                    POST /banners/{id}/image/confirm
                     POST /marketing/ai/approvals
-                    POST /marketing/ai/approvals/{id}/decision
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan
                     POST /marketing/campaigns
                     PUT /marketing/campaigns/{id}
                     POST /marketing/campaigns/{id}/submit
-                    POST /marketing/campaigns/{id}/approve
-                    POST /marketing/campaigns/{id}/reject
                     POST /marketing/campaigns/{id}/duplicate
                     POST /marketing/campaigns/{id}/actions/{action}
                     POST /marketing/experiments
@@ -192,10 +217,48 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/segments
                     POST /marketing/segments/preview
                     POST /marketing/segments/{id}/deactivate
-                    PUT /specialists/{id}/services/{offerId}
-                    PUT /specialists/{id}/profile
-                    PUT /specialists/{id}/active
-                    PUT /verticals/{code}
+                    POST /marketing/market/competitors
+                    PUT /marketing/market/competitors/{id}
+                    POST /marketing/market/observations
+                    PUT /marketing/market/observations/{id}
+                    POST /marketing/market/observations/{id}/archive
+                    POST /marketing/automations
+                    PUT /marketing/automations/{id}/draft
+                    POST /marketing/automations/{id}/disable
+                    POST /marketing/automations/stop-all
+                    POST /marketing/automations/preview
+                    POST /marketing/automations/{id}/dry-run
+                    POST /marketing/automations/{id}/run
+                    POST /marketing/automations/dead-letters/{jobId}/requeue
+                    POST /marketing/automations/tasks/{taskId}/close
+                    """},
+            {"MARKETING_APPROVE", """
+                    POST /marketing/ai/approvals/{id}/decision
+                    POST /marketing/campaigns/{id}/approve
+                    POST /marketing/campaigns/{id}/reject
+                    POST /marketing/automations/{id}/publish
+                    POST /marketing/automations/{id}/enable
+                    POST /marketing/automations/resume-all
+                    """},
+            {"MARKETING_BUDGET", """
+                    PUT /marketing/budgets
+                    POST /marketing/spend
+                    POST /marketing/emergency-stop/engage
+                    """},
+            {"MARKETING_SPEND_CONFIRM", """
+                    POST /marketing/campaigns/{id}/spend-confirmation
+                    POST /marketing/emergency-stop/release
+                    """},
+            {"PARTNER_LEADS", """
+                    GET /marketing/partner-leads
+                    POST /marketing/partner-leads
+                    GET /marketing/partner-leads/funnel
+                    GET /marketing/partner-leads/{id}
+                    PUT /marketing/partner-leads/{id}
+                    POST /marketing/partner-leads/{id}/stage
+                    POST /marketing/partner-leads/{id}/contacts
+                    PUT /marketing/partner-leads/{id}/links
+                    POST /marketing/partner-leads/{id}/erase
                     """},
             {"DISPUTES_RESOLVE", """
                     POST /dispute-cases/{id}/decision
@@ -335,7 +398,9 @@ class ControlPermissionMatrixTest extends IntegrationBase {
             "GET /analytics/reports/export", "?type=orders&from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z",
             "GET /geo/coverage", "?city=almaty",
             "DELETE /home/sections", "?city=almaty",
-            "GET /finance/export", "?kind=payments");
+            "GET /finance/export", "?kind=payments",
+            "GET /marketing/calendar", "?from=2026-01-01T00:00:00Z&to=2026-02-01T00:00:00Z",
+            "GET /marketing/market/report", "?from=2026-01-01&to=2026-02-01");
     /** Bodies that pass bean validation, for the same reason. */
     private static final Map<String, String> BODIES = bodies();
 
@@ -382,6 +447,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/campaigns/{id}/approve", "{}");
         b.put("POST /marketing/campaigns/{id}/reject", "{}");
         b.put("POST /marketing/campaigns/{id}/actions/{action}", "{}");
+        b.put("PUT /marketing/budgets", "{\"scope\":\"global\",\"month\":\"2027-06\",\"amountTenge\":0}");
+        b.put("POST /marketing/spend", "{\"amountTenge\":1,\"sourceNote\":\"matrix\",\"idempotencyKey\":\"matrix-key-1\"}");
+        b.put("POST /marketing/campaigns/{id}/spend-confirmation", "{\"amountTenge\":1}");
+        b.put("POST /marketing/emergency-stop/engage", "{\"reason\":\"matrix check\"}");
+        b.put("POST /marketing/emergency-stop/release", "{\"reason\":\"matrix check\"}");
         b.put("POST /marketing/experiments", "{\"key\":\"matrix\",\"name\":\"m\",\"variants\":[]}");
         b.put("PUT /marketing/flags/{key}", "{\"enabled\":false}");
         b.put("POST /marketing/promos", "{\"code\":\"MATRIX1\",\"kind\":\"fixed\",\"value\":1,\"startsAt\":\"2026-01-01T00:00:00Z\",\"endsAt\":\"2026-02-01T00:00:00Z\"}");
@@ -391,6 +461,19 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/referrals/{id}/revoke", "{\"reason\":\"matrix check\"}");
         b.put("POST /marketing/segments", "{\"name\":\"matrix\",\"rule\":{}}");
         b.put("POST /marketing/segments/preview", "{\"rule\":{}}");
+        b.put("POST /marketing/partner-leads", "{\"type\":\"company\",\"direction\":\"beauty\",\"city\":\"nowhere\",\"source\":\"other\",\"contactName\":\"M\",\"consentNote\":\"matrix\"}");
+        b.put("PUT /marketing/partner-leads/{id}", "{\"type\":\"company\",\"direction\":\"beauty\",\"city\":\"nowhere\",\"source\":\"other\",\"contactName\":\"M\",\"consentNote\":\"matrix\"}");
+        b.put("POST /marketing/partner-leads/{id}/stage", "{\"stage\":\"CONTACTED\"}");
+        b.put("POST /marketing/partner-leads/{id}/contacts", "{\"channel\":\"phone\",\"outcome\":\"reached\"}");
+        b.put("PUT /marketing/partner-leads/{id}/links", "{}");
+        b.put("POST /marketing/market/competitors", "{\"name\":\"matrix\"}");
+        b.put("PUT /marketing/market/competitors/{id}", "{\"name\":\"matrix\"}");
+        b.put("POST /marketing/market/observations", "{\"category\":\"market_fact\",\"kind\":\"confirmed_fact\",\"title\":\"t\",\"body\":\"b\"}");
+        b.put("PUT /marketing/market/observations/{id}", "{\"category\":\"market_fact\",\"kind\":\"confirmed_fact\",\"title\":\"t\",\"body\":\"b\"}");
+        b.put("POST /marketing/automations", "{\"name\":\"matrix\",\"definition\":{}}");
+        b.put("PUT /marketing/automations/{id}/draft", "{\"definition\":{}}");
+        b.put("POST /marketing/automations/preview", "{\"definition\":{}}");
+        b.put("POST /marketing/automations/tasks/{taskId}/close", "{\"status\":\"done\"}");
         b.put("POST /business-applications/{id}/decision", "{\"action\":\"START\",\"submissionId\":\"00000000-0000-4000-8000-000000000001\"}");
         b.put("POST /admins", "{\"subject\":\"matrix-invitee\",\"displayName\":\"M\",\"role\":\"analyst\"}");
         b.put("PUT /admins/{subject}/role", "{\"role\":\"analyst\"}");

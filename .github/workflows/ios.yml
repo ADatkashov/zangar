@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      apps: ${{ steps.apps.outputs.apps }}
+      shards: ${{ steps.apps.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,47 +67,45 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
           case "$EVENT" in
-            pull_request) apps=$(python3 scripts/ios/affected_apps.py --base "$PR_BASE" --head "$PR_HEAD" --merge-base) ;;
-            push) apps=$(python3 scripts/ios/affected_apps.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA") ;;
-            *) apps=$(python3 scripts/ios/affected_apps.py) ;;
+            pull_request) shards=$(python3 scripts/ios/affected_apps.py --shard-size 2 --base "$PR_BASE" --head "$PR_HEAD" --merge-base) ;;
+            push) shards=$(python3 scripts/ios/affected_apps.py --shard-size 2 --base "$PUSH_BEFORE" --head "$GITHUB_SHA") ;;
+            *) shards=$(python3 scripts/ios/affected_apps.py --shard-size 2) ;;
           esac
-          echo "apps=$apps" >> "$GITHUB_OUTPUT"
-          echo "iOS apps to build: \`$apps\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "iOS build shards: \`$shards\`" >> "$GITHUB_STEP_SUMMARY"
   build:
-    name: Build and launch (${{ matrix.app }})
+    name: Build and launch (${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.apps != '[]'
+    if: needs.plan.outputs.shards != '[]'
     runs-on: macos-26
-    timeout-minutes: 35
+    # Up to two apps one after the other (observed p95 of one app: 22 min).
+    timeout-minutes: 65
     strategy:
-      # Stage PR builds in pairs to reduce simultaneous macOS runner requests.
-      max-parallel: ${{ github.event_name == 'pull_request' && 2 || 4 }}
+      # Two apps per runner: half the runner requests, each of which may wait or never be assigned.
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/ios-flutter-setup
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          app: ${{ matrix.app }}
-      - name: Release device build (unsigned)
-        working-directory: apps/zangar_${{ matrix.app }}
+          app: ${{ matrix.shard }}
+      - name: Release device build, simulator build and launch (light and dark) per app
         env:
-          APP: ${{ matrix.app }}
+          SHARD: ${{ matrix.shard }}
         run: |
-          flutter build ios --release --no-codesign --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
-          built=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)
-          test "$built" = "kz.zangar.$APP.dev" || { echo "::error::unexpected bundle id $built"; exit 1; }
-      - name: Simulator build
-        working-directory: apps/zangar_${{ matrix.app }}
-        run: flutter build ios --simulator --debug --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$ZANGAR_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$ZANGAR_HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$ZANGAR_BEAUTY_URL"
-      - name: Install, launch (light and dark), screenshot
-        run: bash scripts/ios/sim_smoke.sh apps/zangar_${{ matrix.app }}/build/ios/iphonesimulator/Runner.app shots
+          failed=""
+          for app in $SHARD; do
+            echo "::group::$app"
+            bash scripts/ios/build_app.sh "$app" || failed="$failed $app"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::iOS verification failed for:$failed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: zangar-${{ matrix.app }}-ios-simulator
+          name: zangar-ios-simulator-${{ strategy.job-index }}
           path: shots
           retention-days: 30
           if-no-files-found: warn

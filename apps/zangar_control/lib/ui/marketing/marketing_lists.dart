@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../marketing/marketing_center_api.dart';
+import '../../marketing/ops/budget_api.dart' show paidChannels;
 import '../localization/loc.dart';
 import 'marketing_format.dart';
 import 'marketing_paged_list.dart';
@@ -57,8 +58,13 @@ class KpiStripOf extends StatelessWidget {
 
 /// Campaigns (slot 082) from `/campaigns/page`: budget, spend, views and orders as the server counts them.
 class MarketingCampaignsView extends StatelessWidget {
-  const MarketingCampaignsView({super.key, required this.api});
+  const MarketingCampaignsView({super.key, required this.api, this.onSpendGate});
   final MarketingCenterApi api;
+
+  /// Opens the spend gate of a paid campaign; null hides the action.
+  final ValueChanged<MktCampaignRow>? onSpendGate;
+
+  bool _gated(MktCampaignRow r) => onSpendGate != null && paidChannels.contains(r.channel);
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +89,8 @@ class MarketingCampaignsView extends StatelessWidget {
         '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
         '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
         '${l['mcCampApproval']}: ${r.approvalStatus}',
-      ]),
+        if (_gated(r)) l['mo.gate.open'],
+      ], onTap: _gated(r) ? () => onSpendGate!(r) : null),
     );
   }
 }

@@ -3,15 +3,19 @@
 name: Dependency Scan
 on:
   pull_request:
-    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml']
+    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml', 'scripts/ci/retry_infra.py', 'apps/zangar_control/bff/**', 'services/home-services/gradlew', 'services/home-services/gradle/wrapper/**']
   push:
     branches: [main]
-    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml']
+    paths: ['**/build.gradle', '.trivyignore.yaml', '.github/workflows/dependency-scan.yml', 'scripts/ci/retry_infra.py', 'apps/zangar_control/bff/**', 'services/home-services/gradlew', 'services/home-services/gradle/wrapper/**']
   schedule:
     - cron: '23 4 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, schedule, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   TRIVY_IMAGE: aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c # 0.69.3
 jobs:

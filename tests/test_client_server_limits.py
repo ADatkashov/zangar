@@ -110,6 +110,25 @@ master_name = F(OFFER, "CreateOffer.masterName")
 TRUST = "trust/application/TrustDtos.java"
 page_limit = J("booking/application/control/ControlBookingService.java", r"limit > (\d+)")
 
+MARKETING = "marketing/api/control/"
+
+
+def marketing(controller, name):
+    return F(f"{MARKETING}{controller}.java", name)
+
+
+def slug():
+    """`^[a-z][a-z-]{1,N}$`: one leading letter plus N."""
+    return java(f"{MARKETING}BudgetControlController.java", r'SLUG = "[^"]*\{1,(\d+)\}') + 1
+
+
+def lead(component):
+    return marketing("PartnerLeadControlController", f"LeadBody.{component}")
+
+
+def observation(component):
+    return marketing("MarketIntelligenceControlController", f"ObservationBody.{component}")
+
 APPS = {
     "apps/zangar_business/lib/beauty/booking_payment.dart": [
         beauty("payment/api/business/BusinessPaymentController.java", "RejectWrite.reason")],
@@ -224,6 +243,20 @@ APPS = {
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
         F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes"),
         F(BANNER, "BannerInput.ctaRu"), F(BANNER, "BannerInput.titleRu"), F(BANNER, "BannerInput.subtitleRu")],
+    "apps/zangar_control/lib/ui/marketing/ops/budget_forms.dart": [
+        J("marketing/application/control/MarketingListingService.java", r"Math\.min\(Math\.max\(limit, 1\), (\d+)\)"),
+        marketing("BudgetControlController", "BudgetBody.key"), marketing("BudgetControlController", "BudgetBody.note"),
+        slug, slug, marketing("BudgetControlController", "SpendBody.sourceNote")],
+    "apps/zangar_control/lib/ui/marketing/ops/market_forms.dart": [
+        marketing("MarketIntelligenceControlController", "CompetitorBody.name"),
+        marketing("MarketIntelligenceControlController", "CompetitorBody.websiteUrl"),
+        marketing("MarketIntelligenceControlController", "CompetitorBody.note"),
+        observation("title"), observation("body"), observation("sourceUrl")],
+    "apps/zangar_control/lib/ui/marketing/ops/ops_dialogs.dart": [marketing("EmergencyStopController", "ReasonBody.reason")],
+    "apps/zangar_control/lib/ui/marketing/ops/partner_form.dart": [
+        slug, lead("organisationName"), lead("contactName"),
+        J(f"{MARKETING}PartnerLeadControlController.java", r"\{7,(\d+)\}"), lead("contactEmail"), lead("consentNote"),
+        lead("nextAction")],
     "apps/zangar_control/lib/ui/marketing/promo_form.dart": [F("marketing/api/control/PromoControlController.java", "PromoBody.code")],
     "apps/zangar_control/lib/ui/onboarding_screen.dart": [
         F("partners/application/PartnerDtos.java", "CreatePartner.name"),

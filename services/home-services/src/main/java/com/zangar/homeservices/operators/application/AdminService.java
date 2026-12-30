@@ -134,7 +134,7 @@ public class AdminService {
 
     private static OperatorRole parse(String code) {
         return OperatorRole.fromCode(code).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "unknown_role",
-                "Role must be one of super_admin, support, finance, catalog, analyst"));
+                "Role must be one of super_admin, support, finance, catalog, analyst, marketing_admin, marketing_manager, marketing_analyst"));
     }
 
     private static String reason(Reason r) { return r == null ? null : r.reason(); }

@@ -1,0 +1,37 @@
+# One-shot runners: start with run-ephemeral.sh (`docker compose run --rm`), which removes the container and its
+# anonymous volume, so no workspace, cache or credential survives a job. No ports, no host mounts, no Docker socket.
+x-runner: &runner
+  environment:
+    RUNNER_REPOSITORY: ${RUNNER_REPOSITORY:?set OWNER/REPO}
+    RUNNER_CREDENTIAL_KIND: ${RUNNER_CREDENTIAL_KIND:-jit}
+    RUNNER_LABELS: ${RUNNER_LABELS:-zangar-trusted}
+  secrets: [runner_credential]
+  init: true
+  read_only: true
+  volumes: [/runner]
+  tmpfs: ['/tmp:exec,mode=1777']
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  pids_limit: 4096
+  restart: 'no'
+  logging:
+    driver: json-file
+    options: {max-size: 20m, max-file: '3'}
+
+services:
+  linux:
+    <<: *runner
+    build: {context: ., target: linux}
+    image: zangar-runner:linux
+    cpus: 4
+    mem_limit: 8g
+  android:
+    <<: *runner
+    build: {context: ., target: android}
+    image: zangar-runner:android
+    cpus: 4
+    mem_limit: 14g
+
+secrets:
+  runner_credential:
+    file: ${RUNNER_CREDENTIAL_FILE:?path to the credential file, outside the repository}

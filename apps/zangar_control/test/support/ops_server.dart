@@ -1,0 +1,198 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:zangar_control/marketing/marketing_center_api.dart';
+
+/// In-memory stand-in for `/api/v1/control/marketing`. All data here is test data.
+class OpsServer {
+  /// `METHOD /path` (without the marketing prefix) of every request.
+  final calls = <String>[];
+  final bodies = <String, Object?>{};
+
+  /// Overrides: status and problem code per `METHOD /path`; an exception is thrown as a transport failure.
+  final fail = <String, (int, String)>{};
+  Object? offline;
+
+  bool stopped = false;
+  bool automationStopped = false;
+  bool empty = false;
+
+  HttpMarketingCenterApi center() => HttpMarketingCenterApi(baseUrl: 'https://test.invalid', send: send);
+
+  Future<http.Response> send(http.BaseRequest Function() build) async {
+    final r = build() as http.Request;
+    final path = r.url.path.replaceFirst('/api/v1/control/marketing', '');
+    final key = '${r.method} $path';
+    calls.add(key);
+    if (r.body.isNotEmpty) bodies[key] = jsonDecode(r.body);
+    if (offline != null) throw offline!;
+    final error = fail[key];
+    if (error != null) return http.Response(jsonEncode({'code': error.$2}), error.$1);
+    return http.Response.bytes(utf8.encode(jsonEncode(_answer(key, path))), 200);
+  }
+
+  Object? _answer(String key, String path) {
+    switch (key) {
+      case 'POST /emergency-stop/engage':
+        stopped = true;
+        return _stop(paused: ['c2']);
+      case 'POST /emergency-stop/release':
+        stopped = false;
+        return _stop();
+      case 'GET /emergency-stop':
+        return _stop();
+      case 'POST /automations/stop-all':
+        automationStopped = true;
+      case 'GET /dashboard':
+        return _dashboard;
+    }
+    if (path == '/budgets') return empty ? _report(const [], const []) : _report(_lines, [_lines[1]]);
+    if (path == '/spend') return empty ? const [] : _spend;
+    if (path == '/budgets/journal') return empty ? const [] : _journal;
+    if (path == '/calendar') return {'items': empty ? const [] : _calendar, 'truncated': false};
+    if (path == '/campaigns/page') return _campaigns;
+    if (path.endsWith('/spend-gate') || path.endsWith('/spend-confirmation')) return _gate(path.endsWith('confirmation'));
+    if (path == '/automations/dead-letters') return empty ? const [] : _dead;
+    if (path == '/automations/tasks') return empty ? const [] : _tasks;
+    if (path.endsWith('/dry-run')) return {'matched': null, 'alreadyEnrolled': null, 'pushConsented': null, 'belowMinimum': true, 'minimumCohort': 10, 'actionType': 'push'};
+    if (path.endsWith('/runs')) return _runs;
+    if (path.startsWith('/automations')) {
+      if (path == '/automations' || path.endsWith('stop-all')) return {'emergencyStop': automationStopped, 'items': empty ? const [] : [_automation]};
+      return {'automation': _automation, 'versions': _versions};
+    }
+    if (path == '/partner-leads/funnel') return _funnel;
+    if (path == '/partner-leads') return {'total': empty ? 0 : 2, 'items': empty ? const [] : [_lead, _lead2]};
+    if (path.startsWith('/partner-leads/')) return _detail;
+    if (path == '/market/competitors') return empty ? const [] : _competitors;
+    if (path == '/market/observations') return {'total': empty ? 0 : 3, 'items': empty ? const [] : _observations};
+    return const <String, Object?>{};
+  }
+
+  Map<String, Object?> _stop({List<String> paused = const []}) => {
+    'engaged': stopped,
+    'reason': stopped ? 'тестовая причина' : null,
+    'changedBy': 'op',
+    'changedAt': '2026-12-20T10:00:00+05:00',
+    'pausedCampaigns': paused,
+  };
+
+  Map<String, Object?> _report(List<Object> lines, List<Object> alerts) => {
+    'month': '2026-12',
+    'currency': 'KZT',
+    'emergencyStop': stopped,
+    'adsPaidEnabled': false,
+    'lines': lines,
+    'alerts': alerts,
+    'forecastUnavailableReason': lines.isEmpty ? 'No spend is recorded this month' : null,
+  };
+
+  Map<String, Object?> _gate(bool confirmed) => {
+    'campaignId': 'c2',
+    'paid': true,
+    'allowed': false,
+    'blockers': [
+      {'code': 'paid_ads_disabled', 'message': 'Paid advertising is switched off'},
+      if (!confirmed) {'code': 'spend_not_confirmed', 'message': 'The owner has not confirmed the spend of this campaign version'},
+    ],
+    'confirmation': confirmed ? {'id': 'k', 'campaignId': 'c2', 'amountTenge': 200000, 'confirmedAt': '2026-12-20T10:00:00+05:00'} : null,
+  };
+}
+
+const _lines = [
+  {'scope': 'global', 'key': '', 'limitTenge': 500000, 'actualTenge': 210000, 'remainingTenge': 290000, 'usedPercent': 42, 'alert': null, 'forecastTenge': 310000},
+  {'scope': 'channel', 'key': 'meta_ads', 'limitTenge': 200000, 'actualTenge': 170000, 'remainingTenge': 30000, 'usedPercent': 85, 'alert': 'warning', 'forecastTenge': 250000},
+];
+const _spend = [
+  {'id': 1, 'spentOn': '2026-12-05', 'amountTenge': 170000, 'channel': 'meta_ads', 'city': 'test-city', 'service': 'beauty', 'source': 'manual', 'sourceNote': 'тестовый счёт 1', 'createdBy': 'op', 'createdAt': '2026-12-05T10:00:00+05:00'},
+];
+const _journal = [
+  {'id': 1, 'action': 'budget_set', 'scope': 'global', 'key': '', 'month': '2026-12-01', 'oldAmountTenge': 0, 'newAmountTenge': 500000, 'note': 'тест', 'actor': 'op', 'at': '2026-12-01T09:00:00+05:00'},
+];
+final _calendar = [
+  {'type': 'campaign', 'id': 'c1', 'title': 'Тестовая кампания', 'startsAt': '${_thisMonth}05T10:00:00+05:00', 'endsAt': null, 'status': 'ACTIVE', 'channel': 'push'},
+  {'type': 'promo_code', 'id': 'p1', 'title': 'TEST10', 'startsAt': '${_thisMonth}05T00:00:00+05:00', 'endsAt': '${_thisMonth}20T00:00:00+05:00', 'status': 'active', 'channel': null},
+  {'type': 'banner', 'id': 'b1', 'title': 'Тестовый баннер', 'startsAt': '${_thisMonth}12T00:00:00+05:00', 'endsAt': null, 'status': 'active', 'channel': null},
+];
+String get _thisMonth {
+  final now = DateTime.now().toUtc().add(const Duration(hours: 5));
+  return '${now.year}-${now.month.toString().padLeft(2, '0')}-';
+}
+
+const _campaigns = {
+  'page': {
+    'items': [
+      {'id': 'c2', 'name': 'Тестовая платная кампания', 'objective': 'acquisition', 'channel': 'meta_ads', 'status': 'DRAFT', 'approvalStatus': 'approved', 'startsAt': null, 'endsAt': null, 'budgetTotalTenge': 200000, 'spentTenge': 0, 'views': 0, 'orders': 0},
+    ],
+    'total': 1,
+    'counts': {'DRAFT': 1},
+    'offset': 0,
+    'limit': 10,
+  },
+  'totals': {'budgetTotalTenge': 200000, 'spentTenge': 0},
+};
+const _automation = {'id': 'a1', 'name': 'Тест: заказ без отзыва', 'enabled': false, 'publishedVersion': 1, 'draftVersion': 2, 'updatedAt': '2026-12-18T12:00:00+05:00'};
+const _definition = {
+  'trigger': 'order_without_review',
+  'conditions': {'all': [{'field': 'orders_completed', 'op': 'gte', 'value': 2}]},
+  'delayMinutes': 60,
+  'action': {'type': 'push', 'campaignId': 'c1'},
+};
+const _versions = [
+  {'version': 1, 'state': 'published', 'definition': _definition, 'createdBy': 'op', 'createdAt': '2026-12-01T09:00:00+05:00', 'publishedAt': '2026-12-02T09:00:00+05:00'},
+  {'version': 2, 'state': 'draft', 'definition': _definition, 'createdBy': 'op', 'createdAt': '2026-12-10T09:00:00+05:00', 'publishedAt': null},
+];
+const _runs = [
+  {'id': 'r1', 'version': 1, 'actor': 'op', 'result': {'enrolled': 12, 'sent': 9, 'skipped': 3}, 'at': '2026-12-15T09:00:00+05:00'},
+];
+const _dead = [
+  {'jobId': 'j1', 'automationId': 'a1', 'version': 1, 'subjectType': 'consumer', 'attempts': 5, 'reason': 'provider_refused', 'updatedAt': '2026-12-18T12:00:00+05:00'},
+];
+const _tasks = [
+  {'id': 't1', 'automationId': 'a1', 'subjectType': 'partner', 'subjectId': 'partner-test-1', 'title': 'Помочь добавить услуги', 'status': 'open', 'createdAt': '2026-12-18T12:00:00+05:00', 'closedAt': null},
+];
+const _lead = {'id': 'l1', 'type': 'company', 'direction': 'home-services', 'city': 'test-city', 'source': 'website', 'stage': 'CONTACTED', 'organisationName': 'ТОО Тест', 'contactName': 'Тестовый Контакт', 'nextAction': 'перезвонить', 'nextActionDue': '2026-12-30', 'retentionUntil': '2027-12-01', 'erased': false, 'createdAt': '2026-12-01T09:00:00+05:00'};
+const _lead2 = {'id': 'l2', 'type': 'beauty_salon', 'direction': 'beauty', 'city': 'test-city', 'source': 'referral', 'stage': 'NEW_LEAD', 'organisationName': 'Салон Тест', 'contactName': 'Пример', 'retentionUntil': '2027-12-01', 'erased': false, 'createdAt': '2026-12-02T09:00:00+05:00'};
+const _detail = {
+  'lead': {..._lead, 'contactPhone': '+7 000 000 00 00', 'contactEmail': 'test@example.invalid', 'consentNote': 'тестовая заявка'},
+  'stageHistory': [
+    {'fromStage': 'NEW_LEAD', 'toStage': 'CONTACTED', 'actor': 'op', 'occurredAt': '2026-12-03T09:00:00+05:00'},
+  ],
+  'contactHistory': [
+    {'channel': 'phone', 'outcome': 'reached', 'actor': 'op', 'occurredAt': '2026-12-03T09:00:00+05:00'},
+  ],
+  'suggestion': {'differsFromManual': false, 'unavailableReason': 'not_linked'},
+};
+const _funnel = {
+  'total': 4,
+  'lost': 1,
+  'stages': [
+    {'stage': 'NEW_LEAD', 'current': 1, 'reached': 4},
+    {'stage': 'CONTACTED', 'current': 2, 'reached': 3, 'conversionFromPrevious': 0.75},
+  ],
+  'lostByReason': {'no_response': 1},
+  'bySource': [{'key': 'website', 'total': 3, 'lost': 1}],
+  'byCity': [{'key': 'test-city', 'total': 4, 'lost': 1}],
+};
+const _competitors = [
+  {'id': 'k1', 'name': 'Тестовый конкурент', 'direction': 'home-services', 'websiteUrl': 'https://example.invalid', 'note': 'тест', 'active': true},
+];
+const _observations = [
+  {'id': 'o1', 'competitorName': 'Тестовый конкурент', 'category': 'tariff', 'kind': 'confirmed_fact', 'origin': 'manual', 'title': 'Тестовый тариф опубликован', 'body': 'Пример содержимого для теста.', 'sourceUrl': 'https://example.invalid/tariff', 'retrievedOn': '2026-12-10', 'archived': false},
+  {'id': 'o2', 'category': 'strategy', 'kind': 'assumption', 'origin': 'ai', 'title': 'Тестовое предположение', 'body': 'Пример предположения для теста.', 'archived': false},
+  {'id': 'o3', 'category': 'opportunity', 'kind': 'recommendation', 'origin': 'manual', 'title': 'Тестовая рекомендация', 'body': 'Пример рекомендации для теста.', 'archived': false},
+];
+const _dashboard = {
+  'kpis': {
+    'impressions': {'value': 0, 'previous': 0},
+    'clicks': {'value': 0, 'previous': 0},
+    'marketingOrders': {'value': 0, 'previous': 0},
+    'promoUses': {'value': 0, 'previous': 0},
+    'conversionBps': null,
+    'previousConversionBps': null,
+  },
+  'series': <Object>[],
+  'sources': <Object>[],
+  'banners': <Object>[],
+  'activities': <Object>[],
+  'unavailable': <Object>[],
+};

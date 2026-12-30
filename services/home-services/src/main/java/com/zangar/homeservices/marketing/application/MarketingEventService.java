@@ -28,6 +28,11 @@ public class MarketingEventService {
         this.salt = salt;
     }
 
+    /** For analytics queries that must join order subjects with event subject hashes inside the database. */
+    public String subjectSalt() {
+        return salt;
+    }
+
     public String hash(String subject) {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest((salt + ":" + subject).getBytes(StandardCharsets.UTF_8));
@@ -61,7 +66,8 @@ public class MarketingEventService {
         if (!MarketingEvents.clientReportable(name)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "event_not_allowed", "This event cannot be reported by a client");
         }
-        record(name, dedupeKey, subject, service, city, campaignId, props);
+        // A client picks its own key, so it is unique per sender: two people sending the same key are two events.
+        record(name, dedupeKey + "|" + hash(subject).substring(0, 32), subject, service, city, campaignId, props);
     }
 
     /** Number of events with this name by this subject in the last {@code minutes}. Used as an abuse limiter. */

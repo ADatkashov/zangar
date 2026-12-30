@@ -38,6 +38,8 @@ class CrossBoundaryMigrationTest {
     static final List<String> TABLES = List.of("business_application", "home_banner", "mkt_promo_redemption",
             "notification_device", "notification_outbox", "partner_member", "support_request", "thread_photo");
     static final String ID = "00000001-0000-0000-0000-0000000000";
+    static final String NEWER_MARKETING_TABLES =
+            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup).*";
 
     /** Every removed reference holds a real value; the city-key seed covers orders, devices, disputes and deliveries. */
     static final String REFERENCES = """
@@ -97,10 +99,10 @@ class CrossBoundaryMigrationTest {
 
     @Test @Order(2)
     void previousReleaseDeviceRemovalStillRemovesItsDeliveries() throws Exception {
-        // This database stops at V90: leave out the grants on tables that later migrations create.
-        migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql"))
-                .replaceAll("(?m)^GRANT [^;]*\\b(security_event|security_incident|fraud_case)\\b[^;]*;", "")
-                .replace(":runtime_role", "svc_app"));
+        // This schema predates the marketing tables of V93 to V95 and the V96 security tables, so their grant lines are left out.
+        migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql")).replace(":runtime_role", "svc_app")
+                .lines().filter(l -> !l.matches(NEWER_MARKETING_TABLES) && !l.matches(".*(security_|risk_|fraud_).*"))
+                .collect(java.util.stream.Collectors.joining("\n")));
         try (var c = DriverManager.getConnection(PG.getJdbcUrl(), "svc_app", "app"); var s = c.createStatement()) {
             s.execute("INSERT INTO notification_device (id, subject, app, installation_id, token, locale) VALUES "
                     + "('" + ID + "b1', 'gone', 'client', gen_random_uuid(), 'token-gone-0123456789-0123456789', 'ru')");

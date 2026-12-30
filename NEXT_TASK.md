@@ -9,9 +9,22 @@ DEV. Not offered: a city on a new incident (the API has no directory of city ids
 ## Security & Trust, backend slice (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
 Batch 1 is merged (#1035, 4a715ceb; not deployed). This branch adds security events, incidents, monitor-only fraud rules,
-company member removal (V96) and `docs/security/`. Home Services 605 tests locally, 0 failures, 1 skipped.
-**Merge only after PR #1034**: V96 must not reach main before its V92-V95. Next: Control "Security & Trust" screens,
+company member removal (V96) and `docs/security/`. Home Services 642 tests locally, 0 failures, 1 skipped.
+#1034 (V92-V95) is in main, so V96 can follow. Next: Control "Security & Trust" screens,
 Business member removal, event retention, verification, moderation and privacy requests.
+
+## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
+
+In the branch, extending the ADR-014 marketing module (no new service or database): marketing operator roles (V92),
+budgets with owner spend confirmation and Emergency Stop (V93, real budget 0 KZT by default), automation engine (V94),
+partner acquisition CRM and market intelligence (V95), growth analytics and company marketing API, Control screens,
+Almaty launch plans (`docs/marketing/launch/`). Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`.
+Nothing deployed or verified on DEV, no real sending, no advertising provider calls, no money spent.
+#1031 (Home Services V90/V91) and #1032 are merged and already in this branch.
+Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry and AI Tower contract, mock ad and channel
+providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
+Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
+(see `docs/marketing/launch/LEGAL_REVIEW.md`).
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
