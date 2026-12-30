@@ -788,6 +788,50 @@ tables:
       dependencies: []
       migration: stay
       note: local marketing toggle, not a copy of feature-flags; do not move to platform_db
+    mkt_deep_link:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign, vertical]
+      migration: stay
+    mkt_deep_link_daily:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_deep_link]
+      migration: stay
+    mkt_provider_campaign:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_provider_usage:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_followup_task:
       domain: home_services
       module: com.zangar.homeservices.marketing
