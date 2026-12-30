@@ -26,8 +26,9 @@ class SpecialistRestrictions implements RestrictedSubjects {
     public Optional<String> ownedBy(String account) { return repo.specialistOf(account).map(UUID::toString); }
 
     @Override
-    public void release(String subjectId) {
+    public boolean release(String subjectId) {
+        if (repo.release(UUID.fromString(subjectId)) == 0) return false;
         events.publishEvent(new StorefrontChanged());
-        repo.setRestricted(UUID.fromString(subjectId), false);
+        return true;
     }
 }

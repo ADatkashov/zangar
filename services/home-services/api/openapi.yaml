@@ -2352,14 +2352,14 @@ paths:
     post:
       operationId: controlUnblockClient
       summary: Control - lift a client block (slot 014, permission CLIENTS_BLOCK); audited as client.unblocked
-      description: A reason is mandatory. Idempotent; unblocking a client that is not blocked writes nothing.
+      description: A missing reason is recorded as not_given (Control requires one). Idempotent.
       parameters:
         - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
-            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 1, maxLength: 500}}}
+            schema: {type: object, properties: {reason: {type: string, maxLength: 500}}}
       responses:
         '204': {description: Not blocked (anymore)}
         '401': {description: Unauthenticated}
@@ -6597,7 +6597,7 @@ components:
         expiresAt: {type: string, format: date-time, nullable: true}
         liftedAt: {type: string, format: date-time, nullable: true}
         liftedBy: {type: string, nullable: true}
-        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, approval]}
+        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, superseded]}
         liftReason: {type: string, nullable: true}
         erasedAt: {type: string, format: date-time, nullable: true, description: Free text was removed by account deletion}
         appeal:
@@ -6622,7 +6622,7 @@ components:
         createdAt: {type: string, format: date-time}
         expiresAt: {type: string, format: date-time, nullable: true}
         liftedAt: {type: string, format: date-time, nullable: true}
-        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, approval]}
+        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, superseded]}
         appeal:
           type: object
           nullable: true

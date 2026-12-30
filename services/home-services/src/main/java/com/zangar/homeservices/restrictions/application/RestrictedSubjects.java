@@ -12,6 +12,6 @@ public interface RestrictedSubjects {
     /** The subject id of this kind that belongs to the signed-in account, if any. */
     Optional<String> ownedBy(String account);
 
-    /** Ends the enforcement. Idempotent. */
-    void release(String subjectId);
+    /** Ends the enforcement. Idempotent. False, changing nothing, when this shard does not hold it. */
+    boolean release(String subjectId);
 }

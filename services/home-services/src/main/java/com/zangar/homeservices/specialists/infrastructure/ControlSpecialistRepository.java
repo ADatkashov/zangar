@@ -83,8 +83,8 @@ public class ControlSpecialistRepository {
                 .param("actor", actor).update();
     }
 
-    public void approve(UUID specialist) {
-        jdbc.sql("UPDATE specialist SET verified = true, restricted = false WHERE id = :s").param("s", specialist).update();
+    public void verify(UUID specialist) {
+        jdbc.sql("UPDATE specialist SET verified = true WHERE id = :s").param("s", specialist).update();
     }
 
     /** False when the account was already restricted. */

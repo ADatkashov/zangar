@@ -160,7 +160,7 @@ class _RestrictionsScreenState extends State<RestrictionsScreen> {
           line(s['reason'], r.reason ?? s[r.erased ? 'erased' : 'noReason']),
           if (r.source == 'connection_request') Text(s['source.connection_request'], style: muted),
           if (r.partyNote != null) line(s['partyNote'], r.partyNote!),
-          if (r.liftedAt != null) line(s['liftedAt'], [when(r.liftedAt!), ?r.liftReason].join(' · ')),
+          if (r.liftedAt != null) line(s['liftedAt'], [when(r.liftedAt!), ?(r.liftReason == 'not_given' ? s['notGiven'] : r.liftReason)].join(' · ')),
           if (appeal != null) line('${s['appeal']} (${s['appeal.${appeal.status}']})', appeal.message ?? s['erased']),
           if (appeal?.decisionReason != null) line(s['decisionReason'], appeal!.decisionReason!),
           const SizedBox(height: ZSpace.sm),

@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 class ControlClientsController {
     record BlockRequest(@NotBlank @Size(max = 500) String reason, @Size(max = 500) String partyNote, OffsetDateTime expiresAt) {}
 
-    record UnblockRequest(@NotBlank @Size(max = 500) String reason) {}
+    record UnblockRequest(@Size(max = 500) String reason) {}
 
     private static final String READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_READ')";
     private static final String ADDRESSES = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CLIENTS_ADDRESSES_READ')";
@@ -102,8 +102,8 @@ class ControlClientsController {
     @PostMapping("/{subject}/unblock")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(BLOCK)
-    void unblock(@AuthenticationPrincipal Jwt jwt, @PathVariable String subject, @Valid @RequestBody UnblockRequest body) {
-        blocks.unblock(jwt, subject(subject), body.reason());
+    void unblock(@AuthenticationPrincipal Jwt jwt, @PathVariable String subject, @Valid @RequestBody(required = false) UnblockRequest body) {
+        blocks.unblock(jwt, subject(subject), body == null ? null : body.reason());
     }
 
     private static String subject(String raw) {

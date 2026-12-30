@@ -28,7 +28,7 @@ public class RestrictionExpiry {
     public void sweep() {
         for (var due : repo.lockOverdue(200)) {
             SubjectType type = SubjectType.of(due.subjectType());
-            subjects.stream().filter(s -> s.type() == type).findFirst().orElseThrow().release(due.subjectId());
+            if (!subjects.stream().filter(s -> s.type() == type).findFirst().orElseThrow().release(due.subjectId())) continue;
             repo.end(type.code(), due.subjectId(), "expired", "system", null);
             var released = type == SubjectType.CLIENT ? SecurityEvents.Type.CLIENT_UNBLOCKED : SecurityEvents.Type.SPECIALIST_UNRESTRICTED;
             security.record(new SecurityEvents.Event(released, "system", "restriction.expired", type.code(), due.subjectId(), null, null));

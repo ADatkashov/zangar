@@ -48,6 +48,11 @@ public class ControlCatalogMediaRepository {
         return jdbc.sql("SELECT id FROM specialist WHERE subject = :s").param("s", account).query(UUID.class).optional();
     }
 
+    /** 0 when the specialist is not here or the city was moved away. */
+    public int release(UUID id) {
+        return jdbc.sql("UPDATE specialist SET restricted = false WHERE id = :id AND city_open(city_id)").param("id", id).update();
+    }
+
     public int setRestricted(UUID id, Boolean restricted) {
         return jdbc.sql("UPDATE specialist SET restricted = :r WHERE id = :id").param("r", restricted).param("id", id).update();
     }

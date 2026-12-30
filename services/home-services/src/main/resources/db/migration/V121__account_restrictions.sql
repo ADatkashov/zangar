@@ -16,7 +16,7 @@ CREATE TABLE account_restriction (
     expires_at   timestamptz,
     lifted_at    timestamptz,
     lifted_by    text        CHECK (length(lifted_by) BETWEEN 1 AND 128),
-    lift_kind    text        CHECK (lift_kind IN ('operator', 'appeal', 'expired', 'approval')),
+    lift_kind    text        CHECK (lift_kind IN ('operator', 'appeal', 'expired', 'superseded')),
     lift_reason  text        CHECK (length(btrim(lift_reason)) BETWEEN 1 AND 500),
     erased_at    timestamptz,
     CHECK (source = 'legacy' OR (created_by IS NOT NULL AND (reason IS NOT NULL OR erased_at IS NOT NULL))),
@@ -106,9 +106,11 @@ CREATE TRIGGER restriction_appeal_no_truncate BEFORE TRUNCATE ON restriction_app
 
 -- Restrictions that already exist get a record, with what is actually known: nothing is invented for specialists.
 INSERT INTO account_restriction (id, subject_type, subject_id, reason, source, created_by, created_at)
-SELECT gen_random_uuid(), 'client', subject, reason, 'legacy', blocked_by, blocked_at FROM control_client_block;
+SELECT gen_random_uuid(), 'client', subject, reason, 'legacy', blocked_by, blocked_at FROM control_client_block
+-- A read copy (ADR-024) holds replicated blocks; the record belongs to the shard that owns them.
+WHERE NOT home_is_read_copy();
 INSERT INTO account_restriction (id, subject_type, subject_id, source)
-SELECT gen_random_uuid(), 'specialist', id::text, 'legacy' FROM specialist WHERE restricted;
+SELECT gen_random_uuid(), 'specialist', id::text, 'legacy' FROM specialist WHERE restricted AND city_open(city_id);
 
 -- A city move must know every table. The catalog is extended, not rewritten, so a redefinition that runs before this
 -- migration is kept. Both tables stay where they were written.

@@ -100,11 +100,20 @@ public class ControlCatalogMediaService {
     @Transactional
     public void restrict(Jwt actor, UUID id, CatalogFlags.Restriction command) {
         boolean restricted = command.restricted();
+        if (restricted && (command.reason() == null || command.reason().isBlank())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "reason_required", "A restriction needs a reason");
+        }
         var terms = restricted ? new RestrictionDtos.Terms(command.reason(), command.partyNote(), command.expiresAt()) : null;
+        ledger.lock(SubjectType.SPECIALIST, id.toString());
         boolean overdue = ledger.overdue(SubjectType.SPECIALIST, id.toString());
         boolean current = repo.restricted(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
-        if (current == restricted && !overdue) return;
+        if (current == restricted && !overdue) {
+            // The records can lag behind after an instance without the ledger served the change.
+            if (restricted) ledger.repeat(SubjectType.SPECIALIST, id.toString(), terms, actor.getSubject());
+            else ledger.close(SubjectType.SPECIALIST, id.toString(), RestrictionLedger.OPERATOR, actor.getSubject(), command.reason());
+            return;
+        }
         events.publishEvent(new StorefrontChanged());
         repo.setRestricted(id, restricted);
         if (restricted) {

@@ -40,6 +40,20 @@ public class RestrictionRepository {
 
     public record Due(String subjectType, String subjectId) {}
 
+    public record Active(String source, String partyNote, OffsetDateTime expiresAt) {}
+
+    public void lockActive(String type, String subjectId) {
+        db.sql("SELECT id FROM account_restriction WHERE subject_type = :t AND subject_id = :s AND lifted_at IS NULL FOR UPDATE")
+                .param("t", type).param("s", subjectId).query(UUID.class).optional();
+    }
+
+    public Optional<Active> active(String type, String subjectId) {
+        return db.sql("SELECT source, party_note, expires_at FROM account_restriction WHERE subject_type = :t AND subject_id = :s "
+                        + "AND lifted_at IS NULL")
+                .param("t", type).param("s", subjectId)
+                .query((rs, i) -> new Active(rs.getString(1), rs.getString(2), rs.getObject(3, OffsetDateTime.class))).optional();
+    }
+
     public void insert(UUID id, String type, String subjectId, Terms terms, String actor, String source) {
         db.sql("""
                 INSERT INTO account_restriction (id, subject_type, subject_id, reason, party_note, source, created_by, expires_at)
@@ -49,11 +63,12 @@ public class RestrictionRepository {
                 .param("expires", terms.expiresAt()).update();
     }
 
-    public void end(String type, String subjectId, String kind, String actor, String reason) {
-        db.sql("""
+    public Optional<UUID> end(String type, String subjectId, String kind, String actor, String reason) {
+        return db.sql("""
                 UPDATE account_restriction SET lifted_at = clock_timestamp(), lifted_by = :by, lift_kind = :kind, lift_reason = :reason
-                WHERE subject_type = :t AND subject_id = :s AND lifted_at IS NULL""")
-                .param("t", type).param("s", subjectId).param("by", actor).param("kind", kind).param("reason", reason).update();
+                WHERE subject_type = :t AND subject_id = :s AND lifted_at IS NULL RETURNING id""")
+                .param("t", type).param("s", subjectId).param("by", actor).param("kind", kind).param("reason", reason)
+                .query(UUID.class).optional();
     }
 
     public void endOverdue(String type, String subjectId) {
@@ -67,9 +82,14 @@ public class RestrictionRepository {
                 + OVERDUE + ")").param("t", type).param("s", subjectId).query(Boolean.class).single();
     }
 
-    /** Rows another instance is ending are skipped. */
+    /**
+     * Rows another instance is ending are skipped, and so are specialists this shard no longer holds (a moved city):
+     * a lift that cannot change the enforcement is never recorded.
+     */
     public List<Due> lockOverdue(int limit) {
         return db.sql("SELECT r.subject_type, r.subject_id FROM account_restriction r WHERE " + OVERDUE
+                        + " AND (r.subject_type <> 'specialist' OR EXISTS (SELECT 1 FROM specialist s "
+                        + "WHERE s.id::text = r.subject_id AND city_open(s.city_id)))"
                         + " ORDER BY r.expires_at LIMIT :n FOR UPDATE SKIP LOCKED")
                 .param("n", limit).query((rs, i) -> new Due(rs.getString(1), rs.getString(2))).list();
     }

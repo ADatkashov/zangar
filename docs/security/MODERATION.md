@@ -53,5 +53,10 @@ Act on the least content needed, record a short factual reason without personal 
 (unpublish, suspend) and escalate possible harm or data exposure as an incident (`INCIDENT_RESPONSE.md`).
 
 Account deletion removes the restriction texts (internal reason, explanation, lift reason, appeal and decision) and
-keeps dates, status and who acted. A client block stays in force; its reason becomes `erased`. Not covered: reasons
-already written to the append-only operator audit log by blocking and unblocking.
+keeps dates, status and who acted. A client block stays in force; its reason becomes `erased`. The operator audit
+log refers to the restriction id and holds no free text; rows written before V121 keep the text they have.
+
+Lifting without a reason (installed Control builds) is recorded as `not_given`. Approving a connection request verifies the
+specialist and leaves a restriction in force (a request is decided once, so that restriction is an operator's). On several shards a specialist's record does not move with the
+city: the old shard records no lift it cannot enforce (an accepted appeal answers 409 `restriction_elsewhere`, expiry
+leaves the record open), and on the new shard the restriction stays until an operator lifts it.

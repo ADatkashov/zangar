@@ -165,6 +165,84 @@ class RestrictionApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items[0].liftReason").value("resolved"));
     }
 
+    private long active(String subjectId) {
+        return jdbc.sql("SELECT count(*) FROM account_restriction WHERE subject_id = :s AND lifted_at IS NULL")
+                .param("s", subjectId).query(Long.class).single();
+    }
+
+    @Test void staleRecordsFromAnInstanceWithoutTheLedgerAreClosed() throws Exception {
+        String client = new JobFlow(mvc).jobAtArrived(34).client();
+        String support = operator("support");
+        String base = "/api/v1/control/clients/" + client;
+        send(post(base + "/block"), as(support), "{\"reason\":\"first\"}").andExpect(status().isOk());
+        // An old instance removes the block only.
+        jdbc.sql("DELETE FROM control_client_block WHERE subject = :s").param("s", client).update();
+        send(post(base + "/block"), as(support), "{\"reason\":\"second\"}").andExpect(status().isOk());
+        assertThat(active(client)).isEqualTo(1);
+        jdbc.sql("DELETE FROM control_client_block WHERE subject = :s").param("s", client).update();
+        mvc.perform(post(base + "/unblock").with(as(support))).andExpect(status().isNoContent());
+        assertThat(active(client)).isZero();
+        assertThat(jdbc.sql("SELECT lift_kind || ':' || lift_reason FROM account_restriction WHERE subject_id = :s "
+                + "AND lift_kind = 'operator'").param("s", client).query(String.class).single()).isEqualTo("operator:not_given");
+        assertThat(jdbc.sql("SELECT count(*) FROM control_audit_log WHERE target_id = :s AND reason IS NOT NULL")
+                .param("s", client).query(Long.class).single()).isZero();
+    }
+
+    @Test void repeatingWithOtherTermsIsRefusedAndTheSameTermsAreNot() throws Exception {
+        String client = new JobFlow(mvc).jobAtArrived(35).client();
+        String support = operator("support");
+        String base = "/api/v1/control/clients/" + client;
+        String body = "{\"reason\":\"x\",\"partyNote\":\"note\",\"expiresAt\":\"" + later(3600) + "\"}";
+        send(post(base + "/block"), as(support), body).andExpect(status().isOk());
+        send(post(base + "/block"), as(support), body).andExpect(status().isOk());
+        send(post(base + "/block"), as(support), "{\"reason\":\"x\"}").andExpect(status().isOk());
+        send(post(base + "/block"), as(support), "{\"reason\":\"x\",\"expiresAt\":\"" + later(7200) + "\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("already_restricted"));
+        send(post(base + "/block"), as(support), "{\"reason\":\"x\",\"partyNote\":\"other\"}").andExpect(status().isConflict());
+    }
+
+    @Test void approvalKeepsAnOperatorRestrictionAndAMovedSpecialistIsNeverRecordedAsLifted() throws Exception {
+        var job = new JobFlow(mvc).jobAtArrived(36);
+        UUID specialist = jdbc.sql("SELECT specialist_id FROM booking_request WHERE consumer_subject = :s")
+                .param("s", job.client()).query(UUID.class).single();
+        String pro = jdbc.sql("SELECT subject FROM specialist WHERE id = :i").param("i", specialist).query(String.class).single();
+        String catalog = operator("catalog");
+        String flag = "/api/v1/control/specialists/" + specialist + "/restriction";
+        send(put(flag), as(catalog), "{\"restricted\":true,\"reason\":\"operator\"}").andExpect(status().isNoContent());
+        UUID request = UUID.randomUUID();
+        jdbc.sql("DELETE FROM specialist_connection_request WHERE specialist_id = :s").param("s", specialist).update();
+        jdbc.sql("INSERT INTO specialist_connection_request (id, specialist_id) VALUES (:id, :s)")
+                .param("id", request).param("s", specialist).update();
+        send(post("/api/v1/control/specialist-requests/" + request + "/decision"), BookingApiTest.control(), "{\"decision\":\"approved\"}")
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT restricted FROM specialist WHERE id = :i").param("i", specialist).query(Boolean.class).single()).isTrue();
+        assertThat(active(specialist.toString())).isEqualTo(1);
+
+        String id = first(specialist.toString(), catalog);
+        send(post(MINE + "/" + id + "/appeal"), BookingApiTest.as(pro, "pro"), "{\"message\":\"please\"}").andExpect(status().isCreated());
+        // The ledger row of a specialist this database no longer holds: nothing may claim it was lifted.
+        String elsewhere = UUID.randomUUID().toString();
+        UUID moved = UUID.randomUUID();
+        jdbc.sql("INSERT INTO account_restriction (id, subject_type, subject_id, reason, source, created_by, expires_at) "
+                + "VALUES (:id, 'specialist', :s, 'r', 'operator', 'op', clock_timestamp() - interval '1 minute')")
+                .param("id", moved).param("s", elsewhere).update();
+        expiry.sweep();
+        assertThat(active(elsewhere)).isEqualTo(1);
+        jdbc.sql("UPDATE account_restriction SET lifted_at = clock_timestamp(), lifted_by = 'test', lift_kind = 'superseded' WHERE id = :id")
+                .param("id", moved).update();
+        UUID appealed = UUID.randomUUID();
+        jdbc.sql("INSERT INTO account_restriction (id, subject_type, subject_id, reason, source, created_by) "
+                + "VALUES (:id, 'specialist', :s, 'r', 'operator', 'op')").param("id", appealed).param("s", elsewhere).update();
+        jdbc.sql("INSERT INTO restriction_appeal (id, restriction_id, message, created_by) VALUES (:id, :r, 'm', 'x')")
+                .param("id", UUID.randomUUID()).param("r", appealed).update();
+        send(post(LIST + "/" + appealed + "/appeal-decision"), as(catalog), "{\"decision\":\"accept\",\"reason\":\"ok\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("restriction_elsewhere"));
+        assertThat(active(elsewhere)).isEqualTo(1);
+        // Old Control builds lift without a reason.
+        send(put(flag), as(catalog), "{\"restricted\":false}").andExpect(status().isNoContent());
+        assertThat(active(specialist.toString())).isZero();
+    }
+
     @Test void deniedWithoutAPermissionOrARole() throws Exception {
         mvc.perform(get(LIST)).andExpect(status().isUnauthorized());
         mvc.perform(get(LIST).with(as(operator("finance")))).andExpect(status().isForbidden());

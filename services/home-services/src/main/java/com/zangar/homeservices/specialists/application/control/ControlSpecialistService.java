@@ -70,9 +70,10 @@ public class ControlSpecialistService {
 
     private void apply(Jwt actor, UUID id, UUID specialist, String decision, String note) {
         repo.decide(id, decision, note, !"in_review".equals(decision), actor.getSubject());
+        if ("rejected".equals(decision)) ledger.lock(SubjectType.SPECIALIST, specialist.toString());
         if ("approved".equals(decision)) {
-            repo.approve(specialist);
-            ledger.close(SubjectType.SPECIALIST, specialist.toString(), RestrictionLedger.APPROVAL, actor.getSubject(), note);
+            // A request is decided once, so a restriction in force here is an operator's: approval does not lift it.
+            repo.verify(specialist);
             report(SecurityEvents.Type.SPECIALIST_VERIFIED, specialist);
         } else if ("rejected".equals(decision)) {
             if (repo.restrict(specialist)) {

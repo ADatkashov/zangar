@@ -20,5 +20,8 @@ class ClientRestrictions implements RestrictedSubjects {
     public Optional<String> ownedBy(String account) { return Optional.of(account); }
 
     @Override
-    public void release(String subjectId) { blocks.delete(subjectId); }
+    public boolean release(String subjectId) {
+        blocks.delete(subjectId);
+        return true; // blocks and their records are both owned by the primary shard
+    }
 }
