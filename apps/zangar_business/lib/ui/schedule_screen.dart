@@ -2,6 +2,7 @@ import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'strings.dart';
@@ -143,7 +144,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> with LiveReload<Schedul
                       ),
                     ),
                   if (_message != null) Padding(padding: const EdgeInsets.symmetric(vertical: ZSpace.sm), child: Text(_message!, key: const Key('schedule-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                  FilledButton(key: const Key('schedule-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['save'])),
+                  if (PartnerAccessScope.of(context).canWriteSchedule) FilledButton(key: const Key('schedule-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['save'])),
                 ]),
     );
   }

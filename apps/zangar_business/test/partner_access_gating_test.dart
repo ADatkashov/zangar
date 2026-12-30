@@ -7,6 +7,10 @@ import 'package:zangar_business/access/partner_access.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'package:zangar_business/ui/queue_screen.dart';
+import 'package:zangar_business/ui/schedule_screen.dart';
+import 'package:zangar_business/ui/team_screen.dart';
 import 'package:zangar_business/ui/service_details_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -20,8 +24,8 @@ const _manager = ['OFFERS_READ', 'OFFERS_WRITE', 'BOOKINGS_READ', 'BOOKINGS_READ
 const _staff = ['OFFERS_READ', 'BOOKINGS_READ', 'BOOKINGS_WRITE_ASSIGNED'];
 const _viewer = ['OFFERS_READ', 'BOOKINGS_READ', 'BOOKINGS_READ_ALL'];
 
-Future<void> _pump(WidgetTester t, PartnerPermissions p, Widget home) async {
-  t.view.physicalSize = const Size(800, 2400);
+Future<void> _pump(WidgetTester t, PartnerPermissions p, Widget home, {double height = 2400}) async {
+  t.view.physicalSize = Size(800, height);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(
@@ -125,6 +129,30 @@ void main() {
     testWidgets('without a scope everything stays visible (server is the authority)', (t) async {
       await _pump(t, PartnerPermissions.open, OrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
       expect(find.byKey(const Key('action-confirm')), findsOneWidget);
+    });
+  });
+
+  group('queue, team and schedule', () {
+    Order pending() => namedOrder(OrderStatus.pending, 'p1', 'Сантехник', number: 'HS-1');
+    final staff = PartnerPermissions('STAFF', _staff.toSet());
+    final manager = PartnerPermissions('MANAGER', {..._manager, 'SCHEDULE_WRITE'});
+
+    testWidgets('queue and incoming order offer no decision to STAFF', (t) async {
+      for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
+        await _pump(t, p, Scaffold(body: QueueScreen(key: UniqueKey(), api: FakeApi([pending()]))));
+        expect(find.byKey(const Key('queue-confirm-p1')), matcher);
+        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        expect(find.byKey(const Key('incoming-accept')), matcher);
+      }
+    });
+
+    testWidgets('team add and schedule save need SCHEDULE_WRITE', (t) async {
+      for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
+        await _pump(t, p, Scaffold(body: TeamScreen(key: UniqueKey(), api: FakeApi([pending()]))));
+        expect(find.byKey(const Key('add-specialist')), matcher);
+        await _pump(t, p, ScheduleScreen(key: UniqueKey(), api: FakeApi([pending()])), height: 4800);
+        expect(find.byKey(const Key('schedule-save')), matcher);
+      }
     });
   });
 }

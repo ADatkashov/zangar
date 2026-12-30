@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
@@ -345,9 +346,11 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
       child: EmployeeStatsCard(stats: _stats, failed: _statsFailed, onRetry: _loadStats),
     ),
     const SizedBox(height: ZSpace.md),
-    EmployeeProCard(specialist: _specialist, onTap: _busy ? null : _openProLink),
-    if (_specialist.inviteStatus != null) ..._invite(s),
+    EmployeeProCard(specialist: _specialist, onTap: _busy || !_canWrite ? null : _openProLink),
+    if (_specialist.inviteStatus != null && _canWrite) ..._invite(s),
   ];
+
+  bool get _canWrite => PartnerAccessScope.of(context).canWriteSchedule;
 
   List<Widget> _invite(Strings s) => [
     const SizedBox(height: ZSpace.sm),
@@ -382,13 +385,13 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
       EmployeeActionList(
         enabled: !_busy,
         actions: [
-          (key: const Key('employee-edit'), icon: Icons.edit_outlined, label: s['employeeEditProfile'], onTap: _edit),
+          if (_canWrite) (key: const Key('employee-edit'), icon: Icons.edit_outlined, label: s['employeeEditProfile'], onTap: _edit),
           (key: const Key('employee-schedule'), icon: Icons.calendar_today_outlined, label: s['employeeSetSchedule'], onTap: _openSchedule),
           (key: const Key('employee-reviews'), icon: Icons.star_outline, label: s['employeeReviewsTitle'], onTap: _openReviews),
         ],
       ),
       const SizedBox(height: ZSpace.md),
-      OutlinedButton.icon(
+      if (_canWrite) OutlinedButton.icon(
         key: const Key('employee-toggle'),
         style: OutlinedButton.styleFrom(
           foregroundColor: _specialist.active ? danger : null,
@@ -407,7 +410,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
     title: s['employeeProfile'],
     onBack: () => Navigator.of(context).maybePop(),
     trailing: [
-      PopupMenuButton<String>(
+      if (_canWrite) PopupMenuButton<String>(
         key: const Key('employee-menu'),
         tooltip: s['employeeEditProfile'],
         icon: const Icon(Icons.more_horiz),

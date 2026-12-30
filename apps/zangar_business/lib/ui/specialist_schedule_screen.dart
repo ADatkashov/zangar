@@ -2,6 +2,7 @@ import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_colors.dart';
@@ -329,7 +330,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
                     ),
                     const SizedBox(height: ZSpace.md),
                     if (_message != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(_message!, key: const Key('spec-schedule-message'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                    FilledButton(
+                    if (PartnerAccessScope.of(context).canWriteSchedule) FilledButton(
                       key: const Key('spec-schedule-save'),
                       onPressed: _busy ? null : _save,
                       style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
