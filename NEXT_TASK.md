@@ -1,5 +1,12 @@
 # Next task
 
+## CI/CD reliability platform (2026-12-30, merged as #1039, main `acf22087`)
+
+Verified: Gate V2 statuses on `main` and on open PRs; Control emulator smoke; Beauty DEV migration V23 and deploy
+(runs 52677149121, 52677327464). Open: one iOS job on `main` waits for a macOS runner; `main` is not protected (owner
+imports `.github/rulesets/main.json`); Control smoke runs an Impeller-off build. Details and next steps:
+`docs/ci-cd/IMPLEMENTATION_STATUS.md`.
+
 ## Quality platform, first layer (2026-12-29, branch `claude/practical-wozniak-46l1bt`)
 
 Added: API breaking-change gate, nightly quality report with flaky tracking, defect register and release gate,
