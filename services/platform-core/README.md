@@ -36,3 +36,7 @@ arrive later; only a SHA-256 digest of the subject is kept. The domains' own `se
 
 Control: `GET /api/v1/control/security/audit/events` and `/summary`, for a token with the Control audience and the
 `control` role whose subject is a listed reader. Records are removed only by retention.
+
+Sender side (Home): `ZANGAR_GLOBAL_ENABLED`, `ZANGAR_PLATFORM_CORE_URL`, `ZANGAR_GLOBAL_TOKEN_URL`,
+`ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET`, `ZANGAR_GLOBAL_RELAY_INTERVAL`. Enable platform-core's
+`trust` module first: an unknown type is retried ten times and then becomes a dead letter.

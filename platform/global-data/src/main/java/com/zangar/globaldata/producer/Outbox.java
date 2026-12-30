@@ -81,6 +81,15 @@ public final class Outbox {
                 + "AND delivered_at IS NULL", aggregateType, aggregateId);
     }
 
+    /**
+     * Replaces one payload value of the dead letters that hold it, for an erasure: they are kept for a requeue, so they
+     * must not keep an erased subject. {@code field} is a payload property chosen by the caller's code.
+     */
+    public int redactDeadLetters(String field, String value, String replacement) {
+        return jdbc.update("UPDATE global_outbox SET payload = jsonb_set(payload, ARRAY[?], to_jsonb(?::text)) "
+                + "WHERE dead_at IS NOT NULL AND payload->>? = ?", field, replacement, field, value);
+    }
+
     /** Returns a dead letter to the queue after its cause has been fixed. */
     public boolean requeue(UUID eventId) {
         return jdbc.update("UPDATE global_outbox SET dead_at = NULL, attempts = 0, failures = 0, "

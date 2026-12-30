@@ -1,5 +1,13 @@
 # Next task
 
+## Database platform: stage 5, central Security & Trust (2026-12-30, branch `s5-trust`, local, not pushed)
+
+platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,
+Control read API. Home queues security events and account erasures for it (`V120`, `ZANGAR_GLOBAL_ENABLED`, off by
+default). Nothing deployed; no realm client, no reader list, no retention period. Before merge: #1094 uses Home
+V106-V119 and #1095 edits `AccountDeletionService`; merge `V120` after #1094, or one of the two is renumbered. Not done:
+Beauty wiring, incidents and fraud in platform-core, removal from the domain journals on erasure.
+
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,

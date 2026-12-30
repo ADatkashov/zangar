@@ -1,3 +1,5 @@
 rootProject.name = 'home-services'
 // ADR-024: shard routing library, compiled with the service (off unless configured).
 includeBuild '../../platform/db-routing'
+// ADR-025: outbox of the global data channel (central security audit; off unless configured).
+includeBuild '../../platform/global-data'
