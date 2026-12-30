@@ -137,7 +137,16 @@ final class Environment {
         return token("zangar-platform-core", client, List.of());
     }
 
+    /** A Control operator's token carries the API audience and the Control one. */
+    static String controlToken(String client, List<String> roles) {
+        return token(List.of("zangar-api", "zangar-control-api"), client, roles);
+    }
+
     static String token(String audience, String client, List<String> roles) {
+        return token(List.of(audience), client, roles);
+    }
+
+    private static String token(List<String> audience, String client, List<String> roles) {
         Date now = new Date();
         SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(),
                 new JWTClaimsSet.Builder().issuer(ISSUER).subject("subject-" + client).audience(audience)

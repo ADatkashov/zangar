@@ -48,6 +48,19 @@ public final class Outbox {
                 ON CONFLICT (aggregate_type, aggregate_id)
                 DO UPDATE SET version = greatest(v.version + 1, excluded.version) RETURNING version""",
                 Long.class, change.aggregateType(), change.aggregateId());
+        return insert(change, version);
+    }
+
+    /**
+     * Records an event that nothing is ever ordered against ({@code FACT}: audit, commands), each usually an aggregate
+     * of its own, so no version is kept for it: the clock serves. The platform handler must be commutative.
+     */
+    public Envelope appendFact(Change change) {
+        requireTransaction();
+        return insert(change, System.currentTimeMillis());
+    }
+
+    private Envelope insert(Change change, long version) {
         Envelope event = new Envelope(UUID.randomUUID(), source, change.type(), change.schemaVersion(),
                 change.aggregateType(), change.aggregateId(), version, Instant.now(), change.cityId(),
                 change.deleted(), change.payload());

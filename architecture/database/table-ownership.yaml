@@ -2127,3 +2127,26 @@ tables:
       partition_key: none
       dependencies: []
       migration: stay
+    trust_audit_event:
+      domain: platform
+      module: com.zangar.platformcore.trust
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'central copy of every domain journal; subjects pseudonymised on account erasure (ADR-025)'
+    trust_erased_subject:
+      domain: platform
+      module: com.zangar.platformcore.trust
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
