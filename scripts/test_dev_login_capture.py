@@ -121,6 +121,8 @@ class DeviceCaptureTest(unittest.TestCase):
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
             ("zangar_business", "qaAnalytics", "BUSINESS_TODAY_ENTRY"),
             ("zangar_business", "detailsMore", "BUSINESS_TODAY_LOADED"),
+            ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
+            ("zangar_business", "tabProfile", "PROFILE_TAB"),
             ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
             ("zangar_business", "companyEdit", "BUSINESS_COMPANY_EDIT"),
             ("zangar_pro", "tabCalendar", "PRO_SCHEDULE_TAB"),
