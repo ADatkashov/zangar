@@ -48,7 +48,9 @@ They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded
 Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
 read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
 one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
-Quality Center view; SCREEN_COVERAGE.md is refreshed from the next nightly run.
+Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (3976 passed, 0 failed, 22 skipped;
+gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
+executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
