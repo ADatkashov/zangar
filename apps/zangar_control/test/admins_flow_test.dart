@@ -233,7 +233,7 @@ void main() {
     ];
     await t.tap(find.byKey(const Key('admin-tab-audit')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Изменения'));
+    await t.tap(find.text('Прочие действия'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('change-1')), findsOneWidget);
     expect(find.byKey(const Key('change-2')), findsOneWidget);

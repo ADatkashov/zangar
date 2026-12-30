@@ -27,6 +27,7 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
   Map<String, String> _names = const {};
   Object? _error;
   int _generation = 0;
+  Future<void> _latest = Future.value();
 
   /// The member whose removal is being confirmed or sent; every remove control is disabled meanwhile.
   String? _removing;
@@ -37,8 +38,9 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
   @override
   Set<String> get liveTopics => const {RealtimeTopics.membership};
 
+  // A background refresh keeps what is shown when it fails.
   @override
-  Future<void> liveReload() => _load();
+  Future<void> liveReload() => _load(keepOnFailure: true);
 
   @override
   void initState() {
@@ -46,7 +48,9 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool keepOnFailure = false}) => _latest = _read(keepOnFailure);
+
+  Future<void> _read(bool keepOnFailure) async {
     final generation = ++_generation;
     if (_error != null) setState(() => _error = null);
     try {
@@ -64,7 +68,9 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
       });
     } catch (e) {
       if (!mounted || generation != _generation) return;
-      // Never keep a list that may no longer be true.
+      // After the user's own action, or once access is refused, never keep a list that may no longer be true.
+      final denied = e is OrdersApiException && e.status == 403;
+      if (keepOnFailure && !denied && _list != null) return;
       setState(() {
         _list = null;
         _error = e;
@@ -72,7 +78,8 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     }
   }
 
-  String _title(Strings s, PartnerMember m) => _names[m.specialistId] ?? s['memberNoSpecialist'];
+  String _title(Strings s, PartnerMember m) =>
+      m.specialistId == null ? s['memberNoSpecialist'] : _names[m.specialistId] ?? s['memberNameUnavailable'];
 
   String _role(Strings s, String role) => switch (role) {
         'OWNER' => s['memberRoleOwner'],
@@ -140,6 +147,12 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(message)));
     await _load();
+    // A newer reload may have overtaken that one; the buttons stay disabled until the latest has finished.
+    var seen = 0;
+    while (mounted && seen != _generation) {
+      seen = _generation;
+      await _latest;
+    }
     if (mounted) {
       setState(() {
         _removing = null;

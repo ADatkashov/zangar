@@ -7,13 +7,10 @@ import '../paged_view.dart';
 import '../strings.dart' show formatWhen;
 import 'admin_parts.dart';
 
-/// Who changed a setting, a catalogue item or a moderation decision, and when. Filtered by person and object.
+/// The other recorded Control actions (settings, catalogue, moderation, exports): who, what and when.
 class ConfigurationLogView extends StatefulWidget {
-  const ConfigurationLogView({super.key, required this.api, required this.mode});
+  const ConfigurationLogView({super.key, required this.api});
   final AdminApi api;
-
-  /// The switch back to the access history, shown above the filters.
-  final Widget mode;
 
   @override
   State<ConfigurationLogView> createState() => _ConfigurationLogViewState();
@@ -41,30 +38,25 @@ class _ConfigurationLogViewState extends State<ConfigurationLogView> {
     ),
   );
 
-  Widget _filters(AdminStrings s) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      widget.mode,
-      Padding(
-        padding: const EdgeInsets.only(bottom: ZSpace.md),
-        child: Wrap(
-          spacing: ZSpace.sm,
-          runSpacing: ZSpace.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _field('actor', s['adFilterActor'], _actor),
-            _field('resource', s['adFilterTarget'], _resource),
-            FilledButton(
-              key: const Key('changes-apply'),
-              style: inlineButton,
-              onPressed: () => setState(() => _applied = (actor: _actor.text.trim(), resource: _resource.text.trim())),
-              child: Text(s['adApply']),
-            ),
-          ],
+  Widget _filters(AdminStrings s) => Padding(
+    padding: const EdgeInsets.only(bottom: ZSpace.md),
+    child: Wrap(
+      spacing: ZSpace.sm,
+      runSpacing: ZSpace.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _field('actor', s['adFilterActor'], _actor),
+        _field('resource', s['adFilterTarget'], _resource),
+        FilledButton(
+          key: const Key('changes-apply'),
+          style: inlineButton,
+          onPressed: () => setState(() => _applied = (actor: _actor.text.trim(), resource: _resource.text.trim())),
+          child: Text(s['adApply']),
         ),
-      ),
-    ],
+      ],
+    ),
   );
+
 
   @override
   Widget build(BuildContext context) {
@@ -86,8 +78,9 @@ class _ConfigurationLogViewState extends State<ConfigurationLogView> {
             Text(e.action, style: t.titleSmall),
             Text(formatWhen(s.lang, e.createdAt.toLocal()), style: t.bodySmall?.copyWith(color: muted)),
             const SizedBox(height: ZSpace.xs),
-            Text('${s['adColActor']}: ${shortId(e.actorSubject)}', style: t.bodySmall),
-            Text('${s['adColTarget']}: ${shortId(e.resourceId)}', style: t.bodySmall),
+            // Full values can be selected and pasted into the exact-match filters.
+            SelectableText('${s['adColActor']}: ${e.actorSubject}', style: t.bodySmall),
+            SelectableText('${s['adColTarget']}: ${e.resourceId}', style: t.bodySmall),
           ],
         ),
       ),

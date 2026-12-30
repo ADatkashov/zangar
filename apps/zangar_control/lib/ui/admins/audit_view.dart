@@ -99,7 +99,7 @@ class _AuditViewState extends State<AuditView> {
   Widget build(BuildContext context) {
     final s = AdminStrings.of(context);
     final mode = Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
       child: SegmentedButton<bool>(
         key: const Key('audit-mode'),
         segments: [
@@ -110,12 +110,22 @@ class _AuditViewState extends State<AuditView> {
         onSelectionChanged: (v) => setState(() => _changes = v.first),
       ),
     );
-    if (_changes) return ConfigurationLogView(api: widget.api, mode: mode);
+    // The switch stays outside the paged list, so it survives a failed request.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        mode,
+        Expanded(child: _changes ? ConfigurationLogView(api: widget.api) : _access(context, s)),
+      ],
+    );
+  }
+
+  Widget _access(BuildContext context, AdminStrings s) {
     return PagedView<AuditEntry>(
       key: ValueKey(_applied),
       fetch: _fetch,
       emptyText: s['adAuditEmpty'],
-      header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [mode, _filters(s)]),
+      header: _filters(s),
       itemBuilder: (context, e) => _card(context, s, e),
       bodyBuilder: (context, items) => LayoutBuilder(
         builder: (context, box) => box.maxWidth >= 760

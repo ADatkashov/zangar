@@ -2099,7 +2099,7 @@ paths:
   /api/v1/control/configuration-log:
     get:
       operationId: controlConfigurationLog
-      summary: Control - history of settings, catalogue and moderation changes, newest first (permission AUDIT_READ)
+      summary: Control - history of other Control actions (settings, catalogue, moderation, exports), newest first (permission AUDIT_READ)
       description: Requires control role and zangar-control-api audience. Rows hold actor, action code and resource id only.
       parameters:
         - {name: actor, in: query, schema: {type: string, maxLength: 128}}
