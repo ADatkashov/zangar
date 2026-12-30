@@ -1,0 +1,18 @@
+# GitLab Runner for trusted pipelines. Register with a runner authentication token; never commit the result.
+concurrent = 2
+
+[[runners]]
+  name = "zangar-linux"
+  url = "https://gitlab.example.invalid"
+  token = "SET-ON-THE-HOST-ONLY"
+  executor = "docker"
+  # Tags, "protected" and "run untagged: no" are set on the runner in GitLab, not here.
+  [runners.docker]
+    image = "ubuntu:24.04"
+    privileged = false
+    cap_drop = ["ALL"]
+    security_opt = ["no-new-privileges:true"]
+    volumes = ["/cache"]
+    pull_policy = ["always"]
+    cpus = "4"
+    memory = "8g"
