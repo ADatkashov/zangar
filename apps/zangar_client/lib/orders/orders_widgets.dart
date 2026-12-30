@@ -8,7 +8,7 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
 import 'orders_models.dart';
 
-const ordersGradient = [Color(0xFF4100DF), Color(0xFF692BFF)];
+const ordersGradient = [ZV2.primary, ZV2.primary];
 
 String statusWire(BookingStatus s) => switch (s) {
       BookingStatus.enRoute => 'en_route',
@@ -81,9 +81,8 @@ class GradientPill extends StatelessWidget {
           constraints: BoxConstraints(minHeight: u(compact ? 84 : 120)),
           padding: EdgeInsets.symmetric(horizontal: u(compact ? 34 : 44), vertical: u(14)),
           decoration: BoxDecoration(
-            gradient: enabled ? const LinearGradient(colors: ordersGradient) : null,
-            color: enabled ? null : c.dotIdle,
-            borderRadius: BorderRadius.circular(u(compact ? 42 : 60)),
+            color: enabled ? ZHomeColors.primary : c.dotIdle,
+            borderRadius: BorderRadius.circular(u(28)),
           ),
           child: Row(mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [
             if (busy)
@@ -132,8 +131,7 @@ class OrdersTabs extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      gradient: t == current ? const LinearGradient(colors: ordersGradient) : null,
-                      color: t == current ? null : c.tile,
+                      color: t == current ? ZHomeColors.primary : c.tile,
                       borderRadius: BorderRadius.circular(u(46)),
                     ),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -461,10 +459,10 @@ class StarRating extends StatelessWidget {
   }
 }
 
-/// One independent, default-unchecked criterion of the review.
-class CheckRow extends StatelessWidget {
-  const CheckRow({super.key, required this.rowKey, required this.label, required this.value, required this.onChanged});
-  final Key rowKey;
+/// One thing the client liked: a V2 chip that stays a real checkbox for assistive technology.
+class CheckChip extends StatelessWidget {
+  const CheckChip({super.key, required this.chipKey, required this.label, required this.value, required this.onChanged});
+  final Key chipKey;
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -479,26 +477,19 @@ class CheckRow extends StatelessWidget {
       onTap: () => onChanged(!value),
       excludeSemantics: true,
       child: GestureDetector(
-        key: rowKey,
+        key: chipKey,
         behavior: HitTestBehavior.opaque,
         onTap: () => onChanged(!value),
         child: Container(
-          constraints: BoxConstraints(minHeight: u(110)),
-          padding: EdgeInsets.symmetric(horizontal: u(8), vertical: u(14)),
-          child: Row(children: [
-            Container(
-              width: u(52),
-              height: u(52),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(u(14)),
-                gradient: value ? const LinearGradient(colors: ordersGradient) : null,
-                color: value ? null : c.card,
-                border: value ? null : Border.all(color: c.hint, width: u(3)),
-              ),
-              child: value ? Icon(Icons.check_rounded, color: Colors.white, size: u(38)) : null,
-            ),
-            SizedBox(width: u(24)),
-            Expanded(child: Text(label, style: zHomeText(size: u(32), weight: FontWeight.w600, color: c.ink, height: 1.25))),
+          constraints: BoxConstraints(minHeight: u(92) < 48 ? 48 : u(92)),
+          padding: EdgeInsets.symmetric(horizontal: u(30), vertical: u(14)),
+          decoration: BoxDecoration(
+            color: value ? ZHomeColors.primary : c.card,
+            borderRadius: BorderRadius.circular(u(46)),
+            border: Border.all(color: value ? ZHomeColors.primary : c.cardBorder),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: Text(label, style: zHomeText(size: u(28), weight: FontWeight.w600, color: value ? Colors.white : c.ink, height: 1.25))),
           ]),
         ),
       ),

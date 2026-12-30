@@ -47,7 +47,14 @@ void phoneChrome(WidgetTester t) {
 }
 
 /// Writes `$ZANGAR_SHOTS/$name.png` (pixelRatio 2 => 800x1600 for the standard canvas) from the boundary of [key].
+/// With `ZANGAR_DARK=1` the same captures are taken in the system dark theme, suffixed `-dark`.
 Future<void> shotOf(WidgetTester t, GlobalKey key, String name, {double pixelRatio = 2, bool settle = true}) async {
+  if (Platform.environment['ZANGAR_DARK'] == '1') {
+    name = '$name-dark';
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    await t.pump(const Duration(milliseconds: 400));
+  }
   if (settle) await t.pumpAndSettle();
   await t.runAsync(() async {
     final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

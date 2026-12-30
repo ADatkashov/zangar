@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../ui/route_guard.dart';
+import '../ui/strings.dart';
+import 'appointment_actions.dart';
+import 'appointment_facts.dart';
+import 'beauty_status.dart';
+import 'beauty_store.dart';
+import 'beauty_text.dart';
+import 'beauty_ui.dart';
+import 'payment_section.dart';
+
+/// Opens one visit, never stacking the same screen twice (a push tapped again).
+void openAppointment(NavigatorState navigator, BeautyStore store, String id, {bool created = false}) {
+  pushOnce(navigator, 'beauty-appointment-$id', (_) => AppointmentScreen(store: store, id: id, created: created));
+}
+
+/// One salon visit: where it stands, what was booked and what the client may do now.
+class AppointmentScreen extends StatefulWidget {
+  const AppointmentScreen({super.key, required this.store, required this.id, this.created = false});
+  final BeautyStore store;
+  final String id;
+  final bool created;
+
+  @override
+  State<AppointmentScreen> createState() => _AppointmentScreenState();
+}
+
+class _AppointmentScreenState extends State<AppointmentScreen> {
+  ClientAppointment? _item;
+  BeautyException? _error;
+  String _lang = '';
+  int _version = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = Strings.of(context).lang;
+    if (lang == _lang) return;
+    _lang = lang;
+    unawaited(_load());
+  }
+
+  /// Also refreshes the list of the orders tab, so both never disagree.
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final item = await widget.store.api.appointment(widget.id, _lang);
+      if (!mounted) return;
+      setState(() {
+        _item = item;
+        _version++;
+      });
+    } on BeautyException catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _changed() async {
+    await _load();
+    await widget.store.loadAppointments();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BeautyPage(
+      builder: (context) {
+        final s = Strings.of(context);
+        final item = _item;
+        final error = _error;
+        final header = ZCheckoutHeader(
+          title: item == null ? s['beStUnknown'] : s['beBooking'].replaceAll('{n}', item.visit.number),
+          backLabel: s['detailsBack'],
+          onBack: () => Navigator.of(context).maybePop(),
+        );
+        if (item == null) {
+          return Column(children: [
+            header,
+            Expanded(
+              child: error == null
+                  ? const Center(key: Key('appointment-loading'), child: CircularProgressIndicator())
+                  : ListView(children: [
+                      BeautyMessage(key: const Key('appointment-error'), icon: Icons.cloud_off_rounded, title: error.offline ? errorText(s, error) : s['beLoadFailed'], action: s['retry'], onAction: _load),
+                    ]),
+            ),
+          ]);
+        }
+        final u = context.hpx;
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            key: const Key('appointment-page'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(bottom: u(48)),
+            children: [
+              header,
+              if (widget.created) Padding(padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)), child: Text(s['beCreated'], key: const Key('appointment-created'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: ZHomeColors.of(context).ink))),
+              Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Align(alignment: Alignment.centerLeft, child: BeautyStatus(status: item.visit.status))),
+              SizedBox(height: u(20)),
+              AppointmentFacts(item: item),
+              PaymentSection(key: ValueKey('payment-$_version'), store: widget.store, item: item, onChanged: _changed),
+              AppointmentActions(store: widget.store, item: item, onChanged: _changed),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

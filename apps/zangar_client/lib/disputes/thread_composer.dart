@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../checkout/photo_io.dart' show PhotoSource;
-import '../orders/orders_widgets.dart';
 import '../ui/strings.dart';
 import 'thread_controller.dart';
 
@@ -107,16 +106,22 @@ class ThreadComposer extends StatelessWidget {
                       onChanged: (_) => onChanged(),
                     ),
                   ),
+                  SizedBox(width: u(14)),
+                  IconButton.filled(
+                    key: const Key('thread-send'),
+                    tooltip: s['thSend'],
+                    style: IconButton.styleFrom(
+                      backgroundColor: ZV2.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(48, 48),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZV2.buttonRadius)),
+                    ),
+                    onPressed: ctl.sending ? null : onSend,
+                    icon: ctl.sending
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3))
+                        : const Icon(Icons.arrow_forward_rounded),
+                  ),
                 ],
-              ),
-              SizedBox(height: u(14)),
-              GradientPill(
-                key: const Key('thread-send'),
-                label: s['thSend'],
-                icon: Icons.send_rounded,
-                compact: true,
-                busy: ctl.sending,
-                onPressed: ctl.sending ? null : onSend,
               ),
             ],
           ),

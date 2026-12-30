@@ -7,6 +7,8 @@ import '../ui/components.dart';
 import '../ui/status_label.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDayShort, formatTime;
+import '../verticals/notice_row.dart';
+import '../verticals/vertical_module.dart';
 import 'notification_center.dart';
 import 'scope.dart';
 
@@ -23,6 +25,7 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   Set<int> _unreadAtOpen = const {};
+  Set<String> _unreadNotices = const {};
 
   @override
   void initState() {
@@ -30,10 +33,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final center = ShellScope.of(context).notifications;
-      await center.load();
+      final registry = VerticalScope.read(context);
+      final lang = Strings.of(context).lang;
+      await Future.wait([center.load(), registry.refresh(lang, signedIn: true)]);
       if (!mounted) return;
       setState(() => _unreadAtOpen = {for (final n in center.items) if (!n.read) n.id});
+      _unreadNotices = {for (final m in registry.modules) for (final n in m.notices(Strings(lang))) if (!n.read) n.id};
       await center.markAllRead();
+      for (final m in registry.modules) {
+        await m.markNoticesRead();
+      }
     });
   }
 
@@ -72,6 +81,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final s = Strings.of(context);
     final c = ZHomeColors.of(context);
     final center = ShellScope.of(context).notifications;
+    final registry = VerticalScope.of(context);
+    final notices = [for (final m in registry.modules) ...m.notices(s)];
     return Scaffold(
       backgroundColor: c.page,
       body: SafeArea(
@@ -88,7 +99,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: ListenableBuilder(
                       listenable: center,
                       builder: (context, _) {
-                        if (center.loadFailed && center.items.isEmpty) { // a failed re-read keeps the list
+                        if (center.loadFailed && center.items.isEmpty && notices.isEmpty) { // a failed re-read keeps the list
                           return ListView(
                             key: const Key('notifications'),
                             padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
@@ -103,7 +114,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ],
                           );
                         }
-                        if (center.items.isEmpty && !center.loading) {
+                        if (center.items.isEmpty && notices.isEmpty && !center.loading) {
                           return ListView(
                             key: const Key('notifications'),
                             padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
@@ -114,8 +125,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         }
                         final children = <Widget>[];
                         String? lastGroup;
-                        for (final n in center.items) {
-                          final group = _groupLabel(s, n.at);
+                        final entries = <(DateTime, Widget Function())>[
+                          for (final n in center.items) (n.at, () => _row(n)),
+                          for (final n in notices) (n.at, () => _noticeRow(n)),
+                        ];
+                        // Server order (newest first) holds until another direction has something to interleave.
+                        if (notices.isNotEmpty) entries.sort((a, b) => b.$1.compareTo(a.$1));
+                        for (final (at, row) in entries) {
+                          final group = _groupLabel(s, at);
                           if (group != lastGroup) {
                             lastGroup = group;
                             children
@@ -125,7 +142,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 child: Text(group, style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
                               ));
                           }
-                          children.add(Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: _row(n)));
+                          children.add(Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: row()));
                           children.add(SizedBox(height: u(14)));
                         }
                         return ListView(key: const Key('notifications'), padding: EdgeInsets.fromLTRB(0, u(8), 0, u(48)), children: children);
@@ -164,6 +181,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (number != null && number.isNotEmpty) return '${s['order']}: $number · $bodyStatus';
     return bodyStatus;
   }
+
+  Widget _noticeRow(VerticalNotice n) => NoticeRow(notice: n, unread: _unreadNotices.contains(n.id) || !n.read);
 
   Widget _row(AppNotification n) {
     final u = context.hpx;

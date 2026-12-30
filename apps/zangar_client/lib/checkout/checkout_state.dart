@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../booking/booking_transport.dart' show BookingApiException;
 import '../booking/models.dart';
 
 enum PhotoState { uploading, uploaded, failed }
@@ -20,7 +21,14 @@ enum LoadState { idle, loading, ready, failed }
 
 enum PlaceState { none, resolving, found, notFound, failed }
 
-enum SubmitState { idle, sending, failed, slotTaken, rejected }
+/// [closed]: the direction takes no new orders.
+enum SubmitState { idle, sending, failed, slotTaken, rejected, closed }
+
+/// How a refused order shows: the direction is closed, the order itself is wrong, or the send failed.
+SubmitState refusedSubmitState(BookingApiException e) {
+  if (e.code == 'feature_disabled') return SubmitState.closed;
+  return const [400, 404, 409, 422].contains(e.status) ? SubmitState.rejected : SubmitState.failed;
+}
 
 /// What the user sees after the order was created.
 class CheckoutResult {
