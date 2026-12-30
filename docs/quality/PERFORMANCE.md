@@ -27,5 +27,5 @@ or a p95 above `scripts/reliability/budget.py`. The `full` profile is run by han
 ## Open reliability items
 
 Register: `quality/defects.yaml`. Open after this stage: QA-0021 (storage calls inside transactions), QA-0022 (writes
-without a key, push without a timeout), QA-0023 (mass reconnect). Not measured: app start and screen timings, real
+without a key, push without a timeout), QA-0023 (mass reconnect), QA-0024 (payment hooks take a second connection). Not measured: app start and screen timings, real
 Keycloak and OTP, push delivery, Beauty under load.

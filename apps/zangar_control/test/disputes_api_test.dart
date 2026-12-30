@@ -35,17 +35,16 @@ http.Response json(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
-  test('a message resent after a lost answer keeps its id; the next one gets its own', () async {
+  test('a message keeps the id the caller gives it, so a resend is the same message', () async {
     final log = <http.Request>[];
-    var lost = true;
-    final disputes = api((r) async => lost ? throw http.ClientException('lost') : json({}, 201), log);
-    await expectLater(disputes.sendMessage('d1', 'Уточните'), throwsA(anything));
-    lost = false;
-    await disputes.sendMessage('d1', 'Уточните ');
+    final disputes = api((r) async => json({}, 201), log);
+    await disputes.sendMessage('d1', 'Уточните ', id: 'm-1');
+    await disputes.sendMessage('d1', 'Уточните', id: 'm-1');
     await disputes.sendMessage('d1', 'Уточните');
-    final ids = [for (final r in log) jsonDecode(r.body)['id'] as String];
-    expect(ids[1], ids[0]);
-    expect(ids[2], isNot(ids[1]));
+    final sent = [for (final r in log) jsonDecode(r.body) as Map<String, dynamic>];
+    expect([sent[0]['id'], sent[1]['id']], ['m-1', 'm-1']);
+    expect(sent[2]['id'], isNot('m-1'));
+    expect(sent[0]['body'], 'Уточните');
   });
 
   test('open reads the Control queue from the contract path and maps the wire format', () async {

@@ -27,7 +27,7 @@ abstract class DisputesApi {
   Future<List<ThreadMessage>> messages(String disputeId);
 
   /// Posts a Control message; the client-generated id makes retries replay-safe.
-  Future<void> sendMessage(String disputeId, String body);
+  Future<void> sendMessage(String disputeId, String body, {String? id});
 
   /// Fresh short-lived read URL for a thread photo. A credential: never store or log it.
   Future<String> photoViewUrl(String disputeId, String photoId);
@@ -44,9 +44,6 @@ class HttpDisputesApi implements DisputesApi {
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
-
-  /// Ids of messages the server has not acknowledged, by dispute and text.
-  final _pendingMessages = <String, String>{};
 
   Future<Object?> _json(http.BaseRequest Function() build) =>
       controlJson(send, timeout, build);
@@ -92,17 +89,12 @@ class HttpDisputesApi implements DisputesApi {
   }
 
   @override
-  Future<void> sendMessage(String disputeId, String body) async {
-    final text = body.trim();
-    // The same message keeps its id until the server answers, so a retry after a lost answer is not a second message.
-    final signature = '$disputeId\n$text';
-    final id = _pendingMessages.putIfAbsent(signature, requestUuid);
+  Future<void> sendMessage(String disputeId, String body, {String? id}) async {
     await _json(
       () => _req('POST', '/api/v1/control/disputes/$disputeId/messages')
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'id': id, 'body': text}),
+        ..body = jsonEncode({'id': id ?? requestUuid(), 'body': body.trim()}),
     );
-    _pendingMessages.remove(signature);
   }
 
   @override

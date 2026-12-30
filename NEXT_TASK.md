@@ -51,7 +51,7 @@ passed on DEV again (run 52724655540). The order-number chain Client -> Business
 not yet run end to end; run the four steps next and record the runs here.
 
 Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
-nightly budget added. Fixed QA-0016..0020; open QA-0021..0023 need the owning streams.
+nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)

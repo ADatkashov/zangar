@@ -223,8 +223,8 @@ defects:
   environment: local
   commit: 1ae12bd
   steps: 'Cancel or pay an order while every pooled connection is in use (deterministic with a pool of one).'
-  expected: 'The marketing event and referral step run on the order transaction'
-  actual: 'An after-commit transaction waited for a second connection, timed out and the event was dropped'
+  expected: 'The marketing event is written on the order transaction'
+  actual: 'An after-commit transaction waited for a second connection, timed out and the event was dropped. Fixed for the analytics events; the payment hooks are QA-0024'
   test: 'MarketingHookConnectionTest'
   owner: 'quality'
   status: FIXED
@@ -318,4 +318,19 @@ defects:
   actual: 'Sockets not yet signed in share a limit of 50 (#1035) and the oldest are closed; 72 to 84 of 300 failed. Apps retry with jittered backoff'
   test: 'scripts/reliability/lab.sh'
   owner: 'security'
+  status: TRIAGED
+- id: QA-0024
+  severity: P2
+  application: backend
+  service: home-services
+  module: payments
+  environment: local
+  commit: 1ae12bd
+  steps: A payment succeeds while every pooled connection is in use.
+  expected: The referral step and the promo release run without a second pooled connection
+  actual: MarketingPaymentHooks run after commit in their own transaction while the payment connection is still held. Moving
+    them into the payment transaction is not safe as it is - the PSP paths lock the intent before the order (deadlock with a
+    business confirmation) and a failing flag query would abort the payment.
+  test: ''
+  owner: payments
   status: TRIAGED
