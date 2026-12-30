@@ -169,9 +169,12 @@ class _PhotosSectionState extends State<PhotosSection> {
         r = await widget.api.reservePhoto(id, kind: u.kind, contentType: u.photo.contentType, sizeBytes: u.photo.bytes.length);
         u.reservation = r;
       }
+      // The specialist may drop the row at any await: a dropped photo must never become order evidence.
+      if (!_uploads.contains(u)) return;
       await widget.uploader.put(r.uploadUrl, u.photo.bytes, u.photo.contentType, (p) {
         if (mounted) setState(() => u.progress = p);
       });
+      if (!_uploads.contains(u)) return;
       await widget.api.confirmPhoto(id, r.photo.id);
       if (!mounted) return;
       _remove(u);
@@ -188,7 +191,7 @@ class _PhotosSectionState extends State<PhotosSection> {
   }
 
   void _fail(_Upload u, String key) {
-    if (!mounted) return;
+    if (!mounted || !_uploads.contains(u)) return;
     setState(() {
       u.phase = _Phase.failed;
       u.errorKey = key;

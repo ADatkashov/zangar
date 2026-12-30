@@ -303,6 +303,7 @@ void main() {
     (t) async {
       final gate = Completer<void>();
       final up = GatedUploader(gate);
+      final api = FakeApi([]);
       await t.binding.setSurfaceSize(const Size(400, 1400));
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(
@@ -313,7 +314,7 @@ void main() {
                 PhotosSection(
                   jobId: 'j',
                   status: JobStatus.inProgress,
-                  api: FakeApi([]),
+                  api: api,
                   picker: FakePicker(PickedPhoto(png, 'image/png')),
                   uploader: up,
                   fixedKind: PhotoKind.after,
@@ -343,6 +344,8 @@ void main() {
       expect(find.byKey(const Key('upload-queue')), findsNothing);
       gate.complete();
       await t.pumpAndSettle();
+      // The bytes were on their way: the dropped photo must still never be confirmed into the order.
+      expect(api.calls.where((c) => c.startsWith('confirm:')), isEmpty);
     },
   );
 
