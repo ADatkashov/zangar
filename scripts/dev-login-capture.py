@@ -613,14 +613,7 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             schedule_labels,
-            lambda tree: any(
-                _any_text_startswith(tree, prefix) is not None
-                # The schedule title follows the day/week/month mode (the old "jobs on the selected day" label is gone).
-                for prefix in (
-                    "Расписание на", "Календарь заказов", "Күннің кестесі", "Аптаның кестесі",
-                    "Тапсырыстар күнтізбесі", "Day schedule", "Week schedule", "Orders calendar",
-                )
-            ),
+            lambda tree: labelled(tree, PRO_SCHEDULE_READY) is not None,
             "Pro schedule",
         )
         time.sleep(3)
@@ -857,6 +850,8 @@ BUSINESS_TODAY_ENTRY = {"Analytics", "Аналитика", "Талдау"}  # th
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
 PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
+PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
+BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
 # todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
 BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
@@ -905,8 +900,9 @@ def _optional_step(package, step):
         yield
     except RuntimeError as error:
         print(f"Business {step} step skipped: {error}", flush=True)
+        label_dump(package)
         for _ in range(3):
-            if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+            if labelled(nodes(package), PROFILE_TAB) is not None:
                 break
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(2)
@@ -1060,7 +1056,7 @@ def _business_flow(package, output):
         time.sleep(2)
         wait_for(
             package,
-            lambda tree: labelled(tree, {"Mon", "Пн", "Дс"}) is not None,
+            lambda tree: labelled(tree, BUSINESS_MONDAY) is not None,
             "Business specialist schedule screen",
             60,
         )
@@ -1079,7 +1075,8 @@ def _business_flow(package, output):
         if employee_opened:
             back()
     for _ in range(3):  # a skipped team step can leave a nested screen open
-        if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+        # Not the Orders label: the specialist profile has its own "Orders" chip.
+        if labelled(nodes(package), PROFILE_TAB) is not None:
             break
         back()
     _tap_tab(
