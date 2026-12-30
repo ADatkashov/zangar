@@ -43,7 +43,7 @@ public class ShardEntities {
         return shards.find(query, id);
     }
 
-    /** A company's data is on the shard of its profile city (V98 keeps a company on one shard). */
+    /** A company's data is on the shard of its profile city (V102 keeps a company on one shard). */
     public String companyShard() {
         return shards.primaryValue("SELECT p.city FROM partner_member m JOIN partner p ON p.id = m.partner_id "
                 + "WHERE m.subject = ?", subject()).map(shards::shardOfCity).orElse(shards.primary());

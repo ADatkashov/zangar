@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Runs a report on the primary shard over the rows of every shard: counts, distinct people, averages and pages are
  * those of one database. The tables the report reads are found while it runs: their rows are gathered into temporary
- * tables of the transaction (V99) and the report is repeated until it touched no table that was not gathered. A shard
+ * tables of the transaction (V103) and the report is repeated until it touched no table that was not gathered. A shard
  * that cannot answer, or more rows than the limit, fails the report.
  */
 @Component

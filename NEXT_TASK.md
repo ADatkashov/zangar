@@ -3,7 +3,7 @@
 ## Database platform: `stage7` on current `origin/main` (2026-12-30, local, not pushed)
 
 `origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
-`V96`-`V99`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
+`V100`-`V103`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
 a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
 search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
 overhead against main: `docs/database/LOAD_TESTING.md`. Open before any real city move: after a move the policies are
@@ -22,7 +22,7 @@ expiry job work across shards. No new Home endpoints came with the direction swi
 
 One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
 (`routing/endpoints.txt`, unclassified fails closed), merged lists, Control reports over the gathered rows of all
-shards (V99), payment callbacks routed by provider reference, stale moved rows hidden by RLS (V98), jobs and realtime
+shards (V103), payment callbacks routed by provider reference, stale moved rows hidden by RLS (V102), jobs and realtime
 per shard, account deletion across shards. `ShardedApiTest` and `ShardedJobsTest` pass on two PostgreSQL 17;
 home-services 563 tests, 0 failed, 1 skipped. Open: retained source copies keep a deleted user's city rows; reports
 copy whole tables per request (row limit, not load tested); limits are listed in `docs/database/SHARD_ROUTING.md`.
@@ -30,7 +30,7 @@ Next: owner decision before any real city move.
 
 ## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
 
-Home V97: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
+Home V101: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
 `ReadCopySync` and refuse writes to them (503). A city whose companies share specialists with another city cannot move.
 `ReadCopyTest` (two instances, two PostgreSQL 17,
 HTTP) passes. Behaviour, enable order and limits: `docs/database/SHARD_ROUTING.md`.
@@ -55,7 +55,7 @@ and the `session_replication_role` privilege on the managed database.
 
 ## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
 
-Home V96 and Beauty V24 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
+Home V100 and Beauty V24 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
 `CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
 deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
 `docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained

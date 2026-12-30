@@ -17,7 +17,7 @@ BEGIN
 END $$;
 
 -- Reads of city rows skip those cities, so merged lists never show a retained copy. Writes stay with the fence
--- trigger of V96, which refuses them with an error.
+-- trigger of V100, which refuses them with an error.
 -- The policies are created switched off: an enabled policy reads city_id, which costs the popularity counts their
 -- index-only scans even on a database that never moves a city. The city move switches them on (below) on both shards.
 DO $$

@@ -87,7 +87,7 @@ public class Shards {
 
     /**
      * The first shard, primary first, where the query returns a row. City tables show a shard only the cities it
-     * serves (V98), so a retained copy never matches. When nothing is found and a shard could not be asked, the answer
+     * serves (V102), so a retained copy never matches. When nothing is found and a shard could not be asked, the answer
      * is unknown and the call fails.
      */
     public Optional<String> find(String query, Object... params) {
