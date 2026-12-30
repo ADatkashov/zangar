@@ -67,7 +67,6 @@ public class BusinessDisputeService {
         return threads.reservePhoto(subject, ownPartnerDispute(subject, bookingId, disputeId, Permission.DISPUTES_WRITE), disputeId, req);
     }
 
-    @Transactional
     public ThreadPhotoView partnerConfirmDisputePhoto(String subject, UUID bookingId, UUID disputeId, UUID photoId) {
         ownPartnerDispute(subject, bookingId, disputeId, Permission.DISPUTES_WRITE);
         return threads.confirmPhoto(subject, disputeId, photoId);

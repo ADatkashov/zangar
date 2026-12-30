@@ -15,7 +15,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** A new upload does not touch the current avatar until it is confirmed. */
 @Service
@@ -26,8 +28,11 @@ public class AvatarService {
     private final PhotoStorage storage;
     private final SealedUploads uploads;
     private final ProfileViews profiles;
+    private final TransactionTemplate tx;
 
-    public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles, SealedUploads uploads) {
+    public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles, SealedUploads uploads,
+                         PlatformTransactionManager transactions) {
+        this.tx = new TransactionTemplate(transactions);
         this.uploads = uploads;
         this.avatars = avatars;
         this.storage = storage;
@@ -46,20 +51,37 @@ public class AvatarService {
     }
 
     /** Becomes the avatar only after storage holds an image of the announced size and type. Idempotent. */
-    @Transactional
     public ProfileView confirm(String subject, UUID id) {
-        avatars.lock(subject);
-        Avatar a = avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
+        Avatar a = owned(subject, id);
         if (!"uploaded".equals(a.status())) {
-            String key = uploads.seal(a.storageKey(), a.contentType(), a.sizeBytes());
+            String key = uploads.seal(a.storageKey(), a.contentType(), a.sizeBytes()); // no transaction: storage can be slow
             if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            remove(avatars.rows(subject, "uploaded"));
-            avatars.markUploaded(id, key);
+            boolean kept = Boolean.TRUE.equals(tx.execute(t -> {
+                avatars.lock(subject);
+                var current = avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst().orElse(null);
+                if (current == null) return false;
+                if (!"uploaded".equals(current.status())) {
+                    remove(avatars.rows(subject, "uploaded"));
+                    avatars.markUploaded(id, key);
+                }
+                return true;
+            }));
+            if (!kept) {
+                uploads.forget(key); // a newer upload or a deletion removed this one meanwhile
+                throw photoNotFound();
+            }
         }
         return profiles.of(subject);
+    }
+
+    private Avatar owned(String subject, UUID id) {
+        return avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(AvatarService::photoNotFound);
+    }
+
+    private static ApiException photoNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found");
     }
 
     @Transactional

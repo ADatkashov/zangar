@@ -14,7 +14,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class WorkPhotoService {
@@ -24,8 +26,10 @@ public class WorkPhotoService {
     private final WorkPhotoRepository repo;
     private final PhotoStorage storage;
     private final SealedUploads uploads;
+    private final TransactionTemplate tx;
 
-    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage, SealedUploads uploads) {
+    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage, SealedUploads uploads, PlatformTransactionManager transactions) {
+        this.tx = new TransactionTemplate(transactions);
         this.uploads = uploads;
         this.bookings = bookings;
         this.specialists = specialists;
@@ -58,7 +62,6 @@ public class WorkPhotoService {
     }
 
     /** Marks the photo uploaded only after the storage confirms the object exists with the announced size. */
-    @Transactional
     public PhotoView confirmPhoto(String subject, UUID id, UUID photoId) {
         UUID sp = specialists.specialist(subject);
         ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
@@ -71,8 +74,15 @@ public class WorkPhotoService {
         if (key == null) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
-        if (repo.markUploaded(photoId, key)) {
-            bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
+        tx.executeWithoutResult(t -> {
+            if (repo.markUploaded(photoId, key)) {
+                String status = bookings.proJob(sp, id).map(ProJobView::status).orElse(job.status());
+                bookings.addEvent(id, "pro", subject, "photo_uploaded", status, status, null);
+            }
+        });
+        if (repo.photoKey(id, photoId, sp).isEmpty()) {
+            uploads.forget(key); // removed meanwhile
+            throw new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found");
         }
         return repo.photo(photoId);
     }

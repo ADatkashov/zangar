@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-30, batch 2: photo confirmation
+- Confirming an uploaded photo no longer holds a database connection while object storage is read and written (QA-0021, photo part).
+- A photo deleted while its confirmation runs leaves no cleaned copy behind.
+
 ## 2026-12-30, batch 1: order integrity
 - A specialist can no longer be given two jobs that overlap in time.
 - Moving an order checks the assigned specialist's hours and other jobs; repeating the same move changes nothing.

@@ -95,7 +95,6 @@ public class SupportPhotoService {
     }
 
     /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
     public ThreadPhotoView confirmPhoto(String owner, UUID supportId, UUID photoId) {
         ownOrPending(owner, supportId);
         var p = photos.owned(photoId, owner, supportId)
@@ -106,8 +105,9 @@ public class SupportPhotoService {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             photos.markUploaded(photoId, key);
+            if (photos.photo(photoId).isEmpty()) uploads.forget(key); // removed meanwhile
         }
-        var done = photos.photo(photoId).orElseThrow();
+        var done = photos.photo(photoId).orElseThrow(this::photoNotFound);
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());
     }
 

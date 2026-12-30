@@ -13,8 +13,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Confirmation of a presigned upload. The object that is served afterwards is a copy without location and device metadata,
- * stored under a key no upload URL was ever issued for; the uploaded original is removed once the row points at the copy.
+ * stored under a key no upload URL was ever issued for; the uploaded original is removed once the copy is stored.
  * The copy's key is derived from the upload key, so a repeated or concurrent confirmation finds the same object.
+ * Storage calls are slow at times: callers must not hold a database transaction, and so no pooled connection, around them.
  */
 @Component
 public class SealedUploads {
@@ -66,11 +67,20 @@ public class SealedUploads {
 
     private void acquireSlot() {
         try {
-            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return; // the caller holds a database connection: fail early
+            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "storage_unavailable", "Photo storage is temporarily unavailable");
+    }
+
+    /** Removes what a confirmation stored for a record that was deleted while it was running. */
+    public void forget(String key) {
+        try {
+            storage.deletePhoto(key);
+        } catch (RuntimeException e) {
+            log.warn("could not remove the object of a removed photo"); // no row points at it, so it is never served
+        }
     }
 
     private void discard(String key) {

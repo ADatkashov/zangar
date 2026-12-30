@@ -65,7 +65,6 @@ public class CheckoutService {
     }
 
     /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
     public ProblemPhotoView confirmPhoto(String owner, UUID id) {
         ProblemPhoto p = checkout.ownProblemPhoto(owner, id).orElseThrow(OrderProblemPhotos::photoNotFound);
         if (!"uploaded".equals(p.status())) {
@@ -74,6 +73,7 @@ public class CheckoutService {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             checkout.markProblemPhotoUploaded(id, key);
+            if (checkout.problemPhoto(id).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         return OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow(OrderProblemPhotos::photoNotFound));
     }

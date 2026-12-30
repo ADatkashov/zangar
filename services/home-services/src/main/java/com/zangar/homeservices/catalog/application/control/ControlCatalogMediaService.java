@@ -12,7 +12,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Banner and category images, the Home "popular" lead and specialist verification. */
 @Service
@@ -22,9 +24,11 @@ public class ControlCatalogMediaService {
     private final CatalogImages images;
     private final ControlEventLog audit;
     private final SecurityEvents security;
+    private final TransactionTemplate tx;
 
     ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events,
-                               SecurityEvents security) {
+                               SecurityEvents security, PlatformTransactionManager transactions) {
+        this.tx = new TransactionTemplate(transactions);
         this.security = security;
         this.events = events;
         this.repo = repo;
@@ -47,13 +51,14 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/banners/" + id, spec);
     }
 
-    @Transactional
     public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
-        events.publishEvent(new StorefrontChanged());
         bannerExists(id);
         String key = images.confirm("catalog/banners/" + id, spec);
-        repo.setBannerImage(id, key);
-        audit.record(actor, "banner.image", id);
+        tx.executeWithoutResult(t -> {
+            events.publishEvent(new StorefrontChanged());
+            repo.setBannerImage(id, key);
+            audit.record(actor, "banner.image", id);
+        });
     }
 
     public ImageUpload categoryUpload(UUID id, ImageSpec spec) {
@@ -61,12 +66,14 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/categories/" + id, spec);
     }
 
-    @Transactional
     public void confirmCategory(Jwt actor, UUID id, ImageSpec spec) {
-        events.publishEvent(new StorefrontChanged());
         categoryExists(id);
-        repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
-        audit.record(actor, "category.image", id);
+        String key = images.confirm("catalog/categories/" + id, spec);
+        tx.executeWithoutResult(t -> {
+            events.publishEvent(new StorefrontChanged());
+            repo.setCategoryImage(id, key);
+            audit.record(actor, "category.image", id);
+        });
     }
 
     /** Idempotent. */

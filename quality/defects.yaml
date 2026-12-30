@@ -289,10 +289,10 @@ defects:
   commit: 1ae12bd
   steps: 'Confirm photo uploads while object storage is slow.'
   expected: 'No pooled connection is held during a storage call'
-  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced'
-  test: ''
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed; identity admin calls inside transactions not yet reviewed'
+  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction)
   owner: 'backend'
-  status: TRIAGED
+  status: IN_PROGRESS
 - id: QA-0022
   severity: P2
   application: pro
