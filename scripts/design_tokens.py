@@ -8,6 +8,8 @@ Source snapshot: packages/zangar_design/tokens/tokens.json
   diff --base <ref>   compare with a git ref: removed/renamed tokens and version bump
   figma-script        print the use_figma script that syncs variables into a Figma file
   compare <export>    compare a Figma variable export with the snapshot (drift report)
+
+`validate` also warns when tokens.json differs from the committed export docs/design-system/registry/figma-variables.json.
 """
 import argparse
 import json
@@ -21,6 +23,7 @@ TOKENS = ROOT / "packages/zangar_design/tokens/tokens.json"
 LOCK = ROOT / "packages/zangar_design/tokens/tokens.lock.json"
 DART = ROOT / "packages/zangar_design/lib/src/tokens.g.dart"
 FIGMA_TEMPLATE = ROOT / "design/figma/sync-tokens.js"
+FIGMA_EXPORT = ROOT / "docs/design-system/registry/figma-variables.json"
 
 MODES = ("light", "dark")
 ALIAS = re.compile(r"^\{([A-Za-z0-9_.\-]+)\}$")
@@ -285,6 +288,14 @@ def compare_export(doc, export):
     return report
 
 
+def snapshot_warnings(doc, path=None):
+    """Drift from the committed Figma export. A warning: only someone with Figma access can refresh either side."""
+    path = path or FIGMA_EXPORT
+    if not path.is_file():
+        return []
+    return [f"::warning::Figma variables: {line}" for line in compare_export(doc, json.loads(path.read_text(encoding="utf-8")))]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -300,6 +311,8 @@ def main(argv=None):
         print("\n".join(errors), file=sys.stderr)
         return 1
     if args.command == "validate":
+        for line in snapshot_warnings(doc):
+            print(line)
         print(f"ok: {len(flatten(doc))} tokens, version {doc['version']}")
     elif args.command == "generate":
         outputs = {DART: render_dart(doc), LOCK: render_lock(doc)}

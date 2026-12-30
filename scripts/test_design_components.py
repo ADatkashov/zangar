@@ -24,6 +24,20 @@ class ComponentChecksTest(unittest.TestCase):
         ref["symbol"] = "ZNope"
         self.assertTrue(dc.registry_errors({"components": [{"name": "Card", "dart": [ref]}]}, self.root))
 
+    def test_a_mention_is_not_a_declaration(self):
+        source = "// ZGone was here\nfinal x = ZUsed();\nThemeData zTheme() => t;\nconst zGap = 4;\n"
+        self.assertTrue(dc.declares(source, "zTheme"))
+        self.assertTrue(dc.declares(source, "zGap"))
+        self.assertFalse(dc.declares(source, "ZUsed"))
+        self.assertFalse(dc.declares(source, "ZGone"))
+
+    def test_figma_nodes_are_well_formed_and_unique(self):
+        entries = [{"name": "A", "figmaNodeId": "1:2"}, {"name": "B", "figmaNodeId": "1:2"},
+                   {"name": "C", "figmaNodeId": "x"}]
+        errors = " ".join(dc.registry_errors({"components": entries}, self.root))
+        self.assertIn("already used by A", errors)
+        self.assertIn("malformed figmaNodeId", errors)
+
     def test_app_may_not_redeclare_a_shared_widget(self):
         self.assertEqual(dc.duplicate_errors(self.root), [])
         self.write("apps/x/lib/card.dart", "final class ZCard {}\n")
