@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jars"
-          for service in home-services beauty feature-flags; do
+          for service in home-services beauty feature-flags platform-core; do
             (cd "services/$service" && python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon bootJar)
             cp services/$service/build/libs/*.jar "$RUNNER_TEMP/jars/$service.jar"
           done

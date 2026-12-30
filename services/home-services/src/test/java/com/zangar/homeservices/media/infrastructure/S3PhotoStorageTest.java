@@ -36,7 +36,9 @@ class S3PhotoStorageTest {
                 ex.getResponseHeaders().set("Content-Length", Integer.toString(body.length));
                 ex.sendResponseHeaders(200, -1);
             } else {
-                byte[] part = java.util.Arrays.copyOf(body, Math.min(body.length, 32));
+                String range = ex.getRequestHeaders().getFirst("Range"); // "bytes=0-n"
+                int wanted = Integer.parseInt(range.substring(range.indexOf('-') + 1)) + 1;
+                byte[] part = java.util.Arrays.copyOf(body, Math.min(body.length, wanted));
                 ex.sendResponseHeaders(206, part.length);
                 ex.getResponseBody().write(part);
             }
@@ -93,6 +95,17 @@ class S3PhotoStorageTest {
         assertThat(S3TestBridge.confirm(s, "bookings/b1/text", "image/jpeg", 33)).as("declared jpeg is html").isFalse();
         assertThat(S3TestBridge.confirm(s, "bookings/b1/missing", "image/jpeg", 10)).as("never uploaded").isFalse();
         assertThat(lastAuth).startsWith("AWS4-HMAC-SHA256 Credential=AKIATEST/20261207/us-east-1/s3/aws4_request");
+    }
+
+    @Test void readsTheWholeObjectAndReportsAbsence() {
+        byte[] big = java.util.Arrays.copyOf(JPEG, 100);
+        objects.put("/zangar-photos/bookings/b1/big", big);
+        var s = (PhotoStorage) storage();
+        assertThat(s.readImage("bookings/b1/big", big.length)).isEqualTo(big);
+        assertThat(s.readImage("bookings/b1/big", big.length + 1)).as("shorter than announced").isNull();
+        assertThat(s.readImage("bookings/b1/missing", 10)).isNull();
+        assertThat(s.holds("bookings/b1/big")).isTrue();
+        assertThat(s.holds("bookings/b1/missing")).isFalse();
     }
 
     @Test void storageOutageIsReportedAs503NotAsUploaded() {

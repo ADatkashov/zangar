@@ -53,7 +53,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: business-app-${{ github.ref }}
+  # Cancel superseded PR runs only: a queued main run must not be replaced, its commit would stay unjudged.
+  group: business-app-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   FLUTTER_VERSION: '3.50.1'

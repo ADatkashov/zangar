@@ -5,6 +5,7 @@ import com.zangar.homeservices.booking.application.Dtos.PhotoViewUrl;
 import com.zangar.homeservices.booking.application.Dtos.RequestThreadPhoto;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoUpload;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoView;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.support.infrastructure.SupportPhotoRepository;
 import com.zangar.homeservices.support.infrastructure.SupportRequestRepository;
@@ -28,11 +29,13 @@ public class SupportPhotoService {
     private final SupportPhotoRepository photos;
     private final SupportRequestRepository supports;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final Clock clock;
     private final SupportRequestService requests;
 
     public SupportPhotoService(SupportPhotoRepository photos, SupportRequestRepository supports, PhotoStorage storage, Clock clock,
-                               SupportRequestService requests) {
+                               SupportRequestService requests, SealedUploads uploads) {
+        this.uploads = uploads;
         this.requests = requests;
         this.photos = photos;
         this.supports = supports;
@@ -56,7 +59,7 @@ public class SupportPhotoService {
     private void removeObject(String key, UUID id) {
         AfterCommit.run(() -> {
             try {
-                storage.deleteImage(key);
+                storage.deletePhoto(key);
             } catch (RuntimeException e) {
                 log.warn("could not remove abandoned support thread photo object");
             }
@@ -98,10 +101,11 @@ public class SupportPhotoService {
         var p = photos.owned(photoId, owner, supportId)
                 .orElseThrow(this::photoNotFound);
         if (!"uploaded".equals(p.status())) {
-            if (!storage.confirmUpload(p.storageKey(), p.contentType(), p.sizeBytes())) {
+            String key = uploads.seal(p.storageKey(), p.contentType(), p.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            photos.markUploaded(photoId);
+            photos.markUploaded(photoId, key);
         }
         var done = photos.photo(photoId).orElseThrow();
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());

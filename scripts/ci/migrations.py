@@ -26,6 +26,7 @@ VERSIONED = re.compile(r"V(\d+(?:[._]\d+)*)__\w[\w.-]*\.(sql|java)")
 REPEATABLE = re.compile(r"R__\w[\w.-]*\.(sql|java)")
 CALLBACK = re.compile(r"(before|after)[A-Z]\w*(__\w+)?\.sql")
 REGISTRY = "platform/db-routing"  # shared library: global registry and the tables every shard carries
+CHANNEL = "platform/global-data"  # shared library: outbox, inbox and streams of the global data channel
 
 # Every database that receives migrations. `modules` = where its migrations come from (a shared database lists
 # several, each with its own Flyway history table). `shards` = shard count per docs/database and Cluster.java.
@@ -51,6 +52,15 @@ DATABASES = {
         "ops": "services/feature-flags/src/main/resources/ops",
         "check_grants": "services/feature-flags/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/feature_flags.sql", "registry": True},
+    # The other owner of platform_db: schema `core` (ADR-025). The domain tables of CHANNEL are applied by no
+    # service yet; its library tests migrate them.
+    "platform-core": {
+        "service": "services/platform-core", "modules": ["services/platform-core", CHANNEL],
+        "database": "platform_db", "migrator": "platform_migrator", "app": "platform_core_app",
+        "bootstrap": "infrastructure/scripts/beauty-bootstrap-role.sql",
+        "ops": "services/platform-core/src/main/resources/ops",
+        "check_grants": "services/platform-core/src/main/resources/ops/check-runtime-grants.sql",
+        "seed": "infrastructure/database-dr/seed/platform_core.sql"},
 }
 ALWAYS_AFFECTS_ALL = ("scripts/ci/migrations.py", ".github/workflows/migrations.yml")
 
@@ -319,8 +329,8 @@ class Server:
             raise SystemExit(f"migration of {database} failed:\n{(done.stdout + done.stderr)[-8000:]}")
 
     def history(self, database):
-        tables = self.psql(database, "SELECT tablename FROM pg_tables WHERE schemaname='public' "
-                                     "AND tablename LIKE 'flyway%' ORDER BY 1").split()
+        tables = self.psql(database, "SELECT schemaname || '.' || tablename FROM pg_tables "
+                                     "WHERE tablename LIKE 'flyway%' ORDER BY 1").split()
         return {t: self.psql(database, f"SELECT version, success FROM {t} ORDER BY installed_rank") for t in tables}
 
     def grants(self, database, root):

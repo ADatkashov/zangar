@@ -47,6 +47,8 @@ EXEMPT = {
         "run only by the dispatch-only DEV fixture scripts; their offline tests replace the call",
     ("home-services.yml", "apps/zangar_business/assets/welcome_briefcase.png"):
         "read only by the dispatch-only DEV onboarding capture",
+    ("database-dr.yml", "services/platform-core/*"):
+        "the recovery drill has no platform-core domain yet (nothing of it is deployed)",
 }
 SCANNABLE = (".dart", ".kts", ".gradle", ".java", ".py", ".sh", ".yml", ".yaml", ".js", ".mjs")
 RELATIVE = re.compile(r"""['"]((?:\.\./)+[^'"*{}]*)['"]""")

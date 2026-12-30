@@ -9,6 +9,15 @@ for uiautomator; fixed in #1093, not yet verified on DEV), Business today summar
 now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
 Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
 
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
+
+Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
+projections, snapshot recovery) and `services/platform-core` (schema `core` of platform_db) with a reference aggregate.
+Off by default; nothing deployed, no domain service wired, no realm client created. Local runs: global-data 23,
+platform-core 12, db-routing 58, python 456 (6 skipped) and scripts 90, no failures. Next: cities, companies, identity
+and consents, central audit, domain integration, migration rehearsal (module boundaries and migration versions in
+ADR-025). Retention and erasure must be verified before personal data is copied.
+
 ## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
 
 Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
@@ -1055,3 +1064,10 @@ city scoping of operators, verification center, moderation, appeals, restriction
 Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
 `zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
 server at upload confirmation, and a separately approved clean-up of already stored photos.
+
+## Photo metadata on the server (2026-12-30)
+
+Home Services now copies each confirmed upload (and the company logo) without location and device metadata under a new
+object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
+in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
+`services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.

@@ -6,6 +6,7 @@ import com.zangar.homeservices.jobs.application.JobDtos.*;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.infrastructure.WorkPhotoRepository;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
@@ -22,8 +23,10 @@ public class WorkPhotoService {
     private final BookingAccess access;
     private final WorkPhotoRepository repo;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
 
-    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage) {
+    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage, SealedUploads uploads) {
+        this.uploads = uploads;
         this.bookings = bookings;
         this.specialists = specialists;
         this.access = access;
@@ -63,10 +66,12 @@ public class WorkPhotoService {
         if (repo.photoReservationExpired(photoId)) {
             throw new ApiException(HttpStatus.CONFLICT, "photo_expired", "The upload window has closed; request a new photo");
         }
-        if (!storage.confirmUpload(meta[0], meta[2], Long.parseLong(meta[1]))) {
+        if (repo.uploadedPhotoKey(id, photoId).isPresent()) return repo.photo(photoId); // the upload key is gone by now
+        String key = uploads.seal(meta[0], meta[2], Long.parseLong(meta[1]));
+        if (key == null) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
-        if (repo.markUploaded(photoId)) {
+        if (repo.markUploaded(photoId, key)) {
             bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
         }
         return repo.photo(photoId);

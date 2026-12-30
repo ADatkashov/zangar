@@ -48,7 +48,12 @@ cd platform/db-routing
 - Проверено только на одноразовых PostgreSQL 17 (`GlobalCopyTest` в db-routing, Home и Beauty). Копия DEV, которую
   требует условие этапа, не делалась.
 
-## Решения до переключения (не приняты)
+## Решения до переключения
+
+Приняты владельцем 2026-12-30: `architecture/adr/025-global-data-platform-core.md` (ответы на вопросы ниже).
+Реализован только фундамент канала и `platform-core`; сама копия, чтение и запись не изменились.
+
+Исходные вопросы:
 1. **Дубли Home и Beauty.** `control_operator`: одна запись на `subject` с ролью по доменам или две независимые.
    `notification_device` (ключ `app + installation_id`, `token` уникален) и `notification_preference`
    (`subject + app`): какая строка выигрывает при расхождении.
