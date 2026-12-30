@@ -6,7 +6,7 @@ import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 import '../security_trust/trust_wire.dart';
 
-const verificationStatuses = ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED'];
+const verificationStatuses = ['SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'REVOKED', 'EXPIRED', 'CANCELLED'];
 const verificationSubjects = ['company', 'specialist'];
 const verificationTypes = ['BUSINESS_REGISTRATION', 'LICENSE', 'IDENTITY', 'QUALIFICATION'];
 
