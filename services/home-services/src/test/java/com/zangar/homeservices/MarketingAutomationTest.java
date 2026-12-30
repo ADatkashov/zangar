@@ -65,6 +65,7 @@ class MarketingAutomationTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired AutomationScheduler scheduler;
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
 
     private static final String CTL = "/api/v1/control/marketing";
     private static final String AUTO = CTL + "/automations";
@@ -302,6 +303,10 @@ class MarketingAutomationTest extends IntegrationBase {
         draft(subject, offer(true));
         String id = checkout();
         RESULT.set(PushProvider.Result.RETRY);
+        var deadJobs = meters.get("zangar.marketing.automation.jobs").tag("outcome", "dead").counter();
+        var completedRuns = meters.get("zangar.marketing.automation.runs").tag("result", "completed").counter();
+        double deadBefore = deadJobs.count();
+        double runsBefore = completedRuns.count();
         for (int attempt = 1; attempt <= 5; attempt++) {
             JsonNode r = run(id);
             assertThat(r.get(attempt < 5 ? "failed" : "dead").asInt()).as("attempt " + attempt).isEqualTo(1);
@@ -311,6 +316,8 @@ class MarketingAutomationTest extends IntegrationBase {
             }
         }
         assertThat(SENT).hasSize(5);
+        assertThat(deadJobs.count()).isEqualTo(deadBefore + 1);
+        assertThat(completedRuns.count()).isGreaterThanOrEqualTo(runsBefore + 5);
         JsonNode dead = call(get(AUTO + "/dead-letters"), 200);
         assertThat(dead.toString()).doesNotContain(subject).contains("delivery_failed");
         String job = jdbc.sql("SELECT id::text FROM mkt_automation_job WHERE subject_ref = :s").param("s", subject).query(String.class).single();

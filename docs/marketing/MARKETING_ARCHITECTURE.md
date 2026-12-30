@@ -1,6 +1,7 @@
 # Marketing & Growth: architecture
 
-See ADR 014. Module: `services/home-services/src/main/java/com/zangar/homeservices/marketing`. Migrations: `V45__marketing_foundation.sql`.
+See ADR 014. Module: `services/home-services/src/main/java/com/zangar/homeservices/marketing`. Migrations: `V45__marketing_foundation.sql` and later ones up to
+`V97__marketing_content_library_agent_tasks.sql` ([content library](CONTENT_LIBRARY.md), [metrics](OBSERVABILITY.md)).
 
 ## Components
 | Class | Responsibility |

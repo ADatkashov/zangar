@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * DEV adapter of the AI Tower: runs a task synchronously through the shared gateway, which holds only the offline mock provider.
- * Results live in the memory of this instance (the newest {@value #CAPACITY}); they are lost on restart and not shared between
- * instances. Run and usage records are stored by the caller.
+ * The result is handed back through a bounded in-memory buffer (the newest {@value #CAPACITY}); the caller stores the task, its
+ * result and the run and usage records.
  */
 @Component
 public class DevAiTowerAdapter implements AiTowerPort {

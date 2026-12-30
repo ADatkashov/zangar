@@ -4303,11 +4303,150 @@ paths:
   /api/v1/control/marketing/ai/agent-tasks/{id}:
     get:
       operationId: controlMarketingAiAgentTask
-      summary: Read an agent task; the DEV adapter keeps results only in the memory of one instance (role control AND audience zangar-control-api; permission MARKETING_READ)
+      summary: Read a stored agent task (role control AND audience zangar-control-api; permission MARKETING_READ)
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
         '404': {description: agent_task_not_found}
+  /api/v1/control/marketing/content:
+    get:
+      operationId: controlMarketingContentList
+      summary: Content library items; nothing in the library is ever published or sent (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: type, in: query, schema: {type: string}}, {name: status, in: query, schema: {type: string}}, {name: city, in: query, schema: {type: string}}, {name: service, in: query, schema: {type: string}}, {name: campaignId, in: query, schema: {type: string, format: uuid}}, {name: scheduledFrom, in: query, schema: {type: string, format: date}}, {name: scheduledTo, in: query, schema: {type: string, format: date}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100}}, {name: offset, in: query, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentPage'}}}}
+    post:
+      operationId: controlMarketingContentCreate
+      summary: Create a draft; the service never publishes it anywhere (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '403': {description: agent_not_permitted}
+        '422': {description: variant_required, variant_incomplete, text_too_long, keywords_not_allowed, unknown_city or unknown_campaign}
+  /api/v1/control/marketing/content/{id}:
+    get:
+      operationId: controlMarketingContentGet
+      summary: One item with its current text (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '404': {description: content_not_found}
+    put:
+      operationId: controlMarketingContentEdit
+      summary: Save a new version; the item returns to draft and loses approval and date (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict or invalid_state}
+  /api/v1/control/marketing/content/{id}/versions:
+    get:
+      operationId: controlMarketingContentVersions
+      summary: Version history, newest first (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100}}, {name: offset, in: query, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentVersionPage'}}}}
+  /api/v1/control/marketing/content/{id}/history:
+    get:
+      operationId: controlMarketingContentHistory
+      summary: Status history, newest first (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100}}, {name: offset, in: query, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentEventPage'}}}}
+  /api/v1/control/marketing/content/{id}/submit:
+    post:
+      operationId: controlMarketingContentSubmit
+      summary: Ask for review; needs RU, KK and EN (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentVersionRef'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+        '422': {description: languages_required}
+  /api/v1/control/marketing/content/{id}/approve:
+    post:
+      operationId: controlMarketingContentApprove
+      summary: Approve the version read; authors cannot approve their own item and agents never approve (role control AND audience zangar-control-api; permission MARKETING_APPROVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentDecision'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+        '403': {description: self_approval or agent_not_permitted}
+  /api/v1/control/marketing/content/{id}/reject:
+    post:
+      operationId: controlMarketingContentReject
+      summary: Reject the version read (role control AND audience zangar-control-api; permission MARKETING_APPROVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentDecision'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+  /api/v1/control/marketing/content/{id}/schedule:
+    post:
+      operationId: controlMarketingContentSchedule
+      summary: Put an approved item on an internal calendar date; nothing happens on that day and nothing is published (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentSchedule'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+        '422': {description: date_in_past}
+  /api/v1/control/marketing/content/{id}/unschedule:
+    post:
+      operationId: controlMarketingContentUnschedule
+      summary: Remove the calendar date (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+  /api/v1/control/marketing/content/{id}/archive:
+    post:
+      operationId: controlMarketingContentArchive
+      summary: Archive; final (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: version_conflict, invalid_state or emergency_stop}
+  /api/v1/control/marketing/ai/agent-tasks:
+    get:
+      operationId: controlMarketingAiAgentTasks
+      summary: Stored agent tasks, newest first (role control AND audience zangar-control-api; permission MARKETING_READ)
+      parameters: [{name: agent, in: query, schema: {type: string}}, {name: status, in: query, schema: {type: string}}, {name: reviewStatus, in: query, schema: {type: string}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100}}, {name: offset, in: query, schema: {type: integer, minimum: 0}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTaskPage'}}}}
+  /api/v1/control/marketing/ai/agent-tasks/{id}/approve:
+    post:
+      operationId: controlMarketingAiApproveAgentDraft
+      summary: Human approval of a draft; applies, publishes and sends nothing; agents can never approve (role control AND audience zangar-control-api; permission MARKETING_APPROVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentReview'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '403': {description: agent_not_permitted}
+        '404': {description: agent_task_not_found}
+        '409': {description: not_reviewable or already_reviewed}
+  /api/v1/control/marketing/ai/agent-tasks/{id}/reject:
+    post:
+      operationId: controlMarketingAiRejectAgentDraft
+      summary: Human rejection of a draft (role control AND audience zangar-control-api; permission MARKETING_APPROVE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentReview'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentTask'}}}}
+        '403': {description: agent_not_permitted}
+        '404': {description: agent_task_not_found}
+        '409': {description: not_reviewable or already_reviewed}
+  /api/v1/control/marketing/ai/agent-tasks/{id}/content:
+    post:
+      operationId: controlMarketingAiAgentDraftToContent
+      summary: Turn an approved text draft into a library draft, once; the library item needs its own review (role control AND audience zangar-control-api; permission MARKETING_WRITE)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAiAgentContentInput'}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingContentItem'}}}}
+        '409': {description: not_approved or already_converted}
+        '422': {description: text_too_long or unknown link}
   /api/v1/control/marketing/ai/approvals:
     get:
       operationId: controlMarketingAiApprovals
@@ -8566,6 +8705,132 @@ components:
         failureCode: {type: string, nullable: true}
         requestedBy: {type: string}
         createdAt: {type: string, format: date-time}
+        reviewStatus: {type: string, enum: [NOT_REQUIRED, PENDING, APPROVED, REJECTED]}
+        reviewedBy: {type: string, nullable: true}
+        reviewedAt: {type: string, format: date-time, nullable: true}
+        reviewNote: {type: string, nullable: true}
+        contentItemId: {type: string, format: uuid, nullable: true}
+    MarketingAiAgentTaskPage:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/MarketingAiAgentTask'}}
+    MarketingAiAgentReview:
+      type: object
+      properties:
+        note: {type: string, maxLength: 300}
+    MarketingAiAgentContentInput:
+      type: object
+      required: [type, locale, name, title]
+      properties:
+        type: {type: string, enum: [social_post, landing_page, email_copy, push_copy, ad_text, seo_aso]}
+        locale: {type: string, enum: [ru, kk, en]}
+        name: {type: string, maxLength: 120}
+        title: {type: string, maxLength: 200}
+        body: {type: string, maxLength: 8000, description: the agent's text when omitted}
+        cities: {type: array, maxItems: 20, items: {type: string}}
+        services: {type: array, maxItems: 20, items: {type: string}}
+        campaignId: {type: string, format: uuid}
+    MarketingContentVariant:
+      type: object
+      nullable: true
+      required: [title, body]
+      properties:
+        title: {type: string, maxLength: 200}
+        body: {type: string, maxLength: 8000, description: 'limit by type: social_post 2200, push_copy 240, ad_text 300, seo_aso 4000, others 8000'}
+        keywords: {type: string, maxLength: 500, nullable: true, description: seo_aso only}
+    MarketingContentVariants:
+      type: object
+      properties:
+        ru: {$ref: '#/components/schemas/MarketingContentVariant'}
+        kk: {$ref: '#/components/schemas/MarketingContentVariant'}
+        en: {$ref: '#/components/schemas/MarketingContentVariant'}
+    MarketingContentInput:
+      type: object
+      required: [name, variants]
+      properties:
+        type: {type: string, enum: [social_post, landing_page, email_copy, push_copy, ad_text, seo_aso], description: required on creation, fixed afterwards}
+        expectedVersion: {type: integer, minimum: 1, description: required on edit}
+        name: {type: string, maxLength: 120}
+        variants: {$ref: '#/components/schemas/MarketingContentVariants'}
+        cities: {type: array, maxItems: 20, items: {type: string}}
+        services: {type: array, maxItems: 20, items: {type: string}}
+        campaignId: {type: string, format: uuid, nullable: true}
+    MarketingContentVersionRef:
+      type: object
+      required: [version]
+      properties:
+        version: {type: integer, minimum: 1}
+    MarketingContentDecision:
+      type: object
+      required: [version]
+      properties:
+        version: {type: integer, minimum: 1}
+        note: {type: string, maxLength: 300}
+    MarketingContentSchedule:
+      type: object
+      required: [version, date]
+      properties:
+        version: {type: integer, minimum: 1}
+        date: {type: string, format: date, description: today or later in Asia/Almaty}
+    MarketingContentItem:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string, enum: [social_post, landing_page, email_copy, push_copy, ad_text, seo_aso]}
+        status: {type: string, enum: [draft, review_required, approved, scheduled, rejected, archived]}
+        version: {type: integer}
+        name: {type: string}
+        variants: {$ref: '#/components/schemas/MarketingContentVariants'}
+        cities: {type: array, maxItems: 20, items: {type: string}}
+        services: {type: array, maxItems: 20, items: {type: string}}
+        campaignId: {type: string, format: uuid, nullable: true}
+        scheduledOn: {type: string, format: date, nullable: true}
+        sourceTaskId: {type: string, format: uuid, nullable: true}
+        createdBy: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        submittedBy: {type: string, nullable: true}
+        decidedBy: {type: string, nullable: true}
+        decidedAt: {type: string, format: date-time, nullable: true}
+        decisionNote: {type: string, nullable: true}
+        externallyPublished: {type: boolean, description: always false; the service cannot publish or send}
+    MarketingContentVersion:
+      type: object
+      properties:
+        version: {type: integer}
+        name: {type: string}
+        variants: {$ref: '#/components/schemas/MarketingContentVariants'}
+        cities: {type: array, maxItems: 20, items: {type: string}}
+        services: {type: array, maxItems: 20, items: {type: string}}
+        campaignId: {type: string, format: uuid, nullable: true}
+        author: {type: string}
+        createdAt: {type: string, format: date-time}
+    MarketingContentEvent:
+      type: object
+      properties:
+        action: {type: string}
+        fromStatus: {type: string, nullable: true}
+        toStatus: {type: string}
+        version: {type: integer}
+        note: {type: string, nullable: true}
+        actor: {type: string}
+        occurredAt: {type: string, format: date-time}
+    MarketingContentPage:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/MarketingContentItem'}}
+    MarketingContentVersionPage:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/MarketingContentVersion'}}
+    MarketingContentEventPage:
+      type: object
+      properties:
+        total: {type: integer, format: int64}
+        items: {type: array, items: {$ref: '#/components/schemas/MarketingContentEvent'}}
     MarketingAiApproval:
       type: object
       properties:

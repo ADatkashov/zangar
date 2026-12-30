@@ -450,6 +450,17 @@ tables:
       partition_key: none
       dependencies: [mkt_campaign]
       migration: stay
+    mkt_ai_agent_task:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_ai_approval:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -639,6 +650,39 @@ tables:
       partition_key: none
       dependencies: []
       migration: move-to-platform
+    mkt_content_event:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_content_item]
+      migration: stay
+    mkt_content_item:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_ai_agent_task]
+      migration: stay
+    mkt_content_version:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign, mkt_content_item]
+      migration: stay
     mkt_delivery_pref:
       domain: platform
       module: com.zangar.homeservices.marketing

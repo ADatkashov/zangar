@@ -35,15 +35,18 @@ public class AutomationRunner {
     private final MarketingPushService push;
     private final MarketingFlags flags;
     private final Clock clock;
+    private final MarketingMetrics metrics;
 
     AutomationRunner(AutomationRepository repository, AutomationTriggerRepository triggers, AutomationJobRepository jobs,
-                     MarketingPushService push, MarketingFlags flags, Clock clock) {
+                     MarketingPushService push, MarketingFlags flags, Clock clock,
+                     MarketingMetrics metrics) {
         this.repository = repository;
         this.triggers = triggers;
         this.jobs = jobs;
         this.push = push;
         this.flags = flags;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     private static final class Tally {
@@ -66,6 +69,17 @@ public class AutomationRunner {
         if (!automation.enabled() || repository.emergencyStop()) {
             throw new ApiException(HttpStatus.CONFLICT, "automation_stopped", "The automation is disabled or stopped");
         }
+        try {
+            RunResult result = process(actor, id, automation);
+            metrics.automationRun(result);
+            return result;
+        } catch (RuntimeException e) {
+            metrics.automationRunFailed();
+            throw e;
+        }
+    }
+
+    private RunResult process(String actor, UUID id, AutomationModels.AutomationView automation) {
         Tally tally = new Tally();
         int published = automation.publishedVersion();
         Definition current = definition(id, published);
