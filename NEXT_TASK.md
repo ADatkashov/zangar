@@ -9,6 +9,14 @@ direct-payment races found by those tests, and the Home Services contract errors
 Not deployed. Next action: merge, watch the first nightly run, then screen coverage registry and cross-app E2E on DEV.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
+## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
+
+Audit and status: `docs/security/`. Fixed the findings listed in `SECURITY_AUDIT.md` (apps session handling, Home
+Services authorization and limits, actuator, Control Web logout, CI signer pinning, Guava). Not deployed. Session revoke
+is tested against a stub only. The deploy and database workflows now refuse images signed from other branches.
+Next action: merge, then the platform modules (security events, incidents, fraud rules, Control screens) and company
+member removal, numbering Home Services migrations after PR #1034.
+
 ## Database platform, stage 8: Control "Database Infrastructure" (2026-12-29, local, not pushed)
 
 Read-only Control section (shards, city routes, migration history, registry changes; RU/KK/EN, light and dark, fails

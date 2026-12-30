@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("zangar.realtime")
 public record RealtimeProperties(
         @DefaultValue("500") int maxSessions,
+        @DefaultValue("50") int maxUnauthenticatedSessions,
         @DefaultValue("8") int maxSessionsPerSubject,
         @DefaultValue("PT10S") Duration connectTimeout,
         @DefaultValue("PT10S") Duration viewerTtl,

@@ -35,8 +35,16 @@ public class RealtimeSessions {
         }
     }
 
-    /** A new socket; false when the instance is full and the socket must be closed at once. */
+    /**
+     * A new socket; false when it must be closed at once because the instance is full. Sockets still waiting to sign in
+     * share a small pool in which the newest wins: idle anonymous sockets are pushed out instead of locking others out.
+     */
     public synchronized boolean open(String id, Runnable close) {
+        List<RealtimeSession> waiting = sessions.values().stream().filter(s -> s.authentication() == null).toList();
+        if (waiting.size() >= properties.maxUnauthenticatedSessions()) {
+            waiting.stream().min(java.util.Comparator.comparing(RealtimeSession::openedAt))
+                    .ifPresent(oldest -> drop(oldest, "unauthenticated_capacity"));
+        }
         if (sessions.size() >= properties.maxSessions()) {
             reject("capacity");
             return false;
