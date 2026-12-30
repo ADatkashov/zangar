@@ -60,9 +60,9 @@ public class WorkPhotoRepository {
                 .param("p", photo).query(Integer.class).single() == 1;
     }
 
-    public boolean markUploaded(UUID photo) {
-        return jdbc.sql("UPDATE booking_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :p AND status = 'requested'")
-                .param("p", photo).update() == 1;
+    public boolean markUploaded(UUID photo, String key) {
+        return jdbc.sql("UPDATE booking_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :p AND status = 'requested'")
+                .param("p", photo).param("key", key).update() == 1;
     }
 
     public PhotoView photo(UUID id) {

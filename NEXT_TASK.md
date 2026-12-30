@@ -1074,3 +1074,10 @@ city scoping of operators, verification center, moderation, appeals, restriction
 Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
 `zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
 server at upload confirmation, and a separately approved clean-up of already stored photos.
+
+## Photo metadata on the server (2026-12-30)
+
+Home Services now copies each confirmed upload (and the company logo) without location and device metadata under a new
+object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
+in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
+`services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.

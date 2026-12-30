@@ -123,7 +123,7 @@ public class AccountDeletionService {
             return false;
         }
         identities.disableUser(subject); // first: when Identity is unavailable nothing is deleted
-        requests.avatarKeys(subject).forEach(storage::deleteImage); // a storage failure aborts this request
+        requests.avatarKeys(subject).forEach(storage::deletePhoto); // a storage failure aborts this request
         // Every other shard erases in its own transaction. All of it can be repeated, and the request stays pending
         // until the primary commits.
         for (String code : others) {
@@ -154,8 +154,8 @@ public class AccountDeletionService {
     }
 
     private void deleteUnattachedPhotos(String subject) {
-        requests.unattachedReviewPhotoKeys(subject).forEach(storage::deleteImage);
-        requests.unattachedOrderPhotoKeys(subject).forEach(storage::deleteImage);
+        requests.unattachedReviewPhotoKeys(subject).forEach(storage::deletePhoto);
+        requests.unattachedOrderPhotoKeys(subject).forEach(storage::deletePhoto);
     }
 
     private List<String> otherShards() {

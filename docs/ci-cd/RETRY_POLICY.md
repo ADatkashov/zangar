@@ -33,7 +33,8 @@ retried ([classification](FAILURE_CLASSIFICATION.md)). `rerun-failed-jobs` only.
   signature and evidence per job.
 
 Inside a job, `scripts/ci/retry_infra.py` still retries single build commands for download errors (now with
-exponential delay).
+exponential delay). The service image builds use `scripts/ci/gradle_retry.sh`
+([dependency cache](DEPENDENCY_CACHE.md)).
 
 ## Security
 
