@@ -1,10 +1,10 @@
 package com.zangar.homeservices.marketing.domain.providers;
 
-/** How a provider is wired. No marketing provider has a real adapter; only push can be connected, through the Notification path. */
+/** How a provider is wired. A real adapter answers only when its integration is enabled and fully configured. */
 public enum ProviderStatus {
     /** An offline adapter answers: nothing leaves the service. */
     MOCK,
-    /** Delivery exists for this channel (FCM push of the Notification module). */
+    /** A real adapter answers: FCM push, or an external provider configured in this environment. */
     CONNECTED,
     /** Nothing is configured in this environment. */
     NOT_CONNECTED

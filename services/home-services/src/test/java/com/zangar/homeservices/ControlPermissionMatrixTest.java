@@ -151,6 +151,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/audiences
                     GET /marketing/emergency-stop
                     GET /marketing/providers
+                    GET /marketing/integrations
+                    GET /marketing/providers/{key}/cost
                     GET /marketing/ai/approvals
                     GET /marketing/ai/approvals/{id}
                     GET /marketing/ai/settings
@@ -269,12 +271,14 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     """},
             {"MARKETING_SPEND_CONFIRM", """
                     POST /marketing/campaigns/{id}/spend-confirmation
+                    POST /marketing/providers/{key}/campaigns
                     POST /marketing/emergency-stop/release
                     """},
             {"PARTNER_LEADS", """
                     GET /marketing/partner-leads
                     POST /marketing/partner-leads
                     GET /marketing/partner-leads/funnel
+                    GET /marketing/partner-leads/retention
                     GET /marketing/partner-leads/{id}
                     PUT /marketing/partner-leads/{id}
                     POST /marketing/partner-leads/{id}/stage
@@ -483,6 +487,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/campaigns/{id}/reject", "{}");
         b.put("POST /marketing/campaigns/{id}/actions/{action}", "{}");
         b.put("POST /marketing/providers/{key}/dry-run", "{}");
+        b.put("POST /marketing/providers/{key}/campaigns", "{\"campaignId\":\"00000000-0000-4000-8000-000000000001\"}");
         b.put("PUT /marketing/budgets", "{\"scope\":\"global\",\"month\":\"2027-06\",\"amountTenge\":0}");
         b.put("POST /marketing/spend", "{\"amountTenge\":1,\"sourceNote\":\"matrix\",\"idempotencyKey\":\"matrix-key-1\"}");
         b.put("POST /marketing/campaigns/{id}/spend-confirmation", "{\"amountTenge\":1}");

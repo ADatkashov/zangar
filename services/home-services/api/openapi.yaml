@@ -4311,6 +4311,35 @@ paths:
       summary: Marketing providers and whether each is a mock, connected or not connected (role control AND audience zangar-control-api; permission MARKETING_READ)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, message]}, name: {type: string}, status: {type: string, enum: [mock, connected, not_connected]}}}}}}}
+  /api/v1/control/marketing/integrations:
+    get:
+      operationId: controlMarketingIntegrations
+      summary: External integrations and whether each is configured; setting names only, never values (MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, ai, message]}, configuration: {type: string, enum: [not_configured, disabled, configured]}, enabled: {type: boolean}, missingSettings: {type: array, items: {type: string}}}}}}}}
+  /api/v1/control/marketing/providers/{key}/campaigns:
+    post:
+      operationId: controlMarketingProviderCampaign
+      summary: Create the campaign PAUSED at a configured ad network, behind the spend gate; repeating returns the same one (MARKETING_SPEND_CONFIRM, flag marketing.external_providers)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [campaignId], properties: {campaignId: {type: string, format: uuid}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, campaignId: {type: string, format: uuid}, externalRef: {type: string}, paused: {type: boolean}}}}}}
+        '404': {description: provider_not_found, campaign not found or feature_disabled}
+        '409': {description: provider_not_configured, a spend gate blocker or creation_unresolved}
+        '422': {description: channel_mismatch or a draft validation problem}
+        '502': {description: The network refused or did not answer}
+  /api/v1/control/marketing/providers/{key}/cost:
+    get:
+      operationId: controlMarketingProviderCost
+      summary: Spend and delivery as the ad network reports them, in the ad account currency; nothing is stored (MARKETING_READ)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}, {name: from, in: query, required: false, schema: {type: string, format: date}}, {name: to, in: query, required: false, schema: {type: string, format: date}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, from: {type: string, format: date}, to: {type: string, format: date}, spend: {type: string}, impressions: {type: integer}, clicks: {type: integer}}}}}}
+        '400': {description: validation_failed}
+        '404': {description: provider_not_found or feature_disabled}
+        '409': {description: provider_not_configured}
+        '502': {description: The network refused, did not answer or the report is not ready}
   /api/v1/control/marketing/providers/{key}/dry-run:
     post:
       operationId: controlMarketingProviderDryRun
@@ -4925,6 +4954,12 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, properties: {total: {type: integer}, stages: {type: array, items: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, current: {type: integer}, reached: {type: integer}, conversionFromPrevious: {type: number}}}}, lost: {type: integer}, lostByReason: {type: object, additionalProperties: {type: integer}}, bySource: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}, byCity: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}}}}}}
         '400': {description: validation_failed}
+  /api/v1/control/marketing/partner-leads/retention:
+    get:
+      operationId: controlPartnerRetention
+      summary: Retention of unprocessed leads as applied (preliminary, pending legal review) with counts, no contacts (PARTNER_LEADS)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {preliminary: {type: boolean}, unprocessedEnabled: {type: boolean}, unprocessedDays: {type: integer}, unprocessedAction: {type: string, enum: [anonymise, delete]}, dueNow: {type: integer}, nextDueOn: {type: string, format: date, nullable: true}, datedEnabled: {type: boolean}, anonymisedTotal: {type: integer}, deletedTotal: {type: integer}, lastRemovalAt: {type: string, format: date-time, nullable: true}}}}}}
   /api/v1/control/marketing/partner-leads/{id}:
     get:
       operationId: controlPartnerLead

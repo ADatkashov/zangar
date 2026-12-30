@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MarketingMessageService {
     private static final String PUSH_FLAG = "marketing.push";
+    private static final String EXTERNAL_FLAG = "marketing.external_providers";
 
     private final ConsentService consents;
     private final SpendGate gate;
@@ -43,7 +44,15 @@ public class MarketingMessageService {
     public DeliveryResult send(MessageProvider provider, OutboundMessage message) {
         List<Blocker> blockers = suppression(provider.key(), message.recipient());
         if (!blockers.isEmpty()) return new DeliveryResult(Delivery.NOT_SENT, blockers.getFirst().code());
+        if (external(provider) && !flags.enabled(EXTERNAL_FLAG)) {
+            return new DeliveryResult(Delivery.NOT_SENT, "external_providers_disabled");
+        }
         return provider.deliver(message);
+    }
+
+    /** A live adapter other than push: it leaves the service and costs money. */
+    private static boolean external(MessageProvider provider) {
+        return !MessageProvider.PUSH.equals(provider.key()) && provider.status() == ProviderStatus.CONNECTED;
     }
 
     /** Why this person may not be messaged now. No consent row means no consent; there is none for WhatsApp yet. */
@@ -67,6 +76,9 @@ public class MarketingMessageService {
     List<Blocker> readiness(MessageProvider provider) {
         List<Blocker> out = new ArrayList<>();
         if (gate.emergencyStopped()) out.add(new Blocker("emergency_stop", "The marketing emergency stop is engaged"));
+        if (external(provider) && !flags.enabled(EXTERNAL_FLAG)) {
+            out.add(new Blocker("external_providers_disabled", "External marketing providers are switched off"));
+        }
         if (!MessageProvider.PUSH.equals(provider.key())) return out;
         if (!flags.enabled(PUSH_FLAG)) out.add(new Blocker("push_disabled", "Marketing push is switched off"));
         if (provider.status() != ProviderStatus.CONNECTED) {

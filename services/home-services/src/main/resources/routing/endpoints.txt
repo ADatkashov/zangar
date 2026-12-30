@@ -553,6 +553,7 @@ POST /api/v1/control/marketing/market/observations/{id}/archive primary
 GET /api/v1/control/marketing/market/report primary
 GET /api/v1/control/marketing/partner-leads primary
 GET /api/v1/control/marketing/partner-leads/funnel primary
+GET /api/v1/control/marketing/partner-leads/retention primary
 POST /api/v1/control/marketing/partner-leads primary
 GET /api/v1/control/marketing/partner-leads/{id} union
 PUT /api/v1/control/marketing/partner-leads/{id} primary
@@ -596,5 +597,8 @@ POST /api/v1/control/marketing/ai/agent-tasks/{id}/approve primary
 POST /api/v1/control/marketing/ai/agent-tasks/{id}/reject primary
 POST /api/v1/control/marketing/ai/agent-tasks/{id}/content primary
 GET /api/v1/control/marketing/providers primary
+GET /api/v1/control/marketing/integrations primary
+POST /api/v1/control/marketing/providers/{key}/campaigns primary
+GET /api/v1/control/marketing/providers/{key}/cost primary
 POST /api/v1/control/marketing/providers/{key}/dry-run primary
 DELETE /api/v1/partner/members/{id} primary
