@@ -14,7 +14,7 @@ rows=[];tot=collections.Counter();fails=collections.defaultdict(list);skips=coll
 for app,pid in APPS:
     for vn,v in VARS:
         if v is None: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
-        tags=[t for t in plan if t==f'{pid}_{v}' or (t.startswith(f'{pid}_{v}') and t[len(pid)+1+len(v):].isdigit())]
+        tags=[t for t in plan if t==f'{pid}_{v}' or (t.startswith(f'{pid}_{v}') and t[len(pid)+1+len(v):].lstrip('.').isdigit())]
         if not tags: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
         keys=[(t,k) for t in tags for k in plan[t]['t']]
         c=collections.Counter()

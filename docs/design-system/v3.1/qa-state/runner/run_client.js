@@ -116,10 +116,11 @@ for(const file of FILES){D=JSON.parse(fs.readFileSync(file));TAG=path.basename(f
  const out=`results/${TAG}.${SI}.jsonl`;const done=new Map();for(const x of fs.readdirSync('results'))if(x.startsWith(TAG+'.'))for(const l of fs.readFileSync('results/'+x,'utf8').split('\n').filter(Boolean)){const r=JSON.parse(l);done.set(r.k,r)}
  let T=tests().filter(t=>D.frames.indexOf(t.f)%+SN===+SI).map(t=>({...t,k:`${t.f.id}|${t.i}|${t.br}`})).filter(t=>{const r=done.get(t.k);return !r||r.sfp!==t.f.fp||r.dfp!==dfp(t)});
  if(ONLY)T=T.filter(t=>t.k.match(ONLY));
+ { const sg=new Set(),one=[],more=[];for(const t of T){const g=[t.f.n,t.h.name,t.h.label,t.h.a.map(x=>x.split(':')[0]).join(),t.br].join('|');(sg.has(g)?more:one).push(t);sg.add(g)}T=[...one,...more]; }
  if(!T.length)continue;await newPage();let n=0,fails=0;
  for(const t of T){if(count>=LIMIT)break;count++;const t0=Date.now();let r;
   try{if(t.na)r=NA(t.na);else{r=await attempt(t,false);
-     if(r.st==='FAIL'||(r.st==='NT'&&!/setter|variable only|timeout with|not exercised|no visible opener|no visible change/.test(r.r))){const a=r;clean=false;r=await attempt(t,true);r.first=a.st+': '+a.r;r.method=2}
+     if(r.st==='FAIL'||(r.st==='NT'&&!/setter|variable only|timeout with|not exercised|frame width differs|no visible opener|no visible change/.test(r.r))){const a=r;clean=false;r=await attempt(t,true);r.first=a.st+': '+a.r;r.method=2}
      if(r.st==='FAIL'&&fails++<300){r.shot=`shots/${TAG}_${t.k.replace(/[^0-9a-z]/gi,'_')}.png`;await pg.screenshot({path:r.shot}).catch(()=>{});clean=false}}}
   catch(e){r=NT('script error: '+e.message.split('\n')[0].slice(0,120));await newPage();}
  if(r.st==='FAIL'&&r.r==='went to another frame'&&t.h.a.some(a=>a[0]==='?'&&a.split('?').pop().slice(2)===r.got))r={...r,st:'NT',r:'conditional navigation took another of its configured branches; tracked state uncertain, check by hand'};
