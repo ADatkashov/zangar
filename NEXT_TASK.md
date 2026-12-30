@@ -1,5 +1,11 @@
 # Next task
 
+## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091)
+
+The walkers had fallen behind the apps' labels. On main `6d61830` against DEV, `--verify-pro` (run 52793493521) and
+`--verify-business` (run 52794935714) pass. Still skipped as best-effort steps, cause not established: Pro reviews,
+Business today summary and call-through. A green run therefore does not cover those three screens.
+
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
 Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
