@@ -85,7 +85,7 @@ Design V2 in Business, Pro and Control. Fixed after CI: the Beauty migration job
 Local checks: Business 318, Pro 419, Control 452 Flutter tests, repository 206, quality gates, all passing.
 Still open: Client app (branch `claude/beauty-client`, next PR); DEV rollout (Feature Flags image, DB, deploy; Beauty DB
 migrate and deploy; Home Services deploy); Control web needs `ZANGAR_BEAUTY_URL` and `ZANGAR_FLAGS_URL`, the APK needs
-`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream owns Beauty V23-V19.
+`FLAGS_URL`; cross-app E2E on DEV; visual gaps listed in `docs/evidence/`. Database stream uses Beauty V23 and above; V16-V19 stay unused (V20-V22 are on main).
 
 ## Direction switches (2026-12-29, local branch `claude/direction-flags`, on top of `claude/beauty-backend`)
 
@@ -134,7 +134,7 @@ device purge trigger until stage 5; local `city` replica; rule for the 6 special
 
 Expand step only: Home Services V89 and Beauty V15 add nullable `city_id` filled by triggers, with backfill,
 `city_key_report()` and upgrade tests from seeded V86/V13 on PostgreSQL 17. Home V87 and Beauty V14 are unused: do not
-add them later (strict ordering). Beauty V23+ is stage 4, V20+ is the Beauty integration session. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
+add them later (strict ordering). Beauty V20-V22 belong to the Beauty integration; V23+ to the database stream. Not deployed; no DEV report yet. Open decisions: `docs/database/DOMAIN_OWNERSHIP.md`.
 Next action: merge, run the report on DEV after the migration, check the V91 notice, before any NOT NULL. Owner decision (2026-12-29): undeterminable old
 orders get Almaty (V91); new orders take the service city, never a default.
 

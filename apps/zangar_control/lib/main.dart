@@ -57,6 +57,7 @@ Future<void> main() async {
   PushService? push; // Android only: the web console has no FCM registration
   MapsLauncher? maps; // web console: web maps only, nothing to remember
   RealtimeToken? realtimeToken; // web console: the BFF holds the token
+  AuthorizedSend? registrySend; // phone only: a send that never ends the session
   BeautyControlApi? beauty; // null: this build has no Beauty direction
   FlagsApi? flags; // null: this build has no feature-flags service
   if (kIsWeb) {
@@ -95,12 +96,15 @@ Future<void> main() async {
       beauty = BeautyControlApi(baseUrl: AppConfig.beautyUrl, send: diag.instrument(isolatedSend(session.accessToken)));
     }
     if (AppConfig.flagsUrl.isNotEmpty) {
-      flags = FlagsApi(baseUrl: AppConfig.flagsUrl, send: diag.instrument(isolatedSend(session.accessToken)));
+      registrySend = diag.instrument(isolatedSend(session.accessToken));
+      flags = FlagsApi(baseUrl: AppConfig.flagsUrl, send: registrySend);
     }
     // Guards the stored session on this device only; Control's sign-in factors stay with Identity.
     lock = AppLock(session: session, store: store);
     await lock.start();
   }
+  // On Android the registry is another service: its 401 must not sign the operator out (on web the BFF maps it).
+  final registry = HttpShardRegistryApi(baseUrl: kIsWeb ? baseUrl : AppConfig.flagsUrl, send: registrySend ?? send);
   final api = HttpDisputesApi(baseUrl: baseUrl, send: send);
   final partners = HttpPartnersApi(baseUrl: baseUrl, send: send);
   final support = HttpSupportApi(baseUrl: baseUrl, send: send);
@@ -137,7 +141,7 @@ Future<void> main() async {
       specialistRequests: HttpSpecialistRequestsApi(baseUrl: baseUrl, send: send),
       specialistProfile: HttpSpecialistProfileApi(baseUrl: baseUrl, send: send),
       reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
-      registry: HttpShardRegistryApi(baseUrl: kIsWeb ? baseUrl : AppConfig.flagsUrl, send: send),
+      registry: registry,
       settings: settings,
       push: push,
       maps: maps,
