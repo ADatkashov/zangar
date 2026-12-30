@@ -35,6 +35,32 @@ http.Response json(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
+  test('a message keeps the id the caller gives it, so a resend is the same message', () async {
+    final log = <http.Request>[];
+    final disputes = api((r) async => json({}, 201), log);
+    await disputes.sendMessage('d1', 'Уточните ', id: 'm-1');
+    await disputes.sendMessage('d1', 'Уточните', id: 'm-1');
+    await disputes.sendMessage('d1', 'Уточните');
+    final sent = [for (final r in log) jsonDecode(r.body) as Map<String, dynamic>];
+    expect([sent[0]['id'], sent[1]['id']], ['m-1', 'm-1']);
+    expect(sent[2]['id'], isNot('m-1'));
+    expect(sent[0]['body'], 'Уточните');
+  });
+
+  test('the outbox resends a lost message under the same id and takes a new one once it arrived', () async {
+    final log = <http.Request>[];
+    var lost = true;
+    final disputes = api((r) async => json({}, lost ? 503 : 201), log);
+    final outbox = MessageOutbox();
+    await expectLater(outbox.send(disputes, 'd1', 'Уточните'), throwsA(anything));
+    lost = false;
+    await outbox.send(disputes, 'd1', 'Уточните');
+    await outbox.send(disputes, 'd1', 'Уточните');
+    final ids = [for (final r in log) (jsonDecode(r.body) as Map<String, dynamic>)['id']];
+    expect(ids[1], ids[0]);
+    expect(ids[2], isNot(ids[1]));
+  });
+
   test('open reads the Control queue from the contract path and maps the wire format', () async {
     final log = <http.Request>[];
     final l = await api((r) async => json([dispute('open')]), log).list();

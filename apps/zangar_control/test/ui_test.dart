@@ -68,7 +68,7 @@ class FakeApi implements DisputesApi {
       List.of(thread);
 
   @override
-  Future<void> sendMessage(String disputeId, String body) async {
+  Future<void> sendMessage(String disputeId, String body, {String? id}) async {
     sent.add(body);
     thread = [
       ...thread,

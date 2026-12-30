@@ -48,8 +48,8 @@ carries a fresh copy (`screens.md`). Executed lines show that a screen ran under
 
 ## Not built yet
 
-Cross-app UI E2E and `integration_test`; load and performance baseline (load tooling
-belongs to the database stream, #1031); visual regression (design system stream, #1033); Quality Center inside
+`integration_test`; app start and screen timings (the API baseline is in
+`PERFORMANCE.md`); visual regression (design system stream, #1033); Quality Center inside
 Control (the nightly HTML report is the current view); fault injection; iOS and physical device checks.
 
 ## Cross-app UI E2E on DEV

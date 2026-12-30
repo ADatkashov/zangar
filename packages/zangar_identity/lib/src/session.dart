@@ -26,12 +26,14 @@ class IdentitySession {
     required AuthBrowser browser,
     http.Client? httpClient,
     DateTime Function()? now,
+    this.tokenTimeout = const Duration(seconds: 30),
   })  : _store = store,
         _browser = browser,
         _http = httpClient ?? http.Client(),
         _now = now ?? (() => DateTime.now().toUtc());
 
   static const _storeKey = 'zangar.identity.session';
+  static const _abandonAfter = 4;
   static const _uiLocales = {'ru', 'kk', 'en'};
 
   /// The language the app shows now (`ru`, `kk` or `en`), sent as `ui_locales` so the server writes the SMS code and its
@@ -44,6 +46,12 @@ class IdentitySession {
   }
 
   final IdentityConfig config;
+
+  /// How long a caller waits for the token or logout endpoint. Without a bound one stalled connection holds the single-flight
+  /// refresh, and with it every later request of the app, until the operating system drops the socket. The request itself is
+  /// only abandoned after [_abandonAfter] times this: a late answer carries the rotated refresh token, and losing it would
+  /// sign the user out.
+  final Duration tokenTimeout;
   final SecureStore _store;
   final AuthBrowser _browser;
   final http.Client _http;
@@ -225,7 +233,7 @@ class IdentitySession {
       'code': code,
       'redirect_uri': config.redirectUri,
       'code_verifier': p.verifier,
-    });
+    }).timeout(tokenTimeout);
     if (res.statusCode != 200) throw LoginFailedException('token endpoint answered ${res.statusCode}');
     final tokens = TokenSet.fromTokenResponse(json.decode(res.body) as Map<String, dynamic>, _now());
     _validateIdToken(tokens.idToken, p.nonce);
@@ -264,7 +272,7 @@ class IdentitySession {
     final t = _tokens;
     if (t == null) throw SessionExpiredException();
     if (!forceRefresh && t.isFresh(_now(), config.expirySkew)) return t.accessToken;
-    return (await _refresh()).accessToken;
+    return (await _refresh().timeout(tokenTimeout, onTimeout: () => throw IdentityNetworkException('token endpoint did not answer'))).accessToken;
   }
 
   Future<TokenSet> _refresh() {
@@ -356,14 +364,16 @@ class IdentitySession {
 
   Future<void> _endServerSession(TokenSet t) async {
     try {
-      await _post({'client_id': config.clientId, 'refresh_token': t.refreshToken}, endpoint: config.logoutEndpoint);
+      await _post({'client_id': config.clientId, 'refresh_token': t.refreshToken}, endpoint: config.logoutEndpoint).timeout(tokenTimeout);
     } on Object {
       // best effort: the server session expires by itself
     }
   }
 
   Future<http.Response> _post(Map<String, String> body, {Uri? endpoint}) =>
-      _http.post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body);
+      _http
+          .post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body)
+          .timeout(tokenTimeout * _abandonAfter);
 
   Future<void> dispose() async {
     await _states.close();

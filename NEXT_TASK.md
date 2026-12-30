@@ -132,6 +132,9 @@ executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture (#1066, #1069); the Pro lifecycle
 passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client is in the script and
 not yet run end to end; run the four steps next and record the runs here.
+
+Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1ae12bd, order chain 100/100 (was 28/100);
+nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)

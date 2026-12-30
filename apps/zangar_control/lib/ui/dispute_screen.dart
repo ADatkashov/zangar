@@ -41,6 +41,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   final _messageKey = GlobalKey();
   bool _sending = false;
   bool _sendingMessage = false;
+  final _outbox = MessageOutbox();
   String? _error;
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
@@ -94,7 +95,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     if (body.isEmpty || _sendingMessage) return;
     setState(() => _sendingMessage = true);
     try {
-      await widget.api.sendMessage(widget.dispute.id, body);
+      await _outbox.send(widget.api, widget.dispute.id, body);
       _message.clear();
       await _loadThread();
     } catch (_) {
