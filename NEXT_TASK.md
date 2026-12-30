@@ -1,5 +1,14 @@
 # Next task
 
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
+
+Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
+projections, snapshot recovery) and `services/platform-core` (schema `core` of platform_db) with a reference aggregate.
+Off by default; nothing deployed, no domain service wired, no realm client created. Local runs: global-data 23,
+platform-core 12, db-routing 58, python 456 (6 skipped) and scripts 90, no failures. Next: cities, companies, identity
+and consents, central audit, domain integration, migration rehearsal (module boundaries and migration versions in
+ADR-025). Retention and erasure must be verified before personal data is copied.
+
 ## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
 
 Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new

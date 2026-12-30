@@ -64,7 +64,8 @@ class PlanTest(unittest.TestCase):
 
     def test_shared_library_selects_every_database(self):
         path = "platform/db-routing/src/main/resources/db/migration/platform/V9__registry.sql"
-        self.assertEqual(sorted(migrations.DATABASES), migrations.plan([path]))
+        users = [n for n, spec in migrations.DATABASES.items() if migrations.REGISTRY in spec["modules"]]
+        self.assertEqual(sorted(users), migrations.plan([path]))
 
     def test_unrelated_file_selects_nothing(self):
         self.assertEqual([], migrations.plan(["README.md"]))

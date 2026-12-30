@@ -38,6 +38,7 @@ on:
       - 'Maps launcher package'
       - 'Observability'
       - 'Phone sign-in package'
+      - 'Platform Core'
       - 'Pro app'
       - 'Push package'
       - 'Realtime package'
