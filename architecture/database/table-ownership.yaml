@@ -383,6 +383,54 @@ tables:
       partition_key: none
       dependencies: [geo_district, geo_zone]
       migration: add-city-key
+    global_aggregate_version:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog'
+    global_cursor:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog'
+    global_outbox:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog'
+    global_projection:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog'
     home_banner:
       domain: home_services
       module: com.zangar.homeservices.catalog
@@ -2291,4 +2339,27 @@ tables:
       shard_key: none
       partition_key: none
       dependencies: [identity_erasure]
+      migration: stay
+    trust_audit_event:
+      domain: platform
+      module: com.zangar.platformcore.trust
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'central copy of every domain journal; subjects pseudonymised on account erasure (ADR-025)'
+    trust_erased_subject:
+      domain: platform
+      module: com.zangar.platformcore.trust
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
       migration: stay

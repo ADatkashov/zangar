@@ -241,6 +241,17 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF NOT has_table_privilege(app, 'global_outbox', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_outbox', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_aggregate_version', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'global_aggregate_version', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_projection', 'SELECT') OR
+     has_table_privilege(app, 'global_projection', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_cursor', 'SELECT') OR
+     has_table_privilege(app, 'global_cursor', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on global channel tables';
+  END IF;
+
   IF NOT has_function_privilege(app, 'partition_ensure_months(text, integer)', 'EXECUTE') OR
      NOT has_function_privilege(app, 'partition_status()', 'EXECUTE') OR
      NOT has_function_privilege(app, 'partition_drop_expired(text, integer)', 'EXECUTE') OR

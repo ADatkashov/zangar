@@ -5,6 +5,7 @@ import com.zangar.globaldata.Envelope;
 import com.zangar.globaldata.Json;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,19 +41,25 @@ public final class OutboxRelay {
 
     public OutboxRelay(DataSource dataSource, Delivery.Transport transport, Settings settings,
             MeterRegistry meters) {
+        this(dataSource, transport, settings, meters, Tags.empty());
+    }
+
+    /** {@code tags} tell apart the gauges of several outboxes of one service, one per shard. */
+    public OutboxRelay(DataSource dataSource, Delivery.Transport transport, Settings settings, MeterRegistry meters,
+            Tags tags) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.transport = transport;
         this.settings = settings;
         this.meters = meters;
         gauge("zangar.global.outbox.pending",
-                "SELECT count(*) FROM global_outbox WHERE delivered_at IS NULL AND dead_at IS NULL");
-        gauge("zangar.global.outbox.dead", "SELECT count(*) FROM global_outbox WHERE dead_at IS NOT NULL");
+                "SELECT count(*) FROM global_outbox WHERE delivered_at IS NULL AND dead_at IS NULL", tags);
+        gauge("zangar.global.outbox.dead", "SELECT count(*) FROM global_outbox WHERE dead_at IS NOT NULL", tags);
         gauge("zangar.global.outbox.oldest.seconds", "SELECT coalesce(extract(epoch FROM clock_timestamp() "
-                + "- min(occurred_at)), 0) FROM global_outbox WHERE delivered_at IS NULL AND dead_at IS NULL");
+                + "- min(occurred_at)), 0) FROM global_outbox WHERE delivered_at IS NULL AND dead_at IS NULL", tags);
     }
 
-    private void gauge(String name, String sql) {
-        Gauge.builder(name, () -> jdbc.queryForObject(sql, Double.class)).register(meters);
+    private void gauge(String name, String sql, Tags tags) {
+        Gauge.builder(name, () -> jdbc.queryForObject(sql, Double.class)).tags(tags).register(meters);
     }
 
     /** Sends one batch; returns how many events the platform now holds. */

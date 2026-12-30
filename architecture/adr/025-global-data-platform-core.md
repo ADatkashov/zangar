@@ -111,6 +111,29 @@ PR #1094 (not merged when this was written) adds `mkt_audience_consent`, `mkt_au
 `mkt_segment`, and lists the three tables as platform-bound. After it merges they belong to the identity module and the
 count is 36.
 
+## Central Security & Trust (trust module)
+Events. A domain queues `trust.security_event.recorded` (`FACT`) beside each row of its own journal, in that
+transaction but in a savepoint of its own: the local record never depends on the channel, and a queueing failure is
+counted (`zangar.trust.forward.failed`). The event's `aggregateId` names the journal row (shard, id, time), so the same
+row is held once however often it is sent. platform-core keeps only the listed fields, records source domain and shard,
+and drops an optional field that does not have its expected shape.
+
+Erasure. The domain that erases an account sends `trust.subject.erased`. The audit replaces the subject, as actor and as
+resource, with a random pseudonym, also in events that arrive afterwards, and keeps a SHA-256 digest of the subject for
+that purpose only. The domain's own append-only journal is not rewritten; its retention is a separate open point.
+
+Retention. `ZANGAR_CORE_TRUST_RETENTION_DAYS`, 0 by default (keep): no period has been decided. The database refuses to
+remove a record younger than 30 days.
+
+Reading. Control audience, `control` role and a subject listed in `ZANGAR_CORE_TRUST_READERS` (empty: nobody). Operator
+roles live in the domain databases until the identity module owns operators; it then replaces the `SecurityReaders` bean.
+
+Not moved: incidents, fraud cases and risk rules stay in Home with their Control API.
+
+Home is wired (off by default, `ZANGAR_GLOBAL_ENABLED`). Unlike the general rule below, Home creates the channel tables
+in its own history (`V120`), so that the migration job, shards and drills need no second location; a test keeps them
+equal to the library's. A later library migration is copied into a new Home version the same way. Beauty is not wired.
+
 ## Rules for consent and notification data (identity module)
 - A consent is identified by `(subject, audience, channel, purpose)`. Client consent stays in
   `mkt_consent`/`mkt_consent_event`/`mkt_delivery_pref`; Pro and Business audiences in the tables of #1094.

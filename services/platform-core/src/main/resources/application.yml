@@ -36,6 +36,14 @@ zangar:
     companies:
       enabled: ${ZANGAR_CORE_COMPANIES_ENABLED:false}
       admins: ${ZANGAR_CORE_COMPANY_ADMINS:}
+    # Central security audit (ADR-025). Off: no inbound type is accepted and the Control API does not exist.
+    trust:
+      enabled: ${ZANGAR_CORE_TRUST_ENABLED:false}
+      # Identity subjects of the Control operators who may read the audit. Empty: nobody.
+      readers: ${ZANGAR_CORE_TRUST_READERS:}
+      # 0 keeps every record; otherwise at least 30 days. No period is decided yet.
+      retention-days: ${ZANGAR_CORE_TRUST_RETENTION_DAYS:0}
+      retention-interval: ${ZANGAR_CORE_TRUST_RETENTION_INTERVAL:PT6H}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE:zangar-api}

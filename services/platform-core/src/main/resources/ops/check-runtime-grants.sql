@@ -5,6 +5,8 @@ DECLARE
   app name := current_setting('zangar.runtime_role');
   role_attrs pg_roles%ROWTYPE;
   t record;
+  -- Tables a module may delete from (runtime-grants.sql).
+  deletable text[] := ARRAY['trust_audit_event', 'identity_record', 'identity_choice', 'identity_consent_evidence'];
 BEGIN
   SELECT * INTO STRICT role_attrs FROM pg_roles WHERE rolname = app;
   IF NOT role_attrs.rolcanlogin OR role_attrs.rolsuper OR role_attrs.rolcreatedb OR role_attrs.rolcreaterole
@@ -27,14 +29,10 @@ BEGIN
          OR has_table_privilege(app, t.oid, 'DELETE,TRUNCATE,TRIGGER') THEN
         RAISE EXCEPTION 'unexpected runtime privileges on %.%', t.nspname, t.relname;
       END IF;
-    ELSIF t.relname IN ('identity_record', 'identity_choice', 'identity_consent_evidence') THEN
-      IF NOT has_table_privilege(app, t.oid, 'SELECT') OR NOT has_table_privilege(app, t.oid, 'DELETE')
-         OR has_table_privilege(app, t.oid, 'TRUNCATE,REFERENCES,TRIGGER') THEN
-        RAISE EXCEPTION 'unexpected runtime privileges on core.%', t.relname;
-      END IF;
     ELSIF NOT has_table_privilege(app, t.oid, 'SELECT') OR NOT has_table_privilege(app, t.oid, 'INSERT')
           OR NOT has_table_privilege(app, t.oid, 'UPDATE')
-          OR has_table_privilege(app, t.oid, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+          OR has_table_privilege(app, t.oid, 'DELETE') <> (t.relname = ANY (deletable))
+          OR has_table_privilege(app, t.oid, 'TRUNCATE,REFERENCES,TRIGGER') THEN
       RAISE EXCEPTION 'unexpected runtime privileges on core.%', t.relname;
     END IF;
   END LOOP;

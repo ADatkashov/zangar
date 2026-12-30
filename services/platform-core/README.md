@@ -12,6 +12,9 @@ Owner of global data (ADR-025): schema `core` of `platform_db`. Not deployed; ev
 | `ZANGAR_CORE_CITIES_ENABLED`, `ZANGAR_CORE_CITY_ADMINS` | city registry; subjects that may change it |
 | `ZANGAR_CORE_COMPANIES_ENABLED`, `ZANGAR_CORE_COMPANY_ADMINS` | company identity; subjects that may use it |
 | `ZANGAR_CORE_IDENTITY_ENABLED` | the identity module (personal data); off by default |
+| `ZANGAR_CORE_TRUST_ENABLED` | central security audit and its Control API |
+| `ZANGAR_CORE_TRUST_READERS` | Identity subjects of the operators who may read the audit; empty means nobody |
+| `ZANGAR_CORE_TRUST_RETENTION_DAYS` | `0` (default) keeps every record, otherwise at least 30 |
 
 Database order: role (`infrastructure/scripts/beauty-bootstrap-role.sql` with `app=platform_core_app`), migration job,
 `ops/runtime-grants.sql`, `ops/check-runtime-grants.sql`.
@@ -82,3 +85,19 @@ deletion completed after the backup, then rotate the stream epochs, then re-appe
 (`requeue` later); the domain tables remain the source of truth. To remove its data, drop the `identity_*` tables and
 functions of schema `core` and delete the `identity` rows of `global_state` and `global_stream`; the next migration run
 needs V30 removed from `flyway_schema_history`.
+
+## Central security audit (module `trust`)
+Inbound `FACT` types from `home` and `beauty`: `trust.security_event.recorded` (payload `shard, type, actor, actorRole,
+action, resourceType, resourceId, correlationId, result, reasonCode, severity`; `aggregateId` is the row of the domain's
+own journal, so the same row is held once) and `trust.subject.erased` (`subject`). Only these fields are read; an
+optional field of an unexpected shape is dropped, a required one refuses the event.
+
+Erasure replaces the subject, as actor and as resource, with one random `erased:<uuid>` pseudonym, also in events that
+arrive later; only a SHA-256 digest of the subject is kept. The domains' own `security_event` journals are not rewritten.
+
+Control: `GET /api/v1/control/security/audit/events` and `/summary`, for a token with the Control audience and the
+`control` role whose subject is a listed reader. Records are removed only by retention.
+
+Sender side (Home): `ZANGAR_GLOBAL_ENABLED`, `ZANGAR_PLATFORM_CORE_URL`, `ZANGAR_GLOBAL_TOKEN_URL`,
+`ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET`, `ZANGAR_GLOBAL_RELAY_INTERVAL`. Enable platform-core's
+`trust` module first: an unknown type is retried ten times and then becomes a dead letter.
