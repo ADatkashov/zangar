@@ -9,10 +9,10 @@ linked screens whose tests mention that signal. No column is evidence of a run o
 
 | App | Records | With code | Linked | Unlinked | Capture | Dark | kk | en | Text scale |
 |---|---|---|---|---|---|---|---|---|---|
-| client | 99 | 50 | 15 | 35 | 13 | 15 | 15 | 15 | 7 |
-| business | 109 | 81 | 67 | 14 | 15 | 50 | 59 | 54 | 39 |
+| client | 99 | 50 | 16 | 34 | 13 | 15 | 15 | 15 | 7 |
+| business | 109 | 81 | 68 | 13 | 15 | 50 | 60 | 55 | 39 |
 | pro | 115 | 81 | 70 | 11 | 40 | 67 | 70 | 70 | 70 |
-| control | 150 | 109 | 94 | 15 | 8 | 58 | 94 | 94 | 52 |
+| control | 150 | 109 | 103 | 6 | 8 | 58 | 103 | 103 | 52 |
 
 ## Lines executed by tests
 
@@ -22,26 +22,16 @@ A screen with a file absent from the report and some lines executed is not measu
 | App | Measured screens | Never executed | Under 50% | 50% and more |
 |---|---|---|---|---|
 | client | 50 | 1 | 0 | 49 |
-| business | 81 | 1 | 0 | 80 |
+| business | 81 | 0 | 0 | 81 |
 | pro | 69 | 0 | 0 | 69 |
-| control | 109 | 10 | 0 | 99 |
+| control | 109 | 1 | 0 | 108 |
 
-### Screens never executed (12)
+### Screens never executed (2)
 
-- `BZ-HS-066` Pro account linking status: `apps/zangar_business/lib/ui/pro_link_screen.dart`
 - `CL-HS-049` Offline state: `apps/zangar_client/lib/ui/async_view.dart`
-- `CT-HS-016` Бизнес: заявки на подключение: `apps/zangar_control/lib/applications/applications_screen.dart`
-- `CT-HS-017` Бизнес: заявка — документы и решение: `apps/zangar_control/lib/applications/applications_screen.dart`
 - `CT-HS-019` Бизнес: услуги компании: `apps/zangar_control/lib/ui/directory_screen.dart`
-- `CT-HS-109` Настройки: системные: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-111` Настройки: платежи: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-112` Настройки: уведомления: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-114` Настройки: справочники: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-115` Настройки: интеграции: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-116` Настройки: состояние сервисов: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-117` Настройки: техническое обслуживание: `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
 
-## Screens with code and no linked test (75)
+## Screens with code and no linked test (64)
 
 - `BZ-BE-001` Dashboard (FLUTTER_IMPLEMENTED): `apps/zangar_business/lib/beauty/home_tab.dart`
 - `BZ-BE-005` Calendar filters (FLUTTER_IMPLEMENTED): `apps/zangar_business/lib/beauty/calendar/filters_sheet.dart`
@@ -55,7 +45,6 @@ A screen with a file absent from the report and some lines executed is not measu
 - `BZ-HS-021` Assign master (VISUALLY_VERIFIED): `apps/zangar_business/lib/ui/specialist_picker.dart`
 - `BZ-HS-022` Replace master (VISUALLY_VERIFIED): `apps/zangar_business/lib/ui/specialist_picker.dart`
 - `BZ-HS-026` Reschedule date/time (business-initiated) (VISUALLY_VERIFIED): `apps/zangar_business/lib/ui/reschedule_screen.dart`
-- `BZ-HS-066` Pro account linking status (VISUALLY_VERIFIED): `apps/zangar_business/lib/ui/pro_link_screen.dart`
 - `BZ-BE-041` Workspace (BACKEND_INTEGRATED): `apps/zangar_business/lib/shell/workspace_switch_button.dart`
 - `CL-BE-037` Login phone (BACKEND_INTEGRATED): `apps/zangar_client/lib/ui/sign_in_screen.dart`
 - `CL-BE-038` Login otp (BACKEND_INTEGRATED): `apps/zangar_client/lib/ui/sign_in_screen.dart`
@@ -90,23 +79,13 @@ A screen with a file absent from the report and some lines executed is not measu
 - `CL-HS-045` Logout confirmation (DEV_VERIFIED): `apps/zangar_client/lib/shell/profile_tab.dart`
 - `CL-HS-048` Empty orders state (VISUALLY_VERIFIED): `apps/zangar_client/lib/orders/orders_screen.dart`
 - `CL-HS-049` Offline state (VISUALLY_VERIFIED): `apps/zangar_client/lib/ui/async_view.dart`
-- `CL-PF-001` Super App home (both directions) (BACKEND_INTEGRATED): `apps/zangar_client/lib/shell/super_home.dart`, `apps/zangar_client/lib/verticals/vertical_cards.dart`, `apps/zangar_client/lib/verticals/verticals_api.dart`
 - `CL-PF-002` Services hub (BACKEND_INTEGRATED): `apps/zangar_client/lib/verticals/services_hub.dart`
-- `CT-HS-016` Бизнес: заявки на подключение (BACKEND_INTEGRATED): `apps/zangar_control/lib/applications/applications_screen.dart`
-- `CT-HS-017` Бизнес: заявка — документы и решение (BACKEND_INTEGRATED): `apps/zangar_control/lib/applications/applications_screen.dart`
 - `CT-HS-019` Бизнес: услуги компании (FLUTTER_IMPLEMENTED): `apps/zangar_control/lib/ui/directory_screen.dart`
 - `CT-HS-102` Администраторы: список (FLUTTER_IMPLEMENTED): `apps/zangar_control/lib/ui/admins/admins_screen.dart`
 - `CT-HS-103` Администраторы: создание (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/admins/admins_screen.dart`
 - `CT-HS-104` Администраторы: профиль (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/admins/admins_screen.dart`
 - `CT-HS-105` Администраторы: роли и матрица доступа (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/admins/admins_screen.dart`
 - `CT-HS-107` Администраторы: журнал аудита (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/admins/admins_screen.dart`
-- `CT-HS-109` Настройки: системные (FLUTTER_IMPLEMENTED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-111` Настройки: платежи (FLUTTER_IMPLEMENTED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-112` Настройки: уведомления (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-114` Настройки: справочники (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-115` Настройки: интеграции (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-116` Настройки: состояние сервисов (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
-- `CT-HS-117` Настройки: техническое обслуживание (BACKEND_INTEGRATED): `apps/zangar_control/lib/ui/settings/platform_settings_card.dart`
 - `PR-HS-066` Профиль мастера (VISUALLY_VERIFIED): `apps/zangar_pro/lib/shell/profile_screen.dart`
 - `PR-HS-067` Редактирование личных данных (BACKEND_INTEGRATED): `apps/zangar_pro/lib/shell/profile_screen.dart`
 - `PR-HS-068` Информация о компании (BACKEND_INTEGRATED): `apps/zangar_pro/lib/shell/profile_screen.dart`
@@ -122,7 +101,7 @@ A screen with a file absent from the report and some lines executed is not measu
 ## Records pointing at files that no longer exist (0)
 
 
-## Screen widgets in files the registry does not list (113)
+## Screen widgets in files the registry does not list (121)
 
 - `SalonNotificationsScreen` in `apps/zangar_business/lib/beauty/alerts/notifications_screen.dart`
 - `BeautyPage` in `apps/zangar_business/lib/beauty/beauty_kit.dart`
@@ -148,6 +127,14 @@ A screen with a file absent from the report and some lines executed is not measu
 - `NotificationSettingsScreen` in `apps/zangar_client/lib/account/notification_settings_screen.dart`
 - `PrivacyScreen` in `apps/zangar_client/lib/account/privacy_screen.dart`
 - `MyReviewsScreen` in `apps/zangar_client/lib/account/reviews_screen.dart`
+- `AppointmentScreen` in `apps/zangar_client/lib/beauty/appointment_screen.dart`
+- `BeautyPage` in `apps/zangar_client/lib/beauty/beauty_ui.dart`
+- `BeautyCatalogScreen` in `apps/zangar_client/lib/beauty/catalog_screen.dart`
+- `ConfirmScreen` in `apps/zangar_client/lib/beauty/confirm_screen.dart`
+- `InviteScreen` in `apps/zangar_client/lib/beauty/invite_screen.dart`
+- `RescheduleScreen` in `apps/zangar_client/lib/beauty/reschedule_screen.dart`
+- `BeautyReviewScreen` in `apps/zangar_client/lib/beauty/review_screen.dart`
+- `SalonScreen` in `apps/zangar_client/lib/beauty/salon_screen.dart`
 - `MasterScreen` in `apps/zangar_client/lib/home/master_screen.dart`
 - `HomeSectionScreen` in `apps/zangar_client/lib/home/section_screen.dart`
 - `LegalScreen` in `apps/zangar_client/lib/legal/legal_screen.dart`
