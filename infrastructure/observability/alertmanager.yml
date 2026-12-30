@@ -10,7 +10,8 @@ receivers:
 inhibit_rules:
   - source_matchers: ['alertname="TargetDown"']
     target_matchers: ['alertname!="TargetDown"']
-    equal: [job]
+    # Per instance: one unreachable target must not mute the alerts of the healthy ones. Alerts aggregated by job stay.
+    equal: [job, instance]
   - source_matchers: ['alertname="ErrorBudgetFastBurn"']
     target_matchers: ['alertname="ErrorBudgetSlowBurn"']
     equal: [job]

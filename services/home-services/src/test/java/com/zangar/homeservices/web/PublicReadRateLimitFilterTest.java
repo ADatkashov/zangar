@@ -41,4 +41,15 @@ class PublicReadRateLimitFilterTest {
         }
         assertThat(chain.get()).isEqualTo(2 * (PublicReadRateLimitFilter.LIMIT_PER_MINUTE + 5));
     }
+
+    @Test
+    void behindAProxyTheAddressItSawIsLimitedAndNotTheOnesTheCallerWrote() {
+        var request = new MockHttpServletRequest("GET", "/api/v1/services");
+        request.setRemoteAddr("10.0.0.1");
+        request.addHeader("X-Forwarded-For", "1.2.3.4, 198.51.100.7");
+        var mapper = JsonMapper.builder().build();
+        assertThat(new PublicReadRateLimitFilter(mapper, 1).clientAddress(request)).isEqualTo("198.51.100.7");
+        assertThat(new PublicReadRateLimitFilter(mapper, 2).clientAddress(request)).isEqualTo("1.2.3.4");
+        assertThat(new PublicReadRateLimitFilter(mapper, 0).clientAddress(request)).isEqualTo("10.0.0.1");
+    }
 }

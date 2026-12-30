@@ -76,11 +76,11 @@ public final class ResilientSmsProvider implements SmsProvider {
             String messageId;
             try {
                 messageId = attempts(key, e164, text);
+                ok();
             } finally {
                 // An interrupted send records neither success nor failure; without this the half-open circuit never probes again.
                 if (probe) release();
             }
-            ok();
             obs.record(id(), "sent");
             return messageId;
         } catch (SmsException e) {

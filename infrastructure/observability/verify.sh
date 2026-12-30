@@ -28,4 +28,12 @@ docker compose ps --services --status running | grep -c . | grep -x 7
 # The synthetic path end to end: the exporter probes a URL of the private network.
 probe='http://blackbox:9115/probe?module=http_2xx&target=http://prometheus:9090/-/healthy'
 docker compose exec -T prometheus wget -qO- "$probe" | grep -x 'probe_success 1'
+# Inhibition: an unreachable instance mutes its own symptoms and nothing of a healthy one.
+amtool() { docker compose exec -T alertmanager amtool --alertmanager.url=http://localhost:9093 "$@"; }
+amtool alert add alertname=TargetDown job=demo instance=a
+amtool alert add alertname=PoolPressure job=demo instance=a
+amtool alert add alertname=PoolPressure job=demo instance=b
+sleep 2
+muted=$(amtool alert query --inhibited -o json job=demo | python3 -c 'import json,sys; print(sorted(x["labels"]["alertname"]+":"+x["labels"]["instance"] for x in json.load(sys.stdin) if x["status"]["inhibitedBy"]))')
+test "$muted" = "['PoolPressure:a']"
 python3 trace_smoke.py

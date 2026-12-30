@@ -53,14 +53,22 @@ public class HttpDirectionSwitch implements DirectionSwitch {
     public boolean isOpen() {
         State last = state;
         Instant now = clock.instant();
-        if (baseUrl.isBlank() || now.isBefore(last.validUntil()) || !refreshing.compareAndSet(false, true)) return last.open();
+        if (baseUrl.isBlank() || now.isBefore(last.validUntil())) return last.open();
+        // Before the first attempt there is no answer to fall back on: every request asks, so that a switched-off
+        // direction does not open while another request is still waiting.
+        if (last.validUntil().equals(Instant.MIN)) return refresh(last, now);
+        if (!refreshing.compareAndSet(false, true)) return last.open();
         try {
-            boolean open = ask().orElse(last.open());
-            state = new State(open, now.plus(cacheTtl));
-            return open;
+            return refresh(last, now);
         } finally {
             refreshing.set(false);
         }
+    }
+
+    private boolean refresh(State last, Instant now) {
+        boolean open = ask().orElse(last.open());
+        state = new State(open, now.plus(cacheTtl));
+        return open;
     }
 
     /** Empty when the platform service gave no usable answer. */

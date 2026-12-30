@@ -3,7 +3,7 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
-      - series: 'up{job="identity"}'
+      - series: 'up{job="zangar-identity"}'
         values: '0 0 0 0 0 1'
     alert_rule_test:
       - eval_time: 1m
@@ -12,9 +12,9 @@ tests:
       - eval_time: 2m
         alertname: TargetDown
         exp_alerts:
-          - exp_labels: {job: identity, severity: critical}
+          - exp_labels: {job: zangar-identity, severity: critical}
             exp_annotations:
-              summary: TargetDown on identity
+              summary: TargetDown on zangar-identity
               runbook: docs/engineering/observability/RUNBOOKS.md#targetdown
       - eval_time: 2m30s
         alertname: TargetDown
@@ -279,6 +279,24 @@ tests:
         exp_samples:
           - labels: 'job:slo_errors:ratio_rate1h{job="home-services"}'
             value: 0
+  # 1% of requests fail for seven hours: 10 times the budget rate, above the slow and below the fast threshold.
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="feature-flags",uri="/api/v1/x",status="200"}'
+        values: '0+990x420'
+      - series: 'http_server_requests_seconds_count{job="feature-flags",uri="/api/v1/x",status="500"}'
+        values: '0+10x420'
+    alert_rule_test:
+      - eval_time: 400m
+        alertname: ErrorBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 400m
+        alertname: ErrorBudgetSlowBurn
+        exp_alerts:
+          - exp_labels: {job: feature-flags, severity: warning}
+            exp_annotations:
+              summary: ErrorBudgetSlowBurn on feature-flags
+              runbook: docs/engineering/observability/RUNBOOKS.md#errorbudgetslowburn
   - interval: 30s
     input_series:
       - series: 'probe_success{job="synthetic",instance="https://example.invalid/health"}'
