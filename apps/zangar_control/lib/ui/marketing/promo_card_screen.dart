@@ -90,7 +90,7 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
   Widget build(BuildContext context) {
     final l = Loc.of(context);
     final p = _promo;
-    final canWrite = AccessScope.can(context, Perm.catalogWrite);
+    final canWrite = AccessScope.can(context, Perm.marketingWrite);
     final status = p?.status(DateTime.now());
     return Scaffold(
       body: SafeArea(

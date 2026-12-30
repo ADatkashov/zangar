@@ -12,7 +12,7 @@ import com.zangar.homeservices.marketing.application.AttributionService;
 /** First/last-touch aggregates for Control. */
 @RestController
 class AttributionControlController {
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
     private final AttributionService attribution;
 
@@ -21,7 +21,7 @@ class AttributionControlController {
     }
 
     @GetMapping("/api/v1/control/marketing/attribution/summary")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     Summary summary(@RequestParam(defaultValue = "last_touch") String model,
                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to) {

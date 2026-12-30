@@ -47,6 +47,14 @@ public class PartnerInvitationService {
 
     private OffsetDateTime now() { return clock.instant().atOffset(ZoneOffset.UTC); }
 
+    /** Creating and revoking an invitation need the same right: a MANAGER invitation belongs to MEMBERS_MANAGE. */
+    private static void requireMayManageInvite(Membership m, PartnerRole invited) {
+        Permission needed = invited == PartnerRole.MANAGER ? Permission.MEMBERS_MANAGE : Permission.MEMBERS_INVITE_LOW;
+        if (!PartnerAccess.allows(m.role(), needed)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
+        }
+    }
+
     @Transactional
     public InviteView create(String subject, String phone, String requestedRole) {
         Membership m = access.membership(subject);
@@ -59,10 +67,7 @@ public class PartnerInvitationService {
         if (role == PartnerRole.OWNER) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "An owner cannot be invited; promote a member");
         }
-        Permission needed = role == PartnerRole.MANAGER ? Permission.MEMBERS_MANAGE : Permission.MEMBERS_INVITE_LOW;
-        if (!PartnerAccess.allows(m.role(), needed)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "insufficient_role", "Your role does not allow this");
-        }
+        requireMayManageInvite(m, role);
         OffsetDateTime now = now();
         // an expired pending invitation for the same number no longer blocks a new one
         invites.revokeExpired(m.partnerId(), phone, now);
@@ -86,10 +91,14 @@ public class PartnerInvitationService {
 
     @Transactional
     public void revoke(String subject, UUID id) {
-        UUID partner = access.require(subject, Permission.MEMBERS_INVITE_LOW);
+        Membership m = access.permitted(subject, Permission.MEMBERS_INVITE_LOW);
+        UUID partner = m.partnerId();
+        String role = invites.openRole(partner, id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No such pending invitation"));
+        requireMayManageInvite(m, PartnerRole.valueOf(role));
         int n = invites.revoke(partner, id, now());
         if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No such pending invitation");
-        audit.record(partner, subject, "INVITE_REVOKED", id.toString(), invites.role(id));
+        audit.record(partner, subject, "INVITE_REVOKED", id.toString(), role);
     }
 
     /**

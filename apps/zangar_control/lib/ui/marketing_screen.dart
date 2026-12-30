@@ -5,6 +5,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../marketing/banners_api.dart';
 import 'marketing/banner_form.dart';
 import '../marketing/marketing_center_api.dart';
+import '../marketing/ops/marketing_ops.dart';
+import 'marketing/ops/emergency_stop_bar.dart';
+import 'marketing/ops/ops_tabs.dart';
 import '../marketing/promo_edit_api.dart';
 import '../admin/access.dart' show Perm;
 import '../admin/access_scope.dart';
@@ -58,6 +61,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
   late int _tab = _center == null ? 1 : 0; // 0 dashboard, 1 banners, 2 promos, 3 campaigns, 4 mailings
   late final PromoEditApi? _promoEdit = widget.promoEdit ?? (_center == null ? null : derivePromoEdit(_center));
   int _promoRevision = 0;
+  late final MarketingOps? _ops = MarketingOps.of(_center);
+  int _opsRevision = 0;
   bool get _bannersTab => _center == null || _tab == 1;
 
   Future<void> _openPromo(String? id) async {
@@ -73,20 +78,19 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget _tabs() {
     final l = Loc.of(context);
     final keys = ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Row(children: [
-        for (final (i, k) in keys.indexed)
-          KeyedSubtree(key: Key('mkt-tab-$i'), child: TopTab(label: l[k], selected: _tab == i, onTap: () => setState(() => _tab = i))),
-      ]),
-    );
+    return ScrollableTabs(children: [
+      for (final e in {...keys.asMap(), ...opsTabsFor(context, _ops)}.entries)
+        KeyedSubtree(key: Key('mkt-tab-${e.key}'), child: TopTab(label: l[e.value], selected: _tab == e.key, onTap: () => setState(() => _tab = e.key))),
+    ]);
   }
 
-  Widget _centerBody() => switch (_tab) {
+  /// A tab whose permission was withdrawn while open falls back to the dashboard.
+  Widget _centerBody() => _tab >= firstOpsTab && opsTabsFor(context, _ops).containsKey(_tab)
+      ? KeyedSubtree(key: ValueKey('ops-$_tab-$_opsRevision'), child: opsTabBody(_ops!, _tab))
+      : switch (_tab >= firstOpsTab ? 0 : _tab) {
     0 => MarketingDashboardView(key: const Key('mkt-dashboard'), api: _center!),
     2 => MarketingPromosView(key: const Key('mkt-promos'), api: _center!, onOpen: _promoEdit == null ? null : _openPromo, revision: _promoRevision),
-    3 => MarketingCampaignsView(key: const Key('mkt-campaigns'), api: _center!),
+    3 => MarketingCampaignsView(key: const Key('mkt-campaigns'), api: _center!, onSpendGate: spendGateOpener(context, _ops)),
     _ => MarketingMailingsView(key: const Key('mkt-mailings'), api: _center!),
   };
 
@@ -141,7 +145,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
-    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.catalogWrite);
+    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.marketingWrite);
     final q = _query.trim().toLowerCase();
     final visible = [
       for (final b in all ?? const <ControlBanner>[])
@@ -159,7 +163,9 @@ class _MarketingScreenState extends State<MarketingScreen> {
               IconButton(
                 key: const Key('mkt-refresh'),
                 tooltip: s['refresh'],
-                onPressed: _loading ? null : _load,
+                onPressed: _tab >= firstOpsTab
+                    ? () => setState(() => _opsRevision++)
+                    : (_loading ? null : _load),
                 icon: const Icon(Icons.refresh),
               ),
               const SizedBox(width: ZSpace.xs),
@@ -170,7 +176,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
                   onPressed: () => _openPromo(null),
                   icon: const Icon(Icons.add),
                 )
-              else if (!_bannersTab)
+              else if (!_bannersTab || !AccessScope.can(context, Perm.marketingWrite))
                 const SizedBox.shrink()
               else if (MediaQuery.sizeOf(context).width < 700)
                 IconButton.filled(
@@ -191,6 +197,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
             ],
           ),
           if (_center != null) _tabs(),
+          if (_ops != null && AccessScope.can(context, Perm.marketingRead))
+            EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
           Expanded(
             child: !_bannersTab
                 ? _centerBody()

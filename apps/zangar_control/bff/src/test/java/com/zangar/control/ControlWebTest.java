@@ -48,6 +48,13 @@ class ControlWebTest {
                 .andExpect(content().string(containsString("jvm_memory_used_bytes")));
     }
 
+    @Test void responsesCarryTransportAndReferrerHeaders() throws Exception {
+        mvc.perform(get("/control/session"))
+                .andExpect(header().string("Strict-Transport-Security", containsString("max-age=")))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
     @Test void loginUsesPkceAndFixedRedirect() throws Exception {
         mvc.perform(get("/oauth2/authorization/control")).andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", containsString("client_id=zangar-control-web")))

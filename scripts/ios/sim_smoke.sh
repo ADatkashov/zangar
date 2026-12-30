@@ -22,9 +22,33 @@ if not best:
     sys.exit("no iPhone simulator available")
 print(best[1])')
 
-xcrun simctl boot "$udid"
-trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true' EXIT
-xcrun simctl bootstatus "$udid" -b
+# `bootstatus -b` boots the device when needed; it stays booted for the next app of the job.
+# It can wait for ever, so it is bounded. A boot that hangs or fails happens before the app is
+# involved: erase the device and try once more. Nothing after the boot is ever retried.
+boot() {
+  xcrun simctl bootstatus "$udid" -b &
+  local waiter=$! deadline=$((SECONDS + ${SIM_BOOT_TIMEOUT:-600}))
+  while kill -0 "$waiter" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      kill "$waiter" 2>/dev/null || true
+      wait "$waiter" 2>/dev/null || true
+      return 124
+    fi
+    sleep "${SIM_BOOT_POLL:-5}"
+  done
+  wait "$waiter"
+}
+if ! boot; then
+  echo "::warning::simulator did not boot; erasing it and booting once more"
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+  xcrun simctl erase "$udid"
+  if ! boot; then
+    echo "::error::simulator did not boot twice (runner infrastructure, not the app)"
+    xcrun simctl list devices >"$out/simulators.txt" 2>&1 || true
+    tail -n 200 "$HOME/Library/Logs/CoreSimulator/CoreSimulator.log" >"$out/coresimulator.log" 2>/dev/null || true
+    exit 1
+  fi
+fi
 bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl install "$udid" "$app"
 
