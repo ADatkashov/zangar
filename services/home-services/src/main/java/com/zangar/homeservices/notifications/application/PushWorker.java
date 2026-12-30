@@ -101,8 +101,17 @@ public final class PushWorker {
         Recipient recipient = outbox.recipient(claim.id()).orElse(null);
         String status = "suppressed";
         if (recipient == null && outbox.discardOrphan(claim.id())) return true;
-        if (recipient != null && "control".equals(recipient.app()) && !readsOrders(recipient.subject())) {
-            recipient = null; // deactivated or never assigned: the Keycloak role alone does not entitle to order data
+        if (recipient != null && "control".equals(recipient.app())) {
+            try {
+                if (!readsOrders(recipient.subject())) {
+                    recipient = null; // deactivated or never assigned: the Keycloak role alone does not entitle to order data
+                }
+            } catch (RuntimeException unavailable) {
+                // Operators live on the primary shard: retry this row later without stopping the rest of the round.
+                metrics.counter("notifications.worker.errors").increment();
+                outbox.finish(claim, claim.attempt() == 7 ? "dead" : "queued", retrySeconds(claim.attempt()));
+                return true;
+            }
         }
         if (recipient != null && PushTemplates.silent(PushTemplates.HOME,recipient.app(),recipient.action())) {
             recipient = null; // internal step, never shown to this audience

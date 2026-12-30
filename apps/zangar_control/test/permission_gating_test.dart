@@ -63,4 +63,12 @@ void main() {
     expect(find.byKey(const Key('tab-clients')), findsNothing);
     expect(find.byKey(const Key('tab-marketing')), findsNothing);
   });
+
+  testWidgets('support requests need DISPUTES_RESOLVE', (t) async {
+    await pumpShell(t, makeAccess(admin: FakeAdmin(perms: {'ORDERS_READ'})));
+    await t.tap(find.byKey(const Key('tab-disputes-support')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('seg-disputes')), findsOneWidget);
+    expect(find.byKey(const Key('seg-support')), findsNothing);
+  });
 }

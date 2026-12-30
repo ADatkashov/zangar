@@ -124,7 +124,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
           partner: p,
           partners: widget.partners,
           actions: {
-            if (widget.orders is PartnerAccrualApi && !_direct) CompanyAction.accrual,
+            if (widget.orders is PartnerAccrualApi && !_direct && AccessScope.can(context, Perm.financeRead))
+              CompanyAction.accrual,
             if (widget.orders is OrderHistoryApi) CompanyAction.orders,
             if (widget.partners is PerformanceApi) CompanyAction.rating,
           },

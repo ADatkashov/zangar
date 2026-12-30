@@ -261,4 +261,25 @@ class PushDeliveryTest extends IntegrationBase {
             org.junit.jupiter.api.Assertions.assertEquals(subject.equals(active), sent.contains(device.toString().repeat(4)), subject);
         }
     }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void controlPushIsRetriedWhenOperatorsCannotBeRead() {
+        var broken = org.mockito.Mockito.mock(com.zangar.homeservices.operators.application.OperatorDirectory.class);
+        org.mockito.Mockito.when(broken.roleOf(org.mockito.ArgumentMatchers.anyString()))
+                .thenThrow(new IllegalStateException("primary unavailable"));
+        var sent = new java.util.ArrayList<String>();
+        var worker = new PushWorker(new NotificationOutboxRepository(db),
+                (token, content, data) -> { sent.add(token); return PushProvider.Result.SENT; },
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), broken);
+        String subject = "op-" + UUID.randomUUID().toString().substring(0, 8);
+        UUID device = device(subject, "control", "ru");
+        db.sql("""
+            INSERT INTO notification_outbox(event_key,action,device_id,subject,app,due_at)
+            VALUES (:k,'application_submitted',:d,:s,'control','-infinity')
+            """).param("k", "test:" + device).param("d", device).param("s", subject).update();
+        org.junit.jupiter.api.Assertions.assertTrue(worker.deliverOne());
+        org.junit.jupiter.api.Assertions.assertEquals("queued", outboxStatus(device, "application_submitted"));
+        org.junit.jupiter.api.Assertions.assertTrue(sent.isEmpty());
+    }
 }
