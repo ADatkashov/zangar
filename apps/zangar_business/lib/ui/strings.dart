@@ -10,6 +10,7 @@ import 'localization/disputes.dart';
 import 'localization/schedule.dart';
 import 'localization/estimates.dart';
 import 'localization/finance.dart';
+import 'localization/marketing.dart';
 import 'localization/orders.dart';
 import 'localization/work_report.dart';
 import 'localization/common.dart';
@@ -48,6 +49,7 @@ class Strings {
       ...workReportRu,
       ...commonRu,
       ...paymentsRu,
+      ...marketingRu,
     },
     'kk': {
       ...notificationsKk,
@@ -63,6 +65,7 @@ class Strings {
       ...workReportKk,
       ...commonKk,
       ...paymentsKk,
+      ...marketingKk,
     },
     'en': {
       ...notificationsEn,
@@ -78,6 +81,7 @@ class Strings {
       ...workReportEn,
       ...commonEn,
       ...paymentsEn,
+      ...marketingEn,
     },
   };
 }

@@ -19,3 +19,12 @@ the test. The agent answer and the provider sample figures are mocks and labelle
 
 No owner reference exists for these screens, so no visual comparison was made. Regenerate with
 `test/marketing_growth_shots_test.dart`.
+
+## Content library and agent tasks
+
+`content-*.png`, `agent-tasks.png`, `agent-task-*.png`, `agent-convert.png`: the Content tab (list, filters, item,
+editor, history, empty and server-error states) and the stored agent tasks with review and conversion. **Test data**
+from the same fake server; the item, the authors and the agent text are invented for the test.
+
+No owner reference exists for these screens, so no visual comparison was made. Regenerate with
+`test/marketing_content_shots_test.dart`.

@@ -51,8 +51,9 @@ class OrdersPager extends StatelessWidget {
         spacing: ZSpace.md,
         runSpacing: ZSpace.xs,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          // Wraps rather than overflows with large text on a narrow phone.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 '${s['ordPerPage']}: ',

@@ -2,15 +2,20 @@ package com.zangar.homeservices.marketing.ai.application;
 
 import com.zangar.homeservices.marketing.ai.application.AiModels.AgentTask;
 import com.zangar.homeservices.marketing.ai.application.AiModels.Settings;
+import com.zangar.homeservices.marketing.ai.application.AiModels.TaskFilter;
 import com.zangar.homeservices.marketing.ai.domain.AgentCatalog;
 import com.zangar.homeservices.marketing.ai.domain.AiProvider;
 import com.zangar.homeservices.marketing.ai.domain.AiTowerPort;
 import com.zangar.homeservices.marketing.ai.domain.AutonomyPolicy;
 import com.zangar.homeservices.marketing.ai.domain.InjectionGuard;
+import com.zangar.homeservices.marketing.ai.infrastructure.AiAgentTaskRepository;
 import com.zangar.homeservices.marketing.ai.infrastructure.AiAssistantRepository;
 import com.zangar.homeservices.marketing.application.MarketingFlags;
+import com.zangar.homeservices.marketing.application.MarketingMetrics;
 import com.zangar.homeservices.marketing.application.SpendGate;
 import com.zangar.homeservices.web.ApiException;
+import com.zangar.homeservices.web.ControlPage;
+import com.zangar.homeservices.web.ControlQuery;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -22,7 +27,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Agent tasks. Every check is made here, before the AI Tower port: feature flag, the agent's allow-list, both emergency stops, the
- * autonomy level (capped by the agent's own maximum) and the monthly cost limit. The answer is a text draft; nothing is applied.
+ * autonomy level (capped by the agent's own maximum) and the monthly cost limit. The task and its redacted result are stored; the answer is a text draft and nothing is applied.
+ * The port is synchronous today: an asynchronous adapter would need its own completion path for PENDING rows.
  */
 @Service
 public class AiAgentService {
@@ -33,15 +39,19 @@ public class AiAgentService {
     private final AiAssistantRepository repository;
     private final MarketingFlags flags;
     private final SpendGate spendGate;
+    private final AiAgentTaskRepository tasks;
+    private final MarketingMetrics metrics;
     private final ToolRegistry tools = ToolRegistry.agentTools();
 
     AiAgentService(AiTowerPort tower, AiSettingsService settings, AiAssistantRepository repository, MarketingFlags flags,
-                   SpendGate spendGate) {
+                   SpendGate spendGate, AiAgentTaskRepository tasks, MarketingMetrics metrics) {
         this.tower = tower;
         this.settings = settings;
         this.repository = repository;
         this.flags = flags;
         this.spendGate = spendGate;
+        this.tasks = tasks;
+        this.metrics = metrics;
     }
 
     public AgentTask submit(String actor, String agentId, String actionCode, String brief) {
@@ -58,14 +68,22 @@ public class AiAgentService {
         AiTowerPort.Task task = new AiTowerPort.Task(UUID.randomUUID(), agent.id(), action.code(), prompt.id(), prompt.version(),
                 prompt.system(), user, InjectionGuard.redact(brief), action.requiresApproval(), suspicious, actor,
                 OffsetDateTime.now(ZoneOffset.UTC).toString());
+        tasks.insertPending(task.id(), task.agent(), task.action(), task.brief(), task.requiresApproval(), suspicious, actor);
         tower.submit(task);
         tower.result(task.id()).ifPresent(this::record);
-        return tower.result(task.id()).map(AiAgentService::view).orElseGet(() -> view(task, "PENDING", null, false, null));
+        AgentTask stored = task(task.id());
+        metrics.agentTask(stored.agent(), stored.status());
+        return stored;
     }
 
     public AgentTask task(UUID id) {
-        return tower.result(id).map(AiAgentService::view)
+        return tasks.find(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "agent_task_not_found", "Task not found"));
+    }
+
+    public ControlPage<AgentTask> page(TaskFilter filter, int limit, int offset) {
+        ControlQuery.page(limit, offset, 100);
+        return tasks.page(filter, limit, offset);
     }
 
     /** The registry's role is the agent id, so an action outside the agent's allow-list is refused like any unknown tool. */
@@ -99,18 +117,12 @@ public class AiAgentService {
         repository.insertRun(t.id(), t.action(), t.promptId(), t.promptVersion(), reply == null ? "none" : reply.provider(),
                 reply == null ? "none" : reply.model(), reply != null && reply.mock(), reply == null ? "FAILED" : "SUCCEEDED",
                 r.failureCode(), t.injectionSuspected(), t.brief(), null, t.requestedBy());
-        if (reply != null) settings.recordUsage(t.id(), reply);
-    }
-
-    private static AgentTask view(AiTowerPort.Result r) {
-        if (r.reply() == null) return view(r.task(), "FAILED", null, false, r.failureCode());
-        String text = InjectionGuard.redact(r.reply().text());
-        if (text.length() > OUTPUT_LIMIT) text = text.substring(0, OUTPUT_LIMIT);
-        return view(r.task(), "SUCCEEDED", text, r.reply().mock(), null);
-    }
-
-    private static AgentTask view(AiTowerPort.Task t, String status, String output, boolean mock, String failure) {
-        return new AgentTask(t.id(), t.agent(), t.action(), status, output, mock, true, t.requiresApproval(), t.injectionSuspected(),
-                failure, t.requestedBy(), t.createdAt());
+        if (reply == null) {
+            tasks.complete(t.id(), "FAILED", null, false, r.failureCode());
+            return;
+        }
+        settings.recordUsage(t.id(), reply);
+        String text = InjectionGuard.redact(reply.text());
+        tasks.complete(t.id(), "SUCCEEDED", text.length() > OUTPUT_LIMIT ? text.substring(0, OUTPUT_LIMIT) : text, reply.mock(), null);
     }
 }

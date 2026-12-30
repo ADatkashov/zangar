@@ -217,6 +217,14 @@ BEGIN
     END IF;
   END LOOP;
 
+  FOREACH target IN ARRAY ARRAY['mkt_content_item','mkt_ai_agent_task','mkt_content_version','mkt_content_event']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('mkt_content_item'::regclass, 'mkt_ai_agent_task'::regclass))
+       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected marketing content privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR

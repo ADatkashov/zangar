@@ -155,6 +155,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/ai/settings
                     GET /marketing/ai/agents
                     GET /marketing/ai/agent-tasks/{id}
+                    GET /marketing/ai/agent-tasks
+                    GET /marketing/content
+                    GET /marketing/content/{id}
+                    GET /marketing/content/{id}/versions
+                    GET /marketing/content/{id}/history
                     GET /marketing/ai/usage
                     GET /marketing/attribution/summary
                     GET /marketing/campaigns
@@ -202,6 +207,13 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan
                     POST /marketing/ai/agents/{agent}/tasks
+                    POST /marketing/ai/agent-tasks/{id}/content
+                    POST /marketing/content
+                    PUT /marketing/content/{id}
+                    POST /marketing/content/{id}/submit
+                    POST /marketing/content/{id}/schedule
+                    POST /marketing/content/{id}/unschedule
+                    POST /marketing/content/{id}/archive
                     POST /marketing/campaigns
                     PUT /marketing/campaigns/{id}
                     POST /marketing/campaigns/{id}/submit
@@ -239,6 +251,10 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     """},
             {"MARKETING_APPROVE", """
                     POST /marketing/ai/approvals/{id}/decision
+                    POST /marketing/ai/agent-tasks/{id}/approve
+                    POST /marketing/ai/agent-tasks/{id}/reject
+                    POST /marketing/content/{id}/approve
+                    POST /marketing/content/{id}/reject
                     POST /marketing/campaigns/{id}/approve
                     POST /marketing/campaigns/{id}/reject
                     POST /marketing/automations/{id}/publish
@@ -451,6 +467,15 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("PUT /marketing/ai/settings", "{\"autonomyLevel\":0,\"emergencyStop\":false,\"externalOpsEnabled\":false,\"autopilotEnabled\":false,\"monthlyLimitMicroUsd\":0,\"maxDailySpendTenge\":0,\"maxTotalSpendTenge\":0}");
         b.put("POST /marketing/ai/plan", "{\"brief\":\"matrix\"}");
         b.put("POST /marketing/ai/agents/{agent}/tasks", "{\"action\":\"research_brief\",\"brief\":\"matrix\"}");
+        b.put("POST /marketing/content", "{\"type\":\"social_post\",\"expectedVersion\":1,\"name\":\"matrix\",\"variants\":{\"ru\":{\"title\":\"t\",\"body\":\"b\"}}}");
+        b.put("PUT /marketing/content/{id}", "{\"type\":\"social_post\",\"expectedVersion\":1,\"name\":\"matrix\",\"variants\":{\"ru\":{\"title\":\"t\",\"body\":\"b\"}}}");
+        b.put("POST /marketing/content/{id}/submit", "{\"version\":1}");
+        b.put("POST /marketing/content/{id}/approve", "{\"version\":1}");
+        b.put("POST /marketing/content/{id}/reject", "{\"version\":1}");
+        b.put("POST /marketing/content/{id}/schedule", "{\"version\":1,\"date\":\"2027-06-01\"}");
+        b.put("POST /marketing/ai/agent-tasks/{id}/approve", "{}");
+        b.put("POST /marketing/ai/agent-tasks/{id}/reject", "{}");
+        b.put("POST /marketing/ai/agent-tasks/{id}/content", "{\"type\":\"social_post\",\"locale\":\"ru\",\"name\":\"matrix\",\"title\":\"t\"}");
         b.put("POST /marketing/campaigns", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("PUT /marketing/campaigns/{id}", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("POST /marketing/campaigns/{id}/approve", "{}");

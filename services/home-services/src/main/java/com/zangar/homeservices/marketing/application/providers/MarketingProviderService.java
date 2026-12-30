@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application.providers;
 
+import com.zangar.homeservices.marketing.application.MarketingMetrics;
 import com.zangar.homeservices.marketing.application.control.MarketingAuditService;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.DryRun;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.DryRunInput;
@@ -26,14 +27,17 @@ public class MarketingProviderService {
     private final AdDryRunService adDryRuns;
     private final MarketingMessageService messageRules;
     private final MarketingAuditService audit;
+    private final MarketingMetrics metrics;
 
     MarketingProviderService(List<AdProvider> ads, List<MessageProvider> messages, AdDryRunService adDryRuns,
-                             MarketingMessageService messageRules, MarketingAuditService audit) {
+                             MarketingMessageService messageRules, MarketingAuditService audit,
+                             MarketingMetrics metrics) {
         this.ads = ads;
         this.messages = messages;
         this.adDryRuns = adDryRuns;
         this.messageRules = messageRules;
         this.audit = audit;
+        this.metrics = metrics;
     }
 
     public List<ProviderView> list() {
@@ -59,6 +63,7 @@ public class MarketingProviderService {
 
     private DryRun messageResult(MessageProvider provider) {
         List<Blocker> blockers = messageRules.readiness(provider);
+        metrics.messageDryRun(provider.key(), blockers.isEmpty());
         return new DryRun(provider.key(), true, provider.status() == ProviderStatus.MOCK, null,
                 new MessageDryRun(blockers.isEmpty(), blockers));
     }

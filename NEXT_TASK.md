@@ -1,5 +1,13 @@
 # Next task
 
+## Marketing wave 4: content library, agent draft review, metrics, Business screens (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Waves 2a and 3 are merged (PR #1054, PR #1064). This part adds migration V104, a content library with review and
+scheduling (a calendar date only, nothing is published), stored AI agent tasks with human review, marketing counters
+and read-only company promo codes and figures in Business (no creation form: a code has no customer effect yet).
+Counters are not scraped and alerts are only suggested. Nothing deployed or DEV verified. Open owner decision: who
+funds a promo discount. Next action: Control content and review screens, CI, merge.
+
 ## Design V3 stream (2026-12-30)
 
 Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
