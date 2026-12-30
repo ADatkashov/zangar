@@ -3,7 +3,7 @@
 
   validate   registry entries point at real Dart symbols; apps do not redeclare shared widgets; the design package has
              no new hard-coded styles
-  report     hard-coded style counts per app and package (information only)
+  report     unmapped components and hard-coded style counts per app and package (information only)
 """
 import argparse
 import json
@@ -22,6 +22,7 @@ PATTERNS = {
     "radius": re.compile(r"\b(?:BorderRadius|Radius)\.circular\(\d"),
 }
 GENERATED = "tokens.g.dart"
+NODE = re.compile(r"\d+:\d+")
 
 
 def declared(directory):
@@ -44,19 +45,32 @@ def hardcoded(directory):
     return counts
 
 
+def declares(source, symbol):
+    """Is `symbol` declared here (type, function or constant), not merely mentioned?"""
+    name = re.escape(symbol)
+    return bool(re.search(rf"\b(?:class|mixin|enum|extension|typedef)\s+{name}\b"
+                          rf"|^(?:[\w<>?, ]+\s)?{name}\s*(?:<[^>]*>)?\("
+                          rf"|^(?:const|final)\s+(?:[\w<>?, ]+\s)?{name}\s*=", source, re.M))
+
+
 def registry_errors(data, root):
-    errors, names = [], set()
+    errors, names, nodes = [], set(), {}
     for entry in data.get("components", []):
         name = entry.get("name")
         if not name or name in names:
             errors.append(f"component name missing or duplicated: {name!r}")
         names.add(name)
+        node = entry.get("figmaNodeId")
+        if node and not NODE.fullmatch(node):
+            errors.append(f"{name}: malformed figmaNodeId {node!r}")
+        elif node and nodes.setdefault(node, name) != name:
+            errors.append(f"{name}: figmaNodeId {node} already used by {nodes[node]}")
         for ref in entry.get("dart", []):
             path = root / ref["file"]
             if not path.is_file():
                 errors.append(f"{name}: file does not exist: {ref['file']}")
-            elif not re.search(rf"\b{re.escape(ref['symbol'])}\b", path.read_text(encoding="utf-8")):
-                errors.append(f"{name}: symbol {ref['symbol']} not found in {ref['file']}")
+            elif not declares(path.read_text(encoding="utf-8"), ref["symbol"]):
+                errors.append(f"{name}: symbol {ref['symbol']} is not declared in {ref['file']}")
     if not names:
         errors.append("component registry is empty")
     return errors
@@ -89,6 +103,9 @@ def main(argv=None):
     parser.add_argument("command", choices=("validate", "report"))
     command = parser.parse_args(argv).command
     if command == "report":
+        entries = json.loads((ROOT / REGISTRY).read_text(encoding="utf-8"))["components"]
+        print(f"components: {len(entries)}, without Figma node: {sum(not e.get('figmaNodeId') for e in entries)}, "
+              f"without Flutter widget: {sum(not e.get('dart') for e in entries)}")
         for lib in sorted([*ROOT.glob("apps/*/lib"), *ROOT.glob("packages/*/lib")]):
             counts = hardcoded(lib)
             if any(counts.values()):

@@ -1,5 +1,12 @@
 # Next task
 
+## Beauty stream (2026-12-30)
+
+Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
+direction_unavailable`, not `feature_disabled`, and Beauty wakes the flag service in the background; retest on DEV after
+deploy (`RETEST_REQUIRED`). Before the next PROD build set the repository variable `PROD_BEAUTY_URL`. Flags cannot be
+changed on DEV until `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is set on Home Services DEV.
+
 ## DEV rollout after #1032 (2026-12-29)
 
 `main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
@@ -32,7 +39,10 @@ Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249):
 `docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
 Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
 They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
-Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
+Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
+read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
+one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
+Quality Center view; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)

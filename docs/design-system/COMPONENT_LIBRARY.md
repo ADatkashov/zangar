@@ -3,7 +3,7 @@
 Figma file `7kPoFF8gwuCOJSOe2rkZzU`. The library lives on the pages `00 — Foundations`, `00 — Components` and
 `00 — Patterns`; app pages are listed in `FIGMA_SETUP.md`.
 Registry: `registry/components.json`. It is a hand-maintained Figma-to-Dart map that replaces Figma Code Connect,
-which is not set up.
+which is not set up (see `FIGMA_SETUP.md`).
 
 ## Contents (built 2026-12-29, variables updated 2026-12-30)
 - 186 variables (one per token; Semantic, Theme and Component with Light and Dark modes), 12 text styles, 2 elevation styles.
@@ -12,6 +12,20 @@ which is not set up.
   Scheduling, Domain, States.
 - Patterns: four sample screens composed of library instances. They are illustrations, not approved screen designs.
 - All sample content is fictional.
+
+## Design V2 layer (2026-12-30)
+- Palette: library components that used the core Semantic neutrals and primary are now bound to the Theme variables
+  `client/color/*` (`onPrimary`: `pro/color/onPrimary`), which hold the Design V2 colours used by all four prototypes.
+  Success, warning, danger and neutral colours stay Semantic. Flutter tokens were not changed.
+- Added: sections V2 Shell, V2 Content, V2 Booking, V2 Overlays and states on Components; brand marks, wordmark,
+  lockups, imagery and app icons on `05 — Brand & Assets`; 46 icons. Node ids are in `registry/components.json`.
+- Instancing: `design/figma/build/20-components-lib.js` (after `08-screens-lib.js`). Build scripts: `21` (icons and
+  palette), `22` with `23` (part A). Part B and the brand and imagery pages were built by scripts run directly and are
+  not saved as files.
+- Brand marks come from the Flutter painters; app icons and illustrations are the shipping rasters. `Mockup photo/*`
+  are crops of prototype photography: mock-up only, not licensed for production.
+- Not met: the older Chip (40 px) is below the 48 px touch target; nav and card labels are fixed Russian defaults
+  (override per screen).
 
 ## Registry entry
 `name` (stable, equals the Figma name), `category`, `figmaNodeId` (null: not built in Figma), `variants`

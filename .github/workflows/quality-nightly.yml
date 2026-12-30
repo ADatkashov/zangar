@@ -93,7 +93,12 @@ jobs:
       - name: Test with coverage
         env:
           COMPONENT: ${{ matrix.component }}
-        run: python -m scripts.quality.run "$COMPONENT" --attempt "$GITHUB_RUN_ATTEMPT" --commit "$GITHUB_SHA"
+        # The screenshot capture tests are skipped without these; run nightly so they cannot rot unnoticed.
+        run: |
+          export ZANGAR_SHOTS="$RUNNER_TEMP/shots"
+          export ZANGAR_FONTS="$FLUTTER_ROOT/bin/cache/artifacts/material_fonts"
+          export ZANGAR_DESIGN_FONTS="$GITHUB_WORKSPACE/packages/zangar_design/fonts"
+          python -m scripts.quality.run "$COMPONENT" --attempt "$GITHUB_RUN_ATTEMPT" --commit "$GITHUB_SHA"
       - name: Artifact name
         id: name
         if: always()

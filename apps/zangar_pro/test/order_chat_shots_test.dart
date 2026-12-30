@@ -71,7 +71,9 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.ensureVisible(find.byKey(const Key('chat-entry')));
+      // The job list is lazy: the entry is built only once it is scrolled near.
+      Future<void> showEntry() => t.scrollUntilVisible(find.byKey(const Key('chat-entry')), 200, scrollable: find.byType(Scrollable).first);
+      await showEntry();
       await t.pumpAndSettle();
       await capture('pro_job_entry');
       await t.tap(find.byKey(const Key('chat-entry')));
@@ -84,6 +86,7 @@ void main() {
         ..canPost = false
         ..closedReason = ChatClosedReason.completed
         ..readUpTo = 6;
+      await showEntry();
       await t.tap(find.byKey(const Key('chat-entry')));
       await t.pumpAndSettle();
       await capture('pro_chat_closed');

@@ -17,3 +17,4 @@ Mandatory for every screen (details: AGENTS.md "Design conformance" and "Design 
 13. Fix and compare again (two rounds minimum).
 14. Update the registry record (status only with evidence), then
     `python3 scripts/design_registry.py validate && python3 scripts/design_registry.py render`.
+    `python3 scripts/design_registry.py apis --fill` fills empty `apis` fields from the code and reports drift.

@@ -1,4 +1,6 @@
 import copy
+import tempfile
+import pathlib
 import unittest
 
 import design_tokens as dt
@@ -96,6 +98,14 @@ class FigmaTest(unittest.TestCase):
         report = "\n".join(dt.compare_export(doc, export))
         self.assertIn("changed: semantic.color.ink [light]", report)
         self.assertIn("only in Figma: semantic.color.extra", report)
+
+    def test_snapshot_drift_is_a_warning(self):
+        doc = dt.load()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "export.json"
+            self.assertEqual(dt.snapshot_warnings(doc, path), [])
+            path.write_text('{"semantic.color.extra": {"light": "#000000"}}', encoding="utf-8")
+            self.assertIn("::warning::Figma variables: only in Figma: semantic.color.extra", dt.snapshot_warnings(doc, path))
 
 
 if __name__ == "__main__":
