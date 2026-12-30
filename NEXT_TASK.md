@@ -1,5 +1,12 @@
 # Next task
 
+## Beauty stream (2026-12-30)
+
+Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
+direction_unavailable`, not `feature_disabled`, and Beauty wakes the flag service in the background; retest on DEV after
+deploy (`RETEST_REQUIRED`). Before the next PROD build set the repository variable `PROD_BEAUTY_URL`. Flags cannot be
+changed on DEV until `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is set on Home Services DEV.
+
 ## DEV rollout after #1032 (2026-12-29)
 
 `main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
