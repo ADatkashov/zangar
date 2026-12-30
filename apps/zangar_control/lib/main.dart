@@ -5,6 +5,7 @@ import 'package:zangar_observability/zangar_observability.dart' as obs;
 import 'admin/access.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
+import 'restrictions/restrictions_api.dart';
 import 'security_trust/trust_api.dart';
 import 'specialists/specialist_profile_api.dart';
 import 'specialists/specialist_requests_api.dart';
@@ -144,6 +145,7 @@ Future<void> main() async {
       reviewInsights: HttpReviewInsightsApi(baseUrl: baseUrl, send: send),
       registry: registry,
       trust: HttpTrustApi(baseUrl: baseUrl, send: send),
+      restrictions: HttpRestrictionsApi(baseUrl: baseUrl, send: send),
       settings: settings,
       push: push,
       maps: maps,

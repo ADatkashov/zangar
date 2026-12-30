@@ -185,6 +185,28 @@ tables:
       partition_key: created_at (monthly RANGE)
       dependencies: []
       migration: stay
+    account_restriction:
+      domain: home_services
+      module: com.zangar.homeservices.restrictions
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    restriction_appeal:
+      domain: home_services
+      module: com.zangar.homeservices.restrictions
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [account_restriction]
+      migration: stay
     control_client_block:
       domain: home_services
       module: com.zangar.homeservices.clients

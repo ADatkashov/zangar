@@ -1071,3 +1071,12 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## Security & Trust: restrictions and appeals (V121, 2026-12-30)
+
+Local branch, not pushed or deployed. Client and specialist restrictions have a mandatory reason, optional explanation
+and expiry, history, security events and one appeal each; Control has the list and appeal decisions. A client block
+refuses new orders, a specialist restriction refuses the Pro workspace. Deploy API and Control together: restricting
+and lifting a specialist now require a reason. Merge after #1094 (V106-V119) so Flyway versions stay in order. Still
+open: restricted-party screens in Pro/Client (API only), company restrictions (do not exist), behaviour across a city
+move on several shards, DEV verification.

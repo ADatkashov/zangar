@@ -41,7 +41,7 @@ void main() {
     'ctrl-client-card-phone': (phone, ThemeMode.light, 'ru', ['tab-clients', 'client-u1']),
     'ctrl-client-orders-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'card-tab-orders']),
     'ctrl-client-addresses-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'card-tab-addresses']),
-    'ctrl-client-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'client-block', 'reason-field!блок', 'reason-confirm']),
+    'ctrl-client-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'client-block', 'trust-reason!блок', 'trust-confirm']),
     'ctrl-clients-list-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients']),
   };
   for (final e in shots.entries) {

@@ -284,6 +284,8 @@ APPS = {
         F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/orders_paged_view.dart": [query],
     "apps/zangar_control/lib/ui/review_complaints_view.dart": [query],
+    "apps/zangar_control/lib/ui/restrictions/restrict_dialog.dart": [
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],
     "apps/zangar_control/lib/ui/review_replies_section.dart": [F("reviews/application/ControlReviewDtos.java", "ReplyInput.body")],
     "apps/zangar_control/lib/ui/review_toolbar.dart": [
         J("reviews/application/control/ReviewModerationService.java", r"q\.length\(\) > (\d+)")],

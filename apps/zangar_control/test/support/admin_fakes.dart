@@ -1,3 +1,4 @@
+import 'package:zangar_control/restrictions/restrictions_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access.dart';
@@ -210,7 +211,8 @@ class FakeDirectory implements ClientDirectoryApi {
   );
 
   @override
-  Future<ClientBlock> block(String subject, String reason) async {
+  Future<ClientBlock> block(String subject, RestrictionTerms terms) async {
+    final reason = terms.reason;
     calls.add('block:$subject:$reason');
     if (writeError != null) throw writeError!;
     blockedSubjects.add(subject);
@@ -218,8 +220,8 @@ class FakeDirectory implements ClientDirectoryApi {
   }
 
   @override
-  Future<void> unblock(String subject, {String? reason}) async {
-    calls.add('unblock:$subject:${reason ?? ''}');
+  Future<void> unblock(String subject, {required String reason}) async {
+    calls.add('unblock:$subject:$reason');
     if (writeError != null) throw writeError!;
     blockedSubjects.remove(subject);
     current = null;

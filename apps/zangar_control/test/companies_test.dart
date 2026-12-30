@@ -1,3 +1,4 @@
+import 'package:zangar_control/restrictions/restrictions_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/partners/partners_api.dart';
@@ -37,7 +38,7 @@ class FakeCompanies implements PartnersApi {
   Future<void> setSpecialistVerified(String specialistId, bool verified) async {}
 
   @override
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {}
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms) async {}
 }
 
 Future<void> _pump(WidgetTester t, FakeCompanies api) async {
