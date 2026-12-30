@@ -216,6 +216,24 @@ class _ControlShellState extends State<ControlShell> {
         popOnSelect: popOnSelect,
       );
 
+  /// Permissions that failed to load hide guarded sections and actions; say so and let the operator ask again.
+  Widget _withAccessState(Strings s, Widget sections) {
+    final access = widget.access;
+    return Column(
+      children: [
+        if (access != null && access.error != null)
+          MaterialBanner(
+            key: const Key('access-failed'),
+            content: Text(s['accessFailed']),
+            actions: [
+              TextButton(key: const Key('access-retry'), onPressed: access.loading ? null : access.load, child: Text(s['retry'])),
+            ],
+          ),
+        Expanded(key: const ValueKey('sections'), child: sections),
+      ],
+    );
+  }
+
   Widget _header(Strings s, {required bool showAdminChip}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
@@ -332,7 +350,7 @@ class _ControlShellState extends State<ControlShell> {
                             ),
                           ),
                         ),
-                      Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))),
+                      Expanded(child: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i]))))),
                     ],
                   ),
                 ),
@@ -375,7 +393,7 @@ class _ControlShellState extends State<ControlShell> {
           drawer: Drawer(
             child: _sidebar(s, collapsed: false, popOnSelect: true),
           ),
-          body: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i])),
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i]))),
           bottomNavigationBar: NavigationBar(
             selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
             onDestinationSelected: (index) {

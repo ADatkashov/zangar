@@ -13,6 +13,7 @@ abstract final class Perm {
   static const clientsAddressesRead = 'CLIENTS_ADDRESSES_READ';
   static const clientsBlock = 'CLIENTS_BLOCK';
   static const catalogWrite = 'CATALOG_WRITE';
+  static const partnersManage = 'PARTNERS_MANAGE';
   static const analyticsRead = 'ANALYTICS_READ';
   static const ordersRead = 'ORDERS_READ';
   static const disputesResolve = 'DISPUTES_RESOLVE';

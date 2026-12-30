@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -39,7 +41,7 @@ class _ModerationScreenState extends State<ModerationScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final queues = [
-      if (widget.applications != null) TabItem('partners', s['modPartners']),
+      if (widget.applications != null && AccessScope.can(context, Perm.partnersManage)) TabItem('partners', s['modPartners']),
       if (widget.specialists != null) TabItem('specialists', s['modSpecialists']),
       if (widget.reviews != null) TabItem('reviews', s['modReviews']),
     ];
@@ -239,6 +241,7 @@ class _ReviewQueueState extends State<_ReviewQueue> {
           pill: _pill(context, s['modUnpublished']),
           note: [r.partnerName, r.orderNumber, if ((r.comment ?? '').isNotEmpty) r.comment!].join(' · '),
           actions: [
+            if (AccessScope.can(context, Perm.disputesResolve))
             FilledButton(
               key: Key('mod-publish-${r.id}'),
               onPressed: _busy != null ? null : () => _publish(r),

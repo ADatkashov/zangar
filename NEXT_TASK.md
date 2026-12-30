@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
+
+Control pushes now go only to active operators with `ORDERS_READ`; access grants and catalog changes are recorded in
+`control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
+failed permission load. Local: Control 549 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
+defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Next action: gate menu sections by permission.
+
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
 On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing

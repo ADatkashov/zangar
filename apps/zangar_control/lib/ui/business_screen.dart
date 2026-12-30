@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -238,7 +240,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   icon: const Icon(Icons.refresh),
                 ),
                 const SizedBox(width: ZSpace.xs),
-                if (MediaQuery.sizeOf(context).width < 700)
+                if (!AccessScope.can(context, Perm.partnersManage))
+                  const SizedBox.shrink()
+                else if (MediaQuery.sizeOf(context).width < 700)
                   IconButton.filled(
                     key: const Key('biz-create-partner'),
                     tooltip: s['bizCreate'],
@@ -260,11 +264,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
           BusinessSegments(
             segment: _segment,
             companiesCount: all?.length ?? 0,
-            showApplications: widget.applications != null,
+            showApplications: widget.applications != null && AccessScope.can(context, Perm.partnersManage),
             onChanged: (v) => setState(() => _segment = v),
           ),
           Expanded(
-            child: _segment == 1 && widget.applications != null
+            child: _segment == 1 && widget.applications != null && AccessScope.can(context, Perm.partnersManage)
                 ? ApplicationsScreen(
                     key: const Key('biz-applications'),
                     api: widget.applications!,
