@@ -46,6 +46,17 @@ public class PushRepository {
                 .param("c", campaignId).param("s", subject).update();
     }
 
+    public boolean failedExists(UUID campaignId, String subject) {
+        return jdbc.sql("SELECT 1 FROM mkt_push_send WHERE campaign_id = :c AND subject = :s AND status = 'failed'").param("c", campaignId)
+                .param("s", subject).query(Integer.class).optional().isPresent();
+    }
+
+    /** Takes over a send no device accepted, for a retry. Returns 0 when another worker did it first. */
+    public int reclaimFailed(UUID campaignId, String subject) {
+        return jdbc.sql("UPDATE mkt_push_send SET status = 'queued', updated_at = current_timestamp WHERE campaign_id = :c AND subject = :s AND status = 'failed'")
+                .param("c", campaignId).param("s", subject).update();
+    }
+
     public List<Device> clientDevices(String subject) {
         return jdbc.sql("SELECT id, token, locale FROM notification_device WHERE subject = :s AND app = 'client'")
                 .param("s", subject).query((rs, n) -> new Device(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();

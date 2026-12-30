@@ -20,7 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Sends the primary shard's changes of company-level and person-level rows to the read copies on other shards
- * (V93). It does anything only on a database that has registered peers, so on a single shard it reads one empty table.
+ * (V97). It does anything only on a database that has registered peers, so on a single shard it reads one empty table.
  * A change leaves the queue after the peer committed it; applying it twice gives the same row.
  */
 @Component

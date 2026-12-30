@@ -126,4 +126,15 @@ public class SlotRepository {
                 .query((rs, i) -> 0)
                 .single();
     }
+
+    /**
+     * Serialises one account's new bookings until the transaction ends. The live-booking limit spans salons,
+     * so the salon lock cannot protect it. Always taken after the salon lock.
+     */
+    public void lockConsumer(String consumer) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "beauty.consumer." + consumer)
+                .query((rs, i) -> 0)
+                .single();
+    }
 }

@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * One answer out of the answers of several shards. City rows are disjoint between shards (V94), so lists join and
+ * One answer out of the answers of several shards. City rows are disjoint between shards (V98), so lists join and
  * counts add up. Options, separated by {@code ;}: {@code sort=field,field-} ({@code -} descending), {@code limit=n},
  * {@code first=field,field} (fields that describe shared data and must not be added), {@code group=field} (the count
  * of a bucket list: buckets equal in everything else are added).

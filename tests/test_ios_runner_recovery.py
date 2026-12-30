@@ -78,7 +78,7 @@ class DetectionTest(unittest.TestCase):
 
     def test_only_own_main_push_runs_of_ios_yml(self):
         self.assertTrue(rr.eligible(run(), REPO))
-        for change in ({"event": "pull_request"}, {"head_branch": "feature"}, {"path": ".github/workflows/x.yml"},
+        for change in ({"event": "workflow_dispatch"}, {"head_branch": "feature"}, {"path": ".github/workflows/x.yml"},
                        {"head_repository": {"full_name": "fork/repo"}}, {"head_repository": None}):
             self.assertFalse(rr.eligible(run(**change), REPO), change)
 
@@ -91,7 +91,7 @@ class RecoveryTest(unittest.TestCase):
         self.assertEqual(["actions/runs/7/rerun-failed-jobs", "actions/runs/50/rerun-failed-jobs"], github.posts)
 
     def test_reruns_are_bounded(self):
-        github = FakeGitHub([run(1), run(2), run(3)], gates=[gate_run()])
+        github = FakeGitHub([run(n) for n in range(1, rr.MAX_ATTEMPTS + 1)], gates=[gate_run()])
         self.assertEqual(0, recover(github))
         self.assertEqual(["actions/runs/7/rerun-failed-jobs"] * (rr.MAX_ATTEMPTS - 1), github.posts)
 

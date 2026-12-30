@@ -86,14 +86,13 @@ class IosWorkflowSafetyTest(unittest.TestCase):
             writes = {k for grant in grants for k, v in grant.items() if v == "write"}
             self.assertEqual({"actions"} if path.name == "ios-runner-recovery.yml" else set(), writes, path.name)
 
-    def test_runner_recovery_follows_only_main_ios_builds(self):
+    def test_runner_recovery_follows_only_own_ios_builds(self):
         workflow = load("ios-runner-recovery.yml")
         self.assertEqual({"workflow_run"}, set(workflow["on"]))
         self.assertEqual([load("ios.yml")["name"]], workflow["on"]["workflow_run"]["workflows"])
-        self.assertEqual(["main"], workflow["on"]["workflow_run"]["branches"])
         guard = workflow["jobs"]["recover"]["if"]
         for condition in ("workflow_run.event == 'push'", "head_branch == 'main'",
-                          "head_repository.full_name == github.repository"):
+                          "workflow_run.event == 'pull_request'", "head_repository.full_name == github.repository"):
             self.assertIn(condition, guard)
 
     def test_dev_gate_run_title_carries_the_judged_commit(self):

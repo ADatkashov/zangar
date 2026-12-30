@@ -1,5 +1,39 @@
 # Marketing & Growth: implementation matrix
 
+Statuses: NOT_STARTED, IN_PROGRESS, IMPLEMENTED (code, no own test), TESTED (automated tests), DEV_VERIFIED, BLOCKED_EXTERNAL,
+PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: it has not been deployed or run on a device.
+
+## Status on 2026-12-29 (wave 1, migrations V92-V95)
+
+| Area | Status | Where / gap |
+|---|---|---|
+| Domain, campaigns, approval, history, flags, audit | TESTED | V45, `MarketingApiTest`. Statuses have no separate REVIEW_REQUIRED/APPROVED: approval is its own axis |
+| Marketing roles and permissions | TESTED | V92, ADR-016 amendment, `ControlPermissionMatrixTest`. No city/direction scope per operator |
+| Budgets, spend journal, owner confirmation, spend gate, Emergency Stop, calendar | TESTED | V93, [BUDGET_POLICY.md](BUDGET_POLICY.md). Real budget defaults to 0 KZT; daily budget stored, not enforced |
+| Automation engine | TESTED | V94, [AUTOMATION.md](AUTOMATION.md). Flag and worker off by default |
+| Partner acquisition CRM, market intelligence | TESTED | V95, [PARTNER_ACQUISITION.md](PARTNER_ACQUISITION.md). Retention periods need an owner decision |
+| Funnels, retention, repeat rate, GMV vs revenue, supply/demand | TESTED | [ANALYTICS.md](ANALYTICS.md). CAC/CPA/ROAS/CPI/LTV unavailable (no spend or cost data) |
+| Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; the apps send none yet |
+| Company-side marketing API (own statistics, partner-funded codes) | TESTED | no Business app screens yet |
+| Promo codes | TESTED | discount is still not applied to the payment amount: needs the owner's settlement decision |
+| Referral program | TESTED | flag off; no app screens. Company and specialist invitations not built |
+| Loyalty engine | NOT_STARTED | no points or money balances |
+| Segments, marketing push, consent | TESTED | push provider not verified on DEV |
+| First/last-touch attribution | TESTED | no deep links, App Links, Universal Links or install referrer in the apps |
+| A/B experiments | TESTED | no app-side use |
+| Content management (beyond Home banners and offers), landing pages, social media | NOT_STARTED | |
+| SEO/ASO | NOT_STARTED in product | plan only: [launch/SEO_ASO.md](launch/SEO_ASO.md) |
+| Advertising providers (Google, Meta, TikTok, Apple, Telegram) | NOT_STARTED | BLOCKED_EXTERNAL for any real call: accounts, credentials, budget |
+| Email, SMS, WhatsApp, Telegram channels | NOT_STARTED | BLOCKED_EXTERNAL for real sending |
+| AI marketing agents | IN_PROGRESS | mock assistant and approvals only, see [AI_MARKETING_IMPLEMENTATION_MATRIX.md](AI_MARKETING_IMPLEMENTATION_MATRIX.md). No agent registry or AI Tower adapter |
+| Control app: budgets and Emergency Stop, spend gate, calendar, automations, partner leads, market intelligence | TESTED | `flutter test` of `zangar_control`; [captures](../control/captures/marketing/README.md) use test data. No owner reference, so no visual comparison. No automation editor, lead edit or market record editing. No analytics screens yet |
+| Client app | IN_PROGRESS | consent screen only |
+| Business and Pro apps | NOT_STARTED | |
+| Beauty | IN_PROGRESS | campaigns and budgets can name it; its events and orders live in the Beauty service and are not integrated |
+| Metrics, tracing, alerts for marketing | NOT_STARTED | platform logs only; budget alerts are read on screen |
+| Launch package (Almaty) | IMPLEMENTED | [launch/](launch/ALMATY_LAUNCH_STRATEGY.md); facts and legal points need review |
+
+## History: stage 1 (2026-12-19)
 Legend: **Backend done** = code + tests written, CI result is the evidence (see PR); **Not started**; **Partial**. No row is marked done
 without evidence. Status as of 2026-12-19, stage 1 (P0 + backend core of P1).
 

@@ -186,6 +186,22 @@ class ShardedApiTest {
                 "/api/v1/me/notifications")) {
             ok(get(path).with(client(consumer)));
         }
+        for (String path : List.of("dashboard", "attribution/summary?from=2026-12-01T00:00:00Z&to=2027-01-31T00:00:00Z", "analytics/funnels", "analytics/retention",
+                "analytics/summary", "analytics/revenue", "analytics/supply-demand")) {
+            ok(get("/api/v1/control/marketing/" + path).with(BookingApiTest.control()));
+        }
+        // The company's own figures come from its shard.
+        assertThat(json(ok(get("/api/v1/partner/marketing/stats").with(business(moving.business()))))
+                .get("orders").get("created").asLong()).isEqualTo(3);
+        // A marketing event of an order on the second shard is recorded on the primary, its owner.
+        ok(post("/api/v1/booking-requests/" + live + "/cancel").with(client(consumer)));
+        assertThat(first.queryForObject("SELECT count(*) FROM mkt_event WHERE dedupe_key = ?", Integer.class,
+                "booking-cancelled:" + live)).isOne();
+        assertThat(second.queryForObject("SELECT count(*) FROM mkt_event", Integer.class)).isZero();
+        // Automation triggers would see one shard only, so nothing is evaluated while there are several.
+        assertThat(mvc.perform(post("/api/v1/control/marketing/automations/preview").with(BookingApiTest.control())
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(503);
         ok(get("/api/v1/services?city=almaty").with(client(consumer)));
         String partner = second.queryForObject("SELECT partner_id::text FROM partner_member WHERE subject = ?",
                 String.class, moving.business());

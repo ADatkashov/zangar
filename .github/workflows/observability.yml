@@ -4,6 +4,10 @@ on:
     paths: ['infrastructure/observability/**', 'scripts/reliability/**', '.github/workflows/observability.yml']
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   local:
     runs-on: ubuntu-latest

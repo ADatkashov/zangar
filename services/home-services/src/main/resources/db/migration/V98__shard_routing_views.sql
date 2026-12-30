@@ -17,7 +17,7 @@ BEGIN
 END $$;
 
 -- Reads of city rows skip those cities, so merged lists never show a retained copy. Writes stay with the fence
--- trigger of V92, which refuses them with an error.
+-- trigger of V96, which refuses them with an error.
 DO $$
 DECLARE t record;
 BEGIN

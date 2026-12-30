@@ -84,6 +84,9 @@ IconData roleIcon(String role) => switch (role) {
   'finance' => Icons.account_balance_wallet_outlined,
   'catalog' => Icons.inventory_2_outlined,
   'analyst' => Icons.bar_chart,
+  'marketing_admin' => Icons.campaign,
+  'marketing_manager' => Icons.campaign_outlined,
+  'marketing_analyst' => Icons.query_stats,
   _ => Icons.shield_outlined,
 };
 

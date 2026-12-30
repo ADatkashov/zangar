@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 """Bounded recovery from GitHub never assigning a hosted runner to an iOS build job.
 
-A run of ios.yml on main is re-run (failed jobs only) when, and only when, every job that did not
-pass never got a runner, executed no step and carries GitHub's own "not acquired" annotation.
-Anything else (a build error, a timeout, a person cancelling) is left red. At most MAX_ATTEMPTS
-attempts per run. After a re-run turns green, the TestFlight DEV gates that rejected the commit are
-re-run; the gate itself is unchanged and judges everything again.
+A run of ios.yml (a push to main, or a pull request from this repository that is still open at that
+commit) is re-run (failed jobs only) when, and only when, every job that did not pass never got a
+runner, executed no step and carries GitHub's own "not acquired" annotation. Anything else (a build
+error, a timeout, a person cancelling) is left red. At most MAX_ATTEMPTS attempts per run, with a
+growing pause. After a main re-run turns green, the TestFlight DEV gates that rejected the commit
+are re-run; the gate itself is unchanged and judges everything again.
 """
 import argparse
 import json
 import subprocess
 import sys
 import time
+from urllib.parse import quote
 
 WORKFLOW = ".github/workflows/ios.yml"
 GATE_WORKFLOW = "ios-testflight-dev.yml"
 GATE_JOB = "Green main gate"
 NOT_ACQUIRED = "was not acquired by Runner of type hosted"
-# Attempts of one run, the original included: half of the observed single re-runs hit the shortage again.
-MAX_ATTEMPTS = 3
-BACKOFF = 600
+# Attempts of one run, the original included: shortages outlasted three attempts on main several times.
+MAX_ATTEMPTS = 4
+BACKOFF = 600  # times the number of the attempt that just failed
 INTERVAL = 60
 TIMEOUT = 170 * 60
 PASSED = ("success", "skipped")
@@ -41,9 +43,21 @@ class GitHub:
 
 
 def eligible(run, repo):
-    """Only this repository's own push runs of ios.yml on main."""
-    return (run.get("path") == WORKFLOW and run.get("event") == "push" and run.get("head_branch") == "main"
+    """Only this repository's own ios.yml runs: pushes to main and its own pull requests (no forks)."""
+    return (run.get("path") == WORKFLOW
+            and (run.get("event") == "pull_request"
+                 or (run.get("event") == "push" and run.get("head_branch") == "main"))
             and (run.get("head_repository") or {}).get("full_name") == repo)
+
+
+def stale(github, repo, run):
+    """A pull request run whose commit is no longer the head of an open pull request. Re-running it
+    would join the branch's concurrency group and cancel the run of the newer commit."""
+    if run.get("event") != "pull_request":
+        return False
+    head = quote(f"{repo.split('/')[0]}:{run['head_branch']}", safe="")
+    pulls = github.get(f"pulls?state=open&head={head}&per_page=20")
+    return not any(pull["head"]["sha"] == run["head_sha"] for pull in pulls)
 
 
 def never_ran(job, annotations):
@@ -60,7 +74,7 @@ def lost_to_capacity(jobs, annotations_of):
 def refusal(github, repo, run):
     """Why this completed, unsuccessful run must not be re-run; None when it may."""
     if not eligible(run, repo):
-        return "not a push run of ios.yml on this repository's main"
+        return "not a main push or own pull request run of ios.yml"
     if run.get("conclusion") != "failure":
         return f"conclusion is {run.get('conclusion')}"
     if run["run_attempt"] >= MAX_ATTEMPTS:
@@ -68,6 +82,8 @@ def refusal(github, repo, run):
     jobs = github.get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
     if not lost_to_capacity(jobs, lambda job_id: github.get(f"check-runs/{job_id}/annotations")):
         return "a failed job ran, or failed for another reason"
+    if stale(github, repo, run):
+        return "the pull request has moved on or is closed"
     return None
 
 
@@ -110,7 +126,10 @@ def recover(github, repo, run_id, sleep=time.sleep, now=time.monotonic):
             print(f"::notice::no automatic re-run: {reason}")
             return 0
         attempt = run["run_attempt"]
-        sleep(BACKOFF)
+        sleep(BACKOFF * attempt)
+        if stale(github, repo, run):  # pushed to or closed during the pause
+            print("::notice::no automatic re-run: the pull request has moved on or is closed")
+            return 0
         if github.get(f"actions/runs/{run_id}")["run_attempt"] == attempt:  # nobody re-ran it meanwhile
             github.post(f"actions/runs/{run_id}/rerun-failed-jobs")
             print(f"::notice::no runner was assigned; re-running failed jobs as attempt {attempt + 1}")
@@ -118,7 +137,7 @@ def recover(github, repo, run_id, sleep=time.sleep, now=time.monotonic):
     if not run:
         print("::error::the re-run did not finish in time")
         return 1
-    if eligible(run, repo) and run["run_attempt"] > 1:
+    if eligible(run, repo) and run["event"] == "push" and run["run_attempt"] > 1:
         retry_gates(github, run["head_sha"])
     return 0
 

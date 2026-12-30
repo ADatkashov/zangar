@@ -4,17 +4,18 @@ name: Beauty Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/beauty/**', 'platform/db-routing/**', '.github/workflows/beauty-image.yml']
+    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', '.github/workflows/beauty-image.yml']
   push:
     branches: [main]
-    paths: ['services/beauty/**', 'platform/db-routing/**', '.github/workflows/beauty-image.yml']
+    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', '.github/workflows/beauty-image.yml']
     tags: ['beauty-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: beauty-image-${{ github.ref }}
-  cancel-in-progress: false
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/adatkashov/zangar-beauty
 jobs:

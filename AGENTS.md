@@ -27,3 +27,8 @@ References are the owner's original JPEG/PNG files under `design/home-services/{
 
 ## Phone OTP length (consumer sign-in)
 The consumer phone OTP is strictly 6 digits, issued and verified by Keycloak (`zangar-phone-otp` in the `zangar-browser-consumer` flow; native in-app sign-in per ADR-009). Design references showing four OTP boxes are visual mocks only: the client must render the server challenge length (6 on DEV), accept digits only with full-code paste and SMS autofill (`oneTimeCode`), use a numeric keyboard and adaptive cell widths, and reuse the existing challenge, expiry, attempt, resend-timer and session logic in `zangar_identity`/the app auth controller. Never hardcode 4 cells, never change the backend or Keycloak to a 4-digit code to match a reference, never enable password grant or a second auth system, and never embed a test OTP in the app or APK; `DEV_TEST_LOGIN_CODE` is used only through the existing workflow environment above. When a reference conflicts with the existing Identity security model, the existing Identity wins.
+
+## Design system
+UI work (all agents, including Codex) follows `docs/design-system/AGENT_WORKFLOW.md`. Tokens live in
+`packages/zangar_design/tokens/tokens.json` (generate Dart with `scripts/design_tokens.py`, never edit
+`tokens.g.dart`); check `docs/design-system/registry/components.json` before creating a widget.

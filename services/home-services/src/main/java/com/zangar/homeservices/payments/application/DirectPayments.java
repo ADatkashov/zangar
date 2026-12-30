@@ -84,6 +84,9 @@ public class DirectPayments {
     /** "I paid". Only asks the business to check; repeating it changes nothing. */
     @Transactional
     public IntentView claim(String consumer, UUID intentId) {
+        // Order before intent, the same lock order as confirm and reject: the booking event needs the order row.
+        if (!intents.ownedBy(intentId, consumer)) throw notFound("payment_not_found", "Payment not found");
+        intents.byId(intentId).ifPresent(row -> orders.lockForClaim(row.orderId()));
         IntentRow in = owned(consumer, intentId);
         if ("processing".equals(in.status()) || "succeeded".equals(in.status())) return intents.viewById(intentId);
         if (!"created".equals(in.status())) throw invalidState("This payment is closed");
@@ -118,6 +121,11 @@ public class DirectPayments {
         }
         UUID id;
         Optional<IntentView> active = intents.active(orderId);
+        if (active.isPresent()) {
+            // The client may be cancelling this attempt: lock it, then read its status again.
+            intents.lockById(active.get().id());
+            active = intents.active(orderId);
+        }
         if (active.isPresent() && !(modes.direct() && dropTestIntent(active.get()))) {
             if (!PaymentModes.DIRECT.equals(active.get().mode())) throw invalidState("An online payment is in progress");
             requireAmount(active.get(), amountTenge);

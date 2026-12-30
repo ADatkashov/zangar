@@ -2,12 +2,16 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
   pull_request:
-    paths: ['services/home-services/**', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   home-services:
     runs-on: ubuntu-latest

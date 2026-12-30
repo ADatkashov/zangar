@@ -25,12 +25,15 @@ public class MarketingScheduler {
     private final CampaignService campaigns;
     private final MarketingPushService push;
     private final MarketingFlags flags;
+    private final SpendGate gate;
 
-    MarketingScheduler(CampaignRepository repository, CampaignService campaigns, MarketingPushService push, MarketingFlags flags) {
+    MarketingScheduler(CampaignRepository repository, CampaignService campaigns, MarketingPushService push, MarketingFlags flags,
+                       SpendGate gate) {
         this.repository = repository;
         this.campaigns = campaigns;
         this.push = push;
         this.flags = flags;
+        this.gate = gate;
     }
 
     @Scheduled(initialDelayString = "${zangar.marketing.scheduler-initial-ms:60000}", fixedDelayString = "${zangar.marketing.scheduler-ms:60000}")
@@ -41,10 +44,19 @@ public class MarketingScheduler {
             if (PaidChannels.isPaid(due.channel()) && !paidAllowed) continue;
             attempt(() -> campaigns.act(ACTOR, due.id(), "launch", "start of period"), "launch", due.id());
         }
+        // A running paid campaign stops as soon as the gate no longer holds (limit lowered or used up, new month, flag off).
+        for (var running : repository.activeUnder(PaidChannels.all())) {
+            attempt(() -> pauseIfBlocked(running.id()), "budget pause", running.id());
+        }
         for (UUID id : repository.ended()) attempt(() -> campaigns.act(ACTOR, id, "complete", "end of period"), "complete", id);
         if (flags.enabled(MarketingPushService.FLAG)) {
             for (UUID id : repository.activePush()) attempt(() -> push.dispatch(id, 200), "push", id);
         }
+    }
+
+    private void pauseIfBlocked(UUID id) {
+        var blockers = gate.status(campaigns.get(id)).blockers();
+        if (!blockers.isEmpty()) campaigns.act(ACTOR, id, "pause", "spend gate: " + blockers.getFirst().code());
     }
 
     private void attempt(Runnable step, String what, UUID id) {

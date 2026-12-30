@@ -94,7 +94,8 @@ public class ReferralService {
         } catch (DuplicateKeyException e) {
             throw new PromoRejection("referral_already_attached", "A referral code is already applied");
         }
-        events.record("referral_registered", "ref-reg:" + referee, referee, PromoEligibility.SERVICE_ID, null, null, Map.of());
+        events.record("referral_registered", "ref-reg:" + events.hash(referee), referee, PromoEligibility.SERVICE_ID, null, null, Map.of());
+        events.record("referral_used", "ref-used:" + events.hash(referee), referee, PromoEligibility.SERVICE_ID, null, null, Map.of());
     }
 
     /** Idempotent: grants the rewards once for the referee's first completed order. Safe to call from a payment/completion hook or Control. */

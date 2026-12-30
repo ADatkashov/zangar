@@ -1,0 +1,17 @@
+# Release gate (scripts/quality/gate.py). Levels are cumulative. READY_FOR_DEV needs every required component
+# of components.yaml to pass on the commit; higher levels need evidence records
+# {"id", "commit", "status": "passed|failed", "source": "<run or document URL>"}. Missing is never passed.
+blocking_severities: [P0]
+defect_caps:
+  P1: DEV_VERIFIED
+# Highest state while any test failed on a first attempt or is unstable on the commit.
+flaky_cap: DEV_VERIFIED
+levels:
+  - state: READY_FOR_DEV
+    evidence: []
+  - state: DEV_VERIFIED
+    evidence: [dev-smoke-identity, dev-smoke-home-services, dev-smoke-beauty, android-emulator-smoke]
+  - state: RELEASE_CANDIDATE
+    evidence: [security-scan, android-release-build, ios-build, visual-regression, performance-baseline]
+  - state: READY_FOR_PRODUCTION
+    evidence: [load-test, backup-restore-drill, owner-approval]

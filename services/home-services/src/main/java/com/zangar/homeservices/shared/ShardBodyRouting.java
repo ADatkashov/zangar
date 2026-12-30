@@ -39,7 +39,7 @@ public class ShardBodyRouting extends RequestBodyAdviceAdapter {
                             Class<? extends HttpMessageConverter<?>> converter) {
         ShardRules.Rule rule = ShardBinding.currentRule();
         return rule != null && shards.several() && (rule.kind() == ShardRules.Kind.BODY
-                || rule.kind() == ShardRules.Kind.BODYCITY || rule.kind() == ShardRules.Kind.WEBHOOK
+                || rule.kind() == ShardRules.Kind.BODYCITY
                 || rule.options().startsWith(PHOTOS));
     }
 
@@ -62,10 +62,18 @@ public class ShardBodyRouting extends RequestBodyAdviceAdapter {
         return body;
     }
 
-    private String shardNamedBy(ShardRules.Rule rule, Object body, HttpServletRequest request) {
-        if (rule.kind() == ShardRules.Kind.WEBHOOK) {
-            return payment(body, request);
+    /** For a callback whose handler reads the body itself: called before the handler opens a transaction. */
+    public void bindPayment(HttpServletRequest request, String body) {
+        ShardRules.Rule rule = ShardBinding.currentRule();
+        if (rule != null && rule.kind() == ShardRules.Kind.WEBHOOK && shards.several()) {
+            String code = payment(body, request);
+            if (code != null) {
+                ShardBinding.bind(request, shards, code);
+            }
         }
+    }
+
+    private String shardNamedBy(ShardRules.Rule rule, Object body, HttpServletRequest request) {
         if (rule.kind() == ShardRules.Kind.BODYCITY && field(body, rule.name()) instanceof String city
                 && !city.isBlank()) {
             return shards.shardOfCity(city);
@@ -80,11 +88,11 @@ public class ShardBodyRouting extends RequestBodyAdviceAdapter {
      * The shard holding the payment. Nothing is trusted or changed here: the service verifies the signature before it
      * reads anything, and a callback that names no payment stays on the primary, where it is refused.
      */
-    private String payment(Object body, HttpServletRequest request) {
+    private String payment(String body, HttpServletRequest request) {
         Object variables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         String provider = variables instanceof Map<?, ?> map ? String.valueOf(map.get("provider")) : null;
         try {
-            var reference = json.readTree(String.valueOf(body)).get("providerRef");
+            var reference = json.readTree(body).get("providerRef");
             return provider == null || reference == null || !reference.isString() ? null
                     : shards.find("SELECT 1 FROM payment_intent WHERE provider = ? AND provider_ref = ?", provider,
                             reference.asString()).orElse(null);
