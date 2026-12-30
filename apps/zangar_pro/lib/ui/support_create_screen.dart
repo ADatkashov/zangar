@@ -27,6 +27,8 @@ class CreateRequestScreenState extends State<CreateRequestScreen> {
     super.dispose();
   }
 
+  String? _pendingId, _pendingSignature;
+
   Future<void> _submit() async {
     if (_busy) return;
     final s = Strings.of(context);
@@ -40,8 +42,14 @@ class CreateRequestScreenState extends State<CreateRequestScreen> {
       _error = null;
     });
     try {
+      // The same request keeps its id until the server answers: a retry must not open a second ticket.
+      final signature = '$_category\n$message';
+      if (signature != _pendingSignature) {
+        _pendingSignature = signature;
+        _pendingId = newUuid();
+      }
       await widget.api.createSupport(
-        newUuid(),
+        _pendingId!,
         category: _category,
         message: message,
       );

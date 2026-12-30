@@ -18,9 +18,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Backend-owned analytics events. They are written only after the business transaction has committed, in their own
- * transaction, and an error is logged and swallowed: analytics must never break an order or a payment. One event per order
- * (dedupe key), so a repeated domain event changes nothing.
+ * Backend-owned analytics events. They are written just before the business transaction commits, behind a savepoint of
+ * that transaction, and an error is logged and swallowed: analytics must never break an order or a payment. A second
+ * transaction after commit would need a second pooled connection while the first is still held, which exhausts a small
+ * pool. One event per order (dedupe key), so a repeated domain event changes nothing.
  */
 @Component
 class MarketingEventHooks {
@@ -34,18 +35,18 @@ class MarketingEventHooks {
         this.events = events;
         this.repository = repository;
         this.tx = new TransactionTemplate(txManager);
-        this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
     }
 
     /** An order was cancelled or declined. */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     void onOrderClosed(OrderClosed event) {
         emit(event.orderId(), o -> events.record("booking_cancelled", "booking-cancelled:" + event.orderId(), o.consumer(),
                 PromoEligibility.SERVICE_ID, o.city(), null, Map.of("service", o.offerId().toString(), "reason", o.status())));
     }
 
     /** A payment was confirmed. The amount is the recorded payment of the order, never a client value. */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT, fallbackExecution = true)
     void onOrderPaid(OrderPaid event) {
         emit(event.orderId(), o -> events.record("order_paid", "order-paid:" + event.orderId(), o.consumer(),
                 PromoEligibility.SERVICE_ID, o.city(), null, Map.of("amount_tenge", o.paidTenge())));

@@ -66,6 +66,14 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** The default client has no timeouts: an identity endpoint that stops answering would hold every request thread. */
+    private static org.springframework.web.client.RestOperations keyClient() {
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(java.time.Duration.ofSeconds(5));
+        factory.setReadTimeout(java.time.Duration.ofSeconds(5));
+        return new org.springframework.web.client.RestTemplate(factory);
+    }
+
     @Bean
     JwtDecoder jwtDecoder(@Value("${zangar.security.jwk-set-uri}") String jwkSetUri,
                           @Value("${zangar.security.issuer}") String issuer,
@@ -73,7 +81,8 @@ public class SecurityConfig {
                           @Value("${zangar.security.allowed-clients:}") List<String> allowedClients) {
         // Only RS256 is accepted (Nimbus default for JWK-set decoders); "none" and HMAC tokens are rejected.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256).build();
+                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+                .restOperations(keyClient()).build();
         decoder.setJwtValidator(validator(issuer, audience, allowedClients));
         return decoder;
     }

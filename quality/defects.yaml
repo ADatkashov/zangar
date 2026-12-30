@@ -215,3 +215,107 @@ defects:
   test: ''
   owner: design-system
   status: NEW
+- id: QA-0016
+  severity: P1
+  application: backend
+  service: home-services
+  module: marketing
+  environment: local
+  commit: 1ae12bd
+  steps: 'Cancel or pay an order while every pooled connection is in use (deterministic with a pool of one).'
+  expected: 'The marketing event and referral step run on the order transaction'
+  actual: 'An after-commit transaction waited for a second connection, timed out and the event was dropped'
+  test: 'MarketingHookConnectionTest'
+  owner: 'quality'
+  status: FIXED
+- id: QA-0017
+  severity: P1
+  application: client
+  service: home-services
+  module: identity
+  environment: local
+  commit: 1ae12bd
+  steps: 'A token refresh request stalls (network switch) in any mobile app.'
+  expected: 'The request fails after a bound and can be retried'
+  actual: 'No timeout: the single-flight refresh held every later request of the app'
+  test: 'packages/zangar_identity/test/token_timeout_test.dart'
+  owner: 'quality'
+  status: FIXED
+- id: QA-0018
+  severity: P2
+  application: backend
+  service: home-services
+  module: security
+  environment: local
+  commit: 1ae12bd
+  steps: 'The identity JWKS endpoint accepts connections and does not answer (Home Services, Beauty, feature flags).'
+  expected: 'Key fetch gives up'
+  actual: 'The default client had no connect or read timeout'
+  test: 'JwkFetchTimeoutTest'
+  owner: 'quality'
+  status: FIXED
+- id: QA-0019
+  severity: P2
+  application: backend
+  service: home-services
+  module: web
+  environment: local
+  commit: 1ae12bd
+  steps: 'Close the client connection while a response is written (lab stage signed-catalog 5000).'
+  expected: 'Not counted as a server error'
+  actual: 'Logged as internal_error 500 (647 lines in one lab run)'
+  test: 'ClientGoneTest'
+  owner: 'quality'
+  status: FIXED
+- id: QA-0020
+  severity: P2
+  application: pro
+  service: home-services
+  module: support
+  environment: local
+  commit: 1ae12bd
+  steps: 'Send a thread message or support request (Pro) or a dispute message (Control), lose the answer and send again.'
+  expected: 'One message or ticket'
+  actual: 'Each attempt got a new id, so the server stored a duplicate'
+  test: 'state_coverage_test.dart, disputes_api_test.dart'
+  owner: 'quality'
+  status: FIXED
+- id: QA-0021
+  severity: P1
+  application: backend
+  service: home-services
+  module: media
+  environment: local
+  commit: 1ae12bd
+  steps: 'Confirm photo uploads while object storage is slow.'
+  expected: 'No pooled connection is held during a storage call'
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced'
+  test: ''
+  owner: 'backend'
+  status: TRIAGED
+- id: QA-0022
+  severity: P2
+  application: pro
+  service: home-services
+  module: support
+  environment: local
+  commit: 1ae12bd
+  steps: 'Report a job problem or ask to reschedule in Pro, or create a service in Business, lose the answer and repeat. Or open notification settings on a stalled network.'
+  expected: 'One record; the screen reaches its error state'
+  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced'
+  test: ''
+  owner: 'backend'
+  status: TRIAGED
+- id: QA-0023
+  severity: P2
+  application: client
+  service: home-services
+  module: realtime
+  environment: local
+  commit: 1ae12bd
+  steps: 'Reconnect 100 STOMP clients at the same moment (lab stage signed-reconnect).'
+  expected: 'All sign in on the first attempt, or the limit is a documented decision'
+  actual: 'Sockets not yet signed in share a limit of 50 (#1035) and the oldest are closed; 72 to 84 of 300 failed. Apps retry with jittered backoff'
+  test: 'scripts/reliability/lab.sh'
+  owner: 'security'
+  status: TRIAGED

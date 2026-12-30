@@ -11,8 +11,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Marketing reacts to a successful payment only after the payment transaction has committed, in its own transaction,
- * and never propagates an error: a marketing failure must not affect money. Idempotent (see ReferralService.qualifyOrder).
+ * Marketing reacts to a successful payment just before the payment transaction commits, behind a savepoint of that
+ * transaction, and never propagates an error: a marketing failure must not affect money. A second transaction after
+ * commit would need a second pooled connection while the first is still held. Idempotent (see ReferralService.qualifyOrder).
  */
 @Component
 class MarketingPaymentHooks {
@@ -28,10 +29,10 @@ class MarketingPaymentHooks {
         this.promos = promos;
         this.flags = flags;
         this.tx = new TransactionTemplate(txManager);
-        this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void onOrderPaid(OrderPaid event) {
         try {
             if (!flags.enabled("marketing.referrals")) return;
@@ -42,7 +43,7 @@ class MarketingPaymentHooks {
     }
 
     /** Runs whatever the flags say: an existing reservation must not outlive the payment of its order. */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void releasePromoOfPaidOrder(OrderPaid event) {
         try {
             tx.executeWithoutResult(s -> promos.releasePaidOrder(event.orderId()));

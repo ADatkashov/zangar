@@ -45,6 +45,9 @@ class HttpDisputesApi implements DisputesApi {
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
 
+  /// Ids of messages the server has not acknowledged, by dispute and text.
+  final _pendingMessages = <String, String>{};
+
   Future<Object?> _json(http.BaseRequest Function() build) =>
       controlJson(send, timeout, build);
 
@@ -90,11 +93,16 @@ class HttpDisputesApi implements DisputesApi {
 
   @override
   Future<void> sendMessage(String disputeId, String body) async {
+    final text = body.trim();
+    // The same message keeps its id until the server answers, so a retry after a lost answer is not a second message.
+    final signature = '$disputeId\n$text';
+    final id = _pendingMessages.putIfAbsent(signature, requestUuid);
     await _json(
       () => _req('POST', '/api/v1/control/disputes/$disputeId/messages')
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'id': requestUuid(), 'body': body.trim()}),
+        ..body = jsonEncode({'id': id, 'body': text}),
     );
+    _pendingMessages.remove(signature);
   }
 
   @override

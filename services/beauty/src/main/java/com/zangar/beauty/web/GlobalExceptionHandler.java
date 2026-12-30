@@ -81,6 +81,16 @@ public class GlobalExceptionHandler {
                 .body(ApiError.of("unsupported_media_type", "Send JSON"));
     }
 
+    /** A client that closed the connection while the answer was being written is not a server error. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotWritableException.class)
+    ResponseEntity<ApiError> notWritable(org.springframework.http.converter.HttpMessageNotWritableException e) {
+        if (e.getMostSpecificCause() instanceof java.io.IOException) {
+            log.debug("Client went away before the response was written");
+            return null; // there is nobody left to answer
+        }
+        return unexpected(e);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
         // Exception messages and causes can contain SQL arguments or personal data.

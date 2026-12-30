@@ -35,6 +35,19 @@ http.Response json(Object body, [int status = 200]) => http.Response(
 );
 
 void main() {
+  test('a message resent after a lost answer keeps its id; the next one gets its own', () async {
+    final log = <http.Request>[];
+    var lost = true;
+    final disputes = api((r) async => lost ? throw http.ClientException('lost') : json({}, 201), log);
+    await expectLater(disputes.sendMessage('d1', 'Уточните'), throwsA(anything));
+    lost = false;
+    await disputes.sendMessage('d1', 'Уточните ');
+    await disputes.sendMessage('d1', 'Уточните');
+    final ids = [for (final r in log) jsonDecode(r.body)['id'] as String];
+    expect(ids[1], ids[0]);
+    expect(ids[2], isNot(ids[1]));
+  });
+
   test('open reads the Control queue from the contract path and maps the wire format', () async {
     final log = <http.Request>[];
     final l = await api((r) async => json([dispute('open')]), log).list();

@@ -58,6 +58,17 @@ for i in {1..240}; do
   sleep 1
 done
 test -f "$lab/ready"
+if [[ ${LAB_PROFILE:-full} == baseline ]]; then
+  # The nightly regression budget: only the stages that must pass without a single failure.
+  run_load orders 100 >"$lab/orders-100" || result=1
+  run_load signed-catalog 100 >"$lab/catalog-100" || result=1
+  run_load signed-catalog 500 >"$lab/catalog-500" || result=1
+  cat "$lab"/{orders-100,catalog-100,catalog-500}
+  python3 scripts/reliability/budget.py "$lab"/{orders-100,catalog-100,catalog-500} || result=1
+  cat "$lab/metrics"
+  echo
+  exit "$result"
+fi
 run_load orders 100 || result=1
 # Only HTTP 429 is an expected guest-mode failure.
 if ! run_load catalog 100 >"$lab/guest"; then

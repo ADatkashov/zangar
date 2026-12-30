@@ -88,6 +88,8 @@ class _ThreadViewState extends State<ThreadView> {
     });
   }
 
+  String? _pendingId, _pendingBody;
+
   Future<void> _send() async {
     if (_sending) return;
     final body = _controller.text.trim();
@@ -95,7 +97,13 @@ class _ThreadViewState extends State<ThreadView> {
     final s = Strings.of(context);
     setState(() => _sending = true);
     try {
-      await widget.post(newUuid(), body);
+      // The same text keeps its id until the server answers, so a retry after a lost answer is not a second message.
+      if (body != _pendingBody) {
+        _pendingBody = body;
+        _pendingId = newUuid();
+      }
+      await widget.post(_pendingId!, body);
+      _pendingBody = null;
       _controller.clear();
       if (!mounted) return;
       setState(() => _sending = false);

@@ -26,6 +26,7 @@ class IdentitySession {
     required AuthBrowser browser,
     http.Client? httpClient,
     DateTime Function()? now,
+    this.tokenTimeout = const Duration(seconds: 30),
   })  : _store = store,
         _browser = browser,
         _http = httpClient ?? http.Client(),
@@ -44,6 +45,10 @@ class IdentitySession {
   }
 
   final IdentityConfig config;
+
+  /// Bound for the token and logout requests. Without it one stalled connection holds the single-flight refresh, and with it
+  /// every later request of the app, until the operating system drops the socket.
+  final Duration tokenTimeout;
   final SecureStore _store;
   final AuthBrowser _browser;
   final http.Client _http;
@@ -363,7 +368,9 @@ class IdentitySession {
   }
 
   Future<http.Response> _post(Map<String, String> body, {Uri? endpoint}) =>
-      _http.post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body);
+      _http
+          .post(endpoint ?? config.tokenEndpoint, headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body)
+          .timeout(tokenTimeout);
 
   Future<void> dispose() async {
     await _states.close();
