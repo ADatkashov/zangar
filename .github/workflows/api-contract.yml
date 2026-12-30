@@ -1,0 +1,57 @@
+name: API Contract
+
+# Released mobile apps must keep working: fails on a breaking OpenAPI change that
+# quality/api-breaking-allowlist.yaml (reason + expiry) does not accept.
+on:
+  pull_request:
+    paths:
+      - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
+      - 'services/feature-flags/api/openapi.yaml'
+      - 'scripts/api_contract.py'
+      - 'quality/api-breaking-allowlist.yaml'
+      - '.github/workflows/api-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/home-services/api/openapi.yaml'
+      - 'services/beauty/api/openapi.yaml'
+      - 'services/feature-flags/api/openapi.yaml'
+      - 'scripts/api_contract.py'
+      - 'quality/api-breaking-allowlist.yaml'
+      - '.github/workflows/api-contract.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-contract-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  breaking-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.2
+      - name: Compare the OpenAPI contracts with the base
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          flags=()
+          if [ "$EVENT" = pull_request ]; then flags+=(--merge-base); fi
+          python scripts/api_contract.py --base "$BASE" --head "$HEAD" "${flags[@]}" --json api-contract.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: api-contract-report
+          path: api-contract.json
+          if-no-files-found: warn

@@ -1,0 +1,42 @@
+import json
+import pathlib
+import tempfile
+import unittest
+
+import design_components as dc
+
+
+class ComponentChecksTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.write(f"{dc.PACKAGE_LIB}/src/card.dart", "class ZCard {}\nconst c = Color(0xFF000000);\n")
+        self.write(dc.BASELINE, json.dumps({"color": 1, "textStyle": 0, "radius": 0}))
+
+    def write(self, path, text):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text, encoding="utf-8")
+
+    def test_registry_symbols_must_exist(self):
+        ref = {"file": f"{dc.PACKAGE_LIB}/src/card.dart", "symbol": "ZCard"}
+        self.assertEqual(dc.registry_errors({"components": [{"name": "Card", "dart": [ref]}]}, self.root), [])
+        ref["symbol"] = "ZNope"
+        self.assertTrue(dc.registry_errors({"components": [{"name": "Card", "dart": [ref]}]}, self.root))
+
+    def test_app_may_not_redeclare_a_shared_widget(self):
+        self.assertEqual(dc.duplicate_errors(self.root), [])
+        self.write("apps/x/lib/card.dart", "final class ZCard {}\n")
+        self.assertIn("redeclares shared ZCard", dc.duplicate_errors(self.root)[0])
+
+    def test_hardcoded_styles_in_the_design_package_cannot_grow(self):
+        self.assertEqual(dc.ratchet_errors(self.root), [])
+        self.write(f"{dc.PACKAGE_LIB}/src/more.dart", "const d = Color(0xFF111111);\n")
+        self.assertIn("color literals grew", dc.ratchet_errors(self.root)[0])
+        self.write(f"{dc.PACKAGE_LIB}/src/more.dart", "")
+        self.write(f"{dc.PACKAGE_LIB}/src/{dc.GENERATED}", "const d = Color(0xFF111111);\n")
+        self.assertEqual(dc.ratchet_errors(self.root), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

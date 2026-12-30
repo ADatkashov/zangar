@@ -10,6 +10,7 @@ on:
     types: [completed]
     workflows:
       - 'App lock package'
+      - 'API Contract'
       - 'Architecture Gate'
       - 'Beauty API package'
       - 'Beauty Image'
