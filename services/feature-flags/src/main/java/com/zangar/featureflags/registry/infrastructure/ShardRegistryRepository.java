@@ -77,4 +77,37 @@ public class ShardRegistryRepository {
                         rs.getString(5), rs.getObject(6, OffsetDateTime.class).toString()))
                 .list();
     }
+
+    /** Unfinished moves of one status in one domain, with the age of the oldest. */
+    public record OpenMoves(String domain, String status, long count, double oldestSeconds) { }
+
+    /**
+     * Routes of a domain that are closed to writes by a move: how long the longest has been, and how many have no
+     * unfinished move that would reopen them.
+     */
+    public record MovingRoutes(String domain, double oldestSeconds, long orphaned) { }
+
+    public List<String> domains() {
+        return jdbc.sql("SELECT code FROM business_domain ORDER BY code").query(String.class).list();
+    }
+
+    public List<OpenMoves> openMoves() {
+        return jdbc.sql("""
+                SELECT domain_code, status, count(*), extract(epoch FROM current_timestamp - min(started_at))
+                FROM shard_migration WHERE status IN ('COPYING', 'FENCED', 'VERIFIED', 'FAILED')
+                GROUP BY domain_code, status""")
+                .query((rs, n) -> new OpenMoves(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getDouble(4)))
+                .list();
+    }
+
+    public List<MovingRoutes> movingRoutes() {
+        // updated_at is when the route last changed: for a MIGRATING route, when writes were closed.
+        return jdbc.sql("""
+                SELECT r.domain_code, extract(epoch FROM current_timestamp - min(r.updated_at)),
+                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM shard_migration m
+                           WHERE m.domain_code = r.domain_code AND m.city_id = r.city_id
+                             AND m.status IN ('COPYING', 'FENCED', 'VERIFIED', 'FAILED')))
+                FROM domain_city_route r WHERE r.state = 'MIGRATING' GROUP BY r.domain_code""")
+                .query((rs, n) -> new MovingRoutes(rs.getString(1), rs.getDouble(2), rs.getLong(3))).list();
+    }
 }

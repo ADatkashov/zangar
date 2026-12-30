@@ -108,7 +108,7 @@ class RoutingTest {
     void definerFunctionsResolveTemporaryObjectsLast() {
         var paths = cluster.shard("home-1").sql().queryForList(
                 "SELECT array_to_string(proconfig, ';') FROM pg_proc WHERE prosecdef AND proname LIKE 'zr_%'", String.class);
-        assertThat(paths).hasSize(2).allSatisfy(path -> assertThat(path).startsWith("search_path=pg_catalog, ")
+        assertThat(paths).hasSize(3).allSatisfy(path -> assertThat(path).startsWith("search_path=pg_catalog, ")
                 .endsWith(", pg_temp"));
     }
 

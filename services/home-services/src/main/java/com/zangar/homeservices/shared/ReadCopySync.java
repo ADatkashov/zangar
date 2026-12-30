@@ -7,7 +7,12 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.sql.DataSource;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -34,10 +39,15 @@ public class ReadCopySync {
     private final JdbcTemplate primary;
     private final TransactionTemplate transaction;
     private final Shards shards;
+    private final MeterRegistry meters;
+    /** Changes still queued for a peer after the last round. */
+    private final Map<String, AtomicLong> queued = new ConcurrentHashMap<>();
 
     private record Change(long id, String table, String key, String row) { }
 
-    ReadCopySync(ObjectProvider<DomainRouting> routing, ObjectProvider<DataSource> dataSource, Shards shards) {
+    ReadCopySync(ObjectProvider<DomainRouting> routing, ObjectProvider<DataSource> dataSource, Shards shards,
+                 MeterRegistry meters) {
+        this.meters = meters;
         this.shards = shards;
         this.routing = routing;
         DataSource source = dataSource.getIfAvailable();
@@ -50,14 +60,29 @@ public class ReadCopySync {
         if (routing.getIfAvailable() == null) {
             return;
         }
-        for (String peer : primary.queryForList("SELECT peer FROM home_replica_peer", String.class)) {
+        List<String> peers = primary.queryForList("SELECT peer FROM home_replica_peer", String.class);
+        queued.forEach((peer, size) -> {
+            if (!peers.contains(peer)) {
+                size.set(0);
+            }
+        });
+        for (String peer : peers) {
             try {
                 send(peer);
             } catch (RuntimeException e) {
                 // Database messages can quote row values.
                 LOG.warn("read copy of shard {} is behind: {}", peer, e.getClass().getSimpleName());
             }
+            measure(peer);
         }
+    }
+
+    private void measure(String peer) {
+        queued.computeIfAbsent(peer, code -> {
+            var size = new AtomicLong();
+            Gauge.builder("zangar.routing.replica.queue", size, AtomicLong::get).tag("peer", code).register(meters);
+            return size;
+        }).set(primary.queryForObject("SELECT count(*) FROM home_replica_queue WHERE peer = ?", Long.class, peer));
     }
 
     /** One batch to one peer; the number of changes sent. */
