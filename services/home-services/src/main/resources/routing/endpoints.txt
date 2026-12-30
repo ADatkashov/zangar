@@ -315,7 +315,7 @@ PUT /api/v1/control/admins/{subject}/role primary
 POST /api/v1/control/admins/{subject}/deactivate primary
 POST /api/v1/control/admins/{subject}/activate primary
 GET /api/v1/control/audit-log fan:page=offset,limit;items=items;sort=createdAt-,id-
-GET /api/v1/control/configuration-log primary
+GET /api/v1/control/configuration-log union
 GET /api/v1/control/monitoring primary
 GET /api/v1/control/me primary
 GET /api/v1/booking-requests/{id}/chat id:booking:id
@@ -555,10 +555,10 @@ POST /api/v1/control/marketing/partner-leads/{id}/stage primary
 POST /api/v1/control/marketing/partner-leads/{id}/contacts primary
 PUT /api/v1/control/marketing/partner-leads/{id}/links primary
 POST /api/v1/control/marketing/partner-leads/{id}/erase primary
-GET /api/v1/control/security/summary union
+GET /api/v1/control/security/summary primary
 GET /api/v1/control/security/roles primary
 GET /api/v1/control/security/deletion-requests primary
-GET /api/v1/control/security/events union
+GET /api/v1/control/security/events primary
 GET /api/v1/control/security/fraud-cases primary
 GET /api/v1/control/security/fraud-cases/{id} primary
 POST /api/v1/control/security/fraud-cases/{id}/decision primary
