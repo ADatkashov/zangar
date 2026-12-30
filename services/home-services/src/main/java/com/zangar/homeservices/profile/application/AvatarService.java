@@ -1,6 +1,7 @@
 package com.zangar.homeservices.profile.application;
 
 import com.zangar.homeservices.AfterCommit;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.profile.application.AvatarModels.AvatarInput;
 import com.zangar.homeservices.profile.application.AvatarModels.AvatarUpload;
@@ -23,9 +24,11 @@ public class AvatarService {
 
     private final AvatarRepository avatars;
     private final PhotoStorage storage;
+    private final SealedUploads uploads;
     private final ProfileViews profiles;
 
-    public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles) {
+    public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles, SealedUploads uploads) {
+        this.uploads = uploads;
         this.avatars = avatars;
         this.storage = storage;
         this.profiles = profiles;
@@ -49,11 +52,12 @@ public class AvatarService {
         Avatar a = avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
         if (!"uploaded".equals(a.status())) {
-            if (!storage.confirmUpload(a.storageKey(), a.contentType(), a.sizeBytes())) {
+            String key = uploads.seal(a.storageKey(), a.contentType(), a.sizeBytes());
+            if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             remove(avatars.rows(subject, "uploaded"));
-            avatars.markUploaded(id);
+            avatars.markUploaded(id, key);
         }
         return profiles.of(subject);
     }
@@ -69,7 +73,7 @@ public class AvatarService {
             avatars.delete(a.id());
             AfterCommit.run(() -> {
                 try {
-                    storage.deleteImage(a.storageKey());
+                    storage.deletePhoto(a.storageKey());
                 } catch (RuntimeException e) {
                     log.warn("could not remove replaced avatar object {}", a.id()); // the row is gone; a leftover object is never served
                 }
