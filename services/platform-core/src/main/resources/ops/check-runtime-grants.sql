@@ -6,7 +6,8 @@ DECLARE
   role_attrs pg_roles%ROWTYPE;
   t record;
   -- Tables a module may delete from (runtime-grants.sql).
-  deletable text[] := ARRAY['trust_audit_event', 'identity_record', 'identity_choice', 'identity_consent_evidence'];
+  deletable text[] := ARRAY['trust_audit_event', 'identity_record', 'identity_choice', 'identity_consent_evidence',
+    'identity_erasure_request'];
 BEGIN
   SELECT * INTO STRICT role_attrs FROM pg_roles WHERE rolname = app;
   IF NOT role_attrs.rolcanlogin OR role_attrs.rolsuper OR role_attrs.rolcreatedb OR role_attrs.rolcreaterole

@@ -16,7 +16,10 @@ public class RecordChanges {
     private final ErasureStore erasures;
     private final Projector projector;
 
-    public RecordChanges(RecordStore records, ErasureStore erasures, Projector projector) {
+    private final Erasure erasure;
+
+    public RecordChanges(RecordStore records, ErasureStore erasures, Projector projector, Erasure erasure) {
+        this.erasure = erasure;
         this.records = records;
         this.erasures = erasures;
         this.projector = projector;
@@ -39,7 +42,7 @@ public class RecordChanges {
         devices.addAll(devicesAffected(kind, record.id()));
         republish(kind, event.source(), record.id(), record.subject(), devices);
         if (previous != null && !previous.equals(record.subject())) {
-            republishAccount(kind, previous);
+            account(previous);
         }
     }
 
@@ -56,21 +59,20 @@ public class RecordChanges {
         return kind == RecordKind.DEVICE ? new LinkedHashSet<>(records.deviceNeighbours(id)) : new LinkedHashSet<>();
     }
 
+    /** Every kind of record can create or end a domain's relationship with a person, so the account follows. */
     private void republish(RecordKind kind, String source, String id, String subject, Set<String> devices) {
-        switch (kind) {
-            case DEVICE -> devices.forEach(projector::device);
-            case ADDRESS -> projector.address(source, id);
-            default -> {
-                if (subject != null) {
-                    projector.account(subject);
-                }
-            }
+        if (kind == RecordKind.DEVICE) {
+            devices.forEach(projector::device);
+        } else if (kind == RecordKind.ADDRESS) {
+            projector.address(source, id);
+        }
+        if (subject != null) {
+            account(subject);
         }
     }
 
-    private void republishAccount(RecordKind kind, String subject) {
-        if (kind != RecordKind.DEVICE && kind != RecordKind.ADDRESS) {
-            projector.account(subject);
-        }
+    private void account(String subject) {
+        projector.account(subject);
+        erasure.reconsider(subject);
     }
 }

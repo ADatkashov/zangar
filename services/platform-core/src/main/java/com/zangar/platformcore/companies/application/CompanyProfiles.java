@@ -7,7 +7,9 @@ import com.zangar.platformcore.companies.infrastructure.CompanyImportRepository;
 import com.zangar.platformcore.companies.infrastructure.CompanyRepository;
 import com.zangar.platformcore.web.ApiException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -81,6 +83,12 @@ public class CompanyProfiles {
         }
         imports.forgetSubject(subject);
         return affected.size();
+    }
+
+    /** Domains in which a person is still a member of a company profile. */
+    @Transactional
+    public Set<String> domainsWithMember(String subject) {
+        return companies.profilesWithMember(subject).stream().map(Profile::domain).collect(Collectors.toSet());
     }
 
     /** Creates or replaces a live profile. The caller holds the module lock. */

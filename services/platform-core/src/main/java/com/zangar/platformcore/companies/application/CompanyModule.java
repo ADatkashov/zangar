@@ -6,6 +6,7 @@ import com.zangar.globaldata.hub.InboundHandler;
 import com.zangar.platformcore.channel.domain.StreamDefinition;
 import com.zangar.platformcore.companies.domain.Profile;
 import com.zangar.platformcore.companies.domain.ProfileData;
+import com.zangar.platformcore.identity.application.SubjectHolder;
 import com.zangar.platformcore.web.ControlAccess;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +25,22 @@ public class CompanyModule {
     @Bean
     StreamDefinition companiesStream() {
         return new StreamDefinition(CompanyState.STREAM, Set.copyOf(Profile.DOMAINS));
+    }
+
+    /** A member of a company profile holds a role in that domain: it keeps a deletion open and ends with it. */
+    @Bean
+    SubjectHolder companyMembership(CompanyProfiles profiles) {
+        return new SubjectHolder() {
+            @Override
+            public Set<String> domainsHolding(String subject) {
+                return profiles.domainsWithMember(subject);
+            }
+
+            @Override
+            public void forget(String subject) {
+                profiles.forgetSubject("identity-erasure", subject);
+            }
+        };
     }
 
     @Bean

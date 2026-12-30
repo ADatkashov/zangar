@@ -56,6 +56,26 @@ CREATE TABLE identity_erasure_ack (
     PRIMARY KEY (subject_hash, domain)
 );
 
+-- A deletion that was asked for but not executed: every required domain has to answer, and a role held elsewhere keeps
+-- it open. The subject is kept only here and only until execution. waiting_for and blocked_by are the explicit state.
+CREATE TABLE identity_erasure_request (
+    subject_hash text        PRIMARY KEY CHECK (length(subject_hash) = 64),
+    subject      text        NOT NULL CHECK (length(subject) BETWEEN 1 AND 128),
+    requested_by text        NOT NULL,
+    requested_at timestamptz NOT NULL DEFAULT current_timestamp,
+    waiting_for  text        NOT NULL DEFAULT '',
+    blocked_by   text        NOT NULL DEFAULT ''
+);
+-- erased: the domain has purged the person itself; cleared: it has nothing against it; blocked: it refuses for now.
+CREATE TABLE identity_erasure_answer (
+    subject_hash text        NOT NULL REFERENCES identity_erasure_request ON DELETE CASCADE,
+    domain       text        NOT NULL,
+    answer       text        NOT NULL CHECK (answer IN ('erased', 'cleared', 'blocked')),
+    reason       text        CHECK (length(reason) <= 40),
+    answered_at  timestamptz NOT NULL,
+    PRIMARY KEY (subject_hash, domain)
+);
+
 -- Consent history of erased accounts, pseudonymised: proof of who agreed to what and when. Removed only by retention.
 CREATE TABLE identity_consent_evidence (
     id           bigint      PRIMARY KEY,

@@ -88,6 +88,8 @@ final class Environment {
         script("src/main/resources/ops/runtime-grants.sql", "runtime_role=platform_core_app");
         admin("platform_db", "ALTER ROLE flags_app LOGIN");
         admin("platform_db", "ALTER ROLE platform_core_app LOGIN PASSWORD '" + PASSWORD + "'");
+        // One deployed instance stays inside the role's limit; the cached contexts of the test run do not.
+        admin("platform_db", "ALTER ROLE platform_core_app CONNECTION LIMIT 80");
         script("../feature-flags/src/main/resources/ops/check-runtime-grants.sql", "runtime_role=flags_app");
         script("src/main/resources/ops/check-runtime-grants.sql", "runtime_role=platform_core_app");
         Flyway.configure().dataSource(source("domain_db", POSTGRES.getUsername()))

@@ -15,6 +15,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -36,19 +37,27 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class IdentityModule {
     private static final Set<String> DOMAINS = Set.of("home", "beauty");
 
-    /** The domains that must confirm an erasure, and the gauges that show one that is not complete. */
+    /** Gauges that show a deletion that is pending, refused or not yet confirmed. */
     @Bean
     MeterBinder identityErasureGauges(ErasureStore erasures,
             @Value("${zangar.core.identity.erasure-domains:home,beauty}") String domains) {
-        Set<String> required = Arrays.stream(domains.split(",")).map(String::trim).collect(Collectors.toSet());
-        if (!DOMAINS.containsAll(required)) {
-            throw new IllegalStateException("zangar.core.identity.erasure-domains must name home and/or beauty");
-        }
+        Set<String> required = required(domains);
         return meters -> {
+            Gauge.builder("zangar.identity.erasure.pending", erasures::pending).register(meters);
+            Gauge.builder("zangar.identity.erasure.blocked", erasures::blocked).register(meters);
             Gauge.builder("zangar.identity.erasure.unacknowledged", () -> erasures.unacknowledged(required))
                     .register(meters);
             Gauge.builder("zangar.identity.erasure.residual", erasures::residual).register(meters);
         };
+    }
+
+    /** The domains that have to agree to a deletion and then confirm their purge. */
+    private static Set<String> required(String domains) {
+        Set<String> required = Arrays.stream(domains.split(",")).map(String::trim).collect(Collectors.toSet());
+        if (required.isEmpty() || !DOMAINS.containsAll(required)) {
+            throw new IllegalStateException("zangar.core.identity.erasure-domains must name home and/or beauty");
+        }
+        return required;
     }
 
     @Bean
@@ -57,8 +66,9 @@ public class IdentityModule {
     }
 
     @Bean
-    RecordChanges identityRecordChanges(RecordStore records, ErasureStore erasures, Projector projector) {
-        return new RecordChanges(records, erasures, projector);
+    RecordChanges identityRecordChanges(RecordStore records, ErasureStore erasures, Projector projector,
+            Erasure erasure) {
+        return new RecordChanges(records, erasures, projector, erasure);
     }
 
     @Bean
@@ -68,8 +78,9 @@ public class IdentityModule {
     }
 
     @Bean
-    Erasure identityErasure(RecordStore records, ChoiceStore choices, ErasureStore erasures, Projector projector) {
-        return new Erasure(records, choices, erasures, projector);
+    Erasure identityErasure(RecordStore records, ChoiceStore choices, ErasureStore erasures, Projector projector,
+            List<SubjectHolder> holders, @Value("${zangar.core.identity.erasure-domains:home,beauty}") String domains) {
+        return new Erasure(records, choices, erasures, projector, holders, required(domains));
     }
 
     @Bean
@@ -94,9 +105,23 @@ public class IdentityModule {
         return registrar -> registrar.addFixedDelayTask(retention::enforce, interval);
     }
 
+    /** A pending deletion is looked at again, for obstacles that go away without an identity event. */
     @Bean
-    StreamDefinition identityStream() {
-        return new StreamDefinition(PublishedState.STREAM, DOMAINS);
+    SchedulingConfigurer identityErasureSchedule(Erasure erasure, TransactionTemplate transaction,
+            @Value("${zangar.core.identity.retention.interval:PT1H}") Duration interval) {
+        return registrar -> registrar.addFixedDelayTask(
+                () -> transaction.executeWithoutResult(t -> erasure.reconsiderAll()), interval);
+    }
+
+    /** One stream per domain, readable only by it. */
+    @Bean
+    StreamDefinition identityHomeStream() {
+        return new StreamDefinition(PublishedState.stream("home"), Set.of("home"));
+    }
+
+    @Bean
+    StreamDefinition identityBeautyStream() {
+        return new StreamDefinition(PublishedState.stream("beauty"), Set.of("beauty"));
     }
 
     @Bean
@@ -142,6 +167,16 @@ public class IdentityModule {
     @Bean
     InboundHandler identityErasureAcknowledged(Erasure erasure) {
         return fact("identity.erasure.acknowledged", erasure::acknowledge);
+    }
+
+    @Bean
+    InboundHandler identityErasureCleared(Erasure erasure) {
+        return fact("identity.erasure.cleared", event -> erasure.answer(event, false));
+    }
+
+    @Bean
+    InboundHandler identityErasureBlocked(Erasure erasure) {
+        return fact("identity.erasure.blocked", event -> erasure.answer(event, true));
     }
 
     private static InboundHandler record(RecordKind kind, RecordChanges records) {

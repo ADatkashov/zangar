@@ -54,11 +54,29 @@ approves that wiring.
 the time of sending) and the fields in `RecordParser`; aggregate ids: subject, address uuid, subject, `app:installationId`,
 `subject:audience`. Facts: `identity.consent.recorded` (`subject, audience, channel, allowed, actAt?`),
 `identity.preference.recorded` (`subject, app, setting, allowed, actAt?`; `details` allowed = details shown),
-`identity.account.erased` and `identity.erasure.acknowledged` (`subject`). Send `actAt` with a permission only when the
+`identity.account.erased`, `identity.erasure.cleared`, `identity.erasure.acknowledged` (`subject`) and
+`identity.erasure.blocked` (`subject, reason` as a lower-case code). Send `actAt` with a permission only when the
 person made that act: a permission without it never overrides a restriction.
 
-**Stream** `identity`: aggregates `account` (merged profile, operator roles per domain, notification settings,
-marketing permissions), `address` (`source:id`) and `device`. A tombstone of `account` means: erase that person.
+**Streams** `identity-home` and `identity-beauty`, each readable only by its domain. Aggregates `account`, `address`
+(`source:id`), `device` and `erasure`. A tombstone of `account` means: erase that person.
+
+| A domain receives | When |
+|---|---|
+| merged profile (storage key only from its own file), its own operator role, merged settings | it has reported a record or act of that person |
+| restrictions only: withdrawals, opt-outs, message limits | every other case |
+| addresses | only those it reported |
+| a device registration | it registered that installation for that person |
+| `erasure` `{subject, state: PENDING}` and the `account` tombstone | always, every domain |
+
+**Deletion.** `identity.account.erased` says "purged here, delete everywhere". It is carried out only when every domain in
+`ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS` (default `home,beauty`) has sent it or `cleared`, none has a newer `blocked`, and
+no domain that has not purged holds an active operator role or (companies module on) a company membership. Until then it
+is pending: `core.identity_erasure_request` (`waiting_for`, `blocked_by`), the `erasure` aggregate, and the gauges
+`zangar.identity.erasure.pending` / `.blocked`. A domain that reads the aggregate answers `cleared` or `blocked`; obstacles
+that end without an identity event are picked up by the periodic job. No domain answers yet, so with both domains
+required every deletion stays pending until they are wired. A domain must not disable the shared Identity sign-in before
+the platform's account tombstone.
 
 **Retention** (`ZANGAR_CORE_IDENTITY_RETENTION_*`, ISO-8601, at least a day; job every `INTERVAL`, default `PT1H`).
 The legal periods are not decided; these are technical defaults.
@@ -74,16 +92,15 @@ The legal periods are not decided; these are technical defaults.
 The copy is cleaned only while the module is on. After an erasure the account id remains in the tombstone and in the
 channel's `global_source_version`; the inbox keeps a digest of each event.
 
-**Operate.** `zangar.identity.erasure.unacknowledged` counts erasures a domain (`..._ERASURE_DOMAINS`, default
-`home,beauty`) has not confirmed; `zangar.identity.erasure.residual` must be zero. Reconcile with
+**Operate.** `zangar.identity.erasure.unacknowledged` counts executed erasures a required domain has not confirmed; `zangar.identity.erasure.residual` must be zero. Reconcile with
 `/internal/v1/identity/reconciliation/*`.
 
-**Restore** of `platform_db`: before reads are reopened, have the domains re-send `identity.account.erased` for every
-deletion completed after the backup, then rotate the stream epochs, then re-append current state.
+**Restore** of `platform_db`: before reads are reopened, have each required domain send `identity.account.erased` (or
+`cleared`) again for every deletion completed after the backup, then rotate the stream epochs, then re-append current state.
 
 **Rollback.** Switch the module off: events are refused as retryable and become dead letters after the relay's attempts
 (`requeue` later); the domain tables remain the source of truth. To remove its data, drop the `identity_*` tables and
-functions of schema `core` and delete the `identity` rows of `global_state` and `global_stream`; the next migration run
+functions of schema `core` and delete the `identity-%` rows of `global_state` and `global_stream`; the next migration run
 needs V30 removed from `flyway_schema_history`.
 
 ## Central security audit (module `trust`)

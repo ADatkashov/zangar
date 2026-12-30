@@ -93,10 +93,30 @@ public class RecordStore {
         return new Stored(rs.getString(1), rs.getString(2), (ObjectNode) Json.parse(rs.getString(3)));
     }
 
-    public Optional<ObjectNode> profile(String subject) {
-        return jdbc.query("SELECT record_id, subject, payload::text FROM identity_record WHERE kind = 'profile' "
+    /** The newest profile; {@code id} is here the domain that reported it. */
+    public Optional<Stored> profile(String subject) {
+        return jdbc.query("SELECT source, subject, payload::text FROM identity_record WHERE kind = 'profile' "
                 + "AND subject = ? ORDER BY changed_at DESC, source LIMIT 1", this::stored, subject)
-                .stream().findFirst().map(Stored::payload);
+                .stream().findFirst();
+    }
+
+    /** Whether a domain has a relationship with a person: it reported a record or an act of theirs. */
+    public boolean relates(String domain, String subject) {
+        return jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM identity_record WHERE source = ? AND subject = ? AND NOT removed)
+                    OR EXISTS (SELECT 1 FROM identity_choice WHERE source = ? AND subject = ?)""",
+                Boolean.class, domain, subject, domain, subject);
+    }
+
+    public boolean registered(String domain, String deviceId, String subject) {
+        return jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM identity_record WHERE source = ? "
+                + "AND kind = 'device' AND record_id = ? AND subject = ? AND NOT removed)",
+                Boolean.class, domain, deviceId, subject);
+    }
+
+    public List<String> activeOperatorDomains(String subject) {
+        return jdbc.queryForList("SELECT source FROM identity_record WHERE kind = 'operator' AND subject = ? "
+                + "AND payload ->> 'active' = 'true'", String.class, subject);
     }
 
     public Map<String, ObjectNode> operatorRoles(String subject) {

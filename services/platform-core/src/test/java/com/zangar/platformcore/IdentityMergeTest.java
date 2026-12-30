@@ -32,8 +32,11 @@ class IdentityMergeTest extends IdentityFixture {
                     .put("role", domain.equals("home") ? "super_admin" : "support").put("active", true));
         }
         assertThat(account(ALICE).path("profile").path("displayName").asString()).isEqualTo("Home name");
+        // Each domain sees its own role only.
         assertThat(account(ALICE).path("operatorRoles").path("home").path("role").asString()).isEqualTo("super_admin");
-        assertThat(account(ALICE).path("operatorRoles").path("beauty").path("role").asString()).isEqualTo("support");
+        assertThat(publishedTo("beauty", "account", ALICE).path("operatorRoles").path("beauty").path("role").asString())
+                .isEqualTo("support");
+        assertThat(account(ALICE).path("operatorRoles").has("beauty")).isFalse();
 
         gone("home", "profile", ALICE);
         assertThat(account(ALICE).path("profile").path("displayName").asString()).isEqualTo("Older name");

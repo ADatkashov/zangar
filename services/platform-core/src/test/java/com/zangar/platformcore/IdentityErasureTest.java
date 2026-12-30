@@ -22,6 +22,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,9 @@ class IdentityErasureTest extends IdentityFixture {
 
     @Autowired
     ErasureStore erasures;
+
+    @Autowired
+    com.zangar.platformcore.identity.application.Erasure erasure;
 
     @Autowired
     TransactionTemplate transaction;
@@ -92,7 +96,7 @@ class IdentityErasureTest extends IdentityFixture {
         stagingCopy("user_address", "a", "owner_subject", ALICE, 0);
         stagingCopy("user_profile", "b", "subject", BORIS, 0);
 
-        assertThat(accountErased("home", ALICE).status()).isEqualTo(Delivery.Status.APPLIED);
+        erasedEverywhere(ALICE);
 
         assertThat(account(ALICE)).isNull();
         assertThat(published("address", "home:" + PHONE_1)).isNull();
@@ -111,6 +115,7 @@ class IdentityErasureTest extends IdentityFixture {
         everythingAbout(ALICE, PHONE_1);
         stagingCopy("user_profile", "a", "subject", ALICE, 0);
         assertThat(accountErased("home", ALICE).status()).isEqualTo(Delivery.Status.APPLIED);
+        assertThat(count("core.identity_erasure_request")).isZero();
         retention.enforce();
         assertThat(account(ALICE)).isNull();
         assertThat(head()).isEqualTo(head);
@@ -123,7 +128,7 @@ class IdentityErasureTest extends IdentityFixture {
         state("home", "device", "client:" + PHONE_1, device(ALICE, PHONE_1, TOKEN, T1));
         state("beauty", "device", "client:" + PHONE_1, device(BORIS, PHONE_1, TOKEN, T2));
         state("home", "device", "client:" + PHONE_2, device(ALICE, PHONE_2, TOKEN, T1));
-        accountErased("home", BORIS);
+        erasedEverywhere(BORIS);
         assertThat(published("device", "client:" + PHONE_1)).isNull();
         assertThat(published("device", "client:" + PHONE_2)).isNull();
         assertThat(everythingStored()).doesNotContain(BORIS);
@@ -132,16 +137,174 @@ class IdentityErasureTest extends IdentityFixture {
         assertThat(published("device", "client:" + PHONE_1).path("subject").asString()).isEqualTo(ALICE);
     }
 
+    private double gauge(String name) {
+        return meters.get("zangar.identity.erasure." + name).gauge().value();
+    }
+
+    private JsonNode pending(String domain, String subject) {
+        return publishedTo(domain, "erasure", subject);
+    }
+
+    private String requestState() {
+        return ADMIN.queryForObject("SELECT waiting_for || '|' || blocked_by FROM core.identity_erasure_request",
+                String.class);
+    }
+
     @Test
-    void anErasureIsOpenUntilEveryDomainConfirmsIt() {
-        everythingAbout(ALICE, PHONE_1);
+    void oneDomainsRequestAloneErasesNothingAndSaysSo() {
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1));
+        state("beauty", "address", PHONE_1, address(ALICE, "Synthetic street 1", T1));
+
+        assertThat(accountErased("home", ALICE).status()).isEqualTo(Delivery.Status.APPLIED);
+
+        assertThat(account(ALICE).path("profile").path("displayName").asString()).isEqualTo("Name");
+        assertThat(published("address", "beauty:" + PHONE_1)).isNotNull();
+        assertThat(erasures.erased(ALICE)).isFalse();
+        assertThat(requestState()).isEqualTo("beauty|");
+        assertThat(gauge("pending")).isEqualTo(1);
+        for (String domain : List.of("home", "beauty")) {
+            assertThat(pending(domain, ALICE).path("state").asString()).isEqualTo("PENDING");
+        }
+        // Repeating the request changes nothing.
+        long head = head();
         accountErased("home", ALICE);
-        assertThat(meters.get("zangar.identity.erasure.unacknowledged").gauge().value()).isEqualTo(1);
+        assertThat(head()).isEqualTo(head);
+
+        assertThat(cleared("beauty", ALICE)).isEqualTo(Delivery.Status.APPLIED);
+        assertThat(account(ALICE)).isNull();
+        assertThat(published("address", "beauty:" + PHONE_1)).isNull();
+        assertThat(pending("home", ALICE)).isNull();
+        assertThat(gauge("pending")).isZero();
+        assertThat(count("core.identity_erasure_request")).isZero();
+        assertThat(count("core.identity_erasure_answer")).isZero();
+        // Home purged before asking; Beauty only cleared and still has to confirm its purge.
+        assertThat(gauge("unacknowledged")).isEqualTo(1);
         assertThat(acknowledged("beauty", ALICE).status()).isEqualTo(Delivery.Status.APPLIED);
-        assertThat(meters.get("zangar.identity.erasure.unacknowledged").gauge().value()).isZero();
+        assertThat(gauge("unacknowledged")).isZero();
         Delivery.Result unknown = acknowledged("beauty", BORIS);
         assertThat(unknown.code()).isEqualTo("unknown_erasure");
         assertThat(unknown.retryable()).isTrue();
+        assertThat(send("beauty", "identity.erasure.cleared", "erasure", BORIS, json().put("subject", BORIS)).code())
+                .isEqualTo("unknown_erasure");
+    }
+
+    @Test
+    void aRoleHeldInAnotherDomainKeepsTheDeletionOpenEvenIfThatDomainClearedIt() {
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1));
+        state("beauty", "operator", ALICE, person(ALICE, T1).put("displayName", "Op").put("role", "support")
+                .put("active", true));
+        accountErased("home", ALICE);
+        cleared("beauty", ALICE);
+
+        assertThat(account(ALICE)).isNotNull();
+        assertThat(erasures.erased(ALICE)).isFalse();
+        assertThat(requestState()).isEqualTo("|beauty");
+        assertThat(gauge("blocked")).isEqualTo(1);
+
+        // The role ends: the request that was waiting is carried out.
+        state("beauty", "operator", ALICE, person(ALICE, T2).put("displayName", "Op").put("role", "support")
+                .put("active", false));
+        assertThat(erasures.erased(ALICE)).isTrue();
+        assertThat(account(ALICE)).isNull();
+        assertThat(gauge("blocked")).isZero();
+    }
+
+    @Test
+    void aDomainCanRefuseForNowAndTheNewestAnswerCounts() {
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1));
+        accountErased("home", ALICE);
+        Instant now = Instant.now();
+        assertThat(blocked("beauty", ALICE, "active_appointment", now)).isEqualTo(Delivery.Status.APPLIED);
+        assertThat(requestState()).isEqualTo("|beauty");
+        // An older clearance arriving late does not override the refusal.
+        inbox.receive("beauty", event("beauty", "identity.erasure.cleared", "erasure", ALICE, false,
+                json().put("subject", ALICE), now.minusSeconds(60)));
+        assertThat(erasures.erased(ALICE)).isFalse();
+        assertThat(send("beauty", "identity.erasure.blocked", "erasure", ALICE,
+                json().put("subject", ALICE).put("reason", "Not A Code")).code()).isEqualTo("invalid_payload");
+
+        inbox.receive("beauty", event("beauty", "identity.erasure.cleared", "erasure", ALICE, false,
+                json().put("subject", ALICE), now.plusSeconds(60)));
+        assertThat(erasures.erased(ALICE)).isTrue();
+        assertThat(account(ALICE)).isNull();
+    }
+
+    @Test
+    void companyMembershipHoldsADeletionAndEndsWithIt() {
+        String profileId = "50000000-0000-0000-0000-000000000000";
+        var company = json().put("name", "Synthetic Company").put("citySlug", "almaty").put("active", true);
+        company.putArray("members").add(ALICE).add(BORIS);
+        assertThat(send("beauty", "companies.profile.changed", "company_profile", profileId, company).status())
+                .isEqualTo(Delivery.Status.APPLIED);
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1));
+        accountErased("home", ALICE);
+        cleared("beauty", ALICE);
+        assertThat(requestState()).isEqualTo("|beauty");
+
+        // Beauty purges the person itself: the membership no longer blocks, and the platform removes it.
+        accountErased("beauty", ALICE);
+        assertThat(erasures.erased(ALICE)).isTrue();
+        assertThat(ADMIN.queryForList("SELECT unnest(members) FROM core.company_profile", String.class))
+                .containsExactly(BORIS);
+    }
+
+    @Test
+    void anObstacleThatGoesWithoutAnIdentityEventIsNoticedLater() {
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1));
+        accountErased("home", ALICE);
+        ADMIN.update("INSERT INTO core.identity_erasure_answer (subject_hash, domain, answer, answered_at) "
+                + "SELECT subject_hash, 'beauty', 'cleared', current_timestamp FROM core.identity_erasure_request");
+        transaction.executeWithoutResult(t -> erasure.reconsiderAll());
+        assertThat(erasures.erased(ALICE)).isTrue();
+    }
+
+    @Test
+    void eachDomainReceivesOnlyWhatItNeedsButEveryWithdrawalAndErasure() throws Exception {
+        state("home", "profile", ALICE, profile(ALICE, "Name", T1).put("avatarKey", "home/avatar"));
+        state("home", "address", PHONE_1, address(ALICE, "Synthetic street 1", T1));
+        state("home", "operator", ALICE, person(ALICE, T1).put("displayName", "Op").put("role", "super_admin")
+                .put("active", false));
+        state("home", "device", "client:" + PHONE_1, device(ALICE, PHONE_1, TOKEN, T1));
+        consents("home", consent(ALICE, "CLIENT", true, T1));
+        // Beauty has nothing to do with Alice: nothing about her is published to it.
+        assertThat(publishedTo("beauty", "account", ALICE)).isNull();
+        assertThat(publishedTo("beauty", "address", "home:" + PHONE_1)).isNull();
+        assertThat(publishedTo("beauty", "device", "client:" + PHONE_1)).isNull();
+        assertThat(publishedTo("home", "account", ALICE).path("profile").path("avatarKey").asString())
+                .isEqualTo("home/avatar");
+
+        // A withdrawal reaches it all the same, and only that.
+        consents("home", consent(ALICE, "CLIENT", false, T2));
+        assertThat(publishedTo("beauty", "account", ALICE).toString())
+                .isEqualTo("{\"marketing\":{\"CLIENT\":{\"push\":false}}}");
+
+        // Once Beauty has to do with her it gets the shared profile, but no Home address, role or storage key.
+        state("beauty", "device", "client:" + PHONE_2, device(ALICE, PHONE_2, "synthetic-token-000000000002", T1));
+        JsonNode beauty = publishedTo("beauty", "account", ALICE);
+        assertThat(beauty.path("profile").path("displayName").asString()).isEqualTo("Name");
+        assertThat(beauty.path("profile").has("avatarKey")).isFalse();
+        assertThat(beauty.has("operatorRoles")).isFalse();
+        assertThat(publishedTo("home", "account", ALICE).path("operatorRoles").has("home")).isTrue();
+        assertThat(publishedTo("beauty", "device", "client:" + PHONE_1)).isNull();
+        assertThat(publishedTo("beauty", "device", "client:" + PHONE_2)).isNotNull();
+        assertThat(publishedTo("home", "device", "client:" + PHONE_2)).isNull();
+
+        // Ending the relationship takes the profile back without telling the domain to erase the person.
+        gone("beauty", "device", "client:" + PHONE_2);
+        assertThat(publishedTo("beauty", "account", ALICE).has("profile")).isFalse();
+        assertThat(publishedTo("beauty", "account", ALICE).path("marketing").path("CLIENT").path("push").asBoolean(true))
+                .isFalse();
+
+        for (String[] read : new String[][] {{"svc-beauty", "identity-home"}, {"svc-home", "identity-beauty"}}) {
+            assertThatThrownBy(() -> as(read[0]).read(read[1], 0, 10, false)).isInstanceOf(Exception.class);
+        }
+
+        accountErased("home", ALICE);
+        cleared("beauty", ALICE);
+        for (String domain : List.of("home", "beauty")) {
+            assertThat(app.queryForObject("SELECT deleted FROM global_state WHERE stream = ? AND aggregate_type = "
+                    + "'account' AND aggregate_id = ?", Boolean.class, "identity-" + domain, ALICE)).isTrue();
+        }
     }
 
     private HttpPlatform as(String client) {
@@ -165,7 +328,7 @@ class IdentityErasureTest extends IdentityFixture {
         ProjectionSync sync = new ProjectionSync(domainSource, as("svc-home"), new ProjectionHandler() {
             @Override
             public String stream() {
-                return "identity";
+                return "identity-home";
             }
 
             @Override
@@ -208,6 +371,11 @@ class IdentityErasureTest extends IdentityFixture {
                 json().put("subject", ALICE)));
         relay.drain();
         sync.pull();
+        // Beauty has not answered yet: the projection keeps the person and shows that a deletion is pending.
+        assertThat(domain.queryForList("SELECT kind FROM identity_copy ORDER BY kind", String.class))
+                .contains("account", "erasure");
+        cleared("beauty", ALICE);
+        sync.pull();
         assertThat(domain.queryForObject("SELECT count(*) FROM identity_copy", Integer.class)).isZero();
         assertThat(domain.queryForObject("SELECT count(*) FROM global_outbox WHERE payload <> '{}'::jsonb",
                 Integer.class)).isZero();
@@ -223,7 +391,7 @@ class IdentityErasureTest extends IdentityFixture {
     void anErasureIsReplayedAfterARestore() throws Exception {
         everythingAbout(ALICE, PHONE_1);
         psql("pg_dump -U " + Environment.POSTGRES.getUsername() + " -d platform_db -n core -Fc -f /tmp/before-erasure.dump");
-        accountErased("home", ALICE);
+        erasedEverywhere(ALICE);
         assertThat(account(ALICE)).isNull();
 
         psql("pg_restore -U " + Environment.POSTGRES.getUsername() + " -d platform_db --clean --if-exists --single-transaction "
@@ -231,7 +399,7 @@ class IdentityErasureTest extends IdentityFixture {
         assertThat(account(ALICE)).as("the backup still holds the person").isNotNull();
         assertThat(erasures.erased(ALICE)).isFalse();
 
-        assertThat(accountErased("home", ALICE).status()).isEqualTo(Delivery.Status.APPLIED);
+        erasedEverywhere(ALICE);
         ADMIN.execute("UPDATE core.global_stream SET epoch = gen_random_uuid()");
         assertThat(account(ALICE)).isNull();
         assertThat(everythingStored()).doesNotContain(ALICE);
@@ -253,7 +421,7 @@ class IdentityErasureTest extends IdentityFixture {
         state("beauty", "device", "client:" + PHONE_1, device(ALICE, PHONE_1, TOKEN, T1));
         gone("beauty", "device", "client:" + PHONE_1);
         everythingAbout(BORIS, PHONE_2);
-        accountErased("home", BORIS);
+        erasedEverywhere(BORIS);
         stagingCopy("user_profile", "old", "subject", ALICE, 31);
         stagingCopy("user_profile", "new", "subject", ALICE, 1);
         stagingCopy("city", "old", "slug", "almaty", 400);
@@ -273,7 +441,7 @@ class IdentityErasureTest extends IdentityFixture {
     @Test
     void consentEvidenceExpiresOnlyAfterAConfiguredPeriod() {
         everythingAbout(ALICE, PHONE_1);
-        accountErased("home", ALICE);
+        erasedEverywhere(ALICE);
         ADMIN.update("INSERT INTO core.identity_consent_evidence (id, subject_hash, source, audience, channel, "
                 + "granted, recorded_at, archived_at) SELECT -1, subject_hash, 'home', 'CLIENT', 'sms', true, "
                 + "erased_at, current_timestamp - interval '400 days' FROM core.identity_erasure");
@@ -317,7 +485,7 @@ class IdentityErasureTest extends IdentityFixture {
         assertThat(reconcile("records", "svc-other", page).path("status").asInt()).isEqualTo(403);
 
         consents("beauty", consent(ALICE, "CLIENT", false, T2));
-        accountErased("home", BORIS);
+        erasedEverywhere(BORIS);
         var held = json();
         var list = held.putArray("choices");
         for (String[] row : new String[][] {{ALICE, "CLIENT", "true"}, {ALICE, "PRO", "false"},

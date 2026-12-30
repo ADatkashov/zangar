@@ -1,5 +1,7 @@
 package com.zangar.platformcore;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.zangar.globaldata.Delivery;
 import com.zangar.globaldata.Envelope;
 import com.zangar.globaldata.Json;
@@ -40,6 +42,8 @@ abstract class IdentityFixture {
         registry.add("OIDC_JWK_SET_URI", () -> Environment.identity("/jwks").toString());
         registry.add("ZANGAR_CORE_CLIENTS", () -> "svc-home=home,svc-beauty=beauty,svc-other=other");
         registry.add("zangar.core.identity.enabled", () -> "true");
+        // For company membership, which holds a deletion open.
+        registry.add("zangar.core.companies.enabled", () -> "true");
     }
 
     static final JdbcTemplate ADMIN =
@@ -64,7 +68,9 @@ abstract class IdentityFixture {
     static void wipe() {
         ADMIN.execute("TRUNCATE core.identity_record, core.identity_choice, core.identity_consent_evidence, "
                 + "core.identity_erasure_ack, core.identity_erasure, core.global_inbox, core.global_source_version, "
-                + "core.global_state, core.global_stream, public.global_entity_copy");
+                + "core.global_state, core.global_stream, public.global_entity_copy, "
+                + "core.identity_erasure_request, core.identity_erasure_answer, core.company, core.company_profile, "
+                + "core.company_import, core.company_import_item, core.company_audit CASCADE");
     }
 
     static ObjectNode json() {
@@ -137,20 +143,49 @@ abstract class IdentityFixture {
         return send(source, "identity.erasure.acknowledged", "erasure", subject, json().put("subject", subject));
     }
 
-    /** The published payload of an aggregate, or null when it is absent or a tombstone. */
-    JsonNode published(String aggregate, String id) {
-        List<String> rows = app.queryForList("SELECT payload::text FROM global_state WHERE stream = 'identity' "
-                + "AND aggregate_type = ? AND aggregate_id = ? AND NOT deleted", String.class, aggregate, id);
+    Delivery.Status cleared(String source, String subject) {
+        return send(source, "identity.erasure.cleared", "erasure", subject, json().put("subject", subject)).status();
+    }
+
+    Delivery.Status blocked(String source, String subject, String reason, Instant at) {
+        return inbox.receive(source, event(source, "identity.erasure.blocked", "erasure", subject, false,
+                json().put("subject", subject).put("reason", reason), at)).status();
+    }
+
+    /** Both domains have purged the person themselves and say so. */
+    void erasedEverywhere(String subject) {
+        assertThat(accountErased("home", subject).status()).isEqualTo(Delivery.Status.APPLIED);
+        assertThat(accountErased("beauty", subject).status()).isEqualTo(Delivery.Status.APPLIED);
+    }
+
+    /** What one domain reads: the payload of an aggregate, or null when it is absent or a tombstone. */
+    JsonNode publishedTo(String domain, String aggregate, String id) {
+        List<String> rows = app.queryForList("SELECT payload::text FROM global_state WHERE stream = ? "
+                + "AND aggregate_type = ? AND aggregate_id = ? AND NOT deleted", String.class, "identity-" + domain,
+                aggregate, id);
         return rows.isEmpty() ? null : Json.parse(rows.getFirst());
+    }
+
+    /** The view of a domain that has to do with the person (Home first). */
+    JsonNode published(String aggregate, String id) {
+        if (aggregate.equals("account")) {
+            boolean home = app.queryForObject("SELECT EXISTS (SELECT 1 FROM identity_record WHERE source = 'home' "
+                    + "AND subject = ?) OR EXISTS (SELECT 1 FROM identity_choice WHERE source = 'home' "
+                    + "AND subject = ?)", Boolean.class, id, id);
+            return publishedTo(home ? "home" : "beauty", aggregate, id);
+        }
+        JsonNode home = publishedTo("home", aggregate, id);
+        return home != null ? home : publishedTo("beauty", aggregate, id);
     }
 
     JsonNode account(String subject) {
         return published("account", subject);
     }
 
+    /** Publications so far on all identity streams. */
     long head() {
-        return app.queryForList("SELECT head FROM global_stream WHERE stream = 'identity'", Long.class).stream()
-                .findFirst().orElse(0L);
+        return app.queryForObject("SELECT coalesce(sum(head), 0) FROM global_stream WHERE stream LIKE 'identity-%'",
+                Long.class);
     }
 
     static int count(String table) {
