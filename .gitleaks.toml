@@ -5,4 +5,5 @@ useDefault = true
 [allowlist]
 description = "Public identifiers that are not credentials: Firebase Android/iOS client configuration (scripts/check_google_services.py rejects private keys) and the ZANGAR Figma file key (part of the file URL; access still requires a Figma sign-in)."
 paths = ['''^apps/zangar_(client|business|pro|control)/android/app/google-services\.json$''', '''^apps/zangar_(client|business|pro|control)/ios/Runner/GoogleService-Info\.plist$''']
-regexes = ['''^7kPoFF8gwuCOJSOe2rkZzU$''']
+# gitleaks reads large files in chunks and can report this key cut short, so its leading parts are allowed too.
+regexes = ['''^7kPoFF8gwu(C(O(J(S(O(e(2(r(k(Z(z(U)?)?)?)?)?)?)?)?)?)?)?)?$''']
