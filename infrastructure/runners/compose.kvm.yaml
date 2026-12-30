@@ -1,0 +1,5 @@
+# Android emulator: adds the KVM device only. Needs a Linux host with /dev/kvm; KVM_GID=$(stat -c %g /dev/kvm).
+services:
+  android:
+    devices: ['/dev/kvm:/dev/kvm']
+    group_add: ['${KVM_GID:?run: export KVM_GID=$(stat -c %g /dev/kvm)}']

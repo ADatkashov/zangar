@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Cancel superseded PR runs only. Every other run (main, tag, manual) has its own group and is never cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -17,10 +21,18 @@ jobs:
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
+      # Providers only (public binaries, verified against the committed lock files); no state, no credentials.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: terraform-providers-${{ runner.os }}-1.17.2-${{ hashFiles('infrastructure/terraform/environments/*/.terraform.lock.hcl') }}
       - name: fmt
         run: terraform fmt -check -recursive infrastructure/terraform
       - name: init and validate (no backend, no credentials)
+        env:
+          TF_PLUGIN_CACHE_DIR: /home/runner/.terraform.d/plugin-cache
         run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
           for env in dev identity-dev; do
             (cd infrastructure/terraform/environments/$env
              for i in 1 2 3; do terraform init -backend=false -input=false -lockfile=readonly && break || { echo "init attempt $i failed (provider download from github.com is occasionally flaky)"; [ $i = 3 ] && exit 1; sleep 10; }; done

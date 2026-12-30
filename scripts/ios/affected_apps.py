@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Which iOS apps does a diff affect? Prints a JSON list for the workflow matrix.
+"""Which iOS apps does a diff affect? Prints a JSON list; with --shard-size, the matrix shards
+(space-separated apps sharing one macOS runner).
 
 An app's own non-Android, non-test, non-docs files affect that app; shared packages, the
 backend contract and the iOS tooling itself affect all of them. Scripts used only at
@@ -14,7 +15,7 @@ APPS = ("client", "business", "pro", "control")
 SHARED_PREFIXES = ("packages/", "scripts/ios/", ".github/actions/ios-flutter-setup/")
 SHARED_FILES = ("services/home-services/api/openapi.yaml", ".github/workflows/ios.yml")
 NOT_BUILD_INPUTS = tuple(f"scripts/ios/{name}.py" for name in
-                         ("affected_apps", "asc_signing", "green_main", "prod_config"))
+                         ("affected_apps", "asc_signing", "green_main", "prod_config", "runner_recovery"))
 
 
 def affected(paths):
@@ -36,6 +37,10 @@ def affected(paths):
     return [a for a in APPS if a in hit]
 
 
+def shards(apps, size):
+    return [" ".join(apps[i:i + size]) for i in range(0, len(apps), size)]
+
+
 def changed(base, head, merge_base):
     spec = [f"{base}...{head}"] if merge_base else [base, head]
     out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", *spec, "--"],
@@ -48,6 +53,7 @@ def main(argv=None):
     parser.add_argument("--base", default="")
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--merge-base", action="store_true")
+    parser.add_argument("--shard-size", type=int, default=0)
     args = parser.parse_args(argv)
     apps = list(APPS)
     if args.base.strip("0"):
@@ -55,7 +61,7 @@ def main(argv=None):
             apps = affected(changed(args.base, args.head, args.merge_base))
         except subprocess.CalledProcessError:
             print("diff failed; building every app", file=sys.stderr)
-    print(json.dumps(apps))
+    print(json.dumps(shards(apps, args.shard_size) if args.shard_size else apps))
     return 0
 
 
