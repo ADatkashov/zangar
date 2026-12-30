@@ -106,7 +106,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final revision = ++_revision;
     try {
       final data = await _fetch(Strings.of(context).lang);
-      if (mounted && revision == _revision) setState(() => _snapshot = SynchronousFuture(data));
+      if (mounted && revision == _revision) setState(() { _snapshot = SynchronousFuture(data); });
     } catch (_) {
       // keep what is on screen
     }

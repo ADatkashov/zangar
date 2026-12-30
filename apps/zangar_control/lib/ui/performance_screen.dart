@@ -38,7 +38,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   int _metric = 0;
 
   Future<void> _refreshLive() => silently(_load, (report) {
-    if (mounted) setState(() => _report = SynchronousFuture(report));
+    if (mounted) setState(() { _report = SynchronousFuture(report); });
   });
 
   @override
@@ -67,7 +67,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 ),
                 IconButton(
                   tooltip: s['refresh'],
-                  onPressed: () => setState(() => _report = _load()),
+                  onPressed: () => setState(() { _report = _load(); }),
                   icon: const Icon(Icons.refresh),
                 ),
               ],
@@ -128,7 +128,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     title: s['dirFailed'],
                     message: s['perfTitle'],
                     retryLabel: s['retry'],
-                    onRetry: () => setState(() => _report = _load()),
+                    onRetry: () => setState(() { _report = _load(); }),
                   );
                 }
                 return _content(s, t, z, report);

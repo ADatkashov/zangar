@@ -15,7 +15,7 @@ Flags are owned by the feature-flags service (ADR-023). An unknown key, an unset
 
 Rollout: Feature Flags Image, Feature Flags DB (`migrate`, applies V2), Feature Flags Deploy, then Beauty Deploy and Home Services Deploy. Before V2 is applied `beauty.enabled` is unknown, so everything in the first row is closed.
 
-Guests have no token; the flag service evaluates exactly the two direction keys anonymously. If it is unreachable, guest requests reuse the last "on" answer for `FEATURE_FLAGS_GUEST_MAX_AGE` (5 min). Answers are cached for `FEATURE_FLAGS_CACHE_TTL` (5 s), so a switch takes effect within that time.
+Guests have no token; the flag service evaluates exactly the two direction keys anonymously. When Beauty has no usable answer it stays closed but says so: `503 direction_unavailable` with `Retry-After` (also from `public/status`), not `feature_disabled`; it then asks once in the background and waits up to 3 minutes, and does the same at start. If it is unreachable, guest requests reuse the last "on" answer for `FEATURE_FLAGS_GUEST_MAX_AGE` (5 min). Answers are cached for `FEATURE_FLAGS_CACHE_TTL` (5 s), so a switch takes effect within that time.
 
 ### Home Services (`home_services.enabled`)
 

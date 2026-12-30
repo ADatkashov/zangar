@@ -111,7 +111,7 @@ class _MonitoringState extends State<MonitoringScreen> {
                   'ZANGAR ${app[0].toUpperCase()}${app.substring(1)}': number(app, 0, ''),
               }),
               TextButton.icon(
-                onPressed: () => setState(() => snapshot = load()),
+                onPressed: () => setState(() { snapshot = load(); }),
                 icon: const Icon(Icons.refresh),
                 label: Text(tr('Обновить', 'Жаңарту', 'Refresh')),
               ),

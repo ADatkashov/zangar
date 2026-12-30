@@ -1,0 +1,1379 @@
+[
+ {
+  "id": "BZ-BE-001",
+  "title": "Dashboard",
+  "v2": {
+   "page": "dashboard",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-dashboard-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/home_tab.dart"
+  ],
+  "figmaNode": "42:20048",
+  "verdict": "rework",
+  "note": "Beauty gradient hero, 2x2 metrics, quick actions, chart"
+ },
+ {
+  "id": "BZ-BE-002",
+  "title": "Calendar day",
+  "v2": {
+   "page": "schedule",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-schedule-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/calendar/calendar_tab.dart",
+   "apps/zangar_business/lib/beauty/calendar/day_grid.dart"
+  ],
+  "figmaNode": "42:20207",
+  "verdict": "rework",
+  "note": "V2 is day strip + time list; keep app masters-column view as an extra mode; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-003",
+  "title": "Calendar week",
+  "v2": {
+   "page": "schedule",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-schedule-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/calendar/period_views.dart"
+  ],
+  "figmaNode": "52:52512",
+  "verdict": "rework",
+  "note": "V2 \"Неделя\" day strip + list; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-004",
+  "title": "Calendar month",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/calendar/period_views.dart"
+  ],
+  "figmaNode": "52:52724",
+  "verdict": "no-v2",
+  "note": "Month view not drawn; keep; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-005",
+  "title": "Calendar filters",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/calendar/filters_sheet.dart"
+  ],
+  "figmaNode": "52:52830",
+  "verdict": "no-v2",
+  "note": "Filters not drawn; keep"
+ },
+ {
+  "id": "BZ-BE-006",
+  "title": "Appointment pending",
+  "v2": {
+   "page": "detail",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/booking_screen.dart",
+   "apps/zangar_business/lib/beauty/booking_actions.dart"
+  ],
+  "figmaNode": "42:20329",
+  "verdict": "rework",
+  "note": "Status, price, client, stages, action stack. Stages = server statuses (no check-in)"
+ },
+ {
+  "id": "BZ-BE-007",
+  "title": "Appointment assigned",
+  "v2": {
+   "page": "detail",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/booking_screen.dart",
+   "apps/zangar_business/lib/beauty/booking_actions.dart"
+  ],
+  "figmaNode": "52:52951",
+  "verdict": "rework",
+  "note": "Same as 006"
+ },
+ {
+  "id": "BZ-BE-008",
+  "title": "Appointment payment",
+  "v2": {
+   "page": "detail",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/booking_payment.dart"
+  ],
+  "figmaNode": "52:53064",
+  "verdict": "rework",
+  "note": "V2 \"Оплата\" note + confirm button; keep claimed-payment confirm/reject"
+ },
+ {
+  "id": "BZ-BE-009",
+  "title": "Assign specialist",
+  "v2": {
+   "page": "sheet-assign",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-assign-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/master_sheet.dart"
+  ],
+  "figmaNode": "52:53154",
+  "verdict": "minor",
+  "note": "Sheet structure matches; V2 rows are icon cards with chevron, 25 radius; keep availability labels only if API data"
+ },
+ {
+  "id": "BZ-BE-010",
+  "title": "Cancel confirm",
+  "v2": {
+   "page": "sheet-cancel",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-cancel-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/booking_actions.dart"
+  ],
+  "figmaNode": "52:53237",
+  "verdict": "rework",
+  "note": "V2 bottom sheet with mandatory reason; Figma is centre dialog"
+ },
+ {
+  "id": "BZ-BE-011",
+  "title": "Create services",
+  "v2": {
+   "page": "sheet-new-order",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-new-order-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/walk_in_screen.dart"
+  ],
+  "figmaNode": "52:53345",
+  "verdict": "rework",
+  "note": "V2 one sheet (client, service, master, time); app WalkInScreen is full screen; keep multi-service; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-012",
+  "title": "Create time",
+  "v2": {
+   "page": "sheet-new-order",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-new-order-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/walk_in_screen.dart"
+  ],
+  "figmaNode": "42:20425",
+  "verdict": "rework",
+  "note": "Merge with 011: app is one screen; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-013",
+  "title": "Reschedule",
+  "v2": {
+   "page": "sheet-reschedule",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-reschedule-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/reschedule_screen.dart"
+  ],
+  "figmaNode": "52:53434",
+  "verdict": "rework",
+  "note": "V2 sheet; app full screen with server slots; keep slots"
+ },
+ {
+  "id": "BZ-BE-014",
+  "title": "Block time",
+  "v2": {
+   "page": "sheet-block-time",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-block-time-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/time_off_sheet.dart"
+  ],
+  "figmaNode": "53:58336",
+  "verdict": "rework",
+  "note": "V2: time + reason"
+ },
+ {
+  "id": "BZ-BE-015",
+  "title": "Breaks",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/specialist_schedule_screen.dart"
+  ],
+  "figmaNode": "53:58444",
+  "verdict": "no-v2",
+  "note": "Breaks are edited on specialist schedule screen; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-016",
+  "title": "Time off",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/time_off_screen.dart",
+   "apps/zangar_business/lib/beauty/time_off_sheet.dart"
+  ],
+  "figmaNode": "53:58536",
+  "verdict": "no-v2",
+  "note": "Time-off list not drawn"
+ },
+ {
+  "id": "BZ-BE-017",
+  "title": "Services",
+  "v2": {
+   "page": "catalog",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-catalog-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/services_screen.dart"
+  ],
+  "figmaNode": "42:20576",
+  "verdict": "rework",
+  "note": "List with status pill; keep category chips"
+ },
+ {
+  "id": "BZ-BE-018",
+  "title": "Service editor",
+  "v2": {
+   "page": "sheet-edit-service",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-edit-service-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/service_editor.dart",
+   "apps/zangar_business/lib/beauty/service_form.dart"
+  ],
+  "figmaNode": "53:58637",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 3-field sheet; keep full editor"
+ },
+ {
+  "id": "BZ-BE-019",
+  "title": "Service photos",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/media/gallery_screen.dart"
+  ],
+  "figmaNode": "53:58719",
+  "verdict": "no-v2",
+  "note": "Gallery not drawn; replace image placeholders; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-020",
+  "title": "Addons",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "53:58816",
+  "verdict": "no-v2",
+  "note": "No API, no app screen"
+ },
+ {
+  "id": "BZ-BE-021",
+  "title": "Service specialists",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "53:58932",
+  "verdict": "no-v2",
+  "note": "No API, no app screen"
+ },
+ {
+  "id": "BZ-BE-022",
+  "title": "Specialists",
+  "v2": {
+   "page": "team",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-team-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/team_tab.dart"
+  ],
+  "figmaNode": "42:20683",
+  "verdict": "rework",
+  "note": "Avatar rows with availability pill"
+ },
+ {
+  "id": "BZ-BE-023",
+  "title": "Invite",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/specialist_screen.dart",
+   "apps/zangar_business/lib/beauty/invite_card.dart"
+  ],
+  "figmaNode": "42:20752",
+  "verdict": "no-v2",
+  "note": "Invite not drawn (V2 add-staff sheet is name only)"
+ },
+ {
+  "id": "BZ-BE-024",
+  "title": "Specialist profile",
+  "v2": {
+   "page": "sheet-staff",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-staff-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/specialist_screen.dart"
+  ],
+  "figmaNode": "53:59066",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 sheet; keep full screen"
+ },
+ {
+  "id": "BZ-BE-025",
+  "title": "Specialist schedule",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/specialist_schedule_screen.dart"
+  ],
+  "figmaNode": "42:20876",
+  "verdict": "no-v2",
+  "note": "Specialist schedule not drawn; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-026",
+  "title": "More",
+  "v2": {
+   "page": "profile",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-profile-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/more_tab.dart"
+  ],
+  "figmaNode": "53:59194",
+  "verdict": "rework",
+  "note": "Tab is \"Профиль\": identity card + management rows"
+ },
+ {
+  "id": "BZ-BE-027",
+  "title": "Salon profile",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/salon_screen.dart",
+   "apps/zangar_business/lib/beauty/salon_form.dart"
+  ],
+  "figmaNode": "43:2276",
+  "verdict": "no-v2",
+  "note": "Salon profile edit not drawn (identity card only, on profile)"
+ },
+ {
+  "id": "BZ-BE-028",
+  "title": "Branches",
+  "v2": {
+   "page": "branches",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-branches-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "53:59277",
+  "verdict": "rework",
+  "note": "No API and no app screen: honest absence"
+ },
+ {
+  "id": "BZ-BE-029",
+  "title": "Hours",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/hours_screen.dart",
+   "apps/zangar_business/lib/beauty/hours_form.dart"
+  ],
+  "figmaNode": "53:59369",
+  "verdict": "no-v2",
+  "note": "Salon hours not drawn"
+ },
+ {
+  "id": "BZ-BE-030",
+  "title": "Rooms",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "53:59482",
+  "verdict": "no-v2",
+  "note": "No API, no app screen"
+ },
+ {
+  "id": "BZ-BE-031",
+  "title": "Booking rules",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "43:2185",
+  "verdict": "no-v2",
+  "note": "No rules API (values fixed by owner decision), no app screen"
+ },
+ {
+  "id": "BZ-BE-032",
+  "title": "Clients",
+  "v2": {
+   "page": "clients",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-clients-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "43:2391",
+  "verdict": "rework",
+  "note": "No clients API and no app screen"
+ },
+ {
+  "id": "BZ-BE-033",
+  "title": "Client card",
+  "v2": {
+   "page": "sheet-client",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-sheet-client-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "53:59588",
+  "verdict": "rework",
+  "note": "No API; V2 is a small sheet"
+ },
+ {
+  "id": "BZ-BE-034",
+  "title": "Finance",
+  "v2": {
+   "page": "finance",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-finance-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/money/finance_screen.dart"
+  ],
+  "figmaNode": "43:2511",
+  "verdict": "rework",
+  "note": "Violet hero, operations; no commission tile"
+ },
+ {
+  "id": "BZ-BE-035",
+  "title": "Analytics",
+  "v2": {
+   "page": "analytics",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-analytics-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/money/analytics_screen.dart"
+  ],
+  "figmaNode": "43:2628",
+  "verdict": "rework",
+  "note": "2x2 metrics, bars, popular services; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-036",
+  "title": "Period",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/beauty/money/period_sheet.dart"
+  ],
+  "figmaNode": "53:59732",
+  "verdict": "no-v2",
+  "note": "Period sheet not drawn; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-037",
+  "title": "Reviews",
+  "v2": {
+   "page": "reviews",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-reviews-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/reviews_screen.dart"
+  ],
+  "figmaNode": "43:2707",
+  "verdict": "rework",
+  "note": "Average hero + cards; no reply API"
+ },
+ {
+  "id": "BZ-BE-038",
+  "title": "Notifications",
+  "v2": {
+   "page": "notifications",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-notifications-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/beauty/alerts/notifications_screen.dart"
+  ],
+  "figmaNode": "53:59815",
+  "verdict": "rework",
+  "note": "Icon rows + mark all read; app screen exists but registry says REFERENCE_IMPORTED"
+ },
+ {
+  "id": "BZ-BE-039",
+  "title": "Chats",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "43:2758",
+  "verdict": "no-v2",
+  "note": "Chat list not drawn; no chat API"
+ },
+ {
+  "id": "BZ-BE-040",
+  "title": "Chat",
+  "v2": {
+   "page": "chat",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-chat-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "43:2811",
+  "verdict": "rework",
+  "note": "Bubbles; no chat API, no app screen"
+ },
+ {
+  "id": "BZ-HS-001",
+  "title": "Splash (dark, briefcase)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/shell/splash.dart"
+  ],
+  "figmaNode": "52:11338",
+  "verdict": "no-v2",
+  "note": "Splash not drawn; keep, brand only"
+ },
+ {
+  "id": "BZ-HS-002",
+  "title": "Business sign-in (phone + Passkey)",
+  "v2": {
+   "page": "login",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-login-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/sign_in_screen.dart"
+  ],
+  "figmaNode": "44:7300",
+  "verdict": "rework",
+  "note": "V2 plain ZANGAR Business wordmark; keep Passkey and real identity flow"
+ },
+ {
+  "id": "BZ-HS-003",
+  "title": "Confirm number (4 boxes in mock)",
+  "v2": {
+   "page": "otp",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-otp-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/sign_in_screen.dart"
+  ],
+  "figmaNode": "52:11389",
+  "verdict": "rework",
+  "note": "6 digits (V2 and Identity agree)"
+ },
+ {
+  "id": "BZ-HS-004",
+  "title": "Representative registration",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "52:11446",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-005",
+  "title": "Company registration (ТОО/ИП, БИН)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "44:7364",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-006",
+  "title": "Company information (logo, contacts, address)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "52:11516",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-007",
+  "title": "Data verification summary",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "52:11611",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-008",
+  "title": "Application submitted (status timeline)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "44:7425",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-009",
+  "title": "Application rejected (correction list)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "52:11676",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-010",
+  "title": "Company connected (success)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+  ],
+  "figmaNode": "52:11735",
+  "verdict": "no-v2",
+  "note": "Onboarding"
+ },
+ {
+  "id": "BZ-HS-011",
+  "title": "Home dashboard — variant A (first)",
+  "v2": {
+   "page": "dashboard",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-dashboard-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/overview_screen.dart",
+   "apps/zangar_business/lib/ui/home_shell.dart"
+  ],
+  "figmaNode": "42:3618",
+  "verdict": "rework",
+  "note": "V2 adds domain control, violet hero, 2x2 metrics, attention, quick actions, weekly chart"
+ },
+ {
+  "id": "BZ-HS-012",
+  "title": "Home dashboard — variant B",
+  "v2": {
+   "page": "dashboard",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-dashboard-full-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "52:18967",
+  "verdict": "rework",
+  "note": "Obsolete variant B; move to 99 Archive"
+ },
+ {
+  "id": "BZ-HS-013",
+  "title": "Home dashboard — variant C",
+  "v2": {
+   "page": "dashboard",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-dashboard-full-light.png"
+  },
+  "flutter": [],
+  "figmaNode": "52:19123",
+  "verdict": "rework",
+  "note": "Obsolete variant C; move to 99 Archive"
+ },
+ {
+  "id": "BZ-HS-014",
+  "title": "Today summary (KPIs, needs attention)",
+  "v2": {
+   "page": "dashboard",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-dashboard-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/today_screen.dart"
+  ],
+  "figmaNode": "52:19228",
+  "verdict": "rework",
+  "note": "V2 folds \"Today\" into dashboard; app keeps today_screen (also entry to analytics), do not drop"
+ },
+ {
+  "id": "BZ-HS-015",
+  "title": "Notifications",
+  "v2": {
+   "page": "notifications",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-notifications-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/notifications_screen.dart"
+  ],
+  "figmaNode": "44:7535",
+  "verdict": "rework",
+  "note": "Keep server titles and filter chips"
+ },
+ {
+  "id": "BZ-HS-016",
+  "title": "Orders list",
+  "v2": {
+   "page": "orders",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-orders-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/queue_screen.dart"
+  ],
+  "figmaNode": "42:5770",
+  "verdict": "rework",
+  "note": "Search + status chips + order cards. No company-side order creation: omit \"Создать заказ\""
+ },
+ {
+  "id": "BZ-HS-017",
+  "title": "New order incoming (accept/decline, timer)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/incoming_order_screen.dart"
+  ],
+  "figmaNode": "42:5883",
+  "verdict": "no-v2",
+  "note": "Incoming order with timer not drawn; restyle to V2 cards"
+ },
+ {
+  "id": "BZ-HS-018",
+  "title": "Order detail (incoming)",
+  "v2": {
+   "page": "detail",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_screen.dart"
+  ],
+  "figmaNode": "42:6020",
+  "verdict": "rework",
+  "note": "Timeline, address, action stack, direct-payment note; no company chat"
+ },
+ {
+  "id": "BZ-HS-019",
+  "title": "Accept order confirmation",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_screen.dart"
+  ],
+  "figmaNode": "52:19321",
+  "verdict": "no-v2",
+  "note": "V2 accepts in one tap; keep confirmation"
+ },
+ {
+  "id": "BZ-HS-020",
+  "title": "Order accepted (diptych export)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_accepted_screen.dart"
+  ],
+  "figmaNode": "52:19377",
+  "verdict": "no-v2",
+  "note": "Success screen not drawn"
+ },
+ {
+  "id": "BZ-HS-021",
+  "title": "Assign master",
+  "v2": {
+   "page": "sheet-assign",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-assign-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_picker.dart"
+  ],
+  "figmaNode": "42:6141",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 bottom sheet, current app full screen with search/availability; owner to choose"
+ },
+ {
+  "id": "BZ-HS-022",
+  "title": "Replace master",
+  "v2": {
+   "page": "sheet-assign",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-assign-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_picker.dart"
+  ],
+  "figmaNode": "52:19500",
+  "verdict": "rework",
+  "note": "Same sheet as 021 (assign / change)"
+ },
+ {
+  "id": "BZ-HS-023",
+  "title": "Decline order (reasons)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/decline_screen.dart"
+  ],
+  "figmaNode": "52:19597",
+  "verdict": "no-v2",
+  "note": "Decline reasons not drawn (V2 sheet-cancel is cancellation); keep"
+ },
+ {
+  "id": "BZ-HS-024",
+  "title": "Order execution progress",
+  "v2": {
+   "page": "detail",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_history_screen.dart",
+   "apps/zangar_business/lib/ui/order_screen.dart"
+  ],
+  "figmaNode": "42:6281",
+  "verdict": "rework",
+  "note": "\"Ход работы\" vertical timeline"
+ },
+ {
+  "id": "BZ-HS-025",
+  "title": "Estimate for order (approval status)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/estimate_detail_screen.dart",
+   "apps/zangar_business/lib/ui/estimates_section.dart"
+  ],
+  "figmaNode": "52:19701",
+  "verdict": "no-v2",
+  "note": "Estimate not drawn"
+ },
+ {
+  "id": "BZ-HS-026",
+  "title": "Reschedule date/time (business-initiated)",
+  "v2": {
+   "page": "sheet-reschedule",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-reschedule-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/reschedule_screen.dart"
+  ],
+  "figmaNode": "52:19804",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 small sheet (day, time), app full screen with reasons; keep the function"
+ },
+ {
+  "id": "BZ-HS-027",
+  "title": "Photo report (before/after)",
+  "v2": {
+   "page": "photos",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-photos-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_history_screen.dart"
+  ],
+  "figmaNode": "52:30290",
+  "verdict": "rework",
+  "note": "V2 is a plain upload list; keep before/after report"
+ },
+ {
+  "id": "BZ-HS-028",
+  "title": "Complete order (checklist)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/complete_order_screen.dart"
+  ],
+  "figmaNode": "52:30384",
+  "verdict": "no-v2",
+  "note": "Company completion checklist not drawn and not implemented (master completes)"
+ },
+ {
+  "id": "BZ-HS-029",
+  "title": "Order history (chronology)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_history_screen.dart",
+   "apps/zangar_business/lib/ui/history_section.dart"
+  ],
+  "figmaNode": "52:30505",
+  "verdict": "no-v2",
+  "note": "Separate history screen not drawn; reuse V2 timeline component"
+ },
+ {
+  "id": "BZ-HS-030",
+  "title": "Cancelled order (reason, initiator)",
+  "v2": {
+   "page": "detail",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-detail-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/order_screen.dart"
+  ],
+  "figmaNode": "52:30624",
+  "verdict": "rework",
+  "note": "Cancelled state of V2 detail (bad status pill)"
+ },
+ {
+  "id": "BZ-HS-031",
+  "title": "Disputes list",
+  "v2": {
+   "page": "support",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-support-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/disputes_screen.dart"
+  ],
+  "figmaNode": "42:14798",
+  "verdict": "rework",
+  "note": "V2 \"Поддержка и споры\"; app shows disputes only (no ticket API)"
+ },
+ {
+  "id": "BZ-HS-032",
+  "title": "Dispute detail (positions of parties)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/dispute_detail_screen.dart"
+  ],
+  "figmaNode": "42:14911",
+  "verdict": "no-v2",
+  "note": "Dispute detail not drawn"
+ },
+ {
+  "id": "BZ-HS-033",
+  "title": "My services list",
+  "v2": {
+   "page": "catalog",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-catalog-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/services_screen.dart"
+  ],
+  "figmaNode": "42:15063",
+  "verdict": "rework",
+  "note": "\"Услуги и каталог\"; keep search and filters"
+ },
+ {
+  "id": "BZ-HS-034",
+  "title": "Add service — step 1: category",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_wizard.dart"
+  ],
+  "figmaNode": "52:30742",
+  "verdict": "no-v2",
+  "note": "Wizard step (V2 only has a short \"Новая услуга\" sheet; keep wizard)"
+ },
+ {
+  "id": "BZ-HS-035",
+  "title": "Add service — step 2: main info",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_wizard.dart"
+  ],
+  "figmaNode": "52:30842",
+  "verdict": "no-v2",
+  "note": "Wizard step; keep wizard"
+ },
+ {
+  "id": "BZ-HS-036",
+  "title": "Add service — step 3: price & options",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_wizard.dart"
+  ],
+  "figmaNode": "42:15179",
+  "verdict": "no-v2",
+  "note": "Wizard step; keep wizard"
+ },
+ {
+  "id": "BZ-HS-037",
+  "title": "Add service — step 4: photos",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_photos.dart",
+   "apps/zangar_business/lib/ui/service_wizard.dart"
+  ],
+  "figmaNode": "52:30941",
+  "verdict": "no-v2",
+  "note": "Wizard step; keep wizard"
+ },
+ {
+  "id": "BZ-HS-038",
+  "title": "Add service — step 5: review & publish",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_wizard.dart"
+  ],
+  "figmaNode": "52:31079",
+  "verdict": "no-v2",
+  "note": "Wizard step; keep wizard"
+ },
+ {
+  "id": "BZ-HS-039",
+  "title": "Service published (success)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/services_screen.dart"
+  ],
+  "figmaNode": "52:31130",
+  "verdict": "no-v2",
+  "note": "Publish success not drawn"
+ },
+ {
+  "id": "BZ-HS-040",
+  "title": "Service details",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_details_screen.dart"
+  ],
+  "figmaNode": "52:39988",
+  "verdict": "no-v2",
+  "note": "Service details not drawn"
+ },
+ {
+  "id": "BZ-HS-041",
+  "title": "Service statistics",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/services_screen.dart"
+  ],
+  "figmaNode": "52:40120",
+  "verdict": "no-v2",
+  "note": "Service statistics not drawn"
+ },
+ {
+  "id": "BZ-HS-042",
+  "title": "Edit service",
+  "v2": {
+   "page": "sheet-edit-service",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-edit-service-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/services_screen.dart"
+  ],
+  "figmaNode": "52:40202",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 sheet has 3 fields (name, price, duration); keep full form"
+ },
+ {
+  "id": "BZ-HS-043",
+  "title": "Service status (activate/deactivate)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_status_screen.dart"
+  ],
+  "figmaNode": "52:40294",
+  "verdict": "no-v2",
+  "note": "Service status not drawn"
+ },
+ {
+  "id": "BZ-HS-044",
+  "title": "Deactivate service confirmation",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/services_screen.dart"
+  ],
+  "figmaNode": "52:40373",
+  "verdict": "no-v2",
+  "note": "Deactivation confirm not drawn"
+ },
+ {
+  "id": "BZ-HS-045",
+  "title": "Categories list",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_categories_screen.dart"
+  ],
+  "figmaNode": "42:15261",
+  "verdict": "no-v2",
+  "note": "Categories not drawn"
+ },
+ {
+  "id": "BZ-HS-046",
+  "title": "Services in category",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/service_categories_screen.dart"
+  ],
+  "figmaNode": "52:40475",
+  "verdict": "no-v2",
+  "note": "Services in category not drawn"
+ },
+ {
+  "id": "BZ-HS-047",
+  "title": "Team (employees list)",
+  "v2": {
+   "page": "team",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-team-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/team_screen.dart"
+  ],
+  "figmaNode": "42:15404",
+  "verdict": "rework",
+  "note": "Keep search, status filters, Pro link"
+ },
+ {
+  "id": "BZ-HS-048",
+  "title": "Add employee",
+  "v2": {
+   "page": "sheet-add-staff",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-add-staff-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_form.dart"
+  ],
+  "figmaNode": "42:15487",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 sheet asks name only; keep full form"
+ },
+ {
+  "id": "BZ-HS-049",
+  "title": "Employee profile",
+  "v2": {
+   "page": "sheet-staff",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-sheet-staff-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_screen.dart"
+  ],
+  "figmaNode": "52:40572",
+  "verdict": "rework",
+  "note": "CONFLICT: V2 sheet with records; keep full profile screen"
+ },
+ {
+  "id": "BZ-HS-050",
+  "title": "Edit employee profile",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_form.dart"
+  ],
+  "figmaNode": "52:40673",
+  "verdict": "no-v2",
+  "note": "Edit employee not drawn"
+ },
+ {
+  "id": "BZ-HS-051",
+  "title": "Employee work schedule (weekly)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_schedule_screen.dart"
+  ],
+  "figmaNode": "42:15720",
+  "verdict": "no-v2",
+  "note": "Weekly schedule not drawn"
+ },
+ {
+  "id": "BZ-HS-052",
+  "title": "Team statistics",
+  "v2": {
+   "page": "analytics",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-analytics-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/ui/team_stats_screen.dart"
+  ],
+  "figmaNode": "42:16005",
+  "verdict": "rework",
+  "note": "V2 analytics: metrics, dynamics, popular services"
+ },
+ {
+  "id": "BZ-HS-053",
+  "title": "Employee activity calendar",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_activity_screen.dart"
+  ],
+  "figmaNode": "52:40829",
+  "verdict": "no-v2",
+  "note": "Per-employee activity calendar not drawn"
+ },
+ {
+  "id": "BZ-HS-054",
+  "title": "Employee orders",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_screen.dart",
+   "apps/zangar_business/lib/ui/employee_orders_screen.dart"
+  ],
+  "figmaNode": "52:40983",
+  "verdict": "no-v2",
+  "note": "Employee orders not drawn"
+ },
+ {
+  "id": "BZ-HS-055",
+  "title": "Employee reviews (rating breakdown)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_reviews_screen.dart"
+  ],
+  "figmaNode": "42:16179",
+  "verdict": "no-v2",
+  "note": "Per-employee reviews not drawn (V2 reviews is company level)"
+ },
+ {
+  "id": "BZ-HS-056",
+  "title": "Employee actions + deactivate sheet",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_screen.dart"
+  ],
+  "figmaNode": "52:41079",
+  "verdict": "no-v2",
+  "note": "Employee actions sheet not drawn"
+ },
+ {
+  "id": "BZ-HS-057",
+  "title": "Consumer catalog — Plumbing",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:45709",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-058",
+  "title": "Consumer catalog — Climate",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:45843",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-059",
+  "title": "Consumer catalog — Furniture assembly",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:45973",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-060",
+  "title": "Consumer catalog — Electrical",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:46078",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-061",
+  "title": "Consumer catalog — Repair",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:46195",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-062",
+  "title": "Consumer catalog — Cleaning",
+  "v2": null,
+  "flutter": [],
+  "figmaNode": "52:46338",
+  "verdict": "no-v2",
+  "note": "Client catalog view, no Business screen; move to 99 Archive or mark owned by Client"
+ },
+ {
+  "id": "BZ-HS-063",
+  "title": "Edit company",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/shell/company_edit_screen.dart"
+  ],
+  "figmaNode": "44:7763",
+  "verdict": "no-v2",
+  "note": "Edit company not drawn"
+ },
+ {
+  "id": "BZ-HS-064",
+  "title": "Company profile hub",
+  "v2": {
+   "page": "profile",
+   "domain": "home",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/home-profile-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/shell/profile_screen.dart",
+   "apps/zangar_business/lib/shell/company_profile.dart"
+  ],
+  "figmaNode": "44:7678",
+  "verdict": "rework",
+  "note": "Menu cards; keep \"Профиль компании\" title; theme/language/security stay"
+ },
+ {
+  "id": "BZ-HS-065",
+  "title": "Employee week schedule (calendar grid)",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_schedule_screen.dart",
+   "apps/zangar_business/lib/ui/employee_activity_screen.dart"
+  ],
+  "figmaNode": "42:15856",
+  "verdict": "no-v2",
+  "note": "Week grid not drawn (V2 calendar is a day list)"
+ },
+ {
+  "id": "BZ-HS-066",
+  "title": "Pro account linking status",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/pro_link_screen.dart"
+  ],
+  "figmaNode": "52:41163",
+  "verdict": "no-v2",
+  "note": "Pro link status not drawn"
+ },
+ {
+  "id": "BZ-HS-067",
+  "title": "Activate employee confirmation",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/employee_screen.dart"
+  ],
+  "figmaNode": "52:41259",
+  "verdict": "no-v2",
+  "note": "Activation confirm not drawn"
+ },
+ {
+  "id": "BZ-HS-068",
+  "title": "Invite employee",
+  "v2": null,
+  "flutter": [
+   "apps/zangar_business/lib/ui/specialist_form.dart"
+  ],
+  "figmaNode": "42:15566",
+  "verdict": "no-v2",
+  "note": "Invite employee not drawn"
+ },
+ {
+  "id": "BZ-BE-041",
+  "title": "Workspace",
+  "v2": {
+   "page": "dashboard",
+   "domain": "beauty",
+   "screenshot": "/tmp/claude-0/s/150774398508/scratchpad/v2/business/beauty-dashboard-full-light.png"
+  },
+  "flutter": [
+   "apps/zangar_business/lib/shell/workspace_switch_button.dart"
+  ],
+  "figmaNode": "44:7826",
+  "verdict": "rework",
+  "note": "V2 replaces the workspace sheet with a two-segment domain control on root screens (WorkspaceSegments)"
+ }
+]

@@ -59,7 +59,7 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
   Future<void> liveReload() async {
     final from = period;
     final next = await load();
-    if (mounted && from == period) setState(() => data = SynchronousFuture(next));
+    if (mounted && from == period) setState(() { data = SynchronousFuture(next); });
   }
 
   Future<void> choose() async {
@@ -120,7 +120,7 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
             builder: (context, s) {
               if (s.hasError) {
                 return TextButton(
-                  onPressed: () => setState(() => data = load()),
+                  onPressed: () => setState(() { data = load(); }),
                   child: Text(
                     t('finRetry'),
                   ),

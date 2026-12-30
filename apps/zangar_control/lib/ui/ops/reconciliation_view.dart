@@ -30,7 +30,7 @@ class _ReconciliationViewState extends State<ReconciliationView> {
   late Future<Reconciliation> _data = widget.api.reconciliation();
 
   Future<void> _reload() async {
-    setState(() => _data = widget.api.reconciliation());
+    setState(() { _data = widget.api.reconciliation(); });
     try {
       await _data;
     } on Object {
@@ -39,7 +39,7 @@ class _ReconciliationViewState extends State<ReconciliationView> {
   }
 
   Future<void> _refreshLive() => silently(widget.api.reconciliation, (data) {
-    if (mounted) setState(() => _data = SynchronousFuture(data));
+    if (mounted) setState(() { _data = SynchronousFuture(data); });
   });
 
   @override

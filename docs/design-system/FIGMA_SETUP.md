@@ -29,8 +29,11 @@ Scripts run through the Figma MCP tool `use_figma` with the file key above. The 
 
 1. Variables: run `python3 scripts/design_tokens.py figma-script` and pass its whole output as the code. It is safe to
    repeat. It writes Light and Dark modes.
-2. Check: run `design/figma/export-tokens.js` in `use_figma`, save the result as `export.json`, then
-   `python3 scripts/design_tokens.py compare export.json`.
+2. Check: run `design/figma/export-tokens.js` in `use_figma`, save the result as
+   `docs/design-system/registry/figma-variables.json`, then
+   `python3 scripts/design_tokens.py compare docs/design-system/registry/figma-variables.json`. Commit the file:
+   `design_tokens.py validate` (also in CI) warns when `tokens.json` differs from it. CI cannot read Figma, so an edit
+   made only in Figma shows up after the next export (last export 2026-12-30: 186 of 186 match).
 3. Screens: one code string made of `const PAGE_ID = '…', SECTION_ID = '…';`, then
    `design/figma/build/08-screens-lib.js`, then the screen script (example: `09-client-home.js`). Usage notes are at
    the top of `08-screens-lib.js`. A frame with the same name is replaced.
@@ -44,3 +47,13 @@ of all three collections on it (`setMode(frame, 'Dark')` in the screen helpers, 
 ## Not done
 
 Publishing the file as a team library, separate app files and Code Connect are not set up.
+
+Checked 2026-12-30 (Professional plan, Full seat, component set `5:225`):
+- Team library: the plan allows publishing
+  ([help](https://help.figma.com/hc/en-us/articles/360025508373-Publish-a-library)), but the components are
+  `UNPUBLISHED`. A person publishes from the Figma editor; no MCP tool does it.
+- Code Connect over MCP: `get_code_connect_map` returns `{}`; `add_code_connect_map` (label Flutter) fails with "Code
+  connections can only be made in libraries that are in Organization or Enterprise plans."
+- Code Connect UI/CLI: Figma documents them for Professional
+  ([help](https://help.figma.com/hc/en-us/articles/23920389749655-Code-Connect)); not tried (needs a published library,
+  and a personal access token for the CLI). There is no Flutter parser; only framework-agnostic template files apply.

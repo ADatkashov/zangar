@@ -30,7 +30,7 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
     to: reviewRangeTo(_range),
   );
 
-  void _reload() => setState(() => _load = _fetch());
+  void _reload() => setState(() { _load = _fetch(); });
 
   String _pct(int part, int total) =>
       total == 0 ? '—' : '${(part * 100 / total).toStringAsFixed(1)}%';
@@ -273,7 +273,7 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
   Future<void> _refreshLive() {
     final range = _range;
     return silently(_fetch, (value) {
-      if (mounted && range == _range) setState(() => _load = SynchronousFuture(value));
+      if (mounted && range == _range) setState(() { _load = SynchronousFuture(value); });
     });
   }
 

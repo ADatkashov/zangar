@@ -1,5 +1,12 @@
 # Next task
 
+## Beauty stream (2026-12-30)
+
+Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
+direction_unavailable`, not `feature_disabled`, and Beauty wakes the flag service in the background; retest on DEV after
+deploy (`RETEST_REQUIRED`). Before the next PROD build set the repository variable `PROD_BEAUTY_URL`. Flags cannot be
+changed on DEV until `ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS` is set on Home Services DEV.
+
 ## DEV rollout after #1032 (2026-12-29)
 
 `main` 1cf3d8f5. Images: feature-flags `sha256:cef5faf6e937ec3669437b15b84a92020fe7f6554a0b52e3692a6dff449f3902`, Beauty
@@ -29,9 +36,19 @@ direct-payment races found by those tests, and the Home Services contract errors
 `docs/quality/README.md`, gaps `docs/quality/QUALITY_AUDIT.md`, open defects `quality/defects.yaml`.
 Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249): backend, apps and packages passed,
 `python:scripts` failed on a stale reference count (fixed in #1056), gate `READY_FOR_DEV`. #1056 adds
-`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests. Next action: merge #1056, then
-tests for those 12 screens and cross-app E2E on DEV.
+`docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
+Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
+They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
+Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
+## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a
+DEV mock adapter, and mock ad and message providers with dry runs. No migration, no real model, sending or ad account,
+no money spent, nothing deployed. Limits: agent task results live in memory; no approve step for agent drafts; WhatsApp
+has no consent channel; these need a migration numbered after V96 (PR #1050). Next action: get CI green and merge, then
+content management, deep links and app-side events, Client and Pro screens (Client after PR #1036).
 
 ## Marketing & Growth platform, wave 1 (2026-12-29, branch `claude/adoring-bohr-5ow8dy`)
 

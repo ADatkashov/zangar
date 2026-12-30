@@ -108,9 +108,9 @@
     "design/beauty/business/png/03-calendar-week--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:52512",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-52512"
    },
    "flutter": [],
    "apis": [],
@@ -148,9 +148,9 @@
     "design/beauty/business/png/04-calendar-month--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:52724",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-52724"
    },
    "flutter": [],
    "apis": [],
@@ -180,9 +180,9 @@
     "design/beauty/business/png/05-calendar-filters--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:52830",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-52830"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/calendar/filters_sheet.dart"
@@ -268,9 +268,9 @@
     "design/beauty/business/png/07-appointment-assigned--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:52951",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-52951"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/booking_screen.dart",
@@ -313,9 +313,9 @@
     "design/beauty/business/png/08-appointment-payment--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53064",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53064"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/booking_payment.dart"
@@ -350,14 +350,16 @@
     "design/beauty/business/png/09-assign-specialist--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53154",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53154"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/master_sheet.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/specialists"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -384,9 +386,9 @@
     "design/beauty/business/png/10-cancel-confirm--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53237",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53237"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/booking_actions.dart"
@@ -427,9 +429,9 @@
     "design/beauty/business/png/11-create-services--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53345",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53345"
    },
    "flutter": [],
    "apis": [],
@@ -504,9 +506,9 @@
     "design/beauty/business/png/13-reschedule--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53434",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53434"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/reschedule_screen.dart"
@@ -550,9 +552,9 @@
     "design/beauty/business/png/14-block-time--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58336",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58336"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/time_off_sheet.dart"
@@ -595,9 +597,9 @@
     "design/beauty/business/png/15-breaks--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58444",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58444"
    },
    "flutter": [],
    "apis": [],
@@ -635,9 +637,9 @@
     "design/beauty/business/png/16-time-off--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58536",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58536"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/time_off_screen.dart",
@@ -691,7 +693,10 @@
    "flutter": [
     "apps/zangar_business/lib/beauty/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -725,9 +730,9 @@
     "design/beauty/business/png/18-service-editor--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58637",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58637"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/service_editor.dart",
@@ -774,9 +779,9 @@
     "design/beauty/business/png/19-service-photos--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58719",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58719"
    },
    "flutter": [],
    "apis": [],
@@ -814,9 +819,9 @@
     "design/beauty/business/png/20-addons--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58816",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58816"
    },
    "flutter": [],
    "apis": [],
@@ -854,9 +859,9 @@
     "design/beauty/business/png/21-service-specialists--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:58932",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-58932"
    },
    "flutter": [],
    "apis": [],
@@ -991,9 +996,9 @@
     "design/beauty/business/png/24-specialist-profile--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59066",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59066"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/specialist_screen.dart"
@@ -1079,9 +1084,9 @@
     "design/beauty/business/png/26-more--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59194",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59194"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/more_tab.dart"
@@ -1171,9 +1176,9 @@
     "design/beauty/business/png/28-branches--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59277",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59277"
    },
    "flutter": [],
    "apis": [],
@@ -1209,9 +1214,9 @@
     "design/beauty/business/png/29-hours--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59369",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59369"
    },
    "flutter": [
     "apps/zangar_business/lib/beauty/hours_screen.dart",
@@ -1256,9 +1261,9 @@
     "design/beauty/business/png/30-rooms--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59482",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59482"
    },
    "flutter": [],
    "apis": [],
@@ -1374,9 +1379,9 @@
     "design/beauty/business/png/33-client-card--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59588",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59588"
    },
    "flutter": [],
    "apis": [],
@@ -1490,9 +1495,9 @@
     "design/beauty/business/png/36-period--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59732",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59732"
    },
    "flutter": [],
    "apis": [],
@@ -1576,9 +1581,9 @@
     "design/beauty/business/png/38-notifications--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:59815",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-59815"
    },
    "flutter": [],
    "apis": [],
@@ -1688,9 +1693,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.30.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11338",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11338"
    },
    "flutter": [
     "apps/zangar_business/lib/shell/splash.dart"
@@ -1766,9 +1771,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.30 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11389",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11389"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/sign_in_screen.dart"
@@ -1803,14 +1808,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11446",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11446"
    },
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -1850,7 +1863,15 @@
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -1883,14 +1904,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11516",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11516"
    },
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -1924,14 +1953,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11611",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11611"
    },
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -1971,7 +2008,15 @@
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2004,14 +2049,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11676",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11676"
    },
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2044,14 +2097,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11735",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11735"
    },
    "flutter": [
     "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/business-onboarding/edit",
+    "DELETE /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/logo",
+    "PUT /api/v1/business-onboarding/logo",
+    "GET /api/v1/business-onboarding/setup",
+    "POST /api/v1/business-onboarding/submit",
+    "PUT /api/v1/me/support-requests/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2092,7 +2153,14 @@
     "apps/zangar_business/lib/ui/overview_screen.dart",
     "apps/zangar_business/lib/ui/home_shell.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/finance/summary",
+    "GET /api/v1/partner/notifications",
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/services",
+    "GET /api/v1/partner/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2129,9 +2197,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:18967",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-18967"
    },
    "flutter": [],
    "apis": [],
@@ -2159,9 +2227,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19123",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19123"
    },
    "flutter": [],
    "apis": [],
@@ -2189,14 +2257,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19228",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19228"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/today_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/categories",
+    "GET /api/v1/partner/finance/summary",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2236,7 +2309,11 @@
    "flutter": [
     "apps/zangar_business/lib/ui/notifications_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/notifications",
+    "POST /api/v1/partner/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2277,7 +2354,12 @@
    "flutter": [
     "apps/zangar_business/lib/ui/queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/assign",
+    "POST /api/v1/partner/booking-requests/{id}/{action}",
+    "GET /api/v1/partner/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2320,7 +2402,11 @@
    "flutter": [
     "apps/zangar_business/lib/ui/incoming_order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/call",
+    "POST /api/v1/partner/booking-requests/{id}/{action}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2360,7 +2446,17 @@
    "flutter": [
     "apps/zangar_business/lib/ui/order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/assign",
+    "POST /api/v1/partner/booking-requests/{id}/call",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "POST /api/v1/partner/booking-requests/{id}/reschedule",
+    "GET /api/v1/partner/booking-requests/{id}/work-report",
+    "POST /api/v1/partner/booking-requests/{id}/{action}",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2400,14 +2496,24 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19321",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19321"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/assign",
+    "POST /api/v1/partner/booking-requests/{id}/call",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "POST /api/v1/partner/booking-requests/{id}/reschedule",
+    "GET /api/v1/partner/booking-requests/{id}/work-report",
+    "POST /api/v1/partner/booking-requests/{id}/{action}",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2447,9 +2553,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19377",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19377"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_accepted_screen.dart"
@@ -2492,7 +2598,12 @@
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_picker.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2521,14 +2632,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19500",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19500"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_picker.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2555,9 +2671,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19597",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19597"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/decline_screen.dart"
@@ -2603,7 +2719,20 @@
     "apps/zangar_business/lib/ui/order_history_screen.dart",
     "apps/zangar_business/lib/ui/order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/assign",
+    "POST /api/v1/partner/booking-requests/{id}/call",
+    "GET /api/v1/partner/booking-requests/{id}/estimates",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "GET /api/v1/partner/booking-requests/{id}/photos",
+    "GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view",
+    "POST /api/v1/partner/booking-requests/{id}/reschedule",
+    "GET /api/v1/partner/booking-requests/{id}/work-report",
+    "POST /api/v1/partner/booking-requests/{id}/{action}",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -2646,15 +2775,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19701",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19701"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/estimate_detail_screen.dart",
     "apps/zangar_business/lib/ui/estimates_section.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/booking-requests/{id}/estimates",
+    "GET /api/v1/partner/booking-requests/{id}/events"
+   ],
    "lightDark": "both",
    "localization": [
     "ru",
@@ -2692,14 +2825,18 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19804",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19804"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/reschedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/services/{id}/slots",
+    "GET /api/v1/partner/appointments/{id}/reschedule-slots",
+    "GET /api/v1/partner/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2732,14 +2869,20 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30290",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30290"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_history_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests/{id}/estimates",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "GET /api/v1/partner/booking-requests/{id}/photos",
+    "GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view",
+    "GET /api/v1/partner/booking-requests/{id}/work-report"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2768,14 +2911,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30384",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30384"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/complete_order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests/{id}/estimates",
+    "GET /api/v1/partner/booking-requests/{id}/photos"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -2807,15 +2953,21 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30505",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30505"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_history_screen.dart",
     "apps/zangar_business/lib/ui/history_section.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests/{id}/estimates",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "GET /api/v1/partner/booking-requests/{id}/photos",
+    "GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view",
+    "GET /api/v1/partner/booking-requests/{id}/work-report"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2845,14 +2997,24 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30624",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30624"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "POST /api/v1/partner/booking-requests/{id}/assign",
+    "POST /api/v1/partner/booking-requests/{id}/call",
+    "GET /api/v1/partner/booking-requests/{id}/events",
+    "POST /api/v1/partner/booking-requests/{id}/reschedule",
+    "GET /api/v1/partner/booking-requests/{id}/work-report",
+    "POST /api/v1/partner/booking-requests/{id}/{action}",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2900,7 +3062,9 @@
    "flutter": [
     "apps/zangar_business/lib/ui/disputes_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/disputes"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2937,7 +3101,15 @@
    "flutter": [
     "apps/zangar_business/lib/ui/dispute_detail_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests/{id}/disputes",
+    "GET /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages",
+    "POST /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages",
+    "POST /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos",
+    "POST /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/confirm",
+    "GET /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos/{photoId}/view",
+    "GET /api/v1/partner/booking-requests/{id}/review"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -2975,7 +3147,10 @@
    "flutter": [
     "apps/zangar_business/lib/ui/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3013,14 +3188,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30742",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30742"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_wizard.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/partner/services",
+    "PUT /api/v1/partner/services/{id}/addons",
+    "POST /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3055,14 +3235,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30842",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30842"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_wizard.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/partner/services",
+    "PUT /api/v1/partner/services/{id}/addons",
+    "POST /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3104,7 +3289,12 @@
    "flutter": [
     "apps/zangar_business/lib/ui/service_wizard.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/partner/services",
+    "PUT /api/v1/partner/services/{id}/addons",
+    "POST /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3139,15 +3329,22 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30941",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30941"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_photos.dart",
     "apps/zangar_business/lib/ui/service_wizard.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/partner/services",
+    "PUT /api/v1/partner/services/{id}/addons",
+    "GET /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery/confirm",
+    "DELETE /api/v1/partner/services/{id}/gallery/{imageId}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3181,14 +3378,19 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:31079",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-31079"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_wizard.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/partner/services",
+    "PUT /api/v1/partner/services/{id}/addons",
+    "POST /api/v1/partner/services/{id}/gallery",
+    "POST /api/v1/partner/services/{id}/gallery/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3223,14 +3425,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:31130",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-31130"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3268,14 +3473,18 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:39988",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-39988"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_details_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "GET /api/v1/partner/services",
+    "GET /api/v1/partner/services/{id}/gallery"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3310,14 +3519,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40120",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40120"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3354,14 +3566,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40202",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40202"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3398,14 +3613,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40294",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40294"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_status_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/services",
+    "GET /api/v1/partner/services/{id}/analytics"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3441,14 +3659,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40373",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40373"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/services_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/catalog/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3492,7 +3713,10 @@
    "flutter": [
     "apps/zangar_business/lib/ui/service_categories_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3526,14 +3750,17 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40475",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40475"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/service_categories_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "GET /api/v1/partner/services"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3574,7 +3801,10 @@
    "flutter": [
     "apps/zangar_business/lib/ui/team_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3614,7 +3844,13 @@
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_form.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "POST /api/v1/partner/specialists",
+    "POST /api/v1/partner/specialists/invite",
+    "PUT /api/v1/partner/specialists/{id}",
+    "GET /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3648,14 +3884,21 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40572",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40572"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/employee_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists",
+    "PUT /api/v1/partner/specialists/{id}",
+    "POST /api/v1/partner/specialists/{id}/invite/resend",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3688,14 +3931,20 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40673",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40673"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_form.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "POST /api/v1/partner/specialists",
+    "POST /api/v1/partner/specialists/invite",
+    "PUT /api/v1/partner/specialists/{id}",
+    "GET /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3736,7 +3985,10 @@
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_schedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "PUT /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3773,7 +4025,11 @@
    "flutter": [
     "apps/zangar_business/lib/ui/team_stats_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/specialists",
+    "GET /api/v1/partner/team-stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3804,14 +4060,18 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40829",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40829"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/employee_activity_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3848,15 +4108,23 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:40983",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-40983"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/employee_screen.dart",
     "apps/zangar_business/lib/ui/employee_orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists",
+    "PUT /api/v1/partner/specialists/{id}",
+    "POST /api/v1/partner/specialists/{id}/invite/resend",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3897,7 +4165,11 @@
    "flutter": [
     "apps/zangar_business/lib/ui/employee_reviews_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/booking-requests/{id}/disputes",
+    "GET /api/v1/partner/booking-requests/{id}/review"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3929,14 +4201,21 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41079",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41079"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/employee_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists",
+    "PUT /api/v1/partner/specialists/{id}",
+    "POST /api/v1/partner/specialists/{id}/invite/resend",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -3970,9 +4249,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:45709",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-45709"
    },
    "flutter": [],
    "apis": [],
@@ -4000,9 +4279,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.43.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:45843",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-45843"
    },
    "flutter": [],
    "apis": [],
@@ -4030,9 +4309,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.43 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:45973",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-45973"
    },
    "flutter": [],
    "apis": [],
@@ -4060,9 +4339,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.44.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46078",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46078"
    },
    "flutter": [],
    "apis": [],
@@ -4090,9 +4369,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.44 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46195",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46195"
    },
    "flutter": [],
    "apis": [],
@@ -4120,9 +4399,9 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.45.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46338",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46338"
    },
    "flutter": [],
    "apis": [],
@@ -4157,7 +4436,10 @@
    "flutter": [
     "apps/zangar_business/lib/shell/company_edit_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/business-onboarding/setup",
+    "PUT /api/v1/partner/profile"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4196,7 +4478,10 @@
     "apps/zangar_business/lib/shell/profile_screen.dart",
     "apps/zangar_business/lib/shell/company_profile.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/business-onboarding/setup",
+    "GET /api/v1/partner/profile"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4235,7 +4520,12 @@
     "apps/zangar_business/lib/ui/specialist_schedule_screen.dart",
     "apps/zangar_business/lib/ui/employee_activity_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/booking-requests",
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "PUT /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4269,14 +4559,16 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.46.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41163",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41163"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/pro_link_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4306,14 +4598,21 @@
     "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.47.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41259",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41259"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/employee_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/schedule",
+    "GET /api/v1/partner/specialists",
+    "PUT /api/v1/partner/specialists/{id}",
+    "POST /api/v1/partner/specialists/{id}/invite/resend",
+    "GET /api/v1/partner/specialists/{id}/schedule",
+    "GET /api/v1/partner/specialists/{id}/stats"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4351,7 +4650,13 @@
    "flutter": [
     "apps/zangar_business/lib/ui/specialist_form.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/partner/categories",
+    "POST /api/v1/partner/specialists",
+    "POST /api/v1/partner/specialists/invite",
+    "PUT /api/v1/partner/specialists/{id}",
+    "GET /api/v1/partner/specialists/{id}/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -4461,9 +4766,9 @@
     "design/beauty/client/owner-2026-12-29/salon-booking.jpg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:19903",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19903"
    },
    "flutter": [],
    "apis": [],
@@ -4492,9 +4797,9 @@
     "design/beauty/client/png/catalog-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20021",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20021"
    },
    "flutter": [],
    "apis": [],
@@ -4523,9 +4828,9 @@
     "design/beauty/client/png/search-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20101",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20101"
    },
    "flutter": [],
    "apis": [],
@@ -4554,9 +4859,9 @@
     "design/beauty/client/png/filters-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20179",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20179"
    },
    "flutter": [],
    "apis": [],
@@ -4584,9 +4889,9 @@
     "design/beauty/client/png/city-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20302",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20302"
    },
    "flutter": [],
    "apis": [],
@@ -4646,9 +4951,9 @@
     "design/beauty/client/png/salon-selected-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20392",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20392"
    },
    "flutter": [],
    "apis": [],
@@ -4708,9 +5013,9 @@
     "design/beauty/client/png/salon-reviews-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20440",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20440"
    },
    "flutter": [],
    "apis": [],
@@ -4738,9 +5043,9 @@
     "design/beauty/client/png/salon-about-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20495",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20495"
    },
    "flutter": [],
    "apis": [],
@@ -4768,9 +5073,9 @@
     "design/beauty/client/png/booking-specialist-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26943",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26943"
    },
    "flutter": [],
    "apis": [],
@@ -4830,9 +5135,9 @@
     "design/beauty/client/png/slots-empty-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27011",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27011"
    },
    "flutter": [],
    "apis": [],
@@ -4891,9 +5196,9 @@
     "design/beauty/client/png/booking-repeat-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27082",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27082"
    },
    "flutter": [],
    "apis": [],
@@ -4921,9 +5226,9 @@
     "design/beauty/client/png/booking-slot-taken-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27139",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27139"
    },
    "flutter": [],
    "apis": [],
@@ -4951,9 +5256,9 @@
     "design/beauty/client/png/booking-created-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27245",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27245"
    },
    "flutter": [],
    "apis": [],
@@ -5013,9 +5318,9 @@
     "design/beauty/client/png/orders-active-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27327",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27327"
    },
    "flutter": [],
    "apis": [],
@@ -5044,9 +5349,9 @@
     "design/beauty/client/png/orders-history-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27425",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27425"
    },
    "flutter": [],
    "apis": [],
@@ -5075,9 +5380,9 @@
     "design/beauty/client/png/reschedule-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27487",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27487"
    },
    "flutter": [],
    "apis": [],
@@ -5107,9 +5412,9 @@
     "design/beauty/client/png/cancel-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33001",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33001"
    },
    "flutter": [],
    "apis": [],
@@ -5138,9 +5443,9 @@
     "design/beauty/client/png/booking-cancelled-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33078",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33078"
    },
    "flutter": [],
    "apis": [],
@@ -5168,9 +5473,9 @@
     "design/beauty/client/png/notifications-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33131",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33131"
    },
    "flutter": [],
    "apis": [],
@@ -5199,9 +5504,9 @@
     "design/beauty/client/png/notification-settings-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33153",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33153"
    },
    "flutter": [],
    "apis": [],
@@ -5230,9 +5535,9 @@
     "design/beauty/client/png/chat-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33193",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33193"
    },
    "flutter": [],
    "apis": [],
@@ -5293,9 +5598,9 @@
     "design/beauty/client/png/payment-processing-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33241",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33241"
    },
    "flutter": [],
    "apis": [],
@@ -5323,9 +5628,9 @@
     "design/beauty/client/png/payment-confirmed-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33300",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33300"
    },
    "flutter": [],
    "apis": [],
@@ -5353,9 +5658,9 @@
     "design/beauty/client/png/payment-disputed-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33358",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33358"
    },
    "flutter": [],
    "apis": [],
@@ -5384,9 +5689,9 @@
     "design/beauty/client/png/review-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37287",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37287"
    },
    "flutter": [],
    "apis": [],
@@ -5415,9 +5720,9 @@
     "design/beauty/client/png/review-sent-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37303",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37303"
    },
    "flutter": [],
    "apis": [],
@@ -5445,9 +5750,9 @@
     "design/beauty/client/png/favorites-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37376",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37376"
    },
    "flutter": [],
    "apis": [],
@@ -5476,9 +5781,9 @@
     "design/beauty/client/png/favorites-empty-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37420",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37420"
    },
    "flutter": [],
    "apis": [],
@@ -5536,9 +5841,9 @@
     "design/beauty/client/png/login-phone-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37447",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37447"
    },
    "flutter": [
     "apps/zangar_client/lib/ui/sign_in_screen.dart"
@@ -5568,9 +5873,9 @@
     "design/beauty/client/png/login-otp-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37481",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37481"
    },
    "flutter": [
     "apps/zangar_client/lib/ui/sign_in_screen.dart"
@@ -5600,9 +5905,9 @@
     "design/beauty/client/png/state-loading-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37538",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37538"
    },
    "flutter": [],
    "apis": [],
@@ -5630,9 +5935,9 @@
     "design/beauty/client/png/state-empty-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37585",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37585"
    },
    "flutter": [],
    "apis": [],
@@ -5660,9 +5965,9 @@
     "design/beauty/client/png/state-error-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37632",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37632"
    },
    "flutter": [],
    "apis": [],
@@ -5690,9 +5995,9 @@
     "design/beauty/client/png/state-offline-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:37679",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-37679"
    },
    "flutter": [],
    "apis": [],
@@ -5728,7 +6033,9 @@
     "apps/zangar_client/lib/shell/super_home.dart",
     "apps/zangar_client/lib/home/home_blocks.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/home"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -5762,7 +6069,13 @@
    "flutter": [
     "apps/zangar_client/lib/shell/catalog_tab.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/catalog/categories",
+    "GET /api/v1/me/catalog/services",
+    "DELETE /api/v1/me/favorites/{serviceId}",
+    "PUT /api/v1/me/favorites/{serviceId}",
+    "GET /api/v1/public/salons"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -5798,7 +6111,12 @@
    "flutter": [
     "apps/zangar_client/lib/service_details/service_details_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/catalog/services/{id}",
+    "POST /api/v1/me/catalog/services/{serviceId}/view",
+    "DELETE /api/v1/me/favorites/{serviceId}",
+    "PUT /api/v1/me/favorites/{serviceId}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -5832,7 +6150,17 @@
    "flutter": [
     "apps/zangar_client/lib/checkout/details_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/geo/city",
+    "DELETE /api/v1/me/order-drafts/{serviceId}",
+    "GET /api/v1/me/order-drafts/{serviceId}",
+    "PUT /api/v1/me/order-drafts/{serviceId}",
+    "POST /api/v1/me/order-photos",
+    "DELETE /api/v1/me/order-photos/{id}",
+    "POST /api/v1/me/order-photos/{id}/confirm",
+    "GET /api/v1/me/order-photos/{id}/view",
+    "GET /api/v1/services/{id}/slots"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -5865,7 +6193,11 @@
    "flutter": [
     "apps/zangar_client/lib/checkout/address_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/geo/city",
+    "GET /api/v1/me/geo/reverse",
+    "GET /api/v1/me/geo/search"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -5932,7 +6264,9 @@
     "apps/zangar_client/lib/orders/orders_screen.dart",
     "apps/zangar_client/lib/orders/orders_widgets.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/orders"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6004,7 +6338,15 @@
     "apps/zangar_client/lib/payments/direct_payment_screen.dart",
     "apps/zangar_client/lib/payments/online_payment_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/orders/{id}/payment",
+    "POST /api/v1/me/orders/{id}/payment-intents",
+    "GET /api/v1/me/orders/{id}/payment-options",
+    "GET /api/v1/me/payment-methods",
+    "POST /api/v1/me/payments/{intentId}/cancel",
+    "POST /api/v1/me/payments/{intentId}/claim",
+    "POST /api/v1/me/payments/{intentId}/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6041,7 +6383,12 @@
    "flutter": [
     "apps/zangar_client/lib/orders/review_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/booking-requests/{id}/review",
+    "POST /api/v1/me/review-photos",
+    "DELETE /api/v1/me/review-photos/{id}",
+    "POST /api/v1/me/review-photos/{id}/confirm"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6074,7 +6421,9 @@
    "flutter": [
     "apps/zangar_client/lib/orders/order_history_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/orders/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6100,9 +6449,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (11).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41360",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41360"
    },
    "flutter": [
     "apps/zangar_client/lib/orders/estimate_screen.dart"
@@ -6132,14 +6481,16 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (12).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41425",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41425"
    },
    "flutter": [
     "apps/zangar_client/lib/orders/work_result_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/booking-requests/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6198,9 +6549,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41486",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41486"
    },
    "flutter": [
     "apps/zangar_client/lib/orders/order_sheets.dart"
@@ -6332,14 +6683,17 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41546",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41546"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/addresses_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "DELETE /api/v1/me/addresses/{id}",
+    "PUT /api/v1/me/addresses/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6367,14 +6721,16 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (6).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41671",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41671"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/edit_profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/me/profile"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6399,14 +6755,18 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (7).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41755",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41755"
    },
    "flutter": [
     "apps/zangar_client/lib/payments/payment_methods_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/payment-methods",
+    "POST /api/v1/me/payment-methods",
+    "DELETE /api/v1/me/payment-methods/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6445,7 +6805,11 @@
    "flutter": [
     "apps/zangar_client/lib/favorites/favorites_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/favorites",
+    "DELETE /api/v1/me/favorites/{serviceId}",
+    "PUT /api/v1/me/favorites/{serviceId}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6477,9 +6841,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41886",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41886"
    },
    "flutter": [],
    "apis": [],
@@ -6506,9 +6870,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:41901",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-41901"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/splash_screen.dart"
@@ -6642,14 +7006,16 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (6).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46397",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46397"
    },
    "flutter": [
     "apps/zangar_client/lib/legal/registration_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/me/profile"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -6677,9 +7043,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (7).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46470",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46470"
    },
    "flutter": [],
    "apis": [],
@@ -6706,14 +7072,17 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (8).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46542",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46542"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/city_picker_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/geo/cities",
+    "PUT /api/v1/me/profile/city"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6749,7 +7118,10 @@
    "flutter": [
     "apps/zangar_client/lib/search/search_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "DELETE /api/v1/me/favorites/{serviceId}",
+    "PUT /api/v1/me/favorites/{serviceId}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6779,14 +7151,21 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (10).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46622",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46622"
    },
    "flutter": [
     "apps/zangar_client/lib/checkout/confirm_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/booking-requests",
+    "PUT /api/v1/me/addresses/{id}",
+    "POST /api/v1/me/order-photos",
+    "DELETE /api/v1/me/order-photos/{id}",
+    "POST /api/v1/me/order-photos/{id}/confirm",
+    "GET /api/v1/services/{id}/slots"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6812,14 +7191,17 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46695",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46695"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/addresses_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "DELETE /api/v1/me/addresses/{id}",
+    "PUT /api/v1/me/addresses/{id}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -6879,9 +7261,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46744",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46744"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/settings_screen.dart"
@@ -6914,9 +7296,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46838",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46838"
    },
    "flutter": [],
    "apis": [],
@@ -6943,9 +7325,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46899",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46899"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/settings_screen.dart"
@@ -7055,9 +7437,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (7).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:46956",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-46956"
    },
    "flutter": [
     "apps/zangar_client/lib/security/security_screen.dart"
@@ -7125,9 +7507,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (9).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:47010",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-47010"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/support_screen.dart"
@@ -7158,9 +7540,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (10).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53544",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53544"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/support_screen.dart"
@@ -7190,9 +7572,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (11).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53613",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53613"
    },
    "flutter": [
     "apps/zangar_client/lib/disputes/thread_screens.dart"
@@ -7222,9 +7604,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (12).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53710",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53710"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/profile_tab.dart"
@@ -7256,9 +7638,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (13).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53749",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53749"
    },
    "flutter": [
     "apps/zangar_client/lib/shell/logged_out_screen.dart"
@@ -7292,14 +7674,18 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (14).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53805",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53805"
    },
    "flutter": [
     "apps/zangar_client/lib/legal/delete_account_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "DELETE /api/v1/me/account-deletion",
+    "GET /api/v1/me/account-deletion",
+    "POST /api/v1/me/account-deletion"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -7329,14 +7715,16 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (15).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53859",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53859"
    },
    "flutter": [
     "apps/zangar_client/lib/orders/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/orders"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -7361,9 +7749,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (16).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:53904",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-53904"
    },
    "flutter": [
     "apps/zangar_client/lib/ui/async_view.dart"
@@ -7422,9 +7810,9 @@
     "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (18).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:54001",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-54001"
    },
    "flutter": [],
    "apis": [],
@@ -7491,7 +7879,9 @@
     "apps/zangar_client/lib/verticals/vertical_cards.dart",
     "apps/zangar_client/lib/verticals/verticals_api.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/home"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -7523,7 +7913,9 @@
    "flutter": [
     "apps/zangar_client/lib/verticals/services_hub.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/home"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -7702,9 +8094,9 @@
     "design/beauty/control/png/phone/salon-detail-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:9631",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-9631"
    },
    "flutter": [],
    "apis": [],
@@ -7736,9 +8128,9 @@
     "design/beauty/control/png/phone/salon-create-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:9809",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-9809"
    },
    "flutter": [],
    "apis": [],
@@ -7771,9 +8163,9 @@
     "design/beauty/control/png/phone/salon-branches-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10027",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10027"
    },
    "flutter": [],
    "apis": [],
@@ -7806,9 +8198,9 @@
     "design/beauty/control/png/phone/specialists-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10300",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10300"
    },
    "flutter": [],
    "apis": [],
@@ -7841,9 +8233,9 @@
     "design/beauty/control/png/phone/specialist-detail-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10473",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10473"
    },
    "flutter": [],
    "apis": [],
@@ -7876,9 +8268,9 @@
     "design/beauty/control/png/phone/portfolio-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:14961",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-14961"
    },
    "flutter": [],
    "apis": [],
@@ -7911,9 +8303,9 @@
     "design/beauty/control/png/phone/services-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:15238",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-15238"
    },
    "flutter": [],
    "apis": [],
@@ -7946,9 +8338,9 @@
     "design/beauty/control/png/phone/categories-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:15544",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-15544"
    },
    "flutter": [],
    "apis": [],
@@ -7981,9 +8373,9 @@
     "design/beauty/control/png/phone/category-edit-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:15708",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-15708"
    },
    "flutter": [],
    "apis": [],
@@ -8051,9 +8443,9 @@
     "design/beauty/control/png/phone/appointments-history-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:15998",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-15998"
    },
    "flutter": [],
    "apis": [],
@@ -8085,9 +8477,9 @@
     "design/beauty/control/png/phone/appointment-detail-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16192",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16192"
    },
    "flutter": [],
    "apis": [],
@@ -8119,9 +8511,9 @@
     "design/beauty/control/png/phone/reviews-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16411",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16411"
    },
    "flutter": [],
    "apis": [],
@@ -8153,9 +8545,9 @@
     "design/beauty/control/png/phone/complaints-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20749",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20749"
    },
    "flutter": [],
    "apis": [],
@@ -8188,9 +8580,9 @@
     "design/beauty/control/png/phone/dispute-detail-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:20930",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-20930"
    },
    "flutter": [],
    "apis": [],
@@ -8223,9 +8615,9 @@
     "design/beauty/control/png/phone/restrictions-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:21155",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-21155"
    },
    "flutter": [],
    "apis": [],
@@ -8259,9 +8651,9 @@
     "design/beauty/control/png/phone/restriction-new-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:21380",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-21380"
    },
    "flutter": [],
    "apis": [],
@@ -8293,9 +8685,9 @@
     "design/beauty/control/png/phone/audit-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:21697",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-21697"
    },
    "flutter": [],
    "apis": [],
@@ -8328,9 +8720,9 @@
     "design/beauty/control/png/phone/state-loading-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:21880",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-21880"
    },
    "flutter": [],
    "apis": [],
@@ -8362,9 +8754,9 @@
     "design/beauty/control/png/phone/state-empty-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:22023",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-22023"
    },
    "flutter": [],
    "apis": [],
@@ -8396,9 +8788,9 @@
     "design/beauty/control/png/phone/state-error-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:22145",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-22145"
    },
    "flutter": [],
    "apis": [],
@@ -8430,9 +8822,9 @@
     "design/beauty/control/png/phone/state-offline-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:22261",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-22261"
    },
    "flutter": [],
    "apis": [],
@@ -8464,9 +8856,9 @@
     "design/beauty/control/png/phone/state-partial-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:22455",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-22455"
    },
    "flutter": [],
    "apis": [],
@@ -8530,9 +8922,9 @@
     "design/home-services/control/candidates/ref-034.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28280",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28280"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/sign_in_screen.dart",
@@ -8573,9 +8965,9 @@
     "design/home-services/control/candidates/ref-043.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28320",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28320"
    },
    "flutter": [],
    "apis": [],
@@ -8603,9 +8995,9 @@
     "design/home-services/control/candidates/ref-040.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28374",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28374"
    },
    "flutter": [],
    "apis": [],
@@ -8633,9 +9025,9 @@
     "design/home-services/control/candidates/ref-003.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28402",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28402"
    },
    "flutter": [],
    "apis": [],
@@ -8664,15 +9056,17 @@
     "design/home-services/control/CTRL-002-access-denied.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28428",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28428"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/access_denied_screen.dart",
     "apps/zangar_control/lib/ui/queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/disputes"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -8711,9 +9105,9 @@
     "design/home-services/control/candidates/ref-068.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:28729",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-28729"
    },
    "flutter": [
     "apps/zangar_control/lib/shell/overview_screen.dart"
@@ -8750,9 +9144,9 @@
     "design/home-services/control/candidates/ref-148.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29074",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29074"
    },
    "flutter": [
     "apps/zangar_control/lib/shell/overview_screen.dart"
@@ -8789,9 +9183,9 @@
     "design/home-services/control/candidates/ref-068.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29405",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29405"
    },
    "flutter": [
     "apps/zangar_control/lib/shell/overview_screen.dart"
@@ -8832,7 +9226,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -8870,7 +9267,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -8904,7 +9304,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -8938,7 +9341,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -8972,7 +9378,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -9006,7 +9415,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/clients_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/clients/blocked"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -9040,7 +9452,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/business_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9077,7 +9491,9 @@
    "flutter": [
     "apps/zangar_control/lib/applications/applications_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/business-applications/{id}"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [],
@@ -9105,7 +9521,9 @@
    "flutter": [
     "apps/zangar_control/lib/applications/applications_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/business-applications/{id}"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [],
@@ -9135,7 +9553,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/business_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9173,7 +9593,11 @@
    "flutter": [
     "apps/zangar_control/lib/ui/directory_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/clients",
+    "GET /api/v1/control/services"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [],
@@ -9197,15 +9621,18 @@
     "design/home-services/control/candidates/ref-061.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:34170",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34170"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/onboarding_screen.dart",
     "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners",
+    "GET /api/v1/control/partners/{id}/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9237,7 +9664,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners",
+    "GET /api/v1/control/partners/{id}/specialists"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -9267,7 +9697,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/business_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9305,7 +9737,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/business_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/partners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9343,7 +9777,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/performance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/performance"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9372,9 +9808,9 @@
     "design/home-services/control/CTRL-001-create-partner.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:34855",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34855"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/onboarding_screen.dart"
@@ -9413,7 +9849,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9445,14 +9883,16 @@
     "design/home-services/control/candidates/ref-121.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:34408",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34408"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9486,14 +9926,16 @@
     "design/home-services/control/candidates/ref-142.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:35175",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35175"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9526,14 +9968,16 @@
     "design/home-services/control/candidates/ref-083.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:35451",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35451"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9565,14 +10009,16 @@
     "design/home-services/control/candidates/ref-168.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:35931",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35931"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9605,14 +10051,16 @@
     "design/home-services/control/candidates/ref-179.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:36233",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-36233"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/performance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/performance"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9641,14 +10089,16 @@
     "design/home-services/control/candidates/ref-172.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:42320",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42320"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9681,14 +10131,16 @@
     "design/home-services/control/candidates/ref-112.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:42509",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42509"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9718,14 +10170,16 @@
     "design/home-services/control/candidates/ref-078.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:42791",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42791"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9761,7 +10215,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/specialists_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/specialists"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9795,14 +10251,16 @@
     "design/home-services/control/candidates/ref-164.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:43205",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-43205"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9845,7 +10303,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9882,14 +10342,16 @@
     "design/home-services/control/candidates/ref-100.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:43612",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-43612"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9924,14 +10386,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:43919",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-43919"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -9967,14 +10431,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:47245",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-47245"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10010,14 +10476,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:47517",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-47517"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10053,14 +10521,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:47728",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-47728"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10096,14 +10566,16 @@
     "design/home-services/control/candidates/ref-123.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:47976",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-47976"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10138,14 +10610,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:48192",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-48192"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10180,14 +10654,16 @@
     "design/home-services/control/candidates/ref-046.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:48491",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-48491"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10222,14 +10698,16 @@
     "design/home-services/control/candidates/ref-147.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:48698",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-48698"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10264,14 +10742,16 @@
     "design/home-services/control/candidates/ref-063.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:49103",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-49103"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10308,14 +10788,16 @@
     "design/home-services/control/candidates/ref-101.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:23479",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-23479"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/orders_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/booking-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10352,15 +10834,20 @@
     "design/home-services/control/candidates/ref-106.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:23900",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-23900"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart",
     "apps/zangar_control/lib/catalog/catalog_api.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10396,14 +10883,19 @@
     "design/home-services/control/candidates/ref-011.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:24255",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-24255"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10433,14 +10925,19 @@
     "design/home-services/control/candidates/ref-194.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:24448",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-24448"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10469,14 +10966,19 @@
     "design/home-services/control/candidates/ref-194.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:24641",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-24641"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10513,7 +11015,12 @@
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10544,14 +11051,19 @@
     "design/home-services/control/candidates/ref-117.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:24850",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-24850"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10582,14 +11094,19 @@
     "design/home-services/control/candidates/ref-187.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25066",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25066"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10624,7 +11141,12 @@
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "none",
    "localization": [],
    "tests": [
@@ -10652,9 +11174,9 @@
     "design/home-services/control/candidates/ref-095.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25268",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25268"
    },
    "flutter": [],
    "apis": [],
@@ -10683,14 +11205,19 @@
     "design/home-services/control/candidates/ref-106.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:31624",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-31624"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10720,14 +11247,19 @@
     "design/home-services/control/candidates/ref-102.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:32137",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-32137"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10760,14 +11292,19 @@
     "design/home-services/control/candidates/ref-175.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:32138",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-32138"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/catalog_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/categories",
+    "GET /api/v1/control/cities",
+    "GET /api/v1/control/services",
+    "PUT /api/v1/control/services/{id}/featured"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10804,7 +11341,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10841,14 +11381,17 @@
     "design/home-services/control/candidates/ref-031.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:32456",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-32456"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10885,14 +11428,17 @@
     "design/home-services/control/candidates/ref-029.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:65102",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-65102"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10930,14 +11476,17 @@
     "design/home-services/control/candidates/ref-018.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:39576",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-39576"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -10976,14 +11525,17 @@
     "design/home-services/control/candidates/ref-143.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:32737",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-32737"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11020,14 +11572,17 @@
     "design/home-services/control/candidates/ref-082.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:39891",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-39891"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/finance_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/payments",
+    "GET /api/v1/control/payments/payouts"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11071,7 +11626,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/disputes"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11106,14 +11663,19 @@
     "design/home-services/control/candidates/ref-019.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:49367",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-49367"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/dispute_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/dispute-cases/{id}",
+    "GET /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/resolve"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11146,14 +11708,19 @@
     "design/home-services/control/candidates/ref-161.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:49621",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-49621"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/dispute_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/dispute-cases/{id}",
+    "GET /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/resolve"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11184,14 +11751,19 @@
     "design/home-services/control/candidates/ref-176.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:49864",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-49864"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/dispute_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/dispute-cases/{id}",
+    "GET /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/resolve"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11222,14 +11794,16 @@
     "design/home-services/control/candidates/ref-127.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:50262",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-50262"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/disputes"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11267,7 +11841,9 @@
    "flutter": [
     "apps/zangar_control/lib/ui/support_queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/support-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11299,14 +11875,16 @@
     "design/home-services/control/candidates/ref-030.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:50555",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-50555"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/support_queue_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/support-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11338,14 +11916,19 @@
     "design/home-services/control/candidates/ref-190.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:51311",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-51311"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/dispute_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/dispute-cases/{id}",
+    "GET /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/resolve"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11377,14 +11960,19 @@
     "design/home-services/control/candidates/ref-030.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:50848",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-50848"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/dispute_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/dispute-cases/{id}",
+    "GET /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/messages",
+    "POST /api/v1/control/disputes/{id}/resolve"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11416,9 +12004,9 @@
     "design/home-services/control/candidates/ref-090.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:51687",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-51687"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/reviews_screen.dart"
@@ -11455,9 +12043,9 @@
     "design/home-services/control/candidates/ref-120.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:64868",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-64868"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/reviews_screen.dart"
@@ -11494,9 +12082,9 @@
     "design/home-services/control/candidates/ref-125.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:56278",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-56278"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/reviews_screen.dart"
@@ -11533,9 +12121,9 @@
     "design/home-services/control/candidates/ref-157.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:56648",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-56648"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/reviews_screen.dart"
@@ -11572,9 +12160,9 @@
     "design/home-services/control/candidates/ref-124.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:56982",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-56982"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/reviews_screen.dart"
@@ -11611,14 +12199,16 @@
     "design/home-services/control/candidates/ref-180.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:57297",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-57297"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11652,14 +12242,16 @@
     "design/home-services/control/candidates/ref-137.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:57697",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-57697"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11693,14 +12285,16 @@
     "design/home-services/control/candidates/ref-166.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:58067",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-58067"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11733,14 +12327,16 @@
     "design/home-services/control/candidates/ref-074.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:58261",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-58261"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11772,14 +12368,16 @@
     "design/home-services/control/candidates/ref-193.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:65517",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-65517"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11813,14 +12411,16 @@
     "design/home-services/control/candidates/ref-010.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:65721",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-65721"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11854,14 +12454,16 @@
     "design/home-services/control/candidates/ref-171.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:13547",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-13547"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/marketing_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/banners"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -11934,9 +12536,9 @@
     "design/home-services/control/candidates/ref-163.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:66418",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-66418"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -11975,9 +12577,9 @@
     "design/home-services/control/candidates/ref-067.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:66704",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-66704"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12016,9 +12618,9 @@
     "design/home-services/control/candidates/ref-156.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "53:67060",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=53-67060"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12056,9 +12658,9 @@
     "design/home-services/control/candidates/ref-006.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:13944",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-13944"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12096,9 +12698,9 @@
     "design/home-services/control/candidates/ref-178.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:14309",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-14309"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12136,9 +12738,9 @@
     "design/home-services/control/candidates/ref-082.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:14310",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-14310"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12176,9 +12778,9 @@
     "design/home-services/control/candidates/ref-067.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:14842",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-14842"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12216,9 +12818,9 @@
     "design/home-services/control/candidates/ref-144.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:15103",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-15103"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/analytics_screen.dart"
@@ -12263,7 +12865,10 @@
    "flutter": [
     "apps/zangar_control/lib/ui/geography_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/cities",
+    "PUT /api/v1/control/cities/{slug}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -12296,14 +12901,17 @@
     "design/home-services/control/candidates/ref-182.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:15365",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-15365"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/geography_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/cities",
+    "PUT /api/v1/control/cities/{slug}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -12334,14 +12942,17 @@
     "design/home-services/control/candidates/ref-007.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:15589",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-15589"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/geography_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/cities",
+    "PUT /api/v1/control/cities/{slug}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -12372,14 +12983,17 @@
     "design/home-services/control/candidates/ref-149.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "54:15781",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=54-15781"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/geography_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/cities",
+    "PUT /api/v1/control/cities/{slug}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -12410,14 +13024,17 @@
     "design/home-services/control/candidates/ref-091.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:14414",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-14414"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/geography_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/control/cities",
+    "PUT /api/v1/control/cities/{slug}"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -12449,9 +13066,9 @@
     "design/home-services/control/candidates/ref-188.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:14766",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-14766"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/admins/admins_screen.dart"
@@ -12486,9 +13103,9 @@
     "design/home-services/control/candidates/ref-051.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:14938",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-14938"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/admins/admins_screen.dart"
@@ -12520,9 +13137,9 @@
     "design/home-services/control/candidates/ref-183.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:15211",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-15211"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/admins/admins_screen.dart"
@@ -12586,9 +13203,9 @@
     "design/home-services/control/candidates/ref-104.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:15570",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-15570"
    },
    "flutter": [],
    "apis": [],
@@ -12649,9 +13266,9 @@
     "design/home-services/control/candidates/ref-165.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:15906",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-15906"
    },
    "flutter": [],
    "apis": [],
@@ -12714,9 +13331,9 @@
     "design/home-services/control/candidates/ref-170.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:16181",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-16181"
    },
    "flutter": [],
    "apis": [],
@@ -12744,9 +13361,9 @@
     "design/home-services/control/candidates/ref-029.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:16189",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-16189"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
@@ -12778,9 +13395,9 @@
     "design/home-services/control/candidates/ref-169.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:16726",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-16726"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
@@ -12813,9 +13430,9 @@
     "design/home-services/control/candidates/ref-092.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:17126",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-17126"
    },
    "flutter": [],
    "apis": [],
@@ -12843,9 +13460,9 @@
     "design/home-services/control/candidates/ref-133.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:17518",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-17518"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
@@ -12876,9 +13493,9 @@
     "design/home-services/control/candidates/ref-173.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:17759",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-17759"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
@@ -12944,9 +13561,9 @@
     "design/home-services/control/candidates/ref-080.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:18006",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-18006"
    },
    "flutter": [
     "apps/zangar_control/lib/ui/settings/platform_settings_card.dart"
@@ -13052,9 +13669,9 @@
     "design/beauty/control/png/phone/domain-cities-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:18569",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-18569"
    },
    "flutter": [],
    "apis": [],
@@ -13086,9 +13703,9 @@
     "design/beauty/control/png/phone/domain-companies-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:18853",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-18853"
    },
    "flutter": [],
    "apis": [],
@@ -13156,9 +13773,9 @@
     "design/beauty/control/png/phone/domain-rules-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:19007",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-19007"
    },
    "flutter": [],
    "apis": [],
@@ -13191,9 +13808,9 @@
     "design/beauty/control/png/phone/domain-notifications-dark.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "55:19332",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=55-19332"
    },
    "flutter": [],
    "apis": [],
@@ -13311,9 +13928,9 @@
     "design/beauty/pro/png/03-calendar-week--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6935",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6935"
    },
    "flutter": [],
    "apis": [],
@@ -13349,9 +13966,9 @@
     "design/beauty/pro/png/04-calendar-month--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7126",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7126"
    },
    "flutter": [],
    "apis": [],
@@ -13417,9 +14034,9 @@
     "design/beauty/pro/png/06-detail-accepted--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7265",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7265"
    },
    "flutter": [],
    "apis": [],
@@ -13448,9 +14065,9 @@
     "design/beauty/pro/png/07-detail-arrived--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7391",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7391"
    },
    "flutter": [],
    "apis": [],
@@ -13479,9 +14096,9 @@
     "design/beauty/pro/png/08-detail-in-progress--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7524",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7524"
    },
    "flutter": [],
    "apis": [],
@@ -13517,9 +14134,9 @@
     "design/beauty/pro/png/09-addon-approval--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7588",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7588"
    },
    "flutter": [],
    "apis": [],
@@ -13548,9 +14165,9 @@
     "design/beauty/pro/png/10-detail-completed--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:7707",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-7707"
    },
    "flutter": [],
    "apis": [],
@@ -13578,9 +14195,9 @@
     "design/beauty/pro/png/11-late--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11785",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11785"
    },
    "flutter": [],
    "apis": [],
@@ -13609,9 +14226,9 @@
     "design/beauty/pro/png/12-no-show--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11859",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11859"
    },
    "flutter": [],
    "apis": [],
@@ -13647,9 +14264,9 @@
     "design/beauty/pro/png/13-cancel-reschedule--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:12024",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-12024"
    },
    "flutter": [],
    "apis": [],
@@ -13678,9 +14295,9 @@
     "design/beauty/pro/png/14-complete-confirm--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11930",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11930"
    },
    "flutter": [],
    "apis": [],
@@ -13826,9 +14443,9 @@
     "design/beauty/pro/png/18-income-period--default--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:12072",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-12072"
    },
    "flutter": [],
    "apis": [],
@@ -13901,9 +14518,9 @@
     "design/beauty/pro/png/20-profile-edit--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17208",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17208"
    },
    "flutter": [],
    "apis": [],
@@ -13940,9 +14557,9 @@
     "design/beauty/pro/png/21-portfolio--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17285",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17285"
    },
    "flutter": [],
    "apis": [],
@@ -13979,9 +14596,9 @@
     "design/beauty/pro/png/22-services--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17366",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17366"
    },
    "flutter": [],
    "apis": [],
@@ -14057,9 +14674,9 @@
     "design/beauty/pro/png/24-reviews--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17431",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17431"
    },
    "flutter": [],
    "apis": [],
@@ -14096,9 +14713,9 @@
     "design/beauty/pro/png/25-notifications--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17485",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17485"
    },
    "flutter": [],
    "apis": [],
@@ -14135,9 +14752,9 @@
     "design/beauty/pro/png/26-invite--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17540",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17540"
    },
    "flutter": [],
    "apis": [],
@@ -14167,9 +14784,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26621",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26621"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/splash.dart",
@@ -14203,9 +14820,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26656",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26656"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/sign_in_screen.dart"
@@ -14238,9 +14855,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26703",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26703"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/sign_in_screen.dart"
@@ -14298,15 +14915,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.26.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26736",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26736"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart",
     "apps/zangar_pro/lib/ui/restricted_state.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14336,14 +14959,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26767",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26767"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -14373,9 +15002,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26802",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26802"
    },
    "flutter": [],
    "apis": [],
@@ -14404,15 +15033,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26833",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26833"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart",
     "apps/zangar_pro/lib/ui/restricted_state.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14442,15 +15077,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.28.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:26861",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-26861"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart",
     "apps/zangar_pro/lib/ui/restricted_state.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14490,7 +15131,14 @@
     "apps/zangar_pro/lib/ui/pro_chrome.dart",
     "apps/zangar_pro/lib/shell/pro_shell.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14524,9 +15172,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29571",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29571"
    },
    "flutter": [],
    "apis": [],
@@ -14564,7 +15212,10 @@
     "apps/zangar_pro/lib/ui/availability_card.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "GET /api/v1/pro/me"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14594,14 +15245,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29627",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29627"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14630,14 +15287,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29718",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29718"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/dashboard_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "POST /api/v1/pro/invite/accept",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14673,7 +15336,9 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/notifications_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14703,16 +15368,18 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29830",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29830"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/job_card.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -14750,7 +15417,9 @@
     "apps/zangar_pro/lib/ui/job_card.dart",
     "apps/zangar_pro/lib/ui/jobs_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14780,15 +15449,17 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:29935",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-29935"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_card.dart",
     "apps/zangar_pro/lib/ui/jobs_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14826,7 +15497,9 @@
     "apps/zangar_pro/lib/ui/job_card.dart",
     "apps/zangar_pro/lib/ui/jobs_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -14856,15 +15529,22 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30022",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30022"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -14905,7 +15585,14 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -14939,14 +15626,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30104",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30104"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -14987,7 +15681,14 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15028,7 +15729,14 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15062,14 +15770,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:30190",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-30190"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15103,9 +15818,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33484",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33484"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_map_screen.dart"
@@ -15173,14 +15888,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33569",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33569"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15221,7 +15943,14 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15256,14 +15985,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33660",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33660"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15297,14 +16033,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33760",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33760"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15338,14 +16081,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33900",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33900"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15386,7 +16136,14 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15421,15 +16178,22 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:33993",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-33993"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15463,15 +16227,18 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:34077",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34077"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_problem_screen.dart",
     "apps/zangar_pro/lib/ui/job_reschedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/pro/jobs/{id}/problem",
+    "POST /api/v1/pro/jobs/{id}/reschedule-request"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15498,15 +16265,18 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:34167",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34167"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_problem_screen.dart",
     "apps/zangar_pro/lib/ui/job_reschedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/pro/jobs/{id}/problem",
+    "POST /api/v1/pro/jobs/{id}/reschedule-request"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15533,14 +16303,16 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6249",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6249"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/support_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/support-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15578,7 +16350,9 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/pro/jobs/{id}/estimates"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15605,9 +16379,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6313",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6313"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/estimate_line_screen.dart"
@@ -15639,9 +16413,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6388",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6388"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/estimate_line_screen.dart"
@@ -15680,7 +16454,9 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/pro/jobs/{id}/estimates"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15707,14 +16483,16 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6467",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6467"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/estimate_editor_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "POST /api/v1/pro/jobs/{id}/estimates"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15742,14 +16520,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6559",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6559"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15783,14 +16568,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6660",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6660"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15824,14 +16616,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6752",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6752"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -15874,7 +16673,16 @@
     "apps/zangar_pro/lib/ui/photos_section.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -15908,9 +16716,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:6788",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-6788"
    },
    "flutter": [],
    "apis": [],
@@ -15937,9 +16745,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10560",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10560"
    },
    "flutter": [],
    "apis": [],
@@ -15966,14 +16774,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10626",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10626"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/photos_section.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16002,14 +16815,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10748",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10748"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/photos_section.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16038,14 +16856,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10788",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10788"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/photos_section.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16082,7 +16905,16 @@
     "apps/zangar_pro/lib/ui/photos_section.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16116,15 +16948,24 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.37.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:10907",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-10907"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/photos_section.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16166,7 +17007,16 @@
     "apps/zangar_pro/lib/ui/photos_section.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16208,7 +17058,16 @@
     "apps/zangar_pro/lib/ui/photos_section.dart",
     "apps/zangar_pro/lib/ui/job_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "POST /api/v1/pro/jobs/{id}/call",
+    "GET /api/v1/pro/jobs/{id}/estimates",
+    "POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw",
+    "GET /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos",
+    "POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm",
+    "GET /api/v1/pro/jobs/{id}/photos/{photoId}/view"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16249,7 +17108,11 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/schedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16279,14 +17142,18 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11036",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11036"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/schedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru",
@@ -16317,14 +17184,18 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.39.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11174",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11174"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/schedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16361,7 +17232,11 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/schedule_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/schedule"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16391,14 +17266,17 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:11303",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11303"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/availability_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "PUT /api/v1/pro/availability",
+    "GET /api/v1/pro/me"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16436,7 +17314,11 @@
    "flutter": [
     "apps/zangar_pro/lib/ui/reviews_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16467,16 +17349,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16512",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16512"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/disputes_screen.dart",
     "apps/zangar_pro/lib/ui/thread_view.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/disputes",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16507,9 +17394,9 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16634",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16634"
    },
    "flutter": [],
    "apis": [],
@@ -16537,14 +17424,16 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16712",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16712"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/disputes_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/disputes"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16573,16 +17462,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16856",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16856"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/disputes_screen.dart",
     "apps/zangar_pro/lib/ui/thread_view.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/disputes",
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16621,7 +17515,12 @@
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16646,14 +17545,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16926",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16926"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16679,14 +17583,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:16995",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-16995"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16712,14 +17621,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17098",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17098"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16752,7 +17666,12 @@
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16778,14 +17697,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:17141",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-17141"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16811,14 +17735,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25323",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25323"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16844,14 +17773,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25433",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25433"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16878,14 +17812,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25491",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25491"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16911,14 +17850,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25551",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25551"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -16944,14 +17888,19 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25651",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25651"
    },
    "flutter": [
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -16976,15 +17925,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25704",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25704"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/support_screen.dart",
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read",
+    "GET /api/v1/pro/support-requests"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17015,15 +17970,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25785",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25785"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/support_screen.dart",
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read",
+    "GET /api/v1/pro/support-requests"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17053,15 +18014,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25844",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25844"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/support_screen.dart",
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read",
+    "GET /api/v1/pro/support-requests"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17091,15 +18058,21 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:25905",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-25905"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/support_screen.dart",
     "apps/zangar_pro/lib/shell/profile_screen.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/notifications",
+    "POST /api/v1/pro/notifications/read",
+    "GET /api/v1/pro/support-requests"
+   ],
    "lightDark": "light",
    "localization": [
     "ru"
@@ -17129,16 +18102,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27562",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27562"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17170,16 +18147,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27618",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27618"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17211,16 +18192,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27661",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27661"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17252,15 +18237,17 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27704",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27704"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/notifications_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17289,16 +18276,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44.jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27725",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27725"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17330,16 +18321,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27774",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27774"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17371,16 +18366,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27823",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27823"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17412,16 +18411,20 @@
     "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27896",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27896"
    },
    "flutter": [
     "apps/zangar_pro/lib/ui/jobs_screen.dart",
     "apps/zangar_pro/lib/ui/reviews_screen.dart",
     "apps/zangar_pro/lib/ui/pro_chrome.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/pro/jobs",
+    "GET /api/v1/pro/me",
+    "GET /api/v1/pro/reviews"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
@@ -17460,9 +18463,9 @@
     "design/beauty/pro/png/27-workspace--offline--light.png"
    ],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "52:27945",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-27945"
    },
    "flutter": [],
    "apis": [],

@@ -10,14 +10,15 @@
 6. Device checks: TalkBack, VoiceOver, iOS and web goldens.
 
 ## Figma screens (2026-12-30)
-Frames on the app pages: Client 36, Business 41, Pro 30, Control 22 (one of them, database infrastructure, has no
-registry ID; so has Client chat). Linked in `registry/screens.json`; statuses were not raised, because each frame had
-one comparison pass by eye, not the two rounds `AGENTS.md` requires.
-- No reference, so not built: Business marketing and permissions, Control Global Database, database monitoring and
-  Observability, a Home Services company page, a standalone specialist profile.
-- The other registry screens (state variants and secondary flows) are not built.
-- Client Beauty frames are marked as concepts; recheck them after PR #1036.
+`registry/screens.json` links 453 of 473 records to a Figma frame. State variants have extra frames where the layout
+differs. The other 20 records have no screen reference. Statuses were not raised: comparison was by eye, mostly in
+batches, not the two rounds `AGENTS.md` requires.
+- Built from the references listed in each record. The Home Services Design V2 HTML prototypes were not applied:
+  compare and update the frames against `design/home-services/<app>/v2/`.
+- Frames use each app's existing theme and shell, so Pro (green references) and the varying Control sidebars differ.
+- Photos, maps, logo and illustrations are placeholders; some icons are stand-ins. Dark mode is mostly unchecked.
+- "Не реализовано" notes come from reading code, not from running the apps. Client notes were rechecked against PR
+  #1036; Beauty shows in the app only in builds with `ZANGAR_BEAUTY_URL` and with the server switch on.
 - To decide: the Control finance reference shows platform commissions and payouts, while the Beauty documents say
   commission is 0% and Control moves no money.
-- `10` to `13` build scripts were not re-run as saved; some exceed one `use_figma` call (see their headers).
-
+- `10` to `19` build scripts were not re-run as saved; some exceed one `use_figma` call (see their headers).

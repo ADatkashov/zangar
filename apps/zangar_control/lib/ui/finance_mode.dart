@@ -21,7 +21,7 @@ mixin _FinanceMode on State<FinanceScreen> {
       }),
     if (_payoutsFuture != null)
       silently(widget.api.payouts, (payouts) {
-        if (mounted) setState(() => _payoutsFuture = SynchronousFuture(payouts));
+        if (mounted) setState(() { _payoutsFuture = SynchronousFuture(payouts); });
       }),
   ]);
 

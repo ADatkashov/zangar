@@ -149,9 +149,12 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/campaigns/{id}/spend-gate
                     GET /marketing/calendar
                     GET /marketing/emergency-stop
+                    GET /marketing/providers
                     GET /marketing/ai/approvals
                     GET /marketing/ai/approvals/{id}
                     GET /marketing/ai/settings
+                    GET /marketing/ai/agents
+                    GET /marketing/ai/agent-tasks/{id}
                     GET /marketing/ai/usage
                     GET /marketing/attribution/summary
                     GET /marketing/campaigns
@@ -198,6 +201,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/ai/approvals
                     POST /marketing/ai/approvals/{id}/execute
                     POST /marketing/ai/plan
+                    POST /marketing/ai/agents/{agent}/tasks
                     POST /marketing/campaigns
                     PUT /marketing/campaigns/{id}
                     POST /marketing/campaigns/{id}/submit
@@ -231,6 +235,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /marketing/automations/{id}/run
                     POST /marketing/automations/dead-letters/{jobId}/requeue
                     POST /marketing/automations/tasks/{taskId}/close
+                    POST /marketing/providers/{key}/dry-run
                     """},
             {"MARKETING_APPROVE", """
                     POST /marketing/ai/approvals/{id}/decision
@@ -442,11 +447,13 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/ai/approvals/{id}/decision", "{\"decision\":\"approve\"}");
         b.put("PUT /marketing/ai/settings", "{\"autonomyLevel\":0,\"emergencyStop\":false,\"externalOpsEnabled\":false,\"autopilotEnabled\":false,\"monthlyLimitMicroUsd\":0,\"maxDailySpendTenge\":0,\"maxTotalSpendTenge\":0}");
         b.put("POST /marketing/ai/plan", "{\"brief\":\"matrix\"}");
+        b.put("POST /marketing/ai/agents/{agent}/tasks", "{\"action\":\"research_brief\",\"brief\":\"matrix\"}");
         b.put("POST /marketing/campaigns", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("PUT /marketing/campaigns/{id}", "{\"name\":\"matrix\",\"objective\":\"acquisition\",\"channel\":\"organic\"}");
         b.put("POST /marketing/campaigns/{id}/approve", "{}");
         b.put("POST /marketing/campaigns/{id}/reject", "{}");
         b.put("POST /marketing/campaigns/{id}/actions/{action}", "{}");
+        b.put("POST /marketing/providers/{key}/dry-run", "{}");
         b.put("PUT /marketing/budgets", "{\"scope\":\"global\",\"month\":\"2027-06\",\"amountTenge\":0}");
         b.put("POST /marketing/spend", "{\"amountTenge\":1,\"sourceNote\":\"matrix\",\"idempotencyKey\":\"matrix-key-1\"}");
         b.put("POST /marketing/campaigns/{id}/spend-confirmation", "{\"amountTenge\":1}");

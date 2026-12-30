@@ -8,9 +8,15 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import design_apis  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "docs/design-system/registry/screens.json"
 DOC = "docs/design-system/SCREEN_REGISTRY.md"
+COMPONENTS = "docs/design-system/registry/components.json"
+NODE = re.compile(r"\d+:\d+")
+ENDPOINT = re.compile(r"(GET|POST|PUT|PATCH|DELETE) /\S+")
 
 APPS = ("client", "business", "pro", "control")
 DIRECTIONS = ("home-services", "beauty", "platform")
@@ -32,16 +38,39 @@ def _exists(root, path):
     return (root / path).exists()
 
 
+def figma_link_errors(screens, root):
+    """A link is all null, or complete, in the design file and used by one record only."""
+    path = root / COMPONENTS
+    file_key = json.loads(path.read_text(encoding="utf-8")).get("figmaFileKey") if path.is_file() else None
+    errors, owners = [], {}
+    for record in screens:
+        figma = record.get("figma") if isinstance(record, dict) else None
+        if not isinstance(figma, dict) or not any(figma.values()):
+            continue
+        name, key, node, url = record.get("id"), figma.get("fileKey"), figma.get("nodeId"), figma.get("url")
+        if not (key and isinstance(node, str) and NODE.fullmatch(node)
+                and url == f"https://www.figma.com/design/{key}?node-id={node.replace(':', '-')}"):
+            errors.append(f"{name}: malformed figma link")
+            continue
+        if file_key and key != file_key:
+            errors.append(f"{name}: figma fileKey differs from components.json")
+        owner = owners.setdefault((key, node), name)
+        if owner != name:
+            errors.append(f"{name}: figma node {node} already used by {owner}")
+    return errors
+
+
 def validate(data, root=ROOT, warnings=None):
     """Return a list of error strings; empty means valid.
 
-    With a `warnings` list, vanished Flutter/test files are reported there instead: app teams may rename files without
-    touching this registry, and that must not fail their pull request.
+    With a `warnings` list, vanished Flutter/test files and endpoints are reported there instead: app teams may rename
+    them without touching this registry, and that must not fail their pull request.
     """
     screens = data.get("screens") if isinstance(data, dict) else None
     if not isinstance(screens, list) or not screens:
         return ["'screens' must be a non-empty list"]
-    errors, seen = [], set()
+    errors, seen = figma_link_errors(screens, root), set()
+    operations = design_apis.spec_operations(root)
     for index, record in enumerate(screens):
         if not isinstance(record, dict):
             errors.append(f"record {index}: not an object")
@@ -94,6 +123,14 @@ def validate(data, root=ROOT, warnings=None):
                         warnings.append(f"{name}: {field} path does not exist: {path}")
                     else:
                         bad(f"{field} path does not exist: {path}")
+        for entry in record["apis"]:
+            if not ENDPOINT.fullmatch(entry):
+                bad(f"api must be 'VERB /path': {entry}")
+            elif any(operations.values()) and not design_apis.known(entry, operations):
+                if warnings is None:
+                    bad(f"api is in no OpenAPI spec: {entry}")
+                else:
+                    warnings.append(f"{name}: api is in no OpenAPI spec: {entry}")
         evidence = record.get("evidence", [])
         if not isinstance(evidence, list):
             bad("evidence must be a list")
@@ -133,7 +170,8 @@ def render(data):
         ("references", "Reference files in the repository."),
         ("figma", "fileKey, nodeId, url. Null until a frame exists. A link means a Figma frame was built, not that it passed visual comparison."),
         ("flutter", "Implementation files. Some are section level; see the record's blockers."),
-        ("apis", "Calls found in the screen's own code. Filled only for Beauty Business; [] means not recorded, not none."),
+        ("apis", "Endpoints reached from the record's Flutter files (`design_registry.py apis`), each present in an "
+                 "OpenAPI spec. File level and incomplete; [] means nothing was derived, not that there are no calls."),
         ("lightDark", "Themes seen in captures (implemented screens) or in references (others)."),
         ("localization", "Languages evidenced by capture names or references. ru only does not mean kk/en are missing."),
         ("tests", "Test files that import the screen's code or are named by a source matrix."),
@@ -172,10 +210,35 @@ def render(data):
     return "\n".join(out) + "\n"
 
 
+def _shape(entries):
+    return {re.sub(r"\{[^}]*\}", "{}", entry) for entry in entries}
+
+
+def api_mapping(data, root, fill):
+    """Coverage of the screen -> API mapping and drift from the code; `fill` writes empty fields only."""
+    derived = design_apis.derive(data["screens"], root)
+    filled, lines = 0, []
+    for record in data["screens"]:
+        found = derived.get(record["id"], [])
+        if fill and found and not record["apis"]:
+            record["apis"], filled = found, filled + 1
+        elif record["apis"] and record["id"] in derived:
+            gone = sorted(e for e in record["apis"] if _shape([e]) - _shape(found) and "{action}" not in e)
+            new = sorted(e for e in found if _shape([e]) - _shape(record["apis"]))
+            if gone or new:
+                lines.append(f"{record['id']}: recorded only {gone}; in code only {new}")
+    mapped = sum(bool(r["apis"]) for r in data["screens"])
+    implemented = [r for r in data["screens"] if r["flutter"]]
+    lines.append(f"apis: {mapped} records mapped, {sum(not r['apis'] for r in implemented)} of "
+                 f"{len(implemented)} records with Flutter files unmapped, {filled} filled now")
+    return lines
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "render"))
+    parser.add_argument("command", choices=("validate", "render", "apis"))
     parser.add_argument("--check", action="store_true", help="render: fail if the document is stale")
+    parser.add_argument("--fill", action="store_true", help="apis: write derived endpoints into empty fields")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--soft-app-paths", action="store_true", help="vanished Flutter/test paths only warn")
     args = parser.parse_args(argv)
@@ -191,6 +254,13 @@ def main(argv=None):
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
+    if args.command == "apis":
+        print("\n".join(api_mapping(data, args.root, args.fill)))
+        if args.fill:
+            path = args.root / REGISTRY
+            newline = "\n" if path.read_text(encoding="utf-8").endswith("\n") else ""
+            path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + newline, encoding="utf-8")
+        return 0
     if args.command == "validate":
         print(f"OK: {len(data['screens'])} screens")
         return 0
