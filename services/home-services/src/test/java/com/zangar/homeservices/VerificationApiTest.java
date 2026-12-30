@@ -422,6 +422,34 @@ class VerificationApiTest extends IntegrationBase {
                 + "AND id = CAST(:v AS uuid)", id)).isOne();
     }
 
+    /** Restriction texts (V121), verification uploads (V122) and privacy records (V123) of one person go together. */
+    @Test
+    void oneDeletionErasesRestrictionVerificationAndPrivacyData() throws Exception {
+        Company c = company();
+        String subject = c.owner();
+        var owner = BookingApiTest.as(subject, "business");
+        String id = call(owner, post(PARTNER), "{\"type\":\"LICENSE\"}", 201).at("/request/id").asString();
+        String document = upload(owner, PARTNER, id);
+        jdbc.sql("DELETE FROM partner_member WHERE subject = :s").param("s", subject).update();
+        UUID restriction = UUID.randomUUID();
+        jdbc.sql("INSERT INTO account_restriction (id, subject_type, subject_id, reason, party_note, source, created_by) "
+                + "VALUES (:id, 'client', :s, 'about them', 'note', 'operator', 'op')").param("id", restriction).param("s", subject).update();
+        jdbc.sql("INSERT INTO restriction_appeal (id, restriction_id, message, created_by) VALUES (:id, :r, 'my words', :s)")
+                .param("id", UUID.randomUUID()).param("r", restriction).param("s", subject).update();
+        jdbc.sql("INSERT INTO legal_acceptance(subject, document, version) VALUES (:s, 'terms', 'draft-1')").param("s", subject).update();
+        jdbc.sql("INSERT INTO account_data_export(subject, exported_at) VALUES (:s, current_timestamp)").param("s", subject).update();
+
+        deleteAccount(subject);
+
+        assertThat(STORAGE.objects).doesNotContainKey("verification/" + id + "/" + document);
+        assertThat(count("SELECT count(*) FROM verification_document WHERE request_id = CAST(:v AS uuid)", id)).isZero();
+        assertThat(count("SELECT count(*) FROM verification_request WHERE submitted_by = :v", subject)).isZero();
+        assertThat(count("SELECT count(*) FROM account_restriction r JOIN restriction_appeal a ON a.restriction_id = r.id "
+                + "WHERE r.subject_id = :v AND num_nonnulls(r.reason, r.party_note, a.message) = 0", subject)).isOne();
+        assertThat(count("SELECT (SELECT count(*) FROM legal_acceptance WHERE subject = :v) "
+                + "+ (SELECT count(*) FROM account_data_export WHERE subject = :v)", subject)).isZero();
+    }
+
     private String approved(RequestPostProcessor pro, String extra) throws Exception {
         String id = submitted(pro, PRO, "IDENTITY");
         decide(id, "START", "", 200);
