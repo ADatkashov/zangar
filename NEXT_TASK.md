@@ -1,5 +1,14 @@
 # Next task
 
+## Database platform: stage 5 modules integrated (2026-12-30, branch `s5-modules`, local, not pushed)
+
+Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one
+domain stays pending until every required domain agrees; one minimised identity stream per domain; company profiles
+forget an erased account; `scripts/global-channel-e2e.py` (local, disposable: Home to platform-core, outage, module off,
+Home switch off; passed once). Off by default, nothing deployed. Merge after #1094: its Home V106-V119 are below this
+branch's V120 (CityMoveTest and the channel tests passed with those files added). Not done: wiring Beauty or Home to
+identity, cities or companies; Home's account deletion still disables the shared sign-in without asking the platform.
+
 ## Database platform: stage 5, central Security & Trust (2026-12-30, branch `s5-trust`, local, not pushed)
 
 platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,

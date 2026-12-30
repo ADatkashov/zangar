@@ -127,6 +127,7 @@ remove a record younger than 30 days.
 
 Reading. Control audience, `control` role and a subject listed in `ZANGAR_CORE_TRUST_READERS` (empty: nobody). Operator
 roles live in the domain databases until the identity module owns operators; it then replaces the `SecurityReaders` bean.
+The identity module's operator records do not feed it: which roles may read the audit has not been decided.
 
 Not moved: incidents, fraud cases and risk rules stay in Home with their Control API.
 
@@ -147,6 +148,14 @@ equal to the library's. A later library migration is copied into a new Home vers
   never loses a preference or a consent, which belong to the subject.
 - Erasure publishes tombstones and calls `Outbox.erase` in the domain. Retention periods and the erasure process must be
   implemented and verified before personal data is copied; `globalCopy --include-personal` stays unused on real data.
+- One domain's deletion request does not erase a person. The module waits for every required domain to have purged or
+  cleared them, and stays pending while a domain refuses or one that has not purged holds an operator role or company
+  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). No domain answers yet. A domain
+  must not disable the shared Identity sign-in before the account tombstone; Home's current deletion does so after
+  checking only its own roles, which has to change when Home is wired to identity.
+- Data minimisation: one stream per domain (`identity-home`, `identity-beauty`), each readable only by it. A domain gets
+  the profile, its own role, its own addresses and its registered devices for people it has to do with; for anyone else
+  only withdrawals, opt-outs, message limits, pending deletions and erasures (details in the service README).
 
 ## Delivery plan and module boundaries
 Each module is a package `com.zangar.platformcore.<module>` that contributes beans; none of them edits the channel, the
