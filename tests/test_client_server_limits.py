@@ -224,6 +224,10 @@ APPS = {
     "apps/zangar_control/lib/applications/applications_screen.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/clients/client_link.dart": [page_limit],
     "apps/zangar_control/lib/shell/overview_data.dart": [ui(1)],
+    "apps/zangar_control/lib/marketing/ops/content_api.dart": [
+        marketing("ContentControlController", "ContentBody.name"),
+        J("marketing/domain/ContentRules.java", r"MAX_TITLE = (\d+)"),
+        J("marketing/domain/ContentRules.java", r"MAX_KEYWORDS = (\d+)")],
     "apps/zangar_control/lib/ui/admins/audit_view.dart": [
         J("operators/application/AuditLogService.java", r"v\.length\(\) > (\d+)")] * 2,
     "apps/zangar_control/lib/ui/admins/invite_form.dart": [
@@ -249,6 +253,8 @@ APPS = {
         J("marketing/application/control/MarketingListingService.java", r"Math\.min\(Math\.max\(limit, 1\), (\d+)\)"),
         marketing("BudgetControlController", "BudgetBody.key"), marketing("BudgetControlController", "BudgetBody.note"),
         slug, slug, marketing("BudgetControlController", "SpendBody.sourceNote")],
+    "apps/zangar_control/lib/ui/marketing/ops/content_links_fields.dart": [
+        J("marketing/application/control/MarketingListingService.java", r"Math\.min\(Math\.max\(limit, 1\), (\d+)\)")],
     "apps/zangar_control/lib/ui/marketing/ops/market_forms.dart": [
         marketing("MarketIntelligenceControlController", "CompetitorBody.name"),
         marketing("MarketIntelligenceControlController", "CompetitorBody.websiteUrl"),

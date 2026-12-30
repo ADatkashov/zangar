@@ -7,6 +7,7 @@ import '../../../marketing/ops/agents_api.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
 import 'agent_role.dart';
+import 'agent_task_card.dart';
 import 'ops_form.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
@@ -102,58 +103,6 @@ class _AgentTaskScreenState extends State<AgentTaskScreen> {
             label: Text(l['ma.reload']),
           ),
         ],
-      ]),
-    );
-  }
-}
-
-/// A task read back by its id.
-class AgentTaskLookupScreen extends StatelessWidget {
-  const AgentTaskLookupScreen({super.key, required this.api, required this.id});
-  final AgentsApi api;
-  final String id;
-
-  @override
-  Widget build(BuildContext context) => OpsPage(
-    title: Loc.of(context)['ma.result'],
-    body: OpsLoad<AgentTask>(
-      prefix: 'agent-task',
-      load: () => api.task(id),
-      builder: (context, task, _) => ListView(padding: const EdgeInsets.all(ZSpace.md), children: [AgentTaskCard(task: task)]),
-    ),
-  );
-}
-
-class AgentTaskCard extends StatelessWidget {
-  const AgentTaskCard({super.key, required this.task});
-  final AgentTask task;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = Loc.of(context);
-    final t = Theme.of(context).textTheme;
-    final output = task.output;
-    final created = task.createdAt;
-    return ZCard(
-      key: const Key('agent-task'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
-          ZStatusBadge(
-            kind: switch (task.status) { 'SUCCEEDED' => ZStatusKind.success, 'FAILED' => ZStatusKind.danger, _ => ZStatusKind.pending },
-            label: codeLabel(l, 'ma.status', task.status),
-          ),
-          ZStatusBadge(kind: ZStatusKind.neutral, label: l['ma.draft']),
-          if (task.mock) ZStatusBadge(key: const Key('agent-mock'), kind: ZStatusKind.pending, label: l['ma.mock']),
-        ]),
-        const SizedBox(height: ZSpace.xs),
-        Text([codeLabel(l, 'ma.act', task.action), if (created != null) dateTime(created)].join(' · '), style: t.bodySmall),
-        SelectableText('ID: ${task.id}', style: t.bodySmall),
-        if (task.mock) OpsNote(l['ma.mockNote']),
-        if (task.requiresApproval) OpsNote(l['ma.approvalNote']),
-        if (task.injectionSuspected) Text(l['ma.injection'], style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        if (task.failureCode != null) Text(codeLabel(l, 'mo.err', task.failureCode!)),
-        const SizedBox(height: ZSpace.xs),
-        if (output == null) OpsNote(l['ma.noOutput']) else SelectableText(output, key: const Key('agent-output')),
       ]),
     );
   }
