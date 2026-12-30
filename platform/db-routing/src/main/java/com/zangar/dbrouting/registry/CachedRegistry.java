@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -99,6 +100,12 @@ public final class CachedRegistry {
     public OptionalLong version() {
         View current = view;
         return current == null ? OptionalLong.empty() : OptionalLong.of(current.snapshot().version());
+    }
+
+    /** Expiry of the cached snapshot, without reading the source; empty before the first load or without expiry. */
+    public Optional<Instant> expiresAt() {
+        View current = view;
+        return current == null ? Optional.empty() : Optional.ofNullable(current.snapshot().expiresAt());
     }
 
     private View current(boolean force) {

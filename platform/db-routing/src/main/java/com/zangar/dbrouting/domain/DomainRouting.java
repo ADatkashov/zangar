@@ -18,8 +18,6 @@ import com.zangar.dbrouting.routing.ShardRouter;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;
 import java.time.Clock;
@@ -68,6 +66,7 @@ public final class DomainRouting implements AutoCloseable {
         void close();
     }
 
+    private final RoutingSignals signals = new RoutingSignals();
     private final String domain;
     private final SecretResolver secrets;
     private final CachedRegistry registry;
@@ -85,14 +84,14 @@ public final class DomainRouting implements AutoCloseable {
     private final DataSource dataSource = new ShardDataSource(this::shard, this::mainPools);
     private final Map<String, DataSource> sides = new ConcurrentHashMap<>();
     private final JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-    /** JDBC URLs whose databases have proved to be shards of this domain. */
-    private final Set<String> verified = ConcurrentHashMap.newKeySet();
+    private final ShardSession session;
 
     private DomainRouting(Settings settings, SecretResolver secrets, Clock clock) {
         if (settings.snapshotFile() == null || settings.snapshotFile().toString().isBlank()) {
             throw new RoutingException("routing is enabled but no snapshot file is configured");
         }
         this.domain = settings.domain();
+        this.session = new ShardSession(domain);
         this.secrets = secrets;
         this.published = SnapshotRegistrySource.file(settings.snapshotFile(),
                 new SnapshotCodec(settings.signingKey()));
@@ -105,6 +104,7 @@ public final class DomainRouting implements AutoCloseable {
         this.pools = new ShardPools(secrets, settings.pools(), clock);
         this.sidePools = new ShardPools(secrets, settings.pools(), clock);
         this.lockPools = new ShardPools(secrets, settings.pools(), clock);
+        allPools().forEach(each -> each.onFailure(signals::record));
         this.primaryShard = settings.primaryShard() == null || settings.primaryShard().isBlank()
                 ? null : settings.primaryShard();
     }
@@ -116,6 +116,25 @@ public final class DomainRouting implements AutoCloseable {
 
     public DataSource dataSource() {
         return dataSource;
+    }
+
+    public RoutingSignals signals() {
+        return signals;
+    }
+
+    /** A refusal seen outside this library, such as a shard fence trigger rejecting a write. */
+    public void reportFailure(String reason) {
+        signals.record(bound.get(), reason);
+    }
+
+    /** The cache this service routes by, for reading its state. */
+    public CachedRegistry registry() {
+        return registry;
+    }
+
+    /** The pools of each use, in this order: main, side (outside transactions), lock. */
+    public List<ShardPools> allPools() {
+        return List.of(pools, sidePools, lockPools);
     }
 
     private ShardPools mainPools() {
@@ -167,8 +186,11 @@ public final class DomainRouting implements AutoCloseable {
 
     /** The shard that owns a city. Fails when the city has no route or cannot be read now. */
     public String shardOfCity(UUID cityId) {
-        ResolvedShard route = router.resolve(new RouteKey(domain, cityId), Access.READ);
-        return route.shard().code();
+        try {
+            return router.resolve(new RouteKey(domain, cityId), Access.READ).shard().code();
+        } catch (RoutingException e) {
+            throw signals.counted(null, e);
+        }
     }
 
     /** Cities the registry gives to another shard than this one: rows of theirs here are retained copies. */
@@ -225,14 +247,14 @@ public final class DomainRouting implements AutoCloseable {
             Connection connection = DriverManager.getConnection(shard.jdbcUrl(), secrets.resolve(shard.usernameRef()),
                     secrets.resolve(shard.passwordRef()));
             try {
-                verifyIdentity(connection, shard);
+                session.verifyIdentity(connection, shard);
             } catch (SQLException e) {
                 connection.close();
                 throw e;
             }
             return connection;
         } catch (RoutingException e) {
-            throw unavailable(e);
+            throw unavailable(signals.counted(shardCode, e));
         }
     }
 
@@ -245,10 +267,15 @@ public final class DomainRouting implements AutoCloseable {
             throw new RoutingException.RouteContextViolation("a city write needs a transaction on the routed database");
         }
         UUID city = CityIds.of(citySlug);
-        ResolvedShard route = router.resolve(new RouteKey(domain, city), Access.WRITE);
-        if (!route.shard().id().equals(shard().id())) {
-            router.invalidate();
-            throw new RoutingException.StaleRoute("the city belongs to shard " + route.shard().code(), null);
+        ResolvedShard route;
+        try {
+            route = router.resolve(new RouteKey(domain, city), Access.WRITE);
+            if (!route.shard().id().equals(shard().id())) {
+                router.invalidate();
+                throw new RoutingException.StaleRoute("the city belongs to shard " + route.shard().code(), null);
+            }
+        } catch (RoutingException e) {
+            throw signals.counted(null, e);
         }
         try {
             jdbc.query("SELECT set_config('zr.domain', ?, true), set_config('zr.city', ?, true),"
@@ -258,7 +285,8 @@ public final class DomainRouting implements AutoCloseable {
         } catch (DataAccessException e) {
             if (RoutedExecutor.fenceRejected(e)) {
                 router.invalidate();
-                throw new RoutingException.StaleRoute("shard rejected route v" + route.routingVersion(), e);
+                throw signals.counted(route.shard().code(),
+                        new RoutingException.StaleRoute("shard rejected route v" + route.routingVersion(), e));
             }
             throw e;
         }
@@ -303,35 +331,6 @@ public final class DomainRouting implements AutoCloseable {
         return new SQLTransientConnectionException("routed database unavailable: " + e.getMessage(), "08001", e);
     }
 
-    private void verifyIdentity(Connection connection, RegistrySnapshot.PhysicalShard shard) throws SQLException {
-        if (verified.contains(shard.jdbcUrl())) {
-            return;
-        }
-        try (PreparedStatement statement = connection.prepareStatement("SELECT domain_code FROM zr_database_identity");
-             ResultSet rows = statement.executeQuery()) {
-            if (!rows.next() || !domain.equals(rows.getString(1))) {
-                throw new SQLException("database of shard " + shard.code() + " does not belong to domain " + domain);
-            }
-        }
-        if (!connection.getAutoCommit()) {
-            connection.commit();
-        }
-        verified.add(shard.jdbcUrl());
-    }
-
-    /**
-     * Tells the database that a routing service reads it, so that it hides the rows of cities it does not serve
-     * (merged lists would show them twice, and stale). A session setting: it holds for the pooled connection.
-     */
-    private static void markRouted(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("SELECT set_config('zr.routed', 'on', false)")) {
-            statement.execute();
-        }
-        if (!connection.getAutoCommit()) {
-            connection.commit();
-        }
-    }
-
     /** Pool failures surface as {@link SQLException}, so callers treat them like any other database outage. */
     private final class ShardDataSource extends AbstractDataSource {
         private final Supplier<RegistrySnapshot.PhysicalShard> target;
@@ -345,18 +344,21 @@ public final class DomainRouting implements AutoCloseable {
         @Override
         public Connection getConnection() throws SQLException {
             Connection connection = null;
+            String code = null;
             try {
                 RegistrySnapshot.PhysicalShard shard = target.get();
+                code = shard.code();
                 connection = from.get().connection(shard);
-                verifyIdentity(connection, shard);
+                session.verifyIdentity(connection, shard);
                 if (primaryShard != null) {
-                    markRouted(connection);
+                    ShardSession.markRouted(connection);
                 }
                 return connection;
             } catch (RoutingException e) {
-                throw unavailable(e);
+                throw unavailable(signals.counted(code, e));
             } catch (SQLException e) {
                 if (connection != null) {
+                    signals.record(code, "identity_check");
                     connection.close();
                 }
                 throw e;

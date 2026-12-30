@@ -42,7 +42,8 @@ import tools.jackson.databind.ObjectMapper;
  * The registry on a real PostgreSQL, prepared as production is: the real {@code migrate} profile, then the shipped
  * grant scripts, then the service running as the runtime role.
  */
-@SpringBootTest
+@SpringBootTest(properties = {"zangar.registry.metrics-initial-delay=PT0S", "zangar.registry.metrics-interval=PT0.2S",
+        "management.prometheus.metrics.export.enabled=true"})
 @AutoConfigureMockMvc
 class ShardRegistryTest {
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17");
@@ -226,6 +227,50 @@ class ShardRegistryTest {
         assertThat(Files.readString(file)).doesNotContain("beauty", APP_PASSWORD, SIGNING_KEY);
         assertThatThrownBy(() -> new SnapshotCodec("y".repeat(32)).decode(Files.readString(file)))
                 .hasMessageContaining("signature");
+    }
+
+    @Test
+    void unfinishedCityMovesAreMetricsWithoutCityNames() throws Exception {
+        var db = owner();
+        UUID id = UUID.randomUUID();
+        db.sql("INSERT INTO shard_migration (id, domain_code, city_id, source_logical_id, target_logical_id, status,"
+                + " started_at) SELECT ?, 'home', ?, id, id, 'FENCED', current_timestamp - interval '1 hour'"
+                + " FROM logical_shard WHERE code = 'home-l1'").params(id, ALMATY).update();
+        db.sql("UPDATE domain_city_route SET state = 'MIGRATING' WHERE domain_code = 'home' AND city_id = ?")
+                .param(ALMATY).update();
+        try {
+            String during = scrapeAfterSample();
+            assertThat(value(during, "zangar_city_move_up")).isEqualTo(1);
+            assertThat(value(during, "zangar_city_move_open{domain=\"home\",status=\"FENCED\"}")).isEqualTo(1);
+            assertThat(value(during, "zangar_city_move_open_seconds{domain=\"home\",status=\"FENCED\"}"))
+                    .isGreaterThan(3500);
+            assertThat(value(during, "zangar_city_move_orphaned_routes{domain=\"home\"}")).isZero();
+            assertThat(during).doesNotContain("almaty", ALMATY.toString(), id.toString());
+
+            db.sql("UPDATE shard_migration SET status = 'ROLLED_BACK' WHERE id = ?").param(id).update();
+            String partial = scrapeAfterSample();
+            assertThat(value(partial, "zangar_city_move_open{domain=\"home\",status=\"FENCED\"}")).isZero();
+            assertThat(value(partial, "zangar_city_move_orphaned_routes{domain=\"home\"}")).isEqualTo(1);
+        } finally {
+            db.sql("UPDATE domain_city_route SET state = 'ACTIVE' WHERE domain_code = 'home' AND city_id = ?")
+                    .param(ALMATY).update();
+            db.sql("DELETE FROM shard_migration WHERE id = ?").param(id).update();
+        }
+        assertThat(value(scrapeAfterSample(), "zangar_city_move_closed_seconds{domain=\"home\"}")).isZero();
+    }
+
+    /** The sample runs on its own timer; wait for the next one. */
+    private String scrapeAfterSample() throws Exception {
+        Thread.sleep(600);
+        return mvc.perform(get("/actuator/prometheus").with(jwt()
+                        .authorities(new SimpleGrantedAuthority("ROLE_metrics-reader"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private static double value(String scrape, String series) {
+        return scrape.lines().filter(line -> line.startsWith(series + " "))
+                .mapToDouble(line -> Double.parseDouble(line.substring(series.length() + 1))).findFirst()
+                .orElseThrow(() -> new AssertionError("no series " + series));
     }
 
     @Test

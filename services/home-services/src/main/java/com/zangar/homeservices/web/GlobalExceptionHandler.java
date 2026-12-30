@@ -1,5 +1,9 @@
 package com.zangar.homeservices.web;
 
+import com.zangar.dbrouting.domain.DomainRouting;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import com.zangar.homeservices.shared.SecurityEvents;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -23,6 +27,9 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final SecurityEvents events;
+    /** Absent without routing, and in unit tests of the handler. */
+    @Autowired
+    private ObjectProvider<DomainRouting> routing;
 
     GlobalExceptionHandler(SecurityEvents events) {
         this.events = events;
@@ -76,8 +83,8 @@ public class GlobalExceptionHandler {
     }
 
     /** A client that closed the connection while the answer was being written is not a server error. */
-    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotWritableException.class)
-    ResponseEntity<ApiError> notWritable(org.springframework.http.converter.HttpMessageNotWritableException e) {
+    @ExceptionHandler(HttpMessageNotWritableException.class)
+    ResponseEntity<ApiError> notWritable(HttpMessageNotWritableException e) {
         if (e.getMostSpecificCause() instanceof java.io.IOException) {
             log.debug("Client went away before the response was written");
             return null; // there is nobody left to answer
@@ -89,6 +96,9 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> unexpected(Exception e) {
         // A city being moved between shards, or no longer on this one: its rows refuse writes.
         if (com.zangar.dbrouting.routing.RoutedExecutor.fenceRejected(e)) {
+            if (routing != null) {
+                routing.ifAvailable(r -> r.reportFailure("fence_rejected"));
+            }
             return databaseUnavailable();
         }
         // Exception messages and causes can contain SQL arguments or personal data.

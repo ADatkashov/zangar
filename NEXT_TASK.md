@@ -1,5 +1,13 @@
 # Next task
 
+## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
+
+Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
+meters in feature-flags; 14 alert rules in `infrastructure/observability` and a feature-flags scrape job. New shared shard
+migration `V5` (`zr_schema_state()`). Nothing is scraped or deployed anywhere; what stays unmeasured:
+`docs/database/MONITORING.md`. Local runs, no failures: db-routing 51, Home 717 (1 skipped), Beauty 202, feature-flags 35, python 455
+(6 skipped), promtool rule tests, migrations validate for Home and Beauty, quality scripts. Next action: push, CI, merge.
+
 ## Database platform: moved-shard read cost and security events across shards (2026-12-30)
 
 - V105: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.

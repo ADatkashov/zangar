@@ -112,7 +112,10 @@ public class GlobalExceptionHandler {
         if (com.zangar.dbrouting.routing.RoutedExecutor.fenceRejected(e)) {
             // The cached route may be the reason: read the registry again for the next request.
             if (routing != null) {
-                routing.ifAvailable(com.zangar.dbrouting.domain.DomainRouting::invalidate);
+                routing.ifAvailable(r -> {
+                    r.reportFailure("fence_rejected");
+                    r.invalidate();
+                });
             }
             return databaseUnavailable();
         }
