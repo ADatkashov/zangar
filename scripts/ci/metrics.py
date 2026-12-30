@@ -23,6 +23,7 @@ CI_EVENTS = ("push", "pull_request", "schedule", "workflow_run", "workflow_dispa
 DEPLOY = re.compile(r"(-deploy|terraform-apply|identity-realm-apply|testflight-(dev|prod))\.yml$")
 INFRA_CLASSES = ("INFRASTRUCTURE", "NETWORK", "RUNNER_CAPACITY")
 HUNG_AFTER_MINUTES = 90
+BASELINE = Path(__file__).with_name("metrics_baseline.json")
 
 
 def parse(value):
@@ -216,6 +217,8 @@ def compute(runs, jobs, now, logs=None, annotations=None, merged=None, pulls=Non
     merge_hours = [seconds(p["created_at"], p["merged_at"]) / 3600 for p in merged or []]
     failures = sum(r["conclusion"] in FAILED for r in judged)
     by_os = collections.Counter()
+    rerun = [r for r in judged if (r.get("run_attempt") or 1) > 1]
+    first_try = sum(r["conclusion"] == "success" and (r.get("run_attempt") or 1) == 1 for r in judged)
     for counter in minutes.values():
         by_os.update(counter)
     return {
@@ -229,6 +232,9 @@ def compute(runs, jobs, now, logs=None, annotations=None, merged=None, pulls=Non
             "runs": len(runs), "conclusions": dict(collections.Counter(r.get("conclusion") or r["status"] for r in runs)),
             "events": dict(collections.Counter(r["event"] for r in runs)),
             "success_rate": rate(len(judged) - failures, len(judged)), "failure_rate": rate(failures, len(judged)),
+            "first_attempt_success_rate": rate(first_try, len(judged)),
+            "recovery_success_rate": rate(sum(r["conclusion"] == "success" for r in rerun), len(rerun)),
+            "cancelled_rate": rate(sum(r.get("conclusion") == "cancelled" for r in done), len(done)),
             "rerun_runs": sum((r.get("run_attempt") or 1) > 1 for r in runs),
             "retry_rate": rate(sum((r.get("run_attempt") or 1) > 1 for r in runs), len(runs)),
             "runs_per_day": round(len(runs) / (span / 86400), 1) if span else None,
@@ -262,6 +268,34 @@ def _by_workflow(runs):
     for run in runs:
         groups.setdefault(name_of(run), []).append(run)
     return groups
+
+
+def comparable(metrics):
+    """The values that also exist in the baseline file, under its names."""
+    t = metrics["totals"]
+    queue = t["queue_seconds"]
+    return {
+        "success_rate": t["success_rate"], "first_attempt_success_rate": t["first_attempt_success_rate"],
+        "recovery_success_rate": t["recovery_success_rate"], "cancelled_rate": t["cancelled_rate"],
+        "retry_rate": t["retry_rate"], "infrastructure_share": metrics["failures"]["infrastructure_share"],
+        "duration_p50_seconds": t["successful_run_duration_seconds"]["p50"],
+        "duration_p95_seconds": t["successful_run_duration_seconds"]["p95"],
+        "mttr_p50_hours": t["mttr_hours_main"]["p50"],
+        "pr_merge_p50_hours": t["pr_merge_hours"]["p50"], "pr_merge_p95_hours": t["pr_merge_hours"]["p95"],
+        "queue_linux_p95_seconds": queue.get("linux", {}).get("p95"),
+        "queue_macos_p95_seconds": queue.get("macos", {}).get("p95"),
+        "change_failure_rate": t["change_failure_rate"], "cache_hit_rate": metrics["cache"]["hit_rate"],
+    }
+
+
+def comparison(metrics, baseline):
+    lines = ["", f"### Compared with the baseline {baseline['window']} ({baseline['source']})", "",
+             "| Metric | Baseline | This window |", "|---|---|---|"]
+    for name, now in comparable(metrics).items():
+        before = baseline["values"].get(name)
+        lines.append(f"| {name} | {'not measured' if before is None else before} | "
+                     f"{'no data' if now is None else now} |")
+    return "\n".join(lines) + "\n"
 
 
 def markdown(metrics):
@@ -367,7 +401,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
     (out / "flaky-tests.json").write_text(json.dumps(report, indent=2))
-    text = markdown(metrics) + log_warning(metrics["sampling"]) + "\n" + flaky.markdown(report)
+    text = markdown(metrics) + log_warning(metrics["sampling"]) + comparison(metrics, json.loads(BASELINE.read_text())) + "\n" + flaky.markdown(report)
     (out / "report.md").write_text(text)
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

@@ -7,3 +7,5 @@
 !services/feature-flags/build.gradle
 !services/feature-flags/gradle
 !services/feature-flags/src
+!scripts/ci/gradle_retry.sh
+!scripts/ci/resolve-dependencies.gradle
