@@ -14,7 +14,10 @@ Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v
 approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
 Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
 working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
-photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Next: per-app V3 audit and fixes.
+photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Per-app audit and fixes done in Figma (`docs/design-system/v3/audit-*.md`, images `imagery.md`): checked by scripts and
+reduced-size screenshots only; no presentation-mode playback, device or native KK/EN review. `screens-*.md` frame lists are
+partly stale. Business has no write-to-support for connected companies. Next: owner review of V3 and the logo; no Flutter
+rollout before approval.
 
 ## Database platform: stages 6-7 merged by #1061 (2026-12-30)
 
