@@ -599,6 +599,8 @@ POST /api/v1/control/marketing/ai/agent-tasks/{id}/content primary
 GET /api/v1/control/marketing/providers primary
 GET /api/v1/control/marketing/integrations primary
 GET /api/v1/control/marketing/deep-links primary
+GET /api/v1/control/marketing/content/export primary
+GET /api/v1/control/marketing/content/{id}/check primary
 POST /api/v1/control/marketing/deep-links primary
 POST /api/v1/control/marketing/deep-links/{code}/deactivate primary
 GET /api/v1/links/{code} primary

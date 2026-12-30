@@ -34,3 +34,28 @@ personal data into content texts: they are not redacted (agent briefs and output
 `GET|POST /content`, `GET|PUT /content/{id}`, `GET /content/{id}/versions|history`,
 `POST /content/{id}/submit|approve|reject|schedule|unschedule|archive`, `GET /ai/agent-tasks`, `GET /ai/agent-tasks/{id}`,
 `POST /ai/agent-tasks/{id}/approve|reject|content`. Lists are paged (`limit` 1..100, `offset`).
+
+## Store and landing page texts (SEO/ASO)
+`GET /content/{id}/check?target=app_store|google_play|landing_page` and `GET /content/export?target=&city=&vertical=`
+(MARKETING_READ). Read only: **nothing is published**, a person copies the export into the store console or site. No Control
+screen yet.
+
+Writing convention for `seo_aso` (and `landing_page` items for pages): the title is the app name or page title; the **first
+paragraph** of the text is the subtitle (App Store), short description (Google Play) or meta description; everything after the
+first blank line is the long description; `keywords` as usual.
+
+| Field, characters | App Store | Google Play | Landing page |
+|---|---|---|---|
+| title | 30 | 30 | 60 |
+| first paragraph | 30 | 80 | 160 |
+| description | 4000 | 4000 | 8000 |
+| keywords | 100 | not used | 500 |
+
+Checks: all of RU, KK and EN present, every field filled and within the limit, no `{PLACEHOLDER}` left, no forbidden claim
+(`services/home-services/src/main/resources/marketing/forbidden-claims.txt`; a word filter, not a legal review). The limits are
+those recorded in [launch/SEO_ASO.md](launch/SEO_ASO.md) and must be rechecked in the consoles. The App Store has no Kazakh
+listing language, so KK texts exported for `app_store` are for in-app and screenshot use.
+
+The export holds approved and scheduled items (at most 500). A city or vertical keeps items naming it (service code
+`home_services` or `beauty`) and general items naming none; `verticalEnabled: false` means the vertical is switched off and its
+texts must not be published.

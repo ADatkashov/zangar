@@ -4317,6 +4317,24 @@ paths:
       summary: External integrations and whether each is configured; setting names only, never values (MARKETING_READ)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, ai, message]}, configuration: {type: string, enum: [not_configured, disabled, configured]}, enabled: {type: boolean}, missingSettings: {type: array, items: {type: string}}}}}}}}
+  /api/v1/control/marketing/content/export:
+    get:
+      operationId: controlMarketingContentExport
+      summary: Approved texts for a store or landing page per city and vertical; items with problems are listed as skipped; nothing is published (MARKETING_READ)
+      parameters: [{name: target, in: query, required: true, schema: {type: string, enum: [app_store, google_play, landing_page]}}, {name: city, in: query, required: false, schema: {type: string}}, {name: vertical, in: query, required: false, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {target: {type: string}, city: {type: string, nullable: true}, vertical: {type: string, nullable: true}, verticalEnabled: {type: boolean, nullable: true}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, version: {type: integer}, cities: {type: array, items: {type: string}}, services: {type: array, items: {type: string}}, texts: {type: object, properties: {ru: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}, kk: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}, en: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}}}}}}, skipped: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, problems: {type: array, items: {type: object, properties: {locale: {type: string}, field: {type: string}, code: {type: string, enum: [locale_missing, missing, too_long, placeholder_left, forbidden_claim]}, limit: {type: integer, nullable: true}, length: {type: integer, nullable: true}, match: {type: string, nullable: true}}}}}}}, externallyPublished: {type: boolean}}}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/content/{id}/check:
+    get:
+      operationId: controlMarketingContentCheck
+      summary: Length limits, missing languages, leftover placeholders and forbidden claims of one item for a destination (MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: target, in: query, required: true, schema: {type: string, enum: [app_store, google_play, landing_page]}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {itemId: {type: string, format: uuid}, target: {type: string}, ok: {type: boolean}, problems: {type: array, items: {type: object, properties: {locale: {type: string}, field: {type: string}, code: {type: string, enum: [locale_missing, missing, too_long, placeholder_left, forbidden_claim]}, limit: {type: integer, nullable: true}, length: {type: integer, nullable: true}, match: {type: string, nullable: true}}}}}}}}}
+        '400': {description: validation_failed}
+        '404': {description: content_not_found}
+        '422': {description: type_not_exportable}
   /api/v1/control/marketing/deep-links:
     get:
       operationId: controlDeepLinks
