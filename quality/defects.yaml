@@ -26,9 +26,9 @@ defects:
   expected: Beauty catalogue answers 200 while beauty.enabled is on
   actual: 403 feature_disabled "Beauty is disabled"; 200 once the flag service is awake. Beauty waits 3 s and treats
     no answer as off.
-  test: ''
+  test: HttpFeatureFlagProviderTest.noAnswerIsUnknownAndTheNextRequestFindsTheWokenService
   owner: beauty
-  status: NEW
+  status: RETEST_REQUIRED
 - id: QA-0002
   severity: P2
   application: client

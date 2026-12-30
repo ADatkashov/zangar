@@ -5,6 +5,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import com.zangar.beauty.featureflags.application.BeautyFlags;
 import java.util.concurrent.ConcurrentHashMap;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,7 +26,7 @@ import com.zangar.beauty.web.CorrelationIdFilter;
 
 /**
  * Calls the feature-flags platform service (ADR-023) with the caller's bearer token.
- * Fail closed: a blank base URL, any HTTP error, timeout or parse problem means "off".
+ * Fail closed: a blank base URL, any HTTP error, timeout or parse problem keeps gated surfaces closed.
  * Readiness never depends on the platform service; a sleeping free-tier instance simply
  * leaves gated surfaces disabled until it answers.
  */
@@ -40,6 +44,12 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
     private final Duration guestMaxAge;
     private final Clock clock;
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
+
+    /** Keys with a background wake-up in flight. */
+    private final Set<String> waking = ConcurrentHashMap.newKeySet();
+    /** A sleeping free-tier flag service needs well over a minute to answer its first request. */
+    private static final Duration WAKE_TIMEOUT = Duration.ofMinutes(3);
+    private static final Duration ASK_TIMEOUT = Duration.ofSeconds(3);
 
     private record Answer(boolean enabled, Instant at) {}
 
@@ -63,29 +73,60 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
 
     @Override
     public boolean isEnabled(String key, String bearerToken) {
+        return state(key, bearerToken).orElse(false);
+    }
+
+    @Override
+    public Optional<Boolean> state(String key, String bearerToken) {
         if (baseUrl.isBlank()) {
-            return false;
+            return Optional.of(false);
         }
         boolean guest = bearerToken == null || bearerToken.isBlank();
         Answer last = answers.get(key);
         Instant now = clock.instant();
         if (last != null && now.isBefore(last.at().plus(cacheTtl))) {
-            return last.enabled();
+            return Optional.of(last.enabled());
         }
-        Optional<Boolean> fresh = ask(key, bearerToken);
+        Optional<Boolean> fresh = ask(key, bearerToken, ASK_TIMEOUT);
         if (fresh.isPresent()) {
             answers.put(key, new Answer(fresh.get(), now));
-            return fresh.get();
+            return fresh;
         }
-        return guest && last != null && now.isBefore(last.at().plus(guestMaxAge)) && last.enabled();
+        // Only the direction switches are evaluated without a token, so only they can be woken or reused for guests.
+        if (BeautyFlags.DIRECTION.equals(key)) {
+            wake(key);
+        }
+        return guest && last != null && now.isBefore(last.at().plus(guestMaxAge)) ? Optional.of(last.enabled()) : Optional.empty();
+    }
+
+    /** A first request after start would otherwise be the one that finds the flag service asleep. */
+    @EventListener(ApplicationReadyEvent.class)
+    void wakeOnStart() {
+        if (!baseUrl.isBlank()) {
+            wake(BeautyFlags.DIRECTION);
+        }
+    }
+
+    /** Asks once in the background and waits long enough for a sleeping service; one request per key at a time. */
+    private void wake(String key) {
+        if (!waking.add(key)) {
+            return;
+        }
+        Thread.ofVirtual().name("flag-wake").start(() -> {
+            try {
+                ask(key, null, WAKE_TIMEOUT).ifPresent(on -> answers.put(key, new Answer(on, clock.instant())));
+            } finally {
+                waking.remove(key);
+            }
+        });
     }
 
     /** Empty when the platform service gave no usable answer. */
-    private Optional<Boolean> ask(String key, String bearerToken) {
+    private Optional<Boolean> ask(String key, String bearerToken, Duration timeout) {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/api/v1/feature-flags/" + key))
-                    .timeout(Duration.ofSeconds(3))
+                    .timeout(timeout)
                     .GET();
             if (bearerToken != null && !bearerToken.isBlank()) {
                 request.header("Authorization", bearerToken);
