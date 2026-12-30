@@ -37,6 +37,11 @@ shows Feature Flags. That service must accept the `zangar-control-web` party.
 The Beauty service must accept the `zangar-control-web` authorized party. Inject `CONTROL_WEB_OIDC_SECRET` at server runtime from a
 secret manager. Keep it out of Flutter, source control, logs and artifacts.
 
+The server sends a Content-Security-Policy (`SecurityHeaders`). `CONTROL_WEB_MEDIA_ORIGINS` (photo and logo
+storage, default `https://*.r2.cloudflarestorage.com`) and `CONTROL_WEB_MAP_ORIGINS` (map style and tiles, default
+the KUNDE Maps SDK origins) are comma-separated HTTPS origins it may load from. The MapLibre URL in the policy
+must follow the version pinned by `maplibre_gl_web`.
+
 Register a separate confidential client `zangar-control-web` with authorization
 code, PKCE S256, client_secret_basic and the exact redirect
 `<CONTROL_WEB_ORIGIN>/login/oauth2/code/control`. Require staff MFA on the
