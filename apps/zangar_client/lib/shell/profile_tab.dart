@@ -8,6 +8,8 @@ import '../account/profile_identity.dart';
 import '../account/reviews_screen.dart';
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/referral_screen.dart';
 import '../favorites/favorites_api.dart';
 import '../favorites/favorites_screen.dart';
 import '../payments/payment_config.dart';
@@ -118,6 +120,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   AccountRow(key: const Key('menu-reviews'), icon: Icons.star_border_rounded, label: s['accReviews'], onTap: () => _push(context, MyReviewsScreen(api: accountApiOf(context)))),
                 ]),
+                if (growthApiOf(context) case final growth?) ReferralEntry(api: growth),
                 SizedBox(height: p(28)),
                 _SectionTitle(s['supportSection']),
                 AccountCard(children: [

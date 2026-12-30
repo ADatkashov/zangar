@@ -32,13 +32,16 @@ class SupportPhotoPicker extends StatelessWidget {
               onTap: onAdd,
               child: Container(
                 width: u(150),
-                height: u(150),
+                // Grows with large system text instead of clipping the label.
+                constraints: BoxConstraints(minHeight: u(150)),
+                padding: EdgeInsets.symmetric(vertical: u(8)),
                 decoration: BoxDecoration(
                   color: c.card,
                   borderRadius: BorderRadius.circular(u(28)),
                   border: Border.all(color: c.accent.withValues(alpha: 0.45), width: 1.6),
                 ),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.image_outlined, size: u(52), color: c.accent),

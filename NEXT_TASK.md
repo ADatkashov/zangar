@@ -1,20 +1,33 @@
 # Next task
 
-## Database platform: `stage7` merged with Security & Trust #1050 (2026-12-30, local, not pushed)
+## Design V3 stream (2026-12-30)
+
+Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
+approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
+Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
+working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
+photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Next: per-app V3 audit and fixes.
+
+## Database platform: stages 6-7 merged by #1061 (2026-12-30)
+
+The owner allowed merging after #1050. Routing stays off; nothing was applied on DEV or PROD (Home V90, V91,
+V100-V103 and Beauty V23, V24 run on the next DB migrate, with restore branches). Next: fix the catalog slowdown that a
+city move causes, and the security report row cap, before any real move; then stage 8 metrics and stage 9 load tests.
+
+## Database platform: `stage7` merged with Security & Trust #1050 (2026-12-30)
 
 - V96 (`security_trust`) runs before V100-V103. Its seven tables are `global` in `city_move_catalog()` (V100, V101); `security_event` is gathered by Control reports (V103). New endpoints have shard rules; fraud rules add counts over all shards.
 - With several shards: security events stay on the shard that served the action; the `union` report has a 200000-row cap that the append-only `security_event` will reach.
 - Verification numbers and the gitleaks result are in the #1061 report; re-run CI on the pushed head.
 
-## Database platform: `stage7` on current `origin/main` (2026-12-30, local, not pushed)
+## Database platform: `stage7` on current `origin/main` (2026-12-30)
 
 `origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
 `V100`-`V103`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
 a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
 search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
 overhead against main: `docs/database/LOAD_TESTING.md`. Open before any real city move: after a move the policies are
-on and the catalog is much slower (not solved), plus the limits in `docs/database/SHARD_ROUTING.md`. Next: push,
-draft PR, CI; do not merge without the owner.
+on and the catalog is much slower (not solved), plus the limits in `docs/database/SHARD_ROUTING.md`.
 
 ## Database platform: `stage7` on the Beauty #1032 base (2026-12-29, local, not pushed)
 
@@ -117,6 +130,12 @@ Cross-app UI E2E (docs/quality/README.md): Design V2 had broken the DEV capture 
 passed on DEV again (run 52724655540). The order-number chain Client -> Business -> Pro -> Client is in the script and
 not yet run end to end; run the four steps next and record the runs here.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
+
+## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Client app only: referral screen, three client events and the
+`referral/code` attribution touch. Widget tests and captures only; not DEV verified. No promo code entry until the
+owner decides who funds a discount (payment ignores it). API gaps: no list of the customer's reward codes, no tracked-link format.
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
 

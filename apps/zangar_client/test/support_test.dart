@@ -3,10 +3,15 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
+import 'package:zangar_client/auth/auth_controller.dart' show SignInPhase;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/shell/support_center.dart';
+import 'package:zangar_client/shell/support_faq_screen.dart';
 
-import 'booking_test.dart' show FakeBackend, electrician, signedIn;
+import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
+import 'guest_test.dart' show bootGuest;
+import 'support.dart' show nativeSignIn;
 
 class FakeSupport implements SupportApi {
   final List<SupportRequest> stored = [];
@@ -122,6 +127,94 @@ void main() {
     expect(find.byKey(Key('support-reply-${r.id}')), findsOneWidget);
     expect(find.text('Вернём деньги'), findsOneWidget);
   });
+
+  testWidgets('FAQ "write to support" opens the request form, sends, and Back returns to the FAQ', (t) async {
+    final api = FakeSupport();
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: SupportCenter(remote: api));
+    await openFaq(t);
+    expect(find.text('Написать в поддержку'), findsOneWidget);
+    await t.tap(find.byKey(const Key('faq-write-support')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('auth-guard-reason')), findsNothing);
+    await t.enterText(find.byKey(const Key('support-message')), 'Не нашёл ответ в вопросах');
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    expect(api.stored.single.message, 'Не нашёл ответ в вопросах');
+    expect(find.text('Обращение отправлено'), findsOneWidget);
+    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('support-faq-page')), findsOneWidget);
+  });
+
+  testWidgets('a signed-out user is asked to sign in first; cancel stays, sign-in continues to the form', (t) async {
+    final h = await bootGuest(t);
+    Navigator.of(t.element(find.byKey(const Key('super-home')))).push(MaterialPageRoute<void>(builder: (_) => const SupportFaqScreen()));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('faq-write-support')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('auth-guard-reason')), findsOneWidget);
+    await t.tap(find.byKey(const Key('auth-guard-cancel')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('support-faq-page')), findsOneWidget);
+    expect(find.byKey(const Key('support-message')), findsNothing);
+
+    await t.tap(find.byKey(const Key('faq-write-support')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('auth-guard-login')));
+    await pause(t);
+    await nativeSignIn(t);
+    await pause(t);
+    expect(h.controller.phase, SignInPhase.signedIn);
+    expect(find.byKey(const Key('support-message')), findsOneWidget);
+  });
+
+  testWidgets('guest Support row continues to the support screen after sign-in', (t) async {
+    await bootGuest(t);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await t.scrollUntilVisible(find.byKey(const Key('guest-support')), 100, scrollable: find.descendant(of: find.byKey(const Key('guest-profile')), matching: find.byType(Scrollable)).first);
+    await t.tap(find.byKey(const Key('guest-support')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('auth-guard-login')));
+    await pause(t);
+    await nativeSignIn(t);
+    await pause(t);
+    expect(find.byKey(const Key('support-create')), findsOneWidget);
+    expect(find.byKey(const Key('support-faq')), findsOneWidget);
+  });
+
+  for (final (lang, label) in [('ru', 'Написать в поддержку'), ('kk', 'Қолдау қызметіне жазу'), ('en', 'Contact support')]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('FAQ support link: $lang, ${brightness.name}, 320 dp at 200% text', (t) async {
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+        await signedIn(t, FakeBackend(services: [electrician]), size: const Size(320, 640), textScale: 2, lang: lang, openServices: false);
+        await openFaq(t);
+        final link = find.byKey(const Key('faq-write-support'));
+        await t.scrollUntilVisible(link, 100, scrollable: find.descendant(of: find.byKey(const Key('support-faq-page')), matching: find.byType(Scrollable)).first);
+        await t.ensureVisible(link);
+        await t.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+        expect(t.getSize(link).height, greaterThanOrEqualTo(48));
+        expect(t.takeException(), isNull);
+        await t.tap(link);
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('support-message')), findsOneWidget);
+      });
+    }
+  }
+}
+
+Future<void> openFaq(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('tab-profile')));
+  await t.pumpAndSettle();
+  for (final k in ['menu-support', 'support-faq']) {
+    if (find.byKey(Key(k)).evaluate().isEmpty) await t.scrollUntilVisible(find.byKey(Key(k)), 100, scrollable: find.byType(Scrollable).last);
+    await t.ensureVisible(find.byKey(Key(k)));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(Key(k)));
+    await t.pumpAndSettle();
+  }
 }
 
 Future<void> openCreate(WidgetTester t, SupportCenter center) async {
