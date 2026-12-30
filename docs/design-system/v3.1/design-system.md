@@ -116,3 +116,23 @@ For screen owners: Business and Pro headers draw "ZANGAR Business" / "ZANGAR Pro
 | ListRow, Input, AppBar, category cards | grow with text; AppBar Back/Root have `Show text action` and `Text action` (48 px) |
 | `V3.1/DayChipCompact` (815:389938) | 40x68 chips for a 7-day row at 320; narrower than the 48 px rule, a recorded deviation |
 | `V3.1/UploadTiles` (815:389939) | upload tiles that wrap to the next row |
+
+## Consistency check across the four apps (ZANGAR-FIGMA-DS, 2026-12-30)
+
+Sample of about 120 frames per app, spread evenly (3 to 10% of each page), visible layers only. Not a full audit.
+Nothing was edited.
+
+| Severity | Finding | Nodes |
+| --- | --- | --- |
+| P2 | KK "waiting for confirmation" has three wordings: "Растауды күтуде", "Растау күтілуде", "Жұмыстың расталуын күтеміз" | Pro `127:208793`, `1692:692701`, `127:207928`; Client `1692:866232` |
+| P2 | The same status has two tones: "Растауды күтуде" is purple in Pro and amber in Client | `127:208793` against `1692:866232` |
+| P3 | RU "Ожидает подтверждения", "Ждёт подтверждения", "Ждём подтверждения работ" | Pro `127:204156`, `471:334098`; Client `645:596394` |
+| P3 | EN "Waiting for confirmation", "Waiting for work confirmation", "Awaiting confirmation" | Pro `127:210308`, `1692:705577`, `1692:706426` |
+| P3 | Business KK completed is both "Орындалды" and "Аяқталды" | `127:152203`, `127:152793` |
+| P3 | Local frames named like components (detached or hand-built): Business ListRow 9, Chip 6, StatusTag 6, AppBar 2, Segmented 2, KPI 2; Pro ListRow 12, AppBar 5, JobCard 4, Button 4; Control Chip 8, KPI 4; Client CategoryCircle 1 | `171:440373`, `127:160922`, `127:160959`, `171:401157`, `127:213234`, `127:213245`, `1937:803975`, `1937:804025`, `171:310143` |
+| P3 | Text without a text style: Client 51 of 1,841, Business 185 of 2,778, Pro 280 of 2,150, Control 770 of 4,167. Family is Golos Text everywhere | Business `127:140957`, `127:160952`; Pro `127:213239`; Control `365:228549` |
+| P3 | Gaps and padding off the 4 px grid outside components (2, 6, 9, 10, 14, 15) | `127:102727`, `127:142857`, `127:202350`, `127:247779` |
+| P3 | Known local overrides: Pro NavBar label sizing (85 bars), Control top bar search text at 150% | `127:212683`, `365:231836` |
+
+Text fills without a variable outside components: Client 9, Business 1, Pro 0, Control 0. Status tints themselves
+matched the same light and dark pairs across the four apps.

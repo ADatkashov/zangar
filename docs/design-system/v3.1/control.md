@@ -131,7 +131,7 @@ No P0, P1 or P2 is known open. This is not a full proof: the latest changes have
 | After approve, reject or cancel, Today counters, sidebar badges and other queues keep old values. For order 1071 the Today row, problem queue, "Problem 4" tab and badge are old; going to another section and back to Orders shows the earlier state | P3 limit | Would need a copy of the whole navigation graph per action; verify live updates in Flutter |
 | Forms for API operations are not drawn (notice says so) | Limit | No agreed form design; the control is not silent |
 | Phone records have no actions or history | P3 limit | Phone is a lookup surface in this prototype; desktop carries the actions |
-| 200 % reflow drawn for 17 main screens only; detail pages, dialogs and menus not tested at 200 % | P3, NOT TESTED | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
+| 200 % drawn for 17 main screens and 13 dialog, menu, panel and detail templates; other detail pages not drawn | P3, NOT DRAWN | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
 | At 200 % some short words wrap in narrow cells; dispute photos become wide crops | P3 | Readable, nothing clipped or overlapping |
 | 1024 layouts exist for Orders and the RU light adaptive specimens; other screens at 1024 not drawn (frame 03 overflows if simply resized) | P3 limit | Verify responsive layout in Flutter |
 | Sorting and pagination only on Orders; oldest-first, inbox counts, bulk actions, saved views, company application and client status filters absent | Limit | Backend does not provide them |
@@ -167,24 +167,29 @@ Order: RU light / RU dark / KK light / KK dark / EN light / EN dark.
 | 200 % reflow | 17 in each | none against the 17-screen set |
 | Roles and permissions | 1 in each | none |
 | Orders at 1024 | 1 in each | none |
-| Phone records | 34 / 34 / 23 / 23 / 24 / 24 | see below |
-| Adaptive widths 390-1920, 150 %, keyboard | 29 / 29 / 0 / 0 / 0 / 0 | **NOT BUILT for KK and EN** |
+| Phone records | 34 / 34 / 33 / 33 / 34 / 34 | KK: one row opens the full order record (below) |
+| Adaptive widths 390-1920, 150 %, keyboard | 29 in each | none |
+| 200 % dialog, menu, panel and detail-page templates | 13 in each | see the 200 % note below |
 
 Phone record differences:
 - 23 records are common to all variants.
 - RU and EN have one more: the support ticket row of order Z-100042 opens its own record. In KK the same row opens the full order record `127:271343`, so no scenario is missing.
-- RU has 10 more (payments Z-101049, 101061, 101040, 101031 and six queue summaries). They exist only for the RU adaptive specimens (now in light and dark).
+- The 10 adaptive-only records (four payments, six queue summaries) now exist in all six variants.
 
-Open gap: adaptive specimens for KK and EN (29 frames each, plus their 10 records). Longer KK and EN strings at 390-1920 are therefore NOT TESTED, apart from the earlier resize checks.
+## 200 % templates (sections "V3.1 · 200 % · диалоги и детали · …", x = 240000)
+
+Drawn per variant (13): confirm dialog desktop and phone, result notice, two filter menus, order detail panel, queue panel, order 50, Beauty booking 43, dispute decision 04, cancel 57, reschedule 58, return request 59. Together with the 17 reflow screens this covers each dialog, menu and panel layout type.
+
+**NOT DRAWN at 200 %:** the other individual detail pages and state frames, which reuse these layouts. Verify them in Flutter with `textScaler`. RU light and EN dark were viewed as screenshots; the other four variants were not.
 
 ## Phone records: detail
 
-Server-data notes are replaced by labelled fields in all six variants. Values come from the matching desktop panel (client, visit, status, amount, company, payment fields, resolution, salon, service) or from the record's own list line. No value was invented and no action was added. Limits: support tickets, specialist applications and queue summaries have only the list-row fields, and some of their labels are the generic "Details". Ticket message history, specialist documents and application documents are not drawn.
+Server-data notes are replaced by labelled fields in all six variants. Values come from the matching desktop panel (client, visit, status, amount, company, payment fields, resolution, salon, service) or from the record's own list line. No value was invented and no action was added. Limits: support tickets, specialist applications and queue summaries have only the list-row fields, and Generic "Details" labels were replaced with field names from `services/home-services/api/openapi.yaml` (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name, so the name in ticket rows is not backed by the contract. Ticket message history, specialist documents and application documents are not drawn.
 
 ## Re-check of documented limitations
 
-- 200 % on detail pages, dialogs and menus: not a limitation but **NOT TESTED**.
-- KK and EN adaptive widths: **gap**, listed above.
+- 200 % on dialogs, menus, panels and main detail pages: templates drawn (above); the remaining pages are NOT DRAWN.
+- KK and EN adaptive widths: was a gap, built.
 - Phone records with a "comes from the server" note: was a real gap, fixed.
 - Missing KK dark and EN dark: was a real gap, fixed.
 - Order number, address, client name, salon, booking numbers, order total: were real defects (X-1, X-2, X-5, X-10, X-14), fixed.
@@ -197,6 +202,12 @@ Server-data notes are replaced by labelled fields in all six variants. Values co
 - Records detailed: sections `924:432794`, `924:434277`, `924:435400`, `924:436474` and the KK and EN dark record sections.
 - Four RU dark links that opened light frames now open dark frames.
 - Checks: 19 small dark sections have 2 785 links, none broken and none leaving dark. No remap left an unmapped light target. A link check of the large dark sections timed out. No sections overlap (checked last; `924:434277` moved down).
+
+## Final gaps round: checks
+
+- Link check over all 4 807 frames on the page, in batches: 52 315 links, none broken, none leading from a dark frame to a light one or from light to dark.
+- A second sample-data sweep fixed values the first one missed: text held in component properties, the Kazakh and English address forms, and 9 500 ₸ on the main order's own screens.
+- Not done: Presentation run of the new frames, contrast on KK and EN dark frames, visual review of most KK and EN adaptive frames (only an overview screenshot of KK and untranslated-text scripts). Seen there, P3: at 390 px and 200 % the KK orders title breaks inside the word.
 
 ## Component requests (for the Design System owner)
 
@@ -217,7 +228,7 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - A started. Not yet changed anything in Figma. RU light inventory done (`127:245568`): order numbers №1071, 1070-1031 (27 distinct, plus №0998, №0951, №1012), "ул. Абая, 42" (not 44 / пр. Абая, those are other places), "Алия К.", "Салон «Лаванда»" with B-0412/0411/0408/0399/0395/0390.
 - A done (all 55 sections, all variants): order numbers to `№Z-100042` / `№Z-10NNNN`, address "Абая, 24", "Алия Н.", "Студия Lumi", salon records `BK-100214..100219`, "Комиссия 0%", main order total 9 500 ₸ (estimate 8 000 + 1 500, materials 0), client booking = women's haircut, 30 Dec 13:30, 7 000 ₸. About 3 250 text nodes. Changed frames: every frame that showed these values; main ones 11, 50 family, 57, 58, 42, 43, 131m, their filtered, dialog, phone, 200 % and cancelled copies. Frame names still say "№1071".
 - Next: B (six variants), C (phone card sections), D (server-note cards), E (limitations).
-- B, C, D, E done (see the sections above). Remaining: KK and EN adaptive specimens; contrast and Presentation run of new dark frames.
+- B, C, D, E done (see the sections above). (KK and EN adaptive built later, see below.) Remaining: contrast and Presentation run.
 - B in progress: KK and EN sections cloned to Work Dark (mode `70:3`), new sections named "… · тёмная" from `1486:558500` (x = source x + 100000), 1 499 frames. Source-to-clone map and remap progress are in Figma shared plugin data `zangarctl` keys `dk`, `rm`, `rmcode` (run `return await new Function(figma.root.getSharedPluginData('zangarctl','rmcode'))();` until done = of).
 
 ## Resume log, final gaps round
@@ -226,3 +237,4 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - Found and fixed: the earlier sample-data pass missed values held in component text properties (about 1 250 instances, including "Алия К.", "Абая, 42", old order numbers, 8 000 ₸). Sweep script in key `prop`, position in key `pi`.
 - Block 2 done: KK and EN dark adaptive sections and records, links remapped, no overlaps. Next: block 3 field labels, block 4 200 %, block 5 link check.
 - Block 3 done: 186 generic 'Details' labels replaced by field names (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name; the ticket rows' name line is kept as in the list and recorded as absent from the contract.
+- Block 4 (200 % templates, shared plugin keys `z2`, `z2ids`, `z2map`) and block 5 (link check, keys `lc`, `lcrun`) done.
