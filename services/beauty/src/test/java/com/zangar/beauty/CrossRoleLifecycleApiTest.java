@@ -338,6 +338,31 @@ class CrossRoleLifecycleApiTest extends BookingTestBase {
         mvc.perform(post(consumer + "/cancel").with(as(salon.biz(), "business"))).andExpect(status().isForbidden());
     }
 
+    @Test
+    void aDecliningSpecialistHandsTheVisitBackToTheSalon() throws Exception {
+        salon = salon("Fade");
+        String master = specialist(salon, "Ada");
+        String second = specialist(salon, "Bea");
+        String cut = service(salon, "Cut", 5000, 60, 15);
+        link(salon, master, PRO);
+        id = book(CLIENT, cut, master, slot("10:00"));
+        ok(partnerAction("confirm"));
+        ok(proAction("accept", PRO));
+
+        JsonNode declined = ok(proAction("decline", PRO));
+
+        assertThat(declined.get("status").asString()).isEqualTo("confirmed");
+        assertThat(declined.get("specialistId").isNull()).isTrue();
+        assertThat(declined.get("clientName").isNull()).isTrue();
+        assertThat(declined.get("clientPhoneMasked").isNull()).isTrue();
+        mvc.perform(get("/api/v1/pro/appointments/" + id).with(as(PRO, "pro"))).andExpect(status().isNotFound());
+        assertThat(ok(get("/api/v1/me/notifications").with(as(CLIENT, "consumer"))).toString())
+                .doesNotContain("\"decline\"");
+        ok(partnerAction("assign").contentType("application/json").content("{\"specialistId\":\"" + second + "\"}"));
+        // The declined visit no longer occupies the first specialist's calendar.
+        book("lifecycle-other", cut, master, slot("10:00"));
+    }
+
     private void refused(MockHttpServletRequestBuilder request) throws Exception {
         mvc.perform(request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
