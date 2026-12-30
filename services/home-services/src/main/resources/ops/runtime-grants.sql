@@ -177,3 +177,5 @@ GRANT DELETE ON partner_member TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
+-- Retention of unprocessed partner leads with action=delete (V116): the history triggers still refuse every other delete.
+GRANT DELETE ON mkt_partner_lead, mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;

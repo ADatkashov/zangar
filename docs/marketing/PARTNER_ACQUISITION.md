@@ -1,6 +1,6 @@
 # Partner acquisition CRM and market intelligence
 
-Backend of Home Services, module `marketing` (ADR-014), migration V95. Control API only; no Control screen yet.
+Backend of Home Services, module `marketing` (ADR-014), migrations V95 and V116. Control screens: Marketing → Partners.
 
 ## Partner leads
 
@@ -48,9 +48,29 @@ the previous stage (null when that stage is empty). Breakdowns by source and cit
 - `POST .../{id}/erase` anonymises the lead: all of the above and the links are removed; type, direction, city, source,
   stage and history remain for counting. It cannot be edited afterwards. Database backups keep the old values until
   they expire.
-- `retentionUntil` defaults to 12 months, at most 36. `?retentionDue=true` lists expired leads. Automatic erasure is
-  **off** until the owner decides the periods: `zangar.marketing.partner-retention-enabled=true`.
+- `retentionUntil` defaults to 12 months, at most 36. `?retentionDue=true` lists expired leads. Automatic erasure by
+  this date is **off** until the owner decides the periods: `zangar.marketing.partner-retention-enabled=true`.
 - Free-text fields (next action, consent note) must not be used for other people's data or sensitive information.
+
+## Retention of unprocessed leads - PRELIMINARY, pending legal review
+
+The owner set a preliminary period of **90 days**. The final policy follows the legal review; change it by configuration.
+
+"Unprocessed" means: stage `NEW_LEAD`, no contact logged, no other stage in the history (a reopened lead counts as
+processed) and no linked application or partner. The age counts from the day the lead was entered.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ZANGAR_PARTNER_LEAD_RETENTION_ENABLED` | `true` | switch of this rule |
+| `ZANGAR_PARTNER_LEAD_RETENTION_DAYS` | `90` | 1..1095 |
+| `ZANGAR_PARTNER_LEAD_RETENTION_ACTION` | `anonymise` | `anonymise` keeps counting attributes; `delete` removes the lead and its history, so funnel counts drop it |
+
+- Runs hourly, up to 200 leads per run; running twice changes nothing.
+- Each removal is one audit record (`system:retention`, `marketing.partner_lead.retention_anonymise|delete`, lead id only).
+  The audit record stays after a delete.
+- `GET .../partner-leads/retention` and the Control leads tab show the policy, how many are due, the next due date, the
+  totals and the last removal.
+- Neither action can be undone. Database backups keep the old values until they expire.
 
 ## Legal review points (Kazakhstan) - all need a lawyer
 
@@ -63,7 +83,7 @@ before real leads are entered:
 2. Notice to the contact person (what is stored, why, how to withdraw) and the deadline for giving it. **Needs a lawyer.**
 3. Data localisation: whether this database must be located in Kazakhstan, given the current hosting region, and the
    conditions for cross-border transfer. **Needs a lawyer.**
-4. Retention periods (12 and 36 months are placeholders) and whether anonymisation as above satisfies destruction
+4. Retention periods (90 days for unprocessed leads is preliminary; 12 and 36 months are placeholders) and whether anonymisation as above satisfies destruction
    duties, including backups. **Needs a lawyer.**
 5. Data subject requests (access, correction, deletion, withdrawal): response deadlines and evidence. **Needs a lawyer.**
 6. Operator duties: a published processing policy, a responsible person, protection measures, access logging (reads of

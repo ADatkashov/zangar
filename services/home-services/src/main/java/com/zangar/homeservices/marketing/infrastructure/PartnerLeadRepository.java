@@ -114,6 +114,37 @@ public class PartnerLeadRepository {
                 + "ORDER BY retention_until, id LIMIT :limit FOR UPDATE SKIP LOCKED").param("limit", limit).query(UUID.class).list();
     }
 
+    private static final String UNPROCESSED = """
+             FROM mkt_partner_lead l WHERE l.erased_at IS NULL AND l.stage = 'NEW_LEAD' AND l.application_id IS NULL
+              AND l.partner_id IS NULL
+              AND NOT EXISTS (SELECT 1 FROM mkt_partner_contact_event c WHERE c.lead_id = l.id)
+              AND NOT EXISTS (SELECT 1 FROM mkt_partner_stage_event s WHERE s.lead_id = l.id AND s.to_stage <> 'NEW_LEAD')""";
+
+    /** Unprocessed leads entered before {@code cutoff}, locked until the caller's transaction ends. */
+    public List<UUID> unprocessedBefore(OffsetDateTime cutoff, int limit) {
+        return jdbc.sql("SELECT l.id " + UNPROCESSED + " AND l.created_at < :cutoff ORDER BY l.created_at, l.id LIMIT :limit "
+                + "FOR UPDATE OF l SKIP LOCKED").param("cutoff", cutoff).param("limit", limit).query(UUID.class).list();
+    }
+
+    public long countUnprocessedBefore(OffsetDateTime cutoff) {
+        return jdbc.sql("SELECT count(*) " + UNPROCESSED + " AND l.created_at < :cutoff").param("cutoff", cutoff)
+                .query(Long.class).single();
+    }
+
+    public Optional<OffsetDateTime> oldestUnprocessed() {
+        return jdbc.sql("SELECT min(l.created_at) " + UNPROCESSED + " HAVING count(*) > 0")
+                .query((rs, n) -> rs.getObject(1, OffsetDateTime.class)).optional();
+    }
+
+    /** Removes the lead with its history (no personal data there, but a deleted lead leaves nothing behind). */
+    public void delete(UUID id) {
+        jdbc.sql("SELECT set_config('zangar.partner_lead_purge', :id, true)").param("id", id.toString()).query(String.class).single();
+        for (String sql : List.of("DELETE FROM mkt_partner_contact_event WHERE lead_id = :id",
+                "DELETE FROM mkt_partner_stage_event WHERE lead_id = :id", "DELETE FROM mkt_partner_lead WHERE id = :id")) {
+            jdbc.sql(sql).param("id", id).update();
+        }
+    }
+
     public List<FunnelRow> funnel(String direction, String city, String source, OffsetDateTime from, OffsetDateTime to) {
         return jdbc.sql("""
                 SELECT source, city, stage, lost_from_stage, lost_reason, count(*) AS n FROM mkt_partner_lead

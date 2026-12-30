@@ -79,6 +79,9 @@ class OpsServer {
       return {'automation': _automation, 'versions': _versions};
     }
     if (path == '/partner-leads/funnel') return _funnel;
+    if (path == '/partner-leads/retention') {
+      return {'unprocessedEnabled': true, 'unprocessedDays': 90, 'unprocessedAction': 'anonymise', 'dueNow': 1, 'anonymisedTotal': 2, 'deletedTotal': 0};
+    }
     if (path == '/partner-leads') return {'total': empty ? 0 : 2, 'items': empty ? const [] : [_lead, _lead2]};
     if (path.startsWith('/partner-leads/')) return _detail;
     if (path == '/market/competitors') return empty ? const [] : _competitors;
