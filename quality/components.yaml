@@ -6,6 +6,7 @@ components:
   - {name: 'backend:home-services', kind: gradle, path: services/home-services, required: true}
   - {name: 'backend:beauty', kind: gradle, path: services/beauty, required: true}
   - {name: 'backend:feature-flags', kind: gradle, path: services/feature-flags, required: true}
+  - {name: 'backend:platform-core', kind: gradle, path: services/platform-core, required: true}
   - {name: 'app:client', kind: flutter, path: apps/zangar_client, required: true}
   - {name: 'app:business', kind: flutter, path: apps/zangar_business, required: true}
   - {name: 'app:pro', kind: flutter, path: apps/zangar_pro, required: true}

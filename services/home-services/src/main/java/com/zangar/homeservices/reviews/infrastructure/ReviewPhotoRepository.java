@@ -57,8 +57,8 @@ public class ReviewPhotoRepository {
         return jdbc.sql(PHOTO_SELECT + "WHERE id = :id AND owner_subject = :o").param("id", id).param("o", owner).query(ReviewPhotoRepository::photoRow).optional();
     }
 
-    public boolean markPhotoUploaded(UUID id) {
-        return jdbc.sql("UPDATE review_photo SET status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'").param("id", id).update() == 1;
+    public boolean markPhotoUploaded(UUID id, String key) {
+        return jdbc.sql("UPDATE review_photo SET storage_key = :key, status = 'uploaded', uploaded_at = current_timestamp WHERE id = :id AND status = 'requested'").param("id", id).param("key", key).update() == 1;
     }
 
     public boolean deleteOpenPhoto(String owner, UUID id) {
