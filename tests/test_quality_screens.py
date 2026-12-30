@@ -58,6 +58,26 @@ class ScreenCoverageTest(unittest.TestCase):
         self.assertEqual(0, rows['CL-HS-002']['executed'])
         self.assertIn('### Screens never executed (2)', screens.render(data))
 
+    def test_a_widget_name_declared_twice_does_not_link_by_name(self):
+        write(self.root, f'{APP}/lib/other/b.dart', 'class CartScreen extends StatelessWidget {}\n')
+        self.assertEqual([], self.rows()[1]['CL-HS-002']['tests'])
+
+    def test_only_the_last_attempt_counts_and_small_shares_are_not_zero(self):
+        lines = ''.join(f'DA:{n},{int(n == 1)}\n' for n in range(1, 301))
+        write(self.root, 'evidence/app-client--a1/lcov.info', 'SF:lib/b.dart\nDA:1,5\nend_of_record\n')
+        write(self.root, 'evidence/app-client--a2/lcov.info',
+              f'SF:lib/a.dart\n{lines}end_of_record\nSF:lib/b.dart\nDA:1,0\nend_of_record\n')
+        data, rows = self.rows(evidence=self.root / 'evidence')
+        self.assertGreater(rows['CL-HS-001']['executed'], 0)
+        self.assertEqual(0, rows['CL-HS-002']['executed'])
+        self.assertIn('| client | 3 | 2 | 1 | 0 |', screens.render(data))
+
+    def test_a_partly_reported_screen_has_no_share(self):
+        registry = {'screens': [record('CL-HS-001', f'{APP}/lib/a.dart', f'{APP}/lib/b.dart')]}
+        write(self.root, screens.REGISTRY, json.dumps(registry))
+        write(self.root, 'evidence/app-client--a1/lcov.info', 'SF:lib/a.dart\nDA:1,1\nend_of_record\n')
+        self.assertIsNone(self.rows(evidence=self.root / 'evidence')[1]['CL-HS-001']['executed'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -10,19 +10,20 @@ linked screens whose tests mention that signal. No column is evidence of a run o
 | App | Records | With code | Linked | Unlinked | Capture | Dark | kk | en | Text scale |
 |---|---|---|---|---|---|---|---|---|---|
 | client | 99 | 50 | 15 | 35 | 13 | 15 | 15 | 15 | 7 |
-| business | 109 | 81 | 67 | 14 | 16 | 52 | 60 | 57 | 41 |
+| business | 109 | 81 | 67 | 14 | 15 | 50 | 59 | 54 | 39 |
 | pro | 115 | 81 | 70 | 11 | 40 | 67 | 70 | 70 | 70 |
 | control | 150 | 109 | 94 | 15 | 8 | 58 | 94 | 94 | 52 |
 
 ## Lines executed by tests
 
-Share of the lines in each screen's files that the app's test run executed (lcov).
+Share of the lines in each screen's files that the last attempt of the app's test run executed (lcov).
+A screen with a file absent from the report and some lines executed is not measured.
 
 | App | Measured screens | Never executed | Under 50% | 50% and more |
 |---|---|---|---|---|
 | client | 50 | 1 | 0 | 49 |
 | business | 81 | 1 | 0 | 80 |
-| pro | 81 | 0 | 0 | 81 |
+| pro | 69 | 0 | 0 | 69 |
 | control | 109 | 10 | 0 | 99 |
 
 ### Screens never executed (12)

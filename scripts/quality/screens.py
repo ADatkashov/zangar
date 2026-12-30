@@ -17,6 +17,7 @@ from scripts.quality.config import ROOT
 REGISTRY = 'docs/design-system/registry/screens.json'
 DOC = 'docs/quality/SCREEN_COVERAGE.md'
 APPS = ('client', 'business', 'pro', 'control')
+ATTEMPT = re.compile(r'app-(' + '|'.join(APPS) + r')--a(\d+)')
 
 WIDGET = re.compile(r'^(?:final\s+)?class\s+([A-Z]\w*)(?:<[^>]*>)?\s+extends\s+'
                     r'(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget)\b', re.M)
@@ -58,13 +59,23 @@ def _resolve(test_path, uri):
     return '/'.join(parts)
 
 
-def link(root, sources, tests, imports):
-    """Test files that import one of `sources` or name a public widget declared in them."""
+def ambiguous_widgets(root):
+    """{app or package: widget names declared in more than one of its files}; such a name alone identifies nothing."""
+    declared = {}
+    for path in root.glob('*/*/lib/**/*.dart'):
+        owner = path.relative_to(root).parts[1]
+        for name in set(WIDGET.findall(_read(path))):
+            declared.setdefault(owner, {}).setdefault(name, []).append(path)
+    return {owner: {n for n, files in names.items() if len(files) > 1} for owner, names in declared.items()}
+
+
+def link(root, sources, tests, imports, ambiguous):
+    """Test files that import one of `sources` or name a widget declared only there."""
     widgets = set()
     for source in sources:
         path = root / source
         if path.is_file():
-            widgets.update(WIDGET.findall(_read(path)))
+            widgets.update(set(WIDGET.findall(_read(path))) - ambiguous.get(source.split('/')[1], set()))
     names = re.compile(r'\b(' + '|'.join(sorted(widgets)) + r')\b') if widgets else None
     package = {s.split('/')[1] for s in sources if s.count('/') > 1}
     linked = []
@@ -95,11 +106,15 @@ def unregistered(root, registered):
 
 def executed_lines(evidence):
     """{repository path: (lines hit, lines)} from every app lcov.info under the evidence folder."""
+    latest = {}
+    for report in Path(evidence).rglob('lcov.info'):
+        found = next((m for m in (ATTEMPT.fullmatch(part) for part in report.parts) if m), None)
+        if found:
+            # Same basis as collect.py: only the last attempt of a re-run component counts.
+            app, attempt = found.group(1), int(found.group(2))
+            latest[app] = max(latest.get(app, (0, report)), (attempt, report), key=lambda item: item[0])
     hits = {}
-    for report in sorted(Path(evidence).rglob('lcov.info')):
-        app = next((a for a in APPS for part in report.parts if part.startswith(f'app-{a}--')), None)
-        if app is None:
-            continue
+    for app, (_, report) in sorted(latest.items()):
         source = None
         for line in _read(report).splitlines():
             if line.startswith('SF:'):
@@ -112,12 +127,18 @@ def executed_lines(evidence):
 
 
 def _percent(sources, app, hits):
-    """Executed share of a screen's lines; None when the app has no coverage report, so absence is not zero."""
+    """Unrounded executed share of a screen's lines; None when it cannot be known.
+
+    lcov lists only loaded files. With nothing executed the answer is 0; with something executed and a file missing
+    from the report the size of the screen is unknown, so no share is claimed.
+    """
     if not sources or not any(p.startswith(f'apps/zangar_{app}/') for p in hits):
         return None
     covered = sum(hits.get(s, (0, 0))[0] for s in sources)
     total = sum(hits.get(s, (0, 0))[1] for s in sources)
-    return round(100 * covered / total) if total else 0
+    if not covered:
+        return 0
+    return None if any(s not in hits for s in sources) else 100 * covered / total
 
 
 def matrix(root=ROOT, evidence=None):
@@ -125,11 +146,12 @@ def matrix(root=ROOT, evidence=None):
     records = json.loads(_read(root / REGISTRY))['screens']
     tests = test_files(root)
     imports = {t: {r for r in (_resolve(t, u) for u in IMPORT.findall(text)) if r} for t, text in tests.items()}
+    ambiguous = ambiguous_widgets(root)
     rows = []
     for record in records:
         sources = [s for s in record['flutter'] if s.endswith('.dart')]
         existing = [s for s in sources if (root / s).is_file()]
-        linked = link(root, existing, tests, imports) if existing else []
+        linked = link(root, existing, tests, imports, ambiguous) if existing else []
         rows.append({'id': record['id'], 'app': record['app'], 'title': record['title'], 'status': record['status'],
                      'sources': existing, 'missingSources': sorted(set(sources) - set(existing)),
                      'tests': linked, 'signals': signals(linked, tests),
@@ -160,7 +182,8 @@ def render(data):
     measured = [app for app in APPS if any(r['app'] == app and r['executed'] is not None for r in data['screens'])]
     if measured:
         lines += ['', '## Lines executed by tests', '',
-                  'Share of the lines in each screen\'s files that the app\'s test run executed (lcov).', '',
+                  'Share of the lines in each screen\'s files that the last attempt of the app\'s test run executed (lcov).',
+                  'A screen with a file absent from the report and some lines executed is not measured.', '',
                   '| App | Measured screens | Never executed | Under 50% | 50% and more |', '|---|---|---|---|---|']
         for app in measured:
             values = [r['executed'] for r in data['screens'] if r['app'] == app and r['executed'] is not None]
