@@ -1,5 +1,14 @@
 # Next task
 
+## CI/CD platform (2026-12-30, lead CI/CD session)
+
+Merged: #1039, #1055, #1071, #1083, #1086, #1087. `ci-metrics` runs; job logs are readable on runners again; DEV APKs
+carry a verified release manifest. Open items: compare metrics with the baseline after a week of runs; Dependabot PRs wait
+for the owner's `@dependabot rebase` (#1048 also needs its iOS builds, #1044 a review of the setup-python major);
+Maven Central 429 can still fail a `main` image build after six attempts, and recovery deliberately does not re-run push
+image builds (they publish): re-run the failed job by hand, or cache the dependency layer; the Control emulator is still
+smoke-tested with Impeller off (cause unknown, `docs/ci-cd/ANDROID_RELIABILITY.md`); branch protection is the owner's step.
+
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
 Routing, shard, pool, registry, schema-version and replica-queue meters in db-routing and both services; city-move
