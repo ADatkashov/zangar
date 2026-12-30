@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import subprocess
 import unittest
 
 from scripts.ci import metrics, metrics_github
@@ -89,6 +90,19 @@ class LogVisibilityTest(unittest.TestCase):
         warning = metrics.log_warning({"log_error": "HTTP 403", "logs_requested": 1})
         self.assertIn("HTTP 403", warning)
         self.assertEqual("", metrics.log_warning({"log_error": None, "logs_requested": 1}))
+
+
+    def test_logs_with_terminal_escapes_are_read_on_a_newer_gh(self):
+        commands = []
+
+        def newer_gh(command, capture_output):
+            commands.append(command)
+            if "--allow-escape-sequences" not in command:
+                return subprocess.CompletedProcess(command, 1, b"", b"pass --allow-escape-sequences to output it")
+            return subprocess.CompletedProcess(command, 0, b"log", b"")
+
+        self.assertEqual("log", metrics_github.GitHub("o/r", run=newer_gh).text("actions/jobs/7/logs"))
+        self.assertEqual(2, len(commands))
 
 
 if __name__ == "__main__":
