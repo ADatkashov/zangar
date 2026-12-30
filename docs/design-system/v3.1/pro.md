@@ -316,3 +316,17 @@ Aigerim's two bookings in Business are now the only two Pro shows today:
   positions in Dark, KK, EN, KK Dark (`1692:693393`.., `1692:694496`..) and EN Dark (`1692:706335`.., `1692:707438`..).
 - Script: no visible «Жанна», 15:00, 17:30, 18:00, 19:00 or 12 000 ₸ left on today's Beauty frames. Two screenshots
   checked (RU detail, KK Dark today). Presentation click-through: NOT TESTED.
+
+### Block D done: status wording and tone, split words, dark specimens (ZANGAR-FIGMA-PRO)
+- KK: «Растау күтілуде» and «Жұмыстың расталуын күтеміз» replaced by «Растауды күтуде» (`127:207928`, `471:335686`,
+  `1692:692636`, `1692:695007`, `171:402837`, `1359:546240`). The last status says the client has not yet confirmed the
+  work; RU still reads «Ждём подтверждения работ», so RU and KK now differ slightly there.
+- Awaiting-confirmation tags set to the amber tone: `127:204180`, `127:206485`, `127:208789`, `127:211094`, `1692:693480`,
+  `1692:706422`.
+- 200% split words fixed: «Материалы» (`127:213411`, `171:406570`, line stacked); weekday labels in the KK and EN income
+  chart (`171:403149`, `171:404264`).
+- Built 150% and 200% specimens for KK Dark and EN Dark: sections `2378:819634`, `2378:820865`, `2378:822134`,
+  `2378:823365` (40 frames), links remapped, none leaving the variant. No split single words found by script.
+- This supersedes "KK Dark and EN Dark size specimens were not built" above for 150% and 200% only; 320, 360, 412 and
+  tablet specimens are still not built for those two variants.
+- Checked by two screenshots per change at most; Presentation click-through NOT TESTED.
