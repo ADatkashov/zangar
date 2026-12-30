@@ -430,6 +430,8 @@ class VerificationApiTest extends IntegrationBase {
         var owner = BookingApiTest.as(subject, "business");
         String id = call(owner, post(PARTNER), "{\"type\":\"LICENSE\"}", 201).at("/request/id").asString();
         String document = upload(owner, PARTNER, id);
+        jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, CAST(:p AS uuid), 'OWNER')")
+                .param("s", "second-" + UUID.randomUUID()).param("p", c.partner()).update();
         jdbc.sql("DELETE FROM partner_member WHERE subject = :s").param("s", subject).update();
         UUID restriction = UUID.randomUUID();
         jdbc.sql("INSERT INTO account_restriction (id, subject_type, subject_id, reason, party_note, source, created_by) "
