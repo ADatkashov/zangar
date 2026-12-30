@@ -17,8 +17,8 @@ batches, not the two rounds `AGENTS.md` requires.
   compare and update the frames against `design/home-services/<app>/v2/`.
 - Frames use each app's existing theme and shell, so Pro (green references) and the varying Control sidebars differ.
 - Photos, maps, logo and illustrations are placeholders; some icons are stand-ins. Dark mode is mostly unchecked.
-- "Не реализовано" notes come from reading code, not from running the apps. Client Beauty notes predate PR #1036 and
-  must be rechecked.
+- "Не реализовано" notes come from reading code, not from running the apps. Client notes were rechecked against PR
+  #1036; Beauty shows in the app only in builds with `ZANGAR_BEAUTY_URL` and with the server switch on.
 - To decide: the Control finance reference shows platform commissions and payouts, while the Beauty documents say
   commission is 0% and Control moves no money.
 - `10` to `19` build scripts were not re-run as saved; some exceed one `use_figma` call (see their headers).
