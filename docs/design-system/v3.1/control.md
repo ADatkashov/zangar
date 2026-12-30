@@ -1,0 +1,158 @@
+# Design V3.1: Control stream
+
+Figma file `7kPoFF8gwuCOJSOe2rkZzU`, page "V3.1 — Control" (`127:245566`) only. No V3 pages, other V3.1 pages, shared components or variables were edited. No Flutter, backend or business-logic changes, no commits, no paid resources.
+
+"Sections" below are listed in the order RU light, RU dark, KK, EN.
+
+## Defects fixed
+
+### P0
+
+| Defect | Fix | Where |
+|---|---|---|
+| Direct Payment Mode: the refund button and dialog read as a platform bank operation | "Request a return from the business" / "Send request" plus a note that no money moves | frames 59, 21r, 56 and equivalents |
+| Direct Payment Mode: the "return done" state changed the payment as if money had moved | Frame 21s now shows the payment unchanged, with a "request sent to the business" toast | 21s (new content nodes `167:267051`, `167:267137`, `167:267223`, `167:267309`) |
+| Direct Payment Mode: an online "payment refunds" table was shown | Table hidden and replaced by a note; KPI changed from 3 to 2 returns (9 500 to 8 000 ₸) | 91, 110 |
+| Wording "double charge" / "I was charged" implied a platform debit | Changed to "paid twice" wording in RU, KK, EN | dispute and support frames, 21r |
+| Dispute refund field did not say that no money moves | Field is "return to client"; confirmation states that no money moves | 04, 03p |
+| 12 table rows rendered black (surface binding without a resolved colour; reported by the Design System measurement, 54 contrast failures) | Fill rebound with the resolved surface colour | `171:385972`, `171:386224`, `171:386231`, `171:388388`, `171:388640`, `171:388647`, `171:390804`, `171:391056`, `171:391063`, `171:393220`, `171:393472`, `171:393479` |
+
+### P1
+
+| Defect | Fix | Where |
+|---|---|---|
+| Brand name used as the screen title | Main area shows the section name; brand stays in the sidebar and on sign-in | Today, search, menu and adaptive frames |
+| "Завершён" / "Аяқталды" for a completed order | "Выполнен" / "Орындалды" / "Completed" | 31 RU text nodes, 20 KK |
+| Commission shown in bps | Percent with up to two decimals | 145, 146 and dialogs |
+| Dead table rows | Row opens a detail panel overlay: 202 panels, 224 rows per language; 1 row per language skipped (table has no header) | sections `167:277339`, `171:300450`, `171:325304`, `171:338650` |
+| Filter chips did nothing | Dropdown menus: 143 + 8 chips per language, about 92 menus | sections `171:360285`, `171:361666`, `171:363047`, `171:364441` |
+| Orders: status tabs, pagination and sorting did nothing | Filtered views (in progress, scheduled, completed), page 2 with back link, sort menu ("oldest first" marked as needing API support) | sections `171:385929`, `171:388345`, `171:390761`, `171:393177` |
+| Irreversible actions without confirmation (approve company, approve or reject specialist, withdraw or close a return, end sessions, false positive) | Confirmation dialogs: 10 per language; CSV export buttons open an export dialog (5 per language) | sections `171:423302`, `171:442122`, `171:432235`, `171:432975` |
+| Queue items did nothing | 33 items per language open a detail panel | sections `171:442278`, `171:442504`, `171:442730`, `171:442956` |
+| Roles and permissions not visible | Matrix taken from `OperatorRole.java` / `OperatorPermission.java`, linked from a new tab on screen 23; first six permissions are super_admin only | frames `365:228288`, `365:228952`, `365:229614`, `365:230276` (section `365:232807`) |
+| 150 % desktop text truncated money amounts and sidebar labels on every section | Truncation turned off; rows, cells, buttons, chip and KPI rows grow or wrap; money columns widened; sidebar labels wrap | all language sections and `CT/Sidebar` `129:889506` |
+| Filter menus closed without showing a result | 80 filtered-result frames and 40 menus per language for 03, 06-12, 21, 23, 24, 153; the chip shows the value and clears it; empty state where nothing matches; "needs backend" note where the list API has no parameter (08 and 09 city, company, status; 12 status) | sections `645:437212`, `645:505487`, `645:530274`, `645:559477` |
+| Dead controls (actions, period chips, tabs, icon buttons) | Per language: 20 navigate, 23 ask for confirmation, 30 say "the API has this operation, the form is not drawn", 70-72 say "this view is not drawn", 2 first-page arrows look disabled, 2-4 language chips switch section. A script found no unwired Button, Chip, FilterChip or IconButton left in RU light and KK | sections `670:664452`, `670:664957`, `670:665340`, `670:665723` |
+| Click targets too small | Sidebar items 48 px on frames narrower than 1280; clickable summary lines use `SummaryLine` `Type=Link` (48 px) | RU light, dark, KK, EN, adaptive |
+| Refund field clipped in the fixed-height dispute panel after a component change | Panel item spacing reduced; a script over 44 dispute panels found none overflowing | `127:245803`, `127:255464`, `127:265125`, `645:437213`, `645:437534`, `645:505488`, `645:505809`, `645:530275`, `645:530596`, `645:531542` and 4 more |
+
+### P2 found in the Presentation run (all four variants)
+
+| Finding | Fix | Where |
+|---|---|---|
+| Empty "Resolved" support queue still showed "take" panel | Centre and side columns hidden, "no record selected" shown; same for every empty or re-filtered queue | filtered-result sections, e.g. `645:439750` |
+| Approve or reject company / specialist did not update the queue | Item removed from queue, chip counter and sidebar badge lowered, decision step marked with the result, empty-queue text | 08s, 08r, 09s, 09r |
+| Cancelled order still showed "accepted by specialist" as current step | "Cancelled" is the current step, later steps done or hidden | 50c |
+| Orders "City" left the table unchanged | Almaty and Astana results; city comes from the company of each row | `924:429010` to `924:432076` |
+| "Reject claim" had no result | Each of 03, 04, 05 has its own confirmation and result (status, queue, badge, toast, review step) | sections `815:527798`, `815:528757`, `815:529584`, `815:530411` |
+| Most phone list rows were dead or opened another record | Each row opens its own record (87 record frames from the row's facts, or the existing full record for order 1071); "More" menu rows wired; search result 1062 no longer opens 1071 | sections `924:432794`, `924:434277`, `924:435400`, `924:436474` |
+
+### Click recheck of round 3 (all four variants)
+
+| Finding | Fix | Where |
+|---|---|---|
+| P2: tabs of the cancelled order led to the active order ("Problem", reschedule and cancel buttons, old progress) | Cancelled variant of each of the six tabs: cancelled tag, no reschedule or cancel buttons, "Cancelled" as the current status; chips linked among these variants | sections `1238:347960`, `1238:349431`, `1238:350902`, `1238:352373` |
+| P2: phone dispute row 1063 opened dispute 1042 | 1063 opens its own record, 1042 opens the full decision screen; specialist Нурлан Б. no longer opens another specialist; dead rows on the RU adaptive phone specimens wired. A script matched the destination of every phone list row to the row | phone lists, record sections |
+| P2: 200 % table headers broke mid-word and a badge overlapped "1 дн 4 ч" | Columns widened to the longest word and to badge width; a script over all 68 reflow frames found no word wider than its box and no overlapping cells | sections `924:437730`, `924:448854`, `924:504148`, `924:512981` |
+| P3: rejected specialist kept an empty reason field | Field replaced with "the reason is saved with the application" | 09r |
+| Collapsed sidebar background ended mid-page | Sidebar fills the frame height | 1024 and 200 % layouts |
+
+### Second click recheck: cancelled order
+
+| Finding | Fix | Where |
+|---|---|---|
+| "Add note" opened the active problem queue | Opens a cancelled Communications state with the note toast | `1321:353065`, `1321:353771`, `1321:354477`, `1321:355194` |
+| "Request a return" opened the dialog over the active order and led back to active Payment | Own dialog over the cancelled order; close returns to cancelled Payment, send opens a cancelled "request sent" state | dialogs `1321:353301`, `1321:354007`, `1321:354713`, `1321:355430`; results `1321:353507`, `1321:354213`, `1321:354919`, `1321:355636` |
+| EN cancelled Statuses still showed "Accepted by specialist" as current | "Cancelled" is the current step | `1238:353354` |
+
+A script walked every path from 50c in the four variants (82 per variant, excluding sidebar and top bar): none leaves the cancelled-order frames. Not re-run in Presentation.
+
+### Open items closed
+
+| Item | Fix | Where |
+|---|---|---|
+| Desktop 200 % had no reflow layout | 17 main screens per language: collapsed sidebar, one column, panels below the list, text doubled | sections `924:437730`, `924:448854`, `924:504148`, `924:512981` |
+| Orders first column collapsed at 1024 | 1024 layout with collapsed sidebar and the panel below the table, for dark, KK, EN (RU light already had one) | section `924:523698` |
+| Filtered views had no counters | "Shown: N" on filtered views; support SLA line recalculated; cards on clients and finance labelled as unfiltered totals | filtered-result sections |
+
+### P2
+
+- Compact table mode (`11c`) and collapsed sidebar (`11r`) as optional toggles on Orders.
+- Dispute panels link to company and orders; order panel links to client and company (8 links per language).
+- "super_admin only" caption on company and specialist moderation screens (8 per language).
+- Order and other tab chips wired where the target frame exists (7 per language).
+- 150 % text specimen for Orders `365:231833`: collapsed sidebar, no side panel, wider columns, taller rows.
+- Keyboard order and focus specimen `365:232285` (RU light).
+
+## Flow starting points
+
+34, all resolving. The 32 that existed are unchanged: per language sign-in (desktop, phone), dispute decision, Beauty phone, no access, loading and error, growth, commission online example. RU light roots: `127:245569`, `127:245586`, `127:245697`, `127:252188`, `127:247663`, `127:247682`, `127:253697`, `127:253018`. Added: `127:246210` (orders: filters, pages, compact) and `365:228288` (roles).
+
+## Checks that were run
+
+- Script, round 1, per language section: no broken prototype destinations (3 732 links in RU light, 3 756 in dark, KK, EN), no text under 12 px, no "bps" or "Завершён". In KK "аяқталды" remains once in an integrity-check message, which is correct there.
+- Round 2, RU light re-run: 3 877 links, none broken, no text under 12 px, no black rows. It found one "Завершено" on frame 145, then replaced in RU light and dark. Dark, KK and EN were not re-run after the dead-control wiring.
+- Round 2, filtered-result sections: no broken destinations (2 593 links each), no text under 12 px, no "bps" or "Завершён", no black rows, no overlapping frames. Notice sections: same text checks clean (their buttons only close).
+- 150 % text simulation on 17 main screens (temporary clones, removed): no truncation and no wrapped money in RU light, dark, KK, EN. Left over at run time: one or two long panel labels on 03 or 10 (RU light, KK, EN), made to wrap afterwards and not re-run. KK status tags and header buttons had been fixed before the run.
+- KK and EN frames 03, 06, 11, 21, 23, 24 resized to 1920 and 1280: no overflow; at 1024 frame 03 overflows.
+- The dedicated RU adaptive frames: no squeezed text.
+- Screenshots viewed: orders at 768, 1024, 1280, 1440, 1920 (RU light); orders, finance, today and security at 390 (200 % for orders, today, security); 150 % orders; dark detail panels and collapsed sidebar; KK and EN roles, company moderation, orders and refund dialog. Not every frame was viewed.
+- Flow starting points: 34 (copies inherited by new frames were removed).
+- Round 3 script, RU light (3 918 links), RU filtered results (2 724), dispute results, phone records, 1024 frames: no broken destinations, no black rows. No overlapping sections, no stray nodes.
+- Round 3, 200 % reflow frames: overflow, money-wrap and squeeze checks clean after fixes (finance KPI and status column, "no deadline" on Today in KK and EN). Screenshots viewed for 02/03/06/11/21 samples only.
+- The Presentation runs that produced the P2 lists were done by another agent. The fixes made after its click recheck were not re-run in Presentation.
+- Round 4: phone row targets checked in RU light, dark, KK, EN and adaptive (the only misses were the adaptive dead rows, wired afterwards); cancelled-tab and record sections have no broken destinations; 34 flow starting points; no overlapping sections.
+
+### Owner-criteria sweep (all four variants)
+
+| Finding | Severity | Fix | Where |
+|---|---|---|---|
+| Choosing a filter value on screens without drawn results closed the menu silently | P2 | Every non-selected value with no drawn result (222 RU light, 222 RU dark, 224 KK, 224 EN) opens "selection not drawn; the app filters on the server" | menu sections `171:360285`, `171:361666`, `171:363047`, `171:364441` |
+| Confirm buttons closed with no result (restrict, publish, hide, reply, return to rework, reschedule, approve and connect, end sessions, false positive, CSV export and others) | P2 | 17 confirm buttons per variant open a result notice naming the action; CSV says no download happens in the prototype. The desktop dispute decision confirmation now opens the drawn "decided, next" frame 05 | result sections `1357:509677`, `1357:510170`, `1357:510663`, `1357:511158` |
+| From the cancelled order, Orders and search showed it as "Problem" | P2 | Orders list and search drawn with 1071 "Cancelled" (panel without reschedule and cancel, tabs lead to cancelled tabs); links on the cancelled frames retargeted | `1359:524700`, `1359:525338`, `1359:525976`, `1359:526614` (orders); `1359:524814`, `1359:525452`, `1359:526090`, `1359:526728` (search) |
+
+## Frames changed in this sweep
+
+- New: sections `1357:509677`, `1357:510170`, `1357:510663`, `1357:511158` (18 overlays each) and the eight orders and search frames above.
+- Rewired: option rows in the four menu sections; confirm buttons in sections `670:664452`, `670:664957`, `670:665340`, `670:665723`, `171:423302`, `171:442122`, `171:432235`, `171:432975`; frames in `1238:347960`, `1238:349431`, `1238:350902`, `1238:352373` and 50c (`127:254477`, `127:264138`, `127:273799`, `127:283460`).
+- Moved: the four cancelled-order sections (spacing only).
+
+## Open list (current)
+
+No P0, P1 or P2 is known open. This is not a full proof: the latest changes have not been clicked through in Presentation. Everything below is P3 or an intentional prototype limit.
+
+| Item | Grade | Reason it stays |
+|---|---|---|
+| Filter results drawn only for 03, 06-12, 21, 23, 24, 153 (and Orders "City"); other values show the "not drawn" notice | Limit | Static frames; one frame per value per screen per variant would add several hundred frames |
+| Filters are not combined; tab and KPI totals are not recalculated | Limit | Combinations grow exponentially; needs live data |
+| Confirm results are a notice; the underlying screen is redrawn only for dispute reject, company and specialist decisions, and order cancel | Limit | Prototype has no shared data state |
+| After approve, reject or cancel, Today counters, sidebar badges and other queues keep old values. For order 1071 the Today row, problem queue, "Problem 4" tab and badge are old; going to another section and back to Orders shows the earlier state | P3 limit | Would need a copy of the whole navigation graph per action; verify live updates in Flutter |
+| Forms for API operations are not drawn (notice says so) | Limit | No agreed form design; the control is not silent |
+| Phone records show the list row's facts only; no actions or history | P3 limit | Phone is a lookup surface in this prototype; desktop carries the actions |
+| 200 % reflow drawn for 17 main screens only; detail pages, dialogs and menus not tested at 200 % | P3, NOT TESTED | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
+| At 200 % some short words wrap in narrow cells; dispute photos become wide crops | P3 | Readable, nothing clipped or overlapping |
+| 1024 layouts exist for Orders and the RU light adaptive specimens; other screens at 1024 not drawn (frame 03 overflows if simply resized) | P3 limit | Verify responsive layout in Flutter |
+| Sorting and pagination only on Orders; oldest-first, inbox counts, bulk actions, saved views, company application and client status filters absent | Limit | Backend does not provide them |
+| Sidebar items 36 px on frames 1280 px and wider; some chips in specimen frames under 44 px | P3 | Pointer desktop; above the WCAG 2.2 AA minimum of 24 px |
+| Shared `V3.1/Menu` and `V3.1/SidePanelOverlay` not adopted; `SidebarCollapsed` only in 200 % and 1024 layouts | P3 | Visual result matches; swapping 13 000 links risks regressions |
+| Flutter still shows "Завершён" (`apps/zangar_control/lib/ui/localization/orders.dart`) and bps (`apps/zangar_control/lib/ui/commercial.dart`) | Out of scope | No Flutter changes before design acceptance |
+
+## Not verified (not counted as passed)
+
+- Presentation-mode run of this sweep, including overlay positions.
+- Text contrast was measured by script on the RU light and RU dark main sections only (13 139 texts each, none below 4.5:1, or 3:1 from 24 px). KK, EN, overlays, new sections and non-text contrast were not measured.
+- Screen-reader semantics (not possible in Figma) and keyboard behaviour (specification drawing only); verify on the Flutter build and real devices.
+- A whole-page broken-link check timed out. The 20 menu, notice, result and cancelled sections were checked after this sweep: 2 136 links, none broken.
+- Most new frames were viewed on samples only.
+
+## Component requests (for the Design System owner)
+
+Requests 1, 3, 5 and the `SummaryLine` link were since delivered (see `design-system.md`); only the link variant is used here. Still open: 2, 4, 7 and the binding fix in 6.
+
+1. `CT/Sidebar`: a collapsed (72 px) variant with tooltips and a collapse control, and a layout that does not truncate labels at 150 % text.
+2. Data table and row: column min-widths that grow with text scale (money must never truncate), a compact density (40 px) and a focus state.
+3. Side detail panel (420 px) with scrim, and a dropdown menu component with selected and focus states; both were built locally from frames and variables.
+4. Confirmation dialog component; `V3/Button` in a horizontal dialog row needs hug sizing by default (it overflowed).
+5. Visible focus variants for Button, Chip, FilterChip, SidebarItem, QueueItem.
+6. `V3/SummaryLine` `Type=Link` (main `471:247390`): its two text layers are not bound to `Label` and `Value`, so switching to it shows the default "Работа / 8 000 ₸". The texts were overridden by hand on this page; bind them in the component.
+7. `V3/Control/TopBar`: a subtitle slot (title truncation is on by default).
