@@ -19,10 +19,12 @@ import com.zangar.homeservices.marketing.infrastructure.CampaignRepository;
 @Service
 public class CampaignService {
     private final CampaignRepository repository;
+    private final SpendGate gate;
     private final boolean fourEyes;
 
-    CampaignService(CampaignRepository repository, @Value("${zangar.marketing.four-eyes:false}") boolean fourEyes) {
+    CampaignService(CampaignRepository repository, SpendGate gate, @Value("${zangar.marketing.four-eyes:false}") boolean fourEyes) {
         this.repository = repository;
+        this.gate = gate;
         this.fourEyes = fourEyes;
     }
 
@@ -103,10 +105,14 @@ public class CampaignService {
     /** schedule | launch | pause | resume | complete | cancel | fail | archive. */
     @Transactional
     public CampaignView act(String actor, UUID id, String action, String note) {
+        boolean starts = "launch".equals(action) || "resume".equals(action);
+        // Gate lock before the campaign lock, the same order as the emergency stop uses.
+        if (starts) gate.lockForLaunch();
         // Lock the row so two concurrent transitions cannot both pass the state check.
         repository.lock(id).orElseThrow(CampaignService::notFound);
         CampaignView c = get(id);
         String to = CampaignRules.transition(c.status(), c.approvalStatus(), c.startsAt(), c.endsAt(), action);
+        if (starts) gate.requireLaunchAllowed(c);
         repository.setStatus(id, to, "fail".equals(action) ? note : null);
         repository.addEvent(id, actor, action, c.status(), to, note);
         return get(id);

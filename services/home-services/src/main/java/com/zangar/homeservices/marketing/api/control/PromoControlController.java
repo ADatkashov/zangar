@@ -32,9 +32,9 @@ import com.zangar.homeservices.marketing.application.control.PromoEditService;
 @RestController
 @RequestMapping("/api/v1/control/marketing")
 class PromoControlController {
-    private static final String ORDERS_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'ORDERS_READ')";
+    private static final String MARKETING_READ = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_READ')";
 
-    private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+    private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
 
     record PromoBody(
             @NotBlank @Size(min = 3, max = 32) String code,
@@ -69,45 +69,45 @@ class PromoControlController {
     }
 
     @GetMapping("/promos")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<PromoView> promos() {
         return promos.list();
     }
 
     @PostMapping("/promos")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     @ResponseStatus(HttpStatus.CREATED)
     PromoView createPromo(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody PromoBody body) {
         return promos.create(actor, body.toInput());
     }
 
     @GetMapping("/promos/{id}")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     PromoView get(@PathVariable UUID id) {
         return promos.get(id);
     }
 
     @PutMapping("/promos/{id}")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     PromoView edit(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody EditBody b) {
         return promos.edit(actor, id, new PromoEditService.Edit(b.kind(), b.value(), b.audienceRule(), b.serviceCode(), b.minOrderTenge(), b.maxDiscountTenge(),
                 b.startsAt(), b.endsAt(), b.totalLimit(), b.perUserLimit(), b.budgetTenge(), b.stackable()));
     }
 
     @PostMapping("/promos/{id}/activate")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     PromoView activate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return promos.activate(actor, id);
     }
 
     @PostMapping("/promos/{id}/deactivate")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     PromoView deactivate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) {
         return promos.deactivate(actor, id);
     }
 
     @GetMapping("/promos/{id}/redemptions")
-    @PreAuthorize(ORDERS_READ)
+    @PreAuthorize(MARKETING_READ)
     List<RedemptionView> redemptions(@PathVariable UUID id) {
         return promos.redemptions(id);
     }

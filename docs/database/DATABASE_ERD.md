@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 117 |
-| total |  | 128 |
+| local | stays a database foreign key | 135 |
+| total |  | 146 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -103,6 +103,21 @@ erDiagram
         uuid appointment_id FK
     }
     appointment_request ||--o| review : "appointment_id"
+    specialist_break {
+        uuid specialist_id PK, FK
+        uuid partner_id FK
+        smallint weekday PK
+        time_without_time_zone start_time PK
+    }
+    partner ||--o{ specialist_break : "partner_id"
+    specialist ||--o{ specialist_break : "specialist_id, partner_id"
+    specialist_schedule {
+        uuid specialist_id PK, FK
+        uuid partner_id FK
+        smallint weekday PK
+    }
+    partner ||--o{ specialist_schedule : "partner_id"
+    specialist ||--o{ specialist_schedule : "specialist_id, partner_id"
     specialist_time_off {
         uuid id PK
         uuid specialist_id FK
@@ -527,6 +542,13 @@ erDiagram
 
 ```mermaid
 erDiagram
+    mkt_ad_spend {
+        bigint id PK
+        uuid campaign_id FK
+        bigint corrects_id FK
+    }
+    mkt_campaign |o--o{ mkt_ad_spend : "campaign_id"
+    mkt_ad_spend |o--o{ mkt_ad_spend : "corrects_id"
     mkt_ai_approval {
         uuid id PK
         uuid run_id FK
@@ -550,6 +572,38 @@ erDiagram
         uuid campaign_id FK
     }
     mkt_campaign |o--o{ mkt_attribution_touch : "campaign_id"
+    mkt_automation {
+        uuid id PK
+    }
+    mkt_automation_control {
+        smallint id PK
+    }
+    mkt_automation_job {
+        uuid id PK
+        uuid automation_id FK
+        integer version FK
+    }
+    mkt_automation_version ||--o{ mkt_automation_job : "automation_id, version"
+    mkt_automation_run {
+        uuid id PK
+        uuid automation_id FK
+    }
+    mkt_automation ||--o{ mkt_automation_run : "automation_id"
+    mkt_automation_version {
+        uuid automation_id PK, FK
+        integer version PK
+    }
+    mkt_automation ||--o{ mkt_automation_version : "automation_id"
+    mkt_budget_journal {
+        bigint id PK
+        uuid campaign_id FK
+    }
+    mkt_campaign |o--o{ mkt_budget_journal : "campaign_id"
+    mkt_budget_limit {
+        text scope PK
+        text scope_key PK
+        date month PK
+    }
     mkt_campaign {
         uuid id PK
         uuid partner_id FK
@@ -561,6 +615,9 @@ erDiagram
         timestamp_with_time_zone created_at PK
     }
     mkt_campaign ||--o{ mkt_campaign_event : "campaign_id"
+    mkt_competitor {
+        uuid id PK
+    }
     mkt_consent {
         text subject PK
         text channel PK
@@ -570,6 +627,9 @@ erDiagram
     }
     mkt_delivery_pref {
         text subject PK
+    }
+    mkt_emergency_stop {
+        smallint id PK
     }
     mkt_event {
         bigint id PK
@@ -589,6 +649,13 @@ erDiagram
     mkt_feature_flag {
         text flag_key PK
     }
+    mkt_followup_task {
+        uuid id PK
+        uuid automation_id FK
+        uuid job_id FK
+    }
+    mkt_automation ||--o{ mkt_followup_task : "automation_id"
+    mkt_automation_job ||--o| mkt_followup_task : "job_id"
     mkt_ledger_entry {
         bigint id PK
         uuid promo_id FK
@@ -596,6 +663,28 @@ erDiagram
     }
     mkt_promo_code ||--o{ mkt_ledger_entry : "promo_id"
     mkt_promo_redemption ||--o{ mkt_ledger_entry : "redemption_id"
+    mkt_market_observation {
+        uuid id PK
+        uuid competitor_id FK
+        text city FK
+    }
+    city |o--o{ mkt_market_observation : "city"
+    mkt_competitor |o--o{ mkt_market_observation : "competitor_id"
+    mkt_partner_contact_event {
+        bigint id PK
+        uuid lead_id FK
+    }
+    mkt_partner_lead ||--o{ mkt_partner_contact_event : "lead_id"
+    mkt_partner_lead {
+        uuid id PK
+        text city FK
+    }
+    city ||--o{ mkt_partner_lead : "city"
+    mkt_partner_stage_event {
+        bigint id PK
+        uuid lead_id FK
+    }
+    mkt_partner_lead ||--o{ mkt_partner_stage_event : "lead_id"
     mkt_promo_code {
         uuid id PK
         uuid partner_id FK
@@ -632,6 +721,11 @@ erDiagram
     mkt_segment {
         uuid id PK
     }
+    mkt_spend_confirmation {
+        uuid id PK
+        uuid campaign_id FK
+    }
+    mkt_campaign ||--o{ mkt_spend_confirmation : "campaign_id"
 ```
 
 ### home-services: notifications
