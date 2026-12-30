@@ -4,10 +4,12 @@ import com.zangar.beauty.operators.domain.OperatorPage;
 import com.zangar.beauty.operators.domain.OperatorRole;
 import com.zangar.beauty.operators.domain.OperatorView;
 import com.zangar.beauty.operators.infrastructure.OperatorRepository;
+import com.zangar.beauty.shared.GlobalEvents;
 import com.zangar.beauty.web.ApiException;
 import com.zangar.beauty.web.PageQuery;
 import java.util.Arrays;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -21,8 +23,11 @@ public class AdminService {
     private final OperatorRepository operators;
     private final OperatorDirectory directory;
     private final ControlAuditLog audit;
+    private final ObjectProvider<GlobalEvents> global;
 
-    AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit) {
+    AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit,
+                 ObjectProvider<GlobalEvents> global) {
+        this.global = global;
         this.operators = operators;
         this.directory = directory;
         this.audit = audit;
@@ -43,6 +48,7 @@ public class AdminService {
             throw new ApiException(HttpStatus.CONFLICT, "operator_exists", "The operator already exists");
         }
         audit.record(actor, "operator.invited", TARGET, subject, null, state(parsed.code(), true), null);
+        report(subject);
         return load(subject);
     }
 
@@ -55,6 +61,7 @@ public class AdminService {
         operators.updateRole(subject, parsed.code());
         audit.record(actor, "operator.role_changed", TARGET, subject, state(current.role(), current.active()),
                 state(parsed.code(), current.active()), reason);
+        report(subject);
         return load(subject);
     }
 
@@ -67,7 +74,12 @@ public class AdminService {
         operators.setActive(subject, active);
         audit.record(actor, active ? "operator.activated" : "operator.deactivated", TARGET, subject,
                 state(current.role(), current.active()), state(current.role(), active), reason);
+        report(subject);
         return load(subject);
+    }
+
+    private void report(String subject) {
+        global.ifAvailable(events -> events.operatorChanged(subject));
     }
 
     /** Locks the target row; refuses self-service changes and the immutable bootstrap subjects. */

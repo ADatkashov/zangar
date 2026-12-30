@@ -130,7 +130,7 @@ public final class ProjectionSync {
     private void removeOrphans(long generation) {
         jdbc.query("SELECT aggregate_type, aggregate_id FROM global_projection WHERE stream = ? AND generation < ?",
                 (rs, i) -> List.of(rs.getString(1), rs.getString(2)), handler.stream(), generation)
-                .forEach(key -> handler.remove(key.get(0), key.get(1), jdbc));
+                .forEach(key -> handler.orphan(key.get(0), key.get(1), jdbc));
         jdbc.update("DELETE FROM global_projection WHERE stream = ? AND generation < ?", handler.stream(),
                 generation);
     }

@@ -1,7 +1,9 @@
 package com.zangar.beauty.notifications.infrastructure;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import com.zangar.beauty.shared.GlobalEvents;
 import com.zangar.beauty.shared.GlobalReplicator;
+import com.zangar.beauty.shared.PushRestrictions;
 import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.notifications.domain.PushProvider;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -15,6 +17,8 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** A single bounded sender. No transaction spans network I/O. Exists only with notifications.push.enabled=true. */
 @Component
@@ -46,6 +50,18 @@ public final class PushWorker {
         this.db = db;
         this.provider = provider;
         this.metrics = metrics;
+    }
+
+    /** Set only while the global data channel is on (ADR-025). */
+    private PushRestrictions restrictions;
+    private GlobalEvents global;
+    private TransactionTemplate transaction;
+
+    @Autowired(required = false)
+    void useGlobalData(PushRestrictions received, GlobalEvents events, PlatformTransactionManager transactions) {
+        this.restrictions = received;
+        this.global = events;
+        this.transaction = new TransactionTemplate(transactions);
     }
 
     @PostConstruct
@@ -113,7 +129,8 @@ public final class PushWorker {
     }
 
     private record Claim(UUID id, int attempt) {}
-    private record Recipient(UUID id, String token, String locale, String app, String action, String event, String appointment) {}
+    private record Recipient(UUID id, String token, String locale, String app, String action, String event, String appointment,
+                             String subject, UUID installation) {}
 
     /** device_id has no foreign key (ADR-024): a delivery queued while its device was being removed is deleted. */
     private boolean discardOrphan(UUID id) {
@@ -126,7 +143,7 @@ public final class PushWorker {
     /** Authorization is re-evaluated at send time: a removed member or a reassigned appointment gets nothing. */
     private Recipient authorizedRecipient(UUID id) {
         return db.sql("""
-            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.appointment_id
+            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.appointment_id,d.subject,d.installation_id
             FROM notification_outbox o
             JOIN notification_device d ON d.id=o.device_id AND d.subject=o.subject AND d.app=o.app
             JOIN appointment_request a ON a.id=o.appointment_id
@@ -142,13 +159,43 @@ public final class PushWorker {
                    AND o.event_key IN ('reminder:'||a.id||':'||extract(epoch from a.slot_start),
                                        'work:'||a.id||':'||extract(epoch from a.slot_start))))
             """).param("id", id).query((r, i) -> new Recipient(r.getObject(1, UUID.class), r.getString(2),
-                    r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)))
+                    r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8),
+                    r.getObject(9, UUID.class)))
                 .optional().orElse(null);
     }
 
-    private static void removeDevice(JdbcClient database, Recipient recipient) {
-        database.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
+    private static int removeDevice(JdbcClient database, Recipient recipient) {
+        return database.sql("DELETE FROM notification_device WHERE id=:id AND token=:token")
                 .param("id", recipient.id).param("token", recipient.token).update();
+    }
+
+    /** Removes a registration the provider no longer accepts, and reports the removal with it when the channel is on. */
+    private void forget(Recipient recipient) {
+        boolean several = shards != null && shards.several();
+        if (global == null) {
+            removeDevice(db, recipient);
+            if (several) {
+                // This was a copy: without removing the original it would come back.
+                removeDevice(shards.global(), recipient);
+            }
+            return;
+        }
+        if (several) {
+            removeDevice(db, recipient);
+        }
+        Runnable original = () -> transaction.executeWithoutResult(tx -> {
+            if (removeDevice(db, recipient) == 1) {
+                global.deviceChanged(recipient.app, recipient.installation);
+            }
+        });
+        if (several) {
+            shards.onPrimary(() -> {
+                original.run();
+                return null;
+            });
+        } else {
+            original.run();
+        }
     }
 
     public boolean deliverOne() {
@@ -164,6 +211,10 @@ public final class PushWorker {
         Recipient recipient = authorizedRecipient(claim.id);
         String status = "suppressed";
         if (recipient == null && discardOrphan(claim.id)) return true;
+        if (recipient != null && restrictions != null
+                && restrictions.blocks(recipient.subject, recipient.app, recipient.id)) {
+            recipient = null;
+        }
         if (recipient != null) {
             var data = new HashMap<String, String>();
             data.put("app", recipient.app);
@@ -179,11 +230,7 @@ public final class PushWorker {
                 case RETRY -> claim.attempt == MAX_ATTEMPTS ? "dead" : "queued";
                 case INVALID -> {
                     // A concurrent refresh must never revoke a fresh token.
-                    removeDevice(db, recipient);
-                    if (shards != null && shards.several()) {
-                        // This was a copy: without removing the original it would come back.
-                        removeDevice(shards.global(), recipient);
-                    }
+                    forget(recipient);
                     yield "suppressed";
                 }
             };

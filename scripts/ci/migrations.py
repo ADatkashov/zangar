@@ -39,7 +39,7 @@ DATABASES = {
         "check_grants": "services/home-services/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/home_services.sql", "domain": "home", "shards": 2},
     "beauty": {
-        "service": "services/beauty", "modules": ["services/beauty", REGISTRY],
+        "service": "services/beauty", "modules": ["services/beauty", REGISTRY, CHANNEL],
         "database": "zangar_beauty", "migrator": "beauty_migrator", "app": "beauty_app",
         "bootstrap": "infrastructure/scripts/beauty-bootstrap-role.sql",
         "ops": "services/beauty/src/main/resources/ops",
@@ -52,8 +52,8 @@ DATABASES = {
         "ops": "services/feature-flags/src/main/resources/ops",
         "check_grants": "services/feature-flags/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/feature_flags.sql", "registry": True},
-    # The other owner of platform_db: schema `core` (ADR-025). Home Services creates the domain tables of CHANNEL in
-    # its own history (V120); the library's tests migrate them from the library.
+    # The other owner of platform_db: schema `core` (ADR-025). Home Services and Beauty create the domain tables of
+    # CHANNEL in their own histories (V120, V40); the library's tests migrate them from the library.
     "platform-core": {
         "service": "services/platform-core", "modules": ["services/platform-core", CHANNEL],
         "database": "platform_db", "migrator": "platform_migrator", "app": "platform_core_app",

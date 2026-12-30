@@ -71,6 +71,28 @@ The client and its least-privilege permissions are declared in `platform/identit
 - `GET /api/v1/partner/reports/finance`, `GET /api/v1/control/analytics`: figures from bookings and confirmed direct payments, no client identity.
 - `GET /api/v1/{consumer|partner|pro}/realtime/events`: cursor replay of appointment changes.
 
+## Global data channel (ADR-025)
+Off by default and not activated anywhere. `ZANGAR_GLOBAL_ENABLED=true` needs `ZANGAR_PLATFORM_CORE_URL`,
+`ZANGAR_GLOBAL_TOKEN_URL`, `ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET` (an Identity client that
+platform-core maps to `beauty`; none is created). Enable platform-core's modules first: a refused type is retried ten
+times and then becomes a dead letter.
+
+- Sent, queued in the business transaction (`global_outbox`, per shard): Control operators, devices, push preferences,
+  salon profiles with city and members, Control audit rows (central security audit), deletion answers.
+- Received (primary shard): `cities`, then a new salon needs a known, active city, which also gives its default time
+  zone; `identity-beauty`, of which only push opt-outs, superseded installations, pending deletions and erasures are kept.
+- Deletion: `blocked` (`active_booking`, `business_member`, `operator_role`, `specialist_account`) or `cleared`; on the
+  account tombstone `beauty_erase_subject` removes devices, preferences, notification state, favorites, contact
+  snapshots, links and memberships on every shard, then `acknowledged`. Visits, payments, reviews and append-only
+  journals stay under the pseudonymous account id. Beauty never asks for a deletion: it has no such endpoint.
+- Backfill: raise `ZANGAR_GLOBAL_BACKFILL_GENERATION` above the stored one (0 = none). Paged, resumes after a crash.
+  When it is done, every `ZANGAR_GLOBAL_RECONCILE_INTERVAL` the rows are compared with platform-core, sent again where
+  they differ, and counts and a SHA-256 of the ids are logged (`zangar.global.reconciliation.differences`). Salons are
+  compared by id only; a profile only the platform has is reported, not removed.
+- Rollback: switch off. Nothing is queued, sent, read or validated; this database stays the source of truth. After
+  switching on again raise the backfill generation. A removal made while the channel was off (a revoked device) is found
+  by reconciliation.
+
 ## Not implemented
 
 Business onboarding, disputes and support threads, chat, Beauty UI, online (PSP) payment, returns of direct payments, a final price above the booked one for `from` services, payment notifications, salon payment requisites (QR or transfer details).
