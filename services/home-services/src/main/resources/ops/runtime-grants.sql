@@ -183,3 +183,5 @@ GRANT SELECT, INSERT, UPDATE ON verification_request TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON verification_document TO :runtime_role;
 GRANT SELECT, INSERT ON verification_event TO :runtime_role;
 GRANT UPDATE (reason, actor_subject) ON verification_event TO :runtime_role;
+-- Privacy (V123): acceptances and data exports are insert-only; executing an account deletion removes the person's rows.
+GRANT SELECT, INSERT, DELETE ON legal_acceptance, account_data_export TO :runtime_role;

@@ -124,7 +124,10 @@ public class AccountDeletionRepository {
                 "DELETE FROM notification_device WHERE subject = :s",
                 "DELETE FROM mkt_automation_job WHERE subject_type = 'consumer' AND subject_ref = :s",
                 "DELETE FROM mkt_consent WHERE subject = :s",
-                "DELETE FROM mkt_delivery_pref WHERE subject = :s"));
+                "DELETE FROM mkt_delivery_pref WHERE subject = :s",
+                // V123: the database allows removing an acceptance only while the request is still pending.
+                "DELETE FROM legal_acceptance WHERE subject = :s",
+                "DELETE FROM account_data_export WHERE subject = :s"));
     }
 
     /** A block stays in force without its note. Replaced, not updated: the runtime role may not update the table. */

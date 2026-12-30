@@ -36,7 +36,8 @@ Current per-component state: `IMPLEMENTATION_STATUS.md`.
 | Appeals | NOT_STARTED | `MODERATION.md` |
 | Account deletion covering all services and tables | IN_PROGRESS | `DATA_PRIVACY.md`; owned by the Platform/Identity stream |
 | Operator list of account deletion requests; role overview | LOCALLY_VERIFIED | read only; not deployed |
-| Privacy request register beyond deletions, and data export | NOT_STARTED | |
+| Own data export and terms/privacy acceptance records (Home Services) | LOCALLY_VERIFIED | API only; not deployed; Beauty and Identity data not included |
+| Privacy request register beyond deletions | NOT_STARTED | |
 | Versioned security policies with approval and rollback | NOT_STARTED | `SECURITY_POLICIES.md` |
 
 ## 4. Fraud

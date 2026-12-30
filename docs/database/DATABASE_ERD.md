@@ -282,8 +282,16 @@ erDiagram
 
 ```mermaid
 erDiagram
+    account_data_export {
+        bigint id PK
+    }
     account_deletion_request {
         text subject PK
+    }
+    legal_acceptance {
+        text subject PK
+        text document PK
+        text version PK
     }
 ```
 
@@ -1146,5 +1154,16 @@ erDiagram
 erDiagram
     control_configuration_event {
         bigint id PK
+    }
+```
+
+## platform-core
+
+### platform-core: reference
+
+```mermaid
+erDiagram
+    reference_item {
+        text item_id PK
     }
 ```

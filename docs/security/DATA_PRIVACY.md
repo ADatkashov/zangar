@@ -40,7 +40,8 @@ personal-data law (including localisation and cross-border transfer) has not bee
 | Retention periods for orders, chats, logs, audit | **[N]**, needs an owner and legal decision |
 | Realtime transport events | short retention **[I]**; dropping old partitions off by default |
 | Identity events | 90 days in the realm file |
-| Self-service data export for a person | **[N]** |
+| Self-service data export for a person (`POST /api/v1/me/data-export`, Home Services only, JSON, 3 per day, recorded) | **[I]** API only, **[U]** |
+| Terms and privacy acceptance records (`GET /api/v1/me/legal`, `POST .../acceptances`); no app sends one yet, nothing requires one | **[I]** API only |
 | Privacy request register | **[N]** |
 
 ## Third parties

@@ -14,7 +14,8 @@ public interface SecurityEvents {
     /** What happened. {@code bounded} events can be repeated at will by a caller and are kept once per actor and minute. */
     enum Type {
         ACCESS_DENIED("MEDIUM", true), WRITE_RATE_LIMITED("LOW", true),
-        SESSION_REVOKED("INFO", false), ACCOUNT_DELETION_REQUESTED("LOW", false, true),
+        SESSION_REVOKED("INFO", false), DATA_EXPORTED("LOW", false),
+        ACCOUNT_DELETION_REQUESTED("LOW", false, true),
         OPERATOR_INVITED("HIGH", false), OPERATOR_ROLE_CHANGED("HIGH", false),
         OPERATOR_DEACTIVATED("MEDIUM", false), OPERATOR_ACTIVATED("HIGH", false),
         SPECIALIST_VERIFIED("INFO", false), SPECIALIST_UNVERIFIED("LOW", false),

@@ -2,6 +2,9 @@
 GET /api/v1/me/account-deletion primary
 POST /api/v1/me/account-deletion primary
 DELETE /api/v1/me/account-deletion primary
+GET /api/v1/me/legal primary
+POST /api/v1/me/legal/acceptances primary
+POST /api/v1/me/data-export primary
 GET /api/v1/me/security/sessions primary
 DELETE /api/v1/me/security/sessions/{sessionId} primary
 DELETE /api/v1/me/security/sessions primary

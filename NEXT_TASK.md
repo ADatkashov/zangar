@@ -1090,3 +1090,11 @@ owner decisions on document retention and on how specialist or business accounts
 
 Open gap (ZANGAR-SECURITY): account deletion never completes for a linked specialist, company member or operator and no
 manual step exists, so their verification documents are not erased. Abandoned drafts keep unconfirmed uploads.
+
+## Privacy basics (2026-12-30)
+
+Home Services only, V123, API only, local tests, not pushed or deployed: `POST /api/v1/me/data-export` (own data as
+JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `POST /api/v1/me/legal/acceptances`
+(append-only version records, erased with the account; nothing requires one). The version names default to
+`draft-2026-12-23`, the date of the draft texts in the apps (`ZANGAR_LEGAL_TERMS_VERSION`, `..._PRIVACY_VERSION`);
+change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.

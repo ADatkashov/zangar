@@ -66,6 +66,8 @@ class AccountDeletionSweeperTest extends IntegrationBase {
                 .content("{\"displayName\":\"A\"}")).andExpect(status().isOk());
         jdbc.sql("INSERT INTO user_address(id, owner_subject, street) VALUES (:id, :s, 'x')").param("id", UUID.randomUUID()).param("s", sub).update();
         jdbc.sql("INSERT INTO mkt_consent(subject, channel, granted) VALUES (:s, 'push', true)").param("s", sub).update();
+        jdbc.sql("INSERT INTO legal_acceptance(subject, document, version) VALUES (:s, 'terms', 'draft-1')").param("s", sub).update();
+        jdbc.sql("INSERT INTO account_data_export(subject, exported_at) VALUES (:s, current_timestamp)").param("s", sub).update();
         mvc.perform(post("/api/v1/me/account-deletion").with(BookingApiTest.as(sub, "consumer")).contentType("application/json")
                 .content("{\"confirm\":true}")).andExpect(status().isOk());
         return sub;
@@ -121,7 +123,8 @@ class AccountDeletionSweeperTest extends IntegrationBase {
 
         assertThat(DISABLED).contains(ok).doesNotContain(failing, staff);
         assertThat(state(ok)).isEqualTo("completed");
-        assertThat(rows("user_profile", "subject", ok) + rows("user_address", "owner_subject", ok) + rows("mkt_consent", "subject", ok)).isZero();
+        assertThat(rows("user_profile", "subject", ok) + rows("user_address", "owner_subject", ok) + rows("mkt_consent", "subject", ok)
+                + rows("legal_acceptance", "subject", ok) + rows("account_data_export", "subject", ok)).isZero();
         assertThat(state(failing)).isEqualTo("pending");
         assertThat(rows("user_profile", "subject", failing)).isEqualTo(1);
         assertThat(state(staff)).isEqualTo("pending");

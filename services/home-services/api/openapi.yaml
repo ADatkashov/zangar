@@ -3976,6 +3976,29 @@ paths:
       summary: Withdraw a pending request (idempotent)
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/AccountDeletion'}}}}
+  /api/v1/me/legal:
+    get:
+      operationId: getMyLegalAcceptance
+      summary: The current version of the terms and of the privacy policy, and what the caller accepted
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/LegalStatus'}}}}
+  /api/v1/me/legal/acceptances:
+    post:
+      operationId: acceptMyLegalDocument
+      summary: Record that the caller accepted the current version (append-only, idempotent; nothing requires it)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LegalAcceptance'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/LegalStatus'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {description: "legal_version_outdated"}
+  /api/v1/me/data-export:
+    post:
+      operationId: exportMyData
+      summary: The caller's own data as JSON; other people's data is left out. Limited per day and recorded
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DataExport'}}}}
+        '429': {description: "export_rate_limited"}
+        '503': {description: "export_unavailable - this instance cannot reach all of the service's data"}
   /api/v1/me/home:
     get:
       operationId: getMyHome
@@ -7772,6 +7795,38 @@ components:
               createdAt: {type: string, format: date-time}
               state: {type: string, enum: [published, unpublished]}
               reply: {type: [string, "null"], description: "latest reply under the review"}
+    LegalAcceptance:
+      type: object
+      required: [document, version]
+      properties:
+        document: {type: string, enum: [terms, privacy]}
+        version: {type: string, pattern: '^[A-Za-z0-9._-]{1,40}$'}
+    LegalStatus:
+      type: object
+      required: [documents]
+      properties:
+        documents:
+          type: array
+          items:
+            type: object
+            required: [document, currentVersion, draft, accepted]
+            properties:
+              document: {type: string, enum: [terms, privacy]}
+              currentVersion: {type: string}
+              draft: {type: boolean, description: The current text is a draft}
+              accepted: {type: boolean, description: The caller accepted the current version}
+              acceptedVersion: {type: [string, 'null'], description: The latest version the caller accepted}
+              acceptedAt: {type: [string, 'null'], format: date-time}
+    DataExport:
+      type: object
+      required: [format, service, generatedAt, data, sessions, notIncluded]
+      properties:
+        format: {type: integer}
+        service: {type: string}
+        generatedAt: {type: string, format: date-time}
+        data: {type: object, additionalProperties: {type: array, items: {type: object}}, description: One list per kind of record}
+        sessions: {type: [array, 'null'], items: {type: object}, description: null when Identity could not be asked}
+        notIncluded: {type: array, items: {type: string}}
     RequestAccountDeletion:
       type: object
       required: [confirm]

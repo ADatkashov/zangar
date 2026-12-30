@@ -29,6 +29,17 @@ services:
     database: platform_db
 tables:
   home-services:
+    account_data_export:
+      domain: platform
+      module: com.zangar.homeservices.account
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     account_deletion_request:
       domain: platform
       module: com.zangar.homeservices.account
@@ -463,6 +474,17 @@ tables:
       partition_key: none
       dependencies: [service_offer]
       migration: add-city-key
+    legal_acceptance:
+      domain: platform
+      module: com.zangar.homeservices.account
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_ad_spend:
       domain: home_services
       module: com.zangar.homeservices.marketing
