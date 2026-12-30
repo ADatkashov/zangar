@@ -233,3 +233,11 @@ Done by that stream and adopted here: wrapping nav labels, slide with tap altern
 - Plan: money 100042 to 9 500 and Kaspi QR; AC cleaning 100038 to 100051; 29 Dec mixer 100035 to 100029; Beauty salon,
   specialist, client, price, address, wording (`sample-data.md`); Beauty rescheduled-time acceptance.
 - Then block B: build KK Dark and EN Dark for every mandatory screen, re-check prototype limitations, completeness table.
+
+### Block A done (all variants, sections and specimens)
+- Money: 100042 total 9 500 (8 000 + 1 500), payment Kaspi QR on confirm/confirmed/changed/report/paid-operation rows;
+  AC cleaning to 100051, 29 Dec mixer to 100029; prototype setters now 21 500 / 96 000.
+- Beauty: Studio Lumi, Dostyk 85, Aigerim, Zhanna S., manicure 7 000, income 52 000, "awaiting confirmation", "visit in progress".
+  New "rescheduled appointment" screens: RU 1486:544037, Dark 1486:544154, KK 1486:544271, EN 1486:544388, opened by the
+  "moved" notification row (app: statusAfterReschedule returns accepted to assigned).
+- Remaining: script re-check; block B (KK Dark, EN Dark, limitation re-check, completeness table).
