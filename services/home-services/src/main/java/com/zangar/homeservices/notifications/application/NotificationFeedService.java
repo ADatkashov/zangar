@@ -28,9 +28,10 @@ public class NotificationFeedService {
         return switch (viewer) {
             case CLIENT -> NotificationAudience.consumer(subject);
             case BUSINESS -> {
-                UUID p = repository.partnerOf(subject)
+                var m = repository.memberOf(subject)
                         .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_partner", "No partner account is linked"));
-                yield NotificationAudience.partner(p);
+                yield "STAFF".equals(m.role()) ? NotificationAudience.partnerAssigned(m.specialistId())
+                        : NotificationAudience.partner(m.partnerId());
             }
             case PRO -> {
                 UUID sp = repository.specialistOf(subject)
