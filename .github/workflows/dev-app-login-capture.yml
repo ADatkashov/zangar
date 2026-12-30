@@ -73,6 +73,10 @@ on:
         description: Any role - open the notification settings screen and capture it in light and dark themes (settings are only read)
         type: boolean
         default: false
+      control_emulator_apk:
+        description: Control role - use the Impeller-off emulator build of the same run (the distributed APK kills the CI emulator, docs/ci-cd/ANDROID_RELIABILITY.md); it is not the APK users get
+        type: boolean
+        default: false
       verify_control_sections:
         description: Control role - capture every drawer section in light and dark themes (read only)
         type: boolean
@@ -185,11 +189,14 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.apk_run_id }}
-          name: zangar-${{ inputs.role }}-dev-apk
+          name: ${{ inputs.role == 'control' && inputs.control_emulator_apk && 'zangar-control-emulator-apk' || format('zangar-{0}-dev-apk', inputs.role) }}
           path: apk
       - name: Verify APK checksum and configure emulator
+        env:
+          EMULATOR_APK: ${{ inputs.role == 'control' && inputs.control_emulator_apk }}
         run: |
-          (cd apk && sha256sum -c app-release.apk.sha256)
+          # The Impeller-off smoke build carries no checksum file; every other APK must match its own.
+          if [ "$EMULATOR_APK" != true ]; then (cd apk && sha256sum -c app-release.apk.sha256); fi
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
