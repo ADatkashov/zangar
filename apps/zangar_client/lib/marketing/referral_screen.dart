@@ -74,6 +74,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
   final _friend = TextEditingController();
   MyReferral? _data;
   Object? _loadError;
+  // Set once the server accepted a friend's code, so a failed reload does not look like a failed attach.
+  bool _attachedNow = false;
   Object? _attachError;
   bool _busy = false;
 
@@ -109,6 +111,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     });
     try {
       await widget.api.attachReferral(code);
+      if (mounted) setState(() => _attachedNow = true);
       unawaited(widget.api.attributionTouch('referral', 'code').catchError((Object _) {}));
       await _load();
     } on Object catch (e) {
@@ -193,7 +196,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         card(const Key('referral-friend-card'), [
           Text(s['mktRefFriendTitle'], style: strong(34)),
           SizedBox(height: p(12)),
-          if (d.attachedToReferrer)
+          if (d.attachedToReferrer || _attachedNow)
             Text(s['mktRefFriendApplied'], key: const Key('referral-friend-applied'), style: body(c.ink))
           else ...[
             Text(s['mktRefFriendHint'], style: body()),

@@ -34,14 +34,16 @@ class _ProviderDryRunScreenState extends State<ProviderDryRunScreen> {
 
   Future<void> _run() async {
     final l = Loc.of(context);
+    final campaign = _ads ? _campaign : null;
     setState(() {
       _busy = true;
       _error = null;
       _result = null;
     });
     try {
-      final result = await widget.api.dryRun(widget.provider.key, campaignId: _ads ? _campaign : null);
-      if (mounted) setState(() => _result = result);
+      final result = await widget.api.dryRun(widget.provider.key, campaignId: campaign);
+      // Another campaign may have been picked while this one was running.
+      if (mounted && campaign == (_ads ? _campaign : null)) setState(() => _result = result);
     } catch (e) {
       if (mounted) setState(() => _error = opsFailure(l, e));
     } finally {

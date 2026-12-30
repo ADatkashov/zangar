@@ -71,6 +71,7 @@ class _GrowthViewState extends State<GrowthView> {
               ),
             if (_cities.isNotEmpty)
               OpsChips(prefix: 'growth-city', values: {'': l['mg.allCities'], for (final c in _cities) c: c}, selected: _city, onSelected: (v) => setState(() => _city = v)),
+            if (_city.isNotEmpty && (_part == 'funnels' || _part == 'summary')) OpsNote(l['mg.cityNoAppEvents']),
           ]),
         ),
       ),

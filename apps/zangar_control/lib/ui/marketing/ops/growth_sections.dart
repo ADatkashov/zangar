@@ -103,7 +103,7 @@ List<Widget> summaryBlocks(BuildContext context, GrowthSummary d) {
       kpi('customers', _n(l, d.customers), Icons.people_outline, controlViolet),
       kpi('repeat', _n(l, d.repeatCustomers), Icons.replay, controlGreen),
       kpi('repeatRate', d.repeatRateBps == null ? l['mg.hidden'] : bps(d.repeatRateBps!), Icons.percent, controlGreen),
-      kpi('firstOrder', hours == null ? l['mg.noData'] : '${spaced(hours)} ${l['mg.hours']}', Icons.schedule, controlAmber),
+      kpi('firstOrder', hours == null ? l[d.firstOrderCustomers == null ? 'mg.hidden' : 'mg.noData'] : '${spaced(hours)} ${l['mg.hours']}', Icons.schedule, controlAmber),
     ]),
     const SizedBox(height: ZSpace.sm),
     OpsTitle('${l['mg.active']} · ${d.asOf}'),
