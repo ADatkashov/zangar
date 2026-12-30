@@ -12,7 +12,8 @@ const shot=async f=>{const g=geo(f);return png(await pg.screenshot({clip:{x:Math
 const mae=(a,b)=>{let t=0,n=0;for(let i=0;i<a.g.length;i+=3){t+=Math.abs(a.g[i]-b.g[i]);n++}return t/n};
 const ncc=(a,b)=>{let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;for(let i=0;i<a.g.length;i+=3){const x=a.g[i],y=b.g[i];n++;sa+=x;sb+=y;aa+=x*x;bb+=y*y;ab+=x*y}const c=ab-sa*sb/n,va=aa-sa*sa/n,vb=bb-sb*sb/n;return va<1||vb<1?(mae(a,b)<8?1:0):c/Math.sqrt(va*vb)};
 async function stable(f,max=4000,gap=200){let p=await shot(f);const t=Date.now();while(Date.now()-t<max){await sleep(gap);const n=await shot(f);if(mae(p,n)<0.15)return n;p=n}return p}
-async function load(id){wheeled={};await pg.goto(URL_(id),{timeout:90000,waitUntil:'domcontentloaded'});let prev;for(let i=0;i<60;i++){await sleep(600);const s=await pg.screenshot();if(prev&&s.equals(prev)&&s.length>15000&&i>2)break;prev=s}vars={...DEF};entry(id);clean=true;opened=false;scr=false}
+const untoast=()=>pg.evaluate(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(/hardware acceleration/i.test(n.textContent)){let e=n.parentElement;while(e.parentElement&&e.parentElement!==document.body&&e.parentElement.getBoundingClientRect().height<200)e=e.parentElement;e.style.display='none';break}}).catch(()=>{});
+async function load(id){wheeled={};await pg.goto(URL_(id),{timeout:90000,waitUntil:'domcontentloaded'});let prev;for(let i=0;i<60;i++){await sleep(600);const s=await pg.screenshot();if(prev&&s.equals(prev)&&s.length>15000&&i>2)break;prev=s}await untoast();vars={...DEF};entry(id);clean=true;opened=false;scr=false}
 async function jump(id){await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));const t=Date.now();while(cur()!==id&&Date.now()-t<3000)await sleep(50);if(cur()!==id){await sleep(500);await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));await sleep(800)}}
 // state
 const evalC=(c,v)=>c.split('&').every(k=>{if(k==='else')return true;const m=k.match(/^EQU\((.+?),(.*)\)$/);return m?String(v[m[1]])===m[2]:false});
@@ -50,7 +51,7 @@ async function click(f,h,pt,slow){const g=geo(f);let {x,y}=pt;let scrolled=false
  await pg.mouse.click(g.ox+Math.min(x,f.w-2)*g.s,g.oy+Math.min(y,f.h-2)*g.s);return {scrolled}}
 let opened=false,scr=false,wheeled={};
 async function unscroll(f){const l=wheeled[f.id];if(!l)return;const g=geo(f);for(const [mx,my,dx,dy] of l){await pg.mouse.move(g.ox+mx*g.s,g.oy+my*g.s);await pg.mouse.wheel(dx?-4000:0,dy?-4000:0);await sleep(200)}delete wheeled[f.id];await stable(f,1500,120)}
-async function goto_(f){const g=geo(f);const a=await shot(f);await jump(f.id);const t=Date.now();while(Date.now()-t<1200){await sleep(60);if(mae(a,await shot(f))>0.6)break}await stable(f,2000,120);await unscroll(f);entry(f.id)}
+async function goto_(f){await untoast();const g=geo(f);const a=await shot(f);await jump(f.id);const t=Date.now();while(Date.now()-t<1200){await sleep(60);if(mae(a,await shot(f))>0.6)break}await stable(f,2000,120);await unscroll(f);entry(f.id)}
 async function open(f,v,slow){ // show frame f, opening the overlay chain when needed
  const ch=chain(f,v);if(ch===null)return {err:'no visible opener for overlay'};const base=ch.length?ch[0].f:f;
  if(!clean){await load(base.id);Object.assign(vars,v);if(v!==vars)for(const k in DEF)v[k]=vars[k]}else{if(opened||scr||cur()===base.id){const o=D.frames.find(z=>z.id!==base.id&&!overlayOnly(z));await jump(o.id);await sleep(200)}await goto_(base)}
@@ -61,7 +62,7 @@ async function refShot(d){const k=d.id;if(!refs[k]){if(!clean)await load(d.id);e
 async function waitUrl(from,ms){const t=Date.now();while(cur()===from&&Date.now()-t<ms)await sleep(60);if(cur()!==from)await sleep(80);return cur()}
 const P=(x={})=>({st:'PASS',...x}),FL=(x={})=>({st:'FAIL',...x}),NT=r=>({st:'NT',r}),NA=r=>({st:'NA',r});
 async function attempt(t,slow){const {f,h,req}=t;if(h.a.some(a=>a[0]==='?'))slow=true;
- const big=D.page==='127:245566'?[864,660]:[Math.max(600,f.w+40),Math.max(1000,f.h+40)];if(big[0]!==VW||big[1]!==VH){[VW,VH]=big;await pg.setViewportSize({width:VW,height:VH});clean=false;refs={}}
+ const big=D.page==='127:245566'?[Math.max(1440,f.w+40),Math.max(1100,f.h+40)]:[Math.max(600,f.w+40),Math.max(1000,f.h+40)];if(big[0]!==VW||big[1]!==VH){[VW,VH]=big;await pg.setViewportSize({width:VW,height:VH});clean=false;refs={}}
 const extra=slow?1500:0;
  if(h.t==='c'&&!point(f,h))return NA('fully covered by child hotspots');
  const dirtyVars=vars&&Object.keys(DEF).some(k=>vars[k]!==DEF[k]);
@@ -113,7 +114,7 @@ const dfp=t=>{const a=t.h.a.map(x=>parse(x).a).find(a=>'NOW'.includes(a[0]));ret
 module.exports={tests:(d)=>{D=d;index();return tests()}};
 if(require.main===module)(async()=>{let count=0;
 for(const file of FILES){D=JSON.parse(fs.readFileSync(file));TAG=path.basename(file,'.json');index();
- VW=D.page==='127:245566'?864:600;VH=D.page==='127:245566'?660:1000;
+ VW=D.page==='127:245566'?1440:600;VH=D.page==='127:245566'?1100:1000;
  const out=`results/${TAG}.${SI}.jsonl`;const done=new Map();for(const x of fs.readdirSync('results'))if(x.startsWith(TAG+'.'))for(const l of fs.readFileSync('results/'+x,'utf8').split('\n').filter(Boolean)){const r=JSON.parse(l);done.set(r.k,r)}
  let T=tests().filter(t=>D.frames.indexOf(t.f)%+SN===+SI).map(t=>({...t,k:`${t.f.id}|${t.i}|${t.br}`})).filter(t=>{const r=done.get(t.k);return !r||r.sfp!==t.f.fp||r.dfp!==dfp(t)});
  if(ONLY)T=T.filter(t=>t.k.match(ONLY));
